@@ -13,7 +13,7 @@ import {
   DialogFooter 
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { User, Clock, FileText, CheckCircle2, Trash2, Loader2 } from 'lucide-react';
+import { User, Clock, FileText, CheckCircle2, Trash2, Loader2, Pencil, Check, X } from 'lucide-react';
 import { deleteAppointment, updateAppointment } from '@/lib/api';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -34,6 +34,39 @@ const { user, userDetails } = useAuth();
   const hideCancel = userDetails?.clinic_id === KAFFAH_CLINIC_ID &&
     ['therapist', 'physiotherapist'].includes(userDetails?.role);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [savedGuestName, setSavedGuestName] = useState(null); // tampil langsung setelah disimpan
+  const guestNameShown = savedGuestName ?? appointment?.guest_name;
+
+  // Ganti nama pada jadwal tamu/pasien baru (mis. salah daftar). Jadwal pasien terdaftar tidak lewat sini.
+  const handleSaveGuestName = async () => {
+    const name = nameDraft.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) {
+      toast({ variant: 'destructive', title: 'Nama terlalu pendek' });
+      return;
+    }
+    if (name === (guestNameShown || '')) { setIsEditingName(false); return; }
+    setIsSavingName(true);
+    try {
+      const { error } = await updateAppointment(appointment.id, {
+        guest_name: name,
+        action_by: user?.id,
+        action_by_name: userDetails?.full_name,
+        action_by_role: userDetails?.role,
+      });
+      if (error) throw error;
+      setSavedGuestName(name);
+      setIsEditingName(false);
+      toast({ title: 'Nama pasien diperbarui' });
+      if (onSuccess) onSuccess();
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Gagal mengganti nama' });
+    } finally {
+      setIsSavingName(false);
+    }
+  };
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 const [isRescheduleMode, setIsRescheduleMode] = useState(false);
 const [newDate, setNewDate] = useState("");
@@ -300,9 +333,39 @@ useEffect(() => {
   <User className="w-5 h-5 text-slate-500 mt-0.5" />
   <div>
     <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Pasien</p>
-    <p className="font-medium text-slate-800">
-      {appointment.patient?.full_name || appointment.guest_name || 'Tidak diketahui'}
-    </p>
+    {isEditingName ? (
+      <div className="flex items-center gap-1 mt-1">
+        <Input
+          value={nameDraft}
+          onChange={(e) => setNameDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleSaveGuestName(); if (e.key === 'Escape') setIsEditingName(false); }}
+          autoFocus
+          maxLength={80}
+          className="h-8 text-sm"
+          placeholder="Nama pasien"
+        />
+        <Button size="icon" className="h-8 w-8 shrink-0" disabled={isSavingName} onClick={handleSaveGuestName} aria-label="Simpan nama">
+          {isSavingName ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+        </Button>
+        <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" disabled={isSavingName} onClick={() => setIsEditingName(false)} aria-label="Batal">
+          <X className="w-4 h-4" />
+        </Button>
+      </div>
+    ) : (
+      <p className="font-medium text-slate-800 flex items-center gap-1.5">
+        {appointment.patient?.full_name || guestNameShown || 'Tidak diketahui'}
+        {!appointment.patient_id && !appointment.patient && appointment.id && (
+          <button
+            type="button"
+            className="text-slate-400 hover:text-blue-600"
+            aria-label="Ganti nama pasien"
+            onClick={() => { setNameDraft(guestNameShown || ''); setIsEditingName(true); }}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </p>
+    )}
     {(appointment.patient?.phone || appointment.guest_phone) && (
       <p className="text-sm text-slate-500 mt-0.5">
         {appointment.patient?.phone || appointment.guest_phone}
