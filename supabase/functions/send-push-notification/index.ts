@@ -40,16 +40,18 @@ async function isInternalCall(req: Request, supabase: any): Promise<boolean> {
   return diff === 0;
 }
 
-// Terapis yang belum punya token push (belum mengizinkan notifikasi di aplikasi) tetap diberi tahu lewat email,
-// khusus notifikasi booking (ada appointment_id). Pengirim: send-email (domain kaffahphysio.id terverifikasi di Resend).
+// Terapis klinik Kaffah Physiotherapy selalu menerima email untuk notifikasi booking (ada appointment_id), selain push
+// (walau sudah punya token push). Klinik lain tidak dikirimi email. Pengirim: send-email (domain kaffahphysio.id
+// terverifikasi di Resend).
 const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
 const EMAIL_RE = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
 
 // deno-lint-ignore no-explicit-any
-async function emailFallback(supabase: any, userRow: any, body: any, targetUrl: string, testTo: string | null): Promise<boolean> {
+async function emailTherapist(supabase: any, userRow: any, body: any, targetUrl: string, testTo: string | null): Promise<boolean> {
   try {
     if (!body?.appointment_id) return false;
     if (!["therapist", "physiotherapist"].includes(userRow?.role)) return false;
+    if (userRow?.clinic_id !== KAFFAH_CLINIC_ID) return false;
 
     let to: string | null = testTo;
     if (!to) {
@@ -62,13 +64,7 @@ async function emailFallback(supabase: any, userRow: any, body: any, targetUrl: 
     }
     if (!to || !EMAIL_RE.test(to)) return false;
 
-    let clinicName = "Kaffah Physiotherapy";
-    if (userRow?.clinic_id) {
-      const { data: c } = await supabase.from("clinics").select("name").eq("id", userRow.clinic_id).maybeSingle();
-      if (c?.name) clinicName = c.name;
-    }
-    const link = userRow?.clinic_id === KAFFAH_CLINIC_ID && String(targetUrl || "").startsWith("/")
-      ? `https://kaffahphysio.id${targetUrl}` : null;
+    const link = String(targetUrl || "").startsWith("/") ? `https://kaffahphysio.id${targetUrl}` : null;
 
     const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-email`, {
       method: "POST",
@@ -81,7 +77,7 @@ async function emailFallback(supabase: any, userRow: any, body: any, targetUrl: 
         subject: String(body.title || "Notifikasi").slice(0, 150),
         text: String(body.body || ""),
         link,
-        from_name: clinicName,
+        from_name: "Kaffah Physiotherapy",
       }),
       signal: AbortSignal.timeout(10000),
     });
@@ -222,6 +218,12 @@ if (!body.url && targetUrl === "/") {
   }
 }
 
+    // Email (khusus terapis Kaffah, notifikasi booking) dikirim lebih dulu dan tidak bergantung pada ada/tidaknya token push.
+    // email_test_to / skip_push hanya dihormati untuk panggilan internal dan tidak pernah dipakai di produksi (hanya uji).
+    const testTo = internalCall && typeof body.email_test_to === "string" ? body.email_test_to : null;
+    const skipPush = internalCall && body.skip_push === true;
+    const emailed = await emailTherapist(supabase, userData, body, targetUrl, testTo);
+
     const { data: tokens, error } = await supabase
       .from("fcm_tokens")
       .select("token")
@@ -229,10 +231,9 @@ if (!body.url && targetUrl === "/") {
 
     if (error) throw error;
 
+    if (skipPush) return Response.json({ success: true, sent: 0, emailed, skipped_push: true });
+
     if (!tokens || tokens.length === 0) {
-      // Alamat uji hanya dihormati untuk panggilan internal (tidak pernah dipakai di produksi).
-      const testTo = internalCall && typeof body.email_test_to === "string" ? body.email_test_to : null;
-      const emailed = await emailFallback(supabase, userData, body, targetUrl, testTo);
       if (emailed) return Response.json({ success: true, sent: 0, emailed: true });
       throw new Error("FCM token tidak ditemukan");
     }
@@ -294,6 +295,7 @@ if (!body.url && targetUrl === "/") {
     return Response.json({
       success: true,
       sent: results.length,
+      emailed,
       results,
     });
 
