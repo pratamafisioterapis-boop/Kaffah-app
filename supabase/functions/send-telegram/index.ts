@@ -9,12 +9,14 @@
 //   - text dikirim apa adanya (teks biasa, tanpa parse_mode, supaya karakter
 //     seperti _ atau * dari nama pasien tidak merusak pesan).
 //
-// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
+//          TELEGRAM_FEEDBACK_CHAT_ID (opsional; grup khusus event "feedback_baru")
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
+const FEEDBACK_CHAT_ID = Deno.env.get("TELEGRAM_FEEDBACK_CHAT_ID");
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -65,6 +67,9 @@ Deno.serve(async (req) => {
   }
 
   const event = String(payload.event || "umum").slice(0, 60);
+  // Feedback pasien dikirim ke grup khusus; kalau secret-nya belum diisi,
+  // tetap ke grup notifikasi utama.
+  const targetChat = event === "feedback_baru" && FEEDBACK_CHAT_ID ? FEEDBACK_CHAT_ID : CHAT_ID;
   const raw = Array.isArray(payload.texts) ? payload.texts : [payload.text];
   const items = raw
     .map((t) => String(t ?? "").trim())
@@ -135,7 +140,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: CHAT_ID,
+          chat_id: targetChat,
           text: message,
           disable_web_page_preview: true,
           ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
