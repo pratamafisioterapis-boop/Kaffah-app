@@ -39,13 +39,26 @@ serve(async (req) => {
   }
 
   try {
-    const { to, subject, text } = await req.json();
+    const { to, subject, text, link, from_name } = await req.json();
 
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
     if (!RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY not found");
     }
+
+    if (typeof to !== "string" || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(to)) {
+      return new Response(JSON.stringify({ success: false, error: "Alamat email tujuan tidak valid" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    // Pengirim memakai domain yang sudah terverifikasi di Resend (kaffahphysio.id), bukan alamat uji onboarding@resend.dev
+    // yang hanya bisa mengirim ke pemilik akun Resend.
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "notifikasi@kaffahphysio.id";
+    const fromName = String(from_name || "Kaffah Physiotherapy").replace(/[<>"\r\n]/g, "").trim().slice(0, 60) || "Kaffah Physiotherapy";
+    const safeLink = typeof link === "string" && /^https:\/\/[^\s"<>]+$/.test(link) ? link : null;
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -54,20 +67,32 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Kaffah Physiotherapy <onboarding@resend.dev>",
+        from: `${fromName} <${fromEmail}>`,
         to: [to],
-        subject: subject,
+        subject: String(subject ?? "").replace(/[\r\n]+/g, " ").slice(0, 200),
         html: `
           <div style="font-family: Arial, sans-serif; line-height:1.6;">
             <p>${escapeHtml(text)}</p>
+            ${safeLink ? `<p><a href="${safeLink}">Buka aplikasi</a></p>` : ""}
             <br/>
-            <p>Salam sehat,<br/><b>Kaffah Physiotherapy</b></p>
+            <p>Salam sehat,<br/><b>${escapeHtml(fromName)}</b></p>
           </div>
         `,
       }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+
+    // Resend membalas non-2xx bila email ditolak (mis. domain belum terverifikasi): jangan dianggap berhasil.
+    if (!response.ok) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: data?.message || `Resend menolak (HTTP ${response.status})`,
+      }), {
+        status: 502,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify({
       success: true,
