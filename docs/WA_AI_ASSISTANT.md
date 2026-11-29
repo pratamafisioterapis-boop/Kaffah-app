@@ -150,7 +150,8 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
 - Webhook nomor resmi hanya mengirim pesan MASUK (`incoming_chat`); balasan admin dari HP/dasbor tidak pernah masuk `wa_inbox_messages`.
   Sebelum memproses pesan, `wa-ai-reply` menyalin balasan admin 48 jam terakhir dari riwayat Watzap ke inbox (`wa_message_id` = `wz-<id>`,
   `channel = waba`, tanpa duplikat), sehingga riwayat percakapan AI, cek "admin sudah membalas", dan inbox aplikasi lengkap.
-- Balasan kosong model untuk pesan yang jelas butuh tanggapan (ada tanda tanya, keluhan/bagian tubuh, jadwal/booking/harga/lokasi)
-  tidak lagi dicatat `tidak_perlu_dibalas`; pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan.
+- Balasan kosong model untuk pesan yang jelas butuh tanggapan (ada tanda tanya, keluhan/bagian tubuh, jadwal/booking/harga/lokasi):
+  AI diminta menyusun ulang SEKALI dengan arahan tegas (lanjutkan booking: tanya nama lengkap, lalu create_booking; aksi `retry_balasan_kosong` di log).
+  Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
 - Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
 - Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.

@@ -3104,7 +3104,21 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         reply = "";
       } else {
         const fast = await lightReply(transcript, String(msg.body || ""), msg.msg_type, await patientCallName(admin, clinicId, conv.wa_id), clinicId, admin, conv.wa_id);
-        reply = fast.handled ? fast.reply : await runAgent(ctx, transcript, hint + (await prepareContext(ctx, !!known, String(msg.body || ""))), isFaqLike(transcript, String(msg.body || "")) ? FAST_MODEL : MODEL);
+        const agentContext = await prepareContext(ctx, !!known, String(msg.body || ""));
+        reply = fast.handled ? fast.reply : await runAgent(ctx, transcript, hint + agentContext, isFaqLike(transcript, String(msg.body || "")) ? FAST_MODEL : MODEL);
+        // Balasan kosong untuk pesan yang jelas butuh tanggapan: coba sekali lagi dengan arahan tegas (model penuh),
+        // sebelum menyerah ke admin. Kasus umum: riwayat terputus karena balasan admin dari HP tidak tercatat, lalu
+        // pasien menjawab pertanyaan admin (mis. menyebut keluhan) setelah memilih jam/terapis.
+        const didBook = () => ctx.actions.some((a) => a.type === "create_booking" || a.type === "reschedule_booking");
+        if (!reply.trim() && !ctx.handoff && !didBook() && needsResponse(String(msg.body || ""))) {
+          ctx.actions.push({ type: "retry_balasan_kosong" });
+          const retryHint = hint +
+            " PENTING: pesan terakhir pasien BUTUH tanggapan, jangan dikosongkan. Riwayat bisa terputus karena balasan admin dari HP tidak selalu tercatat: " +
+            "bila pesan ini tampak jawaban atas pertanyaan admin (mis. pasien menyebut keluhannya) atau pasien sebelumnya sudah menyebut jam/terapis yang ingin dibooking, anggap ini kelanjutan booking. " +
+            "Bila nama lengkap pasien belum diketahui, tanyakan singkat: \"boleh dibantu nama lengkapnya kak? agar kami bisa reservasikan jadwalnya\" (keluhan yang sudah disebut tidak perlu ditanya ulang). " +
+            "Bila nama sudah ada dan hari, jam, serta terapis jelas, panggil get_available_slots lalu create_booking. Jawab pertanyaan lain pasien seperti biasa. ";
+          reply = await runAgent(ctx, transcript, retryHint + agentContext, MODEL);
+        }
       }
     }
 
