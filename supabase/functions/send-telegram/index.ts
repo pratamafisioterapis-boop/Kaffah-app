@@ -15,6 +15,7 @@
 //   feedback_baru -> rute "feedback" (grup Feedback Pasien), cadangan TELEGRAM_FEEDBACK_CHAT_ID
 //   gudang_ambil  -> rute "gudang_ambil" (admin ambil barang gudang)
 //   gudang_stok, gudang_stok_menipis -> rute "gudang_stok" (stok gudang owner + peringatan menipis/habis)
+//   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
 //          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
@@ -30,6 +31,8 @@ const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
   gudang_ambil: { route: "gudang_ambil", secret: "TELEGRAM_GUDANG_AMBIL_CHAT_ID" },
   gudang_stok: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
   gudang_stok_menipis: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
+  cash_setoran: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
 };
 async function chatIdForEvent(
   event: string,

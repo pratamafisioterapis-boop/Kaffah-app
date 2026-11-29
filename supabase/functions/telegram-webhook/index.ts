@@ -58,6 +58,7 @@ const HELP = [
   "Grup feedback pasien: tambahkan bot ke grup, lalu ketik /grup_feedback di grup itu.",
   "Grup ambil barang gudang (admin): ketik /grup_ambilgudang di grupnya.",
   "Grup stok gudang (owner + peringatan stok menipis/habis): ketik /grup_stokgudang di grupnya.",
+  "Grup cash dipegang admin (notifikasi saja): ketik /grup_cash di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
 ].join("\n");
 
@@ -350,8 +351,9 @@ async function handleUpdate(update: any) {
     ambilgudang: { route: "gudang_ambil", label: "notifikasi pengambilan barang gudang oleh admin" },
     stokgudang: { route: "gudang_stok", label: "notifikasi stok gudang dan peringatan stok menipis/habis" },
     izin: { route: "izin", label: "hasil pengajuan izin (/izin)" },
+    cash: { route: "cash", label: "notifikasi cash dipegang admin (setoran dan kas kecil)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|cash)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
