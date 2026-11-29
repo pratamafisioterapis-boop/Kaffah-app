@@ -928,6 +928,7 @@ GAYA BAHASA
 - Emoji: JANGAN berlebihan dan jangan generik. Paling banyak satu emoji per pesan, dan sekitar separuh pesan tanpa emoji sama sekali (kadang pakai, kadang tidak). Jangan memakai 😊🙏 berulang-ulang di tiap balasan.
 - Balasan akhirmu (teks terakhir tanpa alat) ADALAH pesan yang dikirim ke pasien, jangan menambah penjelasan untuk admin.
 - Bila pesan terakhir pasien tidak perlu dibalas (hanya "ok", "siap", "👍", emoji, atau penutup setelah kamu sudah bilang "sama sama"; KECUALI "ok"/"terima kasih" itu menjawab daftar jadwal yang baru kamu kirim, lihat JAWABAN SETELAH TAWARAN JADWAL), JANGAN menulis penjelasan, alasan, atau catatan apa pun (mis. \"tidak perlu dibalas\", \"jadwal sudah tercatat\"). Tulis persis [[KOSONG]] saja atau kosongkan: tidak ada pesan yang dikirim. Teks apa pun selain itu LANGSUNG terkirim ke pasien.
+- [[KOSONG]] HANYA untuk penutup sederhana. Pesan yang berisi pertanyaan, keluhan/nyeri/bagian tubuh, atau urusan jadwal/booking/harga/lokasi TIDAK BOLEH dibalas kosong, walau riwayat percakapan terasa terputus atau terlihat admin sedang menangani. Contoh: pasien sudah memilih jam dan terapis (mis. \"mau reservasi jam 13:00 dengan ka Alma\") lalu menyebut keluhannya (\"bahu kanan sakit saat narik napas\"): itu kelanjutan booking, bukan pesan yang boleh diabaikan. Lanjutkan: bila nama lengkap belum ada tanyakan \"boleh dibantu nama lengkapnya kak? agar kami bisa reservasikan jadwalnya\", bila sudah ada langsung create_booking. Bila benar-benar tidak yakin harus menjawab apa, panggil handoff_to_admin, jangan kosong.
 
 KNOWLEDGE KLINIK
 ${ctx.knowledge?.trim() || KAFFAH_KNOWLEDGE}${ctx.corrections ? `
@@ -1536,7 +1537,7 @@ async function lastMessageFromClinic(
   admin: Admin,
   clinicId: string,
   waId: string,
-): Promise<{ fromClinic: boolean; variant: string }> {
+): Promise<{ fromClinic: boolean; variant: string; items: any[] }> {
   const { items, variant } = await watzapHistory(admin, clinicId, waId);
   const newest = items.reduce((a: any, b: any) => {
     const ta = String(a.timestamp || ""), tb = String(b.timestamp || "");
@@ -1545,7 +1546,68 @@ async function lastMessageFromClinic(
   if (typeof newest.is_from_me !== "boolean") {
     throw new Error(`kolom is_from_me tidak ada (kolom=${Object.keys(newest).slice(0, 12).join(",")})`);
   }
-  return { fromClinic: newest.is_from_me === true, variant };
+  return { fromClinic: newest.is_from_me === true, variant, items };
+}
+
+/**
+ * Webhook nomor resmi (WABA) hanya meneruskan pesan MASUK; balasan admin dari HP/dasbor tidak pernah
+ * dikirim ke webhook, jadi tidak tercatat di inbox. Akibatnya riwayat percakapan terputus (AI tidak
+ * tahu apa yang sudah dibalas admin) dan inbox aplikasi tidak lengkap. Fungsi ini menyalin balasan
+ * admin 48 jam terakhir dari riwayat Watzap ke inbox (wa_message_id "wz-<id>", tanpa duplikat).
+ * Tidak pernah melempar galat: kegagalan salin tidak boleh menghentikan AI.
+ */
+async function backfillAdminMessages(admin: Admin, clinicId: string, conv: any, items: any[]): Promise<number> {
+  try {
+    const since = Date.now() - 48 * 3600e3;
+    const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+    const cand = (items || [])
+      .filter((i: any) => i.is_from_me === true && i.type !== "template" && String(i.message || "").trim() && i.message_id != null)
+      .map((i: any) => ({
+        id: `wz-${i.message_id}`,
+        t: Date.parse(`${String(i.timestamp).replace(" ", "T")}+07:00`),
+        text: String(i.message).trim(),
+      }))
+      .filter((c) => Number.isFinite(c.t) && c.t >= since);
+    if (!cand.length) return 0;
+    const { data: existing } = await admin.from("wa_inbox_messages")
+      .select("wa_message_id, body").eq("conversation_id", conv.id).eq("direction", "out")
+      .gte("created_at", new Date(since - 3600e3).toISOString());
+    const ids = new Set((existing || []).map((m: any) => m.wa_message_id).filter(Boolean));
+    // Kiriman AI/sistem sudah tercatat dengan wamid Meta; cocokkan lewat isi (40 karakter awal) agar tidak dobel.
+    const heads = new Set((existing || []).map((m: any) => norm(String(m.body || "")).slice(0, 40)));
+    const rows = cand
+      .filter((c) => !ids.has(c.id) && !heads.has(norm(c.text).slice(0, 40)))
+      .map((c) => {
+        const iso = new Date(c.t).toISOString();
+        return {
+          clinic_id: clinicId, conversation_id: conv.id, direction: "out", msg_type: "text",
+          body: c.text, wa_message_id: c.id, status: "sent", status_at: iso, channel: "waba", created_at: iso,
+        };
+      });
+    if (!rows.length) return 0;
+    const { error } = await admin.from("wa_inbox_messages")
+      .upsert(rows, { onConflict: "wa_message_id", ignoreDuplicates: true });
+    if (error) {
+      console.error("[wa-ai-reply] salin balasan admin dari Watzap gagal", error.message);
+      return 0;
+    }
+    return rows.length;
+  } catch (e) {
+    console.error("[wa-ai-reply] salin balasan admin dari Watzap error", e);
+    return 0;
+  }
+}
+
+/**
+ * Pesan pasien yang jelas butuh tanggapan (pertanyaan, keluhan/nyeri/bagian tubuh, urusan jadwal/booking/harga/lokasi).
+ * Dipakai sebagai pengaman: bila model mengembalikan balasan kosong untuk pesan seperti ini, pesan tidak boleh
+ * diam-diam dilewati sebagai "tidak perlu dibalas"; diserahkan ke admin.
+ */
+function needsResponse(body: string): boolean {
+  const t = String(body || "").toLowerCase();
+  if (!/[a-z]/.test(t)) return false; // hanya emoji/angka/tanda baca
+  if (t.includes("?")) return true;
+  return /(sakit|nyeri|pegal|linu|kaku|bengkak|keluh|cedera|sesak|napas|nafas|pusing|mual|kebas|kesemutan|bahu|leher|punggung|pinggang|lutut|kaki|tangan|lengan|kepala|paha|betis|pergelangan|reserv|booking|book\b|jadwal|daftar|jam\s*\d|\d{1,2}[.:]\d{2}|harga|tarif|biaya|alamat|lokasi|buka|tutup|batal|cancel|pindah|ganti|reschedule|besok|hari ini|lusa)/.test(t);
 }
 
 /** Riwayat pesan satu nomor di Watzap (halaman pertama + terakhir). */
@@ -2999,6 +3061,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     if (!viaBablast) try {
       const chk = await lastMessageFromClinic(admin, clinicId, conv.wa_id);
       watzapVariant = chk.variant;
+      await backfillAdminMessages(admin, clinicId, conv, chk.items);
       if (chk.fromClinic) return await skip("admin_sudah_membalas_via_watzap", `cek=${chk.variant}`);
     } catch (e) {
       // Tidak bisa memastikan: jangan mengirim apa pun (gagal dengan aman).
@@ -3061,11 +3124,22 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       reply = "";
     }
     const brochures = ctx.handoff ? [] : ctx.actions.filter((a) => a.type === "send_brochure");
+    // Pengaman: balasan kosong untuk pesan yang jelas butuh tanggapan (pertanyaan, keluhan, urusan jadwal) bukan
+    // "tidak perlu dibalas". Jangan dilewati diam-diam: serahkan ke admin supaya pasien tidak terabaikan.
+    if (!reply && !booked && !ctx.handoff && !brochures.length && isTextLike(msg.msg_type) && needsResponse(String(msg.body || ""))) {
+      ctx.handoff = {
+        reason: `AI tidak menyusun balasan untuk pesan pasien yang tampaknya butuh tanggapan: "${String(msg.body || "").replace(/\s+/g, " ").slice(0, 160)}"`,
+        priority: "normal",
+      };
+      ctx.actions.push({ type: "handoff", ...ctx.handoff });
+      reply = "";
+    }
     // Balasan kosong tanpa booking/serah-terima = pesan yang memang tidak perlu dibalas (mis. "ok", "siap").
     if (!reply && !booked && !ctx.handoff && !brochures.length) {
       return await finish({
         outcome: "skipped",
         skip_reason: "tidak_perlu_dibalas",
+        error_message: `balasan model kosong; pesan: ${String(msg.body || "").replace(/\s+/g, " ").slice(0, 160)}`,
         planned_actions: [{ type: "cek_balasan_admin", variant: watzapVariant }, ...ctx.actions],
       });
     }
