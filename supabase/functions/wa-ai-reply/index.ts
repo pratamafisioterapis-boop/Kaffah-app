@@ -1109,11 +1109,13 @@ const KAFFAH_REVIEW_URL = "https://g.co/kgs/kfaVhzG";
 /** {sapaan}: nickname pasien terdaftar; bila tidak ada, "ka" seperti yang biasa ditulis admin. */
 function kaffahReviewText(sapaan: string): string {
   const k = sapaan.trim() || "ka";
-  return `Alhamdulillah senang mendengar perkembangan membaik. Boleh tolong bantu review klinik kami ${k}. Biar semakin byk yang bisa merasakan manfaatnya. Review ${k} sangat berarti buat kami. Makasih ${k}
+  // Sapaan disebut sekali di awal; selanjutnya "Kakak"/"Ka" agar tidak berulang.
+  return `Alhamdulillah, senang sekali mendengarnya ${k} 😊
 
+Kami sangat berharap bisa terus membantu lebih banyak orang yang mengalami keluhan seperti Kakak. Kalau berkenan, boleh dibantu dengan review singkat di Google? Satu review dari Kakak sangat berarti untuk kami 🙏
 ${KAFFAH_REVIEW_URL}
 
-Berikut untuk link google kami ${k}`;
+Terima kasih banyak, Ka. Semoga lekas pulih sepenuhnya ya 🤍`;
 }
 
 const REVIEW_CLASSIFY_SYSTEM = `Klinik fisioterapi menanyakan kondisi pasien setelah terapi (follow-up). Tugasmu menilai BALASAN TERAKHIR pasien.
