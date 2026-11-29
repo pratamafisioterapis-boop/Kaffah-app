@@ -36,10 +36,6 @@ const MAX_TURNS = 8;
 const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu lebih lama: admin sering menanggapi sendiri (reaksi emoji dari HP tidak terbaca sistem)
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
 const MAX_BOOKINGS_PER_RUN = 3;
-// Batas jadwal mendatang (belum batal) per nomor pengirim; mencegah banjir booking dari satu nomor.
-const MAX_UPCOMING_PER_SENDER = 6;
-// Batas total panggilan Claude per hari (WITA). Data riil: puncak ±190/hari. Lewat batas -> AI berhenti dan chat diserahkan ke admin.
-const DAILY_CALL_LIMIT = Number(Deno.env.get("WA_AI_DAILY_CALL_LIMIT") || 600);
 const DEFAULT_MIN_DELAY_SECONDS = 120; // jeda minimal sebelum AI menjawab (bisa diubah owner lewat Telegram)
 // Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa.
 const isTextLike = (t: string) => t === "text" || t === "button";
@@ -83,7 +79,7 @@ const TOOLS = [
   {
     name: "lookup_patient",
     description:
-      "Cari pasien terdaftar yang memakai nomor WhatsApp percakapan ini. Mengembalikan daftar pasien (id, nama, nama panggilan, usia, jenis kelamin, kunjungan terakhir recent_visits, terapis yang paling sering menanganinya therapist_history). Kosong = pasien baru. Lebih dari satu = tanyakan dulu siapa yang akan diterapi. Bila nomor ini tidak terdaftar atau tidak ada riwayat, tetapi pasien menyebut namanya atau bertanya riwayat terapinya (mis. \"fisio saya tgl 8 Nov siapa\"), isi name (nama pasien yang disebut, atau nama profil WhatsApp): hasilnya name_matches: bila tepat satu pasien cocok = nama tersamar + recent_visits (maks 3) + most_frequent_therapist (phone_match=false); bila lebih dari satu = hanya penanda ambiguous tanpa data. name_matches HANYA untuk menjawab riwayat terapis; tidak ada patient_id, JANGAN dipakai untuk booking dan jangan membuka data lain pasien itu.",
+      "Cari pasien terdaftar yang memakai nomor WhatsApp percakapan ini. Mengembalikan daftar pasien (id, nama, nama panggilan, usia, jenis kelamin, kunjungan terakhir recent_visits, terapis yang paling sering menanganinya therapist_history). Kosong = pasien baru. Lebih dari satu = tanyakan dulu siapa yang akan diterapi. Bila nomor ini tidak terdaftar atau tidak ada riwayat, tetapi pasien menyebut namanya atau bertanya riwayat terapinya (mis. \"fisio saya tgl 8 Nov siapa\"), isi name (nama pasien yang disebut, atau nama profil WhatsApp): hasilnya name_matches = pasien dengan nama cocok (phone_match=false) beserta recent_visits dan therapist_history. name_matches HANYA untuk menjawab riwayat terapis; JANGAN dipakai sebagai patient_id booking dan jangan membuka data lain pasien itu.",
     input_schema: {
       type: "object",
       properties: {
@@ -386,22 +382,7 @@ async function searchPatientsByName(ctx: Ctx, rawName: string, excludeIds: strin
   const { data } = await q.limit(6);
   const list = (data || []).filter((p: any) => !excludeIds.includes(p.id));
   const out = await describePatients(ctx, list);
-  // Ini data pasien LAIN (bukan pemilik nomor): kembalikan seminimal mungkin. Lebih dari satu cocok = hanya penanda
-  // (tanpa nama/riwayat), supaya pencarian nama tidak bisa dipakai menyisir data pasien.
-  if (out.length > 1) return out.map(() => ({ ambiguous: true, phone_match: false }));
-  return out.map((p: any) => ({
-    name: maskPatientName(p.full_name),
-    recent_visits: (p.recent_visits || []).slice(0, 3),
-    most_frequent_therapist: p.most_frequent_therapist?.name ?? null,
-    phone_match: false,
-  }));
-}
-
-/** "Budi Santoso" -> "Budi S." (nama belakang hanya inisial). */
-function maskPatientName(full: unknown): string {
-  const w = String(full || "").trim().split(/\s+/).filter(Boolean);
-  if (!w.length) return "";
-  return [w[0], ...w.slice(1).map((x) => `${x[0].toUpperCase()}.`)].join(" ");
+  return out.map((p: any) => ({ ...p, phone_match: false }));
 }
 
 async function describePatients(ctx: Ctx, list: any[]) {
@@ -488,36 +469,6 @@ async function describePatients(ctx: Ctx, list: any[]) {
         .map(([id, n]) => ({ therapist_id: id, name: therapists.get(id)?.name ?? null, sessions: n })),
     };
   });
-}
-
-/** Jumlah jadwal mendatang (belum batal) milik nomor pengirim: pasien terdaftar + jadwal tamu. null = gagal menghitung. */
-async function countUpcomingForSender(ctx: Ctx): Promise<number | null> {
-  try {
-    if (!ctx.patientsLoaded) await loadPatients(ctx);
-    const since = witaTimestamp(witaParts(ctx.now).date, "00:00");
-    const ids = new Set<string>();
-    const pids = [...ctx.allowedPatientIds];
-    if (pids.length) {
-      const { data, error } = await ctx.admin.from("appointments").select("id").eq("clinic_id", ctx.clinicId)
-        .in("patient_id", pids).gte("appointment_date", since).neq("status", "cancelled");
-      if (error) throw error;
-      for (const r of data || []) ids.add(r.id);
-    }
-    const { data: gid, error: gerr } = await ctx.admin.rpc("ai_guest_appointment_ids", {
-      p_clinic_id: ctx.clinicId, p_wa_id: ctx.conv.wa_id, p_since: since,
-    });
-    if (gerr) throw gerr;
-    const gids = ((gid || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
-    if (gids.length) {
-      const { data, error } = await ctx.admin.from("appointments").select("id").in("id", gids).neq("status", "cancelled");
-      if (error) throw error;
-      for (const r of data || []) ids.add(r.id);
-    }
-    return ids.size;
-  } catch (e) {
-    console.error("[wa-ai-reply] hitung jadwal mendatang gagal", e);
-    return null;
-  }
 }
 
 async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
@@ -728,12 +679,6 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       } else {
         guestName = withKaPrefix(String(input.guest_name || ""));
         if (!guestName) return { ok: false, error: "nama lengkap pasien baru wajib diisi" };
-      }
-
-      const upcoming = await countUpcomingForSender(ctx);
-      if (upcoming === null) return { ok: false, error: "gagal memeriksa jadwal mendatang nomor ini; jangan dipaksa: panggil handoff_to_admin" };
-      if (upcoming >= MAX_UPCOMING_PER_SENDER) {
-        return { ok: false, error: `nomor ini sudah memiliki ${upcoming} jadwal mendatang (batas ${MAX_UPCOMING_PER_SENDER}); JANGAN membuat booking baru, panggil handoff_to_admin (admin yang menangani).` };
       }
 
       const local = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
@@ -1135,24 +1080,9 @@ function recordUsage(model: string, usage: any) {
 
 let useLongCache = true; // turun ke false bila API menolak cache 1 jam
 
-/** Hentikan pemanggilan Claude bila total panggilan hari ini (WITA) sudah mencapai batas. Gagal membaca = lanjut (fail-open). */
-async function assertDailyBudget() {
-  let total = 0;
-  try {
-    const { data, error } = await adminClient().from("wa_ai_usage").select("calls").eq("day", witaParts(new Date()).date);
-    if (error) throw error;
-    total = (data || []).reduce((n: number, r: any) => n + Number(r.calls || 0), 0);
-  } catch (e) {
-    console.error("[wa-ai-reply] cek batas harian gagal, dilanjutkan", e);
-    return;
-  }
-  if (total >= DAILY_CALL_LIMIT) throw new Error(`Batas pemakaian AI harian tercapai (${total}/${DAILY_CALL_LIMIT}); chat diserahkan ke admin`);
-}
-
 async function callClaude(system: string, messages: any[], model: string = MODEL) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("ANTHROPIC_API_KEY belum diset");
-  await assertDailyBudget();
   // cache_control pada blok system men-cache alat + system prompt (dibaca ulang dengan harga ~10%).
   // Cache 1 jam cocok untuk lalu lintas jarang; bila API menolaknya, turun ke cache 5 menit.
   const send = (long: boolean) =>
