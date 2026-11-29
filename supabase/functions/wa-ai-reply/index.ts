@@ -193,14 +193,15 @@ const TOOLS = [
   {
     name: "rename_booking_patient",
     description:
-      "Ganti nama pasien pada jadwal yang SUDAH terbooking atas permintaan pasien (mis. salah daftar nama, atau jadwal ternyata dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"). appointment_id harus dari get_my_appointments. HANYA untuk jadwal tamu/pasien baru (registered=false). Jadwal milik pasien terdaftar (registered=true), home care, atau nama yang tidak jelas: serahkan ke admin. Jadwal, terapis, dan jam tidak berubah.",
+      "Ganti pasien/nama pada jadwal yang SUDAH terbooking atas permintaan pasien (mis. salah daftar nama, atau jadwal ternyata dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"). appointment_id harus dari get_my_appointments (registered=true berarti jadwal pasien terdaftar, false berarti tamu). Pasien yang dimaksud: bila namanya cocok dengan salah satu pasien terdaftar di nomor ini (hasil lookup_patient), isi patient_id (jadwal dipindah ke pasien itu); bila tidak, isi new_name saja (jadwal menjadi/tetap atas nama tamu). Jadwal, terapis, dan jam tidak berubah. Ditolak otomatis bila jadwal sudah punya rekap terisi/invoice/paket: serahkan ke admin. Jadwal home care: serahkan ke admin.",
     input_schema: {
       type: "object",
       properties: {
         appointment_id: { type: "string" },
-        new_name: { type: "string", description: "Nama pasien yang benar, ditulis PERSIS seperti yang diberikan pasien, termasuk sapaan bila disebut (mis. \"Ramli\", \"Bu Sulastri\"). Sistem menambah \"Ka\" hanya bila tanpa sapaan." },
+        patient_id: { type: "string", description: "ID pasien terdaftar dari lookup_patient bila pasien yang dimaksud ada di sana; kosongkan bila tidak." },
+        new_name: { type: "string", description: "Nama pasien yang benar PERSIS seperti yang diberikan pasien, termasuk sapaan bila disebut (mis. \"Ramli\", \"Bu Sulastri\"). Wajib bila patient_id kosong. Sistem menambah \"Ka\" hanya bila tanpa sapaan." },
       },
-      required: ["appointment_id", "new_name"],
+      required: ["appointment_id"],
       additionalProperties: false,
     },
   },
@@ -715,30 +716,56 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const appt = ctx.myAppointments?.get(String(input.appointment_id));
       if (!appt) return { ok: false, error: "jadwal ini tidak ditemukan untuk nomor ini; panggil get_my_appointments dulu" };
       if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
-      if (appt.patient_id) {
-        return { ok: false, error: "jadwal ini milik pasien terdaftar (registered=true); nama tidak bisa diganti dari sini. Panggil handoff_to_admin." };
+      if (!ctx.patientsLoaded) await loadPatients(ctx);
+
+      const newPatientId = input.patient_id ? String(input.patient_id) : null;
+      if (newPatientId && !ctx.allowedPatientIds.has(newPatientId)) {
+        return { ok: false, error: "patient_id tidak cocok dengan nomor ini; jangan dipakai. Isi new_name saja atau panggil handoff_to_admin" };
       }
       const rawName = String(input.new_name || "").replace(/\s+/g, " ").trim();
-      if (rawName.length < 2 || rawName.length > 80 || !/\p{L}/u.test(rawName)) {
+      if (!newPatientId && (rawName.length < 2 || rawName.length > 80 || !/\p{L}/u.test(rawName))) {
         return { ok: false, error: "nama baru tidak jelas; tanyakan nama yang benar atau panggil handoff_to_admin" };
       }
-      const newName = withKaPrefix(rawName);
+      // Nama yang disebut ternyata pasien terdaftar di nomor ini: pindahkan ke pasien itu, jangan dijadikan tamu.
+      if (!newPatientId) {
+        const norm = (v: unknown) => String(v || "").toLowerCase().replace(/^(ka|kak|ibu|bu|bapak|pak|mas|mbak|mba)\s+/i, "").replace(/\s+/g, " ").trim();
+        const q = norm(rawName);
+        const { data: pts } = await ctx.admin.from("patients").select("id, full_name, nickname")
+          .in("id", [...ctx.allowedPatientIds]);
+        const hit = (pts || []).find((p: any) => norm(p.full_name) === q || (p.nickname && norm(p.nickname) === q));
+        if (hit) return { ok: false, error: `"${rawName}" adalah pasien terdaftar di nomor ini (patient_id ${hit.id}). Panggil ulang dengan patient_id tersebut.` };
+      }
+      if (newPatientId && appt.patient_id === newPatientId) {
+        return { ok: true, unchanged: true, note: "Jadwal sudah atas nama pasien ini." };
+      }
+      const newName = newPatientId ? null : withKaPrefix(rawName);
       const w = witaParts(new Date(appt.appointment_date));
-      const plan = { appointment_id: appt.id, at: `${w.date} ${w.time}`, from_name: appt.guest_name ?? null, to_name: newName };
+      const plan = {
+        appointment_id: appt.id,
+        at: `${w.date} ${w.time}`,
+        from_name: appt.patients?.nickname || appt.patients?.full_name || appt.guest_name || null,
+        to_name: newName ?? (input.patient_id ? "pasien terdaftar" : ""),
+        to_patient_id: newPatientId,
+      };
       if (ctx.mode === "simulate") {
         ctx.actions.push({ type: "rename_booking_patient", simulated: true, ...plan });
         return { ok: true, simulated: true, new_name: newName };
       }
-      const { error } = await ctx.admin.from("appointments").update({
-        guest_name: newName,
-        action_by_name: AI_ACTOR,
-        action_by_role: "ai",
-        updated_at: new Date().toISOString(),
-      }).eq("id", appt.id).eq("clinic_id", ctx.clinicId).is("patient_id", null);
-      if (error) return { ok: false, error: `gagal mengganti nama: ${error.message}` };
+      // Pengaman (rekap terisi, invoice, paket, transaksi, refund) ada di fungsi database; galatnya dikembalikan apa adanya.
+      const { error } = await ctx.admin.rpc("change_appointment_patient", {
+        p_appointment_id: appt.id,
+        p_clinic_id: ctx.clinicId,
+        p_new_patient_id: newPatientId,
+        p_guest_name: newName,
+        p_guest_phone: phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id,
+        p_action_by_name: AI_ACTOR,
+        p_action_by_role: "ai",
+      });
+      if (error) return { ok: false, error: `${error.message}. Jangan dipaksa: panggil handoff_to_admin.` };
+      appt.patient_id = newPatientId;
       appt.guest_name = newName;
       ctx.actions.push({ type: "rename_booking_patient", ...plan });
-      return { ok: true, new_name: newName, note: "Nama pada jadwal sudah diganti. Balas singkat bahwa jadwal dicatat atas nama baru." };
+      return { ok: true, new_name: newName, patient_id: newPatientId, note: "Jadwal sudah dipindah/diganti namanya. Balas singkat bahwa jadwal dicatat atas nama baru." };
     }
 
     case "hold_reminder": {
@@ -910,7 +937,7 @@ ATURAN PENTING
 - Keluhan: boleh samar ("sakit", "pegal"); catat apa adanya, JANGAN ditanya ulang atau didetailkan. Saat create_booking, isi complaint dengan keluhan yang disebut pasien di chat WhatsApp, ditulis singkat dengan kata-kata pasien (mis. "nyeri lutut", "sakit"). Itu akan tampil sebagai Catatan appointment, jadi jangan menulis komentar tentang nama, nomor, atau proses booking di sana. Bila pasien tidak menyebut keluhan sama sekali, kosongkan complaint.
 - RESCHEDULE (pasien minta pindah/undur/majukan jadwal yang sudah terbooking): kamu yang menangani sampai selesai. Panggil get_my_appointments untuk tahu jadwalnya (bila ada beberapa, pastikan yang mana). Tanyakan hari/jam pengganti bila belum disebut, cek dengan get_available_slots (utamakan terapis yang sama), tawarkan slot, lalu setelah pasien memilih panggil reschedule_booking. Setelah berhasil, JANGAN menulis konfirmasi: sistem mengirim konfirmasi perubahan jadwal otomatis; tulis balasan akhir kosong. Pasien belum tahu kapan bisanya: "baik kak, kabari kami ya kalau sudah ada waktunya".
 - CANCEL (pasien minta batal): panggil get_my_appointments, pastikan jadwal yang dimaksud. Sarankan dulu untuk dijadwalkan ulang di waktu lain ("apakah mau kami jadwalkan ulang di hari lain kak?"). Bila pasien memilih waktu baru: proses sebagai reschedule. Bila pasien tetap batal atau belum tahu waktunya: panggil cancel_booking, lalu balas singkat bahwa jadwalnya sudah dibatalkan dan sarankan booking lagi di waktu lain bila sudah ada waktu luang (mis. "baik kak, jadwalnya sudah kami batalkan ya. Kalau sudah ada waktu luang bisa langsung booking lagi di hari lain kak"). Bila pasien batal karena sakit, tambahkan doa singkat "semoga lekas membaik".
-- GANTI NAMA PADA JADWAL (pasien minta nama booking diganti, mis. salah daftar atau jadwal dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"): kamu yang menangani. Panggil get_my_appointments, pastikan jadwal yang dimaksud (bila beberapa, tanyakan), lalu panggil rename_booking_patient dengan nama baru persis dari pasien. Setelah berhasil balas singkat, mis. \"Baik kak, jadwal jam 15.00 sudah kami catat atas nama Ramli ya. Kami tunggu kedatangannya\". Bila hasilnya registered=true (jadwal pasien terdaftar), home care, atau nama baru tidak jelas: handoff_to_admin. Pesan \"Hadir\" yang digabung dengan permintaan ganti nama tetap diproses (ganti nama dulu, lalu balas).
+- GANTI NAMA PADA JADWAL (pasien minta nama/pasien pada booking diganti, mis. salah daftar atau jadwal dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"): kamu yang menangani. Panggil get_my_appointments (pastikan jadwal yang dimaksud; bila beberapa, tanyakan) dan lookup_patient. Bila nama yang benar cocok dengan pasien terdaftar di nomor ini, panggil rename_booking_patient dengan patient_id-nya; bila tidak (pasien baru/tamu), panggil dengan new_name persis dari pasien. Berlaku untuk jadwal tamu maupun jadwal pasien terdaftar. Bila hasilnya galat (rekap sudah terisi, invoice, paket, home care) atau nama tidak jelas: handoff_to_admin, jangan membalas. Setelah berhasil balas singkat, mis. \"Baik kak, jadwal jam 15.00 sudah kami catat atas nama Ramli ya. Kami tunggu kedatangannya\". Pesan \"Hadir\" yang digabung dengan permintaan ganti nama tetap diproses (ganti nama dulu, lalu balas). Kamu tidak bisa memastikan nama baru itu pasien lama di nomor lain; catat sebagai nama yang diberikan pasien.
 - Jadwal home care: ubah/batal tetap serahkan ke admin.
 - Pasien membatalkan jadwal lewat chat (mis. "hari ini sy cancel"): JANGAN diserahkan ke admin kecuali jadwal itu home care. Bila jadwalnya ditemukan, proses CANCEL; bila tidak ditemukan atau pasien sudah jelas batal, balas "baik ka, terimakasih konfirmasinya ya" (sapaan sesuai pasien).
 - Pasien bertanya HARGA per sesi (sebelum terapi): sebut tarif regular "200rb kak, sudah termasuk konsultasi, pemeriksaan dan terapinya" tanpa menambah biaya keluhan tambahan. Tambahan Rp25.000 hanya disebut bila pasien menanyakannya.
@@ -1824,7 +1851,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
       lines.push("", `❌ Rencana batal (belum dibatalkan): ${cancelPlan.at}${cancelPlan.reason ? ` · alasan: ${cancelPlan.reason}` : ""}`);
     }
     for (const r of ctx.actions.filter((a) => a.type === "rename_booking_patient")) {
-      lines.push("", `✏️ Rencana ganti nama jadwal (belum diubah): ${r.at} · ${r.from_name || "-"} → ${r.to_name}`);
+      lines.push("", `✏️ Rencana ganti pasien/nama jadwal (belum diubah): ${r.at} · ${r.from_name || "-"} → ${r.to_name}${r.to_patient_id ? " (pasien terdaftar)" : ""}`);
     }
     for (const w of ctx.actions.filter((a) => a.type === "waiting_list")) {
       const when = w.preferred_date || "tanggal bebas";
