@@ -68,8 +68,36 @@ const waitForPreview = async (id) => {
 
 const setTag = (html, pattern, tag) => (pattern.test(html) ? html.replace(pattern, tag) : html.replace('</head>', `${tag}\n</head>`));
 
+// Hanya host milik aplikasi yang boleh dipakai untuk mengambil index.html dasar (cegah host sembarang
+// lewat header x-forwarded-host): domain utama, <subdomain>.clinara.id, preview Vercel, localhost, atau
+// domain khusus yang terdaftar persis di kolom clinics.custom_domain.
+const ALLOWED_HOST = /^((www\.)?kaffahphysio\.id|([a-z0-9-]+\.)?clinara\.id|[a-z0-9-]+\.vercel\.app|localhost(:\d+)?)$/i;
+
+const isAllowedHost = async (host) => {
+  if (ALLOWED_HOST.test(host)) return true;
+  if (!/^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/i.test(host)) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_clinic_by_host`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_host: host }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return false;
+    const rows = await res.json();
+    const custom = Array.isArray(rows) ? rows[0]?.custom_domain : null;
+    return Boolean(custom) && String(custom).toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+};
+
 export default async function handler(req, res) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  if (!(await isAllowedHost(host))) {
+    res.status(400).send('Host tidak dikenal');
+    return;
+  }
   const id = String(req.query?.id || '');
   const isClinara = /(^|\.)clinara\.id$/i.test(host);
 
