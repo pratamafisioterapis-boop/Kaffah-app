@@ -53,6 +53,8 @@ const HELP = [
   "",
   "Grup revisi: buat grup baru, tambahkan bot (jadikan admin), lalu ketik /grup_revisi di grup itu.",
   "Grup feedback pasien: tambahkan bot ke grup, lalu ketik /grup_feedback di grup itu.",
+  "Grup ambil barang gudang (admin): ketik /grup_ambilgudang di grupnya.",
+  "Grup stok gudang (owner + peringatan stok menipis/habis): ketik /grup_stokgudang di grupnya.",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -166,21 +168,27 @@ async function handleUpdate(update: any) {
   const msg = update?.message;
   if (!msg || typeof msg.text !== "string") return;
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
-  const gm = msg.text.trim().match(/^\/grup_(feedback)(?:@\w+)?\s*$/i);
+  const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
+    feedback: { route: "feedback", label: "notifikasi feedback pasien" },
+    ambilgudang: { route: "gudang_ambil", label: "notifikasi pengambilan barang gudang oleh admin" },
+    stokgudang: { route: "gudang_stok", label: "notifikasi stok gudang dan peringatan stok menipis/habis" },
+  };
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang)(?:@\w+)?\s*$/i);
+  const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
       tg("sendMessage", { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id, allow_sending_without_reply: true });
     if (String(msg.from?.id) !== CHAT_ID) return; // hanya owner
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { error } = await supabase.from("telegram_group_routes").upsert({
-      route: gm[1].toLowerCase(),
+      route: gm.cmd.route,
       chat_id: String(msg.chat.id),
       title: String(msg.chat.title ?? "").slice(0, 120) || null,
       updated_at: new Date().toISOString(),
     });
     await say(error
       ? "⚠️ Gagal menyimpan grup ini. Coba lagi sebentar lagi."
-      : "✅ Grup ini sekarang menerima notifikasi feedback pasien.");
+      : `✅ Grup ini sekarang menerima ${gm.cmd.label}.`);
     return;
   }
   // Pesan owner di grup (mis. grup revisi AI) diteruskan ke wa-ai-reply, yang memeriksa grupnya.
