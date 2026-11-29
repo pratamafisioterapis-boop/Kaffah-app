@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Edge Function: pemilih-ocr-ktp
 // Menerima gambar KTP (base64) lalu mengekstrak field menggunakan Claude Vision.
@@ -9,17 +10,70 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+
+// --- Guard: hanya anggota modul Pemilih (admin / relawan aktif / DPC aktif) ---
+async function requirePemilihMember(req: Request): Promise<{ userId: string } | Response> {
+  const authHeader = req.headers.get("Authorization") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const jsonErr = (error: string, status: number) =>
+    new Response(JSON.stringify({ error }), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  const caller = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: userData, error: userError } = await caller.auth.getUser();
+  if (userError || !userData?.user) return jsonErr("Tidak terautentikasi", 401);
+  const uid = userData.user.id;
+
+  const admin = createClient(supabaseUrl, serviceKey);
+  const [a, r, d] = await Promise.all([
+    admin.from("pemilih_admins").select("user_id").eq("user_id", uid).maybeSingle(),
+    admin.from("pemilih_relawan").select("user_id").eq("user_id", uid).eq("is_active", true).maybeSingle(),
+    admin.from("pemilih_dpc").select("user_id").eq("user_id", uid).eq("is_active", true).maybeSingle(),
+  ]);
+  if (a.error || r.error || d.error) {
+    console.error("cek keanggotaan pemilih gagal:", a.error || r.error || d.error);
+    return jsonErr("Gagal memverifikasi keanggotaan", 500);
+  }
+  if (!a.data && !r.data && !d.data) return jsonErr("Akses ditolak: bukan anggota modul Pemilih", 403);
+  return { userId: uid };
+}
+
+// Batas Anthropic: 5 MB per gambar (~7 juta karakter base64).
+const MAX_BASE64_CHARS = 7_000_000;
+const ALLOWED_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
+    const guard = await requirePemilihMember(req);
+    if (guard instanceof Response) return guard;
+
     const { image_base64, media_type } = await req.json();
 
     if (!image_base64) {
       return new Response(JSON.stringify({ error: "image_base64 wajib diisi" }), {
         status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (typeof image_base64 !== "string" || image_base64.length > MAX_BASE64_CHARS) {
+      return new Response(JSON.stringify({ error: "Ukuran gambar terlalu besar (maks 5 MB)" }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const mediaType = media_type || "image/jpeg";
+    if (!ALLOWED_MEDIA_TYPES.includes(mediaType)) {
+      return new Response(JSON.stringify({ error: "Tipe gambar tidak didukung" }), {
+        status: 415,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -69,7 +123,7 @@ Jika ada field yang tidak terbaca jelas, isi null. Jangan mengarang data.`;
                 type: "image",
                 source: {
                   type: "base64",
-                  media_type: media_type || "image/jpeg",
+                  media_type: mediaType,
                   data: image_base64,
                 },
               },
