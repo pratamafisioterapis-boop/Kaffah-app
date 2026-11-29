@@ -388,7 +388,7 @@ const SuperAdminUsers = () => {
                 type="password"
                 value={createKonversiForm.password}
                 onChange={(e) => setCreateKonversiForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Minimal 6 karakter"
+                placeholder="Minimal 8 karakter"
               />
             </div>
           </div>
@@ -432,7 +432,7 @@ const SuperAdminUsers = () => {
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   className="pr-10"
                 />
                 <button

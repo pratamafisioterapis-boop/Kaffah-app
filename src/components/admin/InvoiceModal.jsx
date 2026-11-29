@@ -457,6 +457,12 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     return name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
   };
 
+  // ── Helper: Path file kwitansi di Storage ─────────────────────────────────
+  // Bucket "invoices" publik, jadi nama file TIDAK boleh bisa ditebak dari nama pasien + tanggal.
+  // Folder memakai id rekap (UUID acak, sama dengan rahasia di tautan /i/:id): path tetap
+  // deterministik (unggah ulang & pemulihan URL tetap jalan) tetapi tidak bisa ditebak.
+  const invoiceStoragePath = (recapId, name) => `inv/${recapId}/${name}`;
+
   // ── Helper: Invoice Number ────────────────────────────────────────────────
   const getInvoiceNumber = () => {
     if (canOneOffName && detailData?.receipt_number) return detailData.receipt_number;
@@ -612,9 +618,16 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         if (!rec || cancelled) return;
         const [yr, mo, dy] = rawDate.split('-');
         const expectedName = `Kwitansi_${getPatientNameSlug()}_${dy}-${mo}-${yr.slice(2)}.pdf`;
-        const { data: files } = await supabase.storage.from('invoices').list('', { search: expectedName, limit: 5 });
-        if (cancelled || !files?.some((f) => f.name === expectedName)) return;
-        const { data: pub } = supabase.storage.from('invoices').getPublicUrl(expectedName);
+        // Berkas baru ada di inv/<id rekap>/; berkas lama (sebelum nama diacak) ada di root bucket.
+        const newFolder = `inv/${recapId}`;
+        const { data: newFiles } = await supabase.storage.from('invoices').list(newFolder, { search: expectedName, limit: 5 });
+        let foundPath = newFiles?.some((f) => f.name === expectedName) ? `${newFolder}/${expectedName}` : null;
+        if (!foundPath) {
+          const { data: files } = await supabase.storage.from('invoices').list('', { search: expectedName, limit: 5 });
+          if (files?.some((f) => f.name === expectedName)) foundPath = expectedName;
+        }
+        if (cancelled || !foundPath) return;
+        const { data: pub } = supabase.storage.from('invoices').getPublicUrl(foundPath);
         const { error } = await supabase
           .from('daily_recaps').update({ invoice_url: pub.publicUrl }).eq('id', recapId).is('invoice_url', null);
         if (!error && !cancelled) setDetailData((prev) => (prev ? { ...prev, invoice_url: pub.publicUrl } : prev));
@@ -721,7 +734,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
           fileUrl = await uploadPDF(pdf, `oneoff/${data.id}_${Date.now()}.pdf`, { persist: false });
         } else {
           // FIX: teruskan fileName ke uploadPDF supaya nama file di Storage juga benar
-          fileUrl = await uploadPDF(pdf, fileName);
+          fileUrl = await uploadPDF(pdf, invoiceStoragePath(data.id, fileName));
           await saveInvoiceRecord(getInvoiceNumber());
         }
       }
@@ -915,7 +928,7 @@ const handleSendManualWA = async () => {
       if (!hasPdf) {
         // Pembuatan PDF dan penyimpanan data invoice berjalan bersamaan (sama seperti Download PDF).
         const [pdf] = await Promise.all([generatePDF(), saveInvoiceRecord(getInvoiceNumber())]);
-        await uploadPDF(pdf, fileName);
+        await uploadPDF(pdf, invoiceStoragePath(data.id, fileName));
       }
 
       await supabase
