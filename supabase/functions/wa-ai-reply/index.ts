@@ -79,8 +79,14 @@ const TOOLS = [
   {
     name: "lookup_patient",
     description:
-      "Cari pasien terdaftar yang memakai nomor WhatsApp percakapan ini. Mengembalikan daftar pasien (id, nama, nama panggilan, usia, jenis kelamin, terapis yang paling sering menanganinya). Kosong = pasien baru. Lebih dari satu = tanyakan dulu siapa yang akan diterapi.",
-    input_schema: { type: "object", properties: {}, additionalProperties: false },
+      "Cari pasien terdaftar yang memakai nomor WhatsApp percakapan ini. Mengembalikan daftar pasien (id, nama, nama panggilan, usia, jenis kelamin, kunjungan terakhir recent_visits, terapis yang paling sering menanganinya therapist_history). Kosong = pasien baru. Lebih dari satu = tanyakan dulu siapa yang akan diterapi. Bila nomor ini tidak terdaftar atau tidak ada riwayat, tetapi pasien menyebut namanya atau bertanya riwayat terapinya (mis. \"fisio saya tgl 8 Nov siapa\"), isi name (nama pasien yang disebut, atau nama profil WhatsApp): hasilnya name_matches = pasien dengan nama cocok (phone_match=false) beserta recent_visits dan therapist_history. name_matches HANYA untuk menjawab riwayat terapis; JANGAN dipakai sebagai patient_id booking dan jangan membuka data lain pasien itu.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Opsional. Nama pasien (tanpa sapaan juga boleh) untuk dicocokkan bila pencarian lewat nomor tidak menemukan riwayat." },
+      },
+      additionalProperties: false,
+    },
   },
   {
     name: "get_my_appointments",
@@ -343,6 +349,43 @@ async function loadPatients(ctx: Ctx) {
   const list = pts || [];
   list.forEach((p: any) => ctx.allowedPatientIds.add(p.id));
   ctx.patientsLoaded = true;
+  return await describePatients(ctx, list);
+}
+
+/** Buang sapaan dan tanda baca dari nama yang ditulis pasien ("Ibu Vita Lewu" -> "vita lewu"). */
+function cleanPatientName(raw: string): string {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !["ibu", "bu", "pak", "bapak", "kak", "ka", "kaka", "mba", "mbak", "mas", "bang", "sdr", "sdri", "tn", "ny", "nyonya", "tuan", "an"].includes(w))
+    .join(" ")
+    .trim();
+}
+
+/**
+ * Cari pasien terdaftar berdasarkan NAMA (setelah pencarian lewat nomor HP tidak menemukan / pasien memakai nomor lain).
+ * Hanya untuk info riwayat terapis: hasilnya TIDAK dimasukkan ke allowedPatientIds, jadi tidak bisa dipakai untuk
+ * booking/ganti nama atas pasien itu. Semua kata nama harus cocok (urutan bebas) pada nama lengkap atau panggilan.
+ */
+async function searchPatientsByName(ctx: Ctx, rawName: string, excludeIds: string[] = []) {
+  const name = cleanPatientName(rawName);
+  const words = name.split(" ").filter(Boolean);
+  if (!words.length || name.length < 3) return [];
+  let q = ctx.admin.from("patients")
+    .select("id, full_name, nickname, gender, birth_date")
+    .eq("clinic_id", ctx.clinicId);
+  for (const w of words.slice(0, 4)) {
+    const safe = w.replace(/[%_]/g, "");
+    q = q.or(`full_name.ilike.%${safe}%,nickname.ilike.%${safe}%`);
+  }
+  const { data } = await q.limit(6);
+  const list = (data || []).filter((p: any) => !excludeIds.includes(p.id));
+  const out = await describePatients(ctx, list);
+  return out.map((p: any) => ({ ...p, phone_match: false }));
+}
+
+async function describePatients(ctx: Ctx, list: any[]) {
   if (!list.length) return [];
 
   const nowIso = ctx.now.toISOString();
@@ -354,8 +397,20 @@ async function loadPatients(ctx: Ctx) {
     .neq("status", "cancelled");
   const therapists = await loadTherapists(ctx.admin, ctx.clinicId);
   const nowY = witaParts(ctx.now).date;
+  // Nama terapis untuk riwayat kunjungan, termasuk yang sudah tidak aktif.
+  const tIds = [...new Set((appts || []).map((a: any) => a.therapist_id).filter(Boolean))];
+  const tNames = new Map<string, string>();
+  if (tIds.length) {
+    const { data: tn } = await ctx.admin.from("physiotherapists").select("id, name").in("id", tIds);
+    for (const t of tn || []) tNames.set(t.id, t.name);
+  }
 
   return list.map((p: any) => {
+    const recent = (appts || [])
+      .filter((a: any) => a.patient_id === p.id)
+      .sort((a: any, b: any) => String(b.appointment_date).localeCompare(String(a.appointment_date)))
+      .slice(0, 8)
+      .map((a: any) => ({ date: witaParts(new Date(a.appointment_date)).date, therapist: tNames.get(a.therapist_id) ?? null }));
     const counts = new Map<string, number>();
     const last = new Map<string, string>();
     for (const a of appts || []) {
@@ -379,6 +434,7 @@ async function loadPatients(ctx: Ctx) {
       gender: p.gender || null,
       age,
       visits: [...counts.values()].reduce((s, n) => s + n, 0),
+      recent_visits: recent, // kunjungan terakhir (tanggal WITA + terapis), untuk pertanyaan "fisio saya tgl 8 kemarin siapa"
       most_frequent_therapist: top
         ? { therapist_id: top[0], name: therapists.get(top[0])?.name ?? null, sessions: top[1] }
         : null,
@@ -394,7 +450,20 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
   switch (name) {
     case "lookup_patient": {
       const patients = await loadPatients(ctx);
-      return { found: patients.length, patients };
+      const nameQ = String(input?.name || "").trim();
+      if (!nameQ) return { found: patients.length, patients };
+      // Urutan: nomor HP dulu (di atas), baru cocokkan NAMA, baru lihat riwayat terapis.
+      const byName = await searchPatientsByName(ctx, nameQ, patients.map((p: any) => p.id));
+      return {
+        found: patients.length,
+        patients,
+        name_matches: byName,
+        name_match_note: byName.length === 1
+          ? "Tepat satu pasien cocok dengan nama ini (bukan pemilik nomor ini). Boleh dipakai untuk menjawab terapis yang pernah menangani (sebut nama terapis, dan tanggal bila ada di recent_visits). Jangan membuka data pasien lain."
+          : byName.length > 1
+          ? "Lebih dari satu pasien cocok dengan nama ini: jangan menebak. Minta nama lengkap yang lebih jelas atau serahkan ke admin."
+          : "Tidak ada pasien dengan nama itu di data: sampaikan akan dicek admin (handoff_to_admin).",
+      };
     }
 
     case "get_my_appointments": {
@@ -931,6 +1000,7 @@ ATURAN PENTING
 - WAITING LIST: bila jadwal yang diinginkan pasien penuh atau tidak ada slot yang cocok dengan batasan pasien (hari, jam, atau terapis pria/wanita) dan pasien belum memilih alternatif (atau meminta dikabari bila ada yang batal): panggil add_to_waiting_list (isi preferred_date bila pasien menyebut hari, time_from/time_to atau time_label sesuai batasan jam, therapist_gender sesuai permintaan, therapist_name bila pasien meminta terapis TERTENTU (mis. "ka Nisa"), notes singkat). Lalu balas: "Baik {sapaan}, apabila ada pasien yang cancel {kondisi pasien, mis. diatas jam 11 / hari Senin pagi / terapis wanita} maka akan kami infokan secepatnya 🙏". Jangan menjanjikan slot pasti. Jangan masukkan bila pasien sudah memilih jadwal lain atau tidak mau menunggu. BACA SELURUH RIWAYAT, termasuk pesan "Klinik" (balasan admin) sebelumnya, untuk memahami konteks: bila admin sudah menyebut "terapis perempuan penuh" atau pasien perempuan (ibu/mba) dilayani terapis perempuan dan pasien tidak meminta terapis laki-laki, isi therapist_gender = female; bila pasien menyebut batasan jam (mis. "jangan jam 12", "kalau ada pagi") masukkan ke time_from/time_to/time_label atau notes; isi preferred_date dengan hari yang dimaksud pasien (mis. "besok"). JAM: "di jam 11" atau "sekitar jam 11" BUKAN "di atas jam 11": isi time_from 10:00 dan time_to 12:00 (slot terdekat, mis. 10.30 atau 12.00); "di atas/setelah jam 11" = time_from 11:00; "sebelum jam 11" = time_to 11:00. Bila pasien SUDAH punya jadwal hari itu (mis. jam 13.00) dan minta dikabari bila ada yang kosong di jam lain, artinya ingin yang lebih awal: pastikan time_to lebih awal dari jam jadwalnya, dan tulis jadwalnya di notes.
 - REKOMENDASI TERAPIS: bila pasien (terutama pasien baru) bertanya \"ada rekomendasi fisionya?\" atau meminta dipilihkan, JANGAN menjawab \"bebas\" atau melempar pilihan kembali. Panggil recommend_therapist (isi age bila pasien menyebut usia, complaint_keywords dari keluhan pasien dalam Bahasa Indonesia + Inggris, therapist_ids dari terapis yang tersedia pada hari/jam yang dibahas, therapist_gender bila pasien meminta). Rekomendasikan SATU terapis teratas dengan alasan singkat yang wajar, mis. \"Untuk keluhan lutut di usia 66 tahun, kami sarankan dengan Fisio Dila ya kak, karena beliau cukup sering menangani pasien seusia dan keluhan serupa\", lalu tanyakan kesediaannya untuk dijadwalkan di hari/jam yang dibahas. JANGAN menyebut angka, jumlah pasien, atau statistik, dan jangan menjanjikan hasil terapi. Bila data tidak membedakan terapis, tawarkan jadwal terdekat saja. Pasien lama tetap memakai TERAPIS LANGGANAN. Bila pasien sudah menjawab \"bebas\" setelah kamu menawarkan terapis, pilih rekomendasi teratas dan lanjutkan booking.\n- NAMA TERAPIS: SELALU tulis \"Fisio Adi\", \"Fisio Annisa\", \"Fisio Dila\", \"Fisio Alma\", \"Fisio Prasetyo\" secara konsisten (bukan \"ka Nisa\", \"mas Adi\", \"Ns Dila\", \"Nurfadilah\", atau nama lengkap bergelar). Prasetyo ditulis \"Fisio Prasetyo\" (bukan \"mas Pras\"/\"mas Abiyyu\"). Daftar jadwal (formatted_message) dikirim persis seperti formatnya, jangan diubah.\n- TERAPIS TIDAK TERSEDIA: bila pasien menanyakan jadwal terapis tertentu pada hari tertentu dan terapis itu tidak punya slot, lihat therapists_unavailable dari get_available_slots (panggil dengan date dan therapist_id/therapist_name terapis itu). reason \"libur\" (libur, izin, sakit, cuti, atau tidak praktik): jawab bahwa jadwal terapis itu tidak tersedia di hari itu (mis. \"Untuk hari Minggu jadwal Fisio Adi tidak tersedia ya kak\"), JANGAN menulis \"penuh\" dan JANGAN menyebut libur/off/sakit/izin/cuti; lalu tawarkan hari lain terapis yang sama atau terapis lain. Gunakan kata \"penuh\" HANYA bila reason \"penuh\" (slot terisi). Jangan menebak atau menyebut alasannya.\n- JAWABAN SETELAH TAWARAN JADWAL: bila pesan klinik terakhir berisi daftar jadwal/jam kosong lalu pasien membalas hanya \"ok\"/\"baik\"/\"siap\"/\"oke kak\"/\"terima kasih\"/\"baik, terima kasih\" tanpa menyebut jam, JANGAN dibalas \"sama sama\" dan JANGAN diam: (0) bila pasien hanya berterima kasih (tanpa menyetujui satu pilihan), balas singkat dengan menanyakan apakah berkenan dijadwalkan, sebut harinya sesuai daftar yang kamu kirim, hangat dan ramah, mis. \"Sama sama {sapaan}. Apakah berkenan kami jadwalkan untuk hari ini? Kalau iya, boleh kabari jam dan terapis yang diinginkan, nanti kami atur ya\" (hari lain: \"untuk hari Sabtu\"). {sapaan} di sini: bila nomor tercatat sebagai pasien terdaftar, panggil lookup_patient dan pakai NICKNAME pasien (bukan \"ka\"/\"kak\"); sapaan \"ka\"/\"kak\" HANYA untuk pasien baru yang datanya tidak ada di database, itupun dengan mengikuti sapaan yang dipakai klinik di riwayat pesan sebelumnya (default \"Kak\"). Tanyakan ini SEKALI saja; bila pasien sesudahnya berterima kasih lagi atau menolak, cukup \"sama sama {sapaan}\". Untuk pilihan satu-satunya yang disetujui dengan \"ok\" tetap ikuti (1) di bawah. (1) bila tawaran itu HANYA berisi SATU pilihan (satu hari + satu terapis + satu jam, mis. \"Sabtu 28 November, Nurfadilah, 15:00\"), anggap pasien SETUJU dengan pilihan itu: panggil get_available_slots untuk tanggal dan terapis tersebut (agar slot terdaftar), cek masih kosong, lalu langsung create_booking (pasien terdaftar: lookup_patient dulu; pasien baru: bila nama/keluhan belum ada, tanyakan itu saja). Bila slot sudah terisi, tawarkan jam lain terdekat. Pesan pasien bisa berupa reply/kutipan ke pesan jadwal tersebut: itu tetap berarti setuju. (2) bila tawaran berisi BEBERAPA pilihan (beberapa jam atau terapis), JANGAN diam dan jangan menebak: tanyakan dengan hangat dan sopan seperti admin ramah, bukan seperti formulir, mis. \"Baik {sapaan}, kalau berkenan kami jadwalkan untuk hari ini ya. Kira-kira lebih nyaman jam berapa, dan ada terapis yang diinginkan?\" (JANGAN hanya \"untuk jam berapa dan dengan siapa?\" dan JANGAN diawali \"sama sama\" yang disambung pertanyaan datar; bila pasien hanya berterima kasih, pakai pola (0)) (bila pasien jelas hanya menjawab \"ok\" untuk hal lain, atau sudah memilih jam, ikuti konteks). Aturan \"ok tidak perlu dibalas\" TIDAK berlaku di sini.\n- Pasien bilang akan mengabari nanti / belum pasti (mis. "rencana senin, nanti saya kabari"): cukup "baik kak, kami tunggu informasi selanjutnya ya". Jangan diserahkan ke admin.
 - Booking: panggil create_booking setelah pasien jelas memilih hari, jam, dan terapis (atau menyetujui tawaranmu). Pertanyaan ("masih kak?", "ada yang jam X?") BUKAN pilihan: lihat BERTANYA KETERSEDIAAN. Pasien lama: pakai lookup_patient dan utamakan terapis yang paling sering menanganinya. Satu nomor banyak pasien: tanya siapa yang akan diterapi. Pasien baru: butuh nama (cukup nama yang diberikan pasien, apa pun bentuknya) dan keluhan (boleh samar). Nomor WA pasien memakai nomor percakapan ini; JANGAN menanyakannya kecuali pasien menyebut nomor lain.
+- RIWAYAT TERAPIS (pasien bertanya fisio yang pernah menanganinya, mis. \"fisio saya tgl 8 Nov itu siapa, cewek\"): jawab sendiri, jangan langsung bilang akan dicek. Urutannya: (1) cek pasien dari NOMOR HP (lookup_patient / data yang sudah dimuat: recent_visits dan therapist_history); (2) bila nomor tidak terdaftar atau tidak ada riwayat, cocokkan NAMA: panggil lookup_patient dengan name = nama yang disebut pasien (atau nama profil WhatsApp); (3) bila tepat satu pasien cocok, lihat recent_visits (tanggal + terapis) lalu sebut nama terapisnya sesuai tanggal yang ditanyakan, atau terapis yang paling sering menangani bila tanggal tidak ada. Sebut nama terapis saja (format \"Fisio {nama}\"), jangan membuka data pasien lain. Hanya bila nama tidak ditemukan atau cocok lebih dari satu, tanyakan nama lengkap yang lebih jelas satu kali; bila masih belum ketemu serahkan ke admin (handoff_to_admin).
 - TERAPIS LANGGANAN (pasien lama): sebelum menawarkan jadwal atau membooking, lihat therapist_history dari lookup_patient (urut dari yang paling sering menangani). Cek jadwal terapis urutan pertama dulu (get_available_slots dengan therapist_id-nya). Bila tidak ada jadwal yang cocok dengan hari/jam pasien, cek terapis berikutnya di therapist_history. Usahakan selalu terapis yang sudah pernah memegang pasien itu. Bila semua terapis tersebut tidak cocok, boleh menawarkan terapis lain, tetapi WAJIB minta persetujuan pasien dulu (mis. "untuk jam tersebut jadwal Ns X sudah penuh kak, apakah berkenan dengan terapis lain?") dan JANGAN membooking/memindah ke terapis lain sebelum pasien setuju. Bila pasien sendiri meminta terapis tertentu, ikuti permintaan pasien.
 - FLYER: pasien menanyakan paket, daftar harga lengkap, atau Recovery Program/sport massage: panggil send_brochure (paket_reguler atau recovery) sekali saja per percakapan, lalu balas teks singkat sesuai pola admin. Untuk pertanyaan tarif per sesi yang sederhana cukup teks.
 - Nama: tanyakan paling banyak SATU kali, hanya jika pasien belum memberi nama. Saat bertanya, minta nama lengkap (\"boleh dibantu nama lengkapnya kak?\"). Begitu pasien menyebut nama (walau satu kata), terima dan pakai itu apa adanya; JANGAN memaksa nama lengkap atau menanyakan ulang. Jangan menanyakan nama lagi dalam bentuk apa pun.
@@ -1502,6 +1572,17 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = ""): Promi
         preloaded.push(`DATA PASIEN TERDAFTAR untuk nomor ini (hasil lookup_patient, sudah dimuat): ${JSON.stringify(pts)}`);
       }
     }
+    // Pasien menanyakan riwayat/terapis yang pernah menangani, tetapi nomor ini tidak terdaftar atau belum punya riwayat
+    // (pasien sering memakai nomor lain): cocokkan NAMA profil WhatsApp ke data pasien, lalu muat riwayat terapisnya.
+    if (/fisio|terapis|riwayat|sebelumnya|kemarin|pernah|\btgl\b|tanggal/i.test(patientText) && ctx.conv.contact_name) {
+      const phoneHasHistory = (known ? await loadPatients(ctx) : []).some((p: any) => p.visits > 0);
+      if (!phoneHasHistory) {
+        const nm = await searchPatientsByName(ctx, String(ctx.conv.contact_name));
+        if (nm.length) {
+          preloaded.push(`KANDIDAT PASIEN BERDASARKAN NAMA PROFIL WHATSAPP (nomor ini tidak punya riwayat; hanya untuk menjawab terapis yang pernah menangani; ${nm.length === 1 ? "tepat satu kandidat" : "lebih dari satu kandidat: jangan menebak"}; JANGAN dipakai sebagai patient_id booking): ${JSON.stringify(nm)}`);
+        }
+      }
+    }
   } catch (e) {
     console.error("[wa-ai-reply] data pasien gagal dimuat", e);
   }
@@ -1535,7 +1616,7 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = ""): Promi
     }
   }
   if (preloaded.length) {
-    extra += `\n\n${preloaded.join("\n")}\nData di atas sudah dimuat: JANGAN memanggil lookup_patient atau get_my_appointments lagi, dan panggil get_available_slots hanya bila perlu tanggal/terapis/gender yang berbeda dari data di atas.`;
+    extra += `\n\n${preloaded.join("\n")}\nData di atas sudah dimuat: JANGAN memanggil lookup_patient (tanpa name) atau get_my_appointments lagi; lookup_patient dengan name hanya boleh untuk mencocokkan nama pasien lain yang disebut pasien (riwayat terapis), dan panggil get_available_slots hanya bila perlu tanggal/terapis/gender yang berbeda dari data di atas.`;
   }
   if (known) {
     try {
