@@ -9,12 +9,27 @@
 //   - text dikirim apa adanya (teks biasa, tanpa parse_mode, supaya karakter
 //     seperti _ atau * dari nama pasien tidak merusak pesan).
 //
-// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET
+// Pemisahan grup: event tertentu bisa dialihkan ke grup Telegram sendiri lewat secret
+// (lihat EVENT_CHAT_SECRETS). Secret kosong/belum diset = tetap ke TELEGRAM_CHAT_ID.
+//   feedback_baru -> TELEGRAM_FEEDBACK_CHAT_ID (grup Feedback Pasien)
+//
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
+//          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
+
+// event -> nama secret berisi chat_id grup tujuan. Tambah baris baru untuk memisah grup berikutnya.
+const EVENT_CHAT_SECRETS: Record<string, string> = {
+  feedback_baru: "TELEGRAM_FEEDBACK_CHAT_ID",
+};
+function chatIdForEvent(event: string): string {
+  const name = EVENT_CHAT_SECRETS[event];
+  const routed = name ? (Deno.env.get(name) || "").trim() : "";
+  return routed || CHAT_ID!;
+}
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -80,6 +95,8 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  const targetChat = chatIdForEvent(event);
+
   let allSent = true;
   let firstError: string | null = null;
   let duplicates = 0;
@@ -135,7 +152,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: CHAT_ID,
+          chat_id: targetChat,
           text: message,
           disable_web_page_preview: true,
           ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
