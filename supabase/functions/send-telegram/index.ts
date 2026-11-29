@@ -10,8 +10,9 @@
 //     seperti _ atau * dari nama pasien tidak merusak pesan).
 //
 // Pemisahan grup: event tertentu bisa dialihkan ke grup Telegram sendiri lewat secret
-// (lihat EVENT_CHAT_SECRETS). Secret kosong/belum diset = tetap ke TELEGRAM_CHAT_ID.
-//   feedback_baru -> TELEGRAM_FEEDBACK_CHAT_ID (grup Feedback Pasien)
+// (lihat EVENT_ROUTES). Urutan tujuan: tabel telegram_group_routes (diisi owner dengan
+// mengetik /grup_<nama> di grup), lalu secret cadangan, lalu TELEGRAM_CHAT_ID.
+//   feedback_baru -> rute "feedback" (grup Feedback Pasien), cadangan TELEGRAM_FEEDBACK_CHAT_ID
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
 //          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
@@ -21,14 +22,26 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
 
-// event -> nama secret berisi chat_id grup tujuan. Tambah baris baru untuk memisah grup berikutnya.
-const EVENT_CHAT_SECRETS: Record<string, string> = {
-  feedback_baru: "TELEGRAM_FEEDBACK_CHAT_ID",
+// event -> rute grup (+ secret cadangan). Tambah baris baru untuk memisah grup berikutnya.
+const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
+  feedback_baru: { route: "feedback", secret: "TELEGRAM_FEEDBACK_CHAT_ID" },
 };
-function chatIdForEvent(event: string): string {
-  const name = EVENT_CHAT_SECRETS[event];
-  const routed = name ? (Deno.env.get(name) || "").trim() : "";
-  return routed || CHAT_ID!;
+async function chatIdForEvent(
+  event: string,
+  supabase: ReturnType<typeof createClient>,
+): Promise<string> {
+  const r = EVENT_ROUTES[event];
+  if (r) {
+    try {
+      const { data } = await supabase
+        .from("telegram_group_routes").select("chat_id").eq("route", r.route).maybeSingle();
+      const id = String((data as any)?.chat_id ?? "").trim();
+      if (id) return id;
+    } catch (_) { /* pakai cadangan */ }
+    const fromSecret = (Deno.env.get(r.secret) || "").trim();
+    if (fromSecret) return fromSecret;
+  }
+  return CHAT_ID!;
 }
 
 // Hanya klinik ini yang boleh memicu notifikasi.
@@ -95,7 +108,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const targetChat = chatIdForEvent(event);
+  const targetChat = await chatIdForEvent(event, supabase);
 
   let allSent = true;
   let firstError: string | null = null;
