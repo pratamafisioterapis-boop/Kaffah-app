@@ -1,3 +1,4 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { create as createJWT, getNumericDate } from "https://deno.land/x/djwt@v2.9.1/mod.ts";
 
 // Edge Function khusus upload foto KTP ke Google Drive.
@@ -17,6 +18,40 @@ const SHARE_WITH_EMAIL = Deno.env.get("GOOGLE_SHARE_WITH_EMAIL"); // opsional
 // Scope itu hanya berlaku untuk file yang dibuat/dibuka sendiri oleh service account via API.
 // Untuk folder yang di-share manual, wajib pakai scope penuh "drive".
 const SCOPES = ["https://www.googleapis.com/auth/drive"];
+
+
+// --- Guard: hanya anggota modul Pemilih (admin / relawan aktif / DPC aktif) ---
+async function requirePemilihMember(req: Request): Promise<{ userId: string } | Response> {
+  const authHeader = req.headers.get("Authorization") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const jsonErr = (error: string, status: number) =>
+    new Response(JSON.stringify({ error }), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  const caller = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
+  const { data: userData, error: userError } = await caller.auth.getUser();
+  if (userError || !userData?.user) return jsonErr("Tidak terautentikasi", 401);
+  const uid = userData.user.id;
+
+  const admin = createClient(supabaseUrl, serviceKey);
+  const [a, r, d] = await Promise.all([
+    admin.from("pemilih_admins").select("user_id").eq("user_id", uid).maybeSingle(),
+    admin.from("pemilih_relawan").select("user_id").eq("user_id", uid).eq("is_active", true).maybeSingle(),
+    admin.from("pemilih_dpc").select("user_id").eq("user_id", uid).eq("is_active", true).maybeSingle(),
+  ]);
+  if (a.error || r.error || d.error) {
+    console.error("cek keanggotaan pemilih gagal:", a.error || r.error || d.error);
+    return jsonErr("Gagal memverifikasi keanggotaan", 500);
+  }
+  if (!a.data && !r.data && !d.data) return jsonErr("Akses ditolak: bukan anggota modul Pemilih", 403);
+  return { userId: uid };
+}
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 // Import PEM (PKCS8) menjadi CryptoKey yang bisa dipakai djwt untuk sign RS256.
 async function importPrivateKey(pem: string): Promise<CryptoKey> {
@@ -74,6 +109,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const guard = await requirePemilihMember(req);
+    if (guard instanceof Response) return guard;
+
     if (!FOLDER_ID) {
       throw new Error("GOOGLE_FOLDER_ID_PEMILIH belum diset di secrets Supabase");
     }
@@ -86,7 +124,19 @@ Deno.serve(async (req: Request) => {
       throw new Error("File dan filename wajib diisi");
     }
 
+    if (file.size > MAX_FILE_BYTES) {
+      return new Response(JSON.stringify({ error: "Ukuran file terlalu besar (maks 10 MB)" }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const mimeType = file.type || "image/jpeg";
+    if (!mimeType.startsWith("image/")) {
+      return new Response(JSON.stringify({ error: "Hanya file gambar yang diizinkan" }), {
+        status: 415,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const accessToken = await getAccessToken();
 
     const boundary = "pemilih_ktp_boundary";
