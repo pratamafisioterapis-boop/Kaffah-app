@@ -145,3 +145,13 @@ Bila pesan klinik terakhir adalah follow-up kondisi pasca terapi dari admin (mis
 ### Status Google Review per pasien
 
 Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `link_sent` setelah mengirim link; admin menandai `reviewed` lewat dialog pasien ("Google Review") atau massal lewat tombol "Tandai Sudah Review Google" di daftar pasien (tempel nomor HP / nama; untuk pasien lama). AI tidak mengirim link bila ada pasien di nomor itu berstatus `reviewed`, atau `link_sent` dalam 90 hari terakhir. Klik link di halaman feedback bukan bukti review, jadi tidak dipakai.
+
+## Balasan admin dari HP/dasbor (nomor resmi/WABA) & pengaman balasan kosong
+- Webhook nomor resmi hanya mengirim pesan MASUK (`incoming_chat`); balasan admin dari HP/dasbor tidak pernah masuk `wa_inbox_messages`.
+  Sebelum memproses pesan, `wa-ai-reply` menyalin balasan admin 48 jam terakhir dari riwayat Watzap ke inbox (`wa_message_id` = `wz-<id>`,
+  `channel = waba`, tanpa duplikat), sehingga riwayat percakapan AI, cek "admin sudah membalas", dan inbox aplikasi lengkap.
+- Balasan kosong model untuk pesan yang jelas butuh tanggapan (ada tanda tanya, keluhan/bagian tubuh, jadwal/booking/harga/lokasi):
+  AI diminta menyusun ulang SEKALI dengan arahan tegas (lanjutkan booking: tanya nama lengkap, lalu create_booking; aksi `retry_balasan_kosong` di log).
+  Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
+- Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
+- Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.
