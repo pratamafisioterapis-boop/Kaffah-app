@@ -29,6 +29,10 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 `therapist-drive-upload`, `clinic-media-drive-upload`, `google-drive-oauth-start`, `upload-exercise-illustration`,
 `ingest-journal-document`, `process-booking-whatsapp-now`, `whatsapp-scheduler`.
 
+**Email notifikasi booking untuk terapis Kaffah:** `send-push-notification` selalu mengirim email (selain push, walau sudah punya
+token push) ke terapis klinik **Kaffah Physiotherapy** untuk notifikasi booking (ada `appointment_id`). Klinik lain tidak dikirimi email.
+Pengirim `notifikasi@kaffahphysio.id` (domain terverifikasi di Resend; bisa diganti lewat secret opsional `RESEND_FROM_EMAIL`).
+
 **Hanya internal (service role / `x-internal-secret`) — dikunci:** `send-email`, `send-whatsapp`. Sebelumnya user login mana pun
 (termasuk akun pasien) bisa memakainya untuk mengirim email atau WhatsApp atas nama klinik.
 

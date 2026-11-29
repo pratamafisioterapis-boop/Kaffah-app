@@ -40,6 +40,53 @@ async function isInternalCall(req: Request, supabase: any): Promise<boolean> {
   return diff === 0;
 }
 
+// Terapis klinik Kaffah Physiotherapy selalu menerima email untuk notifikasi booking (ada appointment_id), selain push
+// (walau sudah punya token push). Klinik lain tidak dikirimi email. Pengirim: send-email (domain kaffahphysio.id
+// terverifikasi di Resend).
+const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
+const EMAIL_RE = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
+
+// deno-lint-ignore no-explicit-any
+async function emailTherapist(supabase: any, userRow: any, body: any, targetUrl: string, testTo: string | null): Promise<boolean> {
+  try {
+    if (!body?.appointment_id) return false;
+    if (!["therapist", "physiotherapist"].includes(userRow?.role)) return false;
+    if (userRow?.clinic_id !== KAFFAH_CLINIC_ID) return false;
+
+    let to: string | null = testTo;
+    if (!to) {
+      const { data: ph } = await supabase.from("physiotherapists").select("email").eq("user_id", body.user_id).maybeSingle();
+      to = ph?.email || null;
+      if (!to) {
+        const { data: u } = await supabase.from("users").select("email").eq("id", body.user_id).maybeSingle();
+        to = u?.email || null;
+      }
+    }
+    if (!to || !EMAIL_RE.test(to)) return false;
+
+    const link = String(targetUrl || "").startsWith("/") ? `https://kaffahphysio.id${targetUrl}` : null;
+
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+      },
+      body: JSON.stringify({
+        to,
+        subject: String(body.title || "Notifikasi").slice(0, 150),
+        text: String(body.body || ""),
+        link,
+        from_name: "Kaffah Physiotherapy",
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return res.ok;
+  } catch (_e) {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   try {
     const body = await req.json();
@@ -65,7 +112,8 @@ const { data: userData } = await supabase
 // dari trigger Postgres (net.http_post) tidak membawa header Authorization
 // sama sekali; sekarang trigger DB mengirim x-internal-secret (lihat isInternalCall).
 const authHeader = req.headers.get("Authorization") || "";
-if (!(await isInternalCall(req, supabase))) {
+const internalCall = await isInternalCall(req, supabase);
+if (!internalCall) {
   if (!authHeader) {
     return Response.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
   }
@@ -170,6 +218,12 @@ if (!body.url && targetUrl === "/") {
   }
 }
 
+    // Email (khusus terapis Kaffah, notifikasi booking) dikirim lebih dulu dan tidak bergantung pada ada/tidaknya token push.
+    // email_test_to / skip_push hanya dihormati untuk panggilan internal dan tidak pernah dipakai di produksi (hanya uji).
+    const testTo = internalCall && typeof body.email_test_to === "string" ? body.email_test_to : null;
+    const skipPush = internalCall && body.skip_push === true;
+    const emailed = await emailTherapist(supabase, userData, body, targetUrl, testTo);
+
     const { data: tokens, error } = await supabase
       .from("fcm_tokens")
       .select("token")
@@ -177,7 +231,10 @@ if (!body.url && targetUrl === "/") {
 
     if (error) throw error;
 
+    if (skipPush) return Response.json({ success: true, sent: 0, emailed, skipped_push: true });
+
     if (!tokens || tokens.length === 0) {
+      if (emailed) return Response.json({ success: true, sent: 0, emailed: true });
       throw new Error("FCM token tidak ditemukan");
     }
     const accessToken = await getAccessToken();
@@ -238,6 +295,7 @@ if (!body.url && targetUrl === "/") {
     return Response.json({
       success: true,
       sent: results.length,
+      emailed,
       results,
     });
 
