@@ -74,6 +74,17 @@ async function sendFCMv1(accessToken: string, fcmToken: string, title: string, b
 serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
+  // Hanya trigger/cron database yang boleh memanggil (header x-internal-secret, nilai di tabel
+  // internal_secrets yang hanya terbaca service role).
+  const given = req.headers.get("x-internal-secret") || "";
+  const { data: sec } = await supabase.from("internal_secrets").select("value").eq("name", "edge_internal").maybeSingle();
+  const expected: string = sec?.value || "";
+  let diff = given.length === expected.length ? 0 : 1; // perbandingan waktu-konstan
+  for (let i = 0; i < expected.length && i < given.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+  if (!expected || !given || diff !== 0) {
+    return new Response(JSON.stringify({ error: "Tidak diizinkan" }), { status: 401, headers: { "Content-Type": "application/json" } });
+  }
+
   // Optional: { "therapist_id": "...", "event": "locked" | "unlocked" } for a
   // real-time single-therapist notification (a DB trigger firing when their
   // SOAP lock state changes), instead of the full nightly batch over

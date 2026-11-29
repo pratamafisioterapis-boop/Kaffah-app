@@ -27,6 +27,19 @@ async function getAccessToken() {
   return token.token;
 }
 
+// Panggilan dari trigger/cron database membawa header x-internal-secret (nilai di tabel
+// internal_secrets, hanya terbaca service role). Tanpa itu, pemanggil WAJIB punya sesi login valid.
+async function isInternalCall(req: Request, supabase: any): Promise<boolean> {
+  const given = req.headers.get("x-internal-secret") || "";
+  if (!given) return false;
+  const { data } = await supabase.from("internal_secrets").select("value").eq("name", "edge_internal").maybeSingle();
+  const expected: string = data?.value || "";
+  if (!expected || given.length !== expected.length) return false;
+  let diff = 0; // perbandingan waktu-konstan
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   try {
     const body = await req.json();
@@ -50,10 +63,12 @@ const { data: userData } = await supabase
 // notifikasi push (judul/isi bebas) ke user_id siapa pun di sistem, bukan
 // cuma dirinya sendiri — celah spoofing/phishing lintas klinik. Panggilan
 // dari trigger Postgres (net.http_post) tidak membawa header Authorization
-// sama sekali, jadi baris ini hanya menjaga jalur pemanggilan langsung dari
-// klien; jalur trigger DB tetap seperti semula.
+// sama sekali; sekarang trigger DB mengirim x-internal-secret (lihat isInternalCall).
 const authHeader = req.headers.get("Authorization") || "";
-if (authHeader) {
+if (!(await isInternalCall(req, supabase))) {
+  if (!authHeader) {
+    return Response.json({ success: false, error: "Tidak terautentikasi" }, { status: 401 });
+  }
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
   const callerClient = createClient(Deno.env.get("SUPABASE_URL")!, anonKey, {
     global: { headers: { Authorization: authHeader } },

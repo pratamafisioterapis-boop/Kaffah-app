@@ -1088,7 +1088,7 @@ const SuperAdminClinics = () => {
                 <div className="space-y-2"><label className="text-sm font-medium">No. Telepon Owner</label>
                   <Input value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} /></div>
                 <div className="space-y-2"><label className="text-sm font-medium">Password</label>
-                  <Input type="password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Minimal 6 karakter" /></div>
+                  <Input type="password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Minimal 8 karakter" /></div>
               </>
             )}
           </div>
@@ -1112,7 +1112,7 @@ const SuperAdminClinics = () => {
             <div className="space-y-2"><label className="text-sm font-medium">No. Telepon</label>
               <Input value={ownerForm.phone} onChange={(e) => setOwnerForm({ ...ownerForm, phone: e.target.value })} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">Password</label>
-              <Input type="password" value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} placeholder="Minimal 6 karakter" /></div>
+              <Input type="password" value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} placeholder="Minimal 8 karakter" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOwnerOpen(false)}>Batal</Button>
