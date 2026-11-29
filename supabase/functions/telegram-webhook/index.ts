@@ -58,6 +58,7 @@ const HELP = [
   "Grup feedback pasien: tambahkan bot ke grup, lalu ketik /grup_feedback di grup itu.",
   "Grup ambil barang gudang (admin): ketik /grup_ambilgudang di grupnya.",
   "Grup stok gudang (owner + peringatan stok menipis/habis): ketik /grup_stokgudang di grupnya.",
+  "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -292,6 +293,12 @@ async function handleIzinCallback(cb: any) {
     }
     await answer(data.split("\n")[0]);
     await tg("editMessageText", { chat_id: chatId, message_id: mid, text: data, reply_markup: { inline_keyboard: [] } });
+    // Salinan hasil ke grup izin (kalau sudah didaftarkan dan prosesnya berjalan di chat lain).
+    const { data: rt } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "izin").maybeSingle();
+    const izinChat = String((rt as any)?.chat_id ?? "").trim();
+    if (izinChat && izinChat !== String(chatId)) {
+      await tg("sendMessage", { chat_id: izinChat, text: data, disable_web_page_preview: true });
+    }
     return;
   }
   await answer("Tombol tidak dikenali.");
@@ -342,8 +349,9 @@ async function handleUpdate(update: any) {
     feedback: { route: "feedback", label: "notifikasi feedback pasien" },
     ambilgudang: { route: "gudang_ambil", label: "notifikasi pengambilan barang gudang oleh admin" },
     stokgudang: { route: "gudang_stok", label: "notifikasi stok gudang dan peringatan stok menipis/habis" },
+    izin: { route: "izin", label: "hasil pengajuan izin (/izin)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
