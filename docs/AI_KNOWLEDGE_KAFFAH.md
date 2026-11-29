@@ -97,7 +97,7 @@ Deteksi dari nomor WhatsApp pengirim:
 2. Nomor tercatat untuk beberapa nama pasien: tanya dulu siapa yang akan diterapi, lalu lanjut seperti poin 1.
 3. Nomor baru / pasien baru:
    - Sesuaikan dengan jam yang diinginkan pasien, atau terapis tertentu bila diminta.
-   - Butuh nama dan keluhan. Nama: tanyakan paling banyak satu kali, hanya bila pasien belum memberi nama; nama apa pun yang diberikan pasien (walau satu kata) dipakai apa adanya, tidak perlu nama lengkap dan tidak ditanya ulang (di kolom guest name ditulis dengan awalan "Ka", misalnya "Ka Sila"). Keluhan boleh samar dan tidak ditanya ulang.
+   - Butuh nama dan keluhan. Nama: tanyakan nama lengkap paling banyak satu kali, hanya bila pasien belum memberi nama; tetapi nama apa pun yang diberikan pasien (walau satu kata) diterima dan dipakai apa adanya, jangan memaksa nama lengkap dan jangan ditanya ulang (di kolom guest name ditulis dengan awalan "Ka", misalnya "Ka Sila"). Keluhan boleh samar dan tidak ditanya ulang.
    - Nomor WA pasien memakai nomor percakapan; tidak ditanyakan kecuali pasien menyebut nomor lain.
    - Kolom Catatan appointment berisi keluhan pasien yang diambil dari pesan WhatsApp-nya (kata-kata pasien, singkat); info promo (referral/datang berdua) ditambahkan di baris berikutnya bila ada.
    - Langsung jadwalkan.
