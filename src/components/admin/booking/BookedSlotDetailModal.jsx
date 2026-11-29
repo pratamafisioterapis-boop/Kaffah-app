@@ -37,35 +37,58 @@ const { user, userDetails } = useAuth();
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
-  const [savedGuestName, setSavedGuestName] = useState(null); // tampil langsung setelah disimpan
-  const guestNameShown = savedGuestName ?? appointment?.guest_name;
+  const [shownName, setShownName] = useState(null); // tampil langsung setelah disimpan
+  const [patientMatches, setPatientMatches] = useState([]);
+  const displayName = shownName ?? (appointment?.patient?.full_name || appointment?.guest_name);
 
-  // Ganti nama pada jadwal tamu/pasien baru (mis. salah daftar). Jadwal pasien terdaftar tidak lewat sini.
-  const handleSaveGuestName = async () => {
-    const name = nameDraft.replace(/\s+/g, ' ').trim();
-    if (name.length < 2) {
-      toast({ variant: 'destructive', title: 'Nama terlalu pendek' });
-      return;
-    }
-    if (name === (guestNameShown || '')) { setIsEditingName(false); return; }
+  // Cari pasien terdaftar saat admin mengetik nama baru.
+  useEffect(() => {
+    if (!isEditingName) return;
+    const q = nameDraft.trim().replace(/[%,()]/g, ' ');
+    if (q.length < 2) { setPatientMatches([]); return; }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data } = await supabase
+        .from('patients')
+        .select('id, full_name, nickname, phone')
+        .eq('clinic_id', userDetails?.clinic_id)
+        .or(`full_name.ilike.%${q}%,nickname.ilike.%${q}%`)
+        .limit(6);
+      if (!cancelled) setPatientMatches(data || []);
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [nameDraft, isEditingName, userDetails?.clinic_id]);
+
+  // Ganti pasien pada jadwal: pilih pasien terdaftar (patient_id ikut berpindah) atau nama tamu.
+  // Pengaman (rekap terisi, invoice, paket, transaksi) ada di fungsi database change_appointment_patient.
+  const saveNameChange = async ({ patient = null, guestName = null }) => {
     setIsSavingName(true);
     try {
-      const { error } = await updateAppointment(appointment.id, {
-        guest_name: name,
-        action_by: user?.id,
-        action_by_name: userDetails?.full_name,
-        action_by_role: userDetails?.role,
+      const { error } = await supabase.rpc('change_appointment_patient', {
+        p_appointment_id: appointment.id,
+        p_clinic_id: appointment.clinic_id || userDetails?.clinic_id,
+        p_new_patient_id: patient ? patient.id : null,
+        p_guest_name: patient ? null : guestName,
+        p_guest_phone: appointment.guest_phone || appointment.patient?.phone || null,
+        p_action_by_name: userDetails?.full_name || null,
+        p_action_by_role: userDetails?.role || null,
       });
       if (error) throw error;
-      setSavedGuestName(name);
+      setShownName(patient ? patient.full_name : guestName);
       setIsEditingName(false);
-      toast({ title: 'Nama pasien diperbarui' });
+      toast({ title: patient ? 'Jadwal dipindah ke pasien terpilih' : 'Nama pasien diperbarui' });
       if (onSuccess) onSuccess();
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Gagal mengganti nama' });
+      toast({ variant: 'destructive', title: 'Gagal mengganti pasien', description: err?.message || undefined });
     } finally {
       setIsSavingName(false);
     }
+  };
+  const handleSaveGuestName = () => {
+    const name = nameDraft.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) { toast({ variant: 'destructive', title: 'Nama terlalu pendek' }); return; }
+    if (name === (displayName || '')) { setIsEditingName(false); return; }
+    saveNameChange({ guestName: name });
   };
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 const [isRescheduleMode, setIsRescheduleMode] = useState(false);
@@ -334,32 +357,53 @@ useEffect(() => {
   <div>
     <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Pasien</p>
     {isEditingName ? (
-      <div className="flex items-center gap-1 mt-1">
-        <Input
-          value={nameDraft}
-          onChange={(e) => setNameDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') handleSaveGuestName(); if (e.key === 'Escape') setIsEditingName(false); }}
-          autoFocus
-          maxLength={80}
-          className="h-8 text-sm"
-          placeholder="Nama pasien"
-        />
-        <Button size="icon" className="h-8 w-8 shrink-0" disabled={isSavingName} onClick={handleSaveGuestName} aria-label="Simpan nama">
-          {isSavingName ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-        </Button>
-        <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" disabled={isSavingName} onClick={() => setIsEditingName(false)} aria-label="Batal">
-          <X className="w-4 h-4" />
+      <div className="mt-1 space-y-1">
+        <div className="flex items-center gap-1">
+          <Input
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSaveGuestName(); if (e.key === 'Escape') setIsEditingName(false); }}
+            autoFocus
+            maxLength={80}
+            className="h-8 text-sm"
+            placeholder="Ketik nama pasien"
+          />
+          <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" disabled={isSavingName} onClick={() => setIsEditingName(false)} aria-label="Batal">
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+        {patientMatches.length > 0 && (
+          <div className="rounded-md border border-slate-200 bg-white divide-y text-sm">
+            {patientMatches.filter((m) => m.id !== appointment.patient_id).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                disabled={isSavingName}
+                className="w-full text-left px-2 py-1.5 hover:bg-blue-50"
+                onClick={() => saveNameChange({ patient: m })}
+              >
+                <span className="font-medium text-slate-800">{m.full_name}</span>
+                {m.nickname ? <span className="text-slate-500"> ({m.nickname})</span> : null}
+                {m.phone ? <span className="text-slate-400"> · {m.phone}</span> : null}
+                <span className="block text-xs text-blue-600">Pindahkan jadwal ke pasien terdaftar ini</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <Button size="sm" className="w-full h-8" disabled={isSavingName || nameDraft.trim().length < 2} onClick={handleSaveGuestName}>
+          {isSavingName ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4 mr-1" />}
+          Pakai sebagai nama tamu: {nameDraft.trim() || '…'}
         </Button>
       </div>
     ) : (
       <p className="font-medium text-slate-800 flex items-center gap-1.5">
-        {appointment.patient?.full_name || guestNameShown || 'Tidak diketahui'}
-        {!appointment.patient_id && !appointment.patient && appointment.id && (
+        {displayName || 'Tidak diketahui'}
+        {appointment.id && (
           <button
             type="button"
             className="text-slate-400 hover:text-blue-600"
             aria-label="Ganti nama pasien"
-            onClick={() => { setNameDraft(guestNameShown || ''); setIsEditingName(true); }}
+            onClick={() => { setNameDraft(''); setIsEditingName(true); }}
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
