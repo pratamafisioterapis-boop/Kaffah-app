@@ -16,6 +16,8 @@
 //   gudang_ambil  -> rute "gudang_ambil" (admin ambil barang gudang)
 //   gudang_stok, gudang_stok_menipis -> rute "gudang_stok" (stok gudang owner + peringatan menipis/habis)
 //   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
+//   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
+//   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
 //   laporan_keuangan, laporan_operasional -> rute dengan nama yang sama (laporan malam dipisah dua grup)
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
@@ -34,6 +36,8 @@ const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
   gudang_stok_menipis: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
   cash_setoran: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
   cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  booking_owner_sendiri: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  booking_dihapus: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
   laporan_keuangan: { route: "laporan_keuangan", secret: "TELEGRAM_LAPORAN_KEUANGAN_CHAT_ID" },
   laporan_operasional: { route: "laporan_operasional", secret: "TELEGRAM_LAPORAN_OPERASIONAL_CHAT_ID" },
 };
@@ -54,6 +58,9 @@ async function chatIdForEvent(
   }
   return CHAT_ID!;
 }
+
+// Salinan push owner (event push_owner) yang berisi booking baru / cancelled / reschedule ikut ke grup Booking.
+const BOOKING_PUSH_RE = /^🔔\s*(✅ NEW APPOINTMENT|❌ CANCELLED|🔄 RESCHEDULED)/;
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -119,7 +126,8 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const targetChat = await chatIdForEvent(event, supabase);
+  const eventChat = await chatIdForEvent(event, supabase);
+  let bookingChat: string | null = null;
 
   let allSent = true;
   let firstError: string | null = null;
@@ -167,6 +175,12 @@ Deno.serve(async (req) => {
           ]] };
         }
       } catch (_) { /* kirim tanpa tombol */ }
+    }
+
+    let targetChat = eventChat;
+    if (event === "push_owner" && BOOKING_PUSH_RE.test(message)) {
+      bookingChat = bookingChat ?? await chatIdForEvent("booking_owner_sendiri", supabase);
+      targetChat = bookingChat;
     }
 
     let status = "failed";
