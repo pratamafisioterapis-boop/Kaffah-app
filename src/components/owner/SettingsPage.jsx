@@ -6,7 +6,7 @@ import {
   Package, MessageCircle, Clock, Gift, CalendarCheck, UserCog,
   Check, ClipboardPaste, BookOpen, Image as ImageIcon,
   FileText, Upload, X, Tag, FolderTree, Building, HardDrive, FileSpreadsheet,
-  ChevronRight, Globe, LayoutTemplate, Bell, MapPin, Wand2, ClipboardList
+  ChevronRight, Mail, Globe, LayoutTemplate, Bell, MapPin, Wand2, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -43,6 +43,7 @@ import DomainSettingsManager from '@/components/owner/DomainSettingsManager';
 import ClinicOperatingHoursSettings from '@/components/owner/ClinicOperatingHoursSettings';
 import LandingPageManager from '@/components/owner/LandingPageManager';
 import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager';
+import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
 import GoogleDriveSettings from '@/components/owner/GoogleDriveSettings';
 import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
@@ -1087,6 +1088,7 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'domain', icon: Globe, label: 'Domain Klinik' },
       { value: 'landing_page', icon: LayoutTemplate, label: 'Landing Page' },
       { value: 'notifications', icon: Bell, label: 'Notifikasi' },
+      { value: 'therapist_email', icon: Mail, label: 'Email Terapis' },
     ],
   },
   {
@@ -1172,7 +1174,7 @@ const SettingsPage = () => {
   const hiddenTabs = useMemo(() => {
     const base0 = leaveLoaded && !leaveEnabled ? [...disabledFeatures, 'operating_hours'] : disabledFeatures;
     // Tab Kuesioner Feedback terpisah hanya untuk Kaffah (klinik lain: tergabung di tab Google Review).
-    const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire'];
+    const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
     // Tab SOAP & Harga hanya untuk klinik yang memakai alur SOAP sebelum pembayaran.
     return soapFirstLoaded && !soapFirstSettings ? [...base, 'soap_first'] : (soapFirstLoaded ? base : [...base, 'soap_first']);
   }, [disabledFeatures, leaveLoaded, leaveEnabled, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
@@ -1258,6 +1260,9 @@ const SettingsPage = () => {
               <p className="text-sm text-slate-500">Pilih jenis notifikasi push yang ingin Anda terima sebagai owner.</p>
               <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.owner} />
             </div>
+          </TabsContent>
+          <TabsContent value="therapist_email">
+            <TherapistEmailNotifSettings />
           </TabsContent>
           <TabsContent value="bank_accounts">
             <OwnerBankAccountManager />
