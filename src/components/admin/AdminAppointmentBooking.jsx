@@ -76,7 +76,7 @@ const AdminAppointmentBooking = () => {
   const [activeModal, setActiveModal] = useState(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 const [patientHistory, setPatientHistory] = useState([]);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
@@ -97,7 +97,7 @@ const formattedDateFull = date
       .maybeSingle();
 
     if (data) {
-      setIsBablastEnabled(data.enabled);
+      setIsWatzapEnabled(data.enabled);
     }
   };
 
@@ -522,7 +522,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     ))}
   </div>
 
-  {/* Bablast Toggle */}
+  {/* Saklar WhatsApp otomatis (Watzap) = wa_settings.enabled */}
   <div className="bg-slate-50 border border-slate-200 rounded-app px-3.5 py-2 space-y-0.5">
 
   <div className="flex items-center justify-between gap-2">
@@ -578,12 +578,12 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
   if (!error && data) {
 
-    setIsBablastEnabled(data.enabled);
+    setIsWatzapEnabled(data.enabled);
 
     toast({
       title: data.enabled
-        ? 'Bablast Aktif'
-        : 'Bablast Nonaktif',
+        ? 'Watzap Aktif'
+        : 'Watzap Nonaktif',
 
       description: data.enabled
         ? 'WhatsApp otomatis diaktifkan'
@@ -594,14 +594,14 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
 }}
     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 shrink-0 ${
-      isBablastEnabled
+      isWatzapEnabled
         ? 'bg-app-accent'
         : 'bg-gray-300'
     }`}
   >
     <span
       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
-        isBablastEnabled
+        isWatzapEnabled
           ? 'translate-x-6'
           : 'translate-x-1'
       }`}

@@ -69,7 +69,7 @@ const SlotBookingForm = ({ slot, therapist, date, onClose, onSuccess, leaveStatu
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [resultData, setResultData] = useState(null);
   const [showResultModal, setShowResultModal] = useState(false);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
 
   const isLeave = ['cuti', 'sakit', 'non_active', 'terkunci'].includes(leaveStatus);
   const isSoapLocked = leaveStatus === 'terkunci';
@@ -90,7 +90,7 @@ useEffect(() => {
       .single();
 
     if (data) {
-      setIsBablastEnabled(data.enabled);
+      setIsWatzapEnabled(data.enabled);
     }
   };
 
@@ -251,7 +251,7 @@ setPackageInfo(pkg);
 action_by: user?.id,
   action_by_name: userDetails?.full_name,
   action_by_role: userDetails?.role,
-  p_disable_whatsapp: !isBablastEnabled
+  p_disable_whatsapp: !isWatzapEnabled
 });
 
       if (!result || result.error) throw result?.error || new Error("Gagal menyimpan jadwal");

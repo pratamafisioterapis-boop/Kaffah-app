@@ -11,7 +11,7 @@ Peta lengkap (file mana untuk perubahan apa, jebakan penamaan, saklar per jalur)
 **`docs/WA_PROVIDERS.md`**. Baca itu dulu, lalu `docs/WA_AI_ASSISTANT.md` bila menyangkut AI.
 
 Peringatan cepat:
-- Tombol "Bablast" di kalender booking sebenarnya saklar **Watzap** (`wa_settings.enabled`), nama warisan.
+- Tombol "Watzap" di kalender booking = `wa_settings.enabled` (dulu salah berlabel "Bablast"; saklar Bablast asli hanya di `AiChannelToggles.jsx`).
 - Pesan otomatis terjadwal (reminder, invoice, follow-up, feedback) hanya lewat Watzap; Bablast tidak punya template.
 - Jangan menulis API key/token ke repo.
 - Ubah nomor/provider/alur WA → perbarui `docs/WA_PROVIDERS.md` di commit yang sama.
