@@ -439,7 +439,7 @@ const OwnerBookingCalendar = () => {
               if (!error && data) {
                 setIsWatzapEnabled(data.enabled);
                 toast({
-                  title: data.enabled ? 'Watzap Aktif' : 'Watzap Nonaktif',
+                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif',
                   description: data.enabled ? 'WhatsApp otomatis diaktifkan' : 'WhatsApp otomatis dimatikan'
                 });
               }

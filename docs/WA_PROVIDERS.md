@@ -76,9 +76,9 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 
 ## Jebakan / hal yang membingungkan
 
-1. **(Sudah dirapikan) Tombol di kalender booking dulu berlabel "Bablast", padahal saklar Watzap.**
+1. **Tombol di kalender booking berlabel "Bablast" (sengaja dipertahankan), padahal saklar Watzap.**
    `AdminAppointmentBooking.jsx`, `OwnerBookingCalendar.jsx`, `SlotBookingForm.jsx`
-   dulu menamai state `isBablastEnabled`, kini `isWatzapEnabled`, tetapi yang diubah adalah `wa_settings.enabled`
+   menamai toast "Bablast Aktif/Nonaktif" (variabel state: `isWatzapEnabled`), tetapi yang diubah adalah `wa_settings.enabled`
    (saklar WhatsApp otomatis via **Watzap**). Ini nama warisan, bukan saklar Bablast.
    Saklar Bablast yang asli hanya ada di `AiChannelToggles.jsx` (khusus balasan AI).
 2. Bablast **tidak** punya template dan tidak dipakai pesan terjadwal. Mengubah teks
