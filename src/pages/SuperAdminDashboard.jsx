@@ -8,6 +8,7 @@ const SuperAdminClinicViewer = React.lazy(() => import('@/pages/SuperAdminClinic
 const SuperAdminRegistrationLinks = React.lazy(() => import('@/pages/SuperAdminRegistrationLinks'));
 const SuperAdminUsers = React.lazy(() => import('@/pages/SuperAdminUsers'));
 const SuperAdminCsTickets = React.lazy(() => import('@/pages/SuperAdminCsTickets'));
+const SuperAdminErrors = React.lazy(() => import('@/pages/SuperAdminErrors'));
 const SuperAdminSubscriptions = React.lazy(() => import('@/pages/SuperAdminSubscriptions'));
 const JournalKnowledgeBaseManager = React.lazy(() => import('@/components/owner/JournalKnowledgeBaseManager'));
 const ExerciseVideoManager = React.lazy(() => import('@/components/superadmin/ExerciseVideoManager'));
@@ -23,6 +24,7 @@ const SuperAdminDashboard = () => (
       <Route path="/clinic-viewer" element={<SuperAdminClinicViewer />} />
       <Route path="/users" element={<SuperAdminUsers />} />
       <Route path="/subscriptions" element={<SuperAdminSubscriptions />} />
+      <Route path="/errors" element={<SuperAdminErrors />} />
       <Route path="/cs-tickets" element={<SuperAdminCsTickets />} />
       <Route
         path="/exercise-videos"

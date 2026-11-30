@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { isStaleChunkError, reloadForStaleChunk } from '@/lib/staleChunk';
+import { reportError } from '@/lib/errorReporter';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -25,6 +26,8 @@ class ErrorBoundary extends React.Component {
     if (isStaleChunkError(error) && reloadForStaleChunk('stale-chunk')) {
       return;
     }
+
+    reportError(error, 'render', errorInfo?.componentStack?.split('\n').slice(0, 6).join('\n'));
 
     // Record ANY uncaught render error (not just stale-chunk ones) so the next
     // page load can surface what actually happened, even without devtools.

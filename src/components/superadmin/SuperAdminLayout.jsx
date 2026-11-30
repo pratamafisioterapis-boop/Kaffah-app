@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  LayoutDashboard, Building2, Eye, Users, CreditCard, BookOpen, ShieldCheck, LogOut, MoreHorizontal, X, PlayCircle, Link2, MessageSquare,
+  LayoutDashboard, Building2, Eye, Users, CreditCard, BookOpen, ShieldCheck, LogOut, MoreHorizontal, X, PlayCircle, Link2, MessageSquare, Bug,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { toast } from '@/components/ui/use-toast';
@@ -21,6 +21,7 @@ const NAV = [
   { label: 'Langganan', short: 'Langganan', path: '/super-admin/subscriptions', icon: CreditCard, tab: true },
   { group: 'Layanan' },
   { label: 'Tiket CS Klinik', short: 'Tiket CS', path: '/super-admin/cs-tickets', icon: MessageSquare },
+  { label: 'Error Sistem', short: 'Error', path: '/super-admin/errors', icon: Bug },
   { group: 'Clinara Pasien' },
   { label: 'Video Latihan', short: 'Video', path: '/super-admin/exercise-videos', icon: PlayCircle },
   { group: 'Asisten AI' },

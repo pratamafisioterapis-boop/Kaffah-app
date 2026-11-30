@@ -4,6 +4,7 @@ import App from './App.jsx';
 import './index.css';
 import { AppointmentStateProvider } from '@/contexts/AppointmentStateContext';
 import { isStaleChunkError, reloadForStaleChunk } from '@/lib/staleChunk';
+import { installGlobalErrorReporting } from '@/lib/errorReporter';
 
 // Jaring pengaman terakhir untuk chunk usang pasca-deploy (lihat lib/staleChunk.js):
 // Vite memicu 'vite:preloadError' saat preload chunk gagal; error import dinamis
@@ -19,6 +20,7 @@ window.addEventListener('vite:preloadError', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
   if (isStaleChunkError(event.reason)) reloadForStaleChunk('stale-chunk-rejection');
 });
+installGlobalErrorReporting();
 // Global Error Handler for non-React errors (e.g., syntax errors, script failures)
 window.onerror = function(message, source, lineno, colno, error) {
   console.error("GLOBAL ERROR CAUGHT:", message, source, lineno, colno, error);

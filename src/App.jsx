@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/contexts/SupabaseAuthContext';
 import { Toaster } from '@/components/ui/toaster';
 import ConfirmHost from '@/components/shared/ConfirmHost';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { reportError } from '@/lib/errorReporter';
 import { supabase } from '@/lib/customSupabaseClient';
 import ImpersonationBanner from '@/components/ImpersonationBanner';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -164,6 +165,7 @@ class AuthErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Auth Context Error Boundary Caught:", error, errorInfo);
+    reportError(error, 'render', String(errorInfo?.componentStack || '').trim().split('\n').slice(0, 6).join('\n'));
     // Simpan lokasi komponen/baris kode penyebab supaya tampil di layar error
     // dan bisa difoto user untuk diagnosis.
     this.setState({ componentStack: String(errorInfo?.componentStack || '').trim().split('\n').slice(0, 6).join('\n') });
