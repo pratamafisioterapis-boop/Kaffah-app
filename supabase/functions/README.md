@@ -17,7 +17,6 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `send-therapist-notifications` | header `x-internal-secret` (cron/trigger DB) |
 | `google-sheets-sync` **(dikunci)** | jalur cron: `x-internal-secret`; jalur pengguna: JWT owner/super_admin |
 | `wa-watzap-webhook`, `watzap-webhook` | token di URL / header |
-| `bablast-mcp` | token acak `BABLAST_MCP_TOKEN` di URL (`?token=`), deploy `--no-verify-jwt` |
 | `telegram-webhook`, `send-telegram` | secret Telegram / `x-internal-secret` |
 | `wa-ai-reply`, `wa-ai-revision-notify`, `wa-admin-reply-times` | bearer service role atau token cron |
 | `register-clinic` | token undangan Clinara |
