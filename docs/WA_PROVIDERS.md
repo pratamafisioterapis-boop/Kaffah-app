@@ -66,6 +66,11 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 - Deploy cepat: GitHub Actions "Deploy WA functions" (`.github/workflows/deploy-wa-functions.yml`),
   hanya `wa-ai-reply` dan `wa-watzap-webhook`, `--no-verify-jwt`.
 
+### C2. Konektor MCP Bablast untuk Claude
+`supabase/functions/bablast-mcp/index.ts` — MCP server (tool `bablast_send_text`, `bablast_recent_messages`).
+Hanya kirim teks (24 jam) dan baca inbox jalur Bablast; API Bablast tidak punya endpoint baca/statistik/template yang kita ketahui.
+Secret: `BABLAST_WABA_API_KEY` + `BABLAST_MCP_TOKEN` (baru). Belum di-deploy sampai disetujui owner.
+
 ### D. Pengaturan & kredensial
 - UI isi API key Watzap: `src/components/owner/WhatsAppSettings.jsx` (`WaApiKeySection`)
   → `getWaApiSettings` / `upsertWaApiSettings` di `src/lib/api.js` → tabel `wa_settings`
