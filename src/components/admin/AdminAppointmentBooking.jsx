@@ -582,8 +582,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
     toast({
       title: data.enabled
-        ? 'Watzap Aktif'
-        : 'Watzap Nonaktif',
+        ? 'Bablast Aktif'
+        : 'Bablast Nonaktif',
 
       description: data.enabled
         ? 'WhatsApp otomatis diaktifkan'
