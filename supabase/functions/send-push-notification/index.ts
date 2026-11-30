@@ -55,7 +55,9 @@ async function emailTherapist(supabase: any, userRow: any, body: any, targetUrl:
 
     let to: string | null = testTo;
     if (!to) {
-      const { data: ph } = await supabase.from("physiotherapists").select("email").eq("user_id", body.user_id).maybeSingle();
+      const { data: ph } = await supabase.from("physiotherapists").select("email, email_notif_enabled").eq("user_id", body.user_id).maybeSingle();
+      // Owner dapat mematikan email per terapis (Pengaturan > Email Terapis).
+      if (ph && ph.email_notif_enabled === false) return false;
       to = ph?.email || null;
       if (!to) {
         const { data: u } = await supabase.from("users").select("email").eq("id", body.user_id).maybeSingle();
