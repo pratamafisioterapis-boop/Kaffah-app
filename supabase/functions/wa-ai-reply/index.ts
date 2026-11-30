@@ -1860,6 +1860,19 @@ async function sendTelegram(text: string, replyTo?: number, chatId?: string): Pr
 }
 
 /**
+ * Grup Telegram tujuan sebuah rute (diisi owner dengan /grup_<nama> di grupnya, tabel telegram_group_routes),
+ * lalu secret cadangan. undefined = tetap ke chat utama (TELEGRAM_CHAT_ID).
+ */
+async function groupChatFor(admin: Admin, route: string, secretName: string): Promise<string | undefined> {
+  try {
+    const { data } = await admin.from("telegram_group_routes").select("chat_id").eq("route", route).maybeSingle();
+    const id = String((data as any)?.chat_id ?? "").trim();
+    if (id) return id;
+  } catch (_) { /* pakai cadangan */ }
+  return (Deno.env.get(secretName) || "").trim() || undefined;
+}
+
+/**
  * Mode review: untuk SETIAP pesan pasien, AI menyusun draf balasan seperti biasa lalu mengirim
  * pesan pasien + draf itu ke Telegram owner. Tidak ada pesan ke pasien dan tidak ada booking.
  * Sengaja tanpa penyaring (jam aktif, nomor uji, balasan admin, jeda, serah-terima).
@@ -2867,7 +2880,8 @@ async function waitingListScan(admin: Admin) {
             `${salam} ${sapaan}, kami ingin menginformasikan kalau ${dayText(first.date)} ada pasien yang cancel di jam ${first.time} dengan ${shortTherapist(first.therapist)}, apakah berkenan kami jadwalkan? 🙏`]),
       ].join("\n");
       try {
-        await sendTelegram(msg);
+        // Peringatan slot kosong waiting list masuk ke grup Waiting List (bila sudah didaftarkan).
+        await sendTelegram(msg, undefined, await groupChatFor(admin, "waiting_list", "TELEGRAM_WAITING_LIST_CHAT_ID"));
       } catch (e) {
         console.error("[wa-ai-reply] kirim peringatan waiting list gagal", e);
         // batalkan catatan agar dicoba lagi pada penyapuan berikutnya

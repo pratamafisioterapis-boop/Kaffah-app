@@ -61,7 +61,9 @@ const HELP = [
   "Grup cash dipegang admin (notifikasi saja): ketik /grup_cash di grupnya.",
   "Laporan malam: /grup_laporankeuangan di grup Laporan Keuangan, /grup_laporanoperasional di grup Laporan Operasional.",
   "Grup booking (baru, reschedule, cancelled, dihapus): ketik /grup_booking di grupnya.",
+  "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
+  "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -353,12 +355,14 @@ async function handleUpdate(update: any) {
     ambilgudang: { route: "gudang_ambil", label: "notifikasi pengambilan barang gudang oleh admin" },
     stokgudang: { route: "gudang_stok", label: "notifikasi stok gudang dan peringatan stok menipis/habis" },
     izin: { route: "izin", label: "hasil pengajuan izin (/izin)" },
+    waitinglist: { route: "waiting_list", label: "waiting list (slot kosong cocok dan pasien yang masuk waiting list)" },
     booking: { route: "booking", label: "notifikasi booking (baru, reschedule, cancelled, dihapus)" },
     cash: { route: "cash", label: "notifikasi cash dipegang admin (setoran dan kas kecil)" },
     laporankeuangan: { route: "laporan_keuangan", label: "Laporan Keuangan (laporan malam)" },
     laporanoperasional: { route: "laporan_operasional", label: "Laporan Operasional (laporan malam)" },
+    errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|cash|laporankeuangan|laporanoperasional)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>

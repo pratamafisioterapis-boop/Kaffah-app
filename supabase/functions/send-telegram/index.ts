@@ -18,7 +18,10 @@
 //   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
 //   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
 //   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
+//   waiting_list_baru, waiting_list_ubah -> rute "waiting_list" (grup Waiting List; peringatan slot kosong
+//   dikirim langsung oleh wa-ai-reply ke rute yang sama)
 //   laporan_keuangan, laporan_operasional -> rute dengan nama yang sama (laporan malam dipisah dua grup)
+//   error_sistem -> rute "error_sistem" (grup Error Sistem; error baru dari aplikasi untuk super admin)
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
 //          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
@@ -38,8 +41,11 @@ const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
   cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
   booking_owner_sendiri: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
   booking_dihapus: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  waiting_list_baru: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
+  waiting_list_ubah: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
   laporan_keuangan: { route: "laporan_keuangan", secret: "TELEGRAM_LAPORAN_KEUANGAN_CHAT_ID" },
   laporan_operasional: { route: "laporan_operasional", secret: "TELEGRAM_LAPORAN_OPERASIONAL_CHAT_ID" },
+  error_sistem: { route: "error_sistem", secret: "TELEGRAM_ERROR_SISTEM_CHAT_ID" },
 };
 async function chatIdForEvent(
   event: string,
