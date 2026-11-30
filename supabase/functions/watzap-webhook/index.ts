@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { safeEqual } from "../_shared/internal_auth.ts";
 
 // Penerima webhook Watzap (tahap uji): mencatat payload mentah ke watzap_webhook_events.
 // Tidak mengubah data lain. Autentikasi memakai token rahasia (secret WATZAP_WEBHOOK_TOKEN)
@@ -6,8 +7,9 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 Deno.serve(async (req: Request) => {
   const expected = Deno.env.get("WATZAP_WEBHOOK_TOKEN");
   const url = new URL(req.url);
-  const got = url.searchParams.get("token") ?? req.headers.get("x-webhook-token");
-  if (!expected || got !== expected) {
+  // Header lebih disukai (tidak masuk log URL); query ?token= tetap diterima karena Watzap tidak bisa mengirim header.
+  const got = req.headers.get("x-webhook-token") ?? url.searchParams.get("token") ?? "";
+  if (!expected || !safeEqual(got, expected)) {
     return new Response("unauthorized", { status: 401 });
   }
   if (req.method === "GET") return new Response("ok");

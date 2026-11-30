@@ -1,5 +1,6 @@
 
 import { corsHeaders } from "./cors.ts";
+import { isInternalCall } from "../_shared/internal_auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 
 const HARI_INDONESIA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jumat", 'Sabtu'];
@@ -23,6 +24,19 @@ function fillPlaceholders(template: string, data: Record<string, string>) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  {
+    const authClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    if (!(await isInternalCall(req, authClient))) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
   }
 
   try {

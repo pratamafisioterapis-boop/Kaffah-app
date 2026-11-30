@@ -22,7 +22,7 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `register-clinic` | token undangan Clinara |
 | `manage-clinic-domain`, `clinara-cs` | JWT pengguna diperiksa di kode |
 | `google-drive-oauth-callback` | `state` sekali pakai |
-| `generate-birthday-messages`, `generate-therapy-reminder`, `generate-package-expiry-alerts`, `generate-follow-up-post-therapy`, `cleanup-expired-follow-ups` | **belum ada autentikasi** — dipanggil penjadwal eksternal; lihat catatan di bawah |
+| `generate-birthday-messages`, `generate-therapy-reminder`, `generate-package-expiry-alerts`, `generate-follow-up-post-therapy`, `cleanup-expired-follow-ups` | `x-internal-secret` **atau** bearer service role (`_shared/internal_auth.ts`) — **penjadwal eksternal harus mengirim salah satunya** |
 
 **Dengan JWT (`verify_jwt = true`)**: `admin-create-user`, `admin-reset-password`, `impersonate-user`, `portal-exercise-video`,
 `soap-clinical-advice`, `soap-assessment-advice`, `pemilih-*`, `wa-watzap-send`, `wa-watzap-status`, `wa-cloud`,
@@ -37,11 +37,6 @@ Pengirim `notifikasi@kaffahphysio.id` (domain terverifikasi di Resend; bisa diga
 (termasuk akun pasien) bisa memakainya untuk mengirim email atau WhatsApp atas nama klinik.
 
 ## Catatan keamanan yang belum ditutup
-- `generate-*` dan `cleanup-expired-follow-ups` publik dan tidak mengautentikasi. Siapa saja yang tahu URL-nya bisa memicu
-  pengisian antrean follow-up. Penjadwal eksternal yang memanggilnya belum teridentifikasi; setelah ditemukan, tambahkan
-  `x-internal-secret` seperti `google-sheets-sync`.
-- `pemilih-ocr-ktp` dan `pemilih-upload-ktp-drive` hanya mewajibkan JWT valid tanpa pengecekan role, jadi akun login mana pun bisa
-  memakai kuota Anthropic / folder Drive. Tambahkan pengecekan role relawan/DPC bila diinginkan.
 - Fungsi `send-whatsapp` dipanggil `process-booking-whatsapp-now` (provider `wablas` lama). Pemanggil lain di database
   (`send_missing_recap_report`, `process_booking_whatsapp_auto`) mengirim tanpa token sehingga selalu ditolak; fungsi-fungsi itu
   perlu dibersihkan atau diperbaiki.
