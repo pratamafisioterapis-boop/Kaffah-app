@@ -1,7 +1,9 @@
 # Pemantauan Pasien Pasca Operasi Ortopedi
 
 Status: **migrasi sudah diterapkan ke database; UI tahap 1 sudah ada** (daftar pasien, buat episode, catat pengukuran, grafik tren, LSI).
-Belum ada: template protokol/fase, kaitan resep latihan per fase, dashboard ringkasan lintas pasien, verifikasi sumber primer.
+Template fase (16 prosedur, semua `draft`) sudah ada: ACL, repair meniskus, **ACL + repair meniskus (kombinasi)**, rotator cuff, stabilisasi bahu anterior, artroplasti bahu, Achilles, ORIF pergelangan kaki, ORIF radius distal, THA, TKA, artroskopi panggul, MPFL, diskektomi dan fusi lumbal, repair tendon fleksor tangan.
+Belum ada template: meniscectomy, laminektomi, fiksasi fraktur panggul/femur, ligamen pergelangan kaki, fraktur siku.
+Belum ada: kaitan resep latihan per fase, dashboard ringkasan lintas pasien, verifikasi sumber primer, editor template.
 
 ## Cara mengaktifkan untuk satu klinik
 1. Super Admin membuat klinik baru dan akun therapist-nya (alur biasa).
@@ -67,3 +69,11 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 - Tidak ada konsensus untuk kriteria progresi rotator cuff yang ditemukan di pencarian awal.
 - UI lanjutan: template/fase protokol, kaitan resep latihan per fase, dashboard ringkasan lintas pasien, pengingat pasien tertinggal di beranda.
 - Tidak menyentuh jalur WhatsApp, jadi `docs/WA_PROVIDERS.md` tidak berubah.
+
+## Template fase (migrasi `20261201120000_postop_templates.sql`)
+- Disimpan global (`clinic_id` NULL), `review_status = 'draft'`. Bentuk `phases`: `[{key,label,weeks,goals,restrictions,criteria:[{t,m?,ref?}]}]`.
+- `weeks` hanya perkiraan jadwal (null bila sumber tidak memberi waktu). **Fase aktual ditetapkan manual** (`postop_episodes.phase_key`) berdasarkan kriteria, bukan waktu.
+- `ref: true` = angka hanya referensi dari satu sumber, belum divalidasi. Restriksi operator (`surgeon_restrictions`) selalu menimpa template.
+- Kombinasi ACL + meniskus: pakai prosedur "Rekonstruksi ACL + repair meniskus"; restriksi awal mengikuti repair meniskus, kriteria lari/lompat mengikuti ACL, selalu pakai yang paling restriktif. Tidak ditemukan studi head-to-head; sumbernya protokol institusi (UVA, UNM, SLU) dan satu review root repair + ACLR.
+- Template THA, TKA, dan beberapa lain adalah kerangka umum karena rincian pedoman tidak terkonfirmasi pada pencarian; wajib dicocokkan dengan protokol operator.
+- Template tanpa angka waktu (hip arthroscopy, MPFL, tendon fleksor, kriteria RTS meniskus) memang sengaja kualitatif: sumbernya menyatakan tidak ada konsensus.

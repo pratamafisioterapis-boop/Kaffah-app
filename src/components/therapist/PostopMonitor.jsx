@@ -112,7 +112,12 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
         if (pErr) throw pErr;
         patientId = created.id;
       }
+      const { data: tpl } = await supabase.from('postop_protocol_templates')
+        .select('id, clinic_id').eq('procedure_code', form.procedure_code).eq('is_active', true);
+      const templateId = (tpl || []).find((t) => t.clinic_id === therapist.clinic_id)?.id
+        || (tpl || []).find((t) => t.clinic_id == null)?.id || null;
       const { data, error } = await supabase.from('postop_episodes').insert({
+        template_id: templateId,
         clinic_id: therapist.clinic_id,
         patient_id: patientId,
         therapist_id: therapist.id,

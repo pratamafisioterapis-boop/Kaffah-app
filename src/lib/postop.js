@@ -17,6 +17,7 @@ export const PROCEDURES = {
   knee: [
     { code: 'acl_recon', name: 'Rekonstruksi ACL' },
     { code: 'meniscus_repair', name: 'Repair meniskus' },
+    { code: 'acl_meniscus_repair', name: 'Rekonstruksi ACL + repair meniskus (kombinasi)' },
     { code: 'meniscectomy', name: 'Meniscectomy parsial' },
     { code: 'mpfl_recon', name: 'Rekonstruksi MPFL / stabilisasi patella' },
     { code: 'tka', name: 'Total knee arthroplasty' },
@@ -187,3 +188,17 @@ export const isStale = (lastMeasuredAt, surgeryDate, today) => {
   const d = daysSince(ref, today);
   return d != null && d > STALE_DAYS;
 };
+
+// Fase menurut jadwal (perkiraan). Template tanpa jadwal minggu mengembalikan null.
+export const suggestPhaseKey = (phases, week) => {
+  if (!Array.isArray(phases) || week == null || week < 0) return null;
+  const timed = phases.filter((p) => Array.isArray(p.weeks));
+  if (timed.length === 0) return null;
+  const hit = timed.find((p) => week >= p.weeks[0] && week < p.weeks[1]);
+  if (hit) return hit.key;
+  const last = timed[timed.length - 1];
+  return week >= last.weeks[1] ? last.key : null;
+};
+
+export const formatPhaseWeeks = (weeks) =>
+  Array.isArray(weeks) ? `minggu ${weeks[0]}-${weeks[1]}` : 'waktu sesuai operator';

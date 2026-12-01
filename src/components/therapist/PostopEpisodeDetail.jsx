@@ -23,6 +23,7 @@ import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
+import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
 import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info } from 'lucide-react';
 
 const fmtNum = (n) => (n == null ? '-' : Number(Number(n).toFixed(2)).toString());
@@ -105,6 +106,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const today = todayWita();
   const [episode, setEpisode] = useState(null);
   const [defs, setDefs] = useState([]);
+  const [template, setTemplate] = useState(null);
   const [measurements, setMeasurements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [restrictions, setRestrictions] = useState('');
@@ -133,6 +135,14 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     } else {
       setEpisode(epRes.data);
       setRestrictions(epRes.data.surgeon_restrictions || '');
+      const { data: tpls } = await supabase.from('postop_protocol_templates')
+        .select('*').eq('procedure_code', epRes.data.procedure_code).eq('is_active', true);
+      const list = tpls || [];
+      setTemplate(
+        list.find((t) => t.id === epRes.data.template_id)
+        || list.find((t) => t.clinic_id === epRes.data.clinic_id)
+        || list.find((t) => t.clinic_id == null) || null
+      );
     }
     setDefs(defRes.data || []);
     setMeasurements(mRes.data || []);
@@ -239,6 +249,16 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           </Button>
         </div>
       </div>
+
+      <PostopPhasePanel
+        template={template}
+        episode={episode}
+        week={week}
+        defByCode={defByCode}
+        seriesByCode={seriesByCode}
+        saving={savingEp}
+        onSetPhase={(key) => updateEpisode({ phase_key: key })}
+      />
 
       <Card className="p-4 space-y-2">
         <Label>Restriksi dari operator</Label>
