@@ -1889,10 +1889,19 @@ async function watzapHistory(
   const diag: string[] = [];
   for (const at of attempts) {
     try {
-      const d = await post("conversations", { action: "list", per_page: 100, page: 1, ...at.extra }, at.nk);
-      const items = itemsOf(d);
-      diag.push(`${at.label}=${items.length}[${Object.keys(d || {}).slice(0, 4).join("/")}]`);
-      const hit = items.find(hasPhone);
+      // Daftar diurutkan terbaru dulu dan inbox bisa >2000 percakapan: telusuri beberapa halaman
+      // (dulu hanya halaman 1 sehingga pasien yang tidak masuk 100 teratas tak ditemukan -> AI diam).
+      let seen = 0, lastKeys = "", hit: any = null;
+      for (let page = 1; page <= 8 && !hit; page++) {
+        const d = await post("conversations", { action: "list", per_page: 100, page, ...at.extra }, at.nk);
+        const items = itemsOf(d);
+        seen += items.length;
+        lastKeys = Object.keys(d || {}).slice(0, 4).join("/");
+        hit = items.find(hasPhone);
+        const more = d?.pagination?.has_more;
+        if (!items.length || more === false || (more === undefined && items.length < 100)) break;
+      }
+      diag.push(`${at.label}=${seen}[${lastKeys}]`);
       if (hit) { win = at; found = hit; break; }
     } catch (e) {
       diag.push(`${at.label}=ERR ${String((e as Error).message).slice(0, 60)}`);
