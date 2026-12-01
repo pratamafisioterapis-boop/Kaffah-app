@@ -95,6 +95,7 @@ Terapis diurutkan berdasarkan jam kosong paling awal. Bila pasien meminta terapi
 Deteksi dari nomor WhatsApp pengirim:
 1. Nomor tercatat di database untuk 1 pasien: utamakan terapis yang paling sering menangani pasien itu, lalu langsung buatkan booking di sistem aplikasi.
 2. Nomor tercatat untuk beberapa nama pasien: tanya dulu siapa yang akan diterapi, lalu lanjut seperti poin 1.
+   - Jawaban tanpa nama ("saya", "untuk saya", "saya sendiri") BUKAN identitas. Jangan menebak dari urutan nama. Nama profil WhatsApp dipakai hanya bila mendekati TEPAT SATU pasien pada nomor itu (cocok per kata nama lengkap/panggilan, toleransi beda satu huruf): pasien itu dipakai. Bila tidak mendekati satu pun (atau mendekati lebih dari satu), AI berhenti membalas dan menyerahkan ke admin (diam), tanpa booking. Nama yang disebut pasien selalu didahulukan. Jadwal & terapis yang sudah disepakati tidak ditanya ulang.
 3. Nomor baru / pasien baru:
    - Sesuaikan dengan jam yang diinginkan pasien, atau terapis tertentu bila diminta.
    - Butuh nama dan keluhan. Nama: tanyakan nama lengkap paling banyak satu kali, hanya bila pasien belum memberi nama; tetapi nama apa pun yang diberikan pasien (walau satu kata) diterima dan dipakai apa adanya, jangan memaksa nama lengkap dan jangan ditanya ulang (di kolom guest name ditulis dengan awalan "Ka", misalnya "Ka Sila"). Keluhan boleh samar dan tidak ditanya ulang.
