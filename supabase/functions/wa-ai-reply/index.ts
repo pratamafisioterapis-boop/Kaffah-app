@@ -1876,8 +1876,10 @@ async function watzapHistory(
     senderIds = [...new Set(JSON.stringify(info).match(/[0-9a-f]{24}/g) || [])].slice(0, 3);
   } catch { /* abaikan: percobaan tanpa sender_id tetap jalan */ }
 
-  type Attempt = { label: string; nk: boolean; extra: Record<string, unknown> };
+  type Attempt = { label: string; nk: boolean; extra: Record<string, unknown>; maxPages?: number };
   const attempts: Attempt[] = [
+    // Cari langsung per nomor (parameter search). Bila API mengabaikannya, hanya 1 halaman dibaca lalu lanjut ke percobaan berikut.
+    { label: "cari", nk: false, extra: { channel: "waba", search: digits }, maxPages: 1 },
     { label: "waba", nk: false, extra: { channel: "waba" } },
     { label: "polos", nk: false, extra: {} },
     ...senderIds.map((id, i) => ({ label: `pengirim${i + 1}`, nk: false, extra: { sender_id: id, channel: "waba" } })),
@@ -1892,7 +1894,7 @@ async function watzapHistory(
       // Daftar diurutkan terbaru dulu dan inbox bisa >2000 percakapan: telusuri beberapa halaman
       // (dulu hanya halaman 1 sehingga pasien yang tidak masuk 100 teratas tak ditemukan -> AI diam).
       let seen = 0, lastKeys = "", hit: any = null;
-      for (let page = 1; page <= 8 && !hit; page++) {
+      for (let page = 1; page <= (at.maxPages ?? 8) && !hit; page++) {
         const d = await post("conversations", { action: "list", per_page: 100, page, ...at.extra }, at.nk);
         const items = itemsOf(d);
         seen += items.length;
