@@ -1,6 +1,19 @@
 # Pemantauan Pasien Pasca Operasi Ortopedi
 
-Status: **fondasi data (migrasi) ditulis, belum diterapkan; UI belum dibuat.**
+Status: **migrasi sudah diterapkan ke database; UI tahap 1 sudah ada** (daftar pasien, buat episode, catat pengukuran, grafik tren, LSI).
+Belum ada: template protokol/fase, kaitan resep latihan per fase, dashboard ringkasan lintas pasien, verifikasi sumber primer.
+
+## Cara mengaktifkan untuk satu klinik
+1. Super Admin membuat klinik baru dan akun therapist-nya (alur biasa).
+2. Aktifkan modul: `update public.clinics set postop_enabled = true where id = '<clinic_id>';`
+3. Opsional: sembunyikan menu lain lewat `clinics.disabled_features_by_role` (key `therapist_remuneration`, dll). Aktifkan `patient_portal_enabled` bila memakai Clinara.
+Menu "Pasien Pasca Operasi" hanya tampil di klinik dengan `postop_enabled = true` (default mati).
+
+## Kode
+- `src/lib/postop.js` logika murni (minggu pasca operasi, LSI, deret tren, validasi).
+- `src/components/therapist/PostopMonitor.jsx` daftar + form episode (termasuk pasien baru).
+- `src/components/therapist/PostopEpisodeDetail.jsx` detail, input pengukuran, grafik.
+- Route `/therapist/pasca-operasi`; saklar `requiresPostop` di `DashboardLayout.jsx`.
 
 ## Tujuan
 Satu akun sederhana untuk memantau pasien pasca operasi ortopedi **lintas regio** (lutut, panggul, bahu, pergelangan kaki/kaki, tulang belakang, siku/tangan). Isinya: dashboard, riwayat kunjungan, SOAP, resep latihan (Clinara portal), dan pengukuran objektif. Tanpa keuangan, tanpa follow-up management.
@@ -52,5 +65,5 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 - Verifikasi ambang dan MCID ke sumber primer (Grindem 2016, Roos KOOS, Irrgang IKDC, Webster ACL-RSI, dst.). Jangan jadikan kriteria otomatis sebelum `verified=true`.
 - Template protokol per prosedur (isi fase) belum ada; harus disusun bersama operator, bukan diasumsikan.
 - Tidak ada konsensus untuk kriteria progresi rotator cuff yang ditemukan di pencarian awal.
-- UI: pembuatan tenant, daftar pasien pasca operasi, form episode, input pengukuran, grafik tren, kaitan resep latihan per fase.
+- UI lanjutan: template/fase protokol, kaitan resep latihan per fase, dashboard ringkasan lintas pasien, pengingat pasien tertinggal di beranda.
 - Tidak menyentuh jalur WhatsApp, jadi `docs/WA_PROVIDERS.md` tidak berubah.

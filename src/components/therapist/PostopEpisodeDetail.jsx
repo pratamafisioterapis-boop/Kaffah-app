@@ -1,0 +1,359 @@
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, Legend,
+} from 'recharts';
+import { supabase } from '@/lib/customSupabaseClient';
+import { todayWita } from '@/lib/soapFirst';
+import {
+  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, SIDE_LABELS,
+  formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
+  validateMeasureValue, buildSeries, latestPair,
+} from '@/lib/postop';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
+} from '@/components/ui/table';
+import { useToast } from '@/components/ui/use-toast';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info } from 'lucide-react';
+
+const fmtNum = (n) => (n == null ? '-' : Number(Number(n).toFixed(2)).toString());
+const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
+const sideText = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
+
+// Gabungkan deret sisi operasi & sisi sehat ke satu tabel per tanggal untuk grafik.
+const chartRows = (series) => {
+  const map = {};
+  ['operated', 'contralateral', 'na'].forEach((k) => {
+    series[k].forEach((pt) => {
+      map[pt.date] = map[pt.date] || { date: pt.date };
+      map[pt.date][k] = pt.value;
+    });
+  });
+  return Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
+};
+
+const MeasureTrendCard = ({ def, series }) => {
+  const pair = latestPair(series, def);
+  const rows = chartRows(series);
+  const hasContra = series.contralateral.length > 0;
+  const hasSingle = series.na.length > 0;
+  const unit = def.unit || '';
+  return (
+    <Card className="p-4 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="font-medium text-slate-800">{def.name}</div>
+          {def.threshold_note && (
+            <div className="text-xs text-slate-500 flex gap-1 mt-0.5">
+              <Info className="h-3 w-3 mt-0.5 shrink-0" />
+              <span>{def.threshold_note}{def.verified ? '' : ' (belum diverifikasi)'}</span>
+            </div>
+          )}
+        </div>
+        {pair?.lsi != null && (
+          <Badge variant="outline" className="shrink-0">LSI {Math.round(pair.lsi)}%</Badge>
+        )}
+      </div>
+      <div className="text-sm text-slate-600">
+        {pair?.operated && <span>Operasi: <b>{fmtNum(pair.operated.value)}</b> {unit}</span>}
+        {pair?.contra && <span className="ml-3">Sehat: <b>{fmtNum(pair.contra.value)}</b> {unit}</span>}
+        {pair?.single && <span><b>{fmtNum(pair.single.value)}</b> {unit}</span>}
+      </div>
+      {pair?.lsi != null && (
+        <div className="text-xs text-slate-500">
+          LSI bisa tampak baik bila sisi sehat ikut menurun. Pantau juga nilai absolut.
+        </div>
+      )}
+      {rows.length >= 2 && (
+        <div className="h-40">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={rows} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} />
+              <YAxis tick={{ fontSize: 10 }} domain={['auto', 'auto']} />
+              <Tooltip />
+              {(hasContra || hasSingle) && <Legend wrapperStyle={{ fontSize: 11 }} />}
+              {series.operated.length > 0 && (
+                <Line type="monotone" dataKey="operated" name="Sisi operasi" stroke="#0f766e" strokeWidth={2} dot connectNulls />
+              )}
+              {hasContra && (
+                <Line type="monotone" dataKey="contralateral" name="Sisi sehat" stroke="#94a3b8" strokeWidth={2} dot connectNulls />
+              )}
+              {hasSingle && (
+                <Line type="monotone" dataKey="na" name="Nilai" stroke="#0f766e" strokeWidth={2} dot connectNulls />
+              )}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </Card>
+  );
+};
+
+const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const today = todayWita();
+  const [episode, setEpisode] = useState(null);
+  const [defs, setDefs] = useState([]);
+  const [measurements, setMeasurements] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [restrictions, setRestrictions] = useState('');
+  const [savingEp, setSavingEp] = useState(false);
+
+  const [mDate, setMDate] = useState(today);
+  const [mCode, setMCode] = useState('');
+  const [vOp, setVOp] = useState('');
+  const [vContra, setVContra] = useState('');
+  const [vSingle, setVSingle] = useState('');
+  const [mNotes, setMNotes] = useState('');
+  const [savingM, setSavingM] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [epRes, defRes, mRes] = await Promise.all([
+      supabase.from('postop_episodes')
+        .select('*, patients(full_name, medical_record_number, birth_date, gender)')
+        .eq('id', episodeId).single(),
+      supabase.from('postop_measure_defs').select('*').order('name'),
+      supabase.from('postop_measurements').select('*').eq('episode_id', episodeId)
+        .order('measured_at', { ascending: false }).order('created_at', { ascending: false }),
+    ]);
+    if (epRes.error) {
+      toast({ variant: 'destructive', title: 'Gagal memuat episode', description: epRes.error.message });
+    } else {
+      setEpisode(epRes.data);
+      setRestrictions(epRes.data.surgeon_restrictions || '');
+    }
+    setDefs(defRes.data || []);
+    setMeasurements(mRes.data || []);
+    setLoading(false);
+  }, [episodeId, toast]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const regionDefs = useMemo(() => (episode ? measuresForRegion(defs, episode.region) : []), [defs, episode]);
+  const grouped = useMemo(() => groupMeasuresByCategory(regionDefs), [regionDefs]);
+  const defByCode = useMemo(() => Object.fromEntries(defs.map((d) => [d.code, d])), [defs]);
+  const seriesByCode = useMemo(() => buildSeries(measurements), [measurements]);
+  const selectedDef = defByCode[mCode];
+
+  const updateEpisode = async (patch) => {
+    setSavingEp(true);
+    const { error } = await supabase.from('postop_episodes')
+      .update({ ...patch, updated_at: new Date().toISOString() }).eq('id', episodeId);
+    setSavingEp(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
+    setEpisode((e) => ({ ...e, ...patch }));
+    toast({ title: 'Tersimpan' });
+  };
+
+  const addMeasurement = async () => {
+    if (!selectedDef) { toast({ variant: 'destructive', title: 'Pilih pengukuran dulu' }); return; }
+    const rows = [];
+    const push = (side, raw) => {
+      if (raw === '' || raw == null) return null;
+      const err = validateMeasureValue(selectedDef, raw);
+      if (err) return `${SIDE_LABELS[side] !== '-' ? SIDE_LABELS[side] : selectedDef.name}: ${err}`;
+      rows.push({
+        clinic_id: therapist.clinic_id, episode_id: episodeId, measure_code: selectedDef.code,
+        measured_at: mDate, side, value: Number(raw), notes: mNotes.trim() || null, recorded_by: userId || null,
+      });
+      return null;
+    };
+    const errs = selectedDef.bilateral
+      ? [push('operated', vOp), push('contralateral', vContra)]
+      : [push('na', vSingle)];
+    const firstErr = errs.find(Boolean);
+    if (firstErr) { toast({ variant: 'destructive', title: firstErr }); return; }
+    if (rows.length === 0) { toast({ variant: 'destructive', title: 'Isi minimal satu nilai' }); return; }
+    setSavingM(true);
+    const { error } = await supabase.from('postop_measurements').insert(rows);
+    setSavingM(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
+    setVOp(''); setVContra(''); setVSingle(''); setMNotes('');
+    toast({ title: 'Pengukuran tersimpan' });
+    load();
+  };
+
+  const deleteMeasurement = async (id) => {
+    if (!window.confirm('Hapus pengukuran ini?')) return;
+    const { error } = await supabase.from('postop_measurements').delete().eq('id', id);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
+    setMeasurements((ms) => ms.filter((m) => m.id !== id));
+  };
+
+  if (loading && !episode) {
+    return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>;
+  }
+  if (!episode) {
+    return (
+      <div className="space-y-3">
+        <Button variant="outline" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" />Kembali</Button>
+        <p className="text-sm text-slate-500">Episode tidak ditemukan.</p>
+      </div>
+    );
+  }
+
+  const trendCodes = Object.keys(seriesByCode).filter((c) => defByCode[c]);
+  const week = weeksSince(episode.surgery_date, today);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
+            <ArrowLeft className="mr-1 h-4 w-4" />Daftar pasien
+          </Button>
+          <h1 className="text-xl font-semibold text-slate-800">{episode.patients?.full_name}</h1>
+          <p className="text-sm text-slate-500">
+            {episode.patients?.medical_record_number} · {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)})
+          </p>
+          <p className="text-sm text-slate-600">
+            Operasi {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b>
+            {week != null && week >= 14 ? ` (${week} minggu)` : ''}
+            {episode.surgeon ? ` · Operator: ${episode.surgeon}` : ''}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={episode.status} onValueChange={(v) => updateEpisode({ status: v })}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {Object.entries(EPISODE_STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" onClick={() => navigate('/therapist/appointments')}>
+            <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigate('/therapist/clinara-pasien')}>
+            <ExternalLink className="mr-2 h-4 w-4" />Clinara / latihan
+          </Button>
+        </div>
+      </div>
+
+      <Card className="p-4 space-y-2">
+        <Label>Restriksi dari operator</Label>
+        <Textarea rows={3} value={restrictions} onChange={(e) => setRestrictions(e.target.value)}
+          placeholder="Weight bearing, batas ROM, brace, larangan aktivitas…" />
+        <div className="flex justify-end">
+          <Button size="sm" onClick={() => updateEpisode({ surgeon_restrictions: restrictions.trim() || null })}
+            disabled={savingEp || restrictions === (episode.surgeon_restrictions || '')}>
+            {savingEp && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan restriksi
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="p-4 space-y-3">
+        <div className="font-medium text-slate-800">Catat pengukuran</div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label>Tanggal</Label>
+            <Input type="date" value={mDate} max={today} onChange={(e) => setMDate(e.target.value)} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <Label>Pengukuran</Label>
+            <Select value={mCode} onValueChange={(v) => { setMCode(v); setVOp(''); setVContra(''); setVSingle(''); }}>
+              <SelectTrigger><SelectValue placeholder="Pilih pengukuran" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {grouped.map((g) => (
+                  <React.Fragment key={g.category}>
+                    <div className="px-2 py-1 text-xs font-semibold text-slate-400">{g.label}</div>
+                    {g.items.map((d) => <SelectItem key={d.code} value={d.code}>{d.name}</SelectItem>)}
+                  </React.Fragment>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        {selectedDef && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            {selectedDef.bilateral ? (
+              <>
+                <div className="space-y-1">
+                  <Label>Sisi operasi {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
+                  <Input inputMode="decimal" value={vOp} onChange={(e) => setVOp(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label>Sisi sehat {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
+                  <Input inputMode="decimal" value={vContra} onChange={(e) => setVContra(e.target.value)} />
+                </div>
+              </>
+            ) : (
+              <div className="space-y-1">
+                <Label>Nilai {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
+                <Input inputMode="decimal" value={vSingle} onChange={(e) => setVSingle(e.target.value)} />
+              </div>
+            )}
+            <div className="space-y-1 sm:col-span-3">
+              <Label>Catatan (opsional)</Label>
+              <Input value={mNotes} onChange={(e) => setMNotes(e.target.value)}
+                placeholder="Kondisi saat tes, alat, nyeri saat tes…" />
+            </div>
+            {selectedDef.threshold_note && (
+              <div className="sm:col-span-3 text-xs text-slate-500 flex gap-1">
+                <Info className="h-3 w-3 mt-0.5 shrink-0" />
+                <span>{selectedDef.threshold_note}{selectedDef.verified ? '' : ' (referensi, belum diverifikasi ke sumber primer)'}</span>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="flex justify-end">
+          <Button onClick={addMeasurement} disabled={savingM || !selectedDef}>
+            {savingM ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}Simpan
+          </Button>
+        </div>
+      </Card>
+
+      <div>
+        <div className="mb-2 font-medium text-slate-800">Tren</div>
+        {trendCodes.length === 0 ? (
+          <Card className="p-6 text-center text-sm text-slate-500">Belum ada pengukuran.</Card>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {trendCodes.map((c) => <MeasureTrendCard key={c} def={defByCode[c]} series={seriesByCode[c]} />)}
+          </div>
+        )}
+      </div>
+
+      {measurements.length > 0 && (
+        <Card className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Tanggal</TableHead><TableHead>Pengukuran</TableHead><TableHead>Sisi</TableHead>
+                <TableHead>Nilai</TableHead><TableHead>Catatan</TableHead><TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {measurements.slice(0, 60).map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell>{m.measured_at}</TableCell>
+                  <TableCell>{defByCode[m.measure_code]?.name || m.measure_code}</TableCell>
+                  <TableCell>{SIDE_LABELS[m.side]}</TableCell>
+                  <TableCell>{fmtNum(m.value)} {defByCode[m.measure_code]?.unit || ''}</TableCell>
+                  <TableCell className="max-w-[16rem] truncate">{m.notes}</TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="icon" onClick={() => deleteMeasurement(m.id)} aria-label="Hapus">
+                      <Trash2 className="h-4 w-4 text-slate-400" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default PostopEpisodeDetail;

@@ -131,6 +131,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
           logo_url: row.logo_url,
           disabled_features_by_role: row.disabled_features_by_role,
           patient_portal_enabled: row.patient_portal_enabled,
+          postop_enabled: row.postop_enabled,
         };
         if (active && data) {
           setClinicInfo(data);
@@ -242,7 +243,8 @@ const isPWA =
     const clinicAllowed = (it) =>
       !(it.path && hiddenPaths.includes(it.path)) &&
       (!it.clinicOnly || it.clinicOnly === userDetails?.clinic_id) &&
-      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true);
+      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true) &&
+      (!it.requiresPostop || clinicInfo?.postop_enabled === true);
     processed = processed
       .filter(clinicAllowed)
       .map((it) => (it.submenu ? { ...it, submenu: it.submenu.filter(clinicAllowed) } : it));
