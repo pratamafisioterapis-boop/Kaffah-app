@@ -1,0 +1,56 @@
+# Pemantauan Pasien Pasca Operasi Ortopedi
+
+Status: **fondasi data (migrasi) ditulis, belum diterapkan; UI belum dibuat.**
+
+## Tujuan
+Satu akun sederhana untuk memantau pasien pasca operasi ortopedi **lintas regio** (lutut, panggul, bahu, pergelangan kaki/kaki, tulang belakang, siku/tangan). Isinya: dashboard, riwayat kunjungan, SOAP, resep latihan (Clinara portal), dan pengukuran objektif. Tanpa keuangan, tanpa follow-up management.
+
+## Keputusan arsitektur
+- **Klinik/tenant terpisah** (`clinics` baru, `clinic_id` sendiri). Pasien tidak tercampur dengan klinik yang ada.
+- **Memakai role `therapist` yang sudah ada**, bukan role baru. Menu therapist memang sudah tanpa keuangan/follow-up. `Remunerasi` disembunyikan lewat `clinics.disabled_features_by_role` (perlu key baru di `src/lib/featureCatalog.js`, karena saat ini belum ada key untuk Remunerasi). Portal Clinara aktif via `clinics.patient_portal_enabled`.
+- **Protokol dan pengukuran berbasis data**, bukan hard-code ke lutut: regio/prosedur baru = tambah baris di `postop_protocol_templates` / `postop_measure_defs`.
+- Catatan: `medical_records.daily_recap_id` wajib diisi, jadi SOAP existing terikat ke kunjungan (`daily_recaps`). Alur SOAP dipakai apa adanya; episode pasca operasi menempel ke pasien, bukan menggantikan SOAP.
+
+## Tabel (migrasi `20261201100000_postop_monitor_foundation.sql`)
+- `postop_measure_defs` pustaka pengukuran (global). `verified=false` sampai dicek ke makalah primer.
+- `postop_protocol_templates` fase, restriksi, dan kriteria naik fase dalam jsonb, bisa diedit per klinik.
+- `postop_episodes` pasien, prosedur, sisi, tanggal operasi, operator, restriksi dari operator.
+- `postop_measurements` hasil ukur per episode, per sisi (operated/contralateral).
+- RLS: baca/tulis terbatas `clinic_id` sendiri untuk owner/admin/therapist; definisi global hanya super_admin yang menulis.
+
+## Prinsip klinis yang dipakai
+- Progresi **berbasis kriteria**, bukan hanya minggu. Minggu pasca operasi hanya sebagai penanda jadwal.
+- Untuk meniskus dan rotator cuff **tidak ada protokol tunggal**; restriksi bergantung jenis robekan, teknik, dan operator. Karena itu ada kolom `surgeon_restrictions` yang menimpa template.
+- LSI (limb symmetry index) bisa melebihkan fungsi bila sisi sehat ikut menurun. Tampilkan juga nilai absolut dan relatif berat badan.
+- PROM dipasangkan dengan tes performa; keduanya menangkap hal berbeda pada fase awal.
+
+## Pengukuran per regio (usulan)
+Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
+
+| Regio | PROM | Performa/objektif |
+|---|---|---|
+| Lutut (ACLR, meniskus) | KOOS, IKDC, Lysholm, Tegner, ACL-RSI | Kekuatan quad/hamstring (LSI + absolut/BB), hop (single, triple, crossover, 6 m), LESS, Y-Balance |
+| Panggul (THA, artroskopi) | HOOS, Harris Hip Score | OARSI core: 30-s chair stand, 40 m fast walk, stair climb; TUG, 6MWT |
+| Bahu (rotator cuff, stabilisasi) | ASES, Constant-Murley, SST, QuickDASH | ROM aktif/pasif, kekuatan HHD, kinesiofobia (TSK-11) |
+| Pergelangan kaki/kaki (Achilles, fraktur) | ATRS, FAAM | ROM dorsofleksi, heel-rise, hop bila relevan |
+| Tulang belakang (diskektomi, fusi) | ODI, NPRS punggung/tungkai | TUG, 6MWT, toleransi aktivitas |
+| Siku/tangan | QuickDASH | ROM, grip/pinch dinamometer |
+
+## Sumber (hasil riset awal, belum diverifikasi ke makalah primer)
+- Baterai RTS lutut: [Richmond et al.](https://knowledge.lancashire.ac.uk/id/eprint/59394/1/59394%20Richmond%20et%20al.%20VOR.pdf), [Kyritsis et al.](https://pubmed.ncbi.nlm.nih.gov/27423208/)
+- Defisit kekuatan: [review 2014](https://pubmed.ncbi.nlm.nih.gov/25091127/); hop test: [Davies et al.](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7018781/)
+- LSI: [meta-analisis](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808831), [LSI melebihkan fungsi](https://pubmed.ncbi.nlm.nih.gov/28355978/)
+- PROM lutut (SCB/PASS): [PMC9083051](https://pmc.ncbi.nlm.nih.gov/articles/PMC9083051)
+- Meniskus: [Spang 2018](https://pubmed.ncbi.nlm.nih.gov/29682310/), [review naratif](https://link.springer.com/article/10.1186/s40634-022-00521-8), [HSS](https://www.hss.edu/files/HSSRehabilitationClinicalGuidelines-Knee-MeniscusRepair-Post-operative.pdf)
+- OARSI performance tests: [Dobson et al.](https://ourarchive.otago.ac.nz/esploro/outputs/journalArticle/OARSI-recommended-performance-based-tests-to-assess/9926516874901891)
+- Panggul PROM: [HOOS/Harris (PMC10293490)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10293490)
+- Lumbal: [ODI PASS](https://pubmed.ncbi.nlm.nih.gov/36122296/), [ODI setelah fusi](https://pubmed.ncbi.nlm.nih.gov/20362247/)
+- Achilles: [RCT ATRS](https://pubmed.ncbi.nlm.nih.gov/24013347/), [mobilisasi dini](https://pmc.ncbi.nlm.nih.gov/articles/PMC7076581)
+- Rotator cuff: [meta-analisis rehab dini vs tertunda](https://pubmed.ncbi.nlm.nih.gov/34048450/)
+
+## Belum selesai / perlu verifikasi
+- Verifikasi ambang dan MCID ke sumber primer (Grindem 2016, Roos KOOS, Irrgang IKDC, Webster ACL-RSI, dst.). Jangan jadikan kriteria otomatis sebelum `verified=true`.
+- Template protokol per prosedur (isi fase) belum ada; harus disusun bersama operator, bukan diasumsikan.
+- Tidak ada konsensus untuk kriteria progresi rotator cuff yang ditemukan di pencarian awal.
+- UI: pembuatan tenant, daftar pasien pasca operasi, form episode, input pengukuran, grafik tren, kaitan resep latihan per fase.
+- Tidak menyentuh jalur WhatsApp, jadi `docs/WA_PROVIDERS.md` tidak berubah.
