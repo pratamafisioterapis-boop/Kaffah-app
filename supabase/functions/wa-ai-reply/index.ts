@@ -263,7 +263,7 @@ const TOOLS = [
   {
     name: "add_to_waiting_list",
     description:
-      "Masukkan pasien ke waiting list (daftar tunggu) di sistem agar admin mengabari bila ada pasien yang cancel / slot kosong. Pakai bila jadwal yang diinginkan pasien penuh atau tidak ada slot yang cocok dengan batasan pasien (hari, jam, terapis pria/wanita) dan pasien tidak memilih alternatif (termasuk pasien yang menjawab "nanti saya kabari lagi" tanpa memilih jadwal), atau pasien meminta dikabari bila ada yang kosong. Nomor WhatsApp diambil otomatis dari percakapan.",
+      "Masukkan pasien ke waiting list (daftar tunggu) di sistem agar admin mengabari bila ada pasien yang cancel / slot kosong. Pakai bila jadwal yang diinginkan pasien penuh atau tidak ada slot yang cocok dengan batasan pasien (hari, jam, terapis pria/wanita) dan pasien tidak memilih alternatif (termasuk pasien yang menjawab 'nanti saya kabari lagi' tanpa memilih jadwal), atau pasien meminta dikabari bila ada yang kosong. Nomor WhatsApp diambil otomatis dari percakapan.",
     input_schema: {
       type: "object",
       properties: {
