@@ -9,12 +9,64 @@
 //   - text dikirim apa adanya (teks biasa, tanpa parse_mode, supaya karakter
 //     seperti _ atau * dari nama pasien tidak merusak pesan).
 //
-// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET
+// Pemisahan grup: event tertentu bisa dialihkan ke grup Telegram sendiri lewat secret
+// (lihat EVENT_ROUTES). Urutan tujuan: tabel telegram_group_routes (diisi owner dengan
+// mengetik /grup_<nama> di grup), lalu secret cadangan, lalu TELEGRAM_CHAT_ID.
+//   feedback_baru -> rute "feedback" (grup Feedback Pasien), cadangan TELEGRAM_FEEDBACK_CHAT_ID
+//   gudang_ambil  -> rute "gudang_ambil" (admin ambil barang gudang)
+//   gudang_stok, gudang_stok_menipis -> rute "gudang_stok" (stok gudang owner + peringatan menipis/habis)
+//   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
+//   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
+//   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
+//   waiting_list_baru, waiting_list_ubah -> rute "waiting_list" (grup Waiting List; peringatan slot kosong
+//   dikirim langsung oleh wa-ai-reply ke rute yang sama)
+//   laporan_keuangan, laporan_operasional -> rute dengan nama yang sama (laporan malam dipisah dua grup)
+//   error_sistem -> rute "error_sistem" (grup Error Sistem; error baru dari aplikasi untuk super admin)
+//
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
+//          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
+
+// event -> rute grup (+ secret cadangan). Tambah baris baru untuk memisah grup berikutnya.
+const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
+  feedback_baru: { route: "feedback", secret: "TELEGRAM_FEEDBACK_CHAT_ID" },
+  gudang_ambil: { route: "gudang_ambil", secret: "TELEGRAM_GUDANG_AMBIL_CHAT_ID" },
+  gudang_stok: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
+  gudang_stok_menipis: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
+  cash_setoran: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  booking_owner_sendiri: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  booking_dihapus: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  waiting_list_baru: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
+  waiting_list_ubah: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
+  laporan_keuangan: { route: "laporan_keuangan", secret: "TELEGRAM_LAPORAN_KEUANGAN_CHAT_ID" },
+  laporan_operasional: { route: "laporan_operasional", secret: "TELEGRAM_LAPORAN_OPERASIONAL_CHAT_ID" },
+  error_sistem: { route: "error_sistem", secret: "TELEGRAM_ERROR_SISTEM_CHAT_ID" },
+};
+async function chatIdForEvent(
+  event: string,
+  supabase: ReturnType<typeof createClient>,
+): Promise<string> {
+  const r = EVENT_ROUTES[event];
+  if (r) {
+    try {
+      const { data } = await supabase
+        .from("telegram_group_routes").select("chat_id").eq("route", r.route).maybeSingle();
+      const id = String((data as any)?.chat_id ?? "").trim();
+      if (id) return id;
+    } catch (_) { /* pakai cadangan */ }
+    const fromSecret = (Deno.env.get(r.secret) || "").trim();
+    if (fromSecret) return fromSecret;
+  }
+  return CHAT_ID!;
+}
+
+// Salinan push owner (event push_owner) yang berisi booking baru / cancelled / reschedule ikut ke grup Booking.
+const BOOKING_PUSH_RE = /^🔔\s*(✅ NEW APPOINTMENT|❌ CANCELLED|🔄 RESCHEDULED)/;
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -80,6 +132,9 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  const eventChat = await chatIdForEvent(event, supabase);
+  let bookingChat: string | null = null;
+
   let allSent = true;
   let firstError: string | null = null;
   let duplicates = 0;
@@ -128,6 +183,12 @@ Deno.serve(async (req) => {
       } catch (_) { /* kirim tanpa tombol */ }
     }
 
+    let targetChat = eventChat;
+    if (event === "push_owner" && BOOKING_PUSH_RE.test(message)) {
+      bookingChat = bookingChat ?? await chatIdForEvent("booking_owner_sendiri", supabase);
+      targetChat = bookingChat;
+    }
+
     let status = "failed";
     let error: string | null = null;
     try {
@@ -135,7 +196,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: CHAT_ID,
+          chat_id: targetChat,
           text: message,
           disable_web_page_preview: true,
           ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
