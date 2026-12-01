@@ -6,7 +6,7 @@
 import { supabase } from '@/lib/customSupabaseClient';
 
 const COLUMNS =
-  'name, logo_url, stamp_url, address, phone, design_style, disabled_features_by_role, patient_portal_enabled';
+  'name, logo_url, stamp_url, address, phone, design_style, disabled_features_by_role, patient_portal_enabled, postop_enabled';
 const TTL_MS = 3000;
 const cache = new Map(); // clinicId -> { at, promise }
 

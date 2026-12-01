@@ -19,6 +19,7 @@ const TherapistRemuneration = React.lazy(lazyRetry(() => import('@/components/th
 const PatientPortalInbox = React.lazy(lazyRetry(() => import('@/components/shared/PatientPortalInbox'), 'PatientPortalInbox'));
 const ExerciseReview = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseReview'), 'ExerciseReview'));
 const ExerciseIllustrations = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseIllustrations'), 'ExerciseIllustrations'));
+const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const Anatomy3DExplorer = React.lazy(lazyRetry(() => import('@/components/therapist/Anatomy3DExplorer'), 'Anatomy3DExplorer'));
 const TherapistDocuments = React.lazy(lazyRetry(() => import('@/components/therapist/TherapistDocuments'), 'TherapistDocuments'));
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -119,6 +120,7 @@ const TherapistDashboard = () => {
   const navItems = [
     { label: 'Dashboard', path: '/therapist', icon: 'Home' },
     { label: 'Booking Calendar', path: '/therapist/booking', icon: 'Calendar' }, 
+    { label: 'Pasien Pasca Operasi', path: '/therapist/pasca-operasi', icon: 'Bone', requiresPostop: true },
     { label: 'Riwayat Pasien', path: '/therapist/appointments', icon: 'ClipboardList' },
     { label: 'Evaluasi Pasien', path: '/therapist/records', icon: 'BriefcaseMedical' },
     ...(therapistFillsMedicalRecords ? [{ label: 'Rekam Medis', path: '/therapist/medical-records', icon: 'FileText' }] : []),
@@ -168,6 +170,7 @@ const TherapistDashboard = () => {
           {/* Other Routes */}
           <Route path="/booking" element={<TherapistBookingCalendar therapist={therapistProfile} />} />
           <Route path="/schedule-appointment" element={<TherapistAppointmentScheduler therapist={therapistProfile} />} />
+          <Route path="/pasca-operasi" element={<PostopMonitor therapist={therapistProfile} />} />
           <Route path="/appointments" element={<TherapistPatientHistory therapist={therapistProfile} />} />
           <Route path="/records" element={<TherapistMedicalRecords therapist={therapistProfile} />} />
           <Route path="/records/new/:patientId" element={<MedicalRecordForm therapist={therapistProfile} />} />
