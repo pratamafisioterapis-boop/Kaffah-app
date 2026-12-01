@@ -41,6 +41,7 @@ const HELP = [
   "",
   "/izin  ajukan izin owner: pilih tanggal lalu jam dengan tombol",
   "/izin besok  langsung ke pilihan jam besok",
+  "/batalizin  batalkan izin yang sudah tercatat (atau ketik: batal izin)",
   "",
   "Asisten AI WhatsApp:",
   "- Reply pesan draf AI dengan jawaban/arahan yang benar untuk mengoreksi (juga untuk pesan yang tidak dibalas AI), atau \"ok\" bila sudah tepat.",
@@ -212,6 +213,20 @@ async function showIzin(chatId: string | number, view: { text: string; kb: any[]
   }
 }
 
+// Layar batal izin: daftar izin "via Telegram" yang belum lewat, ketuk satu untuk membatalkan.
+async function izinCancelView(): Promise<{ text: string; kb: any[][] } | string> {
+  const { data, error } = await sbClient().rpc("tg_izin_list");
+  if (error || data === null) {
+    console.error("tg_izin_list gagal:", error?.message);
+    return "⚠️ Daftar izin belum bisa diambil sekarang. Coba lagi sebentar lagi.";
+  }
+  const list = data as { id: string; label: string }[];
+  if (list.length === 0) return "Tidak ada izin yang bisa dibatalkan.";
+  const kb: any[][] = list.slice(0, 20).map((x) => [{ text: `↩️ ${x.label}`, callback_data: `iz:cx:${x.id}` }]);
+  kb.push([{ text: "✖ Tutup", callback_data: "iz:x" }]);
+  return { text: "↩️ BATAL IZIN\nKetuk izin yang ingin dibatalkan:", kb };
+}
+
 // Perintah /izin [tanggal]: tanpa tanggal tampil pilihan tanggal.
 async function startIzin(chatId: string | number, arg: string) {
   if (arg.trim() === "") {
@@ -250,6 +265,30 @@ async function handleIzinCallback(cb: any) {
   if (act === "b") {
     await answer();
     await showIzin(chatId, await izinDatesView(), mid);
+    return;
+  }
+  if (act === "cx") {
+    const id = parts[2] ?? "";
+    if (!/^[0-9a-f-]{36}$/.test(id)) {
+      await answer("Tombol tidak dikenali.");
+      return;
+    }
+    const sb = sbClient();
+    const { data, error } = await sb.rpc("tg_izin_cancel", { p_id: id });
+    if (error || typeof data !== "string") {
+      console.error("tg_izin_cancel gagal:", error?.message);
+      await answer("Gagal memproses. Coba lagi.");
+      return;
+    }
+    await answer(data.split("\n")[0]);
+    // Tampilkan daftar terbaru (izin lain yang masih ada) supaya bisa membatalkan beberapa sekaligus.
+    const rest = await izinCancelView();
+    await showIzin(chatId, typeof rest === "string" ? data : { text: data + "\n\n" + rest.text, kb: rest.kb }, mid);
+    const { data: rt } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "izin").maybeSingle();
+    const izinChat = String((rt as any)?.chat_id ?? "").trim();
+    if (izinChat && izinChat !== String(chatId) && data.startsWith("↩️")) {
+      await tg("sendMessage", { chat_id: izinChat, text: data, disable_web_page_preview: true });
+    }
     return;
   }
   const dateC = parts[2] ?? "";
@@ -383,6 +422,10 @@ async function handleUpdate(update: any) {
   // /izin (atau teks "izin [tanggal]") dari owner, di chat pribadi maupun grup notifikasi.
   if (String(msg.from?.id) === CHAT_ID && !msg.reply_to_message) {
     const t = msg.text.trim().toLowerCase();
+    if (/^(?:\/(?:batal_?izin|izin_batal)(?:@\w+)?|(?:batal(?:kan)?|hapus|cancel) izin)$/.test(t)) {
+      await showIzin(msg.chat.id, await izinCancelView());
+      return;
+    }
     const im = t.match(/^\/izin(?:@\w+)?\s*(.*)$/) ?? t.match(/^(?:ajukan |mau )?izin((?: (?:hari ini|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu|\d{1,2}[\/.\-]\d{1,2}|\d{1,2} [a-z]+))?)$/);
     if (im) {
       await startIzin(msg.chat.id, im[1] ?? "");
@@ -519,6 +562,7 @@ async function handleAdmin(action: string) {
       commands: [
         { command: "kosong", description: "Jadwal kosong (mis. /kosong besok)" },
         { command: "izin", description: "Ajukan izin: pilih jadwal yang dikosongkan" },
+        { command: "batalizin", description: "Batalkan izin yang sudah tercatat" },
         { command: "skor", description: "Skor ketepatan AI WhatsApp" },
         { command: "uji", description: "Uji regresi AI (soal tetap)" },
         { command: "jeda", description: "Atur jeda AI menjawab (mis. /jeda 2 menit)" },
