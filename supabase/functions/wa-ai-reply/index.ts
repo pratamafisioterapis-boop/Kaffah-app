@@ -1136,7 +1136,7 @@ function recordUsage(model: string, usage: any) {
 
 let useLongCache = true; // turun ke false bila API menolak cache 1 jam
 
-async function callClaude(system: string, messages: any[], model: string = MODEL) {
+async function callClaude(system: string, messages: any[], model: string = MODEL, maxTokens = 4096) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("ANTHROPIC_API_KEY belum diset");
   // cache_control pada blok system men-cache alat + system prompt (dibaca ulang dengan harga ~10%).
@@ -1153,7 +1153,7 @@ async function callClaude(system: string, messages: any[], model: string = MODEL
       },
       body: JSON.stringify({
         model,
-        max_tokens: 1024,
+        max_tokens: maxTokens,
         system: [{ type: "text", text: system, cache_control: long ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" } }],
         tools: TOOLS,
         messages,
@@ -1442,7 +1442,13 @@ async function runAgent(ctx: Ctx, transcript: string, hint: string, model: strin
   }];
   const system = systemPrompt(ctx);
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const out = await callClaude(system, messages, model);
+    let out = await callClaude(system, messages, model);
+    // Jawaban terpotong (batas token): jangan pernah dikirim ke pasien. Ulangi sekali dengan batas jauh lebih besar.
+    if (out.stop_reason === "max_tokens") {
+      console.error("[wa-ai-reply] jawaban terpotong (max_tokens), diulang dengan batas lebih besar", JSON.stringify(out.usage || {}));
+      out = await callClaude(system, messages, model, 16000);
+      if (out.stop_reason === "max_tokens") throw new Error("jawaban model terpotong (max_tokens), tidak dikirim");
+    }
     messages.push({ role: "assistant", content: out.content });
     const uses = (out.content || []).filter((b: any) => b.type === "tool_use");
     if (out.stop_reason !== "tool_use" || !uses.length) {
