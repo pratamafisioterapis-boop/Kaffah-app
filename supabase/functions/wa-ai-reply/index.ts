@@ -63,9 +63,18 @@ type Ctx = {
   myAppointments?: Map<string, any>; // jadwal milik nomor ini (dari get_my_appointments)
   corrections?: string; // koreksi owner dari Telegram (contoh jawaban yang benar)
   review?: boolean; // mode review (draf Telegram): waiting list tetap disimpan, aksi lain hanya simulasi
+  strokeRestricted?: boolean; // pasien nomor ini punya diagnosis stroke/hemiparesis di SOAP -> Fisio Adi & Alma tidak boleh
 };
 
 const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
+
+// Aturan owner: pasien stroke/hemiparesis boleh dengan semua terapis KECUALI Fisio Adi (Adi Pratama) dan Fisio Alma.
+// Dipaksa di kode (jadwal yang ditawarkan + booking/reschedule), bukan hanya lewat prompt.
+const STROKE_RE = /stroke|hemipar|hemipleg|post[\s-]?stroke/i;
+const STROKE_EXCLUDED_FIRST_NAMES = new Set(["adi", "alma"]);
+const STROKE_ALLOWED_TEXT = "Fisio Annisa, Fisio Dila, atau Fisio Prasetyo";
+const isStrokeExcludedTherapist = (name: unknown) =>
+  STROKE_EXCLUDED_FIRST_NAMES.has(String(name ?? "").trim().toLowerCase().split(/[\s,.]+/)[0]);
 
 // Flyer yang boleh dikirim AI sebagai gambar (file di public/flyers, ikut ter-deploy bersama web).
 const BROCHURES: Record<string, { url: string; title: string }> = {
@@ -298,6 +307,14 @@ async function loadTherapists(admin: Admin, clinicId: string) {
   return new Map((data || []).map((t: any) => [t.id, t]));
 }
 
+/** True bila terapis ini dilarang untuk pasien stroke/hemiparesis (dari SOAP pasien nomor ini, atau keluhan yang ditulis AI). */
+async function strokeBlocksTherapist(ctx: Ctx, therapistId: string, complaint: string): Promise<boolean> {
+  if (!ctx.patientsLoaded) await loadPatients(ctx);
+  if (!ctx.strokeRestricted && !STROKE_RE.test(complaint)) return false;
+  const t = (await loadTherapists(ctx.admin, ctx.clinicId)).get(therapistId);
+  return !!t && isStrokeExcludedTherapist(t.name);
+}
+
 async function rawSlotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
   const { data, error } = await ctx.admin.rpc("get_available_slots_with_status_by_date", {
     p_date: date,
@@ -433,6 +450,24 @@ async function describePatients(ctx: Ctx, list: any[]) {
     for (const t of tn || []) tNames.set(t.id, t.name);
   }
 
+  // Diagnosis stroke/hemiparesis dari SOAP (medical_records.assessment). Dipakai untuk membatasi terapis.
+  const strokeIds = new Set<string>();
+  try {
+    const { data: mr } = await ctx.admin
+      .from("medical_records")
+      .select("patient_id, assessment")
+      .eq("clinic_id", ctx.clinicId)
+      .in("patient_id", pids)
+      .not("assessment", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(300);
+    for (const r of (mr || []) as any[]) if (STROKE_RE.test(String(r.assessment))) strokeIds.add(r.patient_id);
+  } catch (e) {
+    console.error("[wa-ai-reply] diagnosis SOAP gagal dimuat", e);
+  }
+  // Hanya pasien pemilik nomor ini (bukan kandidat dari pencocokan nama) yang membatasi jadwal/booking.
+  if ([...strokeIds].some((id) => ctx.allowedPatientIds.has(id))) ctx.strokeRestricted = true;
+
   return list.map((p: any) => {
     const mine = visitsAll.filter((v) => v.pid === p.id).sort((x, y) => y.d.localeCompare(x.d));
     const recent = mine.slice(0, 8).map((v) => ({ date: v.d, therapist: v.tid ? tNames.get(v.tid) ?? null : null }));
@@ -459,6 +494,9 @@ async function describePatients(ctx: Ctx, list: any[]) {
       gender: p.gender || null,
       age,
       visits: [...counts.values()].reduce((s, n) => s + n, 0),
+      neuro_condition: strokeIds.has(p.id)
+        ? `Stroke/hemiparesis (diagnosis di SOAP). Terapis yang boleh: ${STROKE_ALLOWED_TEXT}. JANGAN tawarkan Fisio Adi atau Fisio Alma.`
+        : null,
       recent_visits: recent, // kunjungan terakhir (tanggal WITA + terapis), untuk pertanyaan "fisio saya tgl 8 kemarin siapa"
       most_frequent_therapist: top
         ? { therapist_id: top[0], name: therapists.get(top[0])?.name ?? null, sessions: top[1] }
@@ -564,6 +602,10 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
 
     case "get_available_slots": {
       const therapists = await loadTherapists(ctx.admin, ctx.clinicId);
+      if (!ctx.patientsLoaded) await loadPatients(ctx);
+      if (ctx.strokeRestricted) {
+        for (const [id, t] of [...therapists]) if (isStrokeExcludedTherapist(t.name)) therapists.delete(id);
+      }
       const nameQ = String(input.therapist_name || "").toLowerCase();
       const gender = input.therapist_gender as string | undefined;
       const today = witaParts(ctx.now).date;
@@ -640,6 +682,11 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const soonNote = tooSoon.length
         ? { slots_terlalu_mepet: tooSoon, soon_note: "slots_terlalu_mepet: slot hari ini yang masih KOSONG tetapi kurang dari 30 menit lagi, jadi tidak bisa kamu booking. JANGAN bilang terisi/penuh/diambil pasien lain. Bila pasien memilih jam ini, panggil handoff_to_admin (admin yang menjadwalkan), jangan membalas ke pasien." }
         : {};
+      if (ctx.strokeRestricted) {
+        Object.assign(soonNote, {
+          stroke_note: `Pasien ini punya diagnosis stroke/hemiparesis: Fisio Adi dan Fisio Alma SENGAJA tidak ditampilkan. Hanya tawarkan ${STROKE_ALLOWED_TEXT}. Bila tidak ada slot, tawarkan hari lain; jangan menawarkan Adi/Alma.`,
+        });
+      }
       return days.length
         ? { days, ...soonNote, ...(unavailable.length ? { therapists_unavailable: unavailable, note: unavailNote } : {}) }
         : { days: [], note: "Tidak ada slot kosong untuk kriteria ini.", ...soonNote, ...(unavailable.length ? { therapists_unavailable: unavailable, reason_note: unavailNote } : {}) };
@@ -666,6 +713,10 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
           .some((r) => r.therapist_id === input.therapist_id && r.slot_start.slice(0, 5) === time);
         if (soon) return { ok: false, error: "slot ini masih KOSONG tetapi kurang dari 30 menit lagi sehingga tidak bisa kamu booking. JANGAN bilang terisi/penuh. Panggil handoff_to_admin (admin yang menjadwalkan)." };
         return { ok: false, error: "slot ini belum ditampilkan lewat get_available_slots; ambil jadwal dulu" };
+      }
+
+      if (await strokeBlocksTherapist(ctx, input.therapist_id, String(input.complaint || ""))) {
+        return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
       }
 
       let patientId: string | null = null;
@@ -750,6 +801,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const time = String(input.time || "").slice(0, 5);
       if (!ctx.offeredSlots.has(`${input.therapist_id}|${input.date}|${time}`)) {
         return { ok: false, error: "slot baru belum ditampilkan lewat get_available_slots; ambil jadwal dulu" };
+      }
+      if (await strokeBlocksTherapist(ctx, input.therapist_id, "")) {
+        return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
       }
       const old = witaParts(new Date(appt.appointment_date));
       const plan = {
@@ -1675,6 +1729,9 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = ""): Promi
         .map((p: any) => `${p.nickname || p.full_name}: ${p.therapist_history.slice(0, 3).map((t: any) => `${t.name} (${t.sessions} sesi, id ${t.therapist_id})`).join(", ")}`);
       if (lines.length) {
         extra += `\nTerapis yang pernah menangani (urut terbanyak; utamakan saat menawarkan jadwal): ${lines.join("; ")}.`;
+      }
+      if (ctx.strokeRestricted) {
+        extra += `\nPASIEN STROKE/HEMIPARESIS: hanya tawarkan ${STROKE_ALLOWED_TEXT}. JANGAN menawarkan Fisio Adi atau Fisio Alma (sistem juga menolak booking dengan mereka).`;
       }
     } catch (e) {
       console.error("[wa-ai-reply] riwayat terapis gagal dimuat", e);
