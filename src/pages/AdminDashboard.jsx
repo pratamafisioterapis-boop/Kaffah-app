@@ -29,6 +29,7 @@ import AdminDashboardMetrics from '@/components/admin/AdminDashboardMetrics';
 import TodaysOverviewWidget from '@/components/admin/TodaysOverviewWidget';
 import ReminderConfirmationWidget from '@/components/shared/ReminderConfirmationWidget';
 import AdminDailyChecklistWidget from '@/components/admin/AdminDailyChecklistWidget';
+import WaitingListWidget from '@/components/admin/WaitingListWidget';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
 import UnpaidSessionsCard from '@/components/shared/UnpaidSessionsCard';
 import PatientSourceChart from '@/components/owner/operational/PatientSourceChart';
@@ -340,6 +341,9 @@ await Promise.all([loadSlots(), loadStats()]);
              </div>
 
              <ReminderConfirmationWidget />
+
+             {/* Waiting list: pasien yang menunggu slot kosong */}
+             <WaitingListWidget />
 
              <SoapPendingBanner role="admin" />
              <UnpaidSessionsCard />
