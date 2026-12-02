@@ -10,7 +10,9 @@ import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Plus, Search, Pencil, Trash2, Users } from 'lucide-react';
+import { Loader2, Plus, Search, Pencil, Trash2, Users, Send } from 'lucide-react';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
+import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import SimplePatientFormDialog from '@/components/simple/SimplePatientFormDialog';
 
 // Database pasien versi sederhana: nama, tanggal lahir, nomor HP.
@@ -24,6 +26,8 @@ const SimplePatients = () => {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const portalEnabled = usePortalEnabled();
+  const [clinaraPatient, setClinaraPatient] = useState(null);
 
   const load = useCallback(async () => {
     if (!clinicId) return;
@@ -90,6 +94,9 @@ const SimplePatients = () => {
                     <TableCell>{p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : <span className="text-slate-400">-</span>}</TableCell>
                     <TableCell>{p.phone || <span className="text-slate-400">-</span>}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">
+                      {portalEnabled && (
+                        <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
+                      )}
                       <Button variant="ghost" size="icon" aria-label="Ubah" onClick={() => { setEditing(p); setShowForm(true); }}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" aria-label="Hapus" onClick={() => remove(p)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
                     </TableCell>
@@ -101,6 +108,7 @@ const SimplePatients = () => {
         )}
       </Card>
 
+      <SendClinaraDialog patient={clinaraPatient} onClose={() => setClinaraPatient(null)} />
       <SimplePatientFormDialog
         open={showForm}
         onClose={() => setShowForm(false)}

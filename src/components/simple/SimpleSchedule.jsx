@@ -17,7 +17,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Pencil, CalendarDays } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Pencil, CalendarDays, Send } from 'lucide-react';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
+import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
 
 const RECAP_COLS = 'id, recap_date, patient_id, diagnosis, therapist_id, therapist_name, status';
@@ -35,6 +37,8 @@ const SimpleSchedule = ({ therapist }) => {
   const [therapists, setTherapists] = useState([]);
   const [showAdd, setShowAdd] = useState(false);
   const [editRow, setEditRow] = useState(null);
+  const portalEnabled = usePortalEnabled();
+  const [clinaraPatient, setClinaraPatient] = useState(null);
 
   const week = useMemo(() => weekDaysIso(date), [date]);
 
@@ -134,6 +138,9 @@ const SimpleSchedule = ({ therapist }) => {
                     {r.therapist_name && <div className="text-xs text-slate-400">Terapis: {r.therapist_name}</div>}
                   </div>
                   <div className="flex shrink-0">
+                    {portalEnabled && p && (
+                      <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
+                    )}
                     <Button variant="ghost" size="icon" aria-label="Ubah diagnosa" onClick={() => setEditRow(r)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" aria-label="Hapus dari jadwal" onClick={() => remove(r)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
                   </div>
@@ -144,6 +151,7 @@ const SimpleSchedule = ({ therapist }) => {
         )}
       </Card>
 
+      <SendClinaraDialog patient={clinaraPatient} onClose={() => setClinaraPatient(null)} />
       <AddVisitDialog
         open={showAdd}
         onClose={() => setShowAdd(false)}
