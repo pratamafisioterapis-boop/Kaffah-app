@@ -19,6 +19,8 @@ const TherapistRemuneration = React.lazy(lazyRetry(() => import('@/components/th
 const PatientPortalInbox = React.lazy(lazyRetry(() => import('@/components/shared/PatientPortalInbox'), 'PatientPortalInbox'));
 const ExerciseReview = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseReview'), 'ExerciseReview'));
 const ExerciseIllustrations = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseIllustrations'), 'ExerciseIllustrations'));
+const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/SimpleModeSwitch'), 'SimpleModeSwitch'));
+const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
 const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const Anatomy3DExplorer = React.lazy(lazyRetry(() => import('@/components/therapist/Anatomy3DExplorer'), 'Anatomy3DExplorer'));
 const TherapistDocuments = React.lazy(lazyRetry(() => import('@/components/therapist/TherapistDocuments'), 'TherapistDocuments'));
@@ -168,7 +170,7 @@ const TherapistDashboard = () => {
           <Route path="/" element={dashboardHome} />
           
           {/* Other Routes */}
-          <Route path="/booking" element={<TherapistBookingCalendar therapist={therapistProfile} />} />
+          <Route path="/booking" element={<SimpleModeSwitch simple={<SimpleSchedule therapist={therapistProfile} />} full={<TherapistBookingCalendar therapist={therapistProfile} />} />} />
           <Route path="/schedule-appointment" element={<TherapistAppointmentScheduler therapist={therapistProfile} />} />
           <Route path="/pasca-operasi" element={<PostopMonitor therapist={therapistProfile} />} />
           <Route path="/appointments" element={<TherapistPatientHistory therapist={therapistProfile} />} />

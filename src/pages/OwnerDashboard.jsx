@@ -14,6 +14,10 @@ import { lazyRetry } from '@/lib/lazyRetry';
 
 // Pages
 const AdminCashHolding = React.lazy(lazyRetry(() => import('@/pages/admin/AdminCashHolding'), 'AdminCashHolding'));
+const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/SimpleModeSwitch'), 'SimpleModeSwitch'));
+const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
+const SimpleRecaps = React.lazy(lazyRetry(() => import('@/components/simple/SimpleRecaps'), 'SimpleRecaps'));
+const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
 const PostopMonitorOwner = React.lazy(lazyRetry(() => import('@/components/owner/PostopMonitorOwner'), 'PostopMonitorOwner'));
 const OwnerAppointmentsPage = React.lazy(lazyRetry(() => import('@/pages/OwnerAppointmentsPage'), 'OwnerAppointmentsPage'));
 const OwnerPresentationPage = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerPresentationPage'), 'OwnerPresentationPage'));
@@ -570,8 +574,8 @@ const OwnerDashboard = () => {
 
         {/* Pages */}
         <Route path="/pasca-operasi" element={<PostopMonitorOwner />} />
-        <Route path="/appointments" element={<OwnerAppointmentsPage />} />
-        <Route path="/database-patients" element={<DatabasePatients />} />
+        <Route path="/appointments" element={<SimpleModeSwitch simple={<SimpleSchedule />} full={<OwnerAppointmentsPage />} />} />
+        <Route path="/database-patients" element={<SimpleModeSwitch simple={<SimplePatients />} full={<DatabasePatients />} />} />
 
         {/* Other Existing Routes */}
         <Route path="/physiotherapist-management" element={<PhysiotherapistManagementPage />} />
@@ -593,7 +597,7 @@ const OwnerDashboard = () => {
         {/* Functional Pages */}
         <Route path="/accounting" element={<OwnerFinanceDashboardComponent />} />
         <Route path="/modal-awal" element={<ModalAwalManagement />} />
-        <Route path="/daily-recap" element={<OwnerDailyRecap />} />
+        <Route path="/daily-recap" element={<SimpleModeSwitch simple={<SimpleRecaps />} full={<OwnerDailyRecap />} />} />
         <Route path="/overrides" element={<SoapFirstOverrides />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin-management" element={<AdminManagementPage />} />
