@@ -25,7 +25,9 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send } from 'lucide-react';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
+import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 
 const fmtNum = (n) => (n == null ? '-' : Number(Number(n).toFixed(2)).toString());
 const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
@@ -115,6 +117,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [loading, setLoading] = useState(true);
   const [restrictions, setRestrictions] = useState('');
   const [savingEp, setSavingEp] = useState(false);
+  const portalEnabled = usePortalEnabled();
+  const [showClinara, setShowClinara] = useState(false);
 
   const [mDate, setMDate] = useState(today);
   const [mCode, setMCode] = useState('');
@@ -128,7 +132,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     setLoading(true);
     const [epRes, defRes, mRes] = await Promise.all([
       supabase.from('postop_episodes')
-        .select('*, patients(full_name, medical_record_number, birth_date, gender)')
+        .select('*, patients(id, full_name, medical_record_number, birth_date, gender, phone, nickname)')
         .eq('id', episodeId).single(),
       supabase.from('postop_measure_defs').select('*').order('name'),
       supabase.from('postop_measurements').select('*').eq('episode_id', episodeId)
@@ -248,11 +252,18 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
+          {portalEnabled && episode.patients && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => setShowClinara(true)}>
+              <Send className="mr-2 h-4 w-4" />Kirim link Clinara
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => navigate(`${base}/clinara-pasien`)}>
             <ExternalLink className="mr-2 h-4 w-4" />Clinara / latihan
           </Button>
         </div>
       </div>
+
+      <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
       <PostopPhasePanel
         template={template}
