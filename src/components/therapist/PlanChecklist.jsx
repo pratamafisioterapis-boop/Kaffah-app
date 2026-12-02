@@ -116,7 +116,7 @@ const ExerciseDetail = ({ ex }) => (
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, postopContext = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -199,7 +199,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   useEffect(() => {
     if (!simpleMode || !clinicIdForPrograms) { setPrograms([]); return undefined; }
     let alive = true;
-    supabase.from('exercise_program_templates').select('id, name, items').eq('clinic_id', clinicIdForPrograms).order('name')
+    supabase.from('exercise_program_templates').select('id, name, items, procedure_code, phase_key').eq('clinic_id', clinicIdForPrograms).order('name')
       .then(({ data: rows }) => { if (alive) setPrograms(rows || []); });
     return () => { alive = false; };
   }, [simpleMode, clinicIdForPrograms]);
@@ -298,17 +298,29 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     setProgramBusy(false);
     toast({ title: added ? `${added} latihan ditambahkan` : 'Semua latihan sudah ada' });
   };
-  const saveProgram = async (name) => {
+  const saveProgram = async (name, tag = false) => {
     if (!userDetails?.clinic_id) return false;
     setProgramBusy(true);
     const items = selectedIds.map((id) => ({ id, dose: (data.exDose[id] || '').trim() }));
     const { data: row, error } = await supabase.from('exercise_program_templates')
-      .insert({ clinic_id: userDetails.clinic_id, name, items }).select('id, name, items').single();
+      .insert({
+        clinic_id: userDetails.clinic_id, name, items,
+        procedure_code: tag ? postopContext?.procedureCode || null : null,
+        phase_key: tag ? postopContext?.phaseKey || null : null,
+      }).select('id, name, items, procedure_code, phase_key').single();
     setProgramBusy(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan paket', description: error.message }); return false; }
     setPrograms((list) => [...list, row].sort((a, b) => a.name.localeCompare(b.name)));
     toast({ title: 'Paket disimpan', description: name });
     return true;
+  };
+  const tagProgram = async (id, on) => {
+    const patch = on
+      ? { procedure_code: postopContext?.procedureCode || null, phase_key: postopContext?.phaseKey || null }
+      : { procedure_code: null, phase_key: null };
+    const { error } = await supabase.from('exercise_program_templates').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menandai paket', description: error.message }); return; }
+    setPrograms((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   };
   const deleteProgram = async (id) => {
     const { error } = await supabase.from('exercise_program_templates').delete().eq('id', id);
@@ -460,6 +472,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
             onApply={applyProgram}
             onSave={saveProgram}
             onDelete={deleteProgram}
+            onTag={tagProgram}
+            context={postopContext}
             busy={programBusy}
           />
         )}

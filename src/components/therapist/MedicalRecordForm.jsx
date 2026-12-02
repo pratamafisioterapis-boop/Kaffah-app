@@ -16,6 +16,8 @@ import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, ref
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
+import { usePostopContext } from '@/hooks/usePostopContext';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
@@ -291,6 +293,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean);
 
   const portalEnabled = usePortalEnabled();
+  const { simple: simpleModeSoap } = useSimpleMode();
+  const postopContext = usePostopContext(formData.patient_id, simpleModeSoap);
   const latestGoals = latestRecord?.plan_data?.goals || null;
   // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
   const latestProgram = useMemo(() => {
@@ -1288,6 +1292,7 @@ if (isCreate) {
                       showVideo={isKaffahClinic}
                       previousGoals={latestGoals}
                       previousProgram={latestProgram}
+                      postopContext={postopContext}
                       goalSuggestions={goalSuggestions}
                       onChange={(plan_data, plan, names) => {
                         setFormData((prev) => ({ ...prev, plan_data, plan }));
