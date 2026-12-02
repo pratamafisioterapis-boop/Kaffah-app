@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises } from '@/lib/api';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { useToast } from '@/components/ui/use-toast';
 
 const VIDEO_BUCKET = 'exercise-videos';
 
@@ -122,6 +124,11 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [openInfo, setOpenInfo] = useState(null);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
+  const { userDetails } = useAuth();
+  const { toast } = useToast();
+  const [showCustom, setShowCustom] = useState(false);
+  const [customForm, setCustomForm] = useState({ n: '', h: '', d: '' });
+  const [savingCustom, setSavingCustom] = useState(false);
   const [results, setResults] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
@@ -203,11 +210,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     [catalog, diagnosisLabels]
   );
 
-  const emit = (next) => {
+  const emit = (next, extra = {}) => {
+    const all = { ...catalog.exercises, ...extra };
     const names = Object.keys(next.exercises || {})
-      .filter((id) => next.exercises[id] && catalog.exercises[id])
-      .map((id) => catalog.exercises[id].n);
-    onChange(next, buildPlanText(next, merged.phases, catalog.exercises), names);
+      .filter((id) => next.exercises[id] && all[id])
+      .map((id) => all[id].n);
+    onChange(next, buildPlanText(next, merged.phases, all), names);
   };
   const addItem = (key) => (opt) => emit({ ...data, [key]: [...data[key], opt] });
   const removeItem = (key) => (opt) => {
@@ -220,6 +228,27 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const setNebulizer = (field, on) => emit({ ...data, nebulizer: { ...data.nebulizer, [field]: on } });
   const setDose = (name, text) => emit({ ...data, dose: { ...data.dose, [name]: text } });
   const addExercise = (id) => emit({ ...data, exercises: { ...data.exercises, [id]: true } });
+
+  // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
+  // sehingga ikut muncul di pencarian, program Clinara pasien, dan PDF.
+  const openCustom = (name = '') => { setCustomForm({ n: name, h: '', d: '' }); setShowCustom(true); };
+  const saveCustom = async () => {
+    const n = customForm.n.trim();
+    if (!n) { toast({ variant: 'destructive', title: 'Nama exercise wajib diisi' }); return; }
+    if (!userDetails?.clinic_id) { toast({ variant: 'destructive', title: 'Klinik tidak dikenali' }); return; }
+    setSavingCustom(true);
+    const id = `x-${crypto.randomUUID()}`;
+    const row = { id, name: n, grp: 'Tambahan klinik', how_to: customForm.h.trim() || null, dose: customForm.d.trim() || null, clinic_id: userDetails.clinic_id };
+    const { error } = await supabase.from('plan_exercises').insert(row);
+    setSavingCustom(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan exercise', description: error.message }); return; }
+    const ex = { n, g: row.grp, h: row.how_to, d: row.dose, p: null, c: null };
+    setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, [id]: ex } }));
+    emit({ ...data, exercises: { ...data.exercises, [id]: true } }, { [id]: ex });
+    setShowCustom(false);
+    setQuery('');
+    toast({ title: 'Exercise ditambahkan', description: n });
+  };
   const removeExercise = (id) => {
     const exercises = { ...data.exercises };
     const exDose = { ...data.exDose };
@@ -290,6 +319,24 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari exercise (nama atau kelompok)..." className="h-8 rounded-app-sm bg-white pl-8 text-xs" />
             </div>
+            {showCustom ? (
+              <div className="space-y-2 rounded-app border border-rose-200 bg-white p-3">
+                <p className="text-xs font-semibold text-slate-700">Exercise baru (hanya untuk klinik ini)</p>
+                <Input value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-8 rounded-app-sm text-xs" autoFocus />
+                <Textarea value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-xs" />
+                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 (opsional)" className="h-8 rounded-app-sm text-xs" />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 hover:bg-slate-50">Batal</button>
+                  <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-60">
+                    {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline">
+                <Plus className="h-3.5 w-3.5" /> Tidak ada di daftar? Tambah exercise sendiri
+              </button>
+            )}
             {searchMode ? (
               <div className="max-h-64 space-y-1.5 overflow-y-auto">
                 {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}

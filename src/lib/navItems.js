@@ -9,6 +9,7 @@ import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 export const OWNER_NAV_ITEMS = [
   { label: 'Dashboard', path: '/owner/dashboard', icon: 'Home' },
   { label: 'Pasien Pasca Operasi', path: '/owner/pasca-operasi', icon: 'Bone', requiresPostop: true },
+  { label: 'Chat Pasien', path: '/owner/clinara-pasien', icon: 'MessageSquare', requiresPortal: true, requiresPostop: true },
   { label: 'Presentasi Direksi', path: '/owner/presentation', icon: 'MonitorPlay' },
   {
     label: 'Clinic Management',
