@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSimpleMode } from '@/hooks/useSimpleMode';
 import { Button } from "@/components/ui/button";
 import { format, subDays } from 'date-fns';
 import { useToast } from "@/components/ui/use-toast";
@@ -105,6 +106,8 @@ const OwnerDashboardHome = () => {
   const location = useLocation();
   const { clinicName, userDetails } = useAuth();
   const isKaffah = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
+  // Klinik pemantauan pasca operasi tidak memakai keuangan: sembunyikan tab Finance (dan baris tab).
+  const { simple: simpleMode } = useSimpleMode();
 
   // Initialize state from localStorage or default to last 30 days
   const [dateRange, setDateRange] = useState(() => {
@@ -431,6 +434,7 @@ setTherapists(enrichedTherapists);
 
         {/* ── Tabs ── */}
         <Tabs defaultValue="operational" className="w-full space-y-5">
+          {!simpleMode && (
           <TabsList className={`grid w-full ${isKaffah ? 'grid-cols-3' : 'grid-cols-2'} bg-white border border-app-border p-1 rounded-app-lg shadow-sm sticky top-2 z-10`}>
             <TabsTrigger
               value="operational"
@@ -453,6 +457,7 @@ setTherapists(enrichedTherapists);
               </TabsTrigger>
             )}
           </TabsList>
+          )}
           
           <TabsContent value="operational" className="animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
             {/* Grid bento: 2 kolom di HP, 4 kolom di tablet, 6 kolom di desktop */}
@@ -519,9 +524,11 @@ setTherapists(enrichedTherapists);
             </div>
           </TabsContent>
 
-          <TabsContent value="finance" className="space-y-4 animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
-            <RevenueOverview dateRange={dateRange} />
-          </TabsContent>
+          {!simpleMode && (
+            <TabsContent value="finance" className="space-y-4 animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
+              <RevenueOverview dateRange={dateRange} />
+            </TabsContent>
+          )}
 
           {isKaffah && (
             <TabsContent value="admin-performance" className="animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
