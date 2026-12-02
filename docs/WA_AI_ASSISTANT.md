@@ -155,3 +155,11 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
   Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
 - Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
 - Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.
+
+## Pengaman tanggal booking (2 Des 2026)
+Kasus: pasien minta "Sabtu", admin membalas dari HP "besok jam 09.00", lalu pasien menjawab "ok jam 9" dan AI
+membooking Kamis. Perbaikan di `wa-ai-reply/index.ts`:
+- `bookingDateConflict()`: `create_booking` ditolak bila hari/tanggal terakhir yang disebut PASIEN (Senin–Minggu,
+  besok, lusa, hari ini) tidak cocok dengan tanggal booking. AI diarahkan meringkas lalu minta konfirmasi pasien.
+- Aturan prompt "TANGGAL BOOKING = HARI YANG DISEBUT PASIEN": pesan admin tidak boleh menimpa hari yang diminta pasien.
+- Pesan "minggu ini/depan" tidak dianggap hari Minggu. Tanggal numerik ("5 Desember") belum dideteksi pengaman kode.
