@@ -10,6 +10,8 @@ import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhase
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
+import ExerciseProgramBar, { QuickDose } from '@/components/therapist/ExerciseProgramBar';
 
 const VIDEO_BUCKET = 'exercise-videos';
 
@@ -114,7 +116,7 @@ const ExerciseDetail = ({ ex }) => (
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -129,6 +131,9 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [showCustom, setShowCustom] = useState(false);
   const [customForm, setCustomForm] = useState({ n: '', h: '', d: '' });
   const [savingCustom, setSavingCustom] = useState(false);
+  const { simple: simpleMode } = useSimpleMode();
+  const [programs, setPrograms] = useState([]);
+  const [programBusy, setProgramBusy] = useState(false);
   const [results, setResults] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
@@ -188,6 +193,16 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     });
     return () => { alive = false; };
   }, [unknownIds]);
+
+  // Paket program latihan milik klinik (hanya klinik mode sederhana).
+  const clinicIdForPrograms = userDetails?.clinic_id;
+  useEffect(() => {
+    if (!simpleMode || !clinicIdForPrograms) { setPrograms([]); return undefined; }
+    let alive = true;
+    supabase.from('exercise_program_templates').select('id, name, items').eq('clinic_id', clinicIdForPrograms).order('name')
+      .then(({ data: rows }) => { if (alive) setPrograms(rows || []); });
+    return () => { alive = false; };
+  }, [simpleMode, clinicIdForPrograms]);
 
   // Pencarian exercise di seluruh katalog (debounce).
   useEffect(() => {
@@ -257,6 +272,49 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     emit({ ...data, exercises, exDose });
   };
   const setExDose = (id, text) => emit({ ...data, exDose: { ...data.exDose, [id]: text } });
+
+  // Terapkan sekumpulan latihan (program terakhir / paket) sekaligus; dosis yang sudah diisi tidak ditimpa.
+  const applyProgram = async (items) => {
+    const list = (items || []).filter((it) => it && it.id);
+    if (list.length === 0) return;
+    setProgramBusy(true);
+    const missing = list.map((it) => it.id).filter((id) => !catalog.exercises[id]);
+    let loaded = {};
+    if (missing.length) {
+      const { data: res } = await getPlanExercisesByIds(missing);
+      loaded = res || {};
+      setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...loaded } }));
+    }
+    const exercises = { ...data.exercises };
+    const exDose = { ...data.exDose };
+    let added = 0;
+    list.forEach((it) => {
+      if (!catalog.exercises[it.id] && !loaded[it.id]) return; // latihan sudah tidak ada di katalog
+      if (!exercises[it.id]) added += 1;
+      exercises[it.id] = true;
+      if (it.dose && !exDose[it.id]) exDose[it.id] = it.dose;
+    });
+    emit({ ...data, exercises, exDose }, loaded);
+    setProgramBusy(false);
+    toast({ title: added ? `${added} latihan ditambahkan` : 'Semua latihan sudah ada' });
+  };
+  const saveProgram = async (name) => {
+    if (!userDetails?.clinic_id) return false;
+    setProgramBusy(true);
+    const items = selectedIds.map((id) => ({ id, dose: (data.exDose[id] || '').trim() }));
+    const { data: row, error } = await supabase.from('exercise_program_templates')
+      .insert({ clinic_id: userDetails.clinic_id, name, items }).select('id, name, items').single();
+    setProgramBusy(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan paket', description: error.message }); return false; }
+    setPrograms((list) => [...list, row].sort((a, b) => a.name.localeCompare(b.name)));
+    toast({ title: 'Paket disimpan', description: name });
+    return true;
+  };
+  const deleteProgram = async (id) => {
+    const { error } = await supabase.from('exercise_program_templates').delete().eq('id', id);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus paket', description: error.message }); return; }
+    setPrograms((list) => list.filter((p) => p.id !== id));
+  };
 
   const togglePicker = (name) => setOpenPicker((cur) => (cur === name ? null : name));
   const totalExercises = merged.phases.reduce((n, ids) => n + ids.length, 0);
@@ -394,6 +452,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           </div>
         )}
       >
+        {simpleMode && (
+          <ExerciseProgramBar
+            programs={programs}
+            previousProgram={previousProgram}
+            selectedIds={selectedIds}
+            onApply={applyProgram}
+            onSave={saveProgram}
+            onDelete={deleteProgram}
+            busy={programBusy}
+          />
+        )}
         {selectedIds.length === 0 && <EmptyHint>Belum ada exercise dipilih.</EmptyHint>}
         {selectedIds.map((id) => {
           const ex = catalog.exercises[id];
@@ -410,6 +479,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               infoOpen={openInfo === id}
               detail={<ExerciseDetail ex={ex} />}
               videoTag={videoTag(id)}
+              extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
             />
           );

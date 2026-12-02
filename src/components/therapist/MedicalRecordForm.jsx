@@ -292,6 +292,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   const portalEnabled = usePortalEnabled();
   const latestGoals = latestRecord?.plan_data?.goals || null;
+  // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
+  const latestProgram = useMemo(() => {
+    const pd = latestRecord?.plan_data;
+    if (!pd || typeof pd.exercises !== 'object' || !pd.exercises) return null;
+    const items = Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' }));
+    return items.length ? items : null;
+  }, [latestRecord]);
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
   const sfLocked = sfActive && !!recapInfo?.invoice_created_at;
@@ -1280,6 +1287,7 @@ if (isCreate) {
                       goalsEnabled={portalEnabled}
                       showVideo={isKaffahClinic}
                       previousGoals={latestGoals}
+                      previousProgram={latestProgram}
                       goalSuggestions={goalSuggestions}
                       onChange={(plan_data, plan, names) => {
                         setFormData((prev) => ({ ...prev, plan_data, plan }));
