@@ -120,7 +120,7 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
         template_id: templateId,
         clinic_id: therapist.clinic_id,
         patient_id: patientId,
-        therapist_id: therapist.id,
+        therapist_id: therapist.id || null,
         region: form.region,
         procedure_code: form.procedure_code,
         procedure_name: form.procedure_name.trim(),

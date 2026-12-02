@@ -14,6 +14,7 @@ import { lazyRetry } from '@/lib/lazyRetry';
 
 // Pages
 const AdminCashHolding = React.lazy(lazyRetry(() => import('@/pages/admin/AdminCashHolding'), 'AdminCashHolding'));
+const PostopMonitorOwner = React.lazy(lazyRetry(() => import('@/components/owner/PostopMonitorOwner'), 'PostopMonitorOwner'));
 const OwnerAppointmentsPage = React.lazy(lazyRetry(() => import('@/pages/OwnerAppointmentsPage'), 'OwnerAppointmentsPage'));
 const OwnerPresentationPage = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerPresentationPage'), 'OwnerPresentationPage'));
 const DatabasePatients = React.lazy(lazyRetry(() => import('@/pages/owner/DatabasePatients'), 'DatabasePatients'));
@@ -568,6 +569,7 @@ const OwnerDashboard = () => {
         <Route path="/presentation" element={<OwnerPresentationPage />} />
 
         {/* Pages */}
+        <Route path="/pasca-operasi" element={<PostopMonitorOwner />} />
         <Route path="/appointments" element={<OwnerAppointmentsPage />} />
         <Route path="/database-patients" element={<DatabasePatients />} />
 
