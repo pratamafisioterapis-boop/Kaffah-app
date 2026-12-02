@@ -25,7 +25,8 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil } from 'lucide-react';
+import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 
@@ -119,6 +120,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [savingEp, setSavingEp] = useState(false);
   const portalEnabled = usePortalEnabled();
   const [showClinara, setShowClinara] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
 
   const [mDate, setMDate] = useState(today);
   const [mCode, setMCode] = useState('');
@@ -251,6 +253,9 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
+            <Pencil className="mr-2 h-4 w-4" />Ubah data operasi
+          </Button>
           {portalEnabled && episode.patients && (
             <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => setShowClinara(true)}>
               <Send className="mr-2 h-4 w-4" />Kirim link Clinara
@@ -262,6 +267,12 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         </div>
       </div>
 
+      <PostopEpisodeEditDialog
+        open={showEdit}
+        onClose={() => setShowEdit(false)}
+        episode={episode}
+        onSaved={() => { setShowEdit(false); load(); }}
+      />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
       <PostopPhasePanel
