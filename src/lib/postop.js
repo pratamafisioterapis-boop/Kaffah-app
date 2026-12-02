@@ -83,13 +83,30 @@ export const weeksSince = (surgeryDate, today) => {
   return d == null ? null : Math.floor(d / 7);
 };
 
-export const formatPostopAge = (surgeryDate, today) => {
-  const d = daysSince(surgeryDate, today);
-  if (d == null) return '-';
-  if (d < 0) return `H${d}`;
-  if (d < 14) return `H+${d}`;
-  return `Minggu ${Math.floor(d / 7)}`;
+// Bulan penuh menurut kalender (tanggal operasi 15 Sep, hari ini 14 Des = 2 bulan).
+export const monthsSince = (surgeryDate, today) => {
+  if (!surgeryDate || !today) return null;
+  const [y1, m1, d1] = String(surgeryDate).slice(0, 10).split('-').map(Number);
+  const [y2, m2, d2] = String(today).slice(0, 10).split('-').map(Number);
+  let m = (y2 - y1) * 12 + (m2 - m1);
+  if (d2 < d1) m -= 1;
+  return Math.max(0, m);
 };
+
+// Lama sejak operasi: hari, minggu, dan bulan. Contoh teks: "12 minggu (2 bulan)", "9 hari", "Operasi 3 hari lagi".
+export const formatSinceSurgery = (surgeryDate, today) => {
+  const days = daysSince(surgeryDate, today);
+  if (days == null) return { days: null, weeks: null, months: null, text: '-' };
+  const weeks = Math.floor(days / 7);
+  const months = monthsSince(surgeryDate, today);
+  let text;
+  if (days < 0) text = `Operasi ${-days} hari lagi`;
+  else if (days < 14) text = `${days} hari`;
+  else text = `${weeks} minggu${months >= 1 ? ` (${months} bulan)` : ''}`;
+  return { days, weeks, months, text };
+};
+
+export const formatPostopAge = (surgeryDate, today) => formatSinceSurgery(surgeryDate, today).text;
 
 // Limb Symmetry Index (%). Sisi operasi dibanding sisi sehat.
 // Metrik "lebih tinggi lebih baik" (kekuatan, jarak hop): operasi / sehat.

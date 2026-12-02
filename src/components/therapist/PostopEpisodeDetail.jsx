@@ -237,8 +237,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             {episode.patients?.medical_record_number} · {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)})
           </p>
           <p className="text-sm text-slate-600">
-            Operasi {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b>
-            {week != null && week >= 14 ? ` (${week} minggu)` : ''}
+            Operasi {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> sejak operasi
             {episode.surgeon ? ` · Operator: ${episode.surgeon}` : ''}
           </p>
         </div>
