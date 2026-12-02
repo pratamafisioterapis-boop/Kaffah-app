@@ -19,6 +19,7 @@ export const PROCEDURES = {
     { code: 'meniscus_repair', name: 'Repair meniskus' },
     { code: 'acl_meniscus_repair', name: 'Rekonstruksi ACL + repair meniskus (kombinasi)' },
     { code: 'meniscectomy', name: 'Meniscectomy parsial' },
+    { code: 'pcl_recon', name: 'Rekonstruksi PCL' },
     { code: 'mpfl_recon', name: 'Rekonstruksi MPFL / stabilisasi patella' },
     { code: 'tka', name: 'Total knee arthroplasty' },
   ],
