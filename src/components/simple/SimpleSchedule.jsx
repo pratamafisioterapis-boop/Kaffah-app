@@ -4,8 +4,9 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
   addDaysIso, weekDaysIso, dayLabel, shortDay, dayNum, shortDate,
-  parseDiagnosis, diagnosisText,
+  collectDiagnosisIds, diagnosisLabelText,
 } from '@/lib/simpleMode';
+import { loadDiagnosisLabels } from '@/lib/simpleDiagnosis';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Pencil, CalendarDays, Send } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, CalendarDays, Send, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
@@ -36,7 +38,8 @@ const SimpleSchedule = ({ therapist }) => {
   const [loading, setLoading] = useState(true);
   const [therapists, setTherapists] = useState([]);
   const [showAdd, setShowAdd] = useState(false);
-  const [editRow, setEditRow] = useState(null);
+  const [labelById, setLabelById] = useState({});
+  const navigate = useNavigate();
   const portalEnabled = usePortalEnabled();
   const [clinaraPatient, setClinaraPatient] = useState(null);
 
@@ -49,6 +52,7 @@ const SimpleSchedule = ({ therapist }) => {
       .eq('clinic_id', clinicId).gte('recap_date', week[0]).lte('recap_date', week[6]).order('created_at');
     if (error) { toast({ variant: 'destructive', title: 'Gagal memuat jadwal', description: error.message }); setLoading(false); return; }
     setRows(data || []);
+    loadDiagnosisLabels(collectDiagnosisIds(data)).then(setLabelById);
     const ids = [...new Set((data || []).map((r) => r.patient_id).filter(Boolean))];
     if (ids.length) {
       const { data: ps } = await supabase.from('patients').select('id, full_name, birth_date, phone').in('id', ids);
@@ -133,7 +137,7 @@ const SimpleSchedule = ({ therapist }) => {
                   <div className="min-w-0">
                     <div className="font-medium text-slate-800">{p?.full_name || 'Pasien'}</div>
                     <div className="text-sm text-slate-500">
-                      {diagnosisText(r.diagnosis) || <span className="text-slate-400">Diagnosa belum diisi</span>}
+                      {diagnosisLabelText(r.diagnosis, labelById) || <span className="text-slate-400">Diagnosa diisi lewat SOAP</span>}
                     </div>
                     {r.therapist_name && <div className="text-xs text-slate-400">Terapis: {r.therapist_name}</div>}
                   </div>
@@ -141,7 +145,12 @@ const SimpleSchedule = ({ therapist }) => {
                     {portalEnabled && p && (
                       <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
                     )}
-                    <Button variant="ghost" size="icon" aria-label="Ubah diagnosa" onClick={() => setEditRow(r)}><Pencil className="h-4 w-4" /></Button>
+                    {therapist?.id && (
+                      <Button variant="ghost" size="sm" aria-label="Tulis SOAP" title="Tulis SOAP untuk kunjungan ini"
+                        onClick={() => navigate(`/therapist/records/new/${r.patient_id}?date=${r.recap_date}&dailyRecapId=${r.id}`)}>
+                        <FileText className="mr-1 h-4 w-4 text-app-accent" />SOAP
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" aria-label="Hapus dari jadwal" onClick={() => remove(r)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
                   </div>
                 </li>
@@ -162,12 +171,6 @@ const SimpleSchedule = ({ therapist }) => {
         existingPatientIds={dayRows.map((r) => r.patient_id)}
         onSaved={() => { setShowAdd(false); load(); }}
       />
-      <EditDiagnosisDialog
-        row={editRow}
-        patientName={editRow ? patientsById[editRow.patient_id]?.full_name : ''}
-        onClose={() => setEditRow(null)}
-        onSaved={() => { setEditRow(null); load(); }}
-      />
     </div>
   );
 };
@@ -175,13 +178,12 @@ const SimpleSchedule = ({ therapist }) => {
 const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, existingPatientIds, onSaved }) => {
   const { toast } = useToast();
   const [patient, setPatient] = useState(null);
-  const [diag, setDiag] = useState('');
   const [therapistId, setTherapistId] = useState('none');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setPatient(null); setDiag('');
+      setPatient(null);
       setTherapistId(therapist?.id || therapists[0]?.id || 'none');
     }
   }, [open, therapist?.id, therapists]);
@@ -198,7 +200,6 @@ const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, 
       recap_date: date,
       therapist_id: t?.id || null,
       therapist_name: t?.name || null,
-      diagnosis: parseDiagnosis(diag),
       amount: 0,
     });
     setSaving(false);
@@ -212,14 +213,10 @@ const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, 
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Tambah pasien ke {shortDate(date)}</DialogTitle>
-          <DialogDescription>Tanpa jam. Hanya hari, pasien, dan diagnosa.</DialogDescription>
+          <DialogDescription>Tanpa jam. Diagnosa diisi nanti lewat SOAP.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1"><Label>Pasien</Label><PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} /></div>
-          <div className="space-y-1">
-            <Label>Diagnosa (pisahkan dengan koma bila lebih dari satu)</Label>
-            <Input value={diag} onChange={(e) => setDiag(e.target.value)} placeholder="mis. Post ACL reconstruction" />
-          </div>
           {!therapist?.id && (
             <div className="space-y-1">
               <Label>Terapis</Label>
@@ -234,37 +231,6 @@ const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, 
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-export const EditDiagnosisDialog = ({ row, patientName, onClose, onSaved }) => {
-  const { toast } = useToast();
-  const [text, setText] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => { if (row) setText(diagnosisText(row.diagnosis)); }, [row]);
-
-  const save = async () => {
-    setSaving(true);
-    const { error } = await supabase.from('daily_recaps').update({ diagnosis: parseDiagnosis(text) }).eq('id', row.id);
-    setSaving(false);
-    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
-    onSaved();
-  };
-
-  return (
-    <Dialog open={!!row} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Diagnosa {patientName}</DialogTitle>
-          <DialogDescription>Pisahkan dengan koma bila lebih dari satu.</DialogDescription>
-        </DialogHeader>
-        <Input value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
           <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan</Button>
