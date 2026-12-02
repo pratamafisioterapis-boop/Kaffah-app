@@ -15,6 +15,7 @@ import { buildEducationText } from '@/lib/educationMerge';
 import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, refreshOnsetInSubjective } from '@/lib/onsetHelpers';
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
+import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
@@ -1033,6 +1034,8 @@ if (isCreate) {
                 )}
               </div>
             )}
+
+            <PostopSinceBanner patientId={formData.patient_id} className="px-4 pt-4 sm:px-6" />
 
             {/* Nama Pasien (disembunyikan bila nama sudah tampil di header pasien) */}
             <div className={`${isPWA ? 'px-4 py-4' : 'px-4 py-4 sm:px-6 sm:py-5'} border-b bg-white ${patients.some((x) => x.id === formData.patient_id) ? 'hidden' : ''}`}>
