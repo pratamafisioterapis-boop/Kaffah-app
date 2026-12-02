@@ -4,6 +4,7 @@ import {
   LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, Legend,
 } from 'recharts';
 import { supabase } from '@/lib/customSupabaseClient';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, SIDE_LABELS,
@@ -103,6 +104,9 @@ const MeasureTrendCard = ({ def, series }) => {
 const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { role } = useAuth();
+  const base = role === 'owner' ? '/owner' : role === 'admin' ? '/admin' : '/therapist';
+  const historyPath = role === 'owner' ? '/owner/daily-recap' : role === 'admin' ? '/admin/daily-recap' : '/therapist/appointments';
   const today = todayWita();
   const [episode, setEpisode] = useState(null);
   const [defs, setDefs] = useState([]);
@@ -241,10 +245,10 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
               {Object.entries(EPISODE_STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={() => navigate('/therapist/appointments')}>
+          <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate('/therapist/clinara-pasien')}>
+          <Button variant="outline" size="sm" onClick={() => navigate(`${base}/clinara-pasien`)}>
             <ExternalLink className="mr-2 h-4 w-4" />Clinara / latihan
           </Button>
         </div>
