@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { getPatients } from '@/lib/api';
-import { generateMedicalRecordNumber } from '@/lib/patientFormHelpers';
 import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, PROCEDURES, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
@@ -26,6 +24,7 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, Activity, AlertTriangle } from 'lucide-react';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
+import PatientPicker from '@/components/simple/PatientPicker';
 
 const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
 const sideLabel = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
@@ -44,31 +43,13 @@ const EMPTY_FORM = {
 const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
   const { toast } = useToast();
   const [form, setForm] = useState(EMPTY_FORM);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-  const [newPatientMode, setNewPatientMode] = useState(false);
-  const [np, setNp] = useState({ full_name: '', gender: '', birth_date: '', phone: '' });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
       setForm({ ...EMPTY_FORM, surgery_date: '' });
-      setQuery(''); setResults([]); setNewPatientMode(false);
-      setNp({ full_name: '', gender: '', birth_date: '', phone: '' });
     }
   }, [open]);
-
-  useEffect(() => {
-    if (!open || newPatientMode || form.patient) return undefined;
-    let alive = true;
-    const t = setTimeout(async () => {
-      setSearching(true);
-      const res = await getPatients(query);
-      if (alive) { setResults(res?.data || []); setSearching(false); }
-    }, 250);
-    return () => { alive = false; clearTimeout(t); };
-  }, [query, open, newPatientMode, form.patient]);
 
   const procedures = PROCEDURES[form.region] || [];
   const isOtherProc = form.procedure_code === 'other' || procedures.length === 0;
@@ -93,25 +74,10 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
   const save = async () => {
     if (!form.surgery_date) { toast({ variant: 'destructive', title: 'Tanggal operasi wajib diisi' }); return; }
     if (!form.procedure_name.trim()) { toast({ variant: 'destructive', title: 'Nama prosedur wajib diisi' }); return; }
-    if (newPatientMode && !np.full_name.trim()) { toast({ variant: 'destructive', title: 'Nama pasien wajib diisi' }); return; }
-    if (!newPatientMode && !form.patient) { toast({ variant: 'destructive', title: 'Pilih pasien dulu' }); return; }
+    if (!form.patient) { toast({ variant: 'destructive', title: 'Pilih pasien dulu' }); return; }
     setSaving(true);
     try {
-      let patientId = form.patient?.id;
-      if (newPatientMode) {
-        const rm = await generateMedicalRecordNumber();
-        const { data: created, error: pErr } = await supabase.from('patients').insert({
-          clinic_id: therapist.clinic_id,
-          medical_record_number: rm,
-          full_name: np.full_name.trim(),
-          gender: np.gender || null,
-          birth_date: np.birth_date || null,
-          phone: np.phone.trim() || null,
-          status: 'aktif',
-        }).select('id').single();
-        if (pErr) throw pErr;
-        patientId = created.id;
-      }
+      const patientId = form.patient.id;
       const { data: tpl } = await supabase.from('postop_protocol_templates')
         .select('id, clinic_id').eq('procedure_code', form.procedure_code).eq('is_active', true);
       const templateId = (tpl || []).find((t) => t.clinic_id === therapist.clinic_id)?.id
@@ -149,56 +115,12 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Pasien</Label>
-              <button
-                type="button"
-                className="text-xs text-app-accent underline"
-                onClick={() => { setNewPatientMode((v) => !v); setForm((f) => ({ ...f, patient: null })); }}
-              >
-                {newPatientMode ? 'Pilih pasien yang sudah ada' : 'Pasien belum terdaftar'}
-              </button>
-            </div>
-            {newPatientMode ? (
-              <div className="grid grid-cols-2 gap-2">
-                <Input className="col-span-2" placeholder="Nama lengkap" value={np.full_name}
-                  onChange={(e) => setNp({ ...np, full_name: e.target.value })} />
-                <Select value={np.gender} onValueChange={(v) => setNp({ ...np, gender: v })}>
-                  <SelectTrigger><SelectValue placeholder="Jenis kelamin" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Laki-laki">Laki-laki</SelectItem>
-                    <SelectItem value="Perempuan">Perempuan</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Input type="date" value={np.birth_date} onChange={(e) => setNp({ ...np, birth_date: e.target.value })} />
-                <Input className="col-span-2" placeholder="No. HP (opsional)" value={np.phone}
-                  onChange={(e) => setNp({ ...np, phone: e.target.value })} />
-              </div>
-            ) : form.patient ? (
-              <div className="flex items-center justify-between rounded-app-sm border border-slate-200 px-3 py-2 text-sm">
-                <span>{form.patient.label}</span>
-                <button type="button" className="text-xs text-app-accent underline"
-                  onClick={() => setForm((f) => ({ ...f, patient: null }))}>Ganti</button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-                  <Input className="pl-8" placeholder="Cari nama atau no. RM" value={query}
-                    onChange={(e) => setQuery(e.target.value)} />
-                </div>
-                <div className="max-h-40 overflow-y-auto rounded-app-sm border border-slate-200 divide-y">
-                  {searching && <div className="p-2 text-sm text-slate-500">Mencari…</div>}
-                  {!searching && results.length === 0 && <div className="p-2 text-sm text-slate-500">Tidak ada pasien.</div>}
-                  {results.map((p) => (
-                    <button key={p.id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-app-soft"
-                      onClick={() => setForm((f) => ({ ...f, patient: p }))}>
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <Label>Pasien</Label>
+            <PatientPicker
+              clinicId={therapist.clinic_id}
+              value={form.patient}
+              onChange={(p) => setForm((f) => ({ ...f, patient: p }))}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
