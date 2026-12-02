@@ -2,13 +2,12 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
-import { dayLabel, diagnosisText, safeSearch, addDaysIso } from '@/lib/simpleMode';
+import { dayLabel, diagnosisLabelText, collectDiagnosisIds, safeSearch, addDaysIso } from '@/lib/simpleMode';
+import { loadDiagnosisLabels } from '@/lib/simpleDiagnosis';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Search, FileText, Pencil } from 'lucide-react';
-import { EditDiagnosisDialog } from '@/components/simple/SimpleSchedule';
+import { Loader2, Search, FileText } from 'lucide-react';
 
 // Daily Recaps versi sederhana: hanya daftar pasien per hari dan diagnosanya.
 const SimpleRecaps = () => {
@@ -22,7 +21,7 @@ const SimpleRecaps = () => {
   const [rows, setRows] = useState([]);
   const [patientsById, setPatientsById] = useState({});
   const [loading, setLoading] = useState(true);
-  const [editRow, setEditRow] = useState(null);
+  const [labelById, setLabelById] = useState({});
 
   const load = useCallback(async () => {
     if (!clinicId) return;
@@ -33,6 +32,7 @@ const SimpleRecaps = () => {
       .order('recap_date', { ascending: false }).limit(1000);
     if (error) { toast({ variant: 'destructive', title: 'Gagal memuat', description: error.message }); setLoading(false); return; }
     setRows(data || []);
+    loadDiagnosisLabels(collectDiagnosisIds(data)).then(setLabelById);
     const ids = [...new Set((data || []).map((r) => r.patient_id).filter(Boolean))];
     if (ids.length) {
       const { data: ps } = await supabase.from('patients').select('id, full_name').in('id', ids);
@@ -50,12 +50,13 @@ const SimpleRecaps = () => {
     const map = new Map();
     rows.forEach((r) => {
       const name = patientsById[r.patient_id]?.full_name || 'Pasien';
-      if (q && !`${name} ${diagnosisText(r.diagnosis)}`.toLowerCase().includes(q)) return;
+      const dx = diagnosisLabelText(r.diagnosis, labelById);
+      if (q && !`${name} ${dx}`.toLowerCase().includes(q)) return;
       if (!map.has(r.recap_date)) map.set(r.recap_date, []);
-      map.get(r.recap_date).push({ ...r, name });
+      map.get(r.recap_date).push({ ...r, name, dx });
     });
     return [...map.entries()];
-  }, [rows, patientsById, search]);
+  }, [rows, patientsById, search, labelById]);
 
   return (
     <div className="space-y-4">
@@ -63,7 +64,7 @@ const SimpleRecaps = () => {
         <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
           <FileText className="h-5 w-5 text-app-accent" /> Daily Recaps
         </h1>
-        <p className="text-sm text-slate-500">Daftar pasien dan diagnosa per hari.</p>
+        <p className="text-sm text-slate-500">Daftar pasien dan diagnosa per hari. Diagnosa terisi otomatis dari SOAP.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -91,9 +92,8 @@ const SimpleRecaps = () => {
                 <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
                     <span className="font-medium text-slate-800">{r.name}</span>
-                    <span className="text-slate-500"> · {diagnosisText(r.diagnosis) || <span className="text-slate-400">diagnosa belum diisi</span>}</span>
+                    <span className="text-slate-500"> · {r.dx || <span className="text-slate-400">belum ada diagnosa (diisi lewat SOAP)</span>}</span>
                   </div>
-                  <Button variant="ghost" size="icon" aria-label="Ubah diagnosa" onClick={() => setEditRow(r)}><Pencil className="h-4 w-4" /></Button>
                 </li>
               ))}
             </ul>
@@ -101,12 +101,6 @@ const SimpleRecaps = () => {
         ))
       )}
 
-      <EditDiagnosisDialog
-        row={editRow}
-        patientName={editRow?.name}
-        onClose={() => setEditRow(null)}
-        onSaved={() => { setEditRow(null); load(); }}
-      />
     </div>
   );
 };

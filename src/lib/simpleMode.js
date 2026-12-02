@@ -34,3 +34,17 @@ export const diagnosisText = (d) =>
   (Array.isArray(d) ? d.filter(Boolean).join(', ') : (d || ''));
 // Buang karakter yang merusak filter pencarian PostgREST.
 export const safeSearch = (q) => String(q || '').replace(/[%,()*]/g, ' ').trim();
+
+// Diagnosa dari SOAP berupa ID (UUID) dari daftar diagnosa klinik, atau teks bebas.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v) => UUID_RE.test(String(v || ''));
+const asArray = (d) => {
+  if (Array.isArray(d)) return d;
+  if (typeof d === 'string' && d) { try { const j = JSON.parse(d); return Array.isArray(j) ? j : [d]; } catch { return [d]; } }
+  return [];
+};
+export const collectDiagnosisIds = (rows) =>
+  [...new Set((rows || []).flatMap((r) => asArray(r.diagnosis)).filter(isUuid))];
+// Teks diagnosa untuk tampilan; ID yang tidak ditemukan labelnya disembunyikan (jangan tampilkan kode acak).
+export const diagnosisLabelText = (d, labelById = {}) =>
+  asArray(d).map((x) => (isUuid(x) ? labelById[x] : x)).filter(Boolean).join(', ');
