@@ -21,7 +21,7 @@ Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) meli
 ## Rancangan alur target
 
 1. **Jadwal** (`/therapist/booking`): pilih hari, tambah pasien. Baris jadwal menampilkan fase + minggu pasca operasi bila pasien punya episode aktif. Tombol utama baris: **Mulai sesi**.
-2. **Sesi** (satu layar, menggantikan "Tulis SOAP" sebagai jalur utama):
+2. **Sesi** (satu layar, menggantikan "Tulis SOAP" sebagai jalur utama; sudah dibuat, lihat bagian Layar Sesi):
    - Pengukuran hari ini (nyeri, ROM, kekuatan; pilihan mengikuti regio episode).
    - Latihan: pakai program terakhir / paket klinik / cari katalog, atur dosis.
    - Catatan singkat (opsional) dan konfirmasi fase.
@@ -38,8 +38,15 @@ Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) meli
 - Hanya menu yang disembunyikan; rute, data, dan form SOAP tetap ada (SOAP masih dibuka dari baris jadwal / "Riwayat & SOAP"). Untuk menampilkan lagi cukup hapus path dari daftar.
 - Sengaja **tidak** disembunyikan: Appointments, Database Pasien, Daily Recaps, Riwayat Pasien, Chat Pasien, Pasien Pasca Operasi, Accounting/Modal Awal milik owner (lihat pertanyaan).
 
+## Layar Sesi (sudah dibuat)
+- Rute `/therapist/sesi/:recapId`, komponen `src/components/therapist/PostopSession.jsx`. Dibuka dari tombol **Mulai sesi** di Jadwal Pasien dan **Mulai sesi hari ini** di detail episode (membuat baris jadwal hari ini bila belum ada).
+- Isi: (1) pengukuran hari ini, langsung ke `postop_measurements` pada tanggal kunjungan; (2) latihan lewat `PlanChecklist` (program terakhir, paket klinik, katalog, dosis cepat); (3) catatan sesi opsional.
+- Simpan = satu baris `medical_records` (S dan O kosong, catatan di kolom `assessment`, latihan di `plan_data`) tertaut ke kunjungan. Program latihan Clinara membaca `plan_data.exercises` dari rekam terbaru (`portal_program_items`), jadi latihan langsung tampil ke pasien.
+- Trigger penjaga SOAP (`aa_soap_first_mr_guard`) hanya aktif bila klinik punya `soap_first_settings.enabled`; klinik pasca operasi tidak, jadi S/O/A kosong tidak ditolak. Jangan aktifkan SOAP-first di klinik ini.
+- Catatan: sesi tersimpan sebagai rekam medis, jadi tampil di Riwayat Pasien dengan S/O kosong.
+
 ## Tahap berikutnya (usulan urutan)
-1. Layar **Sesi** + tombol "Mulai sesi" di jadwal dan detail episode; jadwalkan kunjungan dari detail episode. Perlu memastikan SOAP dengan hanya Plan/latihan terisi tidak ditolak trigger di `medical_records` untuk klinik non-Kaffah dan tetap memunculkan program di `portal_program_items`.
+1. Jadwalkan kunjungan masa depan dari detail episode; fase di baris jadwal.
 2. Tab **Latihan** di detail episode: riwayat per kunjungan + kepatuhan.
 3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
 4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).

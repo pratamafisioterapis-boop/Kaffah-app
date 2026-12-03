@@ -146,9 +146,9 @@ const SimpleSchedule = ({ therapist }) => {
                       <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
                     )}
                     {therapist?.id && (
-                      <Button variant="ghost" size="sm" aria-label="Tulis SOAP" title="Tulis SOAP untuk kunjungan ini"
-                        onClick={() => navigate(`/therapist/records/new/${r.patient_id}?date=${r.recap_date}&dailyRecapId=${r.id}`)}>
-                        <FileText className="mr-1 h-4 w-4 text-app-accent" />SOAP
+                      <Button variant="ghost" size="sm" aria-label="Mulai sesi" title="Ukur, beri latihan, dan catat sesi ini"
+                        onClick={() => navigate(`/therapist/sesi/${r.id}`)}>
+                        <FileText className="mr-1 h-4 w-4 text-app-accent" />Mulai sesi
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" aria-label="Hapus dari jadwal" onClick={() => remove(r)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>

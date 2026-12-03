@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play } from 'lucide-react';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -121,6 +121,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const portalEnabled = usePortalEnabled();
   const [showClinara, setShowClinara] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [startingSession, setStartingSession] = useState(false);
 
   const [mDate, setMDate] = useState(today);
   const [mCode, setMCode] = useState('');
@@ -175,6 +176,29 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
     setEpisode((e) => ({ ...e, ...patch }));
     toast({ title: 'Tersimpan' });
+  };
+
+  // Buka layar Sesi untuk kunjungan hari ini; buat baris jadwal hari ini bila belum ada.
+  const startSessionToday = async () => {
+    setStartingSession(true);
+    try {
+      const { data: found, error: fErr } = await supabase.from('daily_recaps').select('id')
+        .eq('clinic_id', episode.clinic_id).eq('patient_id', episode.patient_id).eq('recap_date', today).limit(1);
+      if (fErr) throw fErr;
+      let id = found?.[0]?.id;
+      if (!id) {
+        const { data: created, error: cErr } = await supabase.from('daily_recaps').insert({
+          clinic_id: episode.clinic_id, patient_id: episode.patient_id, actual_patient_id: episode.patient_id,
+          recap_date: today, therapist_id: therapist?.id || null, therapist_name: therapist?.name || null, amount: 0,
+        }).select('id').single();
+        if (cErr) throw cErr;
+        id = created.id;
+      }
+      navigate(`/therapist/sesi/${id}`);
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Gagal membuka sesi', description: err.message });
+      setStartingSession(false);
+    }
   };
 
   const addMeasurement = async () => {
@@ -250,6 +274,11 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
               {Object.entries(EPISODE_STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+          {base === '/therapist' && (
+            <Button size="sm" onClick={startSessionToday} disabled={startingSession}>
+              {startingSession ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}Mulai sesi hari ini
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
