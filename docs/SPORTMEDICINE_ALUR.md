@@ -48,9 +48,12 @@ Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) meli
 ## Tab Latihan di detail episode (sudah dibuat)
 Detail episode kini bertab: Ringkasan (fase, restriksi), **Latihan**, Pengukuran (catat, tren, tabel). Komponen `PostopExerciseTab.jsx` menampilkan program sekarang (rekam terbaru berisi latihan, sama dengan yang dilihat pasien), kepatuhan 14 hari dari `patient_exercise_logs` (dihitung terhadap program sekarang dan hanya sejak program itu diberikan; per latihan dan per hari), serta riwayat latihan per kunjungan sejak operasi. Kepatuhan hanya mencerminkan centang di Clinara.
 
+## Tanda "tidak latihan" di daftar (sudah dibuat)
+Kolom **Latihan** di daftar Pasien Pasca Operasi + hitungan di judul. Aktivitas latihan = sesi di klinik (rekam medis berisi latihan, termasuk dari layar Sesi) **atau** centang di Clinara; yang terbaru dipakai. Lebih dari 3 hari (`LAPSE_DAYS` di `src/lib/postop.js`) tanpa keduanya = tanda merah. Pasien yang belum pernah diberi program tampil "Belum diberi" dan tidak ditandai. Di tab Latihan, hari sesi klinik dihitung sebagai semua latihan dikerjakan.
+Keterbatasan: latihan di klinik yang tidak dicatat lewat sesi/SOAP (mis. hanya ukur) tidak terhitung.
+
 ## Tahap berikutnya (usulan urutan)
 1. Jadwalkan kunjungan masa depan dari detail episode; fase di baris jadwal.
-2. Tanda "tidak latihan >3 hari" di daftar pasien pasca operasi.
 3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
 4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
 

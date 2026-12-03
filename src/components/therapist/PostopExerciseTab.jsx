@@ -60,6 +60,9 @@ const PostopExerciseTab = ({ episode, today }) => {
     const ids = new Set(program.map((e) => e.id));
     const byDay = {};
     logs.forEach((l) => { if (ids.has(l.exercise_id)) (byDay[l.done_on] = byDay[l.done_on] || new Set()).add(l.exercise_id); });
+    // Hari ada sesi latihan di klinik = semua latihan program dianggap dikerjakan.
+    const sessionDays = new Set(records.map((r) => r.created_at.slice(0, 10)));
+    sessionDays.forEach((d) => { byDay[d] = new Set(ids); });
     const days = Array.from({ length: DAYS }, (_, i) => addDaysIso(since, i)).map((d) => ({
       date: d, counted: d >= programStart, done: byDay[d]?.size || 0,
     }));
@@ -67,11 +70,11 @@ const PostopExerciseTab = ({ episode, today }) => {
     const total = counted.length * program.length;
     const done = counted.reduce((a, d) => a + d.done, 0);
     const perEx = program.map((e) => ({
-      ...e, days: counted.filter((d) => logs.some((l) => l.exercise_id === e.id && l.done_on === d.date)).length,
+      ...e, days: counted.filter((d) => sessionDays.has(d.date) || logs.some((l) => l.exercise_id === e.id && l.done_on === d.date)).length,
     }));
     const lastDone = logs.filter((l) => ids.has(l.exercise_id)).map((l) => l.done_on).sort().pop() || null;
     return { days, countedDays: counted.length, pct: total ? Math.round((done / total) * 100) : null, perEx, lastDone };
-  }, [program, programStart, logs, since]);
+  }, [program, programStart, logs, since, records]);
 
   if (loading) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>;
 
@@ -111,7 +114,7 @@ const PostopExerciseTab = ({ episode, today }) => {
           ))}
         </ul>
         <div>
-          <div className="mb-1 text-xs text-slate-500">{DAYS} hari terakhir (hijau = semua latihan dicentang)</div>
+          <div className="mb-1 text-xs text-slate-500">{DAYS} hari terakhir (hijau = semua latihan dikerjakan, termasuk sesi di klinik)</div>
           <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))` }}>
             {adherence.days.map((d) => (
               <div key={d.date} title={`${dmy(d.date)}: ${d.counted ? `${d.done}/${program.length}` : 'sebelum program'}`}
@@ -122,8 +125,8 @@ const PostopExerciseTab = ({ episode, today }) => {
           </div>
         </div>
         <p className="text-xs text-slate-500">
-          {adherence.lastDone ? `Terakhir dicentang pasien: ${dmy(adherence.lastDone)}.` : 'Pasien belum pernah mencentang latihan ini.'}
-          {' '}Data berasal dari centang di Clinara; pasien yang tidak membuka Clinara akan tampak tidak latihan.
+          {adherence.lastDone ? `Terakhir dicentang pasien di Clinara: ${dmy(adherence.lastDone)}.` : 'Pasien belum pernah mencentang latihan ini.'}
+          {' '}Hari sesi di klinik dihitung otomatis; di luar itu datanya dari centang Clinara, jadi pasien yang tidak membuka Clinara tampak tidak latihan.
         </p>
       </Card>
 

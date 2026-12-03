@@ -2,9 +2,10 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
+import { addDaysIso } from '@/lib/simpleMode';
 import {
   REGIONS, PROCEDURES, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
-  formatPostopAge, isStale,
+  formatPostopAge, isStale, exerciseLapse,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -196,6 +197,7 @@ const PostopMonitor = ({ therapist }) => {
   const today = todayWita();
   const [episodes, setEpisodes] = useState([]);
   const [lastMeasured, setLastMeasured] = useState({});
+  const [activity, setActivity] = useState({});
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('active');
   const [search, setSearch] = useState('');
@@ -228,8 +230,38 @@ const PostopMonitor = ({ therapist }) => {
     } else {
       setLastMeasured({});
     }
+
+    // Aktivitas latihan per pasien: sesi di klinik (rekam medis berisi latihan) dan centang Clinara.
+    const active = (data || []).filter((e) => e.status === 'active');
+    const pids = [...new Set(active.map((e) => e.patient_id))];
+    if (pids.length) {
+      const minSurgery = active.reduce((m, e) => (e.surgery_date < m ? e.surgery_date : m), active[0].surgery_date);
+      const [recRes, logRes] = await Promise.all([
+        supabase.from('medical_records').select('patient_id, created_at, exercises:plan_data->exercises')
+          .in('patient_id', pids).gte('created_at', `${minSurgery}T00:00:00`).order('created_at', { ascending: false }).limit(2000),
+        supabase.from('patient_exercise_logs').select('patient_id, done_on')
+          .in('patient_id', pids).eq('is_done', true).gte('done_on', addDaysIso(today, -45)).limit(5000),
+      ]);
+      const act = {};
+      pids.forEach((id) => { act[id] = { program: null, clinic: null, portal: null }; });
+      (recRes.data || []).forEach((r) => {
+        const ex = r.exercises;
+        if (!ex || typeof ex !== 'object' || !Object.values(ex).some(Boolean)) return;
+        const d = String(r.created_at).slice(0, 10);
+        const a = act[r.patient_id];
+        if (!a.clinic || d > a.clinic) a.clinic = d;
+        if (!a.program || d > a.program) a.program = d;
+      });
+      (logRes.data || []).forEach((l) => {
+        const a = act[l.patient_id];
+        if (a && (!a.portal || l.done_on > a.portal)) a.portal = l.done_on;
+      });
+      setActivity(act);
+    } else {
+      setActivity({});
+    }
     setLoading(false);
-  }, [therapist?.clinic_id, toast]);
+  }, [therapist?.clinic_id, toast, today]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -243,11 +275,17 @@ const PostopMonitor = ({ therapist }) => {
     });
   }, [episodes, statusFilter, search]);
 
+  const lapseOf = useCallback((e) => {
+    const a = activity[e.patient_id];
+    return a ? exerciseLapse(a.program, a.clinic, a.portal, today) : null;
+  }, [activity, today]);
+
   const stats = useMemo(() => {
     const active = episodes.filter((e) => e.status === 'active');
     const stale = active.filter((e) => isStale(lastMeasured[e.id], e.surgery_date, today));
-    return { active: active.length, stale: stale.length };
-  }, [episodes, lastMeasured, today]);
+    const lapsed = active.filter((e) => lapseOf(e)?.lapsed);
+    return { active: active.length, stale: stale.length, lapsed: lapsed.length };
+  }, [episodes, lastMeasured, today, lapseOf]);
 
   if (selectedId) {
     return (
@@ -269,6 +307,7 @@ const PostopMonitor = ({ therapist }) => {
           </h1>
           <p className="text-sm text-slate-500">
             {stats.active} aktif{stats.stale > 0 ? ` · ${stats.stale} belum diukur lebih dari 3 minggu` : ''}
+            {stats.lapsed > 0 ? ` · ${stats.lapsed} tidak latihan lebih dari 3 hari` : ''}
           </p>
         </div>
         <Button onClick={() => setShowNew(true)}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
@@ -306,6 +345,7 @@ const PostopMonitor = ({ therapist }) => {
                 <TableHead>Prosedur</TableHead>
                 <TableHead>Pasca operasi</TableHead>
                 <TableHead>Terakhir diukur</TableHead>
+                <TableHead>Latihan</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -331,6 +371,19 @@ const PostopMonitor = ({ therapist }) => {
                           <AlertTriangle className="mr-1 h-3 w-3" />Lama
                         </Badge>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const lap = e.status === 'active' ? lapseOf(e) : null;
+                        if (!lap) return <span className="text-slate-400">{e.status === 'active' ? 'Belum diberi' : '-'}</span>;
+                        return lap.lapsed ? (
+                          <Badge variant="outline" className="border-red-300 bg-red-50 text-red-700">
+                            <AlertTriangle className="mr-1 h-3 w-3" />{lap.days} hari tidak latihan
+                          </Badge>
+                        ) : (
+                          <span className="text-slate-600">{lap.days === 0 ? 'Hari ini' : `${lap.days} hari lalu`}</span>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>{EPISODE_STATUS_LABELS[e.status] || e.status}</TableCell>
                   </TableRow>
