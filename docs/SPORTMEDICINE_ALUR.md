@@ -60,9 +60,9 @@ Kartu **Perlu perhatian** (`PostopAttentionBoard.jsx`) di beranda terapis dan di
 Catatan: kartu mencakup seluruh pasien aktif klinik, bukan hanya milik terapis yang login.
 
 ## Tahap berikutnya (usulan urutan)
-1. Pengingat/WA ke pasien yang tidak latihan (belum ada; jalur WA di luar cakupan sejauh ini, ubah `docs/WA_PROVIDERS.md` bila ditambah).
-3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
-4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
+1. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
+
+Tidak ada pengingat WhatsApp ke pasien (diputuskan tidak perlu); pemantauan lewat kartu "Perlu perhatian" saja.
 
 ## Pertanyaan untuk pemilik klinik
 - Menu keuangan owner (Accounting, Modal Awal, Rekonsiliasi BSI) disembunyikan juga? Dokumen awal menyebut "tanpa keuangan", tetapi saya biarkan karena menyangkut data uang klinik.
