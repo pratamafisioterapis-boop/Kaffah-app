@@ -98,7 +98,9 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
     ? data?.discount_type === 'percentage'
       ? `${data.discount_value}%`
       : formatCurrency(data.discount_value)
-    : '–';
+    : data?.student_promo_max_age != null
+      ? `Diskon usia ≤ ${data.student_promo_max_age} th`
+      : '–';
 
   const cashierName = data?.admin_signer_name || clinic.invoice_admin_name || '';
   const cashierSignature = data?.admin_signer_signature_url || clinic.invoice_admin_signature_url || '';

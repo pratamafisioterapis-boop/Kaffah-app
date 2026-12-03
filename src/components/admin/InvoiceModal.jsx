@@ -334,6 +334,24 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       pdfGeneratedAt = rec?.generated_at || null;
     }
 
+    // Kaffah: harga promo anak/pelajar (usia <= batas) tersimpan sebagai harga dasar, bukan diskon,
+    // sehingga kolom Discount kosong. Tandai agar kwitansi menuliskan keterangan diskon usia.
+    let studentPromoAge = null;
+    if (recap.clinic_id === KAFFAH_CLINIC_ID && !(Number(recap.discount_value) > 0) && !recap.package_tracking_id && !recap.special_type) {
+      const { data: sfs } = await supabase.from('soap_first_settings').select('student_max_age, student_price_normal, student_price_two_complaints, student_price_recovery, student_price_recovery_treatment').eq('clinic_id', recap.clinic_id).maybeSingle();
+      const pid = recap.actual_patient_id || recap.patient_id;
+      const { data: pt } = pid ? await supabase.from('patients').select('birth_date').eq('id', pid).maybeSingle() : { data: null };
+      const base = Number(recap.amount_original || recap.amount) || 0;
+      const studentPrices = sfs ? [sfs.student_price_normal, sfs.student_price_two_complaints, sfs.student_price_recovery, sfs.student_price_recovery_treatment].map(Number).filter((n) => n > 0) : [];
+      if (sfs && pt?.birth_date && recap.recap_date && studentPrices.includes(base)) {
+        const b = new Date(pt.birth_date);
+        const r = new Date(recap.recap_date);
+        let age = r.getFullYear() - b.getFullYear();
+        if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) age -= 1;
+        if (age >= 0 && age <= Number(sfs.student_max_age)) studentPromoAge = Number(sfs.student_max_age);
+      }
+    }
+
     // Metode bayar barang tersimpan sebagai id opsi; ubah ke label (mis. "Cash") agar bisa dicentang di kwitansi.
     if (recap.goods_payment_method && /^[0-9a-f-]{36}$/i.test(recap.goods_payment_method)) {
       const { data: gm } = await supabase.from('operational_options').select('label').eq('id', recap.goods_payment_method).maybeSingle();
@@ -343,6 +361,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     setDetailData({
       ...recap,
       pdf_generated_at: pdfGeneratedAt,
+      student_promo_max_age: studentPromoAge,
       use_modern_layout: useModernLayout,
       tiered_line: tieredLine,
       slot_end_at: slotEnd,
