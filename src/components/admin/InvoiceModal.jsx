@@ -395,6 +395,32 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     try { return await fn(); } finally { style.remove(); }
   };
 
+  // ── Helper: pastikan font Inter sudah termuat (di dokumen utama DAN klon html2canvas) ──
+  // html2canvas menggambar teks di iframe klon. Bila font di sana belum selesai dimuat, teks
+  // digambar dengan font cadangan yang lebih lebar sehingga antar kata menempel di PDF/print.
+  const FONT_SPECS = ['400 14px Inter', '500 14px Inter', '600 14px Inter', '700 14px Inter', '800 14px Inter'];
+  const loadInterFonts = async (doc) => {
+    try {
+      await Promise.all(FONT_SPECS.map((f) => doc.fonts.load(f, 'Essential Physiotherapy Rp 0123456789')));
+      await doc.fonts.ready;
+    } catch { /* abaikan: pakai font yang ada */ }
+  };
+  const rasterOptions = {
+    scale: 2,
+    useCORS: true,
+    logging: false,
+    allowTaint: true,
+    backgroundColor: '#ffffff',
+    width: 794,
+    windowWidth: 794,
+    onclone: async (clonedDoc) => {
+      // Paksa layout supaya font dipakai, lalu tunggu selesai dimuat di dokumen klon.
+      clonedDoc.body.getBoundingClientRect();
+      await loadInterFonts(clonedDoc);
+      clonedDoc.body.getBoundingClientRect();
+    },
+  };
+
   // ── Helper: Generate PDF ──────────────────────────────────────────────────
   const generatePDF = async () => {
     const element = componentRef.current;
@@ -402,18 +428,10 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
 
     // Cukup tunggu font siap + satu frame render. (Dulu jeda tetap 500 ms; html2canvas memuat
     // gambar sendiri, jadi tidak perlu menunggu gambar di sini.)
-    if (document.fonts?.ready) await document.fonts.ready;
+    await loadInterFonts(document);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      width: 794,
-      windowWidth: 794,
-    }));
+    const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, rasterOptions));
 
     // JPEG, bukan PNG: jsPDF memproses ulang PNG piksel demi piksel (~2 detik atau lebih untuk
     // halaman A4 beresolusi 2x), sedangkan JPEG langsung disisipkan (~0,02 detik).
@@ -995,16 +1013,9 @@ const handleSendManualWA = async () => {
       const element = componentRef.current;
       if (!element) throw new Error('Invoice belum siap dicetak');
 
+      await loadInterFonts(document);
       await new Promise(resolve => setTimeout(resolve, 300));
-      const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: 794,
-        windowWidth: 794,
-      }));
+      const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, rasterOptions));
       const imgData = canvas.toDataURL('image/png');
       const title = escapeHtml(`Invoice - ${data?.patient_name || 'Patient'}`);
       const html = `<!doctype html>
