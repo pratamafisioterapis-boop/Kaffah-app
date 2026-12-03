@@ -348,9 +348,14 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         const r = new Date(recap.recap_date);
         let age = r.getFullYear() - b.getFullYear();
         if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) age -= 1;
-        if (age >= 0 && age <= Number(sfs.student_max_age) && /^[0-9a-f-]{36}$/i.test(recap.patient_type || '')) {
-          const { data: reg } = await supabase.from('clinic_service_prices').select('price').eq('clinic_id', recap.clinic_id).eq('patient_type_id', recap.patient_type).maybeSingle();
-          if (Number(reg?.price) > base) studentRegularPrice = Number(reg.price);
+        if (age >= 0 && age <= Number(sfs.student_max_age) && recap.patient_type) {
+          // patient_type bisa berisi id opsi atau label (mis. "NORMAL").
+          const { data: types } = await supabase.from('operational_options').select('id, label').eq('clinic_id', recap.clinic_id).eq('category', 'patient_type');
+          const ptype = (types || []).find((t) => t.id === recap.patient_type || String(t.label).toLowerCase() === String(recap.patient_type).toLowerCase());
+          if (ptype) {
+            const { data: reg } = await supabase.from('clinic_service_prices').select('price').eq('clinic_id', recap.clinic_id).eq('patient_type_id', ptype.id).maybeSingle();
+            if (Number(reg?.price) > base) studentRegularPrice = Number(reg.price);
+          }
         }
       }
     }
