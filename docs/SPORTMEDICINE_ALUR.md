@@ -52,8 +52,11 @@ Detail episode kini bertab: Ringkasan (fase, restriksi), **Latihan**, Pengukuran
 Kolom **Latihan** di daftar Pasien Pasca Operasi + hitungan di judul. Aktivitas latihan = sesi di klinik (rekam medis berisi latihan, termasuk dari layar Sesi) **atau** centang di Clinara; yang terbaru dipakai. Lebih dari 3 hari (`LAPSE_DAYS` di `src/lib/postop.js`) tanpa keduanya = tanda merah. Pasien yang belum pernah diberi program tampil "Belum diberi" dan tidak ditandai. Di tab Latihan, hari sesi klinik dihitung sebagai semua latihan dikerjakan.
 Keterbatasan: latihan di klinik yang tidak dicatat lewat sesi/SOAP (mis. hanya ukur) tidak terhitung.
 
+## Jadwalkan kunjungan dari detail episode (sudah dibuat)
+Tombol **Jadwalkan kunjungan** (`PostopScheduleVisitDialog.jsx`): pilih tanggal (pintasan Besok/+2/+3/+1 minggu) dan terapis (owner/admin memilih; terapis otomatis dirinya). Membuat satu baris `daily_recaps` seperti "Tambah pasien" di Jadwal Pasien, tanpa jam dan tanpa notifikasi; menolak tanggal lampau dan duplikat pasien di tanggal yang sama. Detail episode menampilkan daftar **Kunjungan terjadwal** (bisa dibatalkan). Baris Jadwal Pasien kini menampilkan prosedur, minggu pasca operasi, dan fase episode aktif (label fase dari template, kosong bila fase belum ditetapkan).
+
 ## Tahap berikutnya (usulan urutan)
-1. Jadwalkan kunjungan masa depan dari detail episode; fase di baris jadwal.
+1. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
 3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
 4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
 
