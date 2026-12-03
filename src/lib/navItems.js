@@ -6,6 +6,37 @@
 
 import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 
+// Menu yang disembunyikan di klinik pemantauan pasca operasi / sport medicine
+// (clinics.postop_enabled = true). Hanya disembunyikan dari sidebar/FAB; rute dan
+// datanya tetap ada, jadi klinik lain tidak terpengaruh dan bisa dibuka lagi
+// dengan menghapus path dari daftar ini. Lihat docs/SPORTMEDICINE_ALUR.md.
+export const POSTOP_HIDDEN_PATHS = [
+  // Therapist
+  '/therapist/records',          // Evaluasi Pasien (daftar SOAP umum); form SOAP tetap dibuka dari kunjungan
+  '/therapist/medical-records',
+  '/therapist/soap-templates',
+  '/therapist/leave',
+  '/therapist/anatomi-3d',
+  '/therapist/remuneration',
+  '/therapist/drive-upload',
+  '/therapist/review-latihan',
+  '/therapist/ilustrasi-latihan',
+  '/therapist/decrees',
+  // Owner
+  '/owner/presentation',
+  '/owner/package-recaps',
+  '/owner/follow-up-management',
+  '/owner/waiting-list',
+  '/owner/feedback',
+  '/owner/inventory',
+  // Admin
+  '/admin/package-recaps',
+  '/admin/follow-up-management',
+  '/admin/waiting-list',
+  '/admin/feedback',
+  '/admin/inventory-takeout',
+];
+
 export const OWNER_NAV_ITEMS = [
   { label: 'Dashboard', path: '/owner/dashboard', icon: 'Home' },
   { label: 'Pasien Pasca Operasi', path: '/owner/pasca-operasi', icon: 'Bone', requiresPostop: true },
