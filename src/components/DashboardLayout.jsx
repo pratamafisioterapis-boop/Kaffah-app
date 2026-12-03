@@ -18,6 +18,7 @@ import { useDesignTheme } from '@/contexts/ThemeContext';
 import { DESIGN_THEMES, DEFAULT_THEME_KEY } from '@/config/designThemes';
 import { cn } from '@/lib/utils';
 import { isNavItemDisabled } from '@/lib/featureCatalog';
+import { POSTOP_HIDDEN_PATHS } from '@/lib/navItems';
 import { isLightLoadModeEnabled, LIGHT_LOAD_ALLOWED_PATHS } from '@/lib/lightLoadMode';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
@@ -244,7 +245,8 @@ const isPWA =
       !(it.path && hiddenPaths.includes(it.path)) &&
       (!it.clinicOnly || it.clinicOnly === userDetails?.clinic_id) &&
       (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true) &&
-      (!it.requiresPostop || clinicInfo?.postop_enabled === true);
+      (!it.requiresPostop || clinicInfo?.postop_enabled === true) &&
+      !(clinicInfo?.postop_enabled === true && it.path && POSTOP_HIDDEN_PATHS.includes(it.path));
     processed = processed
       .filter(clinicAllowed)
       .map((it) => (it.submenu ? { ...it, submenu: it.submenu.filter(clinicAllowed) } : it));

@@ -333,3 +333,13 @@
   .pp .toast{bottom:32px}
 }
 @media (prefers-reduced-motion:reduce){.pp *{transition:none!important;animation:none!important}}
+
+/* Pemulihan pasca operasi */
+.pp .pp-note{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--warm-soft);color:var(--ink);font-size:var(--fs-sm)}
+.pp .ms-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.pp .ms-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+.pp .ms-list li:first-child{border-top:0;padding-top:0}
+.pp .ms-list .pill{display:inline-block;margin-top:6px}
+.pp .spark{flex:none}
+.pp .spark .l{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.pp .spark .pl{fill:var(--brand)}

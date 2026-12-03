@@ -23,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
+import { weeksSince } from '@/lib/postop';
 
 const RECAP_COLS = 'id, recap_date, patient_id, diagnosis, therapist_id, therapist_name, status';
 
@@ -42,6 +43,7 @@ const SimpleSchedule = ({ therapist }) => {
   const navigate = useNavigate();
   const portalEnabled = usePortalEnabled();
   const [clinaraPatient, setClinaraPatient] = useState(null);
+  const [postopByPatient, setPostopByPatient] = useState({});
 
   const week = useMemo(() => weekDaysIso(date), [date]);
 
@@ -57,8 +59,26 @@ const SimpleSchedule = ({ therapist }) => {
     if (ids.length) {
       const { data: ps } = await supabase.from('patients').select('id, full_name, birth_date, phone').in('id', ids);
       setPatientsById(Object.fromEntries((ps || []).map((p) => [p.id, p])));
+      // Episode pasca operasi aktif: tampilkan prosedur, minggu, dan fase di baris jadwal.
+      const { data: eps } = await supabase.from('postop_episodes')
+        .select('patient_id, procedure_code, procedure_name, surgery_date, phase_key')
+        .eq('clinic_id', clinicId).eq('status', 'active').in('patient_id', ids).order('surgery_date');
+      const codes = [...new Set((eps || []).map((e) => e.procedure_code))];
+      let phaseLabel = {};
+      if (codes.length) {
+        const { data: tpls } = await supabase.from('postop_protocol_templates')
+          .select('procedure_code, clinic_id, phases').in('procedure_code', codes).eq('is_active', true);
+        (tpls || []).forEach((t) => {
+          (t.phases || []).forEach((ph) => {
+            const k = `${t.procedure_code}:${ph.key}`;
+            if (!phaseLabel[k] || t.clinic_id) phaseLabel[k] = ph.label;
+          });
+        });
+      }
+      setPostopByPatient(Object.fromEntries((eps || []).map((e) => [e.patient_id, { ...e, phase: phaseLabel[`${e.procedure_code}:${e.phase_key}`] || null }])));
     } else {
       setPatientsById({});
+      setPostopByPatient({});
     }
     setLoading(false);
   }, [clinicId, week, toast]);
@@ -139,6 +159,15 @@ const SimpleSchedule = ({ therapist }) => {
                     <div className="text-sm text-slate-500">
                       {diagnosisLabelText(r.diagnosis, labelById) || <span className="text-slate-400">Diagnosa diisi lewat SOAP</span>}
                     </div>
+                    {postopByPatient[r.patient_id] && (() => {
+                      const ep = postopByPatient[r.patient_id];
+                      const wk = weeksSince(ep.surgery_date, r.recap_date);
+                      return (
+                        <div className="text-xs text-teal-700">
+                          {ep.procedure_name}{wk != null && wk >= 0 ? ` · minggu ${wk}` : ''}{ep.phase ? ` · ${ep.phase}` : ''}
+                        </div>
+                      );
+                    })()}
                     {r.therapist_name && <div className="text-xs text-slate-400">Terapis: {r.therapist_name}</div>}
                   </div>
                   <div className="flex shrink-0">
@@ -146,9 +175,9 @@ const SimpleSchedule = ({ therapist }) => {
                       <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
                     )}
                     {therapist?.id && (
-                      <Button variant="ghost" size="sm" aria-label="Tulis SOAP" title="Tulis SOAP untuk kunjungan ini"
-                        onClick={() => navigate(`/therapist/records/new/${r.patient_id}?date=${r.recap_date}&dailyRecapId=${r.id}`)}>
-                        <FileText className="mr-1 h-4 w-4 text-app-accent" />SOAP
+                      <Button variant="ghost" size="sm" aria-label="Mulai sesi" title="Ukur, beri latihan, dan catat sesi ini"
+                        onClick={() => navigate(`/therapist/sesi/${r.id}`)}>
+                        <FileText className="mr-1 h-4 w-4 text-app-accent" />Mulai sesi
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" aria-label="Hapus dari jadwal" onClick={() => remove(r)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>

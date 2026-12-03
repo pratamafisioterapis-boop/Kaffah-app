@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, PROCEDURES, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
-  formatPostopAge, isStale,
+  formatPostopAge, isStale, exerciseLapse,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +23,9 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, Activity, AlertTriangle } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import PostopAttentionBoard from '@/components/therapist/PostopAttentionBoard';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
 import PatientPicker from '@/components/simple/PatientPicker';
 
@@ -194,44 +197,24 @@ const PostopMonitor = ({ therapist }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const today = todayWita();
-  const [episodes, setEpisodes] = useState([]);
-  const [lastMeasured, setLastMeasured] = useState({});
-  const [loading, setLoading] = useState(true);
+  const { episodes, lastMeasured, activity, nextVisit, loading, error: loadError, reload: load } = usePostopOverview(therapist?.clinic_id, today);
   const [statusFilter, setStatusFilter] = useState('active');
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState(() => searchParams.get('episode'));
 
-  const load = useCallback(async () => {
-    if (!therapist?.clinic_id) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('postop_episodes')
-      .select('*, patients(full_name, medical_record_number)')
-      .eq('clinic_id', therapist.clinic_id)
-      .order('surgery_date', { ascending: false });
-    if (error) {
-      toast({ variant: 'destructive', title: 'Gagal memuat data', description: error.message });
-      setLoading(false);
-      return;
-    }
-    setEpisodes(data || []);
-    const ids = (data || []).map((e) => e.id);
-    if (ids.length) {
-      const { data: ms } = await supabase
-        .from('postop_measurements').select('episode_id, measured_at').in('episode_id', ids);
-      const map = {};
-      (ms || []).forEach((m) => {
-        if (!map[m.episode_id] || m.measured_at > map[m.episode_id]) map[m.episode_id] = m.measured_at;
-      });
-      setLastMeasured(map);
-    } else {
-      setLastMeasured({});
-    }
-    setLoading(false);
-  }, [therapist?.clinic_id, toast]);
+  useEffect(() => {
+    if (loadError) toast({ variant: 'destructive', title: 'Gagal memuat data', description: loadError.message });
+  }, [loadError, toast]);
 
-  useEffect(() => { load(); }, [load]);
+  // Buka episode dari tautan (mis. dashboard beranda): ?episode=<id>
+  useEffect(() => {
+    if (searchParams.get('episode')) {
+      setSelectedId(searchParams.get('episode'));
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -243,11 +226,17 @@ const PostopMonitor = ({ therapist }) => {
     });
   }, [episodes, statusFilter, search]);
 
+  const lapseOf = useCallback((e) => {
+    const a = activity[e.patient_id];
+    return a ? exerciseLapse(a.program, a.clinic, a.portal, today) : null;
+  }, [activity, today]);
+
   const stats = useMemo(() => {
     const active = episodes.filter((e) => e.status === 'active');
     const stale = active.filter((e) => isStale(lastMeasured[e.id], e.surgery_date, today));
-    return { active: active.length, stale: stale.length };
-  }, [episodes, lastMeasured, today]);
+    const lapsed = active.filter((e) => lapseOf(e)?.lapsed);
+    return { active: active.length, stale: stale.length, lapsed: lapsed.length };
+  }, [episodes, lastMeasured, today, lapseOf]);
 
   if (selectedId) {
     return (
@@ -269,10 +258,17 @@ const PostopMonitor = ({ therapist }) => {
           </h1>
           <p className="text-sm text-slate-500">
             {stats.active} aktif{stats.stale > 0 ? ` · ${stats.stale} belum diukur lebih dari 3 minggu` : ''}
+            {stats.lapsed > 0 ? ` · ${stats.lapsed} tidak latihan lebih dari 3 hari` : ''}
           </p>
         </div>
         <Button onClick={() => setShowNew(true)}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
       </div>
+
+      <PostopAttentionBoard
+        data={{ episodes, lastMeasured, activity, nextVisit, loading }}
+        today={today}
+        onOpen={setSelectedId}
+      />
 
       <div className="flex flex-wrap gap-2">
         <div className="relative">
@@ -306,6 +302,7 @@ const PostopMonitor = ({ therapist }) => {
                 <TableHead>Prosedur</TableHead>
                 <TableHead>Pasca operasi</TableHead>
                 <TableHead>Terakhir diukur</TableHead>
+                <TableHead>Latihan</TableHead>
                 <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
@@ -331,6 +328,19 @@ const PostopMonitor = ({ therapist }) => {
                           <AlertTriangle className="mr-1 h-3 w-3" />Lama
                         </Badge>
                       )}
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const lap = e.status === 'active' ? lapseOf(e) : null;
+                        if (!lap) return <span className="text-slate-400">{e.status === 'active' ? 'Belum diberi' : '-'}</span>;
+                        return lap.lapsed ? (
+                          <Badge variant="outline" className="border-red-300 bg-red-50 text-red-700">
+                            <AlertTriangle className="mr-1 h-3 w-3" />{lap.days} hari tidak latihan
+                          </Badge>
+                        ) : (
+                          <span className="text-slate-600">{lap.days === 0 ? 'Hari ini' : `${lap.days} hari lalu`}</span>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>{EPISODE_STATUS_LABELS[e.status] || e.status}</TableCell>
                   </TableRow>

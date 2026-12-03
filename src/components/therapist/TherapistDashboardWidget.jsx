@@ -6,6 +6,11 @@ import PortalInboxCard from './PortalInboxCard';
 import TherapistTargetRing from './TherapistTargetRing';
 import TherapistWeeklyBars from './TherapistWeeklyBars';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import PostopAttentionBoard from './PostopAttentionBoard';
+import { useNavigate } from 'react-router-dom';
+import { todayWita } from '@/lib/soapFirst';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
 import SoapViolationCard from './SoapViolationCard';
 import AvailableSlotsWidget from './AvailableSlotsWidget';
@@ -25,6 +30,9 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   const [error, setError] = useState(null);
   const [todayRecapsCount, setTodayRecapsCount] = useState(0);
   const portalEnabled = usePortalEnabled();
+  const { simple: simpleMode } = useSimpleMode();
+  const navigate = useNavigate();
+  const overview = usePostopOverview(simpleMode ? therapistProfile?.clinic_id : null, todayWita());
 
   const loadData = async () => {
     if (!user?.id) return;
@@ -104,6 +112,26 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   // Susunan desktop (12 kolom): Pasien Hari Ini memanjang dua baris di kiri; kanan terdiri dari dua baris
   // kartu yang sejajar. Tanpa Clinara pasien, Target melebar mengisi baris pertama.
   const cell = 'min-w-0 [&>*]:h-full empty:hidden';
+  // Klinik pasca operasi / sport medicine: beranda hanya pasien hari ini + chat Clinara.
+  // Target, distribusi tipe pasien, performa, laporan bulanan tidak relevan di sana.
+  if (simpleMode) {
+    return (
+      <div className="space-y-4 animate-in fade-in duration-200 ease-out">
+        <TherapistHero therapistName={therapistProfile.name} today={today} />
+        <PostopAttentionBoard data={overview} today={todayWita()} onOpen={(id) => navigate(`/therapist/pasca-operasi?episode=${id}`)} />
+        <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
+          <div className={`${cell} ${portalEnabled ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+            <TherapistTodayPatientHistory therapist={therapistProfile} />
+          </div>
+          {portalEnabled && (
+            <div className={`${cell} lg:col-span-5`}>
+              <PortalInboxCard therapistId={therapistProfile.id} />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4 animate-in fade-in duration-200 ease-out">
       <TherapistHero therapistName={therapistProfile.name} today={today} />

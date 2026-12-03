@@ -1,0 +1,68 @@
+# Alur klinik Sport Medicine (pasca operasi)
+
+Berlaku untuk klinik dengan `clinics.postop_enabled = true` ("mode sederhana"). Klinik lain tidak terpengaruh.
+Pelengkap `docs/POSTOP_MONITOR.md` (data & protokol); dokumen ini fokus pada **alur kerja harian** dan **UI yang disembunyikan**.
+
+## Prinsip
+Klinik ini hanya mengurus **riwayat latihan dan progres pemulihan pasca operasi**. SOAP umum, target/insentif, paket, follow-up, dan keuangan terapis tidak dipakai.
+Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) melihat progres, dari sisi terapis maupun pasien.
+
+## Kondisi sekarang (hasil pengecekan kode)
+
+| Langkah | Sudah ada | Kekurangan |
+|---|---|---|
+| Appointment | `SimpleSchedule`: jadwal per hari tanpa jam, satu baris = satu `daily_recaps`; tidak memicu WA/Telegram | Tidak terhubung ke episode pasca operasi; dari jadwal, tombol utama masih "Tulis SOAP" |
+| Pasien & operasi | `PostopMonitor` (daftar, filter, tanda "belum diukur >3 minggu"), form episode, `PostopEpisodeDetail` | Tidak ada tombol "Jadwalkan kunjungan" dari detail episode |
+| Tambah latihan | Hanya lewat **Plan di form SOAP** (`PlanChecklist`): katalog per diagnosa, dosis cepat, program terakhir, paket latihan klinik (`exercise_program_templates`) | Terapis harus membuka form SOAP penuh hanya untuk memberi latihan; latihan tidak terkait fase protokol |
+| Progres terapis | Grafik tren + LSI, tabel pengukuran, panel fase (`PostopPhasePanel`) | Tidak ada riwayat latihan yang diberikan per kunjungan, dan tidak ada kepatuhan pasien (`patient_exercise_logs` sudah tercatat dari portal tetapi belum ditampilkan ke terapis) |
+| Progres pasien | Portal Clinara: Beranda, Progres, Latihan (centang harian, video/ilustrasi, streak) | Pasien belum melihat fase dan grafik pengukurannya sendiri dengan jelas (perlu dicek di tab Progres) |
+| Beranda terapis | Widget target, performa, laporan bulanan, tips, distribusi tipe pasien | Semua itu irrelevan di klinik ini |
+
+## Rancangan alur target
+
+1. **Jadwal** (`/therapist/booking`): pilih hari, tambah pasien. Baris jadwal menampilkan fase + minggu pasca operasi bila pasien punya episode aktif. Tombol utama baris: **Mulai sesi**.
+2. **Sesi** (satu layar, menggantikan "Tulis SOAP" sebagai jalur utama; sudah dibuat, lihat bagian Layar Sesi):
+   - Pengukuran hari ini (nyeri, ROM, kekuatan; pilihan mengikuti regio episode).
+   - Latihan: pakai program terakhir / paket klinik / cari katalog, atur dosis.
+   - Catatan singkat (opsional) dan konfirmasi fase.
+   - Simpan: latihan langsung tampil di Clinara pasien. Dibangun di atas `PlanChecklist` dan `ExerciseProgramBar` yang sudah ada, bukan komponen baru.
+3. **Progres terapis** (detail episode): tab ringkas **Ringkasan** (fase, restriksi operator, pengukuran terakhir), **Latihan** (riwayat per kunjungan + kepatuhan 14 hari dari `patient_exercise_logs`), **Pengukuran** (grafik, LSI). Pasien yang tidak latihan atau tidak kontrol diberi tanda di daftar.
+4. **Progres pasien** (Clinara): fase sekarang + apa syarat naik fase, grafik pengukuran utama, latihan hari ini.
+
+## Sudah dikerjakan di commit ini (hanya UI, reversibel)
+- Sidebar/menu PWA: menyembunyikan menu yang tidak dipakai, daftar tunggal `POSTOP_HIDDEN_PATHS` di `src/lib/navItems.js`, dipasang di `DashboardLayout.jsx`.
+  - Terapis: Evaluasi Pasien, Rekam Medis, Template SOAP, Izin, Anatomi 3D, Remunerasi, Dokumen, Review Video/Ilustrasi Latihan, SK Pimpinan.
+  - Owner: Presentasi Direksi, Package Recaps, Follow Up Management, Waiting List, Patients Feedback, Stok Barang.
+  - Admin: Package Recaps, Follow Up Management, Waiting List, Feedback, Ambil Barang Gudang.
+- Beranda terapis (`TherapistDashboardWidget`) di mode ini hanya berisi pasien hari ini dan chat Clinara.
+- Hanya menu yang disembunyikan; rute, data, dan form SOAP tetap ada (SOAP masih dibuka dari baris jadwal / "Riwayat & SOAP"). Untuk menampilkan lagi cukup hapus path dari daftar.
+- Sengaja **tidak** disembunyikan: Appointments, Database Pasien, Daily Recaps, Riwayat Pasien, Chat Pasien, Pasien Pasca Operasi, Accounting/Modal Awal milik owner (lihat pertanyaan).
+
+## Layar Sesi (sudah dibuat)
+- Rute `/therapist/sesi/:recapId`, komponen `src/components/therapist/PostopSession.jsx`. Dibuka dari tombol **Mulai sesi** di Jadwal Pasien dan **Mulai sesi hari ini** di detail episode (membuat baris jadwal hari ini bila belum ada).
+- Isi: (1) pengukuran hari ini, langsung ke `postop_measurements` pada tanggal kunjungan; (2) latihan lewat `PlanChecklist` (program terakhir, paket klinik, katalog, dosis cepat); (3) catatan sesi opsional.
+- Simpan = satu baris `medical_records` (S dan O kosong, catatan di kolom `assessment`, latihan di `plan_data`) tertaut ke kunjungan. Program latihan Clinara membaca `plan_data.exercises` dari rekam terbaru (`portal_program_items`), jadi latihan langsung tampil ke pasien.
+- Trigger penjaga SOAP (`aa_soap_first_mr_guard`) hanya aktif bila klinik punya `soap_first_settings.enabled`; klinik pasca operasi tidak, jadi S/O/A kosong tidak ditolak. Jangan aktifkan SOAP-first di klinik ini.
+- Catatan: sesi tersimpan sebagai rekam medis, jadi tampil di Riwayat Pasien dengan S/O kosong.
+
+## Tab Latihan di detail episode (sudah dibuat)
+Detail episode kini bertab: Ringkasan (fase, restriksi), **Latihan**, Pengukuran (catat, tren, tabel). Komponen `PostopExerciseTab.jsx` menampilkan program sekarang (rekam terbaru berisi latihan, sama dengan yang dilihat pasien), kepatuhan 14 hari dari `patient_exercise_logs` (dihitung terhadap program sekarang dan hanya sejak program itu diberikan; per latihan dan per hari), serta riwayat latihan per kunjungan sejak operasi. Kepatuhan hanya mencerminkan centang di Clinara.
+
+## Tanda "tidak latihan" di daftar (sudah dibuat)
+Kolom **Latihan** di daftar Pasien Pasca Operasi + hitungan di judul. Aktivitas latihan = sesi di klinik (rekam medis berisi latihan, termasuk dari layar Sesi) **atau** centang di Clinara; yang terbaru dipakai. Lebih dari 3 hari (`LAPSE_DAYS` di `src/lib/postop.js`) tanpa keduanya = tanda merah. Pasien yang belum pernah diberi program tampil "Belum diberi" dan tidak ditandai. Di tab Latihan, hari sesi klinik dihitung sebagai semua latihan dikerjakan.
+Keterbatasan: latihan di klinik yang tidak dicatat lewat sesi/SOAP (mis. hanya ukur) tidak terhitung.
+
+## Jadwalkan kunjungan dari detail episode (sudah dibuat)
+Tombol **Jadwalkan kunjungan** (`PostopScheduleVisitDialog.jsx`): pilih tanggal (pintasan Besok/+2/+3/+1 minggu) dan terapis (owner/admin memilih; terapis otomatis dirinya). Membuat satu baris `daily_recaps` seperti "Tambah pasien" di Jadwal Pasien, tanpa jam dan tanpa notifikasi; menolak tanggal lampau dan duplikat pasien di tanggal yang sama. Detail episode menampilkan daftar **Kunjungan terjadwal** (bisa dibatalkan). Baris Jadwal Pasien kini menampilkan prosedur, minggu pasca operasi, dan fase episode aktif (label fase dari template, kosong bila fase belum ditetapkan).
+
+## Dashboard lintas pasien (sudah dibuat)
+Kartu **Perlu perhatian** (`PostopAttentionBoard.jsx`) di beranda terapis dan di atas daftar Pasien Pasca Operasi. Data dari hook `usePostopOverview` (juga dipakai daftar), aturan di `attentionFlags` (`src/lib/postop.js`). Per episode aktif: merah = tidak latihan lebih dari 3 hari; kuning = belum diberi program latihan, belum ada kunjungan terjadwal, atau lebih dari 21 hari belum diukur (atau belum pernah). Diurutkan dari yang paling mendesak, klik membuka detail episode (`/therapist/pasca-operasi?episode=<id>`). Bila tidak ada yang bermasalah tampil pesan hijau.
+Catatan: kartu mencakup seluruh pasien aktif klinik, bukan hanya milik terapis yang login.
+
+## Portal pasien: pemulihan pasca operasi (sudah dibuat, migrasi belum diterapkan)
+Tab **Progres** di Clinara menampilkan kartu "Pemulihan pasca operasi" bila pasien punya episode aktif: prosedur dan sisi, minggu sejak operasi, nama fase (yang ditetapkan terapis), batasan dari operator, dan tren pengukuran (maks. 8, nilai terakhir, selisih sejak awal, garis kecil; untuk pengukuran dua sisi tampil sisi operasi dan sisi sehat).
+- Fungsi baru `portal_get_postop(p_session)` di `supabase/migrations/20261203100000_portal_postop.sql`, pola sama dengan `portal_get_goals`. **Migrasi ini harus diterapkan ke database**; sebelum itu kartu tidak muncul dan tab Progres tetap normal (error diabaikan). Sudah diuji di Postgres lokal dengan skema tiruan.
+- Sengaja tidak ditampilkan ke pasien: kriteria naik fase / ambang template (masih draft, belum diverifikasi), LSI, dan catatan pengukuran.
+- Belum dikerjakan: kaitan paket latihan dengan fase protokol.
+
+Tidak ada pengingat WhatsApp ke pasien (diputuskan tidak perlu); pemantauan lewat kartu "Perlu perhatian" saja.

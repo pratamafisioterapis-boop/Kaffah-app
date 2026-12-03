@@ -25,7 +25,11 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil } from 'lucide-react';
+import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
+import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisitDialog';
+import { shortDate } from '@/lib/simpleMode';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus } from 'lucide-react';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -121,6 +125,9 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const portalEnabled = usePortalEnabled();
   const [showClinara, setShowClinara] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [startingSession, setStartingSession] = useState(false);
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [upcoming, setUpcoming] = useState([]);
 
   const [mDate, setMDate] = useState(today);
   const [mCode, setMCode] = useState('');
@@ -154,6 +161,12 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         || list.find((t) => t.clinic_id == null) || null
       );
     }
+    if (epRes.data) {
+      const { data: up } = await supabase.from('daily_recaps').select('id, recap_date, therapist_name')
+        .eq('clinic_id', epRes.data.clinic_id).eq('patient_id', epRes.data.patient_id)
+        .gt('recap_date', todayWita()).order('recap_date').limit(10);
+      setUpcoming(up || []);
+    }
     setDefs(defRes.data || []);
     setMeasurements(mRes.data || []);
     setLoading(false);
@@ -175,6 +188,36 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
     setEpisode((e) => ({ ...e, ...patch }));
     toast({ title: 'Tersimpan' });
+  };
+
+  // Buka layar Sesi untuk kunjungan hari ini; buat baris jadwal hari ini bila belum ada.
+  const startSessionToday = async () => {
+    setStartingSession(true);
+    try {
+      const { data: found, error: fErr } = await supabase.from('daily_recaps').select('id')
+        .eq('clinic_id', episode.clinic_id).eq('patient_id', episode.patient_id).eq('recap_date', today).limit(1);
+      if (fErr) throw fErr;
+      let id = found?.[0]?.id;
+      if (!id) {
+        const { data: created, error: cErr } = await supabase.from('daily_recaps').insert({
+          clinic_id: episode.clinic_id, patient_id: episode.patient_id, actual_patient_id: episode.patient_id,
+          recap_date: today, therapist_id: therapist?.id || null, therapist_name: therapist?.name || null, amount: 0,
+        }).select('id').single();
+        if (cErr) throw cErr;
+        id = created.id;
+      }
+      navigate(`/therapist/sesi/${id}`);
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Gagal membuka sesi', description: err.message });
+      setStartingSession(false);
+    }
+  };
+
+  const cancelVisit = async (v) => {
+    if (!window.confirm(`Batalkan kunjungan ${shortDate(v.recap_date)}?`)) return;
+    const { error } = await supabase.from('daily_recaps').delete().eq('id', v.id);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal membatalkan', description: error.message }); return; }
+    setUpcoming((list) => list.filter((x) => x.id !== v.id));
   };
 
   const addMeasurement = async () => {
@@ -250,6 +293,14 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
               {Object.entries(EPISODE_STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
+          {base === '/therapist' && (
+            <Button size="sm" onClick={startSessionToday} disabled={startingSession}>
+              {startingSession ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}Mulai sesi hari ini
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setShowSchedule(true)}>
+            <CalendarPlus className="mr-2 h-4 w-4" />Jadwalkan kunjungan
+          </Button>
           <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
@@ -275,6 +326,39 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
+      <PostopScheduleVisitDialog
+        open={showSchedule}
+        onClose={() => setShowSchedule(false)}
+        episode={episode}
+        therapist={therapist}
+        today={today}
+        onSaved={() => { setShowSchedule(false); load(); }}
+      />
+
+      {upcoming.length > 0 && (
+        <Card className="p-4">
+          <div className="mb-2 font-medium text-slate-800">Kunjungan terjadwal</div>
+          <ul className="divide-y text-sm">
+            {upcoming.map((v) => (
+              <li key={v.id} className="flex items-center justify-between gap-2 py-1.5">
+                <span>{shortDate(v.recap_date)}{v.therapist_name ? <span className="text-slate-500"> · {v.therapist_name}</span> : null}</span>
+                <Button variant="ghost" size="icon" aria-label="Batalkan kunjungan" onClick={() => cancelVisit(v)}>
+                  <Trash2 className="h-4 w-4 text-slate-400" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <Tabs defaultValue="ringkasan" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="ringkasan">Ringkasan</TabsTrigger>
+          <TabsTrigger value="latihan">Latihan</TabsTrigger>
+          <TabsTrigger value="pengukuran">Pengukuran</TabsTrigger>
+        </TabsList>
+
+      <TabsContent value="ringkasan" className="space-y-4">
       <PostopPhasePanel
         template={template}
         episode={episode}
@@ -297,6 +381,13 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         </div>
       </Card>
 
+      </TabsContent>
+
+      <TabsContent value="latihan">
+        <PostopExerciseTab episode={episode} today={today} />
+      </TabsContent>
+
+      <TabsContent value="pengukuran" className="space-y-4">
       <Card className="p-4 space-y-3">
         <div className="font-medium text-slate-800">Catat pengukuran</div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -397,6 +488,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           </Table>
         </Card>
       )}
+      </TabsContent>
+      </Tabs>
     </div>
   );
 };
