@@ -55,8 +55,12 @@ Keterbatasan: latihan di klinik yang tidak dicatat lewat sesi/SOAP (mis. hanya u
 ## Jadwalkan kunjungan dari detail episode (sudah dibuat)
 Tombol **Jadwalkan kunjungan** (`PostopScheduleVisitDialog.jsx`): pilih tanggal (pintasan Besok/+2/+3/+1 minggu) dan terapis (owner/admin memilih; terapis otomatis dirinya). Membuat satu baris `daily_recaps` seperti "Tambah pasien" di Jadwal Pasien, tanpa jam dan tanpa notifikasi; menolak tanggal lampau dan duplikat pasien di tanggal yang sama. Detail episode menampilkan daftar **Kunjungan terjadwal** (bisa dibatalkan). Baris Jadwal Pasien kini menampilkan prosedur, minggu pasca operasi, dan fase episode aktif (label fase dari template, kosong bila fase belum ditetapkan).
 
+## Dashboard lintas pasien (sudah dibuat)
+Kartu **Perlu perhatian** (`PostopAttentionBoard.jsx`) di beranda terapis dan di atas daftar Pasien Pasca Operasi. Data dari hook `usePostopOverview` (juga dipakai daftar), aturan di `attentionFlags` (`src/lib/postop.js`). Per episode aktif: merah = tidak latihan lebih dari 3 hari; kuning = belum diberi program latihan, belum ada kunjungan terjadwal, atau lebih dari 21 hari belum diukur (atau belum pernah). Diurutkan dari yang paling mendesak, klik membuka detail episode (`/therapist/pasca-operasi?episode=<id>`). Bila tidak ada yang bermasalah tampil pesan hijau.
+Catatan: kartu mencakup seluruh pasien aktif klinik, bukan hanya milik terapis yang login.
+
 ## Tahap berikutnya (usulan urutan)
-1. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
+1. Pengingat/WA ke pasien yang tidak latihan (belum ada; jalur WA di luar cakupan sejauh ini, ubah `docs/WA_PROVIDERS.md` bila ditambah).
 3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
 4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
 

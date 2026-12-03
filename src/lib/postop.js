@@ -219,6 +219,23 @@ export const exerciseLapse = (programGivenOn, lastClinicOn, lastPortalOn, today)
   return { last, days, lapsed: days > LAPSE_DAYS, source: last === lastPortalOn && last !== lastClinicOn ? 'portal' : 'clinic' };
 };
 
+// Tanda "perlu perhatian" per episode aktif untuk dashboard lintas pasien. Urut dari yang paling mendesak.
+// ctx: { lastMeasured, activity: {program, clinic, portal}, nextVisit, today }
+export const attentionFlags = (episode, ctx) => {
+  if (!episode || episode.status !== 'active') return [];
+  const { lastMeasured, activity, nextVisit, today } = ctx;
+  const flags = [];
+  const lapse = activity ? exerciseLapse(activity.program, activity.clinic, activity.portal, today) : null;
+  if (lapse?.lapsed) flags.push({ key: 'lapse', level: 2, label: `${lapse.days} hari tidak latihan` });
+  if (!activity?.program) flags.push({ key: 'noprogram', level: 1, label: 'Belum diberi program latihan' });
+  if (!nextVisit) flags.push({ key: 'novisit', level: 1, label: 'Belum ada kunjungan terjadwal' });
+  if (isStale(lastMeasured, episode.surgery_date, today)) {
+    const d = daysSince(lastMeasured || episode.surgery_date, today);
+    flags.push({ key: 'stale', level: 1, label: lastMeasured ? `${d} hari belum diukur` : 'Belum pernah diukur' });
+  }
+  return flags;
+};
+
 // Fase menurut jadwal (perkiraan). Template tanpa jadwal minggu mengembalikan null.
 export const suggestPhaseKey = (phases, week) => {
   if (!Array.isArray(phases) || week == null || week < 0) return null;

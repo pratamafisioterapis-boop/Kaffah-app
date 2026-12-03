@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
-import { addDaysIso } from '@/lib/simpleMode';
 import {
   REGIONS, PROCEDURES, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
   formatPostopAge, isStale, exerciseLapse,
@@ -24,6 +23,9 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, Activity, AlertTriangle } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import PostopAttentionBoard from '@/components/therapist/PostopAttentionBoard';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
 import PatientPicker from '@/components/simple/PatientPicker';
 
@@ -195,75 +197,24 @@ const PostopMonitor = ({ therapist }) => {
   const { toast } = useToast();
   const { user } = useAuth();
   const today = todayWita();
-  const [episodes, setEpisodes] = useState([]);
-  const [lastMeasured, setLastMeasured] = useState({});
-  const [activity, setActivity] = useState({});
-  const [loading, setLoading] = useState(true);
+  const { episodes, lastMeasured, activity, nextVisit, loading, error: loadError, reload: load } = usePostopOverview(therapist?.clinic_id, today);
   const [statusFilter, setStatusFilter] = useState('active');
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
-  const [selectedId, setSelectedId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelectedId] = useState(() => searchParams.get('episode'));
 
-  const load = useCallback(async () => {
-    if (!therapist?.clinic_id) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('postop_episodes')
-      .select('*, patients(full_name, medical_record_number)')
-      .eq('clinic_id', therapist.clinic_id)
-      .order('surgery_date', { ascending: false });
-    if (error) {
-      toast({ variant: 'destructive', title: 'Gagal memuat data', description: error.message });
-      setLoading(false);
-      return;
-    }
-    setEpisodes(data || []);
-    const ids = (data || []).map((e) => e.id);
-    if (ids.length) {
-      const { data: ms } = await supabase
-        .from('postop_measurements').select('episode_id, measured_at').in('episode_id', ids);
-      const map = {};
-      (ms || []).forEach((m) => {
-        if (!map[m.episode_id] || m.measured_at > map[m.episode_id]) map[m.episode_id] = m.measured_at;
-      });
-      setLastMeasured(map);
-    } else {
-      setLastMeasured({});
-    }
+  useEffect(() => {
+    if (loadError) toast({ variant: 'destructive', title: 'Gagal memuat data', description: loadError.message });
+  }, [loadError, toast]);
 
-    // Aktivitas latihan per pasien: sesi di klinik (rekam medis berisi latihan) dan centang Clinara.
-    const active = (data || []).filter((e) => e.status === 'active');
-    const pids = [...new Set(active.map((e) => e.patient_id))];
-    if (pids.length) {
-      const minSurgery = active.reduce((m, e) => (e.surgery_date < m ? e.surgery_date : m), active[0].surgery_date);
-      const [recRes, logRes] = await Promise.all([
-        supabase.from('medical_records').select('patient_id, created_at, exercises:plan_data->exercises')
-          .in('patient_id', pids).gte('created_at', `${minSurgery}T00:00:00`).order('created_at', { ascending: false }).limit(2000),
-        supabase.from('patient_exercise_logs').select('patient_id, done_on')
-          .in('patient_id', pids).eq('is_done', true).gte('done_on', addDaysIso(today, -45)).limit(5000),
-      ]);
-      const act = {};
-      pids.forEach((id) => { act[id] = { program: null, clinic: null, portal: null }; });
-      (recRes.data || []).forEach((r) => {
-        const ex = r.exercises;
-        if (!ex || typeof ex !== 'object' || !Object.values(ex).some(Boolean)) return;
-        const d = String(r.created_at).slice(0, 10);
-        const a = act[r.patient_id];
-        if (!a.clinic || d > a.clinic) a.clinic = d;
-        if (!a.program || d > a.program) a.program = d;
-      });
-      (logRes.data || []).forEach((l) => {
-        const a = act[l.patient_id];
-        if (a && (!a.portal || l.done_on > a.portal)) a.portal = l.done_on;
-      });
-      setActivity(act);
-    } else {
-      setActivity({});
+  // Buka episode dari tautan (mis. dashboard beranda): ?episode=<id>
+  useEffect(() => {
+    if (searchParams.get('episode')) {
+      setSelectedId(searchParams.get('episode'));
+      setSearchParams({}, { replace: true });
     }
-    setLoading(false);
-  }, [therapist?.clinic_id, toast, today]);
-
-  useEffect(() => { load(); }, [load]);
+  }, [searchParams, setSearchParams]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -312,6 +263,12 @@ const PostopMonitor = ({ therapist }) => {
         </div>
         <Button onClick={() => setShowNew(true)}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
       </div>
+
+      <PostopAttentionBoard
+        data={{ episodes, lastMeasured, activity, nextVisit, loading }}
+        today={today}
+        onOpen={setSelectedId}
+      />
 
       <div className="flex flex-wrap gap-2">
         <div className="relative">

@@ -7,6 +7,10 @@ import TherapistTargetRing from './TherapistTargetRing';
 import TherapistWeeklyBars from './TherapistWeeklyBars';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import PostopAttentionBoard from './PostopAttentionBoard';
+import { useNavigate } from 'react-router-dom';
+import { todayWita } from '@/lib/soapFirst';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
 import SoapViolationCard from './SoapViolationCard';
 import AvailableSlotsWidget from './AvailableSlotsWidget';
@@ -27,6 +31,8 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   const [todayRecapsCount, setTodayRecapsCount] = useState(0);
   const portalEnabled = usePortalEnabled();
   const { simple: simpleMode } = useSimpleMode();
+  const navigate = useNavigate();
+  const overview = usePostopOverview(simpleMode ? therapistProfile?.clinic_id : null, todayWita());
 
   const loadData = async () => {
     if (!user?.id) return;
@@ -112,6 +118,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
     return (
       <div className="space-y-4 animate-in fade-in duration-200 ease-out">
         <TherapistHero therapistName={therapistProfile.name} today={today} />
+        <PostopAttentionBoard data={overview} today={todayWita()} onOpen={(id) => navigate(`/therapist/pasca-operasi?episode=${id}`)} />
         <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
           <div className={`${cell} ${portalEnabled ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
             <TherapistTodayPatientHistory therapist={therapistProfile} />
