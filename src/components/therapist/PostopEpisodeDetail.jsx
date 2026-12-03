@@ -25,6 +25,8 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
+import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play } from 'lucide-react';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
@@ -304,6 +306,14 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
+      <Tabs defaultValue="ringkasan" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="ringkasan">Ringkasan</TabsTrigger>
+          <TabsTrigger value="latihan">Latihan</TabsTrigger>
+          <TabsTrigger value="pengukuran">Pengukuran</TabsTrigger>
+        </TabsList>
+
+      <TabsContent value="ringkasan" className="space-y-4">
       <PostopPhasePanel
         template={template}
         episode={episode}
@@ -326,6 +336,13 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         </div>
       </Card>
 
+      </TabsContent>
+
+      <TabsContent value="latihan">
+        <PostopExerciseTab episode={episode} today={today} />
+      </TabsContent>
+
+      <TabsContent value="pengukuran" className="space-y-4">
       <Card className="p-4 space-y-3">
         <div className="font-medium text-slate-800">Catat pengukuran</div>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -426,6 +443,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           </Table>
         </Card>
       )}
+      </TabsContent>
+      </Tabs>
     </div>
   );
 };

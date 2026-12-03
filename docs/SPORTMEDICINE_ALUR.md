@@ -45,9 +45,12 @@ Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) meli
 - Trigger penjaga SOAP (`aa_soap_first_mr_guard`) hanya aktif bila klinik punya `soap_first_settings.enabled`; klinik pasca operasi tidak, jadi S/O/A kosong tidak ditolak. Jangan aktifkan SOAP-first di klinik ini.
 - Catatan: sesi tersimpan sebagai rekam medis, jadi tampil di Riwayat Pasien dengan S/O kosong.
 
+## Tab Latihan di detail episode (sudah dibuat)
+Detail episode kini bertab: Ringkasan (fase, restriksi), **Latihan**, Pengukuran (catat, tren, tabel). Komponen `PostopExerciseTab.jsx` menampilkan program sekarang (rekam terbaru berisi latihan, sama dengan yang dilihat pasien), kepatuhan 14 hari dari `patient_exercise_logs` (dihitung terhadap program sekarang dan hanya sejak program itu diberikan; per latihan dan per hari), serta riwayat latihan per kunjungan sejak operasi. Kepatuhan hanya mencerminkan centang di Clinara.
+
 ## Tahap berikutnya (usulan urutan)
 1. Jadwalkan kunjungan masa depan dari detail episode; fase di baris jadwal.
-2. Tab **Latihan** di detail episode: riwayat per kunjungan + kepatuhan.
+2. Tanda "tidak latihan >3 hari" di daftar pasien pasca operasi.
 3. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
 4. Dashboard lintas pasien (siapa yang perlu perhatian minggu ini).
 
