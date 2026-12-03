@@ -59,14 +59,10 @@ Tombol **Jadwalkan kunjungan** (`PostopScheduleVisitDialog.jsx`): pilih tanggal 
 Kartu **Perlu perhatian** (`PostopAttentionBoard.jsx`) di beranda terapis dan di atas daftar Pasien Pasca Operasi. Data dari hook `usePostopOverview` (juga dipakai daftar), aturan di `attentionFlags` (`src/lib/postop.js`). Per episode aktif: merah = tidak latihan lebih dari 3 hari; kuning = belum diberi program latihan, belum ada kunjungan terjadwal, atau lebih dari 21 hari belum diukur (atau belum pernah). Diurutkan dari yang paling mendesak, klik membuka detail episode (`/therapist/pasca-operasi?episode=<id>`). Bila tidak ada yang bermasalah tampil pesan hijau.
 Catatan: kartu mencakup seluruh pasien aktif klinik, bukan hanya milik terapis yang login.
 
-## Tahap berikutnya (usulan urutan)
-1. Fase + grafik di portal pasien; kaitan paket latihan dengan fase protokol.
+## Portal pasien: pemulihan pasca operasi (sudah dibuat, migrasi belum diterapkan)
+Tab **Progres** di Clinara menampilkan kartu "Pemulihan pasca operasi" bila pasien punya episode aktif: prosedur dan sisi, minggu sejak operasi, nama fase (yang ditetapkan terapis), batasan dari operator, dan tren pengukuran (maks. 8, nilai terakhir, selisih sejak awal, garis kecil; untuk pengukuran dua sisi tampil sisi operasi dan sisi sehat).
+- Fungsi baru `portal_get_postop(p_session)` di `supabase/migrations/20261203100000_portal_postop.sql`, pola sama dengan `portal_get_goals`. **Migrasi ini harus diterapkan ke database**; sebelum itu kartu tidak muncul dan tab Progres tetap normal (error diabaikan). Sudah diuji di Postgres lokal dengan skema tiruan.
+- Sengaja tidak ditampilkan ke pasien: kriteria naik fase / ambang template (masih draft, belum diverifikasi), LSI, dan catatan pengukuran.
+- Belum dikerjakan: kaitan paket latihan dengan fase protokol.
 
 Tidak ada pengingat WhatsApp ke pasien (diputuskan tidak perlu); pemantauan lewat kartu "Perlu perhatian" saja.
-
-## Pertanyaan untuk pemilik klinik
-- Menu keuangan owner (Accounting, Modal Awal, Rekonsiliasi BSI) disembunyikan juga? Dokumen awal menyebut "tanpa keuangan", tetapi saya biarkan karena menyangkut data uang klinik.
-- Apakah terapis masih perlu SOAP lengkap untuk kebutuhan medikolegal, atau cukup pengukuran + latihan + catatan singkat? Ini menentukan apakah tahap 1 membuat SOAP opsional.
-- Anatomi 3D dan Dokumen disembunyikan; kalau dipakai untuk edukasi pasien, keluarkan dari daftar.
-
-Tidak menyentuh jalur WhatsApp, jadi `docs/WA_PROVIDERS.md` tidak berubah.

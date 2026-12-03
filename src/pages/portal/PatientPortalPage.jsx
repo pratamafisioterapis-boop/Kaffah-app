@@ -472,7 +472,81 @@ const SessionLog = ({ entries }) => {
   );
 };
 
-const ProgressTab = ({ data, goals, complaint }) => {
+const LATERALITY_ID = { left: 'kiri', right: 'kanan', bilateral: 'kedua sisi' };
+const fmtVal = (n) => (n == null ? '-' : Number(Number(n).toFixed(1)).toString());
+
+// Garis kecil tren satu pengukuran (sisi operasi). Dua titik atau lebih.
+const Spark = ({ values }) => {
+  if (values.length < 2) return null;
+  const W = 120, H = 34, min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+  const xy = values.map((v, i) => [4 + (i * (W - 8)) / (values.length - 1), H - 5 - ((v - min) * (H - 10)) / span]);
+  const last = xy[xy.length - 1];
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} width="120" height="34" aria-hidden="true">
+      <path className="l" d={xy.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')} />
+      <circle className="pl" cx={last[0]} cy={last[1]} r="3.5" />
+    </svg>
+  );
+};
+
+// Ringkasan pemulihan pasca operasi dari terapis: minggu sejak operasi, fase, batasan, dan tren pengukuran.
+const PostopRecovery = ({ data }) => {
+  const days = Math.floor((Date.now() - new Date(`${data.surgery_date}T00:00:00`).getTime()) / 86400000);
+  const weeks = Math.max(0, Math.floor(days / 7));
+  const side = LATERALITY_ID[data.laterality];
+  const measures = (data.measures || []).filter((m) => (m.points || []).length > 0);
+  return (
+    <section className="card">
+      <h3 style={{ marginBottom: 2 }}>Pemulihan pasca operasi</h3>
+      <p className="muted" style={{ margin: '0 0 12px' }}>
+        {data.procedure_name}{side ? ` (${side})` : ''}, operasi {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
+      </p>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+        <span className="pill ok">{days < 0 ? 'Belum operasi' : weeks < 1 ? `${Math.max(days, 0)} hari sejak operasi` : `Minggu ke-${weeks} sejak operasi`}</span>
+        {data.phase_label && <span className="pill">{data.phase_label}</span>}
+      </div>
+      {data.restrictions && (
+        <div className="pp-note">
+          <b>Batasan dari dokter/terapis</b>
+          <p style={{ margin: '4px 0 0', whiteSpace: 'pre-line' }}>{data.restrictions}</p>
+        </div>
+      )}
+      {measures.length > 0 && (
+        <ul className="ms-list">
+          {measures.map((m) => {
+            const pts = m.points;
+            const first = pts[0], last = pts[pts.length - 1];
+            const delta = pts.length > 1 && first.op != null && last.op != null ? last.op - first.op : null;
+            const good = delta == null || delta === 0 || m.higher_is_better == null ? null : (delta > 0) === m.higher_is_better;
+            const unit = m.unit ? ` ${m.unit}` : '';
+            return (
+              <li key={m.code}>
+                <div className="sp">
+                  <b>{m.name}</b>
+                  <div className="muted small">
+                    {m.bilateral && last.contra != null
+                      ? `Sisi operasi ${fmtVal(last.op)}${unit} · sisi sehat ${fmtVal(last.contra)}${unit}`
+                      : `${fmtVal(last.op)}${unit}`}
+                    {` · ${fmtDate(last.d)}`}
+                  </div>
+                  {delta != null && delta !== 0 && (
+                    <span className={`pill${good === true ? ' ok' : good === false ? ' warm' : ''}`}>
+                      {delta > 0 ? '+' : ''}{fmtVal(delta)}{unit} sejak {fmtDate(first.d)}
+                    </span>
+                  )}
+                </div>
+                <Spark values={pts.map((p) => p.op).filter((v) => v != null)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {measures.length === 0 && <p className="muted" style={{ margin: '12px 0 0' }}>Hasil pengukuran akan tampil di sini setelah terapis mencatatnya.</p>}
+    </section>
+  );
+};
+
+const ProgressTab = ({ data, goals, complaint, postop }) => {
   const entries = data.entries || [];
   const vasPts = entries.filter((e) => e.vas != null);
   const first = vasPts[0], last = vasPts[vasPts.length - 1];
@@ -484,7 +558,8 @@ const ProgressTab = ({ data, goals, complaint }) => {
     : entries.length ? `mulai terapi ${fmtDate(entries[0].date, { day: 'numeric', month: 'long' })}` : '';
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Perjalanan Anda" sub={[ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      <PageHead title="Perjalanan Anda" sub={postop ? `Pemulihan ${postop.procedure_name}` : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      {postop && <PostopRecovery data={postop} />}
       <div className="pair">
         <div className="stack">
           <PhaseTimeline goals={goals} />
@@ -929,6 +1004,7 @@ const PatientPortalPage = () => {
   const [home, setHome] = useState(null);
   const [progress, setProgress] = useState(null);
   const [goals, setGoals] = useState([]);
+  const [postop, setPostop] = useState(null);
   const [program, setProgram] = useState([]);
   const [history, setHistory] = useState([]);
   const [toast, setToast] = useState('');
@@ -991,6 +1067,8 @@ const PatientPortalPage = () => {
     const guard = (e) => { if (e.sessionInvalid) backToGate('Akses Anda dinonaktifkan atau tautan diganti. Hubungi klinik.'); };
     if (tab === 'prog' || tab === 'home') portalApi.goals(session).then(setGoals).catch(guard);
     if (tab === 'prog') portalApi.progress(session).then(setProgress).catch(guard);
+    // Opsional: gagal/belum tersedia tidak boleh merusak tab Progres.
+    if (tab === 'prog') portalApi.postop(session).then(setPostop).catch((e) => { setPostop(null); guard(e); });
     if (tab === 'lat') portalApi.program(session).then(setProgram).catch(guard);
     if (tab === 'fb') portalApi.listFeedback(session).then(setHistory).catch(guard);
     if (tab === 'home') refreshHome(session);
@@ -1059,7 +1137,7 @@ const PatientPortalPage = () => {
       <div className="pp-col">
         <div className={`pp-body${tab === 'chat' ? ' chatting' : ''}`}>
           {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} />}
-          {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
+          {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} postop={postop} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
           {tab === 'lat' && <ProgramTab key={session} session={session} items={program} therapist={home?.therapist} onToggle={toggleExercise} />}
           {tab === 'fb' && <FeedbackTab token={token} history={history} onSubmit={submitFeedback} />}
           {tab === 'book' && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
