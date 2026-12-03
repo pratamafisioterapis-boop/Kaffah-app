@@ -91,15 +91,18 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
   const goodsOnly = !!data?.package_tracking_id && !(Number(data?.amount_original || data?.amount) > 0) && goodsLines.length > 0;
 
   const paidNow = (Number(data?.amount) || 0) + goodsTotal;
-  const rateValue = data?.amount_original || data?.amount;
+  // Promo anak: tampilkan harga reguler dan potongannya (harga promo tersimpan sebagai harga dasar).
+  const studentBase = Number(data?.amount_original || data?.amount) || 0;
+  const studentDiscount = Number(data?.student_regular_price) > studentBase ? Number(data.student_regular_price) - studentBase : 0;
+  const rateValue = studentDiscount > 0 ? data.student_regular_price : (data?.amount_original || data?.amount);
   const subtotalValue = (Number(rateValue) || 0) + goodsTotal;
 
   const discountText = data?.discount_value
     ? data?.discount_type === 'percentage'
       ? `${data.discount_value}%`
       : formatCurrency(data.discount_value)
-    : data?.student_promo_max_age != null
-      ? `Diskon usia ≤ ${data.student_promo_max_age} th`
+    : studentDiscount > 0
+      ? formatCurrency(studentDiscount)
       : '–';
 
   const cashierName = data?.admin_signer_name || clinic.invoice_admin_name || '';

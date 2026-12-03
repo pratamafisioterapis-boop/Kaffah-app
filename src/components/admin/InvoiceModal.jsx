@@ -335,8 +335,8 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     }
 
     // Kaffah: harga promo anak/pelajar (usia <= batas) tersimpan sebagai harga dasar, bukan diskon,
-    // sehingga kolom Discount kosong. Tandai agar kwitansi menuliskan keterangan diskon usia.
-    let studentPromoAge = null;
+    // sehingga kolom Discount kosong. Ambil harga reguler agar kwitansi menampilkan potongannya.
+    let studentRegularPrice = null;
     if (recap.clinic_id === KAFFAH_CLINIC_ID && !(Number(recap.discount_value) > 0) && !recap.package_tracking_id && !recap.special_type) {
       const { data: sfs } = await supabase.from('soap_first_settings').select('student_max_age, student_price_normal, student_price_two_complaints, student_price_recovery, student_price_recovery_treatment').eq('clinic_id', recap.clinic_id).maybeSingle();
       const pid = recap.actual_patient_id || recap.patient_id;
@@ -348,7 +348,10 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         const r = new Date(recap.recap_date);
         let age = r.getFullYear() - b.getFullYear();
         if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) age -= 1;
-        if (age >= 0 && age <= Number(sfs.student_max_age)) studentPromoAge = Number(sfs.student_max_age);
+        if (age >= 0 && age <= Number(sfs.student_max_age) && /^[0-9a-f-]{36}$/i.test(recap.patient_type || '')) {
+          const { data: reg } = await supabase.from('clinic_service_prices').select('price').eq('clinic_id', recap.clinic_id).eq('patient_type_id', recap.patient_type).maybeSingle();
+          if (Number(reg?.price) > base) studentRegularPrice = Number(reg.price);
+        }
       }
     }
 
@@ -361,7 +364,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     setDetailData({
       ...recap,
       pdf_generated_at: pdfGeneratedAt,
-      student_promo_max_age: studentPromoAge,
+      student_regular_price: studentRegularPrice,
       use_modern_layout: useModernLayout,
       tiered_line: tieredLine,
       slot_end_at: slotEnd,
