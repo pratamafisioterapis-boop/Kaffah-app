@@ -17,11 +17,18 @@ Owner mengubahnya di **Pengaturan > Jam & Zona Waktu** (`ClinicTimezoneSettings.
 Angka jam yang tersimpan (mis. jadwal pesan 07:00, jam buka) tidak digeser; jam itu dibaca di zona baru. Jam di mutasi bank/QRIS
 selalu WIB (sifat data sumber), tampilannya dikonversi ke zona klinik.
 
+## Edge functions
+Pakai `supabase/functions/_shared/clinic_time.ts` (`getClinicTz`, `ymdIn`, `partsIn`, `tzLabel`); zona selalu dilewatkan sebagai
+parameter, bukan state global. Sudah memakainya: `send-whatsapp`, `generate-therapy-reminder`, `google-sheets-sync`,
+`send-therapist-notifications` (periode SOAP dan "hari ini" per klinik terapis). Edge function harus dideploy ulang agar berlaku.
+
+## Sengaja tetap WITA (milik Kaffah)
+Asisten AI WhatsApp: `wa-ai-reply`, `_shared/wa_ai_logic.ts`, `wa-ai-revision-notify`, `wa-admin-reply-times`, serta bot Telegram
+(`telegram-webhook`, skema `tgreport`, `tg_izin_*`) tidak per klinik. Jangan diubah tanpa keputusan pemilik.
+
 ## Belum dikonfigurasi (masih WITA / UTC tertanam)
-- Edge functions: `wa-ai-reply`, `_shared/wa_ai_logic.ts` (`witaParts`, `witaTimestamp`, jam buka AI), `wa-ai-revision-notify`,
-  `telegram-webhook`, `send-therapist-notifications` (WIB), `generate-therapy-reminder`, `send-whatsapp`, `google-sheets-sync`.
 - Fungsi database lintas klinik / cron global: `generate_today_daily_recaps`, `soap_first_send_reminders`, `recalc_prepaid_package_sessions`,
-  `email_therapist_tomorrow_schedule`, `feedback_wa_process_one`, `homecare_time_audit`, `revoke_*`, `tg_izin_*`,
-  `notify_*_telegram`, `notify_owner_soap_hday_checkpoint`, `notify_waiting_list_telegram`, trigger referral, skema `tgreport`.
+  `email_therapist_tomorrow_schedule`, `feedback_wa_process_one`, `homecare_time_audit`, `revoke_*`,
+  `notify_*_telegram`, `notify_owner_soap_hday_checkpoint`, `notify_waiting_list_telegram`, trigger referral.
 - Jadwal cron `pg_cron` ditulis dalam UTC (mis. 21:30 WIB = 14:30 UTC); tidak mengikuti zona klinik.
 - Pembuatan `appointment_date` dari jam slot (`constructAppointmentDateTime`) dan sebagian tampilan jam masih memakai zona perangkat.

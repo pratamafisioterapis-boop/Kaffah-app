@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { getClinicTz } from "../_shared/clinic_time.ts"
 
 // Hanya panggilan internal yang diterima: bearer = service role key (dipakai process-booking-whatsapp-now),
 // atau header x-internal-secret (nilai di tabel internal_secrets, hanya terbaca service role).
@@ -86,14 +87,15 @@ serve(async (req) => {
       .eq("id", followup.source_id)
       .maybeSingle()
 
+    const tz = await getClinicTz(supabase, clinic_id) // jam & tanggal pesan mengikuti zona waktu klinik
     const apptDate = appointment?.appointment_date ? new Date(appointment.appointment_date) : null
 
     const fullName = followup.patient?.full_name || appointment?.guest_name || followup.guest_name || "-"
     const tanggal = apptDate
-      ? apptDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      ? apptDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tz })
       : "-"
     const jam = apptDate
-      ? apptDate.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+      ? apptDate.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: tz })
       : "-"
 
     if (!phone) {
