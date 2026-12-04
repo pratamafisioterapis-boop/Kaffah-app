@@ -119,7 +119,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
   <p style="letter-spacing:.14em;font-size:12px;font-weight:700">MANUAL BOOK</p>
   <h1>Follow Up Management</h1>
   <p>Panduan penggunaan &amp; pengaturan antrian pesan WhatsApp pasien</p>
-  <p><b>Edisi klinik tanpa WhatsApp resmi (Watzap/WABA)</b> — semua pesan dikirim manual lewat wa.me</p>
+  <p><b>Edisi Praxis</b></p>
   <p style="margin-top:18px;font-size:13px">Untuk: Admin &amp; Owner klinik &nbsp;•&nbsp; Disusun dari kode aplikasi per 4 Desember 2026</p>
 </div>
 
@@ -133,11 +133,11 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
     <li><a href="#a5">Membaca kartu antrian</a></li>
     <li><a href="#a6">Tombol di kartu: Kirim, Selesai, Salin, Hapus</a></li>
     <li><a href="#a7">Alur kerja harian (SOP)</a></li>
-    <li><a href="#a8">SETUP: persiapan WhatsApp di perangkat admin</a></li>
+    <li><a href="#a8">SETUP: persiapan pengiriman WhatsApp</a></li>
     <li><a href="#a9">SETUP: template pesan</a></li>
     <li><a href="#a10">SETUP: jadwal pembuatan antrian</a></li>
     <li><a href="#a11">Zona waktu &amp; hak akses menu</a></li>
-    <li><a href="#a12">Hal yang tidak berlaku di klinik Anda</a></li>
+    <li><a href="#a12">Booking yang belum terkirim</a></li>
     <li><a href="#a13">Pertanyaan umum &amp; pemecahan masalah</a></li>
     <li><a href="#a14">Ringkasan cepat (cheat sheet)</a></li>
   </ol>
@@ -145,7 +145,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 
 <!-- ============ 1 ============ -->
 <h2 id="a1">1. Apa itu Follow Up Management</h2>
-<p><b>Follow Up Management</b> adalah halaman kerja harian admin untuk mengelola <b>antrian pesan WhatsApp ke pasien</b>: konfirmasi booking, pengingat jadwal terapi, ajakan kontrol kembali, peringatan paket hampir habis, ucapan ulang tahun, dan hadiah referral.</p>
+<p><b>Follow Up Management</b> adalah halaman kerja harian admin untuk mengelola <b>antrian pesan WhatsApp ke pasien</b>: konfirmasi booking, pengingat jadwal terapi, ajakan kontrol kembali, peringatan paket hampir habis, ucapan ulang tahun.</p>
 <p>Sistem menyiapkan pesannya <b>otomatis</b> (dari data booking, daily recap, paket, dan tanggal lahir), lalu menaruhnya di antrian. Tugas admin: memeriksa antrian hari itu, mengirim yang belum terkirim, dan menandai yang sudah selesai.</p>
 <div class="flow">
   <div><b>1. Sistem membuat</b>pesan masuk antrian sesuai jadwal</div>
@@ -153,7 +153,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
   <div><b>3. Kirim manual</b>tombol Kirim → wa.me</div>
   <div><b>4. Tutup</b>status Sent / Completed</div>
 </div>
-<div class="note"><b>Semua pengiriman manual.</b> Klinik Anda tidak memakai WhatsApp resmi (Watzap/WABA), jadi <b>tidak ada pesan yang terkirim sendiri</b>. Sistem hanya <b>menyiapkan</b> pesan di antrian; admin yang menekan tombol <i>Kirim</i>, yang membuka WhatsApp (wa.me) dengan nomor dan teks sudah terisi, lalu admin menekan kirim di WhatsApp.</div>
+<div class="note"><b>Pengiriman dilakukan manual.</b> Sistem hanya <b>menyiapkan</b> pesan di antrian. Admin menekan tombol <i>Kirim</i>, yang membuka WhatsApp (wa.me) dengan nomor dan teks sudah terisi, lalu admin menekan kirim di WhatsApp.</div>
 
 <!-- ============ 2 ============ -->
 <h2 id="a2">2. Cara membuka halaman</h2>
@@ -191,7 +191,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
       <div class="tab">📦 Paket <em>(2)</em></div>
       <div class="tab">🕐 Pengingat Terapi <em>(9)</em></div>
       <div class="tab">🎂 Ultah <em>(1)</em></div>
-      <div class="tab">🎁 Reward Referral <em>(0)</em></div>
+
     </div>
     <div class="grid3">
       <div class="card"><div class="hd"><div class="av">AS</div><div><div class="nm">Ahmad Santoso</div><span class="bd b-blue">Konfirmasi Booking</span><span class="bd b-yel"><i class="dot" style="background:#eab308"></i>Pending</span></div></div><div class="msg">Halo Ahmad, booking Anda hari Senin pukul 09:00 …</div></div>
@@ -207,7 +207,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 </figure>
 <div class="legend">
   <div><b class="n">1</b><b>Banner</b> — judul halaman dengan nama klinik Anda.</div>
-  <div><b class="n">2</b><b>Tab kategori</b> — 6 kategori (klinik tertentu seperti Praxis: 5, tanpa Reward Referral). Angka dalam kurung = jumlah antrian <u>hari ini</u> pada kategori itu. Tab dapat digeser ke samping di HP.</div>
+  <div><b class="n">2</b><b>Tab kategori</b> — 5 kategori. Angka dalam kurung = jumlah antrian <u>hari ini</u> pada kategori itu. Tab dapat digeser ke samping di HP.</div>
   <div><b class="n">3</b><b>Daftar kartu</b> — satu kartu per pesan/pasien. Tampil 3 kolom di layar lebar, 2 di tablet, 1 di HP.</div>
 </div>
 <div class="tip"><b>Yang tampil hanya antrian hari ini.</b> Halaman memuat antrian yang jadwal kirimnya <b>hari ini</b> (menurut zona waktu klinik). Antrian kemarin tidak ditampilkan lagi — kecuali antrian booking yang belum terkirim pada klinik tertentu (lihat <a href="#a12">bagian 12</a>).</div>
@@ -221,12 +221,12 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <h2 id="a4">4. Enam tab antrian</h2>
 <table>
 <tr><th style="width:150px">Tab</th><th>Isi pesan</th><th>Kapan masuk antrian</th></tr>
-<tr><td><b>Booking</b></td><td>Konfirmasi booking appointment ke pasien (termasuk booking homecare pada Praxis).</td><td>Segera setelah booking dibuat.</td></tr>
+<tr><td><b>Booking</b></td><td>Konfirmasi booking appointment ke pasien (termasuk booking homecare).</td><td>Segera setelah booking dibuat.</td></tr>
 <tr><td><b>Follow Up</b></td><td>Pesan tanya kabar &amp; ajakan kontrol kembali setelah terapi (<i>Follow Up Rutin</i>).</td><td>Dibuat pada jam generate, bila sudah N hari sejak kunjungan terakhir (bawaan 3 hari). Hanya untuk pasien aktif yang <u>belum punya jadwal berikutnya</u> dan <u>tidak punya paket aktif</u>.</td></tr>
 <tr><td><b>Paket</b></td><td>Peringatan paket terapi hampir habis (sisa hari &amp; sisa sesi).</td><td>H-7, H-3, dan H-1 sebelum paket kedaluwarsa.</td></tr>
 <tr><td><b>Pengingat Terapi</b></td><td>Pengingat jadwal terapi hari ini (juga memuat pengingat homecare).</td><td>Pagi hari-H, pada jam generate.</td></tr>
 <tr><td><b>Ultah</b></td><td>Ucapan ulang tahun &amp; promo masa berlaku.</td><td>Pada hari ulang tahun pasien (berdasarkan tanggal lahir).</td></tr>
-<tr><td><b>Reward Referral</b></td><td>Pesan hadiah untuk pasien yang mereferensikan pasien baru (kode &amp; nilai reward).</td><td>Saat admin mengklaim reward di Daily Recap. <i>Tidak tampil pada Praxis.</i></td></tr>
+
 </table>
 
 <!-- ============ 5 ============ -->
@@ -267,7 +267,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <tr><td><span class="bd b-yel" style="margin:0"><i class="dot" style="background:#eab308"></i>Pending</span></td><td>Menunggu — belum dikirim. Inilah yang perlu Anda tangani.</td></tr>
 <tr><td><span class="bd b-grn" style="margin:0"><i class="dot" style="background:#22c55e"></i>Sent</span></td><td>Anda sudah menekan <i>Kirim</i> (WhatsApp sudah dibuka untuk pesan ini).</td></tr>
 <tr><td><span class="bd b-grn" style="margin:0"><i class="dot" style="background:#22c55e"></i>Completed</span></td><td>Selesai — ditandai dengan tombol <i>Selesai</i> tanpa mengirim pesan.</td></tr>
-<tr><td><span class="bd b-red" style="margin:0"><i class="dot" style="background:#ef4444"></i>Failed</span></td><td>Status gagal dari sistem. Pada klinik tanpa pengiriman otomatis jarang muncul; bila ada, cukup kirim manual dengan tombol <i>Kirim</i>.</td></tr>
+<tr><td><span class="bd b-red" style="margin:0"><i class="dot" style="background:#ef4444"></i>Failed</span></td><td>Status gagal dari sistem. Jarang muncul; bila ada, cukup kirim dengan tombol <i>Kirim</i>.</td></tr>
 <tr><td><span class="bd b-gry" style="margin:0"><i class="dot" style="background:#94a3b8"></i>Cancelled</span></td><td>Dibatalkan oleh sistem (mis. booking dibatalkan/dijadwal ulang). Tidak perlu dikirim.</td></tr>
 </table>
 <p>Urutan tampil: <b>Pending</b> paling atas, lalu <b>Failed</b>, lalu <b>Sent/Completed</b>, terakhir <b>Cancelled</b> — jadi yang butuh tindakan selalu di depan.</p>
@@ -283,7 +283,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <p>Kartu diurutkan: Pasien Baru &amp; &gt;30 Hari dulu, baru Pasien Rutin; di dalamnya berdasarkan status.</p>
 
 <h4>Tab Pengingat Terapi</h4>
-<p>Kartu menampilkan <b>teks pengingat biasa</b> sesuai template klinik Anda (nama, jam, terapis, lokasi sudah terisi). Karena dikirim lewat wa.me, pasien membalas seperti chat WhatsApp biasa. Lencana balasan <i>Hadir / Minta ubah jadwal / Minta batal</i> dan tombol balasan WhatsApp <b>tidak ada</b> di klinik Anda — pantau balasan pasien langsung di WhatsApp yang Anda pakai.</p>
+<p>Kartu menampilkan <b>teks pengingat</b> sesuai template klinik (nama, jam, terapis, lokasi sudah terisi). Pasien membalas seperti chat WhatsApp biasa, jadi pantau balasan konfirmasi/pembatalan langsung di WhatsApp yang Anda pakai.</p>
 
 <h4>Tab Paket — risiko paket</h4>
 <figure>
@@ -316,8 +316,8 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <span class="bd b-emr">Reminder Terapi</span>
 <span class="bd b-pur">Follow Up Rutin</span>
 <span class="bd b-amb">Paket Expired</span>
-<span class="bd b-pnk">Ulang Tahun</span>
-<span class="bd b-amb">Reward Referral</span></p>
+<span class="bd b-pnk">Ulang Tahun</span></p>
+
 
 <!-- ============ 6 ============ -->
 <h2 id="a6">6. Tombol di kartu: Kirim, Selesai, Salin, Hapus</h2>
@@ -340,7 +340,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 
 <h3>✓ Selesai</h3>
 <p>Menandai antrian <b>selesai tanpa mengirim pesan</b> (mis. pasien sudah dihubungi lewat telepon/langsung). Muncul toast <b>Ditandai Selesai — Pesan tidak akan dikirim</b>.</p>
-<div class="note">Tombol <b>Selesai</b> hanya aktif pada tab <b>Follow Up</b> dan <b>Reward Referral</b>. Pada tab lain tombolnya tampil tetapi tidak bereaksi.</div>
+<div class="note">Tombol <b>Selesai</b> hanya aktif pada tab <b>Follow Up</b>. Pada tab lain tombolnya tampil tetapi tidak bereaksi.</div>
 
 <h3>⧉ Salin pesan</h3>
 <p>Menyalin isi pesan (yang sudah terisi nama pasien) ke clipboard; ikon berubah centang hijau selama 2 detik. Berguna bila ingin mengirim lewat WhatsApp Business/HP lain.</p>
@@ -360,20 +360,19 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <tr><td><b>Pengingat Terapi</b></td><td>Kirim pengingat pagi hari ke semua pasien yang terjadwal hari itu (kartu <i>Pending</i>). Pantau balasan konfirmasi/pembatalan di WhatsApp.</td></tr>
 <tr><td><b>Follow Up</b></td><td>Utamakan <b>Pasien Baru</b> &amp; <b>&gt;30 Hari</b>. Kirim lewat <i>Kirim</i>. Pasien Rutin sifatnya opsional. Bila sudah dihubungi dengan cara lain → <i>Selesai</i>.</td></tr>
 <tr><td><b>Paket</b></td><td>Dahulukan <b>Prioritas Tinggi</b>; tawarkan jadwal sesi sebelum paket hangus.</td></tr>
-<tr><td><b>Ultah &amp; Reward</b></td><td>Kirim ucapan / hadiah referral.</td></tr>
+<tr><td><b>Ultah</b></td><td>Kirim ucapan ulang tahun.</td></tr>
 <tr><td><b>Akhir hari</b></td><td>Pastikan tidak ada <i>Pending</i> tersisa di tiap tab. Antrian hari ini <u>tidak tampil lagi besok</u> — selesaikan hari itu juga.</td></tr>
 </table>
 
 <!-- ============ 8 ============ -->
-<h2 id="a8">8. SETUP — Persiapan WhatsApp di perangkat admin</h2>
-<p>Karena memakai wa.me, <b>tidak ada integrasi/API key WhatsApp yang perlu diisi</b>. Persiapannya hanya di perangkat admin:</p>
+<h2 id="a8">8. SETUP — Persiapan pengiriman WhatsApp</h2>
+<p>Persiapan dilakukan di perangkat admin:</p>
 <ol class="steps">
   <li>Tentukan <b>satu nomor WhatsApp klinik</b> yang dipakai mengirim (WhatsApp biasa atau WhatsApp Business).</li>
   <li>Login nomor itu di <b>WhatsApp Web</b> (web.whatsapp.com) atau aplikasi WhatsApp Desktop pada komputer admin, dan biarkan tetap login.</li>
   <li>Di browser yang dipakai membuka aplikasi, <b>izinkan pop-up</b> untuk situs aplikasi (agar tombol Kirim bisa membuka tab WhatsApp).</li>
   <li>Uji: buka satu kartu → klik <b>Kirim</b> → pastikan chat terbuka dengan nomor dan teks yang benar.</li>
 </ol>
-<div class="note">Kartu <b>“API Key Watzap Klinik”</b> di Setup → WhatsApp (status <i>Belum Diatur</i>) <b>boleh dibiarkan kosong</b>. Anda tidak perlu mengisinya; pengiriman tetap berjalan lewat tombol Kirim.</div>
 <h3>Membuka halaman pengaturan (Owner)</h3>
 <ol class="steps">
   <li>Login sebagai <b>Owner</b> → menu <b>Setup</b> (paling bawah menu samping).</li>
@@ -385,7 +384,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <h2 id="a9">9. SETUP — Template pesan</h2>
 <p>Template menentukan <b>isi teks</b> yang muncul di kartu antrian. Satu template per kategori. Pada halaman <b>Setup → WhatsApp</b> tersedia deretan tab:</p>
 <div class="tabs2">
-  <span class="on">Booking Appt.</span><span>Booking Homecare</span><span>Reschedule</span><span>Follow Up</span><span>Expiry Paket</span><span>Reminder Terapi</span><span>Reminder Homecare</span><span>Ulang Tahun</span><span>Reward Referral</span><span style="border-left:1px solid var(--s200)"></span><span class="ai">🤖 Asisten AI</span><span>🕘 Riwayat</span>
+  <span class="on">Booking Appt.</span><span>Booking Homecare</span><span>Reschedule</span><span>Follow Up</span><span>Expiry Paket</span><span>Reminder Terapi</span><span>Reminder Homecare</span><span>Ulang Tahun</span>
 </div>
 <p>Tab <b>Reminder Homecare</b> dan <b>Booking Homecare</b> dipakai bila klinik melayani homecare.</p>
 <table>
@@ -395,7 +394,7 @@ figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:center;
 <tr><td>Expiry Paket</td><td>Paket</td></tr>
 <tr><td>Reminder Terapi / Reminder Homecare</td><td>Pengingat Terapi</td></tr>
 <tr><td>Ulang Tahun</td><td>Ultah</td></tr>
-<tr><td>Reward Referral</td><td>Reward Referral</td></tr>
+
 </table>
 
 <h3>9.1 Mengubah template</h3>
@@ -449,14 +448,14 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 <tr><td><code>[nama_paket]</code>, <code>[jenis_paket]</code>, <code>[sisa_sesi]</code>, <code>[days_left]</code>, <code>[risk_level]</code>, <code>[tanggal_habis]</code>, <code>[hari_expiry]</code>, <code>[tanggal_expiry]</code></td><td>Data paket &amp; masa berlakunya</td><td>Expiry Paket</td></tr>
 <tr><td><code>[lokasi]</code></td><td>Lokasi/klinik</td><td>Reminder</td></tr>
 <tr><td><code>[usia]</code>, <code>[hari]</code>, <code>[tanggal_lahir]</code>, <code>[masa_berlaku]</code></td><td>Usia, hari ulang tahun, tanggal lahir, masa berlaku promo (1 bulan)</td><td>Ulang Tahun</td></tr>
-<tr><td><code>[nama_pasien_baru]</code>, <code>[kode_reward]</code>, <code>[nilai_reward]</code>, <code>[waktu]</code></td><td>Pasien baru yang direferensikan, kode &amp; nilai reward, salam otomatis “Selamat Pagi/Siang/Sore/Malam”</td><td>Reward Referral</td></tr>
+<tr><td><code>[waktu]</code></td><td>Salam otomatis “Selamat Pagi/Siang/Sore/Malam”</td><td>—</td></tr>
 </table>
 
 <div class="tip">Contoh pesan <b>Follow Up</b>: <i>“Selamat [waktu] [sapaan], kami dari klinik ingin menanyakan bagaimana kondisi Anda setelah sesi terakhir tanggal [tanggal_appointment_terakhir]. Bila masih ada keluhan, kami siap membantu menjadwalkan sesi berikutnya.”</i></div>
 
 <!-- ============ 10 ============ -->
 <h2 id="a10">10. SETUP — Jadwal pembuatan antrian</h2>
-<p>Di bawah editor template setiap kategori (kecuali <b>Expiry Paket</b> dan <b>Reward Referral</b>) terdapat kartu <b>Pengaturan Jadwal Pengiriman</b>. Pada klinik tanpa pengiriman otomatis, <b>yang berguna hanya saklar Aktif, jumlah hari, dan Jam Generate</b> — yaitu kapan kartu muncul di halaman Follow Up.</p>
+<p>Di bawah editor template setiap kategori (kecuali <b>Expiry Paket</b>) terdapat kartu <b>Pengaturan Jadwal Pengiriman</b>. <b>Yang berguna hanya saklar Aktif, jumlah hari, dan Jam Generate</b> — yaitu kapan kartu muncul di halaman Follow Up.</p>
 <figure>
 <div class="shot">
   <div class="set" style="margin:0">
@@ -465,7 +464,7 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
       Kirim setelah <span class="inp">3</span> hari sejak kunjungan terakhir.<br>
       Jam Generate Antrian (WIB) <span class="inp">07:05</span> <span class="inp" style="font-size:11.5px">🗑 Hapus Jadwal</span><br>
       <span style="font-size:11.5px;color:var(--s500)">Pesan follow up dibuat &amp; masuk antrian pada jam ini setiap hari</span><br>
-      <span style="color:var(--s400)">Jam Kirim ke Watzpad (WIB) <span class="inp">07:00</span> — <i>tidak berpengaruh di klinik Anda</i></span>
+      <span style="color:var(--s400)">Jam Kirim … (WIB) <span class="inp">07:00</span> — <i>tidak dipakai, abaikan</i></span>
     </div>
     <div class="save" style="display:inline-block;padding:6px 16px">💾 Simpan Jadwal</div>
   </div>
@@ -478,7 +477,7 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 <tr><td>Follow Up</td><td><b>Kirim setelah N hari</b> (1–30) sejak kunjungan terakhir; <b>Jam Generate Antrian</b>.</td><td>3 hari; 07:05</td></tr>
 <tr><td>Expiry Paket</td><td>Tidak ada kartu jadwal di halaman ini; antrian dibuat otomatis pada H-7, H-3, H-1.</td><td>H-7, H-3, H-1</td></tr>
 <tr><td>Reminder Terapi / Homecare, Ulang Tahun</td><td><b>Jam Generate Pesan</b>.</td><td>06:00</td></tr>
-<tr><td>Reward Referral</td><td>Tidak ada kartu jadwal — kartu dibuat saat reward diklaim di Daily Recap.</td><td>—</td></tr>
+
 </table>
 <h3>Cara mengubah jadwal</h3>
 <ol class="steps">
@@ -490,14 +489,14 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 </ol>
 <ul>
 <li><b>Jam Generate</b> = kapan kartu <u>dibuat &amp; masuk antrian</u>. Pilih jam <u>sebelum</u> admin mulai bekerja (mis. 06:00–07:05).</li>
-<li><b>Jam Kirim</b> (tertulis “Watzpad”) <b>diabaikan</b> karena tidak ada pengiriman otomatis. Jam itu hanya tampil sebagai “Jadwal kirim” di kartu; kirim kapan pun admin siap.</li>
+<li><b>Jam Kirim</b> <b>tidak dipakai</b> karena pengiriman dilakukan manual. Jam itu hanya tampil sebagai “Jadwal kirim” di kartu; kirim kapan pun admin siap.</li>
 <li><b>Hapus Jadwal</b> mengembalikan jam generate Follow Up ke bawaan <b>07:05</b>.</li>
 </ul>
 
 <!-- ============ 11 ============ -->
 <h2 id="a11">11. Zona waktu &amp; hak akses menu</h2>
 <h3>Zona waktu klinik</h3>
-<p>Seluruh jam di pengaturan jadwal adalah <b>jam dinding zona waktu klinik</b>. Owner dapat mengubahnya di <b>Setup → Jam &amp; Zona Waktu</b>. Bawaan: Praxis = WIB, klinik lain = WITA. Label “(WITA)” / “(WIB)” pada kolom jam mengikuti pilihan ini. Filter “hari ini” di halaman Follow Up juga memakai zona yang sama.</p>
+<p>Seluruh jam di pengaturan jadwal adalah <b>jam dinding zona waktu klinik</b>. Owner dapat mengubahnya di <b>Setup → Jam &amp; Zona Waktu</b>. Zona bawaan Praxis adalah WIB; label “(WIB)” pada kolom jam mengikuti pilihan ini. Filter “hari ini” di halaman Follow Up juga memakai zona yang sama.</p>
 <h3>Siapa yang bisa mengakses</h3>
 <table>
 <tr><th>Role</th><th>Akses</th></tr>
@@ -505,21 +504,12 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 <tr><td>Admin</td><td>Halaman Follow Up Management saja (tanpa menu Setup).</td></tr>
 <tr><td>Terapis</td><td>Tidak ada menu Follow Up Management.</td></tr>
 </table>
-<p>Super Admin dapat menyembunyikan menu <b>Follow Up Management</b> per role, atau tab <b>WhatsApp</b> di Setup, untuk klinik yang tidak memakainya. Bagian tertentu (mis. kartu API key) juga dapat disembunyikan. Jika menu tidak terlihat padahal seharusnya ada, hubungi Super Admin / CS Clinara.</p>
+<p>Super Admin dapat menyembunyikan menu <b>Follow Up Management</b> per role, atau tab <b>WhatsApp</b> di Setup, untuk klinik yang tidak memakainya. Jika menu tidak terlihat padahal seharusnya ada, hubungi Super Admin / CS Clinara.</p>
 
 <!-- ============ 12 ============ -->
-<h2 id="a12">12. Hal yang tidak berlaku di klinik Anda</h2>
-<p>Beberapa tampilan di aplikasi ditujukan bagi klinik yang memakai WhatsApp resmi. Abaikan hal berikut:</p>
-<table>
-<tr><th style="width:240px">Fitur / tampilan</th><th>Keterangan</th></tr>
-<tr><td>Kartu <b>API Key Watzap Klinik</b></td><td>Tidak perlu diisi.</td></tr>
-<tr><td><b>Jam Kirim ke Watzpad</b></td><td>Tidak berpengaruh; pesan tidak dikirim otomatis.</td></tr>
-<tr><td>Template resmi dengan tombol <i>Hadir / Reschedule / Cancel</i> dan lencana balasan pasien</td><td>Hanya untuk klinik ber-WABA. Di klinik Anda pengingat terapi berupa teks biasa.</td></tr>
-<tr><td>Tab <b>Asisten AI</b> dan <b>Riwayat</b> di Setup → WhatsApp</td><td>Terkait WhatsApp resmi (balasan AI &amp; log pengiriman otomatis); tidak dipakai pada alur wa.me.</td></tr>
-<tr><td>Tab <b>Reward Referral</b></td><td>Tampil di sebagian klinik saja (tidak ada pada Praxis).</td></tr>
-</table>
-<h3>Khusus Praxis: booking yang belum terkirim</h3>
-<p>Karena pengiriman manual, pasien yang booking beberapa hari sebelumnya bisa terlewat. Pada Praxis, kartu <b>Booking</b> yang belum terkirim <b>tetap muncul di tab Booking sampai jadwal terapinya lewat</b> (maksimal 60 hari ke belakang). Kartu di tab lain tetap hanya tampil pada hari jadwalnya.</p>
+<h2 id="a12">12. Booking yang belum terkirim</h2>
+<p>Karena pengiriman manual, pasien yang booking beberapa hari sebelumnya bisa terlewat. Karena itu kartu <b>Booking</b> yang belum terkirim <b>tetap muncul di tab Booking sampai jadwal terapinya lewat</b> (maksimal 60 hari ke belakang), meskipun hari pembuatannya sudah berlalu. Kartu di tab lain hanya tampil pada hari jadwalnya.</p>
+<div class="tip">Biasakan membuka tab Booking setiap hari dan mengosongkan kartu <i>Pending</i>, termasuk yang tertinggal dari hari sebelumnya.</div>
 
 <!-- ============ 13 ============ -->
 <h2 id="a13">13. Pertanyaan umum &amp; pemecahan masalah</h2>
@@ -535,7 +525,7 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 </ol></td></tr>
 <tr><td>Kartu berstatus <b>Sent</b> tetapi pasien merasa tidak menerima pesan</td><td>Kemungkinan WhatsApp dibuka tetapi tombol kirim belum ditekan. Cek riwayat chat di WhatsApp klinik; bila belum ada, klik <b>Kirim</b> lagi (hanya kategori selain Follow Up Rutin yang tombolnya tetap aktif) atau <b>Salin</b> teks dan kirim manual.</td></tr>
 <tr><td>Tombol Kirim &amp; Selesai abu-abu</td><td>Normal pada Follow Up Rutin yang sudah <i>Sent/Completed</i> — dikunci agar tidak dobel kirim.</td></tr>
-<tr><td>Tombol Selesai tidak bereaksi</td><td>Hanya berfungsi di tab Follow Up &amp; Reward Referral.</td></tr>
+<tr><td>Tombol Selesai tidak bereaksi</td><td>Hanya berfungsi di tab Follow Up.</td></tr>
 <tr><td>Klik Kirim, WhatsApp tidak terbuka</td><td>Pop-up diblokir browser (izinkan pop-up untuk situs ini), WhatsApp Web belum login, atau nomor telepon kosong pada kartu.</td></tr>
 <tr><td>Pasien menerima pesan dobel</td><td>Tombol Kirim ditekan dua kali pada kartu yang sudah <i>Sent</i> (tombol kategori selain Follow Up Rutin tidak terkunci). Periksa lencana status sebelum menekan Kirim.</td></tr>
 <tr><td>Isi pesan masih memuat teks lama setelah template diubah</td><td>Template hanya mempengaruhi pesan yang dibuat <u>setelah</u> disimpan. Pesan lama dapat dihapus; sistem membuat pesan baru pada jadwal berikutnya.</td></tr>
@@ -549,12 +539,12 @@ Kami dari klinik ingin menanyakan kondisi Anda setelah sesi terakhir tanggal 12 
 <tr><th>Saya ingin…</th><th>Lakukan</th></tr>
 <tr><td>Melihat pesan yang harus diproses hari ini</td><td>Clinic Management → Follow Up Management → pilih tab → lihat lencana <i>Pending/Failed</i></td></tr>
 <tr><td>Mengirim pesan</td><td>Kartu → <b>Kirim</b> → tekan kirim di WhatsApp</td></tr>
-<tr><td>Menutup tanpa kirim</td><td>Kartu → <b>Selesai</b> (tab Follow Up &amp; Reward)</td></tr>
+<tr><td>Menutup tanpa kirim</td><td>Kartu → <b>Selesai</b> (tab Follow Up)</td></tr>
 <tr><td>Menyalin teks pesan</td><td>Ikon salin (⧉)</td></tr>
 <tr><td>Membuang antrian</td><td>Ikon tong sampah → konfirmasi</td></tr>
 <tr><td>Mengubah teks pesan (Owner)</td><td>Setup → WhatsApp → tab kategori → edit → <b>Simpan Template</b></td></tr>
 <tr><td>Mengubah hari/jam kartu muncul (Owner)</td><td>Setup → WhatsApp → tab kategori → <b>Pengaturan Jadwal Pengiriman</b> (Jam Generate) → <b>Simpan Jadwal</b></td></tr>
-<tr><td>Menyiapkan pengiriman</td><td>Login WhatsApp Web nomor klinik + izinkan pop-up browser (tanpa API key)</td></tr>
+<tr><td>Menyiapkan pengiriman</td><td>Login WhatsApp Web nomor klinik + izinkan pop-up browser</td></tr>
 <tr><td>Mematikan satu kategori pesan (Owner)</td><td>Saklar <b>Aktif</b> pada Pengaturan Jadwal (atau <b>Status Template</b>) → Non-aktif → simpan</td></tr>
 </table>
 <div class="note" style="margin-top:28px"><b>Catatan penyusunan.</b> Manual ini disusun dari kode aplikasi (halaman Follow Up Management, kartu antrian, pengaturan WhatsApp, dan fungsi pembuatan antrian di database), untuk klinik yang mengirim manual lewat wa.me. Gambar adalah <b>ilustrasi yang dibuat menyerupai tampilan aplikasi</b>, bukan tangkapan layar asli; nama, nomor, dan angka hanya contoh. Warna dapat berbeda mengikuti tema klinik. Bila ada perubahan fitur, perbarui dokumen ini.</div>
