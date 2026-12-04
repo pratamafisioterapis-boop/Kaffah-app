@@ -7,9 +7,30 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+
+// Server membandingkan jam jadwal dengan WITA. Praxis memakai WIB (WITA - 1 jam),
+// jadi untuk Praxis nilai tersimpan (WITA) ditampilkan/diinput sebagai WIB.
+const shiftHHMM = (value, hours) => {
+  if (typeof value !== 'string' || !/^\d{2}:\d{2}/.test(value)) return value;
+  const [h, m] = value.split(':').map(Number);
+  const total = (((h * 60 + m) + hours * 60) % 1440 + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+const shiftTiming = (tv, hours) => {
+  if (!tv || typeof tv !== 'object') return tv;
+  const out = { ...tv };
+  if (out.time) out.time = shiftHHMM(out.time, hours);
+  if (out.send_time) out.send_time = shiftHHMM(out.send_time, hours);
+  return out;
+};
 
 const WhatsAppScheduleConfig = ({ category, onSave }) => {
   const { toast } = useToast();
+  const { userDetails } = useAuth();
+  const isPraxis = userDetails?.clinic_id === PRAXIS_CLINIC_ID;
+  const tzLabel = isPraxis ? 'WIB' : 'WITA';
   const [config, setConfig] = useState({
     is_enabled: false,
     timing_type: 'immediate',
@@ -20,7 +41,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
 
   useEffect(() => {
     fetchConfig();
-  }, [category]);
+  }, [category, isPraxis]);
 
   const fetchConfig = async () => {
     setLoading(true);
@@ -32,7 +53,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
       .limit(1);
     
     if (data && data.length > 0) {
-        setConfig(data[0]);
+        setConfig(isPraxis ? { ...data[0], timing_value: shiftTiming(data[0].timing_value, -1) } : data[0]);
     } else {
         // Defaults based on category
         const defaults = {
@@ -56,7 +77,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
         category,
         is_enabled: nextConfig.is_enabled,
         timing_type: nextConfig.timing_type,
-        timing_value: nextConfig.timing_value
+        timing_value: isPraxis ? shiftTiming(nextConfig.timing_value, 1) : nextConfig.timing_value
     };
 
     // Check if exists
@@ -120,7 +141,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        <Label>hari sejak kunjungan terakhir.</Label>
                    </div>
                    <div className="flex items-center gap-3 flex-wrap">
-                       <Label>Jam Generate Antrian (WITA)</Label>
+                       <Label>Jam Generate Antrian ({tzLabel})</Label>
                        <Input
                           type="time"
                           className="w-32"
@@ -141,7 +162,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        <span className="text-xs text-slate-500 w-full">Pesan follow up dibuat & masuk antrian pada jam ini setiap hari</span>
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Kirim ke Watzpad (WITA)</Label>
+                       <Label>Jam Kirim ke Watzpad ({tzLabel})</Label>
                        <Input
                           type="time"
                           className="w-32"
@@ -177,7 +198,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        ))}
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Generate (WITA)</Label>
+                       <Label>Jam Generate ({tzLabel})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
@@ -192,7 +213,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
            {(category === 'therapy_reminder' || category === 'therapy_reminder_homecare' || category === 'birthday') && (
                <div className="space-y-3">
                    <div className="flex items-center gap-3">
-                       <Label>Jam Generate Pesan (WITA)</Label>
+                       <Label>Jam Generate Pesan ({tzLabel})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
@@ -202,7 +223,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        <span className="text-xs text-slate-500">Pesan dibuat & masuk antrian pada jam ini</span>
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Kirim ke Watzpad (WITA)</Label>
+                       <Label>Jam Kirim ke Watzpad ({tzLabel})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
