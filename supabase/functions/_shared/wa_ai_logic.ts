@@ -1,33 +1,20 @@
-// Logika murni (tanpa I/O) untuk asisten AI WhatsApp: waktu WITA, jam buka, nomor,
+// Logika murni (tanpa I/O) untuk asisten AI WhatsApp: waktu klinik, jam buka, nomor,
 // nama pasien baru, harga & promo. Dipisah agar bisa diuji tanpa database.
 // Aturan harga/promo bersumber dari docs/AI_KNOWLEDGE_KAFFAH.md.
 
-const WITA_OFFSET_MS = 8 * 3600 * 1000;
+import { clinicParts } from "./clinic_time.ts";
+export { clinicParts, clinicTimestamp, tzLabel } from "./clinic_time.ts";
 
-export type WitaParts = { date: string; time: string; dow: number; minutes: number };
-
-/** Waktu dinding WITA (UTC+8) dari sebuah instan. dow: 0=Minggu … 6=Sabtu. */
-export function witaParts(d: Date): WitaParts {
-  const w = new Date(d.getTime() + WITA_OFFSET_MS);
-  const iso = w.toISOString(); // sudah digeser, jadi bagian "UTC"-nya adalah jam WITA
-  return {
-    date: iso.slice(0, 10),
-    time: iso.slice(11, 16),
-    dow: w.getUTCDay(),
-    minutes: w.getUTCHours() * 60 + w.getUTCMinutes(),
-  };
-}
-
-/** Senin–Jumat 09.00–21.00, Sabtu–Minggu 09.00–17.00 (WITA). */
-export function isWithinBusinessHours(d: Date): boolean {
-  const { dow, minutes } = witaParts(d);
+/** Senin–Jumat 09.00–21.00, Sabtu–Minggu 09.00–17.00 (waktu dinding klinik, zona `tz`). */
+export function isWithinBusinessHours(d: Date, tz?: string | null): boolean {
+  const { dow, minutes } = clinicParts(d, tz);
   const close = dow >= 1 && dow <= 5 ? 21 * 60 : 17 * 60;
   return minutes >= 9 * 60 && minutes < close;
 }
 
 // ---------------------------------------------------------------- jam aktif AI
 
-/** Jam operasional per hari (0=Minggu … 6=Sabtu): [buka, tutup] "HH:MM" WITA. */
+/** Jam operasional per hari (0=Minggu … 6=Sabtu): [buka, tutup] "HH:MM" waktu dinding klinik. */
 export type BusinessHours = Record<string, [string, string] | null>;
 
 export const DEFAULT_BUSINESS_HOURS: BusinessHours = {
@@ -41,10 +28,10 @@ const toMinutes = (hhmm: string) => {
   return h * 60 + (m || 0);
 };
 
-/** Apakah klinik sedang buka (WITA) menurut jadwal; hari bernilai null = tutup seharian. */
-export function isOpenAt(d: Date, hours?: BusinessHours | null): boolean {
+/** Apakah klinik sedang buka (zona `tz`) menurut jadwal; hari bernilai null = tutup seharian. */
+export function isOpenAt(d: Date, hours?: BusinessHours | null, tz?: string | null): boolean {
   const h = hours && Object.keys(hours).length ? hours : DEFAULT_BUSINESS_HOURS;
-  const { dow, minutes } = witaParts(d);
+  const { dow, minutes } = clinicParts(d, tz);
   const day = h[String(dow)];
   if (!day) return false;
   return minutes >= toMinutes(day[0]) && minutes < toMinutes(day[1]);
@@ -56,6 +43,7 @@ export type Policy = {
   delay_seconds: number; // admin diam selama ini (jam buka)
   closed_delay_seconds: number; // jeda saat jam tutup (0 = langsung)
   business_hours?: BusinessHours | null;
+  tz?: string | null; // zona waktu klinik (clinics.timezone)
 };
 
 /**
@@ -66,7 +54,7 @@ export function dueDecision(
   now: Date,
   p: Policy,
 ): { act: boolean; delaySeconds: number; reason: string } {
-  const open = isOpenAt(now, p.business_hours);
+  const open = isOpenAt(now, p.business_hours, p.tz);
   if (p.mode === "silent_only") {
     return { act: true, delaySeconds: p.delay_seconds, reason: "admin_diam" };
   }
@@ -157,12 +145,6 @@ export function normalizeTherapistNames(text: string): string {
     );
 }
 
-/** Tanggal "YYYY-MM-DD" + jam "HH:MM[:SS]" WITA → ISO dengan offset +08:00. */
-export function witaTimestamp(date: string, time: string): string {
-  const t = time.length === 5 ? `${time}:00` : time;
-  return `${date}T${t}+08:00`;
-}
-
 export type Slot = {
   therapist_id: string;
   slot_start: string;
@@ -177,8 +159,9 @@ export function openFutureSlots(
   date: string,
   now: Date,
   bufferMinutes = 30,
+  tz?: string | null,
 ): Slot[] {
-  const n = witaParts(now);
+  const n = clinicParts(now, tz);
   return slots.filter((s) => {
     if (s.status !== "aktif") return false;
     if (date > n.date) return true;

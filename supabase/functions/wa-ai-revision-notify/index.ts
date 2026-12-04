@@ -12,6 +12,7 @@
 // Deploy dengan verify_jwt = false. Secrets: TELEGRAM_BOT_TOKEN, ANTHROPIC_API_KEY (sudah ada).
 // Kasus yang memang kebijakan (home care, komplain, kwitansi, lampiran, dll.) tidak dikirim.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { clinicParts, getClinicTz, tzLabel, tzOffsetMs } from "../_shared/clinic_time.ts";
 
 const POLICY_SKIP =
   /home ?care|komplain|kecewa|refund|kwitansi|invoice|reward|kode referral|darurat|lampiran|gambar|foto|voice|rekam medis|kerja ?sama|marketing|sponsor|noop|placeholder|nomor pribadi|barang tertinggal|setelah terapi|pasca terapi|tidak perlu (dibalas|balasan)|sudah dibuat|sudah terbooking|konfirmasi otomatis/i;
@@ -71,11 +72,14 @@ async function unansweredPatientText(admin: Admin, conversationId: string, upTo:
   return msgs.join("\n");
 }
 
-const WITA_MS = 8 * 3600e3;
-const stamp = (iso: string) => new Date(Date.parse(iso) + WITA_MS).toISOString().replace("T", " ").slice(0, 16);
+/** "yyyy-MM-dd HH:mm" menurut zona waktu klinik `tz` (clinics.timezone). */
+const stamp = (iso: string, tz: string) => {
+  const p = clinicParts(new Date(iso), tz);
+  return `${p.date} ${p.time}`;
+};
 
 /** Jadwal terapi nomor ini (60 hari lalu sampai ke depan) agar saran tahu pasien lama/baru dan jadwalnya. */
-async function appointmentContext(admin: Admin, clinicId: string, waId: string): Promise<string> {
+async function appointmentContext(admin: Admin, clinicId: string, waId: string, tz: string): Promise<string> {
   try {
     const d = String(waId || "").replace(/\D/g, "");
     const local = d.startsWith("62") ? d.slice(2) : d.replace(/^0/, "");
@@ -104,8 +108,8 @@ async function appointmentContext(admin: Admin, clinicId: string, waId: string):
       .filter((a: any) => !seen.has(a.appointment_date + a.status) && seen.add(a.appointment_date + a.status))
       .sort((a: any, b: any) => String(a.appointment_date).localeCompare(String(b.appointment_date)));
     if (!rows.length) return "Jadwal terapi nomor ini (60 hari terakhir dan ke depan): tidak ada.";
-    return "Jadwal terapi nomor ini (WITA; sudah lewat = terapi sudah dijalani):\n" + rows.map((a: any) => {
-      const when = stamp(a.appointment_date);
+    return `Jadwal terapi nomor ini (${tzLabel(tz)}; sudah lewat = terapi sudah dijalani):\n` + rows.map((a: any) => {
+      const when = stamp(a.appointment_date, tz);
       const past = Date.parse(a.appointment_date) < Date.now();
       const who = a.patients?.full_name || a.guest_name || "pasien";
       return `- ${when} ${past ? "(sudah lewat)" : "(akan datang)"} · ${who} · ${a.physiotherapists?.name || "terapis ?"} · status ${a.status}`;
@@ -140,6 +144,7 @@ async function suggestAnswer(
     return null;
   }
   try {
+    const tz = await getClinicTz(admin, clinicId);
     const { data: set } = await admin.from("wa_ai_settings").select("knowledge_override").eq("clinic_id", clinicId).maybeSingle();
     const knowledge = String(set?.knowledge_override || "").trim();
     // Riwayat lengkap dari wa-ai-reply: inbox + balasan admin manual (ponsel/dasbor) + template otomatis.
@@ -161,11 +166,11 @@ async function suggestAnswer(
         .select("direction, body, created_at").eq("conversation_id", conversationId)
         .lte("created_at", upTo).order("created_at", { ascending: false }).limit(8);
       history = (hist || []).slice().reverse()
-        .map((m: any) => `[${stamp(m.created_at)}] ${m.direction === "in" ? "Pasien" : "Klinik"}: ${String(m.body || "").trim().slice(0, 300)}`)
+        .map((m: any) => `[${stamp(m.created_at, tz)}] ${m.direction === "in" ? "Pasien" : "Klinik"}: ${String(m.body || "").trim().slice(0, 300)}`)
         .filter((l: string) => l.length > 25).join("\n");
     }
-    const appt = await appointmentContext(admin, clinicId, waId);
-    const nowStamp = stamp(new Date().toISOString());
+    const appt = await appointmentContext(admin, clinicId, waId, tz);
+    const nowStamp = stamp(new Date().toISOString(), tz);
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       signal: AbortSignal.timeout(50000),
@@ -176,7 +181,7 @@ async function suggestAnswer(
         system: `${SUGGEST_SYSTEM}\n\nKNOWLEDGE KLINIK\n${knowledge.slice(0, 40000)}`,
         messages: [{
           role: "user",
-          content: `Sekarang: ${nowStamp} WITA.\n${appt}\n\nRiwayat percakapan (termasuk balasan admin manual dan template otomatis):\n${history}\n\nPesan pasien yang belum dibalas:\n${patient.slice(0, 800)}\n\nAlasan AI menyerahkan ke admin: ${reason.slice(0, 300)}`,
+          content: `Sekarang: ${nowStamp} ${tzLabel(tz)}.\n${appt}\n\nRiwayat percakapan (termasuk balasan admin manual dan template otomatis):\n${history}\n\nPesan pasien yang belum dibalas:\n${patient.slice(0, 800)}\n\nAlasan AI menyerahkan ke admin: ${reason.slice(0, 300)}`,
         }],
       }),
     });
@@ -352,7 +357,7 @@ async function handleAnswer(admin: Admin, a: any) {
 
   // Soal uji tetap (diperbarui bila sudah ada untuk pesan yang sama).
   try {
-    const w = new Date(Date.now() + 8 * 3600e3).toISOString();
+    const w = new Date(Date.now() + tzOffsetMs(await getClinicTz(admin, log.clinic_id))).toISOString();
     const { data: conv } = await admin.from("wa_inbox_conversations").select("wa_id").eq("id", log.conversation_id).maybeSingle();
     const row = {
       clinic_id: log.clinic_id, title: `Revisi: ${patient.slice(0, 60)}`, wa_id: conv?.wa_id ?? null,

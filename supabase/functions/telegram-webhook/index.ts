@@ -14,12 +14,12 @@
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { DEFAULT_CLINIC_TZ, tzOffsetMs } from "../_shared/clinic_time.ts";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
 
-const WITA_OFFSET_MS = 8 * 3600 * 1000;
 const MAX_AHEAD_DAYS = 30; // slot digenerate 30 hari ke depan
 const DAYS = ["minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu"];
 const MONTHS: Record<string, number> = {
@@ -80,9 +80,19 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
-// Tanggal WITA hari ini, disimpan sebagai Date tengah malam UTC (pakai getUTC*).
-function todayWita(): Date {
-  const t = new Date(Date.now() + WITA_OFFSET_MS);
+// Zona waktu klinik bot ini (clinics.timezone dari klinik tgreport.clinic_id(), lewat RPC tg_clinic_tz).
+async function botTz(): Promise<string> {
+  try {
+    const { data } = await sbClient().rpc("tg_clinic_tz");
+    return typeof data === "string" && data ? data : DEFAULT_CLINIC_TZ;
+  } catch {
+    return DEFAULT_CLINIC_TZ;
+  }
+}
+
+// Tanggal hari ini menurut zona klinik, disimpan sebagai Date tengah malam UTC (pakai getUTC*).
+function todayInTz(tz: string): Date {
+  const t = new Date(Date.now() + tzOffsetMs(tz));
   return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()));
 }
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86400000);
@@ -233,7 +243,7 @@ async function startIzin(chatId: string | number, arg: string) {
     await showIzin(chatId, await izinDatesView());
     return;
   }
-  const today = todayWita();
+  const today = todayInTz(await botTz());
   const parsed = parseDate(arg, today);
   if (typeof parsed === "string") {
     await tg("sendMessage", { chat_id: chatId, text: parsed });
@@ -523,7 +533,7 @@ async function handleUpdate(update: any) {
     return;
   }
 
-  const today = todayWita();
+  const today = todayInTz(await botTz());
   const parsed = parseDate(cmd.arg, today);
   if (typeof parsed === "string") {
     await reply(parsed);

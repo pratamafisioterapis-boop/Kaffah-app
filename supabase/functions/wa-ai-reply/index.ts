@@ -13,6 +13,7 @@
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
 import { adminClient, json, normalizePhone } from "../_shared/wa.ts";
+import { getClinicTz } from "../_shared/clinic_time.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import {
   dueDecision,
@@ -22,8 +23,9 @@ import {
   quotePrice,
   type Slot,
   rupiah,
-  witaParts,
-  witaTimestamp,
+  clinicParts,
+  clinicTimestamp,
+  tzLabel,
   withKaPrefix,
   normalizeTherapistNames,
 } from "../_shared/wa_ai_logic.ts";
@@ -49,6 +51,7 @@ const nk = (t: unknown) => String(t ?? "").normalize("NFKC");
 type Ctx = {
   admin: Admin;
   clinicId: string;
+  tz: string; // clinics.timezone dari klinik percakapan ini (jangan simpan di variabel modul)
   conv: any;
   mode: "simulate" | "live";
   now: Date;
@@ -121,7 +124,7 @@ const TOOLS = [
     input_schema: {
       type: "object",
       properties: {
-        date: { type: "string", description: "YYYY-MM-DD (WITA), opsional" },
+        date: { type: "string", description: "YYYY-MM-DD (zona waktu klinik), opsional" },
         therapist_id: { type: "string", description: "ID terapis (mis. dari therapist_history lookup_patient), opsional" },
         therapist_name: { type: "string", description: "Sebagian nama terapis, opsional" },
         therapist_gender: { type: "string", enum: ["female", "male"], description: "Opsional" },
@@ -325,9 +328,9 @@ async function rawSlotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
 }
 
 /** Slot hari ini yang sebenarnya KOSONG tetapi tidak ditawarkan karena kurang dari buffer (30 menit) sebelum mulai. */
-function tooSoonSlots(raw: Slot[], date: string, now: Date): Slot[] {
-  const open = new Set(openFutureSlots(raw, date, now).map((s) => `${s.therapist_id}|${s.slot_start}`));
-  const n = witaParts(now);
+function tooSoonSlots(raw: Slot[], date: string, now: Date, tz: string): Slot[] {
+  const open = new Set(openFutureSlots(raw, date, now, 30, tz).map((s) => `${s.therapist_id}|${s.slot_start}`));
+  const n = clinicParts(now, tz);
   if (date !== n.date) return [];
   return raw.filter((s) => {
     if (s.status !== "aktif" || open.has(`${s.therapist_id}|${s.slot_start}`)) return false;
@@ -337,7 +340,7 @@ function tooSoonSlots(raw: Slot[], date: string, now: Date): Slot[] {
 }
 
 async function slotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
-  return openFutureSlots(await rawSlotsForDate(ctx, date), date, ctx.now);
+  return openFutureSlots(await rawSlotsForDate(ctx, date), date, ctx.now, 30, ctx.tz);
 }
 
 /**
@@ -442,13 +445,13 @@ async function describePatients(ctx: Ctx, list: any[]) {
   // Rekap harian = terapi yang benar-benar selesai. Jadwal pertama pasien sering dibuat sebagai TAMU (patient_id kosong,
   // nomor tamu bisa berbeda) lalu pasien baru didaftarkan saat datang, sehingga riwayat hanya ada di rekap (patient_id /
   // actual_patient_id terisi). Tanpa rekap, pasien yang sudah pernah terapi terbaca "visits 0".
-  const todayWita = witaParts(ctx.now).date;
+  const todayClinic = clinicParts(ctx.now, ctx.tz).date;
   const recapCols = "id, patient_id, actual_patient_id, therapist_id, recap_date, appointment_id";
   const [rcA, rcB] = await Promise.all([
     ctx.admin.from("daily_recaps").select(recapCols).eq("clinic_id", ctx.clinicId).eq("status", "completed")
-      .in("patient_id", pids).lte("recap_date", todayWita),
+      .in("patient_id", pids).lte("recap_date", todayClinic),
     ctx.admin.from("daily_recaps").select(recapCols).eq("clinic_id", ctx.clinicId).eq("status", "completed")
-      .in("actual_patient_id", pids).lte("recap_date", todayWita),
+      .in("actual_patient_id", pids).lte("recap_date", todayClinic),
   ]);
   type Visit = { pid: string; tid: string | null; d: string; aid: string | null };
   const visitsAll: Visit[] = [];
@@ -464,10 +467,10 @@ async function describePatients(ctx: Ctx, list: any[]) {
     if (pid) addVisit({ pid, tid: r.therapist_id || null, d: String(r.recap_date).slice(0, 10), aid: r.appointment_id || null });
   }
   for (const a of (appts || []) as any[]) {
-    addVisit({ pid: a.patient_id, tid: a.therapist_id || null, d: witaParts(new Date(a.appointment_date)).date, aid: a.id });
+    addVisit({ pid: a.patient_id, tid: a.therapist_id || null, d: clinicParts(new Date(a.appointment_date), ctx.tz).date, aid: a.id });
   }
   const therapists = await loadTherapists(ctx.admin, ctx.clinicId);
-  const nowY = witaParts(ctx.now).date;
+  const nowY = clinicParts(ctx.now, ctx.tz).date;
   // Nama terapis untuk riwayat kunjungan, termasuk yang sudah tidak aktif.
   const tIds = [...new Set(visitsAll.map((v) => v.tid).filter(Boolean))] as string[];
   const tNames = new Map<string, string>();
@@ -523,7 +526,7 @@ async function describePatients(ctx: Ctx, list: any[]) {
       neuro_condition: strokeIds.has(p.id)
         ? `Stroke/hemiparesis (diagnosis di SOAP). Terapis yang boleh: ${STROKE_ALLOWED_TEXT}. JANGAN tawarkan Fisio Adi atau Fisio Alma.`
         : null,
-      recent_visits: recent, // kunjungan terakhir (tanggal WITA + terapis), untuk pertanyaan "fisio saya tgl 8 kemarin siapa"
+      recent_visits: recent, // kunjungan terakhir (tanggal zona klinik + terapis), untuk pertanyaan "fisio saya tgl 8 kemarin siapa"
       most_frequent_therapist: top
         ? { therapist_id: top[0], name: therapists.get(top[0])?.name ?? null, sessions: top[1] }
         : null,
@@ -559,7 +562,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       if (!ctx.patientsLoaded) await loadPatients(ctx);
       const ids = [...ctx.allowedPatientIds];
       const variants = phoneVariants(ctx.conv.wa_id);
-      const startToday = witaTimestamp(witaParts(ctx.now).date, "00:00");
+      const startToday = clinicTimestamp(clinicParts(ctx.now, ctx.tz).date, "00:00", ctx.tz);
       const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, is_homecare, patients(full_name, nickname)";
       const [byPatient, byGuest] = await Promise.all([
         ids.length
@@ -584,7 +587,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         .filter((a: any) => !seen.has(a.id) && seen.add(a.id))
         .sort((a: any, b: any) => String(a.appointment_date).localeCompare(String(b.appointment_date)))
         .map((a: any) => {
-          const w = witaParts(new Date(a.appointment_date));
+          const w = clinicParts(new Date(a.appointment_date), ctx.tz);
           (ctx.myAppointments ??= new Map()).set(a.id, a);
           return {
             appointment_id: a.id,
@@ -634,7 +637,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       }
       const nameQ = String(input.therapist_name || "").toLowerCase();
       const gender = input.therapist_gender as string | undefined;
-      const today = witaParts(ctx.now).date;
+      const today = clinicParts(ctx.now, ctx.tz).date;
       const dates: string[] = [];
       if (input.date) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || input.date < today) {
@@ -643,7 +646,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         dates.push(input.date);
       } else {
         for (let i = 0; i < 7; i++) {
-          dates.push(witaParts(new Date(ctx.now.getTime() + i * 86400000)).date);
+          dates.push(clinicParts(new Date(ctx.now.getTime() + i * 86400000), ctx.tz).date);
         }
       }
       const days: any[] = [];
@@ -651,8 +654,8 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const tooSoon: { date: string; therapist: string; time: string }[] = [];
       for (const date of dates) {
         const raw = await rawSlotsForDate(ctx, date);
-        const open = openFutureSlots(raw, date, ctx.now);
-        for (const s of tooSoonSlots(raw, date, ctx.now)) {
+        const open = openFutureSlots(raw, date, ctx.now, 30, ctx.tz);
+        for (const s of tooSoonSlots(raw, date, ctx.now, ctx.tz)) {
           const t = therapists.get(s.therapist_id);
           if (!t) continue;
           if (input.therapist_id && s.therapist_id !== input.therapist_id) continue;
@@ -735,7 +738,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       }
       const slot = ctx.offeredSlots.get(key);
       if (!slot) {
-        const soon = tooSoonSlots(await rawSlotsForDate(ctx, input.date), input.date, ctx.now)
+        const soon = tooSoonSlots(await rawSlotsForDate(ctx, input.date), input.date, ctx.now, ctx.tz)
           .some((r) => r.therapist_id === input.therapist_id && r.slot_start.slice(0, 5) === time);
         if (soon) return { ok: false, error: "slot ini masih KOSONG tetapi kurang dari 30 menit lagi sehingga tidak bisa kamu booking. JANGAN bilang terisi/penuh. Panggil handoff_to_admin (admin yang menjadwalkan)." };
         return { ok: false, error: "slot ini belum ditampilkan lewat get_available_slots; ambil jadwal dulu" };
@@ -767,7 +770,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const noteText = [complaintText || "-", promoNote ? `Promo: ${promoNote}` : ""].filter(Boolean).join("\n");
       const plan = {
         therapist_id: input.therapist_id,
-        start: witaTimestamp(input.date, time),
+        start: clinicTimestamp(input.date, time, ctx.tz),
         patient_id: patientId,
         guest_name: guestName,
         guest_phone: local,
@@ -831,11 +834,11 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       if (await strokeBlocksTherapist(ctx, input.therapist_id, "")) {
         return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
       }
-      const old = witaParts(new Date(appt.appointment_date));
+      const old = clinicParts(new Date(appt.appointment_date), ctx.tz);
       const plan = {
         appointment_id: appt.id,
         from: `${old.date} ${old.time}`,
-        to: witaTimestamp(input.date, time),
+        to: clinicTimestamp(input.date, time, ctx.tz),
         therapist_id: input.therapist_id,
       };
       if (ctx.mode === "simulate") {
@@ -869,7 +872,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const appt = ctx.myAppointments?.get(String(input.appointment_id));
       if (!appt) return { ok: false, error: "jadwal ini tidak ditemukan untuk nomor ini; panggil get_my_appointments dulu" };
       if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
-      const w = witaParts(new Date(appt.appointment_date));
+      const w = clinicParts(new Date(appt.appointment_date), ctx.tz);
       const plan = { appointment_id: appt.id, at: `${w.date} ${w.time}`, reason: String(input.reason || "").slice(0, 200) };
       if (ctx.mode === "simulate") {
         ctx.actions.push({ type: "cancel_booking", simulated: true, ...plan });
@@ -913,7 +916,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         return { ok: true, unchanged: true, note: "Jadwal sudah atas nama pasien ini." };
       }
       const newName = newPatientId ? null : withKaPrefix(rawName);
-      const w = witaParts(new Date(appt.appointment_date));
+      const w = clinicParts(new Date(appt.appointment_date), ctx.tz);
       const plan = {
         appointment_id: appt.id,
         at: `${w.date} ${w.time}`,
@@ -946,7 +949,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const appt = ctx.myAppointments?.get(String(input.appointment_id));
       if (!appt) return { ok: false, error: "jadwal ini tidak ditemukan untuk nomor ini; panggil get_my_appointments dulu" };
       if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
-      const w = witaParts(new Date(appt.appointment_date));
+      const w = clinicParts(new Date(appt.appointment_date), ctx.tz);
       const plan = { appointment_id: appt.id, at: `${w.date} ${w.time}` };
       if (ctx.mode === "simulate") {
         ctx.actions.push({ type: "hold_reminder", simulated: true, ...plan });
@@ -1003,7 +1006,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
     }
 
     case "add_to_waiting_list": {
-      const today = witaParts(ctx.now).date;
+      const today = clinicParts(ctx.now, ctx.tz).date;
       const okTime = (v: unknown) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || "")) ? String(v) : null);
       const gender = input.therapist_gender === "female" || input.therapist_gender === "male" ? input.therapist_gender : "any";
       const label = ["pagi", "siang", "sore", "malam", "bebas"].includes(input.time_label) ? input.time_label : "bebas";
@@ -1080,9 +1083,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
 
 /** Bagian yang berubah tiap pesan (waktu, nomor, petunjuk) dipisah dari system prompt agar system prompt bisa di-cache. */
 function contextHeader(ctx: Ctx, hint: string): string {
-  const n = witaParts(ctx.now);
+  const n = clinicParts(ctx.now, ctx.tz);
   const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][n.dow];
-  return `Sekarang: ${hari}, ${n.date} pukul ${n.time} WITA.\nNomor pasien: ${ctx.conv.wa_id}. Nama profil WhatsApp: ${ctx.conv.contact_name || "(tidak ada)"}.\n${hint}`;
+  return `Sekarang: ${hari}, ${n.date} pukul ${n.time} ${tzLabel(ctx.tz)}.\nNomor pasien: ${ctx.conv.wa_id}. Nama profil WhatsApp: ${ctx.conv.contact_name || "(tidak ada)"}.\n${hint}`;
 }
 
 // System prompt statis (aturan + knowledge + arahan owner): identik antar panggilan, jadi di-cache oleh Anthropic.
@@ -1145,18 +1148,25 @@ ${ctx.corrections}` : ""}`;
 
 const FAST_MODEL = Deno.env.get("WA_AI_FAST_MODEL") || "claude-haiku-5-5"; // balasan baku & penilai uji
 
+/** Zona waktu klinik pemilik pengaturan AI (wa_ai_settings: satu baris); pemakaian token dicatat per hari menurut zona ini. */
+async function usageTz(admin: Admin): Promise<string> {
+  const { data: st } = await admin.from("wa_ai_settings").select("clinic_id").limit(1).maybeSingle();
+  return await getClinicTz(admin, st?.clinic_id);
+}
+
 /** Catat pemakaian token per hari dan model (tampil di /status). Tidak boleh mengganggu alur utama. */
 function recordUsage(model: string, usage: any) {
   try {
     if (!usage) return;
-    adminClient().rpc("wa_ai_usage_add", {
-      p_day: witaParts(new Date()).date,
+    const admin = adminClient();
+    usageTz(admin).then((tz) => admin.rpc("wa_ai_usage_add", {
+      p_day: clinicParts(new Date(), tz).date,
       p_model: model,
       p_in: Number(usage.input_tokens || 0),
       p_cr: Number(usage.cache_read_input_tokens || 0),
       p_cw: Number(usage.cache_creation_input_tokens || 0),
       p_out: Number(usage.output_tokens || 0),
-    }).then(() => {}, () => {});
+    })).then(() => {}, () => {});
   } catch { /* abaikan */ }
 }
 
@@ -1617,8 +1627,9 @@ async function buildTranscript(
   until?: number, // batas waktu (ms): abaikan pesan klinik setelah pesan yang sedang ditinjau
   includeWatzap = true, // false untuk jalur Bablast (riwayat Watzap bukan untuk nomor ini)
 ): Promise<string> {
+  const tz = await getClinicTz(admin, clinicId);
   const fmt = (who: string, at: Date, text: string) => {
-    const t = witaParts(at);
+    const t = clinicParts(at, tz);
     return `[${t.date} ${t.time}] ${who}: ${text.slice(0, 600)}`;
   };
   // Pesan yang dikutip pasien (fitur "balas" WhatsApp): cari isinya di inbox supaya AI tahu pesan mana yang dijawab.
@@ -2030,7 +2041,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
     const { data: kst } = await admin.from("wa_ai_settings")
       .select("knowledge_override").eq("clinic_id", clinicId).maybeSingle();
     const ctx: Ctx = {
-      admin, clinicId, conv, mode: "simulate", review: true, now: new Date(), actions: [], handoff: null,
+      admin, clinicId, tz: await getClinicTz(admin, clinicId), conv, mode: "simulate", review: true, now: new Date(), actions: [], handoff: null,
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: kst?.knowledge_override ?? null,
     };
@@ -2083,9 +2094,9 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         : "(tidak dibalas: pesan tidak perlu dibalas)";
     }
 
-    const t = witaParts(new Date(msg.created_at));
+    const t = clinicParts(new Date(msg.created_at), ctx.tz);
     const lines = [
-      `📩 Pesan pasien (${t.time} WITA)`,
+      `📩 Pesan pasien (${t.time} ${tzLabel(ctx.tz)})`,
       `Dari: ${conv.contact_name || "-"} (+${conv.wa_id}), ${label}${msg.channel === "bablast" ? " · 📱 lewat nomor Kimmy (Bablast)" : ""}`,
       "",
       msg.body && msg.body.trim() ? msg.body : `[${msg.msg_type}]`,
@@ -2169,8 +2180,9 @@ const fmtDelay = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} menit` : `
 /** Ringkasan pemakaian API hari ini dan kemarin (token dari wa_ai_usage). */
 async function usageLines(admin: Admin): Promise<string[]> {
   try {
-    const d0 = witaParts(new Date()).date;
-    const d1 = witaParts(new Date(Date.now() - 86400000)).date;
+    const tz = await usageTz(admin);
+    const d0 = clinicParts(new Date(), tz).date;
+    const d1 = clinicParts(new Date(Date.now() - 86400000), tz).date;
     const { data } = await admin.from("wa_ai_usage").select("*").in("day", [d0, d1]);
     const sum = (day: string) => {
       const rows = (data || []).filter((r: any) => String(r.day) === day);
@@ -2237,7 +2249,7 @@ async function handleGroupUpdate(admin: Admin, m: any, ownerChat: string) {
     clinic_id: st.clinic_id, patient_message: rev.patient.slice(0, 1000), ai_draft: null,
     correction: rev.answer.slice(0, 2000), kind: "correction",
   });
-  const n = witaParts(new Date());
+  const n = clinicParts(new Date(), await getClinicTz(admin, st.clinic_id));
   await admin.from("wa_ai_eval_cases").insert({
     clinic_id: st.clinic_id, title: `Revisi: ${rev.patient.slice(0, 60)}`,
     transcript: `[${n.date} ${n.time}] Pasien: ${rev.patient.slice(0, 600)}`,
@@ -2594,10 +2606,10 @@ async function dailyReport(admin: Admin) {
 const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
-/** Soal boleh memakai {{D+1}} (YYYY-MM-DD), {{TGL+1}} (23 November 2026), {{HARI+1}} (Senin) relatif terhadap hari ini (WITA). */
-function renderEvalText(text: string, now: Date): string {
+/** Soal boleh memakai {{D+1}} (YYYY-MM-DD), {{TGL+1}} (23 November 2026), {{HARI+1}} (Senin) relatif terhadap hari ini (zona waktu klinik `tz`). */
+function renderEvalText(text: string, now: Date, tz: string): string {
   return text.replace(/\{\{(D|TGL|HARI)\+(\d+)\}\}/g, (_m, kind: string, n: string) => {
-    const p = witaParts(new Date(now.getTime() + Number(n) * 86400000));
+    const p = clinicParts(new Date(now.getTime() + Number(n) * 86400000), tz);
     if (kind === "D") return p.date;
     if (kind === "HARI") return HARI_ID[p.dow];
     const [y, mo, d] = p.date.split("-").map(Number);
@@ -2628,7 +2640,7 @@ async function claudeTextMeta(system: string, user: string, maxTokens: number, m
 }
 
 /** Riwayat percakapan (8 pesan terakhir sampai pesan pasien) sebagai teks soal. */
-async function evalTranscriptForLog(admin: Admin, conversationId: string, inboundMessageId: string): Promise<string | null> {
+async function evalTranscriptForLog(admin: Admin, conversationId: string, inboundMessageId: string, tz: string): Promise<string | null> {
   const { data: m } = await admin.from("wa_inbox_messages").select("created_at").eq("id", inboundMessageId).maybeSingle();
   if (!m) return null;
   const { data: hist } = await admin.from("wa_inbox_messages")
@@ -2636,7 +2648,7 @@ async function evalTranscriptForLog(admin: Admin, conversationId: string, inboun
     .lte("created_at", m.created_at).order("created_at", { ascending: false }).limit(8);
   if (!hist?.length) return null;
   return hist.reverse().map((h: any) => {
-    const t = witaParts(new Date(h.created_at));
+    const t = clinicParts(new Date(h.created_at), tz);
     const body = h.body && h.body.trim() ? h.body : `[${h.msg_type}]`;
     return `[${t.date} ${t.time}] ${h.direction === "in" ? "Pasien" : "Klinik"}: ${body.slice(0, 400)}`;
   }).join("\n");
@@ -2645,7 +2657,7 @@ async function evalTranscriptForLog(admin: Admin, conversationId: string, inboun
 /** Jadikan koreksi owner / draf yang meleset sebagai soal tetap (diperbarui bila sudah ada untuk log yang sama). */
 async function addEvalCaseFromLog(admin: Admin, log: any, expected: string, source: string) {
   try {
-    const tr = await evalTranscriptForLog(admin, log.conversation_id, log.inbound_message_id);
+    const tr = await evalTranscriptForLog(admin, log.conversation_id, log.inbound_message_id, await getClinicTz(admin, log.clinic_id));
     if (!tr || !expected.trim()) return;
     const { data: conv } = await admin.from("wa_inbox_conversations").select("wa_id").eq("id", log.conversation_id).maybeSingle();
     const last = tr.split("\n").pop() || "";
@@ -2668,7 +2680,7 @@ async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | n
   const now = new Date();
   const conv = { id: null, clinic_id: clinicId, wa_id: c.wa_id || "0", contact_name: null };
   const ctx: Ctx = {
-    admin, clinicId, conv, mode: "simulate", now, actions: [], handoff: null,
+    admin, clinicId, tz: await getClinicTz(admin, clinicId), conv, mode: "simulate", now, actions: [], handoff: null,
     bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(), knowledge,
   };
   const variants = phoneVariants(conv.wa_id);
@@ -2678,7 +2690,7 @@ async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | n
   const hint = known
     ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
     : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
-  const evalTranscript = renderEvalText(c.transcript, now);
+  const evalTranscript = renderEvalText(c.transcript, now, ctx.tz);
   const lastLine = evalTranscript.split("\n").pop() || "";
   const lastBody = lastLine.replace(/^\[[^\]]*\]\s*Pasien:\s*/, "");
   const fast = /Pasien:/.test(lastLine)
@@ -2862,10 +2874,6 @@ async function offerWaitingSlotViaWa(admin: Admin, st: any, it: any, text: strin
  */
 async function waitingListScan(admin: Admin) {
   const nowD = new Date();
-  const hour = witaParts(nowD).minutes / 60;
-  if (hour < 7 || hour >= 22) return; // jangan mengganggu di malam hari; dicek lagi saat pagi
-  const today = witaParts(nowD).date;
-  const dayPlus = (n: number) => witaParts(new Date(nowD.getTime() + n * 86400000)).date;
 
   const { data: items } = await admin.from("waiting_list").select("*").eq("status", "waiting").limit(60);
   const { data: st } = await admin.from("wa_ai_settings")
@@ -2875,6 +2883,11 @@ async function waitingListScan(admin: Admin) {
   for (const it of items || []) byClinic.set(it.clinic_id, [...(byClinic.get(it.clinic_id) || []), it]);
 
   for (const [clinicId, list] of byClinic) {
+    const tz = await getClinicTz(admin, clinicId);
+    const hour = clinicParts(nowD, tz).minutes / 60;
+    if (hour < 7 || hour >= 22) continue; // jangan mengganggu di malam hari (jam klinik); dicek lagi saat pagi
+    const today = clinicParts(nowD, tz).date;
+    const dayPlus = (n: number) => clinicParts(new Date(nowD.getTime() + n * 86400000), tz).date;
     const therapists = await loadTherapists(admin, clinicId);
     const datesFor = (it: any): string[] =>
       it.preferred_date
@@ -2884,7 +2897,7 @@ async function waitingListScan(admin: Admin) {
     const slots = new Map<string, Slot[]>();
     for (const d of dates) {
       const { data } = await admin.rpc("get_available_slots_with_status_by_date", { p_date: d, p_clinic_id: clinicId });
-      slots.set(d, openFutureSlots((data || []) as Slot[], d, nowD));
+      slots.set(d, openFutureSlots((data || []) as Slot[], d, nowD, 30, tz));
     }
 
     // Snapshot: slot yang ada sekarang tetapi tidak ada pada penyapuan sebelumnya = baru kosong.
@@ -2924,11 +2937,11 @@ async function waitingListScan(admin: Admin) {
         if (!dts.length) return out;
         const { data } = await admin.from("appointments").select("appointment_date, status")
           .eq("clinic_id", clinicId).or(ors.join(","))
-          .gte("appointment_date", `${dts[0]}T00:00:00+08:00`)
-          .lte("appointment_date", `${dts[dts.length - 1]}T23:59:59+08:00`)
+          .gte("appointment_date", clinicTimestamp(dts[0], "00:00:00", tz))
+          .lte("appointment_date", clinicTimestamp(dts[dts.length - 1], "23:59:59", tz))
           .neq("status", "cancelled");
         for (const a of data || []) {
-          const w = witaParts(new Date(a.appointment_date));
+          const w = clinicParts(new Date(a.appointment_date), tz);
           const cur = out.get(w.date);
           if (!cur || w.time < cur) out.set(w.date, w.time);
         }
@@ -2976,8 +2989,8 @@ async function waitingListScan(admin: Admin) {
       const first = fresh[0];
       const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim() || "kak";
       const sapaan = /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
-      // Salam sesuai jam WITA (bukan "Halo"): pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya.
-      const jamNow = witaParts(nowD).minutes / 60;
+      // Salam sesuai jam klinik (bukan "Halo"): pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya.
+      const jamNow = clinicParts(nowD, tz).minutes / 60;
       const salam = jamNow < 11 ? "Selamat pagi" : jamNow < 15 ? "Selamat siang" : jamNow < 18 ? "Selamat sore" : "Selamat malam";
       // AI mengabari pasien langsung lewat WhatsApp (mode live, jendela 24 jam masih terbuka), satu slot untuk satu pasien.
       const offer = fresh.find((f) => !offeredWa.has(`${f.date}|${f.therapist.id}|${f.time}`));
@@ -3133,6 +3146,7 @@ async function enqueue(admin: Admin, conversationId: string, messageId: string) 
     delay_seconds: isTester ? 0 : st.delay_seconds,
     closed_delay_seconds: isTester ? 0 : st.closed_delay_seconds,
     business_hours: st.business_hours,
+    tz: await getClinicTz(admin, clinicId),
   });
   const mode: "simulate" | "live" = st.mode === "live" ? "live" : "simulate";
 
@@ -3349,7 +3363,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     }
 
     const ctx: Ctx = {
-      admin, clinicId, conv, mode, now: new Date(), actions: [], handoff: null,
+      admin, clinicId, tz: await getClinicTz(admin, clinicId), conv, mode, now: new Date(), actions: [], handoff: null,
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: st.knowledge_override ?? null,
     };

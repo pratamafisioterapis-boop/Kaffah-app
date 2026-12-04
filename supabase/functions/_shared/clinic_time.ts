@@ -39,3 +39,32 @@ export function partsIn(tz: string, d: Date = new Date()) {
 /** Label zona: WIB / WITA / WIT. */
 export const tzLabel = (tz: string) =>
   tz === "Asia/Jakarta" ? "WIB" : tz === "Asia/Jayapura" ? "WIT" : "WITA";
+
+/** Selisih zona klinik terhadap UTC (ms) pada instan `d`; dihitung dari Intl, tanpa tabel offset tertanam. */
+export const tzOffsetMs = (tz: string, d: Date = new Date()) => {
+  const p = partsIn(tz, d);
+  return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi) - Math.floor(d.getTime() / 60000) * 60000;
+};
+
+export type ClinicParts = { date: string; time: string; dow: number; minutes: number };
+
+/** Waktu dinding klinik dari sebuah instan. dow: 0=Minggu … 6=Sabtu. */
+export function clinicParts(d: Date, tz: string): ClinicParts {
+  const p = partsIn(tz, d);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${p.y}-${pad(p.m)}-${pad(p.d)}`,
+    time: `${pad(p.h)}:${pad(p.mi)}`,
+    dow: p.dow,
+    minutes: p.h * 60 + p.mi,
+  };
+}
+
+/** Tanggal "YYYY-MM-DD" + jam "HH:MM[:SS]" waktu dinding klinik → ISO dengan offset zona klinik. */
+export function clinicTimestamp(date: string, time: string, tz: string): string {
+  const t = time.length === 5 ? `${time}:00` : time;
+  const mins = Math.round(tzOffsetMs(tz, new Date(`${date}T12:00:00Z`)) / 60000);
+  const sign = mins < 0 ? "-" : "+";
+  const a = Math.abs(mins);
+  return `${date}T${t}${sign}${String(Math.floor(a / 60)).padStart(2, "0")}:${String(a % 60).padStart(2, "0")}`;
+}
