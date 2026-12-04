@@ -41,6 +41,7 @@ import SubjectiveTemplateManager from '@/components/owner/SubjectiveTemplateMana
 import AccountClinicManager from '@/components/owner/AccountClinicManager';
 import DomainSettingsManager from '@/components/owner/DomainSettingsManager';
 import ClinicOperatingHoursSettings from '@/components/owner/ClinicOperatingHoursSettings';
+import ClinicTimezoneSettings from '@/components/owner/ClinicTimezoneSettings';
 import LandingPageManager from '@/components/owner/LandingPageManager';
 import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager';
 import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
@@ -1084,7 +1085,7 @@ const SETTINGS_TAB_GROUPS = [
     label: 'Akun & Tim',
     items: [
       { value: 'account_clinic', icon: UserCog, label: 'Akun & Klinik' },
-      { value: 'operating_hours', icon: Clock, label: 'Jam Buka Klinik' },
+      { value: 'operating_hours', icon: Clock, label: 'Jam & Zona Waktu' },
       { value: 'domain', icon: Globe, label: 'Domain Klinik' },
       { value: 'landing_page', icon: LayoutTemplate, label: 'Landing Page' },
       { value: 'notifications', icon: Bell, label: 'Notifikasi' },
@@ -1167,17 +1168,18 @@ const SettingsPage = () => {
     return () => { active = false; };
   }, [userDetails?.clinic_id]);
 
-  // Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu.
+  // Kartu Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu
+  // (tab Jam & Zona Waktu tetap tampil karena memuat pengaturan zona waktu).
   const { enabled: leaveEnabled, loaded: leaveLoaded } = useTherapistLeaveRequestEnabled();
   const { settings: soapFirstSettings, loaded: soapFirstLoaded } = useSoapFirstSettings();
   const isKaffahClinic = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
   const hiddenTabs = useMemo(() => {
-    const base0 = leaveLoaded && !leaveEnabled ? [...disabledFeatures, 'operating_hours'] : disabledFeatures;
+    const base0 = disabledFeatures;
     // Tab Kuesioner Feedback terpisah hanya untuk Kaffah (klinik lain: tergabung di tab Google Review).
     const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
     // Tab SOAP & Harga hanya untuk klinik yang memakai alur SOAP sebelum pembayaran.
     return soapFirstLoaded && !soapFirstSettings ? [...base, 'soap_first'] : (soapFirstLoaded ? base : [...base, 'soap_first']);
-  }, [disabledFeatures, leaveLoaded, leaveEnabled, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
+  }, [disabledFeatures, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
 
   const visibleTabGroups = useMemo(() => (
     SETTINGS_TAB_GROUPS
@@ -1246,7 +1248,10 @@ const SettingsPage = () => {
             <AccountClinicManager hideOwnerIdentity={disabledFeatures.includes('owner_identity')} />
           </TabsContent>
           <TabsContent value="operating_hours">
-            <ClinicOperatingHoursSettings />
+            <div className="space-y-6">
+              <ClinicTimezoneSettings />
+              {(!leaveLoaded || leaveEnabled) && <ClinicOperatingHoursSettings />}
+            </div>
           </TabsContent>
           <TabsContent value="domain">
             <DomainSettingsManager />

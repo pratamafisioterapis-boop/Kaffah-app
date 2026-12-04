@@ -46,6 +46,7 @@ import {
     parseDateFromDisplay,
     displayDateID as formatDateDisplay
 } from '@/lib/dateFormatHelpers';
+import { clinicShifted, getClinicTimezone } from '@/lib/clinicTime';
 
 const useDebounce = (value, delay) => {
     const [debouncedValue, setDebouncedValue] = useState(value);
@@ -382,7 +383,7 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
     // Tanggal bayar (WITA, yyyy-mm-dd). Server mengisi invoice_created_at = now() saat invoice
     // terbit, jadi sesi yang diinput terlambat tercatat dibayar hari input. Admin bisa
     // mengoreksinya ke tanggal bayar sebenarnya (set_recap_paid_date).
-    const witaYmdOf = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+    const witaYmdOf = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: getClinicTimezone() });
     const todayWitaYmd = witaYmdOf(new Date());
     const [paidOn, setPaidOn] = useState('');
     useEffect(() => {
@@ -1198,7 +1199,7 @@ setFormData({
             if (pkg) {
                 // Determine expired status locally (pakai tanggal kalender WITA,
                 // bukan UTC mentah - supaya konsisten dgn filter tanggal lain)
-                const today = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+                const today = clinicShifted().toISOString().split('T')[0];
                 const endDate = pkg.extended_until || pkg.end_date;
                 const isActuallyExpired = pkg.status === 'expired' || (endDate && endDate < today && pkg.sessions_used < pkg.total_sessions);
 

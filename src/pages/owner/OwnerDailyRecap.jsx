@@ -32,6 +32,7 @@ import InvoiceStatusButton from '@/components/admin/InvoiceStatusButton';
 import InvoiceModal from '@/components/admin/InvoiceModal';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import PaidOnNote from '@/components/shared/PaidOnNote';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const getTherapistName = (recap) => {
     if (recap.therapist_name && recap.therapist_name !== '-') {
@@ -389,7 +390,7 @@ const OwnerDailyRecap = () => {
       <div className="flex flex-col gap-2 bg-white p-2.5 sm:p-3 rounded-[20px] border border-slate-100 shadow-sm">
         <div className="hidden"><h1 className="text-2xl font-bold text-slate-900">Rekap Harian (Owner)</h1></div>
         <div className="grid grid-cols-4 gap-1.5">
-            <button type="button" onClick={() => { const now = new Date(); const today = new Date(now.getTime() + (8 * 60 * 60 * 1000)).toISOString().split('T')[0]; setActiveFilter('today'); setDateRange({ start: today, end: today }); setDateRangeDisplay({ start: displayDateID(today), end: displayDateID(today) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'today' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
+            <button type="button" onClick={() => { const now = new Date(); const today = clinicShifted(now).toISOString().split('T')[0]; setActiveFilter('today'); setDateRange({ start: today, end: today }); setDateRangeDisplay({ start: displayDateID(today), end: displayDateID(today) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'today' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Hari Ini</span>
             </button>
@@ -397,7 +398,7 @@ const OwnerDailyRecap = () => {
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Minggu Ini</span>
             </button>
-            <button type="button" onClick={() => { const now = new Date(); const base = new Date(now.getTime() + (8 * 60 * 60 * 1000)); const formatLocal = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const start = formatLocal(new Date(base.getFullYear(), base.getMonth(), 1)); const end = formatLocal(new Date(base.getFullYear(), base.getMonth()+1, 0)); setActiveFilter('month'); setDateRange({ start, end }); setDateRangeDisplay({ start: displayDateID(start), end: displayDateID(end) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'month' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
+            <button type="button" onClick={() => { const now = new Date(); const base = clinicShifted(now); const formatLocal = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const start = formatLocal(new Date(base.getFullYear(), base.getMonth(), 1)); const end = formatLocal(new Date(base.getFullYear(), base.getMonth()+1, 0)); setActiveFilter('month'); setDateRange({ start, end }); setDateRangeDisplay({ start: displayDateID(start), end: displayDateID(end) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'month' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Bulan Ini</span>
             </button>

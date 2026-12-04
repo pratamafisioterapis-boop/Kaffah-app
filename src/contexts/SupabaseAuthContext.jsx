@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { fetchClinicRow } from '@/lib/clinicRow';
+import { setClinicTimezone } from '@/lib/clinicTime';
 // pushNotifications (firebase messaging ±230 kB) dimuat dinamis agar tidak masuk bundle awal.
 const loadPush = () => import('@/lib/pushNotifications');
 import { useToast } from '@/components/ui/use-toast';
@@ -560,7 +561,10 @@ export const AuthProvider = ({ children }) => {
     const fetchClinicName = async () => {
       if (!userDetails?.clinic_id) { if (active) setClinicName(null); return; }
       const { data } = await fetchClinicRow(userDetails.clinic_id);
-      if (active) setClinicName(data?.name || null);
+      if (active) {
+        setClinicName(data?.name || null);
+        if (data?.timezone) setClinicTimezone(data.timezone);
+      }
     };
     fetchClinicName();
     return () => { active = false; };

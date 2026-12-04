@@ -42,6 +42,7 @@ import { PortalStatusButton, SoapMark, TtvMark } from '@/components/admin/RecapR
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
 import PaidOnNote from '@/components/shared/PaidOnNote';
+import { clinicShifted } from '@/lib/clinicTime';
 
 // Pasien yang menerima layanan (bukan pemilik paket) berhak atas tautan portal.
 const getPortalPatient = (recap) => recap.actual_patients || recap.patients || null;
@@ -50,7 +51,7 @@ const getPortalPatient = (recap) => recap.actual_patients || recap.patients || n
 // oleh navigasi panah kiri/kanan pada tombol "Hari Ini".
 const getMakassarDateForOffset = (offsetDays) => {
   const now = new Date();
-  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+  const wita = clinicShifted(now);
   wita.setUTCDate(wita.getUTCDate() + offsetDays);
   return wita;
 };
@@ -179,7 +180,7 @@ const DailyRecap = ({ hideControls = false, showPaymentFilter = false }) => {
     const now = new Date();
 
     // Pakai timezone Makassar (WITA = UTC+8)
-    const todayMakassar = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+    const todayMakassar = clinicShifted(now)
       .toISOString()
       .split('T')[0];
 
@@ -359,7 +360,7 @@ useEffect(() => {
   const interval = setInterval(() => {
     const now = new Date();
 
-    const todayMakassar = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+    const todayMakassar = clinicShifted(now)
       .toISOString()
       .split('T')[0];
 
@@ -736,7 +737,7 @@ const getPremiumPastelBadge = (text) => {
                 // 🔥 shift ke WITA (+8) dulu, baru pakai getter UTC - biar hasilnya
                 // konsisten & tidak tergantung timezone perangkat admin (sama seperti
                 // filter "Hari Ini"/"Bulan Ini")
-                const base = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+                const base = clinicShifted(now);
 
                 const day = base.getUTCDay(); // 0 (Minggu) - 6 (Sabtu)
 
@@ -775,7 +776,7 @@ const getPremiumPastelBadge = (text) => {
               type="button"
               onClick={() => {
                 const now = new Date();
-                const base = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+                const base = clinicShifted(now);
 
                 const firstDay = new Date(base.getFullYear(), base.getMonth(), 1);
                 const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0);

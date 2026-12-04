@@ -17,6 +17,8 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useToast } from '@/components/ui/use-toast';
 import { useClinicTenant } from '@/hooks/useClinicTenant';
+import { supabase } from '@/lib/customSupabaseClient';
+import { setClinicTimezone, useClinicTimezone, tzInfo } from '@/lib/clinicTime';
 import { getActivePhysiotherapists, getAvailableSlots, createAppointment, getTherapistPracticeHoursGrouped } from '@/lib/api';
 import { getLandingTemplate, mergeLandingContent } from '@/config/landingTemplates';
 
@@ -97,6 +99,16 @@ const STEP_LABELS = {
 const ClinicBookingPage = () => {
   const { clinic, loading: loadingClinic, notFound } = useClinicTenant();
   const { toast } = useToast();
+
+  // Zona waktu klinik tenant (halaman publik, tanpa login): diambil lewat RPC publik lalu dipakai untuk label jam.
+  const { timezone: clinicTzValue } = useClinicTimezone();
+  const clinicTz = { label: tzInfo(clinicTzValue).label, offset: tzInfo(clinicTzValue).offsetHours };
+  useEffect(() => {
+    if (!clinic?.id) return;
+    supabase.rpc('public_clinic_timezone', { p_clinic: clinic.id }).then(({ data }) => {
+      if (data) setClinicTimezone(data);
+    });
+  }, [clinic?.id]);
 
   const [content, setContent] = useState(null);
   const [step, setStep] = useState(null);
@@ -470,7 +482,7 @@ const ClinicBookingPage = () => {
     selectedService && { label: 'Layanan', value: selectedService.title },
     selectedTherapist && { label: 'Terapis', value: selectedTherapist.name },
     selectedDate && { label: 'Tanggal', value: format(selectedDate, 'EEEE, d MMMM yyyy', { locale: idLocale }) },
-    selectedSlot && { label: 'Waktu', value: `${(selectedSlot.slot_start || '').slice(0, 5)} WIB` },
+    selectedSlot && { label: 'Waktu', value: `${(selectedSlot.slot_start || '').slice(0, 5)} ${clinicTz.label}` },
   ].filter(Boolean);
 
   return (
@@ -1167,7 +1179,7 @@ const ClinicBookingPage = () => {
                       <div className="flex items-center justify-between mb-3">
                         <p className="text-sm font-bold text-slate-900">Pilih Waktu</p>
                         <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                          <Clock className="w-3 h-3" /> Waktu dalam WITA (UTC+8)
+                          <Clock className="w-3 h-3" /> Waktu dalam {clinicTz.label} (UTC+{clinicTz.offset})
                         </span>
                       </div>
                       {loadingSlots ? (

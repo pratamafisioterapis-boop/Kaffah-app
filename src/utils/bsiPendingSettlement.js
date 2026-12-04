@@ -1,3 +1,4 @@
+import { getClinicTimezone, tzOffsetHours } from '@/lib/clinicTime';
 // "Uang belum masuk rekening": cocokkan pembayaran non-tunai (QRIS, debit, transfer) di
 // aplikasi dengan uang masuk di mutasi rekening BSI, lalu tampilkan sisanya.
 //
@@ -58,14 +59,16 @@ const hhmmWita = (ts) => {
   if (!ts) return null;
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toLocaleTimeString('en-GB', { timeZone: getClinicTimezone(), hour: '2-digit', minute: '2-digit', hour12: false });
 };
 
+// Mutasi bank dan Laporan QRIS dari bank selalu berjam WIB (sifat data sumber, bukan pengaturan klinik).
+const BANK_TIMEZONE = 'Asia/Jakarta';
 const hhmmJakarta = (ts) => {
   if (!ts) return null;
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toLocaleTimeString('en-GB', { timeZone: BANK_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false });
 };
 const toMin = (hhmm) => {
   const m = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
@@ -241,7 +244,7 @@ export const applyGatewayReport = ({ units, gatewayTrx = [] }) => {
     recapId: null,
     kind: 'laporan',
     date: t.trx_date,
-    time: addMinutes(t.trx_time, 60), // tampilan WITA, seperti recap
+    time: addMinutes(t.trx_time, (tzOffsetHours() - 7) * 60), // tampilan zona klinik, seperti recap
     tBank: t.trx_time || null,
     method: 'qris',
     amount: Number(t.amount) || 0,

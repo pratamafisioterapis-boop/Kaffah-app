@@ -1,3 +1,4 @@
+import { getClinicTimezone } from '@/lib/clinicTime';
 // Pengingat SOAP untuk terapis: SOAP harus diisi sebelum slot sesi berakhir.
 // Slot memakai jadwal asli (appointment_date + duration_minutes), jadi sesi 13.00-14.30
 // dihitung 90 menit. Hanya relevan di klinik SOAP-first (soap_completed_at terisi oleh trigger).
@@ -17,7 +18,7 @@ export const slotOf = (appointment) => {
 
 export const fmtClock = (ms) => {
   try {
-    return new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' });
+    return new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() });
   } catch {
     return '-';
   }

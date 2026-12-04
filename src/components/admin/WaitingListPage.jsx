@@ -15,6 +15,7 @@ import { confirmAction } from '@/lib/confirmAction';
 import {
   Loader2, MessageCircle, CheckCircle2, Plus, Trash2, Clock, CalendarDays, User, Sparkles, XCircle,
 } from 'lucide-react';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Rentang jam untuk label waktu (jam mulai slot, WITA). Akhir dibuat inklusif.
 const LABEL_RANGES = {
@@ -27,9 +28,9 @@ const LABEL_TEXT = { pagi: 'Pagi', siang: 'Siang', sore: 'Sore', malam: 'Malam',
 const GENDER_TEXT = { female: 'Terapis wanita', male: 'Terapis pria', any: 'Terapis bebas' };
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-const todayWita = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+const todayWita = () => new Date().toLocaleDateString('en-CA', { timeZone: getClinicTimezone() });
 const nowMinutesWita = () => {
-  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: getClinicTimezone(), hour: '2-digit', minute: '2-digit' }).split(':').map(Number);
   return h * 60 + m;
 };
 const addDays = (iso, n) => {
@@ -250,7 +251,7 @@ const WaitingListPage = () => {
               <span className="truncate">{item.patient_name}</span>
               {(item.source === 'ai_whatsapp' || item.source === 'ai_whatsapp_review') &&<Badge variant="secondary" className="gap-1"><Sparkles className="w-3 h-3" />AI</Badge>}
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">{item.phone} · masuk {new Date(item.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Makassar', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+            <div className="text-xs text-slate-500 mt-0.5">{item.phone} · masuk {new Date(item.created_at).toLocaleString('id-ID', { timeZone: getClinicTimezone(), day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
           </div>
           {item.status === 'waiting' && matches.length > 0 && <Badge variant="success">Ada slot cocok</Badge>}
           {item.status === 'notified' && <Badge variant="warning">Sudah dikabari</Badge>}
