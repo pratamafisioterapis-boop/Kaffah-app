@@ -434,7 +434,7 @@ export const getFollowUpQueue = async (status = null, type = null) => {
     query = query
       .order('scheduled_time', { ascending: true });
 
-    const { data: queueData, error: queueError } = await query;
+    const { data: queueDataToday, error: queueError } = await query;
 
     if (queueError) {
       return {
@@ -442,6 +442,35 @@ export const getFollowUpQueue = async (status = null, type = null) => {
         success: false,
         error: queueError
       };
+    }
+
+    let queueData = queueDataToday || [];
+
+    // PRAXIS: konfirmasi booking dijadwalkan pada hari booking dibuat, lalu
+    // kedaluwarsa tengah malam. Karena pengiriman otomatis Praxis mati (manual
+    // lewat wa.me), pasien yang booking beberapa hari sebelumnya tidak pernah
+    // muncul. Sertakan antrian booking yang belum terkirim selama jadwal
+    // terapinya belum lewat (disaring di bawah setelah data appointment dimuat).
+    let carryOverIds = new Set();
+    const bookingTypes = ['booking_appointment', 'booking_appointment_homecare'];
+    if (
+      userRow.clinic_id === PRAXIS_CLINIC_ID &&
+      (!status || status === 'pending') &&
+      (!type || bookingTypes.includes(type))
+    ) {
+      const { data: carryData } = await supabase
+        .from('follow_up_queue')
+        .select(`*, patient:patients(id, full_name, phone, medical_record_number, gender, nickname, birth_date, clinic_id)`)
+        .eq('clinic_id', userRow.clinic_id)
+        .in('follow_up_type', type ? [type] : bookingTypes)
+        .in('status', ['pending', 'expired'])
+        .lt('scheduled_date', today)
+        .gte('scheduled_date', format(addDays(new Date(), -60), 'yyyy-MM-dd'))
+        .order('scheduled_date', { ascending: true });
+      const seen = new Set(queueData.map(i => i.id));
+      const extra = (carryData || []).filter(i => !seen.has(i.id));
+      carryOverIds = new Set(extra.map(i => i.id));
+      queueData = [...queueData, ...extra];
     }
 
     // AMBIL APPOINTMENT DATA
@@ -525,6 +554,16 @@ export const getFollowUpQueue = async (status = null, type = null) => {
       }, {});
     }
 
+    // Buang carry-over yang jadwal terapinya sudah lewat / appointment tidak ada.
+    if (carryOverIds.size > 0) {
+      const nowMs = Date.now();
+      queueData = queueData.filter(item => {
+        if (!carryOverIds.has(item.id)) return true;
+        const appt = appointmentsMap[item.source_id];
+        return !!appt && new Date(appt.appointment_date).getTime() > nowMs;
+      });
+    }
+
     // ENRICH DATA
     const enrichedData = (queueData || []).map(item => {
       let appointmentData = null;
@@ -541,6 +580,7 @@ export const getFollowUpQueue = async (status = null, type = null) => {
         ...item,
         patient: item.patient || item.patients || null,
         appointment_data: appointmentData,
+        carried_over: carryOverIds.has(item.id),
         patient_category:
           item.follow_up_type === 'follow_up'
             ? patientCategoryBySourceId[item.source_id] || null
