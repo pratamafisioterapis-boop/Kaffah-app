@@ -46,7 +46,12 @@ const FollowUpManagementPage = () => {
   const { clinicName, userDetails } = useAuth();
   // Praxis tidak memakai tab Reward Referral.
   const tabs = userDetails?.clinic_id === PRAXIS_CLINIC_ID
-    ? TAB_CONFIG.filter(tab => tab.value !== 'referral_reward')
+    ? TAB_CONFIG
+        .filter(tab => tab.value !== 'referral_reward')
+        // Praxis: booking homecare juga tampil di tab Booking.
+        .map(tab => tab.value === 'booking_appointment'
+          ? { ...tab, types: [...tab.types, 'booking_appointment_homecare'] }
+          : tab)
     : TAB_CONFIG;
   const { toast } = useToast();
 
@@ -145,7 +150,7 @@ const filteredItems = queueItems.filter(
   item =>
     item &&
     activeTabConfig.types.includes(item.follow_up_type) &&
-    item.scheduled_date?.split('T')[0] === today
+    (item.scheduled_date?.split('T')[0] === today || item.carried_over)
 );
 const displayItems =
   activeTab === 'package_expiry'
@@ -189,7 +194,7 @@ const getCount = (types) => {
     i =>
       i &&
       types.includes(i.follow_up_type) &&
-      i.scheduled_date?.split('T')[0] === today
+      (i.scheduled_date?.split('T')[0] === today || i.carried_over)
   ).length;
 };
   // ===============================
