@@ -103,7 +103,8 @@ Jadwal pesan Praxis (`wa_schedule_config`) disamakan dengan Kaffah (migrasi `202
 tetapi Praxis tidak punya `wa_settings` (tanpa api_key) sehingga semua pesan tetap dikirim manual lewat wa.me dari Follow Up Management.
 
 ## Zona waktu jadwal pesan
-Jam di `wa_schedule_config` (`time`, `send_time`) berarti **WIB untuk Praxis** dan **WITA untuk klinik lain (Kaffah)**.
-Dicocokkan cron lewat `clinic_now_hhmm(clinic_id)` (migrasi `20261204130000_praxis_wa_schedule_wib.sql`), dan label di
-`WhatsAppScheduleConfig.jsx` mengikuti klinik. Fungsi terkait: `generate_follow_up_daily`, `generate_therapy_reminder_today`,
-`send_follow_up_queue`, `send_therapy_reminder`. Jam ulang tahun / kedaluwarsa paket di cron tetap tetap (tidak dari config).
+Jam di `wa_schedule_config` (`time`, `send_time`) adalah jam dinding di **zona waktu klinik** (`clinics.timezone`, diatur owner di
+Pengaturan > Jam & Zona Waktu; bawaan Praxis = WIB, lainnya = WITA). Cron mencocokkannya lewat `clinic_now_hhmm(clinic_id)`;
+label di `WhatsAppScheduleConfig.jsx` ikut zona klinik. Detail dan daftar yang belum dikonfigurasi: `docs/CLINIC_TIMEZONE.md`.
+Fungsi terkait: `generate_follow_up_daily`, `generate_therapy_reminder_today`, `send_follow_up_queue`, `send_therapy_reminder`.
+Jam ulang tahun / kedaluwarsa paket di cron tetap tertanam (tidak dari config).

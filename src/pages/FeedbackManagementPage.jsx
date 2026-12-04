@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getClinicTimezone } from '@/lib/clinicTime';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -24,9 +25,9 @@ import PageHero from '@/components/shared/PageHero';
 const buildFeedbackUrl = (token, clinic) => `${portalBaseUrl(clinic)}/feedback/${token}`;
 
 
-// Sapaan menurut jam di zona waktu klinik (Kaffah = WITA, klinik lain = WIB), bukan jam perangkat staf.
+// Sapaan menurut jam di zona waktu klinik (clinics.timezone), bukan jam perangkat staf.
 const greetingForClinic = (clinicId, now = new Date()) => {
-  const tz = clinicId === KAFFAH_CLINIC_ID ? 'Asia/Makassar' : 'Asia/Jakarta';
+  const tz = getClinicTimezone();
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: tz }).format(now)) % 24;
   if (hour >= 4 && hour < 11) return 'pagi';
   if (hour >= 11 && hour < 15) return 'siang';

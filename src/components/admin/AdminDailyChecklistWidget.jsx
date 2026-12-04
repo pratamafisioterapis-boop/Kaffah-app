@@ -5,6 +5,7 @@ import {
   MessageCircle, Landmark, Camera, Database, Users, FileText, CheckCircle2
 } from 'lucide-react';
 import { getTodayAdminChecklist, toggleAdminChecklistItem, updateAdminChecklistNote } from '@/lib/api';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const getItemVisual = (title = '') => {
   const t = title.toLowerCase();
@@ -33,7 +34,7 @@ const formatTime = (isoString) => {
   if (!isoString) return '-';
   try {
     return new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Makassar',
+      timeZone: getClinicTimezone(),
       hour: '2-digit',
       minute: '2-digit',
       hour12: false

@@ -6,15 +6,16 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { getCachedClinicId } from '@/lib/api';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const todayWITA = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+  new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
 const formatJamWITA = (iso) => {
   if (!iso) return '--:--';
   try {
     return new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hour12: false,
+      timeZone: getClinicTimezone(), hour: '2-digit', minute: '2-digit', hour12: false,
     }).format(new Date(iso)).replace('.', ':');
   } catch {
     return '--:--';

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { tzLabel } from '@/lib/clinicTime';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   Calendar, User, Phone, MapPin, Search, 
@@ -265,7 +266,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
              </Card>
 
              <Card>
-               <CardHeader><CardTitle className="text-sm">2. Pilih Slot Waktu (WIB)</CardTitle></CardHeader>
+               <CardHeader><CardTitle className="text-sm">2. Pilih Slot Waktu ({tzLabel()})</CardTitle></CardHeader>
                <CardContent>
                   {/* TASK 5: Leave Error State */}
                   {leaveStatus?.isOnLeave ? (

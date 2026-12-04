@@ -1,3 +1,5 @@
+import { getClinicTimezone } from '@/lib/clinicTime';
+
 export const STATUS_LABEL = {
   baru: 'Baru',
   menunggu_persetujuan: 'Menunggu persetujuan',
@@ -19,4 +21,4 @@ export const STATUS_TONE = {
 };
 
 export const fmtWhen = (iso) =>
-  new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  new Date(iso).toLocaleString('id-ID', { timeZone: getClinicTimezone(), day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });

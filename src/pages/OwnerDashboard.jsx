@@ -80,6 +80,7 @@ import LazyOnVisible from '@/components/shared/LazyOnVisible';
 import HeroClock from '@/components/shared/HeroClock';
 import PageSkeleton from '@/components/shared/PageSkeleton';
 import DateRangePicker from '@/components/ui/date-range-picker';
+import { getClinicTimezone } from '@/lib/clinicTime';
 const BSIMutasiReconciliation = React.lazy(() =>
   import('@/pages/owner/BSIMutasiReconciliation').catch(err => ({
     default: () => (
@@ -248,7 +249,7 @@ const activeTherapistsOnly = (therapistList || []).filter(
 
 // 🔥 ambil slot hari ini
 const today = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Makassar',
+  timeZone: getClinicTimezone(),
   year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date());
 

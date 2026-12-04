@@ -3,9 +3,10 @@ import { AlertCircle, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, todayWita } from '@/lib/soapFirst';
+import { clinicShifted, getClinicTimezone } from '@/lib/clinicTime';
 
 const fmt = (v) => {
-  try { return new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }); } catch { return '-'; }
+  try { return new Date(v).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() }); } catch { return '-'; }
 };
 
 /**
@@ -23,7 +24,7 @@ const UnpaidSessionsCard = ({ days = 7 }) => {
     if (!active) { setItems([]); return; }
     setLoading(true);
     try {
-      const from = new Date(Date.now() + 8 * 3600 * 1000 - days * 86400000).toISOString().slice(0, 10);
+      const from = clinicShifted(Date.now() - days * 86400000).toISOString().slice(0, 10);
       const startDate = from < settings.start_date ? settings.start_date : from;
       const { data } = await supabase
         .from('daily_recaps')

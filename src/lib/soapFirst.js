@@ -2,6 +2,7 @@
 // sebelum pembayaran. Semua aturan ditegakkan di database (trigger); file ini hanya
 // membantu tampilan dan perhitungan insentif.
 import { supabase } from '@/lib/customSupabaseClient';
+import { clinicShifted } from '@/lib/clinicTime';
 
 export const OVERRIDE_KIND_LABELS = {
   payment_unlock: 'Buka kunci pembayaran',
@@ -35,7 +36,7 @@ export const INCENTIVE_REASON_LABELS = {
 // Label netral untuk terapis: tidak membuka aturan waktunya.
 export const NEUTRAL_ZERO_LABEL = 'Tidak memenuhi ketentuan SOAP';
 
-export const todayWita = () => new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+export const todayWita = () => clinicShifted().toISOString().split('T')[0];
 
 export const isSoapFirstActiveOn = (settings, isoDate) => (
   !!settings && !!settings.enabled && !!isoDate && String(isoDate).slice(0, 10) >= settings.start_date

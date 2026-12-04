@@ -7,8 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
-import { getCachedClinicId } from '@/lib/api';
-import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { useClinicTimezone } from '@/lib/clinicTime';
 
 const WhatsAppScheduleConfig = ({ category, onSave }) => {
   const { toast } = useToast();
@@ -19,16 +18,8 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [sessionClinicId, setSessionClinicId] = useState(null);
-  // Praxis memakai WIB; klinik lain (Kaffah) tetap WITA. Harus sama dengan clinic_now_hhmm() di database.
-  const tz = (config.clinic_id || sessionClinicId) === PRAXIS_CLINIC_ID ? 'WIB' : 'WITA';
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      setSessionClinicId(await getCachedClinicId(data?.session?.user?.id));
-    })();
-  }, []);
+  // Jam di sini = jam dinding zona waktu klinik (clinics.timezone), sama dengan clinic_now_hhmm() di database.
+  const { label: tz } = useClinicTimezone();
 
   useEffect(() => {
     fetchConfig();

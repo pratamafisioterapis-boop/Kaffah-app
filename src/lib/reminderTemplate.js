@@ -1,5 +1,6 @@
 import { parseISO } from 'date-fns';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Isi template WABA "reminder_terapi_konfirmasi" (disetujui Meta). Teks ini hanya
 // untuk PRATINJAU di halaman Follow Up; yang dikirim ke pasien adalah template
@@ -45,7 +46,7 @@ export const getTherapyReminderTime = (item) => {
       // Selalu WITA, sama dengan jam yang dikirim database (TO_CHAR di Asia/Makassar),
       // apa pun zona waktu browser staf.
       const parts = new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Makassar',
+        timeZone: getClinicTimezone(),
         hour: '2-digit',
         minute: '2-digit',
         hourCycle: 'h23'

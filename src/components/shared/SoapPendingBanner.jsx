@@ -5,9 +5,10 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, todayWita } from '@/lib/soapFirst';
 import { visibleInterval } from '@/lib/visibleInterval';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const fmtClock = (v) => {
-  try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }); } catch { return '-'; }
+  try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() }); } catch { return '-'; }
 };
 
 /**
