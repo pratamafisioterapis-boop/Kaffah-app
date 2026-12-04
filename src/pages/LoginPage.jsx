@@ -1,3 +1,4 @@
+import { canActAsPostopTherapist } from '@/lib/postopTherapist';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -302,6 +303,12 @@ const isPWA =
   window.matchMedia('(display-mode: standalone)').matches ||
   window.navigator.standalone === true ||
   document.referrer.includes('android-app://');
+
+// Klinik sport medicine: owner/admin yang punya profil terapis langsung ke dashboard terapis.
+if (await canActAsPostopTherapist({ userId: user.id, clinicId: userProfile.clinic_id, role })) {
+  navigate('/therapist', { replace: true });
+  return;
+}
 
 // Standard role-based redirect
 switch (role) {

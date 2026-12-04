@@ -17,6 +17,7 @@ import KonversiDokterProtectedRoute from '@/components/KonversiDokterProtectedRo
 import PemilihRelawanProtectedRoute from '@/components/PemilihRelawanProtectedRoute';
 import PemilihDpcProtectedRoute from '@/components/PemilihDpcProtectedRoute';
 import { lazyRetry } from '@/lib/lazyRetry';
+import { usePostopTherapistAccess } from '@/hooks/usePostopTherapistAccess';
 import { loadSplashFonts } from '@/lib/loadFont';
 // Halaman publik untuk pasien (tautan WhatsApp, browser apa pun): diimpor statis agar tidak
 // bergantung pada pengambilan chunk lazy yang bisa gagal di browser tertentu.
@@ -324,6 +325,27 @@ const AppSplashGate = () => {
   return <SplashScreen onDone={() => setShowSplash(false)} />;
 };
 
+// Klinik sport medicine: owner/admin yang punya profil terapis diarahkan ke dashboard terapis.
+// Super admin yang sedang impersonasi dikecualikan supaya tetap bisa melihat tampilan owner/admin.
+const PostopRoleRedirect = () => {
+  const { pathname } = useLocation();
+  const { isImpersonating } = useAuth();
+  const { allowed } = usePostopTherapistAccess();
+  const inStaffArea = (pathname === '/owner' || pathname.startsWith('/owner/') || pathname === '/admin' || pathname.startsWith('/admin/'))
+    && !pathname.startsWith('/admin/as-therapist');
+  if (allowed && !isImpersonating && inStaffArea) return <Navigate to="/therapist" replace />;
+  return null;
+};
+
+// /therapist terbuka untuk terapis; owner/admin hanya bila klinik pasca operasi dan punya profil terapis.
+const TherapistRoute = ({ children }) => {
+  const { userDetails } = useAuth();
+  const { loading, allowed } = usePostopTherapistAccess();
+  if (loading) return <LoadingFallback />;
+  const roles = allowed ? ['therapist', 'physiotherapist', userDetails?.role] : ['therapist', 'physiotherapist'];
+  return <ProtectedRoute allowedRoles={roles}>{children}</ProtectedRoute>;
+};
+
 function App() {
   useEffect(() => {
     // App mounted successfully — clear the stale-chunk reload guards so a
@@ -402,6 +424,7 @@ function App() {
             <DomainGuard />
             <AppSplashGate />
             <ImpersonationBanner />
+            <PostopRoleRedirect />
             {/* <PWAInstallPrompt /> */}
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
@@ -553,9 +576,9 @@ function App() {
                 <Route
                   path="/therapist/*"
                   element={
-                    <ProtectedRoute allowedRoles={['therapist', 'physiotherapist']}>
+                    <TherapistRoute>
                       <TherapistDashboard />
-                    </ProtectedRoute>
+                    </TherapistRoute>
                   }
                 />
 
