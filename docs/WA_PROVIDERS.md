@@ -101,3 +101,9 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 ## Praxis: jadwal pesan vs pengiriman
 Jadwal pesan Praxis (`wa_schedule_config`) disamakan dengan Kaffah (migrasi `20261204120000_praxis_wa_schedule_like_kaffah.sql`),
 tetapi Praxis tidak punya `wa_settings` (tanpa api_key) sehingga semua pesan tetap dikirim manual lewat wa.me dari Follow Up Management.
+
+## Zona waktu jadwal pesan
+Jam di `wa_schedule_config` (`time`, `send_time`) berarti **WIB untuk Praxis** dan **WITA untuk klinik lain (Kaffah)**.
+Dicocokkan cron lewat `clinic_now_hhmm(clinic_id)` (migrasi `20261204130000_praxis_wa_schedule_wib.sql`), dan label di
+`WhatsAppScheduleConfig.jsx` mengikuti klinik. Fungsi terkait: `generate_follow_up_daily`, `generate_therapy_reminder_today`,
+`send_follow_up_queue`, `send_therapy_reminder`. Jam ulang tahun / kedaluwarsa paket di cron tetap tetap (tidak dari config).
