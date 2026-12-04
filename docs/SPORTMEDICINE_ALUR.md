@@ -3,6 +3,9 @@
 Berlaku untuk klinik dengan `clinics.postop_enabled = true` ("mode sederhana"). Klinik lain tidak terpengaruh.
 Pelengkap `docs/POSTOP_MONITOR.md` (data & protokol); dokumen ini fokus pada **alur kerja harian** dan **UI yang disembunyikan**.
 
+## Satu role: terapis (keputusan terbaru)
+Di klinik sport medicine semua pekerjaan dilakukan satu role, **terapis**. Aturan akses database (`patients`, `daily_recaps`, `postop_*`) hanya memeriksa klinik, bukan role, jadi terapis sudah boleh mengelola semuanya. Menu terapis di klinik ini (`simpleNavItems` di `TherapistDashboard.jsx`): Dashboard, Jadwal Pasien, Pasien Pasca Operasi, Pasien (database pasien: tambah/ubah, kirim Clinara), Chat Pasien, Settings. Owner/admin tidak dipakai untuk kerja harian di klinik ini.
+
 ## Prinsip
 Klinik ini hanya mengurus **riwayat latihan dan progres pemulihan pasca operasi**. SOAP umum, target/insentif, paket, follow-up, dan keuangan terapis tidak dipakai.
 Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) melihat progres, dari sisi terapis maupun pasien.
