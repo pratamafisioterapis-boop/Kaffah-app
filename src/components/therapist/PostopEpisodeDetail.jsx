@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, Legend,
 } from 'recharts';
@@ -112,8 +112,11 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { role } = useAuth();
-  const base = role === 'owner' ? '/owner' : role === 'admin' ? '/admin' : '/therapist';
-  const historyPath = role === 'owner' ? '/owner/daily-recap' : role === 'admin' ? '/admin/daily-recap' : '/therapist/appointments';
+  const { pathname } = useLocation();
+  // Dasar rute mengikuti halaman yang sedang dibuka (owner/admin bisa bekerja lewat dashboard terapis).
+  const inTherapist = pathname.startsWith('/therapist');
+  const base = inTherapist ? '/therapist' : role === 'owner' ? '/owner' : role === 'admin' ? '/admin' : '/therapist';
+  const historyPath = inTherapist ? '/therapist/appointments' : role === 'owner' ? '/owner/daily-recap' : role === 'admin' ? '/admin/daily-recap' : '/therapist/appointments';
   const today = todayWita();
   const [episode, setEpisode] = useState(null);
   const [defs, setDefs] = useState([]);

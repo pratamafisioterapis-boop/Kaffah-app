@@ -21,6 +21,7 @@ const ExerciseReview = React.lazy(lazyRetry(() => import('@/components/therapist
 const ExerciseIllustrations = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseIllustrations'), 'ExerciseIllustrations'));
 const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/SimpleModeSwitch'), 'SimpleModeSwitch'));
 const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
+const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
 const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const PostopSession = React.lazy(lazyRetry(() => import('@/components/therapist/PostopSession'), 'PostopSession'));
 const Anatomy3DExplorer = React.lazy(lazyRetry(() => import('@/components/therapist/Anatomy3DExplorer'), 'Anatomy3DExplorer'));
@@ -38,6 +39,7 @@ import PageSkeleton from '@/components/shared/PageSkeleton';
 import NewDecreeBanner from '@/components/shared/NewDecreeBanner';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { useTherapistToday } from '@/hooks/useTherapistToday';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
 import SoapSessionReminder from '@/components/therapist/SoapSessionReminder';
 const ClinicDecreesViewer = React.lazy(lazyRetry(() => import('@/pages/shared/ClinicDecreesViewer'), 'ClinicDecreesViewer'));
 
@@ -53,6 +55,7 @@ const TherapistDashboard = () => {
   const { enabled: canRequestSoapTemplates } = useTherapistSoapTemplateEdit();
   const { enabled: canRequestLeave } = useTherapistLeaveRequestEnabled();
   const today = useTherapistToday(therapistProfile?.id);
+  const { simple: simpleMode } = useSimpleMode();
 
   useEffect(() => {
     const requestedTab = new URLSearchParams(location.search).get('settings');
@@ -119,8 +122,18 @@ const TherapistDashboard = () => {
     };
     fetchProfile();
   }, [user]);
+  // Klinik sport medicine / pasca operasi: terapis satu-satunya role kerja, jadi menunya hanya
+  // yang dipakai sehari-hari. Lihat docs/SPORTMEDICINE_ALUR.md.
+  const simpleNavItems = [
+    { label: 'Dashboard', path: '/therapist', icon: 'Home' },
+    { label: 'Jadwal Pasien', path: '/therapist/booking', icon: 'Calendar' },
+    { label: 'Pasien Pasca Operasi', path: '/therapist/pasca-operasi', icon: 'Bone', requiresPostop: true },
+    { label: 'Pasien', path: '/therapist/patients', icon: 'Users' },
+    { label: 'Chat Pasien', path: '/therapist/clinara-pasien', icon: 'MessageSquare', requiresPortal: true },
+    { label: 'Settings', path: '#settings', icon: 'Settings', onClick: () => setSettingsOpen(true) },
+  ];
 
-  const navItems = [
+  const fullNavItems = [
     { label: 'Dashboard', path: '/therapist', icon: 'Home' },
     { label: 'Booking Calendar', path: '/therapist/booking', icon: 'Calendar' }, 
     { label: 'Pasien Pasca Operasi', path: '/therapist/pasca-operasi', icon: 'Bone', requiresPostop: true },
@@ -138,6 +151,7 @@ const TherapistDashboard = () => {
     { label: 'SK Pimpinan', path: '/therapist/decrees', icon: 'FileText', clinicOnly: KAFFAH_CLINIC_ID },
     { label: 'Settings', path: '#settings', icon: 'Settings', onClick: () => setSettingsOpen(true) },
   ];
+  const navItems = simpleMode ? simpleNavItems : fullNavItems;
 
   // Elemen biasa (bukan komponen yang didefinisikan di dalam render) supaya widget
   // tidak di-remount dan refetch setiap kali state halaman ini berubah.
@@ -181,7 +195,7 @@ const TherapistDashboard = () => {
           {therapistFillsMedicalRecords && <Route path="/medical-records" element={<MedicalRecordsManagement />} />}
           {canRequestLeave && <Route path="/leave" element={<TherapistLeaveRequests therapist={therapistProfile} />} />}
           {canRequestSoapTemplates && <Route path="/soap-templates" element={<SubjectiveTemplateManager requestMode requesterName={therapistProfile.name} therapistId={therapistProfile.id} />} />}
-          <Route path="/patients" element={<TherapistPatients therapist={therapistProfile} />} />
+          <Route path="/patients" element={<SimpleModeSwitch simple={<SimplePatients />} full={<TherapistPatients therapist={therapistProfile} />} />} />
           <Route path="/anatomi-3d" element={<Anatomy3DExplorer />} />
           <Route path="/remuneration" element={<TherapistRemuneration therapist={therapistProfile} />} />
           <Route path="/drive-upload" element={<TherapistDocuments therapist={therapistProfile} />} />

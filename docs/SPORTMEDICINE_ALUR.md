@@ -3,6 +3,12 @@
 Berlaku untuk klinik dengan `clinics.postop_enabled = true` ("mode sederhana"). Klinik lain tidak terpengaruh.
 Pelengkap `docs/POSTOP_MONITOR.md` (data & protokol); dokumen ini fokus pada **alur kerja harian** dan **UI yang disembunyikan**.
 
+## Satu role: terapis (keputusan terbaru)
+Di klinik sport medicine semua pekerjaan dilakukan satu role, **terapis**. Aturan akses database (`patients`, `daily_recaps`, `postop_*`) hanya memeriksa klinik, bukan role, jadi terapis sudah boleh mengelola semuanya. Menu terapis di klinik ini (`simpleNavItems` di `TherapistDashboard.jsx`): Dashboard, Jadwal Pasien, Pasien Pasca Operasi, Pasien (database pasien: tambah/ubah, kirim Clinara), Chat Pasien, Settings. Owner/admin tidak dipakai untuk kerja harian di klinik ini:
+- **Pengalihan otomatis**: owner/admin yang punya profil terapis aktif (`physiotherapists.user_id`) di klinik `postop_enabled` diarahkan ke `/therapist` saat login (`LoginPage.jsx`) dan setiap membuka `/owner/*` atau `/admin/*` (`PostopRoleRedirect` di `App.jsx`). `/therapist` terbuka untuk mereka lewat `TherapistRoute`. Logika: `src/lib/postopTherapist.js`.
+- Owner/admin **tanpa** profil terapis tidak dialihkan dan tetap memakai dashboard lamanya (agar tidak terkunci). Super admin yang sedang impersonasi dikecualikan.
+- Akibatnya halaman Setup owner (logo, pengaturan klinik) tidak terjangkau dari akun yang dialihkan; itu diatur lewat Super Admin. Pembatalan pengalihan: nonaktifkan profil terapis akun itu atau matikan `postop_enabled`.
+
 ## Prinsip
 Klinik ini hanya mengurus **riwayat latihan dan progres pemulihan pasca operasi**. SOAP umum, target/insentif, paket, follow-up, dan keuangan terapis tidak dipakai.
 Tiga hal harus mudah: (1) memasukkan appointment, (2) menambah latihan, (3) melihat progres, dari sisi terapis maupun pasien.
