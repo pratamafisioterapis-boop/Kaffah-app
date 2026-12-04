@@ -97,3 +97,7 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 - "Ganti nomor Watzap" → bagian D (`wa_settings.number_key`) + update tabel di dokumen ini.
 
 > Bila nomor, provider, atau alur berubah, **perbarui dokumen ini** di commit yang sama.
+
+## Praxis: jadwal pesan vs pengiriman
+Jadwal pesan Praxis (`wa_schedule_config`) disamakan dengan Kaffah (migrasi `20261204120000_praxis_wa_schedule_like_kaffah.sql`),
+tetapi Praxis tidak punya `wa_settings` (tanpa api_key) sehingga semua pesan tetap dikirim manual lewat wa.me dari Follow Up Management.
