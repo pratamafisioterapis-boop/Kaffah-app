@@ -23,6 +23,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import PageHero from '@/components/shared/PageHero';
 import { confirmAction } from '@/lib/confirmAction';
 import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Setiap tab bisa mewakili lebih dari satu follow_up_type — mis. "Pengingat
 // Terapi" juga harus menghitung reminder homecare (therapy_reminder_homecare),
@@ -138,7 +139,7 @@ const FollowUpManagementPage = () => {
   // Filter
   // ===============================
   const today = new Date().toLocaleDateString('en-CA', {
-    timeZone: 'Asia/Makassar'
+    timeZone: getClinicTimezone()
   });
 
   const activeTabConfig = tabs.find(tab => tab.value === activeTab) || tabs[0];

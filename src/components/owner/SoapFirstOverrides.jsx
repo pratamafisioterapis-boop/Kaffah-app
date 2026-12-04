@@ -21,6 +21,7 @@ import {
   flagRecapIncentive,
   markIncentiveFlags,
 } from '@/lib/soapFirst';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const fmtDateTime = (v) => {
   try { return format(new Date(v), 'dd MMM yyyy HH:mm', { locale: idLocale }); } catch { return v || '-'; }
@@ -195,8 +196,8 @@ const OverrideQueue = () => {
 
 const SoapAudit = () => {
   const { toast } = useToast();
-  const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-  const weekAgo = new Date(Date.now() + 8 * 3600 * 1000 - 6 * 86400000).toISOString().slice(0, 10);
+  const today = clinicShifted().toISOString().slice(0, 10);
+  const weekAgo = clinicShifted(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
   const [start, setStart] = useState(weekAgo);
   const [end, setEnd] = useState(today);
   const [onlyZero, setOnlyZero] = useState(false);

@@ -1,4 +1,5 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { getClinicTz } from "../_shared/clinic_time.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -115,11 +116,11 @@ function boolLabel(v: unknown) {
   return v === true ? "Ya" : v === false ? "Tidak" : "";
 }
 
-function fmtDateTime(iso: string | null | undefined) {
+function fmtDateTime(iso: string | null | undefined, tz: string) {
   if (!iso) return "";
   try {
     return new Date(iso).toLocaleString("id-ID", {
-      timeZone: "Asia/Jakarta",
+      timeZone: tz,
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -276,6 +277,7 @@ async function fetchAllRows(buildQuery: (from: number, to: number) => any) {
 
 // deno-lint-ignore no-explicit-any
 async function fetchPatientsRows(adminClient: any, clinicId: string) {
+  const tz = await getClinicTz(adminClient, clinicId); // zona waktu klinik untuk kolom tanggal/jam
   const rows = await fetchAllRows((from, to) =>
     adminClient
       .from("patients")
@@ -287,12 +289,13 @@ async function fetchPatientsRows(adminClient: any, clinicId: string) {
   );
   return rows.map((r) => [
     r.medical_record_number || "", r.full_name || "", r.nickname || "", r.gender || "",
-    r.birth_date || "", r.nik || "", r.address || "", r.phone || "", r.status || "", fmtDateTime(r.created_at),
+    r.birth_date || "", r.nik || "", r.address || "", r.phone || "", r.status || "", fmtDateTime(r.created_at, tz),
   ]);
 }
 
 // deno-lint-ignore no-explicit-any
 async function fetchAppointmentsRows(adminClient: any, clinicId: string) {
+  const tz = await getClinicTz(adminClient, clinicId); // zona waktu klinik untuk kolom tanggal/jam
   const rows = await fetchAllRows((from, to) =>
     adminClient
       .from("appointments")
@@ -303,7 +306,7 @@ async function fetchAppointmentsRows(adminClient: any, clinicId: string) {
       .range(from, to)
   );
   return rows.map((r) => [
-    fmtDateTime(r.appointment_date),
+    fmtDateTime(r.appointment_date, tz),
     r.patients?.full_name || r.guest_name || "",
     r.physiotherapists?.name || "",
     r.services?.name || "",
@@ -407,6 +410,7 @@ async function fetchAccountingRows(adminClient: any, clinicId: string) {
 
 // deno-lint-ignore no-explicit-any
 async function fetchMedicalRecordsRows(adminClient: any, clinicId: string) {
+  const tz = await getClinicTz(adminClient, clinicId); // zona waktu klinik untuk kolom tanggal/jam
   const rows = await fetchAllRows((from, to) =>
     adminClient
       .from("medical_records")
@@ -417,7 +421,7 @@ async function fetchMedicalRecordsRows(adminClient: any, clinicId: string) {
       .range(from, to)
   );
   return rows.map((r) => [
-    fmtDateTime(r.created_at), r.patients?.full_name || "", r.record_type || "",
+    fmtDateTime(r.created_at, tz), r.patients?.full_name || "", r.record_type || "",
     r.subjective || "", r.objective || "", r.assessment || "", r.plan || "", r.treatment_notes || "",
   ]);
 }

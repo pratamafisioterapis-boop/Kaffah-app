@@ -25,6 +25,7 @@ import { safeQuery } from '@/lib/supabaseErrorHandler';
 import { markIncentiveFlags } from '@/lib/soapFirst';
 import { formatPatientNameForClinic } from '@/utils/patientName';
 import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { clinicShifted, clinicWallToDate, getClinicTimezone } from '@/lib/clinicTime';
 
 // Supabase/PostgREST caps unbounded selects at a server-side max row count
 // (commonly 1000). Queries that can plausibly return more rows than that
@@ -111,7 +112,7 @@ const getTodayWITA = () => {
   const now = new Date();
 
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Makassar',
+    timeZone: getClinicTimezone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -1889,7 +1890,7 @@ export const lookupReferralReward = async (code, patientId, recapId = null) => {
 // Reward aktif (belum dipakai & belum kedaluwarsa) milik pasien, untuk petunjuk di form rekap.
 export const getActiveReferralRewards = async (patientId) => {
   if (!patientId) return { data: [], error: null };
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: getClinicTimezone() });
   const { data, error } = await supabase
     .from('referral_rewards')
     .select('id, code, expires_at, discount_value_type, discount_value, discount_label, referred:patients!referral_rewards_referred_patient_id_fkey(full_name)')
@@ -2222,7 +2223,7 @@ export const getDailyRecaps = async ({
 // Pembayaran paket di awal (Praxis, tabel package_payments): uang masuk pada tanggal bayar (WITA),
 // tanpa rekap kunjungan. Klinik lain tidak punya baris sehingga hasilnya kosong.
 const nextDayYmd = (ymd) => new Date(new Date(`${ymd}T00:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
-const witaYmd = (iso) => new Date(new Date(iso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const witaYmd = (iso) => clinicShifted(iso).toISOString().slice(0, 10);
 
 export const getPackagePaymentsInRange = async ({ startDate, endDate, paymentMethod = null } = {}) => {
   return safeQuery(async () => {
@@ -2231,8 +2232,8 @@ export const getPackagePaymentsInRange = async ({ startDate, endDate, paymentMet
       .select('id, paid_at, amount, payment_method, bank_account_id, package_name, receipt_number, patient:patients!patient_id(full_name)')
       .eq('status', 'paid')
       .order('paid_at', { ascending: false });
-    if (startDate) query = query.gte('paid_at', `${startDate}T00:00:00+08:00`);
-    if (endDate) query = query.lt('paid_at', `${nextDayYmd(endDate)}T00:00:00+08:00`);
+    if (startDate) query = query.gte('paid_at', clinicWallToDate(startDate, '00:00').toISOString());
+    if (endDate) query = query.lt('paid_at', clinicWallToDate(nextDayYmd(endDate), '00:00').toISOString());
     if (paymentMethod) query = query.eq('payment_method', paymentMethod);
     const { data, error } = await query;
     if (error) return { error };
@@ -8568,7 +8569,7 @@ export const getTodayAdminChecklist = async () => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data: items, error: itemsError } = await supabase
       .from('admin_checklist_items')
@@ -8608,7 +8609,7 @@ export const toggleAdminChecklistItem = async (itemId, isDone) => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data, error } = await supabase
       .from('admin_checklist_completions')
@@ -8632,7 +8633,7 @@ export const updateAdminChecklistNote = async (itemId, note) => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data, error } = await supabase
       .from('admin_checklist_completions')

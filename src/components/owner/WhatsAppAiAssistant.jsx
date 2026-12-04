@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { tzLabel } from '@/lib/clinicTime';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -344,7 +345,7 @@ const WhatsAppAiAssistant = () => {
           </div>
 
           <div className="space-y-2">
-            <Label>Jam operasional klinik (WITA)</Label>
+            <Label>Jam operasional klinik ({tzLabel()})</Label>
             <p className="text-xs text-slate-500">Di luar jam ini dihitung sebagai jam tutup.</p>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {DAYS.map((d) => {

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/customSupabaseClient';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Pengiriman Surat Keterangan Fisioterapi / Resume Medis lewat WhatsApp khusus Kaffah Physiotherapy.
 // Server memilih jalur (fungsi clinical_doc_send):
@@ -13,7 +14,7 @@ const FOLDERS = { surat_keterangan: 'surat-keterangan', resume_medis: 'resume-me
 
 // 22-11-26 (WITA bila tanggal tidak diberikan), sama seperti nama file kwitansi.
 const dateSuffix = (docDate) => {
-  const iso = docDate || new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+  const iso = docDate || new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
   const [y, m, d] = String(iso).slice(0, 10).split('-');
   return y && m && d ? `${d}-${m}-${y.slice(2)}` : '';
 };

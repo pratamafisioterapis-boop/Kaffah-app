@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { tzLabel, wibHmInClinicTz } from '@/lib/clinicTime';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { getTherapistAnnualLeaveBalance } from '@/lib/api';
@@ -354,7 +355,7 @@ const TabNotifikasi = ({ userId }) => {
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">Notifikasi dikirim setiap hari jam <span className="font-semibold text-slate-700">21:30 WIB</span>. Kamu bisa matikan jenis notifikasi tertentu di sini.</p>
+      <p className="text-xs text-slate-500">Notifikasi dikirim setiap hari jam <span className="font-semibold text-slate-700">{wibHmInClinicTz('21:30')} {tzLabel()}</span>. Kamu bisa matikan jenis notifikasi tertentu di sini.</p>
 
       {saving && (
         <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-app-sm">

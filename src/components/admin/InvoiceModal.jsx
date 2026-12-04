@@ -1,4 +1,5 @@
 import { escapeHtml } from '@/lib/safeFilter';
+import { clinicToday } from '@/lib/clinicTime';
 import React, { useRef, useState, useEffect } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -36,11 +37,10 @@ const PDF_CASHIER_FIXED_AT = new Date('2026-11-04T23:30:00Z');
 const PDF_CASHIER_FIXED_FROM_DATE = '2026-11-04';
 const INVOICE_BASE_HEIGHT = Math.round(794 * 297 / 210);
 
-// Kalimat pembuka pesan WA: "hari ini" hanya bila kwitansi memang untuk hari ini (WITA untuk Kaffah, WIB untuk lainnya);
+// Kalimat pembuka pesan WA: "hari ini" hanya bila kwitansi memang untuk hari ini (menurut zona waktu klinik);
 // bila kwitansi tanggal lain, tampilkan tanggalnya, mis. "tanggal 3 November 2026".
-const receiptDayPhrase = (recapDate, isKaffah) => {
-  const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: isKaffah ? 'Asia/Makassar' : 'Asia/Jakarta' }).format(new Date());
-  if (!recapDate || recapDate === todayWib) return 'hari ini';
+const receiptDayPhrase = (recapDate) => {
+  if (!recapDate || recapDate === clinicToday()) return 'hari ini';
   const d = new Date(`${recapDate}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return 'hari ini';
   const tgl = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -742,7 +742,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       const templateOk =
         isKaffahClinic && !isOneOff &&
         instKind !== 'purchase' && instKind !== 'payoff' &&
-        receiptDayPhrase(data?.recap_date, true) === 'hari ini';
+        receiptDayPhrase(data?.recap_date) === 'hari ini';
 
       const { data: win } = await supabase.rpc('invoice_wa_window', { p_phone: rawPhone });
       if (win?.checkable && !win.open && !templateOk) {
@@ -787,7 +787,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       // 4. Siapkan pesan caption
       const clinicName = detailData?.clinic?.name || '';
       const caption =
-        `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date, (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID)}.\n\n` +
+        `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date)}.\n\n` +
         `Terima kasih telah mempercayakan pemulihan di *${clinicName}*.\n` +
         `Semoga lekas membaik dan sehat selalu.\n\n` +
         `*Salam Sehat,*\n` +
@@ -946,7 +946,7 @@ const handleSendManualWA = async () => {
   const clinicName = detailData?.clinic?.name || '';
   const invoiceLink = `${window.location.origin}/i/${data.id}`;
   const message =
-    `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date, (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID)}.\n\n` +
+    `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date)}.\n\n` +
     `Terima kasih telah mempercayakan pemulihan di *${clinicName}*.\n` +
     `Semoga lekas membaik dan sehat selalu.\n\n` +
     (isOneOff ? '' : `Lihat/unduh kwitansi:\n${invoiceLink}\n\n`) +

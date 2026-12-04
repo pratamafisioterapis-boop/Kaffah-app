@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getClinicTz, partsIn, ymdIn } from "../_shared/clinic_time.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -99,20 +100,16 @@ serve(async (req) => {
     // no body / not JSON — proceed with the full nightly batch
   }
 
-  const nowWIB = new Date(new Date().getTime() + 7 * 60 * 60 * 1000);
-  const todayStr = nowWIB.toISOString().split("T")[0];
-  const day = nowWIB.getUTCDate();
-
-  let startPeriod: string, endPeriod: string;
-  if (day >= 28) {
-    startPeriod = new Date(Date.UTC(nowWIB.getUTCFullYear(), nowWIB.getUTCMonth(), 28)).toISOString().split("T")[0];
-    endPeriod   = new Date(Date.UTC(nowWIB.getUTCFullYear(), nowWIB.getUTCMonth() + 1, 27)).toISOString().split("T")[0];
-  } else {
-    startPeriod = new Date(Date.UTC(nowWIB.getUTCFullYear(), nowWIB.getUTCMonth() - 1, 28)).toISOString().split("T")[0];
-    endPeriod   = new Date(Date.UTC(nowWIB.getUTCFullYear(), nowWIB.getUTCMonth(), 27)).toISOString().split("T")[0];
-  }
-
-  console.log(`[Notif] Today WIB: ${todayStr}, Periode: ${startPeriod} s/d ${endPeriod}, onlyTherapistId: ${onlyTherapistId}, event: ${lockEvent}`);
+  // Tanggal "hari ini" dan periode SOAP (28 s/d 27) dihitung per zona waktu klinik terapis.
+  const periodFor = (tz: string) => {
+    const t = partsIn(tz);
+    const fmt = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().split("T")[0];
+    const todayStr = ymdIn(tz);
+    return t.d >= 28
+      ? { todayStr, startPeriod: fmt(t.y, t.m - 1, 28), endPeriod: fmt(t.y, t.m, 27) }
+      : { todayStr, startPeriod: fmt(t.y, t.m - 2, 28), endPeriod: fmt(t.y, t.m - 1, 27) };
+  };
+  console.log(`[Notif] onlyTherapistId: ${onlyTherapistId}, event: ${lockEvent}`);
 
   let accessToken: string;
   try {
@@ -145,12 +142,13 @@ serve(async (req) => {
 
     const { data: physioData } = await supabase
       .from("physiotherapists")
-      .select("id, name")
+      .select("id, name, clinic_id")
       .eq("user_id", userId)
       .maybeSingle();
 
     if (!physioData) continue;
     const therapistId = physioData.id;
+    const { todayStr, startPeriod, endPeriod } = periodFor(await getClinicTz(supabase, physioData.clinic_id));
 
     if (onlyTherapistId && therapistId !== onlyTherapistId) continue;
 
@@ -252,7 +250,7 @@ serve(async (req) => {
   }
 
   return new Response(
-    JSON.stringify({ success: true, processedAt: todayStr, results }),
+    JSON.stringify({ success: true, processedAt: new Date().toISOString(), results }),
     { headers: { "Content-Type": "application/json" } }
   );
 });

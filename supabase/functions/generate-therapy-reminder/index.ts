@@ -1,6 +1,7 @@
 
 import { corsHeaders } from "./cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { getClinicTz, partsIn } from "../_shared/clinic_time.ts";
 
 const HARI_INDONESIA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jumat", 'Sabtu'];
 
@@ -81,8 +82,10 @@ Deno.serve(async (req) => {
       const isHomecare = apt.is_homecare === true;
       const category = isHomecare ? 'therapy_reminder_homecare' : 'therapy_reminder';
 
-      const timeStr = new Date(apt.appointment_date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      const hariBooking = HARI_INDONESIA[new Date(apt.appointment_date).getDay()];
+      // Jam & hari booking menurut zona waktu klinik (bukan zona server)
+      const tz = await getClinicTz(supabaseClient, apt.clinic_id);
+      const timeStr = new Date(apt.appointment_date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+      const hariBooking = HARI_INDONESIA[partsIn(tz, new Date(apt.appointment_date)).dow];
       const nickname = apt.patient.nickname || apt.patient.full_name || 'Kak';
       const terapisName = apt.therapist?.name || 'Terapis Kami';
 
