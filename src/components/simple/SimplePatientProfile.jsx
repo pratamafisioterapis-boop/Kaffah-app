@@ -118,7 +118,7 @@ const SimplePatientProfile = ({ therapist }) => {
         <ArrowLeft className="mr-1 h-4 w-4" />Pasien
       </Button>
 
-      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]">
+      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start text-white shadow-[0_18px_40px_-18px_rgba(11,111,164,0.8)]">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
         <div className="relative flex items-start gap-3">
           <Avatar name={patient.full_name} size={52} />

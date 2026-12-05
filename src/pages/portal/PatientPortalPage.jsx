@@ -502,9 +502,11 @@ const PostopRecovery = ({ data }) => {
       <p className="muted" style={{ margin: '0 0 12px' }}>
         {data.procedure_name}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
       </p>
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-        <span className="pill ok">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari sejak ${cons ? 'cedera' : 'operasi'}` : `Minggu ke-${weeks} sejak ${cons ? 'cedera' : 'operasi'}`}</span>
-        {data.phase_label && <span className="pill">{data.phase_label}</span>}
+      <div className="rec-hero">
+        <div>
+          <div className="rec-num">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari` : `Minggu ke-${weeks}`}</div>
+          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}{data.phase_label ? `${days < 0 ? '' : ' · '}${data.phase_label}` : ''}</div>
+        </div>
       </div>
       {data.restrictions && (
         <div className="pp-note">

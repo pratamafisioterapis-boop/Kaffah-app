@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './therapistTheme.css';
 
-const SAGE_FONT = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+const SPORT_FONT = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 const THERAPIST_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Albert+Sans:wght@400;500;600;700&display=swap';
 
 // Kerangka halaman akun terapis: rail ikon di desktop (melebar saat disorot), tab bar bawah
@@ -35,7 +35,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   const iconFor = (item) => iconMap[item.icon] || iconMap.Home;
 
   useEffect(() => { loadFontStylesheet('therapist-fonts', THERAPIST_FONTS); }, []);
-  useEffect(() => { if (clinicInfo?.postop_enabled === true) loadFontStylesheet('sage-font', SAGE_FONT); }, [clinicInfo?.postop_enabled]);
+  useEffect(() => { if (clinicInfo?.postop_enabled === true) loadFontStylesheet('sport-font', SPORT_FONT); }, [clinicInfo?.postop_enabled]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   useEffect(() => {
@@ -54,7 +54,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     if (item.onClick) item.onClick(); else navigate(item.path);
   };
 
-  // Mode sport medicine ("Satu Tangan"): menu ringkas, bilah bawah melayang, warna sage.
+  // Mode sport medicine ("Satu Tangan"): menu ringkas, bilah bawah melayang, warna Biru Laut.
   const sport = clinicInfo?.postop_enabled === true;
 
   const tabs = useMemo(() => {
@@ -93,7 +93,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   };
 
   return (
-    <div className={cn('tv2 min-h-screen w-full overflow-x-hidden', sport ? 'tv2-sage bg-[#EBF0EA]' : 'bg-[#EDF3F7]')}>
+    <div className={cn('tv2 min-h-screen w-full overflow-x-hidden', sport ? 'tv2-sport bg-[#EDF3F7]' : 'bg-[#EDF3F7]')}>
       {/* Rail desktop */}
       <aside
         className={cn('group fixed inset-y-0 left-0 z-50 hidden flex-col gap-1 overflow-hidden border-r border-app-border bg-white px-3 py-3.5 transition-[width,box-shadow] duration-300 lg:flex hover:w-[248px] hover:shadow-2xl focus-within:w-[248px]', pinned)}

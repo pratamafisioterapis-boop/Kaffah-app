@@ -56,7 +56,7 @@ const SimpleHome = ({ therapist, today, overview, todayStr }) => {
 
       <div className="space-y-4 lg:col-span-7 lg:space-y-5">
       {nextUp ? (
-        <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]" aria-label="Sesi berikutnya">
+        <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(11,111,164,0.8)]" aria-label="Sesi berikutnya">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
           <p className="relative text-xs font-bold uppercase tracking-[0.14em] text-white/75">
             {nextUp.startedAt ? 'Sedang berlangsung' : 'Berikutnya'}{nextUp.slot ? ` · ${clock(nextUp.slot.start)}` : ''}

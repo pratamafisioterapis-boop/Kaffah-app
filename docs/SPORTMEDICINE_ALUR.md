@@ -129,9 +129,9 @@ Migrasi `supabase/migrations/20261205100000_sportmedicine_nonop_cases.sql` **har
 
 ## Tahap 5 — Tampilan "Satu Tangan" (Opsi C)
 
-Klinik dengan `postop_enabled` otomatis memakai tampilan sage yang dirancang untuk satu tangan di HP:
+Klinik dengan `postop_enabled` otomatis memakai tampilan Biru Laut yang dirancang untuk satu tangan di HP:
 
-- **Tema `sage`** (`src/config/designThemes.js`): hijau sage #1F6F54, font Plus Jakarta Sans, sudut besar. Dipakai otomatis bila `clinics.design_style` kosong/`default` (tidak ditulis ke DB); pilihan tema eksplisit tetap menang di tema global. `TherapistShell` menambah kelas `tv2-sage` (`therapistTheme.css`) agar palet berlaku di kerangka terapis.
+- **Tema `laut`** (`src/config/designThemes.js`): Biru Laut #0B6FA4 (dipilih dari 5 opsi; sebelumnya sage hijau), font Plus Jakarta Sans, sudut besar. Dipakai otomatis bila `clinics.design_style` kosong/`default` (tidak ditulis ke DB); pilihan tema eksplisit tetap menang di tema global. `TherapistShell` menambah kelas `tv2-sport` (`therapistTheme.css`) agar palet berlaku di kerangka terapis.
 - **Navigasi** (`TherapistShell.jsx`): di HP, bilah bawah melayang berbentuk pil (Beranda, Pasien, Jadwal, Chat + "Lainnya" untuk Settings/Keluar). Di desktop tetap rail ikon.
 - **Beranda** (`components/simple/SimpleHome.jsx`): sapaan, cari pasien, kartu hijau "Berikutnya/Sedang berlangsung" dengan tombol Mulai sesi, strip kuning "pasien perlu perhatian" (bisa dibuka), daftar sesi hari ini dengan avatar + Mulai/Lanjut/Selesai.
 - **Profil pasien**: hero hijau (nama, kasus, minggu ke-), tombol kuning "Mulai sesi hari ini", tab berbentuk pil.
