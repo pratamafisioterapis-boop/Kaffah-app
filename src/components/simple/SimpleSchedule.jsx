@@ -24,7 +24,7 @@ import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
 import { Avatar } from '@/components/simple/SimpleHome';
-import { weeksSince } from '@/lib/postop';
+import { weeksSince, effectiveProcedureCode } from '@/lib/postop';
 
 const RECAP_COLS = 'id, recap_date, patient_id, diagnosis, therapist_id, therapist_name, status';
 
@@ -64,7 +64,7 @@ const SimpleSchedule = ({ therapist }) => {
       const { data: eps } = await supabase.from('postop_episodes')
         .select('patient_id, procedure_code, procedure_name, surgery_date, phase_key')
         .eq('clinic_id', clinicId).eq('status', 'active').in('patient_id', ids).order('surgery_date');
-      const codes = [...new Set((eps || []).map((e) => e.procedure_code))];
+      const codes = [...new Set((eps || []).map((e) => effectiveProcedureCode(e)))];
       let phaseLabel = {};
       if (codes.length) {
         const { data: tpls } = await supabase.from('postop_protocol_templates')
@@ -76,7 +76,7 @@ const SimpleSchedule = ({ therapist }) => {
           });
         });
       }
-      setPostopByPatient(Object.fromEntries((eps || []).map((e) => [e.patient_id, { ...e, phase: phaseLabel[`${e.procedure_code}:${e.phase_key}`] || null }])));
+      setPostopByPatient(Object.fromEntries((eps || []).map((e) => [e.patient_id, { ...e, phase: phaseLabel[`${effectiveProcedureCode(e)}:${e.phase_key}`] || null }])));
     } else {
       setPatientsById({});
       setPostopByPatient({});

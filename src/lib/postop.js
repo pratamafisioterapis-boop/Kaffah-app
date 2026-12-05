@@ -274,8 +274,29 @@ export const formatPhaseWeeks = (weeks) =>
 
 // Template yang berlaku untuk satu kasus: template klinik untuk prosedur itu lebih dulu (supaya perubahan
 // klinik ikut berlaku untuk kasus lama yang belum disesuaikan), lalu template yang tertaut di kasus, lalu bawaan.
+// Kasus yang dibuat dengan "Lainnya" + nama bebas (mis. "Rekontruksi PCL") tidak punya kode prosedur,
+// sehingga protokol, fase, dan latihan fase tidak ditemukan. Kode ditebak dari nama bila cocok.
+const NAME_RULES = [
+  [/\bacl\b.*(menisk|menisc)|(menisk|menisc).*\bacl\b/i, 'acl_meniscus_repair'],
+  [/\bacl\b/i, 'acl_recon'],
+  [/\bpcl\b/i, 'pcl_recon'],
+  [/\bmpfl\b/i, 'mpfl_recon'],
+  [/menisk|menisc/i, 'meniscus_repair'],
+  [/achilles|akhiles/i, 'achilles_repair'],
+  [/\batfl\b|brostr/i, 'ankle_ligament'],
+  [/rotator\s*cuff|\brcr\b/i, 'rcr'],
+];
+export const effectiveProcedureCode = (episode) => {
+  const code = episode?.procedure_code;
+  if (code && code !== 'other') return code;
+  const name = String(episode?.procedure_name || '');
+  const hit = NAME_RULES.find(([re]) => re.test(name));
+  return hit ? hit[1] : code || null;
+};
+
 export const pickTemplate = (list, episode) => {
-  const tpls = (list || []).filter((t) => t.procedure_code === episode.procedure_code || t.procedure_code == null);
+  const code = effectiveProcedureCode(episode);
+  const tpls = (list || []).filter((t) => t.procedure_code === code || t.procedure_code == null);
   return tpls.find((t) => t.clinic_id && t.clinic_id === episode.clinic_id)
     || tpls.find((t) => t.id === episode.template_id)
     || tpls.find((t) => t.clinic_id == null)
