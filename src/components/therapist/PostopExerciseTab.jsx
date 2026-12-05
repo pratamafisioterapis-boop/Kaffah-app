@@ -96,7 +96,7 @@ const PostopExerciseTab = ({ episode, today }) => {
 
   return (
     <div className="space-y-4">
-      <Card className="space-y-3 p-4">
+      <Card className="rounded-[24px] border-app-border bg-white space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-medium text-slate-800">Program sekarang <span className="font-normal text-slate-500">· diberikan {dmy(current.created_at)}</span></div>
           {adherence?.pct != null && (
@@ -130,7 +130,7 @@ const PostopExerciseTab = ({ episode, today }) => {
         </p>
       </Card>
 
-      <Card className="p-4">
+      <Card className="rounded-[24px] border-app-border bg-white p-4">
         <div className="mb-2 font-medium text-slate-800">Riwayat per kunjungan</div>
         <ul className="space-y-3">
           {records.map((r) => (
