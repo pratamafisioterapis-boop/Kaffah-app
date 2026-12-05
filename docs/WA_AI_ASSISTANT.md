@@ -150,6 +150,14 @@ SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
 - Hemat biaya: Haiku diuji pada SEMUA kasus; Sonnet sebagai kontrol hanya pada `--control-n` kasus pertama (default 15; `--control-model none` = tanpa kontrol).
   Bila Sonnet pun sering beda dari log lama, bedanya berasal dari metode replay, bukan dari Haiku.
 - "Hanya terapis beda" dihitung terpisah (pasien yang tidak menyebut terapis memang boleh dipilihkan siapa saja). Kode keluar 1 bila ada beda di hal penting.
+- Replay menyembunyikan data yang baru ada SESUDAH pesan asli: booking yang dibuat setelahnya dan pasien yang didaftarkan setelahnya (dulu masih tamu).
+- Hasil 67 booking (5 Des 2026): Haiku 0 salah jam/tanggal, tetapi ~22% tidak menyelesaikan booking (diam, bertanya ulang, atau handoff). Karena itu `WA_AI_MODEL` tetap Sonnet.
+
+### Haiku dulu, Sonnet mengambil alih bila Haiku diam (`WA_AI_BOOKING_FIRST_MODEL`)
+Secret opsional (kosong = perilaku lama, `WA_AI_MODEL` dari awal). Bila diisi (mis. `claude-haiku-5-5`), percakapan jadwal/booking dijawab model itu dulu.
+HANYA bila ia diam (balasan kosong, tanpa booking, tanpa handoff) untuk pesan yang butuh tanggapan (`needsResponse`), `WA_AI_MODEL` (Sonnet) mengulang sekali
+dengan arahan tegas (mekanisme `retry_balasan_kosong`, tercatat di `planned_actions` dengan `from_model`/`to_model`). Booking atau handoff yang sudah diputuskan model
+pertama tidak diulang, dan pengaman booking di kode tidak berubah. Haiku yang menjawab tanpa booking (bertanya ulang, menyarankan dokter) TIDAK diambil alih.
 
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim

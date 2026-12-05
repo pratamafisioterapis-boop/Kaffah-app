@@ -1429,6 +1429,12 @@ async function lightReply(transcript: string, lastBody: string, msgType: string,
 
 const SCHEDULE_RE = /jadwal|kosong|slot|booking|\bbook\b|reschedule|pindah|undur|majukan|batal|cancel|hari ini|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu|jam\s*\d|\bpagi\b|\bsiang\b|\bsore\b|\bmalam\b|daftar|tunggu|waiting|\bhadir\b/i;
 const FAQ_HAIKU = (Deno.env.get("WA_AI_FAQ_HAIKU") ?? "1") !== "0";
+/**
+ * Model PERTAMA untuk percakapan jadwal/booking (opsional, kosong = pakai MODEL seperti biasa). Bila diisi (mis.
+ * claude-haiku-5-5), model ini mencoba dulu; HANYA bila ia diam (balasan kosong, tanpa booking/serah-terima) untuk pesan
+ * yang butuh tanggapan, MODEL (Sonnet) mengulang. Booking/handoff yang sudah diputuskan model pertama tidak diulang.
+ */
+const BOOKING_FIRST_MODEL = (Deno.env.get("WA_AI_BOOKING_FIRST_MODEL") || "").trim();
 
 /** Pertanyaan umum (harga, alamat, keluhan, dll.) tanpa urusan jadwal: cukup model murah. */
 function isFaqLike(transcript: string, lastBody: string): boolean {
@@ -3451,13 +3457,14 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       } else {
         const fast = await lightReply(transcript, String(msg.body || ""), msg.msg_type, await patientCallName(admin, clinicId, conv.wa_id), clinicId, admin, conv.wa_id);
         const agentContext = await prepareContext(ctx, !!known, String(msg.body || ""));
-        reply = fast.handled ? fast.reply : await runAgent(ctx, transcript, hint + agentContext, isFaqLike(transcript, String(msg.body || "")) ? FAST_MODEL : MODEL);
+        const firstModel = isFaqLike(transcript, String(msg.body || "")) ? FAST_MODEL : (BOOKING_FIRST_MODEL || MODEL);
+        reply = fast.handled ? fast.reply : await runAgent(ctx, transcript, hint + agentContext, firstModel);
         // Balasan kosong untuk pesan yang jelas butuh tanggapan: coba sekali lagi dengan arahan tegas (model penuh),
         // sebelum menyerah ke admin. Kasus umum: riwayat terputus karena balasan admin dari HP tidak tercatat, lalu
         // pasien menjawab pertanyaan admin (mis. menyebut keluhan) setelah memilih jam/terapis.
         const didBook = () => ctx.actions.some((a) => a.type === "create_booking" || a.type === "reschedule_booking");
         if (!reply.trim() && !ctx.handoff && !didBook() && needsResponse(String(msg.body || ""))) {
-          ctx.actions.push({ type: "retry_balasan_kosong" });
+          ctx.actions.push({ type: "retry_balasan_kosong", from_model: fast.handled ? FAST_MODEL : firstModel, to_model: MODEL });
           const retryHint = hint +
             " PENTING: pesan terakhir pasien BUTUH tanggapan, jangan dikosongkan. Riwayat bisa terputus karena balasan admin dari HP tidak selalu tercatat: " +
             "bila pesan ini tampak jawaban atas pertanyaan admin (mis. pasien menyebut keluhannya) atau pasien sebelumnya sudah menyebut jam/terapis yang ingin dibooking, anggap ini kelanjutan booking. " +
