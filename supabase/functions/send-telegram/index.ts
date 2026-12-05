@@ -18,6 +18,8 @@
 //   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
 //   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
 //   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
+//   salinan push owner berjudul pengajuan (izin terapis, tukar shift/jadwal, template SOAP, pengecualian) -> rute
+//   "pengajuan" (grup Pengajuan, /grup_pengajuan) dengan tombol Setujui/Tolak
 //   waiting_list_baru, waiting_list_ubah -> rute "waiting_list" (grup Waiting List; peringatan slot kosong
 //   dikirim langsung oleh wa-ai-reply ke rute yang sama)
 //   laporan_keuangan, laporan_operasional -> rute dengan nama yang sama (laporan malam dipisah dua grup)
@@ -41,6 +43,7 @@ const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
   cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
   booking_owner_sendiri: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
   booking_dihapus: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  pengajuan_owner: { route: "pengajuan", secret: "TELEGRAM_PENGAJUAN_CHAT_ID" },
   waiting_list_baru: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
   waiting_list_ubah: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
   laporan_keuangan: { route: "laporan_keuangan", secret: "TELEGRAM_LAPORAN_KEUANGAN_CHAT_ID" },
@@ -67,6 +70,9 @@ async function chatIdForEvent(
 
 // Salinan push owner (event push_owner) yang berisi booking baru / cancelled / reschedule ikut ke grup Booking.
 const BOOKING_PUSH_RE = /^🔔\s*(✅ NEW APPOINTMENT|❌ CANCELLED|🔄 RESCHEDULED)/;
+
+// Salinan push owner berisi pengajuan dari admin/terapis ikut ke grup Pengajuan (dengan tombol Setujui/Tolak).
+const PENGAJUAN_PUSH_RE = /^🔔\s*\P{L}*\s*Pengajuan (Izin Terapis|Template SOAP|Tukar Shift|Tukar Jadwal|pengecualian)/u;
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -134,6 +140,7 @@ Deno.serve(async (req) => {
 
   const eventChat = await chatIdForEvent(event, supabase);
   let bookingChat: string | null = null;
+  let pengajuanChat: string | null = null;
 
   let allSent = true;
   let firstError: string | null = null;
@@ -187,6 +194,24 @@ Deno.serve(async (req) => {
     if (event === "push_owner" && BOOKING_PUSH_RE.test(message)) {
       bookingChat = bookingChat ?? await chatIdForEvent("booking_owner_sendiri", supabase);
       targetChat = bookingChat;
+    }
+    if (event === "push_owner" && PENGAJUAN_PUSH_RE.test(message)) {
+      pengajuanChat = pengajuanChat ?? await chatIdForEvent("pengajuan_owner", supabase);
+      targetChat = pengajuanChat;
+      // Tombol untuk jenis pengajuan lain (pengecualian sudah ditangani di atas): hanya bila tepat satu
+      // pengajuan pending cocok dengan teksnya, kalau tidak, putuskan lewat aplikasi.
+      if (!replyMarkup && !message.includes("Pengajuan pengecualian")) {
+        try {
+          const { data: found } = await supabase.rpc("tg_find_pending_request", { p_text: message });
+          const f = found as { kind?: string; id?: string } | null;
+          if (f?.kind && f?.id) {
+            replyMarkup = { inline_keyboard: [[
+              { text: "✅ Setujui", callback_data: `rq:${f.kind}:a:${f.id}` },
+              { text: "❌ Tolak", callback_data: `rq:${f.kind}:r:${f.id}` },
+            ]] };
+          }
+        } catch (_) { /* kirim tanpa tombol */ }
+      }
     }
 
     let status = "failed";
