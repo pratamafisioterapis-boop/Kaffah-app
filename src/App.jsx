@@ -277,6 +277,8 @@ const AppSplashGate = () => {
       // installed PWA -- they're one-off pages opened by someone outside
       // the clinic, not a login into the app.
       if (window.location.pathname.startsWith('/feedback/')) return false;
+      // Portal pasien (Clinara) di PWA: langsung ke isi, tanpa splash klinik.
+      if (window.location.pathname.startsWith('/p/')) return false;
       return window.matchMedia('(display-mode: standalone)').matches ||
              window.navigator.standalone === true;
     } catch {
