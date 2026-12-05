@@ -171,3 +171,11 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Tabel `clinic_exercise_videos` (satu video per klinik per latihan), berkas di bucket privat `exercise-videos` folder `clinic/<clinic_id>/`. RLS: hanya pengguna klinik itu (owner, admin, clinic_admin, terapis) dan super admin; kebijakan pembatas mencegah klinik lain membaca foldernya.
 - Portal: `portal_video_path` mendahulukan video klinik pasien, lalu video bawaan (`exercise_video_assets`); `portal_get_program.has_video` ikut menghitung video klinik. Edge Function `portal-exercise-video` memakai sampul `<video>.poster.jpg` untuk video klinik.
 - Video yang sama dipakai di portal (kartu latihan dan timer).
+
+## Tahap 10 — Portal Clinara sebagai aplikasi (PWA)
+
+- Manifest per tautan: `api/portal-manifest.js` (`/api/portal-manifest?t=<token>&n=<klinik>&c=<warna>&h=<kode>`). `start_url` = `/p/<token>`, `scope` = `/p/`, sehingga aplikasi terpasang selalu terbuka di portal pasien itu, bukan `/login`. `index.html` memasang manifest ini lebih dulu untuk rute `/p/<token>` dan menyimpan event pemasangan; `PatientPortalPage` memperbaruinya (nama klinik, warna, kode serah-terima).
+- Sesi pasien tidak kedaluwarsa (`patient_portal_sessions.expires_at` null) dan disimpan di `localStorage` per token, jadi setelah tanggal lahir diisi sekali, menutup dan membuka lagi aplikasi tidak meminta tanggal lahir. `navigator.storage.persist()` diminta agar tidak dibersihkan peramban.
+- Kartu "Pasang aplikasi" di Beranda (`InstallApp`): tombol langsung di Android/Chrome, petunjuk Bagikan > Tambah ke Layar Utama di iPhone Safari, arahan membuka Safari/Chrome bila dari dalam WhatsApp/Instagram.
+- iPhone: aplikasi layar utama tidak berbagi penyimpanan dengan Safari. Kode serah-terima sekali pakai (`portal_issue_handoff` / `portal_redeem_handoff`, berlaku 3 hari) di `start_url` menukar sesi Safari menjadi sesi aplikasi pada pembukaan pertama, tanpa tanggal lahir.
+- Keterbatasan: iOS tidak membuka link dari WhatsApp/Safari ke aplikasi terpasang (tetap di Safari; pasien membuka ikon). Di Android, link `/p/...` bisa dibuka di aplikasi setelah dipasang.

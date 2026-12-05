@@ -1,5 +1,7 @@
 import ExerciseIllustrationViewer from '@/components/portal/ExerciseIllustrationViewer';
 import ExerciseTimer from '@/components/portal/ExerciseTimer';
+import InstallApp from '@/components/portal/InstallApp';
+import { isStandalone, setPortalManifest, requestPersistentStorage } from '@/lib/portalPwa';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
@@ -225,7 +227,7 @@ const GoalsCard = ({ goals }) => {
   );
 };
 
-const HomeTab = ({ home, goals, go, onLogout }) => {
+const HomeTab = ({ home, goals, go, onLogout, install }) => {
   const na = home.next_appointment;
   const pct = home.program_total ? Math.round((home.program_done_today / home.program_total) * 100) : 0;
   const left = home.program_total - home.program_done_today;
@@ -305,6 +307,7 @@ const HomeTab = ({ home, goals, go, onLogout }) => {
         {home.latest_education && (
           <EduCard text={home.latest_education} />
         )}
+        {install}
         <div className="powered">Didukung Clinara · {home.clinic?.name}</div>
         <button className="btn ghost logout" onClick={onLogout}>Keluar dari perangkat ini</button>
       </div>
@@ -1047,7 +1050,22 @@ const PatientPortalPage = () => {
         if (b.status === 'invalid') { setBlockedReason('invalid'); setPhase('blocked'); return; }
         setBranding(b);
         if (b.status !== 'active') { setBlockedReason(b.status); setPhase('blocked'); return; }
-        const saved = loadSession(token);
+        let saved = loadSession(token);
+        // Aplikasi terpasang dibuka pertama kali dengan kode serah-terima (?h=): tukar jadi sesi tanpa tanggal lahir.
+        const qs = new URLSearchParams(window.location.search);
+        const code = qs.get('h');
+        if (code || qs.has('src')) {
+          qs.delete('h'); qs.delete('src');
+          const rest = qs.toString();
+          window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+        }
+        if (!saved && code) {
+          try {
+            const r = await portalApi.redeemHandoff(token, code);
+            if (r?.ok && r.session) { saveSession(token, r.session); saved = r.session; requestPersistentStorage(); }
+          } catch { /* lanjut ke layar tanggal lahir */ }
+          if (!alive) return;
+        }
         if (!saved) { setPhase('gate'); return; }
         try {
           const h = await portalApi.home(saved);
@@ -1064,11 +1082,24 @@ const PatientPortalPage = () => {
     return () => { alive = false; };
   }, [token, attempt]);
 
+  // Manifest aplikasi mengikuti tautan ini; saat sesi aktif dan belum terpasang, sertakan kode serah-terima
+  // supaya aplikasi di layar utama (yang penyimpanannya terpisah di iPhone) langsung masuk tanpa tanggal lahir.
+  useEffect(() => {
+    if (!branding) return undefined;
+    let alive = true;
+    const base = { token, name: branding.clinic_name, color: branding.brand_color };
+    setPortalManifest(base);
+    if (phase === 'app' && session && !isStandalone()) {
+      portalApi.issueHandoff(session).then((code) => { if (alive && code) setPortalManifest({ ...base, handoff: code }); }).catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [branding, token, phase, session]);
+
   const verify = async (dob) => {
     try {
       const res = await portalApi.verify(token, dob);
       if (res.ok) {
-        saveSession(token, res.session); setSession(res.session); setNotice('');
+        saveSession(token, res.session); setSession(res.session); setNotice(''); requestPersistentStorage();
         await refreshHome(res.session); setPhase('app');
       }
       return res;
@@ -1150,7 +1181,7 @@ const PatientPortalPage = () => {
     <div className="pp">{head}
       <div className="pp-col">
         <div className={`pp-body${tab === 'chat' ? ' chatting' : ''}`}>
-          {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} />}
+          {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
           {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} postop={postop} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
           {tab === 'lat' && <ProgramTab key={session} session={session} items={program} therapist={home?.therapist} onToggle={toggleExercise} />}
           {tab === 'fb' && <FeedbackTab token={token} history={history} onSubmit={submitFeedback} />}
