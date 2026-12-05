@@ -310,7 +310,10 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
 
     // Kaffah: paket dengan sesi > 1 tidak boleh ada diskon.
     const selectedPackageOpt = packageOptions.find(p => (formData.package_type_id && p.value === formData.package_type_id) || (formData.package_type && p.label === formData.package_type));
-    const discountBlockedByPackage = !!sfSettings && Number(selectedPackageOpt?.session_count) > 1;
+    const packageDiscountBlocked = !!sfSettings && Number(selectedPackageOpt?.session_count) > 1;
+    // Promo pelajar/anak otomatis tidak boleh digabung dengan diskon/reward lain (ultah, welcome, referral, manual).
+    const studentPromoBlocksDiscount = sfEdit && !!quote?.student_promo && !quote?.invoice_locked;
+    const discountBlockedByPackage = packageDiscountBlocked || studentPromoBlocksDiscount;
 
     useEffect(() => {
         if (!discountBlockedByPackage) return;
@@ -1441,7 +1444,7 @@ setFormData({
             }
         }
         // Diskon owner terjadwal (Kaffah): dipakai bila tidak ada diskon lain; rumus sama dengan server.
-        if (ownerPending && !(dType && dType !== 'none' && dv > 0) && !discountBlockedByPackage && !formData.referral_reward_id) {
+        if (ownerPending && !(dType && dType !== 'none' && dv > 0) && !packageDiscountBlocked && !formData.referral_reward_id) {
             const ov = Number(ownerPending.owner_discount_value) || 0;
             const m = ownerPending.owner_discount_mode;
             if (m === 'percentage' && ov > 0) return Math.max(Math.round(sfBaseAmount - sfBaseAmount * Math.min(ov, 100) / 100), 0);
@@ -2127,8 +2130,11 @@ setFormData({
                                             </p>
                                         );
                                     })()}
-                                    {discountBlockedByPackage && (
+                                    {packageDiscountBlocked && (
                                         <p className="text-xs text-amber-700">Paket dengan lebih dari 1 sesi tidak boleh mendapat diskon.</p>
+                                    )}
+                                    {studentPromoBlocksDiscount && !packageDiscountBlocked && (
+                                        <p className="text-xs text-amber-700">Promo pelajar sudah terpasang otomatis, jadi tidak bisa digabung dengan diskon/reward lain (ultah, welcome, referral).</p>
                                     )}
                                     {/* Diskon tersedia otomatis (ultah & referral) */}
                                     {!discountBlockedByPackage && (birthdayStatus || welcomeStatus || activeRewards.length > 0 || sfSettings) && (
