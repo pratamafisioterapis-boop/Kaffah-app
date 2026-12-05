@@ -437,7 +437,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       <TabsContent value="pengukuran" className="space-y-4">
       <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-4">
         <div className="font-medium text-slate-800">Catat pengukuran</div>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
             <Label>Tanggal</Label>
             <Input type="date" value={mDate} max={today} onChange={(e) => setMDate(e.target.value)} />
@@ -458,7 +458,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           </div>
         </div>
         {selectedDef && (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {selectedDef.bilateral ? (
               <>
                 <div className="space-y-1">
