@@ -114,3 +114,11 @@ Garis waktu exercise per kunjungan (yang sudah diberikan + rencana mendatang), d
 
 ### Tahap 2 (sudah dikerjakan): layar Sesi
 `PostopSession.jsx` kini berurutan: **Keluhan hari ini** (disimpan di `medical_records.subjective`), **Pemeriksaan hari ini** (opsional; pengukuran seperti sebelumnya, boleh dilewati), **Exercise pasien** (dengan kartu *Riwayat exercise sebelumnya*: tiga rekam terakhir berisi latihan beserta dosis, nama dari `plan_exercises`), lalu catatan sesi opsional. Simpan diizinkan bila ada salah satu: keluhan, catatan, pemeriksaan, atau exercise. Plan tetap exercise-only (`goalsEnabled=false`, tanpa tindakan/paket). Lingkar otot dan kasus non-operasi menyusul di tahap 3.
+
+### Tahap 3 (sudah dikerjakan di kode; **migrasi belum diterapkan ke database**)
+Migrasi `supabase/migrations/20261205100000_sportmedicine_nonop_cases.sql` **harus diterapkan** sebelum fitur ini dipakai.
+- **Kasus non-operasi**: kolom baru `postop_episodes.episode_type` (`postop` | `conservative`). Tabel dan kode yang sama dipakai; `surgery_date` berfungsi sebagai **tanggal acuan** (tanggal cedera untuk kasus non-operasi), jadi hitungan minggu, kepatuhan, dan kartu "Perlu perhatian" tetap jalan. Dialog "Kasus pemulihan baru" punya pilihan *Pasca operasi / Cedera non-operasi*; label (tanggal cedera, "sejak cedera", perujuk) menyesuaikan lewat `episodeWords` di `src/lib/postop.js`. Pintasan cedera di `CONSERVATIVE_PROCEDURES`.
+- **Template umum** (draft, bukan protokol bersitasi) untuk: cedera ligamen pergelangan kaki, strain hamstring, cedera lutut non-operasi, cedera bahu non-operasi, tendinopati. Tiga fase: akut, pemulihan gerak + penguatan, kembali ke olahraga.
+- **Fase + tonggak diatur terapis**: tombol *Atur fase & tonggak* di panel fase (`PostopPhaseEditor.jsx`) mengubah nama fase, minggu, tujuan, kriteria naik fase, dan batasan untuk kasus itu saja (`postop_episodes.custom_phases`, menggantikan template; *Kembalikan ke template* tersedia). Berlaku juga untuk kasus pasca operasi.
+- **Lingkar otot**: `thigh_girth` (paha, sudah ada) dan `calf_girth` (betis, baru), dua sisi. Titik ukur sebaiknya konsisten tiap kunjungan; catat titiknya di kolom catatan pengukuran.
+- **Portal Clinara**: `portal_get_postop` memakai `custom_phases` bila ada dan mengirim `episode_type`; kartu pasien menyebut "Pemulihan cedera" untuk kasus non-operasi.

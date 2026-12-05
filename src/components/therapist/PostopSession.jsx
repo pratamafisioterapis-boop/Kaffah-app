@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import {
   REGIONS, LATERALITY_OPTIONS, SIDE_LABELS, formatPostopAge, weeksSince,
-  measuresForRegion, groupMeasuresByCategory, validateMeasureValue,
+  measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -206,12 +206,12 @@ const PostopSession = ({ therapist }) => {
         {episode ? (
           <p className="text-sm text-slate-600">
             {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)}) ·{' '}
-            <b>{formatPostopAge(episode.surgery_date, recap.recap_date)}</b> sejak operasi
+            <b>{formatPostopAge(episode.surgery_date, recap.recap_date)}</b> {episodeWords(episode).since}
             {episode.surgeon_restrictions ? <span className="block text-amber-700">Restriksi operator: {episode.surgeon_restrictions}</span> : null}
           </p>
         ) : (
           <p className="text-sm text-amber-700">
-            Pasien ini belum punya episode pasca operasi aktif, jadi pengukuran tidak tersedia. Latihan tetap bisa diberikan; buat episode di menu Pasien Pasca Operasi.
+            Pasien ini belum punya kasus pemulihan aktif, jadi pengukuran tidak tersedia. Keluhan dan exercise tetap bisa dicatat; buat kasus di Pemantauan pemulihan.
           </p>
         )}
         <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tercatat, simpan akan memperbarui' : ''}</p>

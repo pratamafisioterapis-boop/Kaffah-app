@@ -9,7 +9,7 @@ import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, SIDE_LABELS,
   formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
-  validateMeasureValue, buildSeries, latestPair,
+  validateMeasureValue, buildSeries, latestPair, episodeWords,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +30,7 @@ import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisi
 import { shortDate } from '@/lib/simpleMode';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus } from 'lucide-react';
+import PostopPhaseEditor from '@/components/therapist/PostopPhaseEditor';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -121,6 +122,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [episode, setEpisode] = useState(null);
   const [defs, setDefs] = useState([]);
   const [template, setTemplate] = useState(null);
+  const [showPhases, setShowPhases] = useState(false);
   const [measurements, setMeasurements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [restrictions, setRestrictions] = useState('');
@@ -272,6 +274,10 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
 
   const trendCodes = Object.keys(seriesByCode).filter((c) => defByCode[c]);
   const week = weeksSince(episode.surgery_date, today);
+  const words = episodeWords(episode);
+  const effectiveTemplate = episode.custom_phases
+    ? { ...(template || {}), name: template?.name || episode.procedure_name, note: 'Fase disesuaikan oleh terapis untuk kasus ini.', review_status: 'reviewed', phases: episode.custom_phases }
+    : template;
 
   return (
     <div className="space-y-4">
@@ -285,8 +291,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             {episode.patients?.medical_record_number} · {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)})
           </p>
           <p className="text-sm text-slate-600">
-            Operasi {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> sejak operasi
-            {episode.surgeon ? ` · Operator: ${episode.surgeon}` : ''}
+            {words.lead} {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> {words.since}
+            {episode.surgeon ? ` · ${episode.episode_type === 'conservative' ? 'Perujuk' : 'Operator'}: ${episode.surgeon}` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -308,7 +314,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
-            <Pencil className="mr-2 h-4 w-4" />Ubah data operasi
+            <Pencil className="mr-2 h-4 w-4" />Ubah data kasus
           </Button>
           {portalEnabled && episode.patients && (
             <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => setShowClinara(true)}>
@@ -326,6 +332,14 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         onClose={() => setShowEdit(false)}
         episode={episode}
         onSaved={() => { setShowEdit(false); load(); }}
+      />
+      <PostopPhaseEditor
+        open={showPhases}
+        onClose={() => setShowPhases(false)}
+        episode={episode}
+        basePhases={episode.custom_phases || template?.phases || []}
+        hasTemplate={!!template}
+        onSaved={(patch) => { setShowPhases(false); setEpisode((e) => ({ ...e, ...patch })); }}
       />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
@@ -363,8 +377,9 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
 
       <TabsContent value="ringkasan" className="space-y-4">
       <PostopPhasePanel
-        template={template}
+        template={effectiveTemplate}
         episode={episode}
+        onEditPhases={() => setShowPhases(true)}
         week={week}
         defByCode={defByCode}
         seriesByCode={seriesByCode}

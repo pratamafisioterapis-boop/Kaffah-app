@@ -494,15 +494,16 @@ const PostopRecovery = ({ data }) => {
   const days = Math.floor((Date.now() - new Date(`${data.surgery_date}T00:00:00`).getTime()) / 86400000);
   const weeks = Math.max(0, Math.floor(days / 7));
   const side = LATERALITY_ID[data.laterality];
+  const cons = data.episode_type === 'conservative';
   const measures = (data.measures || []).filter((m) => (m.points || []).length > 0);
   return (
     <section className="card">
-      <h3 style={{ marginBottom: 2 }}>Pemulihan pasca operasi</h3>
+      <h3 style={{ marginBottom: 2 }}>{cons ? 'Pemulihan cedera' : 'Pemulihan pasca operasi'}</h3>
       <p className="muted" style={{ margin: '0 0 12px' }}>
-        {data.procedure_name}{side ? ` (${side})` : ''}, operasi {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
+        {data.procedure_name}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
       </p>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-        <span className="pill ok">{days < 0 ? 'Belum operasi' : weeks < 1 ? `${Math.max(days, 0)} hari sejak operasi` : `Minggu ke-${weeks} sejak operasi`}</span>
+        <span className="pill ok">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari sejak ${cons ? 'cedera' : 'operasi'}` : `Minggu ke-${weeks} sejak ${cons ? 'cedera' : 'operasi'}`}</span>
         {data.phase_label && <span className="pill">{data.phase_label}</span>}
       </div>
       {data.restrictions && (

@@ -18,7 +18,7 @@ const criterionValue = (c, defByCode, seriesByCode) => {
   return `${def.name}: ${parts.join(', ')} ${def.unit || ''}`.trim();
 };
 
-const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, onSetPhase, saving }) => {
+const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, onSetPhase, onEditPhases, saving }) => {
   const phases = Array.isArray(template?.phases) ? template.phases : [];
   const suggested = suggestPhaseKey(phases, week);
   const activeKey = episode.phase_key || null;
@@ -32,7 +32,8 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
   if (!template) {
     return (
       <Card className="p-4 text-sm text-slate-500">
-        Belum ada template fase untuk prosedur ini. Pemantauan tetap bisa dipakai tanpa template.
+        Belum ada template fase untuk kasus ini. Pemantauan tetap bisa dipakai tanpa template.
+        {onEditPhases && <div className="mt-2"><Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button></div>}
       </Card>
     );
   }
@@ -44,11 +45,14 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
           <div className="font-medium text-slate-800">Fase rehabilitasi: {template.name}</div>
           {template.note && <p className="mt-1 text-xs text-slate-500">{template.note}</p>}
         </div>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+        {onEditPhases && <Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button>}
         {template.review_status !== 'reviewed' && (
           <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 shrink-0">
             <AlertTriangle className="mr-1 h-3 w-3" />Draft, belum ditinjau klinisi
           </Badge>
         )}
+        </div>
       </div>
 
       {episode.surgeon_restrictions && (

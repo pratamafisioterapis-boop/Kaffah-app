@@ -4,7 +4,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { todayWita } from '@/lib/soapFirst';
 import { ageFromIso, shortDate } from '@/lib/simpleMode';
 import {
-  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge,
+  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge, episodeWords,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +38,7 @@ const SimplePatientProfile = ({ therapist }) => {
     const [p, e, v] = await Promise.all([
       supabase.from('patients').select('id, clinic_id, full_name, birth_date, phone, medical_record_number').eq('id', patientId).maybeSingle(),
       supabase.from('postop_episodes')
-        .select('id, procedure_name, region, laterality, surgery_date, status')
+        .select('id, procedure_name, region, laterality, surgery_date, status, episode_type')
         .eq('patient_id', patientId).order('surgery_date', { ascending: false }),
       supabase.from('daily_recaps').select('id, recap_date, therapist_name')
         .eq('patient_id', patientId).order('recap_date', { ascending: false }).limit(100),
@@ -128,7 +128,7 @@ const SimplePatientProfile = ({ therapist }) => {
         <TabsContent value="kasus" className="space-y-2">
           {episodes.length === 0 ? (
             <Card className="p-6 text-center text-sm text-slate-500">
-              Belum ada kasus pemulihan. Tambahkan lewat menu Pasien Pasca Operasi.
+              Belum ada kasus pemulihan. Tambahkan lewat Pemantauan pemulihan.
               <div className="mt-3"><Button variant="outline" size="sm" onClick={() => navigate('/therapist/pasca-operasi')}>Buka</Button></div>
             </Card>
           ) : episodes.map((ep) => (
@@ -137,7 +137,7 @@ const SimplePatientProfile = ({ therapist }) => {
                 <div className="min-w-0">
                   <div className="font-medium text-slate-800 truncate">{ep.procedure_name}</div>
                   <div className="text-sm text-slate-500">
-                    {regionLabel(ep.region)}{sideText(ep.laterality) ? `, ${sideText(ep.laterality)}` : ''} · {formatPostopAge(ep.surgery_date, today)} sejak operasi
+                    {regionLabel(ep.region)}{sideText(ep.laterality) ? `, ${sideText(ep.laterality)}` : ''} · {formatPostopAge(ep.surgery_date, today)} {episodeWords(ep).since}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

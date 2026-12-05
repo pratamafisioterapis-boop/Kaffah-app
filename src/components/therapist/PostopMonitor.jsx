@@ -3,7 +3,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
-  REGIONS, PROCEDURES, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
+  REGIONS, proceduresFor, episodeWords, isConservative, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
   formatPostopAge, isStale, exerciseLapse,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
@@ -33,6 +33,7 @@ const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
 const sideLabel = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
 
 const EMPTY_FORM = {
+  episode_type: 'postop',
   patient: null,
   region: 'knee',
   procedure_code: 'acl_recon',
@@ -54,11 +55,21 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
     }
   }, [open]);
 
-  const procedures = PROCEDURES[form.region] || [];
+  const words = episodeWords(form);
+  const procedures = proceduresFor(form.episode_type, form.region);
   const isOtherProc = form.procedure_code === 'other' || procedures.length === 0;
 
+  const setType = (type) => {
+    const first = proceduresFor(type, form.region)[0];
+    setForm((f) => ({
+      ...f, episode_type: type,
+      procedure_code: first ? first.code : 'other',
+      procedure_name: first ? first.name : '',
+    }));
+  };
+
   const setRegion = (region) => {
-    const first = (PROCEDURES[region] || [])[0];
+    const first = proceduresFor(form.episode_type, region)[0];
     setForm((f) => ({
       ...f,
       region,
@@ -75,7 +86,7 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
   };
 
   const save = async () => {
-    if (!form.surgery_date) { toast({ variant: 'destructive', title: 'Tanggal operasi wajib diisi' }); return; }
+    if (!form.surgery_date) { toast({ variant: 'destructive', title: `${words.date} wajib diisi` }); return; }
     if (!form.procedure_name.trim()) { toast({ variant: 'destructive', title: 'Nama prosedur wajib diisi' }); return; }
     if (!form.patient) { toast({ variant: 'destructive', title: 'Pilih pasien dulu' }); return; }
     setSaving(true);
@@ -86,6 +97,7 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
       const templateId = (tpl || []).find((t) => t.clinic_id === therapist.clinic_id)?.id
         || (tpl || []).find((t) => t.clinic_id == null)?.id || null;
       const { data, error } = await supabase.from('postop_episodes').insert({
+        episode_type: form.episode_type,
         template_id: templateId,
         clinic_id: therapist.clinic_id,
         patient_id: patientId,
@@ -99,7 +111,7 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
         surgeon_restrictions: form.surgeon_restrictions.trim() || null,
       }).select('id').single();
       if (error) throw error;
-      toast({ title: 'Episode pasca operasi dibuat' });
+      toast({ title: 'Kasus pemulihan dibuat' });
       onCreated(data.id);
     } catch (e) {
       toast({ variant: 'destructive', title: 'Gagal menyimpan', description: e.message || String(e) });
@@ -112,11 +124,17 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pasien pasca operasi baru</DialogTitle>
-          <DialogDescription>Pilih pasien, lalu isi data operasi.</DialogDescription>
+          <DialogTitle>Kasus pemulihan baru</DialogTitle>
+          <DialogDescription>Pilih pasien, jenis kasus, lalu isi datanya.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2">
+            {[['postop', 'Pasca operasi'], ['conservative', 'Cedera non-operasi']].map(([k, l]) => (
+              <Button key={k} type="button" variant={form.episode_type === k ? 'default' : 'outline'} onClick={() => setType(k)}>{l}</Button>
+            ))}
+          </div>
+
           <div className="space-y-2">
             <Label>Pasien</Label>
             <PatientPicker
@@ -166,16 +184,16 @@ const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Tanggal operasi</Label>
+              <Label>{words.date}</Label>
               <Input type="date" value={form.surgery_date} max={todayWita()}
                 onChange={(e) => setForm({ ...form, surgery_date: e.target.value })} />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Operator</Label>
+              <Label>{form.episode_type === 'postop' ? 'Operator' : 'Dokter/perujuk (opsional)'}</Label>
               <Input value={form.surgeon} onChange={(e) => setForm({ ...form, surgeon: e.target.value })} />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Restriksi dari operator (weight bearing, batas ROM, brace, dll)</Label>
+              <Label>{form.episode_type === 'postop' ? 'Restriksi dari operator (weight bearing, batas ROM, brace, dll)' : 'Batasan aktivitas (opsional)'}</Label>
               <Textarea rows={3} value={form.surgeon_restrictions}
                 onChange={(e) => setForm({ ...form, surgeon_restrictions: e.target.value })} />
             </div>
@@ -254,7 +272,7 @@ const PostopMonitor = ({ therapist }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-            <Activity className="h-5 w-5 text-app-accent" /> Pasien Pasca Operasi
+            <Activity className="h-5 w-5 text-app-accent" /> Pemantauan Pemulihan
           </h1>
           <p className="text-sm text-slate-500">
             {stats.active} aktif{stats.stale > 0 ? ` · ${stats.stale} belum diukur lebih dari 3 minggu` : ''}
@@ -292,7 +310,7 @@ const PostopMonitor = ({ therapist }) => {
           <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
         ) : visible.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
-            {episodes.length === 0 ? 'Belum ada pasien pasca operasi. Klik "Pasien baru".' : 'Tidak ada yang cocok.'}
+            {episodes.length === 0 ? 'Belum ada kasus pemulihan. Klik "Pasien baru".' : 'Tidak ada yang cocok.'}
           </div>
         ) : (
           <Table>
@@ -300,7 +318,7 @@ const PostopMonitor = ({ therapist }) => {
               <TableRow>
                 <TableHead>Pasien</TableHead>
                 <TableHead>Prosedur</TableHead>
-                <TableHead>Pasca operasi</TableHead>
+                <TableHead>Sejak operasi/cedera</TableHead>
                 <TableHead>Terakhir diukur</TableHead>
                 <TableHead>Latihan</TableHead>
                 <TableHead>Status</TableHead>

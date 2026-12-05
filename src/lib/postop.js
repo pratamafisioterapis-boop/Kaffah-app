@@ -51,6 +51,25 @@ export const PROCEDURES = {
   other: [],
 };
 
+// Pintasan cedera non-operasi per regio (kasus konservatif). Nama bebas tetap bisa lewat 'other'.
+export const CONSERVATIVE_PROCEDURES = {
+  knee: [{ code: 'knee_conservative', name: 'Cedera lutut non-operasi (ligamen/meniskus)' }],
+  hip: [{ code: 'hamstring_strain', name: 'Strain hamstring / otot paha' }],
+  shoulder: [{ code: 'shoulder_conservative', name: 'Cedera bahu non-operasi' }],
+  ankle_foot: [{ code: 'ankle_sprain', name: 'Cedera ligamen pergelangan kaki (konservatif)' }],
+  spine: [],
+  elbow_hand: [],
+  other: [{ code: 'tendinopathy', name: 'Tendinopati / overuse' }],
+};
+
+export const isConservative = (ep) => ep?.episode_type === 'conservative';
+export const proceduresFor = (type, region) =>
+  ((type === 'conservative' ? CONSERVATIVE_PROCEDURES : PROCEDURES)[region]) || [];
+// Kata yang berbeda untuk kasus operasi vs non-operasi.
+export const episodeWords = (ep) => (isConservative(ep)
+  ? { date: 'Tanggal cedera', since: 'sejak cedera', kind: 'Cedera non-operasi', lead: 'Cedera' }
+  : { date: 'Tanggal operasi', since: 'sejak operasi', kind: 'Pasca operasi', lead: 'Operasi' });
+
 export const LATERALITY_OPTIONS = [
   { value: 'left', label: 'Kiri' },
   { value: 'right', label: 'Kanan' },
