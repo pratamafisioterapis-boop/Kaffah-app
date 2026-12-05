@@ -310,10 +310,7 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
 
     // Kaffah: paket dengan sesi > 1 tidak boleh ada diskon.
     const selectedPackageOpt = packageOptions.find(p => (formData.package_type_id && p.value === formData.package_type_id) || (formData.package_type && p.label === formData.package_type));
-    const packageDiscountBlocked = !!sfSettings && Number(selectedPackageOpt?.session_count) > 1;
-    // Promo pelajar/anak otomatis tidak boleh digabung dengan diskon/reward lain (ultah, welcome, referral, manual).
-    const studentPromoBlocksDiscount = sfEdit && !!quote?.student_promo && !quote?.invoice_locked;
-    const discountBlockedByPackage = packageDiscountBlocked || studentPromoBlocksDiscount;
+    const discountBlockedByPackage = !!sfSettings && Number(selectedPackageOpt?.session_count) > 1;
 
     useEffect(() => {
         if (!discountBlockedByPackage) return;
@@ -1424,7 +1421,11 @@ setFormData({
     // SOAP-first: nominal berasal dari server (daftar harga), dikurangi diskon bila ada.
     const needsDiscountRefCode = formData.discount_type !== 'none' && /meranti\s*trail\s*run/i.test(formData.discount_label || '');
     const sfIsPayment = !!formData.payment_method && formData.payment_method !== 'Package';
-    const sfBaseAmount = quote?.active && quote.total != null ? Number(quote.total) : null;
+    // Promo pelajar gugur bila ada diskon/reward dipilih: pakai harga normal (regular_total) dari server.
+    const sfDiscountChosen = !!(formData.referral_reward_id || formData.birthday_reward_year || formData.welcome_reward_used || (formData.discount_type !== 'none' && formData.discount_label));
+    const sfBaseAmount = quote?.active && quote.total != null
+        ? Number(quote.student_promo && sfDiscountChosen && quote.regular_total != null ? quote.regular_total : quote.total)
+        : null;
     const sfFinalAmount = (() => {
         if (!sfEdit) return null;
         // Sesi lanjutan paket memakai kuota: nominal terapi tetap Rp 0 (bukan harga daftar).
@@ -1444,7 +1445,7 @@ setFormData({
             }
         }
         // Diskon owner terjadwal (Kaffah): dipakai bila tidak ada diskon lain; rumus sama dengan server.
-        if (ownerPending && !(dType && dType !== 'none' && dv > 0) && !packageDiscountBlocked && !formData.referral_reward_id) {
+        if (ownerPending && !(dType && dType !== 'none' && dv > 0) && !discountBlockedByPackage && !formData.referral_reward_id) {
             const ov = Number(ownerPending.owner_discount_value) || 0;
             const m = ownerPending.owner_discount_mode;
             if (m === 'percentage' && ov > 0) return Math.max(Math.round(sfBaseAmount - sfBaseAmount * Math.min(ov, 100) / 100), 0);
@@ -1986,7 +1987,7 @@ setFormData({
                                         <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
                                         <Input type="number" value={sfEdit && sfFinalAmount != null ? sfFinalAmount : (formData.amount ?? '')} onChange={e => handleChange('amount', e.target.value)} placeholder="0" disabled={sfActive || isPackageSessionLocked || (isKwitansi && invoiceItems.length > 0)}/>
                                         {sfEdit && sfFinalAmount == null && quote?.error && <p className="text-[11px] text-red-600">{quote.error}</p>}
-                                        {sfEdit && quote?.student_promo && (
+                                        {sfEdit && quote?.student_promo && !sfDiscountChosen && (
                                             <p className="text-[11px] text-emerald-700">Promo pelajar otomatis (usia {quote.student_age} tahun, sesi tunggal).</p>
                                         )}
                                         {sfEdit && quote?.nebulizer_base_applied && (
@@ -2130,11 +2131,14 @@ setFormData({
                                             </p>
                                         );
                                     })()}
-                                    {packageDiscountBlocked && (
+                                    {discountBlockedByPackage && (
                                         <p className="text-xs text-amber-700">Paket dengan lebih dari 1 sesi tidak boleh mendapat diskon.</p>
                                     )}
-                                    {studentPromoBlocksDiscount && !packageDiscountBlocked && (
-                                        <p className="text-xs text-amber-700">Promo pelajar sudah terpasang otomatis, jadi tidak bisa digabung dengan diskon/reward lain (ultah, welcome, referral).</p>
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && !sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar sedang dipakai. Bila diskon/reward di bawah diterapkan, promo pelajar gugur dan yang berlaku harga normal dikurangi diskon tersebut.</p>
+                                    )}
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar tidak dipakai karena diskon dipilih (tidak bisa digabung).</p>
                                     )}
                                     {/* Diskon tersedia otomatis (ultah & referral) */}
                                     {!discountBlockedByPackage && (birthdayStatus || welcomeStatus || activeRewards.length > 0 || sfSettings) && (
