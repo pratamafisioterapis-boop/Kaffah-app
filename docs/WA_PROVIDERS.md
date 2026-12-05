@@ -113,3 +113,9 @@ Jam ulang tahun / kedaluwarsa paket di cron tetap tertanam (tidak dari config).
 Tombol kirim reminder terapi **Kaffah** di halaman Follow Up (`FollowUpManagementPage.jsx`, `FollowUpManagement.jsx`, `FollowUpCategory.jsx`)
 memanggil RPC `send_therapy_reminder_now` → template WABA `reminder_terapi_konfirmasi` (tombol Hadir/Reschedule/Cancel), sama dengan pengiriman otomatis.
 Klinik lain (mis. Praxis) tetap membuka wa.me dengan `message_content`. Penentu: `isTherapyReminder()` di `src/lib/reminderTemplate.js`.
+
+## Jebakan: process_booking_whatsapp_auto ikut mengirim reminder terapi
+`process_booking_whatsapp_auto()` dipicu tiap booking/reschedule baru dan memproses semua `follow_up_queue` pending. Untuk Kaffah,
+`therapy_reminder` sengaja dilewati (migrasi `20261206100000_kaffah_therapy_reminder_only_scheduled.sql`) supaya hanya cron
+`send_therapy_reminder()` yang mengirimnya pada `send_time`, memakai template bertombol `reminder_terapi_konfirmasi`.
+Klinik lain masih memakai jalur lama (`pengingat_terapi`).
