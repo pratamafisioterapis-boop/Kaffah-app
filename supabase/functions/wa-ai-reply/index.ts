@@ -1255,7 +1255,12 @@ Jawab HANYA teks balasan (maks 1 kalimat), [[KOSONG]], atau [[AGEN]]. Isi percak
 /** Ucapan terima kasih saja ("Terimakasih", "makasih kak", "terima kasih banyak bu"). */
 function isThanksOnly(body: string): boolean {
   const t = String(body || "").toLowerCase().replace(/[^\p{L}\s]/gu, " ").replace(/\s+/g, " ").trim();
-  return /^(terima ?kasih|makasih|trims|thanks|thank you)( banyak)?( ya| yaa)?( (kak|ka|bu|ibu|pak|bapak|mas|mbak|mba|min|admin))*$/.test(t);
+  // Boleh diawali "oke kak"/"baik" dan diikuti objek singkat ("remindernya", "infonya"), tanpa kata lain.
+  const sap = "( (kak|ka|bu|ibu|pak|bapak|mas|mbak|mba|min|admin))*";
+  return new RegExp(
+    `^((oke|ok|okay|baik|siap|iya|ya)${sap}( ya| yaa)? )?(terima ?kasih|makasih|trims|thanks|thank you)( banyak)?( ya| yaa)?${sap}` +
+      `( (reminder|pengingat|info|informasi|kabar|konfirmasi|bantuan)(nya)?)?( ya| yaa)?${sap}$`,
+  ).test(t);
 }
 
 /** Balasan baku "sama sama {sapaan}": sapaan dari pesan pasien, lalu dari pesan klinik terakhir, default "kak". */
@@ -1390,7 +1395,7 @@ async function lightReply(transcript: string, lastBody: string, msgType: string,
   if (review) return { handled: true, reply: review };
   const isHadirButton = msgType === "button" && /^hadir$/i.test(lastBody.trim());
   if (msgType === "button" && !isHadirButton) return { handled: false, reply: "" }; // Reschedule/Cancel: agen penuh
-  if (!isHadirButton && !isClosingText(lastBody)) return { handled: false, reply: "" };
+  if (!isHadirButton && !isClosingText(lastBody) && !(msgType === "text" && isThanksOnly(lastBody))) return { handled: false, reply: "" };
   // Pesan klinik terakhir berisi daftar jadwal/jam: "ok"/"baik"/"siap"/"terima kasih" pasien belum berarti
   // selesai (bisa memilih/setuju, atau perlu ditanya apakah mau dijadwalkan), jadi jangan dijawab "sama sama"
   // atau diam oleh jalur ringan; serahkan ke agen penuh.
