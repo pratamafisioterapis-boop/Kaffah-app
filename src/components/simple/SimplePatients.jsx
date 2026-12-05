@@ -60,20 +60,20 @@ const SimplePatients = () => {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
             <Users className="h-5 w-5 text-app-accent" /> Pasien
           </h1>
           <p className="text-sm text-slate-500">{patients.length} pasien</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/therapist/pasca-operasi')}>Pemantauan pemulihan</Button>
-          <Button onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <Button variant="outline" className="h-11 whitespace-nowrap rounded-2xl font-bold" onClick={() => navigate('/therapist/pasca-operasi')}>Pemantauan<span className="hidden sm:inline">&nbsp;pemulihan</span></Button>
+          <Button className="h-11 whitespace-nowrap rounded-2xl font-bold" onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-1.5 h-4 w-4" />Pasien baru</Button>
         </div>
       </div>
 
-      <div className="relative w-full max-w-sm">
+      <div className="relative w-full sm:max-w-sm">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
         <Input className="h-12 rounded-2xl bg-white pl-8" placeholder="Cari nama atau no. HP" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
@@ -83,11 +83,11 @@ const SimplePatients = () => {
       ) : visible.length === 0 ? (
         <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">{patients.length === 0 ? 'Belum ada pasien.' : 'Tidak ada yang cocok.'}</div>
       ) : (
-        <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
           {visible.map((p) => {
             const age = ageFromIso(p.birth_date, today);
             return (
-              <li key={p.id} className="flex items-center gap-1 rounded-[22px] border border-app-border bg-white pr-1 shadow-sm">
+              <li key={p.id} className="flex min-w-0 items-center rounded-[22px] border border-app-border bg-white pr-1 shadow-sm">
                 <button
                   type="button"
                   onClick={() => navigate(`/therapist/patients/${p.id}`)}
@@ -101,7 +101,7 @@ const SimplePatients = () => {
                     </span>
                   </span>
                 </button>
-                <span className="flex shrink-0 items-center">
+                <span className="flex shrink-0 items-center [&_button]:h-9 [&_button]:w-9 sm:[&_button]:h-10 sm:[&_button]:w-10">
                   {portalEnabled && (
                     <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-app-accent" /></Button>
                   )}
