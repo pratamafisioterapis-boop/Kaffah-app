@@ -18,11 +18,12 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, CalendarDays, Send, FileText } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Send, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
+import { Avatar } from '@/components/simple/SimpleHome';
 import { weeksSince } from '@/lib/postop';
 
 const RECAP_COLS = 'id, recap_date, patient_id, diagnosis, therapist_id, therapist_name, status';
@@ -107,87 +108,88 @@ const SimpleSchedule = ({ therapist }) => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
+      <div className="flex items-end justify-between gap-3 px-1">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-            <CalendarDays className="h-5 w-5 text-app-accent" /> Jadwal Pasien
-          </h1>
-          <p className="text-sm text-slate-500">{dayLabel(date)}</p>
+          <p className="text-sm font-semibold text-app-muted">{dayLabel(date)}</p>
+          <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Jadwal</h1>
         </div>
-        <Button onClick={() => setShowAdd(true)}><Plus className="mr-2 h-4 w-4" />Tambah pasien</Button>
+        <Button className="h-12 rounded-2xl px-5 font-extrabold" onClick={() => setShowAdd(true)}><Plus className="mr-1.5 h-5 w-5" />Tambah</Button>
       </div>
 
-      <Card className="p-3 space-y-3">
+      <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-3">
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
           <div className="grid flex-1 grid-cols-7 gap-1">
             {week.map((d) => {
               const active = d === date;
               const n = countByDay[d] || 0;
               return (
                 <button key={d} type="button" onClick={() => setDate(d)}
-                  className={`rounded-app-sm border px-1 py-2 text-center text-xs ${active ? 'border-app-accent bg-app-soft font-semibold' : 'border-slate-200 hover:bg-slate-50'}`}>
-                  <div className="text-slate-500">{shortDay(d)}</div>
-                  <div className="text-base">{dayNum(d)}</div>
-                  <div className={n ? 'text-app-accent' : 'text-slate-300'}>{n || '·'}</div>
+                  className={`min-h-[64px] rounded-2xl px-1 py-2 text-center text-xs transition-colors active:scale-95 ${active ? 'bg-app-accent font-bold text-white' : 'bg-app-soft/60 text-app-ink hover:bg-app-soft'}`}>
+                  <div className={active ? 'opacity-80' : 'text-app-muted'}>{shortDay(d)}</div>
+                  <div className="text-base font-extrabold">{dayNum(d)}</div>
+                  <div className={active ? 'opacity-90' : n ? 'font-bold text-app-accent' : 'text-slate-300'}>{n || '·'}</div>
                 </button>
               );
             })}
           </div>
-          <Button variant="outline" size="icon" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Input type="date" className="w-44" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          <Button variant="outline" size="sm" onClick={() => setDate(todayWita())}>Hari ini</Button>
+          <Input type="date" className="h-10 w-44 rounded-xl" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <Button variant="outline" size="sm" className="h-10 rounded-xl font-bold" onClick={() => setDate(todayWita())}>Hari ini</Button>
         </div>
       </Card>
 
-      <Card>
-        {loading ? (
-          <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
-        ) : dayRows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">Belum ada pasien dijadwalkan pada hari ini.</div>
-        ) : (
-          <ul className="divide-y">
-            {dayRows.map((r) => {
-              const p = patientsById[r.patient_id];
-              return (
-                <li key={r.id} className="flex items-start justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <div className="font-medium text-slate-800">{p?.full_name || 'Pasien'}</div>
-                    <div className="text-sm text-slate-500">
-                      {diagnosisLabelText(r.diagnosis, labelById) || <span className="text-slate-400">Diagnosa diisi lewat SOAP</span>}
+      {loading ? (
+        <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
+      ) : dayRows.length === 0 ? (
+        <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">Belum ada pasien dijadwalkan pada hari ini.</div>
+      ) : (
+        <ul className="space-y-2">
+          {dayRows.map((r) => {
+            const p = patientsById[r.patient_id];
+            const ep = postopByPatient[r.patient_id];
+            const wk = ep ? weeksSince(ep.surgery_date, r.recap_date) : null;
+            return (
+              <li key={r.id} className="rounded-[22px] border border-app-border bg-white p-3 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <Avatar name={p?.full_name} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-bold text-app-ink">{p?.full_name || 'Pasien'}</div>
+                    <div className="truncate text-xs text-app-muted">
+                      {diagnosisLabelText(r.diagnosis, labelById) || 'Diagnosa diisi lewat SOAP'}
                     </div>
-                    {postopByPatient[r.patient_id] && (() => {
-                      const ep = postopByPatient[r.patient_id];
-                      const wk = weeksSince(ep.surgery_date, r.recap_date);
-                      return (
-                        <div className="text-xs text-teal-700">
-                          {ep.procedure_name}{wk != null && wk >= 0 ? ` · minggu ${wk}` : ''}{ep.phase ? ` · ${ep.phase}` : ''}
-                        </div>
-                      );
-                    })()}
-                    {r.therapist_name && <div className="text-xs text-slate-400">Terapis: {r.therapist_name}</div>}
-                  </div>
-                  <div className="flex shrink-0">
-                    {portalEnabled && p && (
-                      <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
+                    {ep && (
+                      <div className="mt-0.5 truncate text-xs font-semibold text-app-accent">
+                        {ep.procedure_name}{wk != null && wk >= 0 ? ` · minggu ${wk}` : ''}{ep.phase ? ` · ${ep.phase}` : ''}
+                      </div>
                     )}
-                    {therapist?.id && (
-                      <Button variant="ghost" size="sm" aria-label="Mulai sesi" title="Ukur, beri latihan, dan catat sesi ini"
-                        onClick={() => navigate(`/therapist/sesi/${r.id}`)}>
-                        <FileText className="mr-1 h-4 w-4 text-app-accent" />Mulai sesi
-                      </Button>
+                    {r.therapist_name && <div className="text-[11px] text-slate-400">Terapis: {r.therapist_name}</div>}
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    {portalEnabled && p && (
+                      <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-app-accent" /></Button>
                     )}
                     <Button variant="ghost" size="icon" aria-label="Hapus dari jadwal" onClick={() => remove(r)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                </div>
+                {therapist?.id && (
+                  <button
+                    type="button"
+                    title="Ukur, beri latihan, dan catat sesi ini"
+                    onClick={() => navigate(`/therapist/sesi/${r.id}`)}
+                    className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-app-accent text-sm font-extrabold text-white transition-transform active:scale-[0.98]"
+                  >
+                    <FileText className="h-4 w-4" />Mulai sesi
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <SendClinaraDialog patient={clinaraPatient} onClose={() => setClinaraPatient(null)} />
       <AddVisitDialog
