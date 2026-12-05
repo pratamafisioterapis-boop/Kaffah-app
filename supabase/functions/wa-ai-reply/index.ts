@@ -1453,8 +1453,18 @@ const HOMECARE_RE = /home\s?care|homecare|home\s?visit|(datang|dateng|kunjung\w*
 // Pasien yang tadi menanyakan home care lalu bertanya soal klinik ("Kalau di klinik?") sudah pindah topik: pesan itu
 // boleh dijawab AI. Hanya bila pesan terakhir menyebut klinik dan TIDAK menyebut home care.
 const CLINIC_INTENT_RE = /\b(di|ke|datang(\s+(ke|di))?|kunjungi)\s+(klinik|kaffah)\b|\bklinik(nya)?\b/i;
+// Pesan penutup/terima kasih tanpa pertanyaan, jadwal, atau alamat ("Ok kak terima kasih infonya, nanti kalau jadi orang tua saya yang hubungi")
+// bukan lagi urusan home care: boleh dijawab AI. Pesan yang menyebut alamat/rumah/jadwal tetap ke admin.
+const THANKS_RE = /terima ?kasih|makasih|trims|thanks|thank you|\bok(e|ay)?\b|siap|baik kak|oke kak/i;
+const HOMECARE_DETAIL_RE = /alamat|rumah|lokasi|jemput|patokan|\bjl\b|jalan|perumahan|\bblok\b|\brt\s?\d|share ?loc|maps|jadwal|jam\s*\d|besok|lusa|hari ini|booking/i;
+function isClosingStatement(body: string): boolean {
+  const t = String(body || "").trim();
+  return t.length > 0 && t.length <= 250 && !t.includes("?") && THANKS_RE.test(t) &&
+    !HOMECARE_RE.test(t) && !HOMECARE_DETAIL_RE.test(t);
+}
 function isHomecareChat(transcript: string, lastBody = ""): boolean {
   if (lastBody && CLINIC_INTENT_RE.test(lastBody) && !HOMECARE_RE.test(lastBody)) return false;
+  if (isClosingStatement(lastBody)) return false;
   return transcript.split("\n").some((l) => HOMECARE_RE.test(l.replace(/^\[[^\]]*\]\s*(Pasien|Klinik):/, "")));
 }
 function homecareHandoff(ctx: Ctx) {
