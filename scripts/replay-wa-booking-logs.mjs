@@ -5,8 +5,11 @@
 //
 // Pakai:
 //   SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... \
-//     node scripts/replay-wa-booking-logs.mjs [--models claude-haiku-5-5,claude-sonnet-5-5]
-//                                             [--total 100] [--limit 3] [--out laporan.md]
+//     node scripts/replay-wa-booking-logs.mjs [--models claude-haiku-5-5] [--total 100] [--limit 3] [--out laporan.md]
+//                                             [--control-model claude-sonnet-5-5|none] [--control-n 15]
+//
+// Hemat biaya: model uji (Haiku) dijalankan pada SEMUA kasus; model kontrol (Sonnet, jauh lebih mahal) hanya pada
+// --control-n kasus pertama (default 15, dibulatkan ke kelipatan --limit). --control-model none = tanpa kontrol.
 //
 // Kunci diambil dari environment; JANGAN ditulis ke repo.
 //
@@ -28,18 +31,21 @@ if (!url || !key) {
   console.error("Set SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di environment.");
   process.exit(2);
 }
-const models = (args.models || "claude-haiku-5-5,claude-sonnet-5-5").split(",").map((s) => s.trim()).filter(Boolean);
+const testModels = (args.models || "claude-haiku-5-5").split(",").map((s) => s.trim()).filter(Boolean);
+const controlModel = (args["control-model"] || "claude-sonnet-5-5").trim();
+const controlN = controlModel === "none" ? 0 : Math.max(0, Number(args["control-n"] ?? 15));
+const models = controlN > 0 && !testModels.includes(controlModel) ? [...testModels, controlModel] : testModels;
 const total = Math.min(300, Math.max(1, Number(args.total) || 100));
 const limit = Math.min(4, Math.max(1, Number(args.limit) || 3));
-const [test] = models;
+const [test] = testModels;
 
-async function batch(offset) {
+async function batch(offset, ms) {
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await fetch(`${url.replace(/\/$/, "")}/functions/v1/wa-ai-reply`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ replay_logs: true, models, total, offset, limit }),
+        body: JSON.stringify({ replay_logs: true, models: ms, total, offset, limit }),
         signal: AbortSignal.timeout(170_000),
       });
       const text = await res.text();
@@ -80,13 +86,14 @@ const fmt = (xs) => xs.map((x) => `${x.start} terapis=${String(x.therapist || ""
 
 const items = [];
 for (let offset = 0; offset < total; offset += limit) {
-  const { items: got } = await batch(offset);
+  const ms = offset < controlN ? models : testModels;
+  const { items: got } = await batch(offset, ms);
   if (!got?.length) break;
   for (const it of got) {
     const orig = it.original || [];
-    const cls = Object.fromEntries(models.map((m) => [m, classify(orig, it.results?.[m])]));
+    const cls = Object.fromEntries(ms.map((m) => [m, classify(orig, it.results?.[m])]));
     items.push({ it, cls });
-    console.log(`${String(items.length).padStart(3)}. ${it.at?.slice(0, 16)}  ${models.map((m) => `${m.replace("claude-", "")}=${cls[m]}`).join("  ")}`);
+    console.log(`${String(items.length).padStart(3)}. ${it.at?.slice(0, 16)}  ${ms.map((m) => `${m.replace("claude-", "")}=${cls[m]}`).join("  ")}`);
   }
   if (got.length < limit) break;
 }
@@ -94,18 +101,23 @@ for (let offset = 0; offset < total; offset += limit) {
 const n = items.length;
 const lines = [
   "# Uji ulang booking nyata terakhir",
-  `Booking diuji: ${n} (terbaru dulu) · Model uji: ${test}${models.length > 1 ? ` · Kontrol: ${models.slice(1).join(", ")}` : ""}`,
+  `Booking diuji: ${n} (terbaru dulu) · Model uji: ${test}${models.length > testModels.length ? ` · Kontrol (${items.filter((x) => x.cls[controlModel]).length} kasus pertama): ${controlModel}` : ""}`,
   "",
   "| Model | Sama persis | Hanya terapis beda | Tidak booking | Handoff | Jam beda | Pasien/nama beda | Error |",
   "|---|---|---|---|---|---|---|---|",
 ];
 for (const m of models) {
-  const c = (k) => items.filter((x) => x.cls[m] === k).length;
-  const pct = n ? Math.round((c("MATCH") / n) * 100) : 0;
-  lines.push(`| ${m} | ${c("MATCH")} (${pct}%) | ${c("TERAPIS")} | ${c("TIDAK_BOOKING")} | ${c("HANDOFF")} | ${c("JAM")} | ${c("PASIEN")} | ${c("ERROR")} |`);
+  const mine = items.filter((x) => x.cls[m]);
+  const c = (k) => mine.filter((x) => x.cls[m] === k).length;
+  const pct = mine.length ? Math.round((c("MATCH") / mine.length) * 100) : 0;
+  lines.push(`| ${m} (${mine.length} kasus) | ${c("MATCH")} (${pct}%) | ${c("TERAPIS")} | ${c("TIDAK_BOOKING")} | ${c("HANDOFF")} | ${c("JAM")} | ${c("PASIEN")} | ${c("ERROR")} |`);
 }
 const hard = items.filter((x) => !["MATCH", "TERAPIS"].includes(x.cls[test]));
 const therapistOnly = items.filter((x) => x.cls[test] === "TERAPIS");
+if (n === 0) {
+  console.error("\nTidak ada booking yang bisa diuji (0 log ditemukan). Jangan simpulkan apa pun dari ini.");
+  process.exit(3);
+}
 lines.push("", `Model uji **${test}**: ${n - hard.length - therapistOnly.length} sama persis, ${therapistOnly.length} hanya beda terapis, **${hard.length} berbeda di hal penting**.`);
 lines.push(hard.length === 0
   ? "Tidak ada perbedaan penting. Cek dulu daftar 'hanya terapis beda' di bawah (apakah pasien memang menyebut terapis?)."
@@ -118,7 +130,7 @@ const section = (title, xs) => {
       "", `### ${it.at?.slice(0, 16)} · log ${it.log_id} · status booking sekarang: ${it.appointment_status ?? "?"}`,
       "```", it.tail || "(percakapan tidak tersedia)", "```",
       `- Dulu (produksi): ${fmt((it.original || []).map(norm))}`,
-      ...models.map((m) => `- ${m} [${LABEL[cls[m]]}]: ${it.results?.[m]?.error ? it.results[m].error : fmt(bookings(it.results?.[m]))}${it.results?.[m]?.handoff ? " · handoff" : ""}`),
+      ...models.filter((m) => cls[m]).map((m) => `- ${m} [${LABEL[cls[m]]}]: ${it.results?.[m]?.error ? it.results[m].error : fmt(bookings(it.results?.[m]))}${it.results?.[m]?.handoff ? " · handoff" : ""}${it.results?.[m]?.reply ? ` · balasan: "${String(it.results[m].reply).replace(/\s+/g, " ").slice(0, 160)}"` : ""}`),
     );
   }
 };
