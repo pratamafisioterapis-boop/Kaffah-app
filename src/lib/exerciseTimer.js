@@ -47,3 +47,16 @@ export const fmtClock = (sec) => {
   const s = Math.max(0, Math.ceil(sec));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
+
+// Pengaturan timer dari terapis (JSON dari server): ambil hanya angka wajar, sisanya pakai bawaan.
+const LIMITS = { prepare: [0, 60], work: [1, 3600], rest: [0, 300], cycles: [1, 99], sets: [1, 20], setRest: [0, 300], cooldown: [0, 300], reps: [0, 100] };
+export const sanitizeTimerCfg = (raw) => {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = { ...DEFAULT_CFG };
+  let any = false;
+  Object.entries(LIMITS).forEach(([k, [lo, hi]]) => {
+    const n = Number(raw[k]);
+    if (raw[k] != null && Number.isFinite(n)) { out[k] = clamp(Math.round(n), lo, hi); any = true; }
+  });
+  return any ? out : null;
+};

@@ -185,8 +185,11 @@ export const portalApi = {
   // Pemulihan pasca operasi (null bila pasien tidak punya episode aktif).
   postop: (session) => call('portal_get_postop', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
-  logExercise: (session, exerciseId, done) =>
-    call('portal_log_exercise', { p_session: session, p_exercise_id: exerciseId, p_done: done }),
+  logExercise: (session, exerciseId, done, durationSeconds = null) =>
+    call('portal_log_exercise', {
+      p_session: session, p_exercise_id: exerciseId, p_done: done,
+      ...(durationSeconds != null ? { p_duration: Math.round(durationSeconds) } : {}),
+    }),
   // Tautan putar bertanda tangan dari Edge Function (cek sesi, fitur klinik, dan program pasien di server).
   videoUrl: async (session, exerciseId) => {
     const { data, error } = await supabase.functions.invoke('portal-exercise-video', {

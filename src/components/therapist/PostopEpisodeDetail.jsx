@@ -9,7 +9,7 @@ import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, sideLabelsFor,
   formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
-  validateMeasureValue, buildSeries, latestPair, episodeWords,
+  validateMeasureValue, buildSeries, latestPair, episodeWords, pickTemplate,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -164,12 +164,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       setRestrictions(epRes.data.surgeon_restrictions || '');
       const { data: tpls } = await supabase.from('postop_protocol_templates')
         .select('*').eq('procedure_code', epRes.data.procedure_code).eq('is_active', true);
-      const list = tpls || [];
-      setTemplate(
-        list.find((t) => t.id === epRes.data.template_id)
-        || list.find((t) => t.clinic_id === epRes.data.clinic_id)
-        || list.find((t) => t.clinic_id == null) || null
-      );
+      setTemplate(pickTemplate(tpls || [], epRes.data));
     }
     if (epRes.data) {
       const { data: up } = await supabase.from('daily_recaps').select('id, recap_date, therapist_name')
@@ -371,6 +366,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         episode={episode}
         basePhases={episode.custom_phases || template?.phases || []}
         hasTemplate={!!template}
+        baseTemplate={template}
+        onTemplateChanged={() => { setShowPhases(false); load(); }}
         onSaved={(patch) => { setShowPhases(false); setEpisode((e) => ({ ...e, ...patch })); }}
       />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />

@@ -271,3 +271,13 @@ export const suggestPhaseKey = (phases, week) => {
 
 export const formatPhaseWeeks = (weeks) =>
   Array.isArray(weeks) ? `minggu ${weeks[0]}-${weeks[1]}` : 'waktu sesuai operator';
+
+// Template yang berlaku untuk satu kasus: template klinik untuk prosedur itu lebih dulu (supaya perubahan
+// klinik ikut berlaku untuk kasus lama yang belum disesuaikan), lalu template yang tertaut di kasus, lalu bawaan.
+export const pickTemplate = (list, episode) => {
+  const tpls = (list || []).filter((t) => t.procedure_code === episode.procedure_code || t.procedure_code == null);
+  return tpls.find((t) => t.clinic_id && t.clinic_id === episode.clinic_id)
+    || tpls.find((t) => t.id === episode.template_id)
+    || tpls.find((t) => t.clinic_id == null)
+    || null;
+};

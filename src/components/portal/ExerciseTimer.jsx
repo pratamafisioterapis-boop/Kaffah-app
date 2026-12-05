@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Play, Pause, SkipForward, SkipBack, Minus, Plus, Check, Volume2, VolumeX } from 'lucide-react';
-import { parseDose, buildSteps, totalSeconds, fmtClock } from '@/lib/exerciseTimer';
+import { X, Play, Pause, SkipForward, SkipBack, Minus, Plus, Check, Volume2, VolumeX, Vibrate } from 'lucide-react';
+import { parseDose, buildSteps, totalSeconds, fmtClock, sanitizeTimerCfg } from '@/lib/exerciseTimer';
 
 const FIELDS = [
   ['prepare', 'Prepare', 's', 0, 60, 5, '#F4B63F'],
@@ -19,16 +19,26 @@ const QUICK = [
   ['10 mnt', { work: 600, rest: 0, cycles: 1, sets: 1, setRest: 0, reps: 0 }],
 ];
 const RING = 678.58;
+const PREFS_KEY = 'clinara-portal:timer-prefs';
+const loadPrefs = () => {
+  try { return { sound: true, vibrate: true, ...JSON.parse(window.localStorage.getItem(PREFS_KEY) || '{}') }; } catch { return { sound: true, vibrate: true }; }
+};
+const savePrefs = (p) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* abaikan */ } };
 
 // Timer latihan bergaya Tabata. Pengaturan terisi dari dosis terapis; video contoh gerakan tampil di atas.
-const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, onClose, onDone, onVideoError }) => {
-  const initial = useMemo(() => parseDose(dose), [dose]);
+const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, image, done, onClose, onDone, onVideoError }) => {
+  const initial = useMemo(() => sanitizeTimerCfg(timerCfg) || parseDose(dose), [dose, timerCfg]);
   const [cfg, setCfg] = useState(initial);
   const [running, setRunning] = useState(false);
   const [screen, setScreen] = useState('setup');
   const [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(0);
-  const [sound, setSound] = useState(true);
+  const [prefs, setPrefs] = useState(loadPrefs);
+  const sound = prefs.sound;
+  const vibrateOn = prefs.vibrate;
+  const setPref = (k) => setPrefs((p) => { const n = { ...p, [k]: !p[k] }; savePrefs(n); return n; });
+  const activeMs = useRef(0);
+  const lastTs = useRef(0);
   const [marked, setMarked] = useState(!!done);
   const steps = useMemo(() => buildSteps(cfg), [cfg]);
   const endAt = useRef(0);
@@ -53,7 +63,7 @@ const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, o
       o.start(); o.stop(ctx.currentTime + ms / 1000);
     } catch { /* tanpa suara */ }
   }, [sound]);
-  const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* abaikan */ } };
+  const buzz = useCallback((p) => { if (!vibrateOn) return; try { navigator.vibrate?.(p); } catch { /* abaikan */ } }, [vibrateOn]);
 
   const goto = useCallback((i) => {
     if (i >= steps.length) {
@@ -64,13 +74,17 @@ const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, o
     setIdx(j); setLeft(steps[j].secs); lastBeep.current = -1;
     endAt.current = Date.now() + steps[j].secs * 1000;
     beep(steps[j].kind === 'work' ? 1040 : 700, 220); buzz(steps[j].kind === 'work' ? 250 : 120);
-  }, [steps, beep]);
+  }, [steps, beep, buzz]);
 
-  const start = () => { setScreen('run'); setRunning(true); goto(0); };
+  const start = () => { activeMs.current = 0; lastTs.current = Date.now(); setScreen('run'); setRunning(true); goto(0); };
 
   useEffect(() => {
     if (!running) return undefined;
+    lastTs.current = Date.now();
     const id = setInterval(() => {
+      const nowTs = Date.now();
+      activeMs.current += Math.min(1000, nowTs - lastTs.current);
+      lastTs.current = nowTs;
       const rem = (endAt.current - Date.now()) / 1000;
       if (rem <= 0) { goto(idx + 1); return; }
       setLeft(rem);
@@ -139,13 +153,16 @@ const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, o
           <div className="tmc-top">
             <button className="tmc-ic" onClick={onClose} aria-label="Tutup timer"><X size={22} /></button>
             <span className="tmc-kicker">TIMER LATIHAN</span>
-            <button className="tmc-ic" onClick={() => setSound((v) => !v)} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+            <span className="tmc-prefs">
+              <button className="tmc-ic" onClick={() => setPref('vibrate')} aria-label={vibrateOn ? 'Matikan getar' : 'Nyalakan getar'} aria-pressed={vibrateOn} style={vibrateOn ? undefined : { opacity: 0.45 }}><Vibrate size={20} /></button>
+              <button className="tmc-ic" onClick={() => setPref('sound')} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+            </span>
           </div>
           <h2 className="tmc-h">{title}</h2>
-          <div className="tmc-dose">{dose ? `Dosis terapis ${dose}` : 'Atur sendiri'}</div>
+          <div className="tmc-dose">{dose ? `Dosis terapis ${dose}` : timerCfg ? 'Pengaturan dari terapis' : 'Atur sendiri'}</div>
           {renderMedia(true)}
           <div className="tmc-chips">
-            {dose && <button className="tmc-pill" onClick={() => setCfg(initial)}>Sesuai terapis</button>}
+            {(dose || timerCfg) && <button className="tmc-pill" onClick={() => setCfg(initial)}>Sesuai terapis</button>}
             {QUICK.map(([l, c]) => <button key={l} className="tmc-pill" onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}
           </div>
           <div className="tmc-rows">
@@ -170,7 +187,7 @@ const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, o
           <div className="tmc-top">
             <button className="tmc-ic" onClick={onClose} aria-label="Tutup timer"><X size={22} /></button>
             <div className="tmc-ttl"><b>{title}</b><span>{dose}</span></div>
-            <button className="tmc-ic" onClick={() => setSound((v) => !v)} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+            <button className="tmc-ic" onClick={() => setPref('sound')} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
             <span className="tmc-pct num">{pct}%</span>
           </div>
           <div className="tmc-segs" aria-hidden="true">
@@ -209,7 +226,7 @@ const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, o
             <div><b className="num">{cfg.sets}</b><span>Sets</span></div>
             <div><b className="num">{cfg.cycles}</b><span>Cycles</span></div>
           </div>
-          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(); setMarked(true); onClose(); }}>Tandai selesai</button>}
+          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(Math.round(activeMs.current / 1000)); setMarked(true); onClose(); }}>Tandai selesai</button>}
           <button className="tmc-alt" onClick={() => { setScreen('setup'); setRunning(false); }}>Ulangi / ubah pengaturan</button>
           <button className="tmc-alt" onClick={onClose}>Tutup</button>
         </div>

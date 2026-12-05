@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Film, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
 import ExerciseProgramBar, { QuickDose } from '@/components/therapist/ExerciseProgramBar';
 import ClinicExerciseVideoDialog from '@/components/therapist/ClinicExerciseVideoDialog';
+import ExerciseTimerConfigDialog from '@/components/therapist/ExerciseTimerConfigDialog';
 
 const VIDEO_BUCKET = 'exercise-videos';
 
@@ -21,7 +22,7 @@ const VideoTag = ({ has }) => (has
   ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"><Film className="h-3 w-3" /> Ada video</span>
   : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"><VideoOff className="h-3 w-3" /> Belum ada video</span>);
 
-const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, notes: '' };
+const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, notes: '' };
 
 const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', children, picker }) => (
   <section className="rounded-app-lg border border-slate-200 bg-white">
@@ -49,7 +50,7 @@ const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', child
 
 const EmptyHint = ({ children }) => <p className="rounded-app border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-500">{children}</p>;
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, onPreview, onClinicVideo, clinicVideoLabel, extra }) => (
+const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, extra }) => (
   <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-40">
@@ -66,6 +67,11 @@ const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, 
       {onPreview && (
         <button type="button" onClick={onPreview} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
           <Film className="h-3.5 w-3.5" /> Preview
+        </button>
+      )}
+      {onTimer && (
+        <button type="button" onClick={onTimer} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          <Timer className="h-3.5 w-3.5" /> {timerSet ? 'Timer diatur' : 'Timer'}
         </button>
       )}
       {onClinicVideo && (
@@ -143,6 +149,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [results, setResults] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
+  const [timerFor, setTimerFor] = useState(null); // { id, name }
   const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
   const [ownVideoIds, setOwnVideoIds] = useState(new Set());
   const data = { ...EMPTY, ...(value || {}) };
@@ -288,7 +295,14 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const exDose = { ...data.exDose };
     delete exercises[id];
     delete exDose[id];
-    emit({ ...data, exercises, exDose });
+    const exTimer = { ...(data.exTimer || {}) };
+    delete exTimer[id];
+    emit({ ...data, exercises, exDose, exTimer });
+  };
+  const setExTimer = (id, cfg) => {
+    const exTimer = { ...(data.exTimer || {}) };
+    if (cfg) exTimer[id] = cfg; else delete exTimer[id];
+    emit({ ...data, exTimer });
   };
   const setExDose = (id, text) => emit({ ...data, exDose: { ...data.exDose, [id]: text } });
 
@@ -501,6 +515,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               videoTag={videoTag(id)}
               extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
+              onTimer={() => setTimerFor({ id, name: ex.n })}
+              timerSet={!!data.exTimer?.[id]}
               onClinicVideo={ownClinicId ? () => setClinicVideo({ id, name: ex.n }) : undefined}
               clinicVideoLabel={ownVideoIds.has(id) ? 'Video klinik' : 'Video'}
             />
@@ -513,6 +529,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
         ))}
       </PlanCard>
 
+      <ExerciseTimerConfigDialog exercise={timerFor} dose={timerFor ? data.exDose[timerFor.id] : ''} value={timerFor ? data.exTimer?.[timerFor.id] : null}
+        onSave={(cfg) => { setExTimer(timerFor.id, cfg); setTimerFor(null); }} onClose={() => setTimerFor(null)} />
       <ClinicExerciseVideoDialog exercise={clinicVideo} onClose={() => setClinicVideo(null)} onChanged={onVideoChanged} />
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-lg">

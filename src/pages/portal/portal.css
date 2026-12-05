@@ -418,3 +418,5 @@
 .pp .install .btn{margin-top:4px}
 .pp .install-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .pp .install-steps{margin:4px 0 0;padding-left:20px;font-size:var(--fs-sm)}
+
+.tmc-prefs{display:flex;gap:6px}
