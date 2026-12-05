@@ -59,7 +59,7 @@ const SimplePatients = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
@@ -83,7 +83,7 @@ const SimplePatients = () => {
       ) : visible.length === 0 ? (
         <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">{patients.length === 0 ? 'Belum ada pasien.' : 'Tidak ada yang cocok.'}</div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
           {visible.map((p) => {
             const age = ageFromIso(p.birth_date, today);
             return (

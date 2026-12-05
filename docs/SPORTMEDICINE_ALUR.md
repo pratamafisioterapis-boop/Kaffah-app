@@ -137,3 +137,9 @@ Klinik dengan `postop_enabled` otomatis memakai tampilan sage yang dirancang unt
 - **Profil pasien**: hero hijau (nama, kasus, minggu ke-), tombol kuning "Mulai sesi hari ini", tab berbentuk pil.
 - **Sesi** (`PostopSession.jsx`): kartu bersudut besar, bilah simpan besar di atas bilah navigasi.
 - **Daftar pasien**: baris berisi avatar, bukan tabel.
+
+### Tampilan desktop (≥1024px)
+- **Beranda**: dua kolom. Kiri: kartu "Berikutnya" + daftar sesi hari ini; kanan (menempel saat scroll): pasien perlu perhatian, terbuka otomatis.
+- **Profil pasien**: hero hijau menempel di kiri (4 kolom), tab dan isinya di kanan (8 kolom).
+- **Sesi**: dua kolom (keluhan + pengukuran | exercise + catatan); bilah simpan selebar konten.
+- **Daftar pasien**: grid dua kolom.

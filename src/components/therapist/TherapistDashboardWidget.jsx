@@ -119,7 +119,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
       <>
         <SimpleHome therapist={therapistProfile} today={today} overview={overview} todayStr={todayWita()} />
         {portalEnabled && (
-          <div className="mx-auto mt-2 w-full max-w-2xl"><PortalInboxCard therapistId={therapistProfile.id} /></div>
+          <div className="mx-auto mt-2 w-full max-w-2xl lg:max-w-6xl"><PortalInboxCard therapistId={therapistProfile.id} /></div>
         )}
       </>
     );

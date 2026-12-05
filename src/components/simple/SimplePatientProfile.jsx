@@ -111,12 +111,12 @@ const SimplePatientProfile = ({ therapist }) => {
   const past = visits.filter((v) => v.recap_date < today);
 
   return (
-    <div className="space-y-4 pb-24 sm:pb-0">
-      <Button variant="ghost" size="sm" className="-ml-2 font-bold text-app-muted" onClick={() => navigate('/therapist/patients')}>
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-4 pb-24 sm:pb-0 lg:grid-cols-12 lg:gap-x-6">
+      <Button variant="ghost" size="sm" className="-ml-2 w-fit font-bold text-app-muted lg:col-span-12" onClick={() => navigate('/therapist/patients')}>
         <ArrowLeft className="mr-1 h-4 w-4" />Pasien
       </Button>
 
-      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]">
+      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 lg:sticky lg:top-24 lg:col-span-4 lg:self-start text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
         <div className="relative flex items-start gap-3">
           <Avatar name={patient.full_name} size={52} />
@@ -144,7 +144,7 @@ const SimplePatientProfile = ({ therapist }) => {
             type="button"
             onClick={startSession}
             disabled={starting}
-            className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#F4B63F] text-base font-extrabold text-[#2B2108] transition-transform active:scale-[0.98] disabled:opacity-60 sm:flex-none sm:px-8"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F4B63F] text-base font-extrabold text-[#2B2108] transition-transform active:scale-[0.98] disabled:opacity-60"
           >
             {starting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}Mulai sesi hari ini
           </button>
@@ -160,7 +160,7 @@ const SimplePatientProfile = ({ therapist }) => {
         </div>
       </section>
 
-      <Tabs defaultValue="kasus" className="space-y-3">
+      <Tabs defaultValue="kasus" className="min-w-0 space-y-3 lg:col-span-8">
         <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-[20px] bg-white p-1.5 shadow-sm [&>button]:h-11 [&>button]:rounded-2xl [&>button]:text-[13px] [&>button]:font-bold [&>button[data-state=active]]:bg-app-accent [&>button[data-state=active]]:text-white">
           <TabsTrigger value="kasus">Kasus ({episodes.length})</TabsTrigger>
           <TabsTrigger value="exercise">Exercise</TabsTrigger>

@@ -25,7 +25,7 @@ export const Avatar = ({ name, size = 44 }) => (
 // pasien yang perlu perhatian, dan daftar sesi hari ini. Semua tombol besar, cukup satu tangan.
 const SimpleHome = ({ therapist, today, overview, todayStr }) => {
   const navigate = useNavigate();
-  const [attOpen, setAttOpen] = useState(false);
+  const [attOpen, setAttOpen] = useState(() => typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches);
   const sessions = today?.sessions || [];
   const now = today?.now || Date.now();
   const shortName = String(therapist?.name || 'Terapis').split(',')[0].trim().split(/\s+/)[0];
@@ -44,16 +44,17 @@ const SimpleHome = ({ therapist, today, overview, todayStr }) => {
   }, [overview, todayStr]);
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 pb-6 animate-in fade-in duration-200 ease-out">
-      <header className="px-1 pt-1">
+    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-6 animate-in fade-in duration-200 ease-out lg:max-w-6xl lg:grid-cols-12 lg:gap-x-6 lg:gap-y-5">
+      <header className="px-1 pt-1 lg:col-span-7 lg:self-end">
         <p className="text-sm font-semibold text-app-muted">
           {new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(now))}
         </p>
         <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">{greeting(new Date(now).getHours())}, {shortName}</h1>
       </header>
 
-      <PatientQuickSearch clinicId={therapist?.clinic_id} />
+      <div className="lg:col-span-5 lg:self-end"><PatientQuickSearch clinicId={therapist?.clinic_id} /></div>
 
+      <div className="space-y-4 lg:col-span-7 lg:space-y-5">
       {nextUp ? (
         <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]" aria-label="Sesi berikutnya">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
@@ -77,6 +78,41 @@ const SimpleHome = ({ therapist, today, overview, todayStr }) => {
         </section>
       )}
 
+      <section aria-label="Sesi hari ini">
+        <div className="mb-2 flex items-baseline justify-between px-1">
+          <h2 className="text-lg font-extrabold text-app-ink">Hari ini</h2>
+          {sessions.length > 0 && <span className="text-sm font-semibold text-app-muted">{doneCount} dari {sessions.length} selesai</span>}
+        </div>
+        {sessions.length === 0 ? (
+          <p className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-5 text-center text-sm text-app-muted">Belum ada pasien terjadwal.</p>
+        ) : (
+          <ul className="space-y-2">
+            {sessions.map((s) => {
+              const done = !!s.endedAt;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => openSession(s)}
+                    className="flex min-h-[68px] w-full items-center gap-3 rounded-[22px] border border-app-border bg-white p-3 text-left shadow-sm transition-transform active:scale-[0.99]"
+                  >
+                    <Avatar name={s.name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-bold text-app-ink">{s.name}</span>
+                      <span className="block truncate text-xs text-app-muted">{s.slot ? clock(s.slot.start) : 'Tanpa jam'}{s.diagnosis ? ` · ${s.diagnosis}` : ''}</span>
+                    </span>
+                    <span className={cn('shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold', done ? 'bg-app-soft text-app-accent' : s.startedAt ? 'bg-[#F4B63F] text-[#2B2108]' : 'bg-app-accent text-white')}>
+                      {done ? 'Selesai' : s.startedAt ? 'Lanjut' : 'Mulai'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      </div>
+      <aside className="space-y-4 lg:col-span-5 lg:sticky lg:top-24 lg:self-start">
       {overview?.loading ? (
         <div className="flex justify-center p-3"><Loader2 className="h-5 w-5 animate-spin text-app-accent" /></div>
       ) : (overview?.episodes || []).some((e) => e.status === 'active') && (
@@ -125,39 +161,7 @@ const SimpleHome = ({ therapist, today, overview, todayStr }) => {
         </section>
       )}
 
-      <section aria-label="Sesi hari ini">
-        <div className="mb-2 flex items-baseline justify-between px-1">
-          <h2 className="text-lg font-extrabold text-app-ink">Hari ini</h2>
-          {sessions.length > 0 && <span className="text-sm font-semibold text-app-muted">{doneCount} dari {sessions.length} selesai</span>}
-        </div>
-        {sessions.length === 0 ? (
-          <p className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-5 text-center text-sm text-app-muted">Belum ada pasien terjadwal.</p>
-        ) : (
-          <ul className="space-y-2">
-            {sessions.map((s) => {
-              const done = !!s.endedAt;
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => openSession(s)}
-                    className="flex min-h-[68px] w-full items-center gap-3 rounded-[22px] border border-app-border bg-white p-3 text-left shadow-sm transition-transform active:scale-[0.99]"
-                  >
-                    <Avatar name={s.name} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-bold text-app-ink">{s.name}</span>
-                      <span className="block truncate text-xs text-app-muted">{s.slot ? clock(s.slot.start) : 'Tanpa jam'}{s.diagnosis ? ` · ${s.diagnosis}` : ''}</span>
-                    </span>
-                    <span className={cn('shrink-0 rounded-full px-3 py-1.5 text-xs font-extrabold', done ? 'bg-app-soft text-app-accent' : s.startedAt ? 'bg-[#F4B63F] text-[#2B2108]' : 'bg-app-accent text-white')}>
-                      {done ? 'Selesai' : s.startedAt ? 'Lanjut' : 'Mulai'}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      </aside>
     </div>
   );
 };

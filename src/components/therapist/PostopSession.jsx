@@ -203,8 +203,8 @@ const PostopSession = ({ therapist }) => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 pb-52 lg:pb-28">
-      <div className="space-y-1">
+    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-52 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5 lg:pb-28">
+      <div className="space-y-1 lg:col-span-2">
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/therapist/booking')}>
           <ArrowLeft className="mr-1 h-4 w-4" />Jadwal
         </Button>
@@ -308,7 +308,7 @@ const PostopSession = ({ therapist }) => {
       </Card>
 
       <div className="fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
-        <div className="mx-auto flex max-w-2xl gap-2">
+        <div className="mx-auto flex max-w-2xl gap-2 lg:max-w-5xl">
           <Button variant="outline" className="h-14 rounded-2xl bg-white px-5 font-bold" onClick={() => navigate('/therapist/booking')} disabled={saving}>Batal</Button>
           <Button className="h-14 flex-1 rounded-2xl text-base font-extrabold shadow-[0_14px_30px_-12px_rgba(31,111,84,0.8)]" onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}Simpan sesi
