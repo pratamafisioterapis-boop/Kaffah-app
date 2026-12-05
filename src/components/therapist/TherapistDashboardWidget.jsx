@@ -8,8 +8,7 @@ import TherapistWeeklyBars from './TherapistWeeklyBars';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
 import { usePostopOverview } from '@/hooks/usePostopOverview';
-import PostopAttentionBoard from './PostopAttentionBoard';
-import PatientQuickSearch from '@/components/simple/PatientQuickSearch';
+import SimpleHome from '@/components/simple/SimpleHome';
 import { useNavigate } from 'react-router-dom';
 import { todayWita } from '@/lib/soapFirst';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
@@ -117,21 +116,12 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   // Target, distribusi tipe pasien, performa, laporan bulanan tidak relevan di sana.
   if (simpleMode) {
     return (
-      <div className="space-y-4 animate-in fade-in duration-200 ease-out">
-        <TherapistHero therapistName={therapistProfile.name} today={today} />
-        <PatientQuickSearch clinicId={therapistProfile.clinic_id} />
-        <PostopAttentionBoard data={overview} today={todayWita()} onOpen={(id) => navigate(`/therapist/pasca-operasi?episode=${id}`)} />
-        <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
-          <div className={`${cell} ${portalEnabled ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
-            <TherapistTodayPatientHistory therapist={therapistProfile} />
-          </div>
-          {portalEnabled && (
-            <div className={`${cell} lg:col-span-5`}>
-              <PortalInboxCard therapistId={therapistProfile.id} />
-            </div>
-          )}
-        </div>
-      </div>
+      <>
+        <SimpleHome therapist={therapistProfile} today={today} overview={overview} todayStr={todayWita()} />
+        {portalEnabled && (
+          <div className="mx-auto mt-2 w-full max-w-2xl"><PortalInboxCard therapistId={therapistProfile.id} /></div>
+        )}
+      </>
     );
   }
   return (

@@ -6,9 +6,7 @@ import { ageFromIso, shortDate, safeSearch } from '@/lib/simpleMode';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
-} from '@/components/ui/table';
+import { Avatar } from '@/components/simple/SimpleHome';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, Pencil, Trash2, Users, Send } from 'lucide-react';
@@ -77,41 +75,44 @@ const SimplePatients = () => {
 
       <div className="relative w-full max-w-sm">
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-        <Input className="pl-8" placeholder="Cari nama atau no. HP" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="h-12 rounded-2xl bg-white pl-8" placeholder="Cari nama atau no. HP" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <Card className="overflow-x-auto">
-        {loading ? (
-          <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
-        ) : visible.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">{patients.length === 0 ? 'Belum ada pasien.' : 'Tidak ada yang cocok.'}</div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow><TableHead>Nama</TableHead><TableHead>Tanggal lahir</TableHead><TableHead>No. HP</TableHead><TableHead /></TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((p) => {
-                const age = ageFromIso(p.birth_date, today);
-                return (
-                  <TableRow key={p.id} className="cursor-pointer" onClick={() => navigate(`/therapist/patients/${p.id}`)}>
-                    <TableCell className="font-medium">{p.full_name}</TableCell>
-                    <TableCell>{p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : <span className="text-slate-400">-</span>}</TableCell>
-                    <TableCell>{p.phone || <span className="text-slate-400">-</span>}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      {portalEnabled && (
-                        <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
-                      )}
-                      <Button variant="ghost" size="icon" aria-label="Ubah" onClick={() => { setEditing(p); setShowForm(true); }}><Pencil className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" aria-label="Hapus" onClick={() => remove(p)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+      {loading ? (
+        <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">{patients.length === 0 ? 'Belum ada pasien.' : 'Tidak ada yang cocok.'}</div>
+      ) : (
+        <ul className="space-y-2">
+          {visible.map((p) => {
+            const age = ageFromIso(p.birth_date, today);
+            return (
+              <li key={p.id} className="flex items-center gap-1 rounded-[22px] border border-app-border bg-white pr-1 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/therapist/patients/${p.id}`)}
+                  className="flex min-h-[68px] min-w-0 flex-1 items-center gap-3 p-3 text-left active:opacity-80"
+                >
+                  <Avatar name={p.full_name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-bold text-app-ink">{p.full_name}</span>
+                    <span className="block truncate text-xs text-app-muted">
+                      {[p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : null, p.phone].filter(Boolean).join(' · ') || '-'}
+                    </span>
+                  </span>
+                </button>
+                <span className="flex shrink-0 items-center">
+                  {portalEnabled && (
+                    <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-app-accent" /></Button>
+                  )}
+                  <Button variant="ghost" size="icon" aria-label="Ubah" onClick={() => { setEditing(p); setShowForm(true); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Hapus" onClick={() => remove(p)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <SendClinaraDialog patient={clinaraPatient} onClose={() => setClinaraPatient(null)} />
       <SimplePatientFormDialog

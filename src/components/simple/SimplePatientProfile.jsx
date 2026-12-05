@@ -4,17 +4,17 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { todayWita } from '@/lib/soapFirst';
 import { ageFromIso, shortDate } from '@/lib/simpleMode';
 import {
-  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge, episodeWords,
+  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge, episodeWords, buildSeries,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
+import { Avatar } from '@/components/simple/SimpleHome';
 import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone } from 'lucide-react';
 import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import { MeasureTrendCard } from '@/components/therapist/PostopEpisodeDetail';
-import { buildSeries } from '@/lib/postop';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 
@@ -112,37 +112,56 @@ const SimplePatientProfile = ({ therapist }) => {
 
   return (
     <div className="space-y-4 pb-24 sm:pb-0">
-      <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/therapist/patients')}>
+      <Button variant="ghost" size="sm" className="-ml-2 font-bold text-app-muted" onClick={() => navigate('/therapist/patients')}>
         <ArrowLeft className="mr-1 h-4 w-4" />Pasien
       </Button>
 
-      <Card className="p-4 space-y-3">
-        <div>
-          <h1 className="text-xl font-semibold text-slate-800">{patient.full_name}</h1>
-          <p className="text-sm text-slate-500">
-            {patient.medical_record_number}
-            {age != null ? ` · ${age} th` : ''}
-          </p>
-          {patient.phone && (
-            <a href={`tel:${patient.phone}`} className="mt-1 inline-flex items-center gap-1 text-sm text-slate-600">
-              <Phone className="h-3.5 w-3.5" />{patient.phone}
-            </a>
-          )}
+      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(31,111,84,0.8)]">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
+        <div className="relative flex items-start gap-3">
+          <Avatar name={patient.full_name} size={52} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[22px] font-extrabold leading-tight">{patient.full_name}</h1>
+            <p className="text-sm text-white/75">
+              {patient.medical_record_number}
+              {age != null ? ` · ${age} th` : ''}
+            </p>
+            {patient.phone && (
+              <a href={`tel:${patient.phone}`} className="mt-1 inline-flex items-center gap-1 text-sm text-white/85">
+                <Phone className="h-3.5 w-3.5" />{patient.phone}
+              </a>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button className="flex-1 sm:flex-none h-11" onClick={startSession} disabled={starting}>
-            {starting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}Mulai sesi hari ini
-          </Button>
+        {current && (
+          <div className="relative mt-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-sm">
+            <span className="font-bold">{current.procedure_name}</span>
+            <span className="text-white/75"> · {formatPostopAge(current.surgery_date, today)} {episodeWords(current).since}</span>
+          </div>
+        )}
+        <div className="relative mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={startSession}
+            disabled={starting}
+            className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#F4B63F] text-base font-extrabold text-[#2B2108] transition-transform active:scale-[0.98] disabled:opacity-60 sm:flex-none sm:px-8"
+          >
+            {starting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}Mulai sesi hari ini
+          </button>
           {portalEnabled && (
-            <Button variant="outline" className="h-11" onClick={() => setShowClinara(true)}>
-              <Send className="mr-2 h-4 w-4 text-green-600" />Link Clinara
-            </Button>
+            <button
+              type="button"
+              onClick={() => setShowClinara(true)}
+              className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-white/15 px-5 text-sm font-bold text-white transition-transform active:scale-[0.98]"
+            >
+              <Send className="h-4 w-4" />Link Clinara
+            </button>
           )}
         </div>
-      </Card>
+      </section>
 
       <Tabs defaultValue="kasus" className="space-y-3">
-        <TabsList>
+        <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-[20px] bg-white p-1.5 shadow-sm [&>button]:h-11 [&>button]:rounded-2xl [&>button]:text-[13px] [&>button]:font-bold [&>button[data-state=active]]:bg-app-accent [&>button[data-state=active]]:text-white">
           <TabsTrigger value="kasus">Kasus ({episodes.length})</TabsTrigger>
           <TabsTrigger value="exercise">Exercise</TabsTrigger>
           <TabsTrigger value="ukur">Pengukuran</TabsTrigger>

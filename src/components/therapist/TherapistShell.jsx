@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './therapistTheme.css';
 
+const SAGE_FONT = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 const THERAPIST_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Albert+Sans:wght@400;500;600;700&display=swap';
 
 // Kerangka halaman akun terapis: rail ikon di desktop (melebar saat disorot), tab bar bawah
@@ -34,6 +35,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   const iconFor = (item) => iconMap[item.icon] || iconMap.Home;
 
   useEffect(() => { loadFontStylesheet('therapist-fonts', THERAPIST_FONTS); }, []);
+  useEffect(() => { if (clinicInfo?.postop_enabled === true) loadFontStylesheet('sage-font', SAGE_FONT); }, [clinicInfo?.postop_enabled]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   useEffect(() => {
@@ -52,10 +54,14 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     if (item.onClick) item.onClick(); else navigate(item.path);
   };
 
+  // Mode sport medicine ("Satu Tangan"): menu ringkas, bilah bawah melayang, warna sage.
+  const sport = clinicInfo?.postop_enabled === true;
+
   const tabs = useMemo(() => {
+    if (sport) return navItems.filter((i) => !i.onClick).slice(0, 4);
     const picked = PRIMARY_TABS.map((p) => navItems.find((i) => i.path === p)).filter(Boolean);
     return picked.length >= 4 ? picked : [...picked, ...navItems.filter((i) => !picked.includes(i) && !i.onClick)].slice(0, 4);
-  }, [navItems]);
+  }, [navItems, sport]);
 
   const groups = GROUP_ORDER
     .map((g) => ({ name: g, items: navItems.filter((i) => groupOf(i) === g) }))
@@ -87,7 +93,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   };
 
   return (
-    <div className="tv2 min-h-screen w-full overflow-x-hidden bg-[#EDF3F7]">
+    <div className={cn('tv2 min-h-screen w-full overflow-x-hidden', sport ? 'tv2-sage bg-[#EBF0EA]' : 'bg-[#EDF3F7]')}>
       {/* Rail desktop */}
       <aside
         className={cn('group fixed inset-y-0 left-0 z-50 hidden flex-col gap-1 overflow-hidden border-r border-app-border bg-white px-3 py-3.5 transition-[width,box-shadow] duration-300 lg:flex hover:w-[248px] hover:shadow-2xl focus-within:w-[248px]', pinned)}
@@ -199,6 +205,28 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       </AnimatePresence>
 
       {/* Tab bar bawah (HP) */}
+      {sport ? (
+        <nav className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
+          {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
+            const active = item ? isActive(item) : menuOpen;
+            const Icon = item ? iconFor(item) : MoreHorizontal;
+            const label = item ? (SHORT_LABEL[item.label] || item.label.replace('Chat ', '')) : 'Lainnya';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => (item ? go(item) : setMenuOpen((v) => !v))}
+                aria-current={item && active ? 'page' : undefined}
+                aria-expanded={item ? undefined : menuOpen}
+                className={cn('flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold transition-colors active:scale-95', active ? 'bg-app-soft text-app-accent' : 'text-app-muted')}
+              >
+                <Icon className="h-[22px] w-[22px]" />
+                <span className="max-w-full truncate px-1">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      ) : (
       <nav className="fixed inset-x-0 bottom-0 z-[60] flex items-end justify-around rounded-t-3xl border-t border-app-border bg-white px-1.5 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-10px_30px_-20px_rgba(10,40,60,0.5)] lg:hidden" aria-label="Menu utama">
         {tabs.slice(0, 2).map(renderTab)}
         <div className="flex min-w-0 flex-1 justify-center">
@@ -214,6 +242,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
         </div>
         {tabs.slice(2, 4).map(renderTab)}
       </nav>
+      )}
     </div>
   );
 };

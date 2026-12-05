@@ -126,3 +126,14 @@ Migrasi `supabase/migrations/20261205100000_sportmedicine_nonop_cases.sql` **har
 ### Tahap 4 (sudah dikerjakan): Beranda dan profil pasien
 - **Beranda**: kolom *Cari pasien* (nama, no. RM, no. HP) di atas; ketuk hasil membuka profil (`PatientQuickSearch.jsx`).
 - **Profil pasien**: tab baru **Exercise** (program sekarang, kepatuhan 14 hari, riwayat per kunjungan; komponen `PostopExerciseTab`) dan **Pengukuran** (kartu tren per pengukuran, termasuk lingkar otot; `MeasureTrendCard`). Bila pasien punya lebih dari satu kasus, tombol di atas tab memilih kasusnya (default: kasus aktif pertama). Mencatat pengukuran tetap lewat layar Sesi atau detail kasus.
+
+## Tahap 5 — Tampilan "Satu Tangan" (Opsi C)
+
+Klinik dengan `postop_enabled` otomatis memakai tampilan sage yang dirancang untuk satu tangan di HP:
+
+- **Tema `sage`** (`src/config/designThemes.js`): hijau sage #1F6F54, font Plus Jakarta Sans, sudut besar. Dipakai otomatis bila `clinics.design_style` kosong/`default` (tidak ditulis ke DB); pilihan tema eksplisit tetap menang di tema global. `TherapistShell` menambah kelas `tv2-sage` (`therapistTheme.css`) agar palet berlaku di kerangka terapis.
+- **Navigasi** (`TherapistShell.jsx`): di HP, bilah bawah melayang berbentuk pil (Beranda, Pasien, Jadwal, Chat + "Lainnya" untuk Settings/Keluar). Di desktop tetap rail ikon.
+- **Beranda** (`components/simple/SimpleHome.jsx`): sapaan, cari pasien, kartu hijau "Berikutnya/Sedang berlangsung" dengan tombol Mulai sesi, strip kuning "pasien perlu perhatian" (bisa dibuka), daftar sesi hari ini dengan avatar + Mulai/Lanjut/Selesai.
+- **Profil pasien**: hero hijau (nama, kasus, minggu ke-), tombol kuning "Mulai sesi hari ini", tab berbentuk pil.
+- **Sesi** (`PostopSession.jsx`): kartu bersudut besar, bilah simpan besar di atas bilah navigasi.
+- **Daftar pasien**: baris berisi avatar, bukan tabel.

@@ -203,12 +203,12 @@ const PostopSession = ({ therapist }) => {
   }
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="mx-auto w-full max-w-2xl space-y-4 pb-52 lg:pb-28">
       <div className="space-y-1">
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/therapist/booking')}>
           <ArrowLeft className="mr-1 h-4 w-4" />Jadwal
         </Button>
-        <h1 className="text-xl font-semibold text-slate-800">{patient.full_name}</h1>
+        <h1 className="text-2xl font-extrabold leading-tight text-app-ink">{patient.full_name}</h1>
         {episode ? (
           <p className="text-sm text-slate-600">
             {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)}) ·{' '}
@@ -223,14 +223,14 @@ const PostopSession = ({ therapist }) => {
         <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tercatat, simpan akan memperbarui' : ''}</p>
       </div>
 
-      <Card className="space-y-2 p-4">
+      <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label className="font-medium text-slate-800">Keluhan hari ini</Label>
         <Textarea rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)}
           placeholder="Keluhan pasien hari ini: nyeri, bengkak, kaku, aktivitas yang sulit…" />
       </Card>
 
       {episode && (
-        <Card className="space-y-3 p-4">
+        <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-4">
           <div className="font-medium text-slate-800">Pemeriksaan hari ini <span className="text-xs font-normal text-slate-500">(opsional, isi bila hari ini diperiksa)</span></div>
           {measures.length > 0 && (
             <ul className="divide-y rounded-app border text-sm">
@@ -279,7 +279,7 @@ const PostopSession = ({ therapist }) => {
         </Card>
       )}
 
-      <Card className="space-y-3 p-4">
+      <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-4">
         <div className="font-medium text-slate-800">Exercise pasien</div>
         {history.length > 0 && (
           <div className="rounded-app border bg-slate-50 p-3 text-sm space-y-2">
@@ -301,17 +301,17 @@ const PostopSession = ({ therapist }) => {
         />
       </Card>
 
-      <Card className="space-y-2 p-4">
+      <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
         <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
           placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
       </Card>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl justify-end gap-2">
-          <Button variant="outline" onClick={() => navigate('/therapist/booking')} disabled={saving}>Batal</Button>
-          <Button onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Simpan sesi
+      <div className="fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
+        <div className="mx-auto flex max-w-2xl gap-2">
+          <Button variant="outline" className="h-14 rounded-2xl bg-white px-5 font-bold" onClick={() => navigate('/therapist/booking')} disabled={saving}>Batal</Button>
+          <Button className="h-14 flex-1 rounded-2xl text-base font-extrabold shadow-[0_14px_30px_-12px_rgba(31,111,84,0.8)]" onClick={save} disabled={saving}>
+            {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}Simpan sesi
           </Button>
         </div>
       </div>

@@ -53,3 +53,34 @@
 @media (prefers-reduced-motion: reduce) {
   .tv2-live, .tv2-blink, .tv2-nudge { animation: none; }
 }
+
+/* Mode sport medicine ("Satu Tangan"): palet sage, font Plus Jakarta Sans, sudut besar. */
+.tv2.tv2-sage {
+  --app-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --app-radius: 1.25rem;
+  --app-accent: #1F6F54;
+  --app-accent-hover: #185a45;
+  --app-accent-bright: #2A8C6A;
+  --app-accent-soft: #DAEBE2;
+  --app-card-border: #D5DDD5;
+  --app-text-main: #15231C;
+  --app-text-muted: #52625A;
+  --app-accent-rgb: 31 111 84;
+  --app-accent-hover-rgb: 24 90 69;
+  --app-accent-bright-rgb: 42 140 106;
+  --app-accent-soft-rgb: 218 235 226;
+  --app-border-rgb: 213 221 213;
+  --app-ink-rgb: 21 35 28;
+  --app-muted-rgb: 82 98 90;
+  --primary: 160 56% 28%;
+  --ring: 160 56% 28%;
+  background-color: #EBF0EA;
+  color: #15231C;
+}
+.tv2.tv2-sage h1, .tv2.tv2-sage h2, .tv2.tv2-sage h3, .tv2.tv2-sage h4, .tv2.tv2-sage .tv2-display {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+.tv2.tv2-sage .border-slate-100, .tv2.tv2-sage .border-slate-200 { border-color: #D5DDD5; }
+.tv2.tv2-sage .text-slate-800, .tv2.tv2-sage .text-slate-700 { color: #15231C; }
+.tv2.tv2-sage .text-slate-500 { color: #52625A; }
