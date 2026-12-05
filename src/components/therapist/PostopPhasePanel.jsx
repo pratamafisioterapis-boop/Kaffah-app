@@ -5,20 +5,20 @@ import { Button } from '@/components/ui/button';
 import { latestPair, suggestPhaseKey, formatPhaseWeeks } from '@/lib/postop';
 import { AlertTriangle, Check, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react';
 
-const criterionValue = (c, defByCode, seriesByCode) => {
+const criterionValue = (c, defByCode, seriesByCode, episode) => {
   if (!c.m || !defByCode[c.m] || !seriesByCode[c.m]) return null;
   const def = defByCode[c.m];
   const pair = latestPair(seriesByCode[c.m], def);
   if (!pair) return null;
   const parts = [];
-  if (pair.operated) parts.push(`operasi ${Number(pair.operated.value.toFixed(2))}`);
+  if (pair.operated) parts.push(`${episode?.episode_type === 'conservative' ? 'cedera' : 'operasi'} ${Number(pair.operated.value.toFixed(2))}`);
   if (pair.contra) parts.push(`sehat ${Number(pair.contra.value.toFixed(2))}`);
   if (pair.single) parts.push(`${Number(pair.single.value.toFixed(2))}`);
   if (pair.lsi != null) parts.push(`LSI ${Math.round(pair.lsi)}%`);
   return `${def.name}: ${parts.join(', ')} ${def.unit || ''}`.trim();
 };
 
-const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, onSetPhase, saving }) => {
+const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, onSetPhase, onEditPhases, saving }) => {
   const phases = Array.isArray(template?.phases) ? template.phases : [];
   const suggested = suggestPhaseKey(phases, week);
   const activeKey = episode.phase_key || null;
@@ -32,7 +32,8 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
   if (!template) {
     return (
       <Card className="p-4 text-sm text-slate-500">
-        Belum ada template fase untuk prosedur ini. Pemantauan tetap bisa dipakai tanpa template.
+        Belum ada template fase untuk kasus ini. Pemantauan tetap bisa dipakai tanpa template.
+        {onEditPhases && <div className="mt-2"><Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button></div>}
       </Card>
     );
   }
@@ -44,11 +45,14 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
           <div className="font-medium text-slate-800">Fase rehabilitasi: {template.name}</div>
           {template.note && <p className="mt-1 text-xs text-slate-500">{template.note}</p>}
         </div>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+        {onEditPhases && <Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button>}
         {template.review_status !== 'reviewed' && (
           <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 shrink-0">
             <AlertTriangle className="mr-1 h-3 w-3" />Draft, belum ditinjau klinisi
           </Badge>
         )}
+        </div>
       </div>
 
       {episode.surgeon_restrictions && (
@@ -97,7 +101,7 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
                       <div className="text-xs font-semibold uppercase text-slate-400">Kriteria sebelum naik fase</div>
                       <ul className="space-y-1">
                         {p.criteria.map((c, i) => {
-                          const v = criterionValue(c, defByCode, seriesByCode);
+                          const v = criterionValue(c, defByCode, seriesByCode, episode);
                           return (
                             <li key={i} className="text-slate-700">
                               • {c.t}{c.ref ? ' (referensi, belum divalidasi)' : ''}

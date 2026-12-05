@@ -73,6 +73,7 @@ const readableOn = (hex) => {
 const ON_DEMAND_FONTS = {
   Nunito: 'family=Nunito:wght@400;600;700;800',
   Manrope: 'family=Manrope:wght@400;600;700;800',
+  'Plus Jakarta Sans': 'family=Plus+Jakarta+Sans:wght@400;500;600;700;800',
 };
 
 const ensureThemeFont = (fontStack) => {
@@ -137,9 +138,14 @@ export const ThemeProvider = ({ children }) => {
   const fetchTheme = useCallback(async () => {
     if (!clinicId) { setLoading(false); return; }
     const { data, error } = await fetchClinicRow(clinicId);
-    if (!error && data?.design_style) {
-      setThemeKey(data.design_style);
-      applyThemeVars(data.design_style);
+    // Klinik mode sport medicine (postop_enabled) memakai tema "sage" selama belum memilih
+    // tema lain secara eksplisit (tidak ditulis ke DB).
+    const style = !error && data
+      ? (data.postop_enabled && (!data.design_style || data.design_style === 'default') ? 'sage' : data.design_style)
+      : null;
+    if (style) {
+      setThemeKey(style);
+      applyThemeVars(style);
     } else {
       applyThemeVars(DEFAULT_THEME_KEY);
     }

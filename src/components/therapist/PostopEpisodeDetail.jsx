@@ -7,9 +7,9 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
-  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, SIDE_LABELS,
+  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, sideLabelsFor,
   formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
-  validateMeasureValue, buildSeries, latestPair,
+  validateMeasureValue, buildSeries, latestPair, episodeWords,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +30,7 @@ import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisi
 import { shortDate } from '@/lib/simpleMode';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus } from 'lucide-react';
+import PostopPhaseEditor from '@/components/therapist/PostopPhaseEditor';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -50,7 +51,8 @@ const chartRows = (series) => {
   return Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
 };
 
-const MeasureTrendCard = ({ def, series }) => {
+export const MeasureTrendCard = ({ def, series, episode = null }) => {
+  const sideLabels = sideLabelsFor(episode);
   const pair = latestPair(series, def);
   const rows = chartRows(series);
   const hasContra = series.contralateral.length > 0;
@@ -92,7 +94,7 @@ const MeasureTrendCard = ({ def, series }) => {
               <Tooltip />
               {(hasContra || hasSingle) && <Legend wrapperStyle={{ fontSize: 11 }} />}
               {series.operated.length > 0 && (
-                <Line type="monotone" dataKey="operated" name="Sisi operasi" stroke="#0f766e" strokeWidth={2} dot connectNulls />
+                <Line type="monotone" dataKey="operated" name={sideLabels.operated} stroke="#0f766e" strokeWidth={2} dot connectNulls />
               )}
               {hasContra && (
                 <Line type="monotone" dataKey="contralateral" name="Sisi sehat" stroke="#94a3b8" strokeWidth={2} dot connectNulls />
@@ -121,6 +123,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [episode, setEpisode] = useState(null);
   const [defs, setDefs] = useState([]);
   const [template, setTemplate] = useState(null);
+  const [showPhases, setShowPhases] = useState(false);
   const [measurements, setMeasurements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [restrictions, setRestrictions] = useState('');
@@ -229,7 +232,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     const push = (side, raw) => {
       if (raw === '' || raw == null) return null;
       const err = validateMeasureValue(selectedDef, raw);
-      if (err) return `${SIDE_LABELS[side] !== '-' ? SIDE_LABELS[side] : selectedDef.name}: ${err}`;
+      if (err) return `${sideLabelsFor(episode)[side] !== '-' ? sideLabelsFor(episode)[side] : selectedDef.name}: ${err}`;
       rows.push({
         clinic_id: therapist.clinic_id, episode_id: episodeId, measure_code: selectedDef.code,
         measured_at: mDate, side, value: Number(raw), notes: mNotes.trim() || null, recorded_by: userId || null,
@@ -272,6 +275,10 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
 
   const trendCodes = Object.keys(seriesByCode).filter((c) => defByCode[c]);
   const week = weeksSince(episode.surgery_date, today);
+  const words = episodeWords(episode);
+  const effectiveTemplate = episode.custom_phases
+    ? { ...(template || {}), name: template?.name || episode.procedure_name, note: 'Fase disesuaikan oleh terapis untuk kasus ini.', review_status: 'reviewed', phases: episode.custom_phases }
+    : template;
 
   return (
     <div className="space-y-4">
@@ -285,8 +292,8 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             {episode.patients?.medical_record_number} · {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)})
           </p>
           <p className="text-sm text-slate-600">
-            Operasi {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> sejak operasi
-            {episode.surgeon ? ` · Operator: ${episode.surgeon}` : ''}
+            {words.lead} {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> {words.since}
+            {episode.surgeon ? ` · ${episode.episode_type === 'conservative' ? 'Perujuk' : 'Operator'}: ${episode.surgeon}` : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -308,7 +315,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
-            <Pencil className="mr-2 h-4 w-4" />Ubah data operasi
+            <Pencil className="mr-2 h-4 w-4" />Ubah data kasus
           </Button>
           {portalEnabled && episode.patients && (
             <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => setShowClinara(true)}>
@@ -326,6 +333,15 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         onClose={() => setShowEdit(false)}
         episode={episode}
         onSaved={() => { setShowEdit(false); load(); }}
+      />
+      <PostopPhaseEditor
+        open={showPhases}
+        templatePhases={template?.phases || []}
+        onClose={() => setShowPhases(false)}
+        episode={episode}
+        basePhases={episode.custom_phases || template?.phases || []}
+        hasTemplate={!!template}
+        onSaved={(patch) => { setShowPhases(false); setEpisode((e) => ({ ...e, ...patch })); }}
       />
       <SendClinaraDialog patient={showClinara ? episode.patients : null} onClose={() => setShowClinara(false)} />
 
@@ -363,8 +379,9 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
 
       <TabsContent value="ringkasan" className="space-y-4">
       <PostopPhasePanel
-        template={template}
+        template={effectiveTemplate}
         episode={episode}
+        onEditPhases={() => setShowPhases(true)}
         week={week}
         defByCode={defByCode}
         seriesByCode={seriesByCode}
@@ -418,7 +435,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             {selectedDef.bilateral ? (
               <>
                 <div className="space-y-1">
-                  <Label>Sisi operasi {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
+                  <Label>{sideLabelsFor(episode).operated} {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
                   <Input inputMode="decimal" value={vOp} onChange={(e) => setVOp(e.target.value)} />
                 </div>
                 <div className="space-y-1">
@@ -458,7 +475,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           <Card className="p-6 text-center text-sm text-slate-500">Belum ada pengukuran.</Card>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
-            {trendCodes.map((c) => <MeasureTrendCard key={c} def={defByCode[c]} series={seriesByCode[c]} />)}
+            {trendCodes.map((c) => <MeasureTrendCard key={c} def={defByCode[c]} series={seriesByCode[c]} episode={episode} />)}
           </div>
         )}
       </div>
@@ -477,7 +494,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
                 <TableRow key={m.id}>
                   <TableCell>{m.measured_at}</TableCell>
                   <TableCell>{defByCode[m.measure_code]?.name || m.measure_code}</TableCell>
-                  <TableCell>{SIDE_LABELS[m.side]}</TableCell>
+                  <TableCell>{sideLabelsFor(episode)[m.side]}</TableCell>
                   <TableCell>{fmtNum(m.value)} {defByCode[m.measure_code]?.unit || ''}</TableCell>
                   <TableCell className="max-w-[16rem] truncate">{m.notes}</TableCell>
                   <TableCell>

@@ -72,3 +72,74 @@ Tab **Progres** di Clinara menampilkan kartu "Pemulihan pasca operasi" bila pasi
 - Belum dikerjakan: kaitan paket latihan dengan fase protokol.
 
 Tidak ada pengingat WhatsApp ke pasien (diputuskan tidak perlu); pemantauan lewat kartu "Perlu perhatian" saja.
+
+## Rancangan v2 (hasil tanya jawab dengan pemilik) — BELUM DIKERJAKAN
+Keputusan pemilik klinik:
+- **Pengguna**: terapis saja. Appointment, database pasien, dan catatan sesi semuanya di akun terapis. Tanpa keuangan, payroll, target, paket.
+- **Pusat aplikasi**: profil pasien (bukan jadwal, bukan episode).
+- **Jenis kasus**: pasca operasi **dan** cedera non-operasi.
+- **Perangkat**: HP (PWA) diutamakan, tetap rapi di desktop. Satu layout responsif, nuansa klinis bersih, angka dan grafik jadi fokus.
+- **Kehadiran**: tidak ada fitur show-up khusus; satu kunjungan = satu baris jadwal/riwayat.
+
+### Menu terapis
+Beranda, Pasien, Jadwal, Chat Pasien (+ Settings). Selebihnya disembunyikan.
+
+### Beranda
+Pasien hari ini (tap untuk mulai sesi), kartu "Perlu perhatian", pencarian pasien di atas.
+
+### Profil pasien (pusat)
+Kepala: nama, usia, kasus aktif, fase. Tombol utama **Mulai sesi**. Tab: Ringkasan, Sesi, Exercise, Pengukuran, Jadwal.
+- **Kasus** menggantikan istilah "episode": satu pasien boleh punya beberapa kasus. Pasca operasi punya tanggal operasi; non-operasi tidak, dipantau dengan **fase + tonggak** yang diatur terapis (kriteria naik fase bisa diubah).
+
+### Sesi (satu layar, semua kolom opsional kecuali tanggal)
+1. **Keluhan hari ini (S)**: teks bebas.
+2. **Objektif (O)**: opsional; ROM, kekuatan, nyeri, **lingkar otot** hanya diisi bila hari itu diperiksa. Kosong tidak boleh menghalangi simpan.
+3. **Plan = exercise saja**: tampil exercise kunjungan sebelumnya dan rencana exercise berikutnya; tanpa tindakan/edukasi/paket.
+4. Simpan: exercise langsung tampil di Clinara pasien (seperti sekarang).
+
+### Tampilan riwayat
+Garis waktu exercise per kunjungan (yang sudah diberikan + rencana mendatang), ditambah kepatuhan dari Clinara.
+
+### Perubahan teknis yang diperkirakan
+1. Navigasi: ringkas `simpleNavItems`, tambah halaman Pasien sebagai pusat (profil bertab).
+2. Data: kasus non-operasi (tanpa tanggal operasi), tambah jenis pengukuran lingkar otot.
+3. Sesi: tambah kolom keluhan, ubah Plan menjadi exercise-only.
+4. UI: mobile-first, tombol besar, tab profil.
+5. Perbarui dokumen ini setiap tahap selesai.
+
+### Tahap 1 (sudah dikerjakan): menu + profil pasien sebagai pusat
+- Menu terapis klinik ini: **Beranda, Pasien, Jadwal, Chat Pasien, Settings** (`simpleNavItems`). "Pasien Pasca Operasi" tidak lagi di menu; daftar pemantauan masih ada lewat tombol **Pemantauan pemulihan** di halaman Pasien dan lewat kartu "Perlu perhatian" di Beranda.
+- Halaman Pasien: baris bisa diklik → profil pasien `/therapist/patients/:patientId` (`src/components/simple/SimplePatientProfile.jsx`). Kepala berisi nama, no. RM, usia, HP, tombol **Mulai sesi hari ini** (membuat/membuka kunjungan hari ini lalu ke layar Sesi) dan **Link Clinara**. Tab: **Kasus** (daftar episode, klik membuka detail yang sudah ada) dan **Kunjungan** (terjadwal + riwayat, klik membuka sesi).
+- Belum: tab Exercise/Pengukuran langsung di profil (masih lewat detail kasus), kasus non-operasi, perubahan layar Sesi (tahap 2–3).
+
+### Tahap 2 (sudah dikerjakan): layar Sesi
+`PostopSession.jsx` kini berurutan: **Keluhan hari ini** (disimpan di `medical_records.subjective`), **Pemeriksaan hari ini** (opsional; pengukuran seperti sebelumnya, boleh dilewati), **Exercise pasien** (dengan kartu *Riwayat exercise sebelumnya*: tiga rekam terakhir berisi latihan beserta dosis, nama dari `plan_exercises`), lalu catatan sesi opsional. Simpan diizinkan bila ada salah satu: keluhan, catatan, pemeriksaan, atau exercise. Plan tetap exercise-only (`goalsEnabled=false`, tanpa tindakan/paket). Lingkar otot dan kasus non-operasi menyusul di tahap 3.
+
+### Tahap 3 (sudah dikerjakan di kode; **migrasi belum diterapkan ke database**)
+Migrasi `supabase/migrations/20261205100000_sportmedicine_nonop_cases.sql` **harus diterapkan** sebelum fitur ini dipakai.
+- **Kasus non-operasi**: kolom baru `postop_episodes.episode_type` (`postop` | `conservative`). Tabel dan kode yang sama dipakai; `surgery_date` berfungsi sebagai **tanggal acuan** (tanggal cedera untuk kasus non-operasi), jadi hitungan minggu, kepatuhan, dan kartu "Perlu perhatian" tetap jalan. Dialog "Kasus pemulihan baru" punya pilihan *Pasca operasi / Cedera non-operasi*; label (tanggal cedera, "sejak cedera", perujuk) menyesuaikan lewat `episodeWords` di `src/lib/postop.js`. Pintasan cedera di `CONSERVATIVE_PROCEDURES`.
+- **Template umum** (draft, bukan protokol bersitasi) untuk: cedera ligamen pergelangan kaki, strain hamstring, cedera lutut non-operasi, cedera bahu non-operasi, tendinopati. Tiga fase: akut, pemulihan gerak + penguatan, kembali ke olahraga.
+- **Fase + tonggak diatur terapis**: tombol *Atur fase & tonggak* di panel fase (`PostopPhaseEditor.jsx`) mengubah nama fase, minggu, tujuan, kriteria naik fase, dan batasan untuk kasus itu saja (`postop_episodes.custom_phases`, menggantikan template; *Kembalikan ke template* tersedia). Berlaku juga untuk kasus pasca operasi.
+- **Lingkar otot**: `thigh_girth` (paha, sudah ada) dan `calf_girth` (betis, baru), dua sisi. Titik ukur sebaiknya konsisten tiap kunjungan; catat titiknya di kolom catatan pengukuran.
+- **Portal Clinara**: `portal_get_postop` memakai `custom_phases` bila ada dan mengirim `episode_type`; kartu pasien menyebut "Pemulihan cedera" untuk kasus non-operasi.
+
+### Tahap 4 (sudah dikerjakan): Beranda dan profil pasien
+- **Beranda**: kolom *Cari pasien* (nama, no. RM, no. HP) di atas; ketuk hasil membuka profil (`PatientQuickSearch.jsx`).
+- **Profil pasien**: tab baru **Exercise** (program sekarang, kepatuhan 14 hari, riwayat per kunjungan; komponen `PostopExerciseTab`) dan **Pengukuran** (kartu tren per pengukuran, termasuk lingkar otot; `MeasureTrendCard`). Bila pasien punya lebih dari satu kasus, tombol di atas tab memilih kasusnya (default: kasus aktif pertama). Mencatat pengukuran tetap lewat layar Sesi atau detail kasus.
+
+## Tahap 5 — Tampilan "Satu Tangan" (Opsi C)
+
+Klinik dengan `postop_enabled` otomatis memakai tampilan sage yang dirancang untuk satu tangan di HP:
+
+- **Tema `sage`** (`src/config/designThemes.js`): hijau sage #1F6F54, font Plus Jakarta Sans, sudut besar. Dipakai otomatis bila `clinics.design_style` kosong/`default` (tidak ditulis ke DB); pilihan tema eksplisit tetap menang di tema global. `TherapistShell` menambah kelas `tv2-sage` (`therapistTheme.css`) agar palet berlaku di kerangka terapis.
+- **Navigasi** (`TherapistShell.jsx`): di HP, bilah bawah melayang berbentuk pil (Beranda, Pasien, Jadwal, Chat + "Lainnya" untuk Settings/Keluar). Di desktop tetap rail ikon.
+- **Beranda** (`components/simple/SimpleHome.jsx`): sapaan, cari pasien, kartu hijau "Berikutnya/Sedang berlangsung" dengan tombol Mulai sesi, strip kuning "pasien perlu perhatian" (bisa dibuka), daftar sesi hari ini dengan avatar + Mulai/Lanjut/Selesai.
+- **Profil pasien**: hero hijau (nama, kasus, minggu ke-), tombol kuning "Mulai sesi hari ini", tab berbentuk pil.
+- **Sesi** (`PostopSession.jsx`): kartu bersudut besar, bilah simpan besar di atas bilah navigasi.
+- **Daftar pasien**: baris berisi avatar, bukan tabel.
+
+### Tampilan desktop (≥1024px)
+- **Beranda**: dua kolom. Kiri: kartu "Berikutnya" + daftar sesi hari ini; kanan (menempel saat scroll): pasien perlu perhatian, terbuka otomatis.
+- **Profil pasien**: hero hijau menempel di kiri (4 kolom), tab dan isinya di kanan (8 kolom).
+- **Sesi**: dua kolom (keluhan + pengukuran | exercise + catatan); bilah simpan selebar konten.
+- **Daftar pasien**: grid dua kolom.

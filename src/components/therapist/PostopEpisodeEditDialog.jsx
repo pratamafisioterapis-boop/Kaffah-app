@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { todayWita } from '@/lib/soapFirst';
-import { REGIONS, PROCEDURES, LATERALITY_OPTIONS } from '@/lib/postop';
+import { REGIONS, proceduresFor, episodeWords, LATERALITY_OPTIONS } from '@/lib/postop';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +15,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Loader2 } from 'lucide-react';
 
 const initialFrom = (e) => {
-  const inList = (PROCEDURES[e.region] || []).some((p) => p.code === e.procedure_code);
+  const inList = proceduresFor(e.episode_type, e.region).some((p) => p.code === e.procedure_code);
   return {
     region: e.region,
     procedure_code: inList ? e.procedure_code : 'other',
@@ -35,11 +35,12 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
 
   useEffect(() => { if (open) setForm(initialFrom(episode)); }, [open, episode]);
 
-  const procedures = PROCEDURES[form.region] || [];
+  const words = episodeWords(episode);
+  const procedures = proceduresFor(episode.episode_type, form.region);
   const isOther = form.procedure_code === 'other' || procedures.length === 0;
 
   const setRegion = (region) => {
-    const first = (PROCEDURES[region] || [])[0];
+    const first = proceduresFor(episode.episode_type, region)[0];
     setForm((f) => ({
       ...f, region,
       procedure_code: first ? first.code : 'other',
@@ -54,7 +55,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
   };
 
   const save = async () => {
-    if (!form.surgery_date) { toast({ variant: 'destructive', title: 'Tanggal operasi wajib diisi' }); return; }
+    if (!form.surgery_date) { toast({ variant: 'destructive', title: `${words.date} wajib diisi` }); return; }
     if (!form.procedure_name.trim()) { toast({ variant: 'destructive', title: 'Nama prosedur wajib diisi' }); return; }
     setSaving(true);
     const patch = {
@@ -76,7 +77,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
     const { error } = await supabase.from('postop_episodes').update(patch).eq('id', episode.id);
     setSaving(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }
-    toast({ title: 'Data operasi diperbarui' });
+    toast({ title: 'Data kasus diperbarui' });
     onSaved();
   };
 
@@ -84,8 +85,8 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Ubah data operasi</DialogTitle>
-          <DialogDescription>Perbaiki tanggal operasi atau prosedur yang salah. Pengukuran yang sudah dicatat tidak berubah.</DialogDescription>
+          <DialogTitle>Ubah data kasus</DialogTitle>
+          <DialogDescription>Perbaiki tanggal atau nama kasus yang salah. Pengukuran yang sudah dicatat tidak berubah.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -121,7 +122,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label>Tanggal operasi</Label>
+            <Label>{words.date}</Label>
             <Input type="date" value={form.surgery_date} max={todayWita()} onChange={(e) => setForm({ ...form, surgery_date: e.target.value })} />
           </div>
           <div className="col-span-2 space-y-1">
