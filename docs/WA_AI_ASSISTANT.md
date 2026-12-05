@@ -159,6 +159,15 @@ HANYA bila ia diam (balasan kosong, tanpa booking, tanpa handoff) untuk pesan ya
 dengan arahan tegas (mekanisme `retry_balasan_kosong`, tercatat di `planned_actions` dengan `from_model`/`to_model`). Booking atau handoff yang sudah diputuskan model
 pertama tidak diulang, dan pengaman booking di kode tidak berubah. Haiku yang menjawab tanpa booking (bertanya ulang, menyarankan dokter) TIDAK diambil alih.
 
+### Peringatan Telegram "booking mungkin belum selesai" (`WA_AI_BOOKING_ALERT=1`)
+Pelengkap untuk model murah: bagi owner tahu percakapan jadwal yang tidak berujung booking. Aktif hanya bila secret `WA_AI_BOOKING_ALERT` = `1` dan mode `live`.
+Setelah AI selesai pada giliran itu, pesan Telegram dikirim bila percakapan bersifat jadwal (bukan FAQ), tidak ada booking/pembatalan pada giliran itu, dan:
+- AI menyerahkan ke admin (kecuali home care), atau
+- satu panggilan model murah (Haiku, ~1 detik) menilai pasien SUDAH memberi keterangan cukup (hari+jam+nama / menyetujui slot) tetapi AI tidak membooking.
+Pertanyaan wajar AI (nama/jam/terapis belum ada) tidak dilaporkan, jadi Telegram tidak banjir. Isi: nama dan nomor pasien, alasan, 6 baris terakhir percakapan, balasan AI.
+Tujuan: chat utama (`TELEGRAM_CHAT_ID`) atau `TELEGRAM_BOOKING_ALERT_CHAT_ID` bila diisi. Gagal kirim hanya dicatat di log; balasan ke pasien tidak terganggu.
+Catatan: pesan yang diserahkan ke admin tidak otomatis ke Telegram tanpa saklar ini (selama ini hanya ditandai di inbox).
+
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim
 SEKALI ke Telegram owner beserta draf WA siap salin (tidak dikirim ke pasien); dicatat di `waiting_list_alerts` agar tidak berulang. Hanya aktif pukul 07.00-22.00 WITA.
