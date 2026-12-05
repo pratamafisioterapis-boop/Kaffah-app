@@ -121,7 +121,7 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Kasus pemulihan baru</DialogTitle>
           <DialogDescription>Pilih pasien, jenis kasus, lalu isi datanya.</DialogDescription>
@@ -199,7 +199,7 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="dlg-foot">
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
           <Button onClick={save} disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan

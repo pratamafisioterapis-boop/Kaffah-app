@@ -50,7 +50,7 @@ const PostopScheduleVisitDialog = ({ open, onClose, episode, therapist, today, o
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-md">
         <DialogHeader>
           <DialogTitle>Jadwalkan kunjungan</DialogTitle>
           <DialogDescription>{episode.patients?.full_name} · tanpa jam, tanpa notifikasi WhatsApp.</DialogDescription>
@@ -81,7 +81,7 @@ const PostopScheduleVisitDialog = ({ open, onClose, episode, therapist, today, o
             </div>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className="dlg-foot">
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
           <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Jadwalkan</Button>
         </DialogFooter>

@@ -63,7 +63,7 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-md">
         <DialogHeader>
           <DialogTitle>{patient?.id ? 'Ubah data pasien' : 'Pasien baru'}</DialogTitle>
           <DialogDescription>Cukup nama, tanggal lahir, dan nomor HP.</DialogDescription>
@@ -82,7 +82,7 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
             <Input inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="08xxxxxxxxxx" />
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="dlg-foot">
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
           <Button onClick={save} disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan

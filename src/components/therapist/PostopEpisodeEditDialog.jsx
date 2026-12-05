@@ -83,7 +83,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Ubah data kasus</DialogTitle>
           <DialogDescription>Perbaiki tanggal atau nama kasus yang salah. Pengukuran yang sudah dicatat tidak berubah.</DialogDescription>
@@ -135,7 +135,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
             </p>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className="dlg-foot">
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
           <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan</Button>
         </DialogFooter>

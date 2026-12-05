@@ -70,7 +70,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Atur fase &amp; tonggak</DialogTitle>
           <DialogDescription>Berlaku hanya untuk kasus ini. Satu baris = satu tujuan / kriteria. Minggu boleh dikosongkan.</DialogDescription>
@@ -100,7 +100,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
           <Button type="button" variant="outline" onClick={addRow}><Plus className="mr-2 h-4 w-4" />Tambah fase</Button>
         </div>
 
-        <DialogFooter className="gap-2">
+        <DialogFooter className="dlg-foot gap-2">
           {episode.custom_phases && hasTemplate && (
             <Button variant="ghost" onClick={() => persist(null)} disabled={saving}>Kembalikan ke template</Button>
           )}
