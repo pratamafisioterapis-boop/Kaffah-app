@@ -108,7 +108,7 @@ const SimpleSchedule = ({ therapist }) => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
+    <div className="mx-auto w-full max-w-4xl space-y-4 pb-6">
       <div className="flex items-end justify-between gap-3 px-1">
         <div>
           <p className="text-sm font-semibold text-app-muted">{dayLabel(date)}</p>
@@ -118,15 +118,14 @@ const SimpleSchedule = ({ therapist }) => {
       </div>
 
       <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-3">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-          <div className="grid flex-1 grid-cols-7 gap-1">
+        <div>
+          <div className="grid grid-cols-7 gap-1">
             {week.map((d) => {
               const active = d === date;
               const n = countByDay[d] || 0;
               return (
                 <button key={d} type="button" onClick={() => setDate(d)}
-                  className={`min-h-[64px] rounded-2xl px-1 py-2 text-center text-xs transition-colors active:scale-95 ${active ? 'bg-app-accent font-bold text-white' : 'bg-app-soft/60 text-app-ink hover:bg-app-soft'}`}>
+                  className={`min-h-[64px] min-w-0 rounded-2xl px-0.5 py-2 text-center text-xs transition-colors active:scale-95 ${active ? 'bg-app-accent font-bold text-white' : 'bg-app-soft/60 text-app-ink hover:bg-app-soft'}`}>
                   <div className={active ? 'opacity-80' : 'text-app-muted'}>{shortDay(d)}</div>
                   <div className="text-base font-extrabold">{dayNum(d)}</div>
                   <div className={active ? 'opacity-90' : n ? 'font-bold text-app-accent' : 'text-slate-300'}>{n || '·'}</div>
@@ -134,26 +133,27 @@ const SimpleSchedule = ({ therapist }) => {
               );
             })}
           </div>
-          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-2xl" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input type="date" className="h-10 w-44 rounded-xl" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          <Button variant="outline" size="sm" className="h-10 rounded-xl font-bold" onClick={() => setDate(todayWita())}>Hari ini</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+          <Input type="date" className="h-10 min-w-0 flex-1 rounded-xl sm:max-w-[11rem] sm:flex-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <Button variant="outline" size="sm" className="h-10 shrink-0 whitespace-nowrap rounded-xl font-bold" onClick={() => setDate(todayWita())}>Hari ini</Button>
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </Card>
 
       {loading ? (
         <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
       ) : dayRows.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">Belum ada pasien dijadwalkan pada hari ini.</div>
+        <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-8 text-center text-sm text-app-muted">Belum ada pasien dijadwalkan pada hari ini.</div>
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {dayRows.map((r) => {
             const p = patientsById[r.patient_id];
             const ep = postopByPatient[r.patient_id];
             const wk = ep ? weeksSince(ep.surgery_date, r.recap_date) : null;
             return (
-              <li key={r.id} className="rounded-[22px] border border-app-border bg-white p-3 shadow-sm">
+              <li key={r.id} className="min-w-0 rounded-[22px] border border-app-border bg-white p-3 shadow-sm">
                 <div className="flex items-center gap-3">
                   <Avatar name={p?.full_name} />
                   <div className="min-w-0 flex-1">

@@ -15,7 +15,7 @@ const THERAPIST_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@6
 // dihitung oleh DashboardLayout; komponen ini hanya mengatur tampilan.
 
 const PRIMARY_TABS = ['/therapist', '/therapist/booking', '/therapist/appointments', '/therapist/records'];
-const SHORT_LABEL = { Dashboard: 'Beranda', 'Booking Calendar': 'Kalender', 'Riwayat Pasien': 'Riwayat', 'Evaluasi Pasien': 'Evaluasi' };
+const SHORT_LABEL = { Dashboard: 'Beranda', 'Booking Calendar': 'Kalender', 'Riwayat Pasien': 'Riwayat', 'Evaluasi Pasien': 'Evaluasi', 'Chat Pasien': 'Pesan' };
 
 const groupOf = (item) => {
   if (['/therapist/clinara-pasien', '/therapist/decrees'].includes(item.path)) return 'Komunikasi';
@@ -220,7 +220,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
           {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
             const active = item ? isActive(item) : menuOpen;
             const Icon = item ? iconFor(item) : MoreHorizontal;
-            const label = item ? (SHORT_LABEL[item.label] || item.label.replace('Chat ', '')) : 'Lainnya';
+            const label = item ? (SHORT_LABEL[item.label] || item.label) : 'Lainnya';
             return (
               <button
                 key={key}
