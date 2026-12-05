@@ -136,6 +136,21 @@ SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
 ```
 Kode keluar 1 bila ada soal yang beda/error. Ganti `WA_AI_MODEL` ke Haiku hanya bila semua soal booking SAMA. Aksi ini butuh `wa-ai-reply` ter-deploy ulang.
 
+### Uji ulang booking nyata (replay log)
+`scripts/replay-wa-booking-logs.mjs` mengambil N booking AI terakhir dari `wa_ai_logs` (mode live, outcome replied, ada `create_booking`), menyusun ulang
+percakapannya persis seperti produksi (20 pesan sampai pesan pasien itu, waktu "sekarang" = waktu pesan asli), lalu meminta model uji menjawab ulang lewat
+aksi `replay_logs` di `wa-ai-reply` (simulasi murni: tidak menulis booking, tidak mengirim WA). Keputusan model uji (terapis, tanggal+jam, pasien/nama tamu)
+dibandingkan dengan yang dulu dipilih model produksi.
+```
+SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
+  node scripts/replay-wa-booking-logs.mjs --models claude-haiku-5-5,claude-sonnet-5-5 --total 100 --out laporan.md
+```
+- Jadwal kosong masa lalu sudah tidak ada, jadi pada replay tiap terapis dianggap kosong 08:00-20:00 (+ slot yang dulu dipilih). Yang diuji hanya PEMAHAMAN
+  model; pengaman slot/pasien di kode produksi tidak berubah.
+- Model kedua dst. adalah kontrol: bila Sonnet pun sering beda dari log lama, bedanya berasal dari metode replay, bukan dari Haiku.
+- "Hanya terapis beda" dihitung terpisah (pasien yang tidak menyebut terapis memang boleh dipilihkan siapa saja). Kode keluar 1 bila ada beda di hal penting.
+- Biaya: Sonnet sebagai kontrol jauh lebih mahal daripada Haiku; hilangkan dari `--models` bila tidak perlu.
+
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim
 SEKALI ke Telegram owner beserta draf WA siap salin (tidak dikirim ke pasien); dicatat di `waiting_list_alerts` agar tidak berulang. Hanya aktif pukul 07.00-22.00 WITA.

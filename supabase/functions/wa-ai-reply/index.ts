@@ -64,6 +64,9 @@ type Ctx = {
   corrections?: string; // koreksi owner dari Telegram (contoh jawaban yang benar)
   review?: boolean; // mode review (draf Telegram): waiting list tetap disimpan, aksi lain hanya simulasi
   strokeRestricted?: boolean; // pasien nomor ini punya diagnosis stroke/hemiparesis di SOAP -> Fisio Adi & Alma tidak boleh
+  // Replay log lama (hanya uji model): jadwal kosong diganti grid sintetis karena slot masa lalu sudah tidak ada.
+  replay?: boolean;
+  replayExtra?: { therapist_id: string; date: string; hhmm: string }[]; // slot yang dulu dipilih AI, selalu ditawarkan
 };
 
 const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
@@ -316,6 +319,20 @@ async function strokeBlocksTherapist(ctx: Ctx, therapistId: string, complaint: s
 }
 
 async function rawSlotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
+  if (ctx.replay) {
+    // Grid sintetis: semua terapis aktif kosong tiap jam 08:00-20:00, ditambah slot yang dulu dipilih AI.
+    const rows: Slot[] = [];
+    for (const tid of (await loadTherapists(ctx.admin, ctx.clinicId)).keys()) {
+      for (let h = 8; h <= 20; h++) {
+        rows.push({ therapist_id: tid, slot_start: `${String(h).padStart(2, "0")}:00:00`, duration_minutes: 60, status: "aktif" });
+      }
+    }
+    for (const x of ctx.replayExtra || []) {
+      if (x.date !== date || rows.some((r) => r.therapist_id === x.therapist_id && r.slot_start.slice(0, 5) === x.hhmm)) continue;
+      rows.push({ therapist_id: x.therapist_id, slot_start: `${x.hhmm}:00`, duration_minutes: 60, status: "aktif" });
+    }
+    return rows;
+  }
   const { data, error } = await ctx.admin.rpc("get_available_slots_with_status_by_date", {
     p_date: date,
     p_clinic_id: ctx.clinicId,
@@ -2694,6 +2711,43 @@ async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | n
   return { reply, handoff, acts, draft, actionText };
 }
 
+/**
+ * Ulang satu log booking lama dengan model tertentu (simulasi murni). Percakapan disusun persis seperti produksi
+ * (20 pesan terakhir sampai pesan pasien itu), waktu "sekarang" = waktu pesan aslinya, jadwal = grid sintetis.
+ */
+async function runReplayLog(admin: Admin, clinicId: string, knowledge: string | null, log: any, model: string) {
+  const { data: m } = await admin.from("wa_inbox_messages").select("created_at, body, msg_type").eq("id", log.inbound_message_id).maybeSingle();
+  const { data: conv } = await admin.from("wa_inbox_conversations").select("id, clinic_id, wa_id, contact_name").eq("id", log.conversation_id).maybeSingle();
+  if (!m || !conv) throw new Error("pesan/percakapan asli tidak ditemukan");
+  const { data: hist } = await admin.from("wa_inbox_messages")
+    .select("direction, body, msg_type, created_at, reply_to_wa_message_id").eq("conversation_id", conv.id).neq("status", "failed")
+    .lte("created_at", m.created_at).order("created_at", { ascending: false }).limit(20);
+  for (const h of hist || []) h.body = nk(h.body);
+  const at = new Date(m.created_at);
+  const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], m.msg_type, at.getTime());
+  const orig = (log.planned_actions || []).filter((a: any) => a?.type === "create_booking" && a.start);
+  const ctx: Ctx = {
+    admin, clinicId, conv, mode: "simulate", now: at, actions: [], handoff: null,
+    bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(), knowledge,
+    replay: true,
+    replayExtra: orig.map((a: any) => ({ therapist_id: String(a.therapist_id), date: String(a.start).slice(0, 10), hhmm: String(a.start).slice(11, 16) })),
+  };
+  const variants = phoneVariants(conv.wa_id);
+  const { count: known } = variants.length
+    ? await admin.from("patients").select("id", { count: "exact", head: true }).eq("clinic_id", clinicId).in("phone", variants)
+    : { count: 0 };
+  const hint = known
+    ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
+    : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
+  const reply = await runAgent(ctx, transcript, hint + (await prepareContext(ctx, !!known, nk(m.body))), model);
+  return {
+    reply,
+    handoff: !!ctx.handoff,
+    acts: ctx.actions.filter((a) => ACTION_TYPES.includes(a.type)),
+    tail: transcript.split("\n").slice(-4).join("\n"),
+  };
+}
+
 async function judgeEvalCase(c: any, r: { reply: string; handoff: boolean; acts: any[]; draft: string; actionText: string }) {
   const silent = !r.reply && !r.handoff && !r.acts.length;
   if (c.expected_kind === "handoff") return r.handoff ? { verdict: "sesuai", note: "diserahkan ke admin" } : { verdict: "tidak", note: "AI menjawab padahal harus diserahkan ke admin" };
@@ -3588,6 +3642,46 @@ Deno.serve(async (req) => {
       return { id: c.id, title: c.title, expected_kind: c.expected_kind, expected: c.expected, transcript: c.transcript, results };
     }));
     return json({ cases: out, count: out.length, limit });
+  }
+  // Ulang log booking lama (yang sudah dijawab model produksi) dengan model lain. Simulasi murni, tidak menulis apa pun.
+  // Isi: { replay_logs: true, models: [...], total?: 100, offset?, limit? }. Urutan: log booking terbaru dulu.
+  if (p.replay_logs) {
+    const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
+    if (!models.length) return json({ error: "models: minimal 1 nama model" }, 400);
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override").limit(1).maybeSingle();
+    if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
+    const total = Math.min(300, Math.max(1, Number(p.total) || 100));
+    const offset = Math.max(0, Number(p.offset) || 0);
+    const limit = Math.min(4, Math.max(1, Number(p.limit) || 3), Math.max(0, total - offset));
+    if (limit <= 0) return json({ items: [], count: 0, limit });
+    const { data: logs } = await admin.from("wa_ai_logs")
+      .select("id, conversation_id, inbound_message_id, planned_actions, appointment_id, created_at")
+      .eq("clinic_id", st.clinic_id).eq("mode", "live").eq("outcome", "replied")
+      .not("inbound_message_id", "is", null).not("appointment_id", "is", null)
+      .contains("planned_actions", [{ type: "create_booking" }])
+      .order("created_at", { ascending: false }).order("id").range(offset, offset + limit - 1);
+    const ids = (logs || []).map((l: any) => l.appointment_id);
+    const { data: appts } = ids.length ? await admin.from("appointments").select("id, status").in("id", ids) : { data: [] };
+    const apptStatus = new Map((appts || []).map((a: any) => [a.id, a.status]));
+    const items = await Promise.all((logs || []).map(async (l: any) => {
+      const results: Record<string, unknown> = {};
+      let tail = "";
+      await Promise.all(models.map(async (mdl: string) => {
+        try {
+          const r = await runReplayLog(admin, st.clinic_id as string, st.knowledge_override ?? null, l, mdl);
+          tail = tail || r.tail;
+          results[mdl] = { reply: r.reply, handoff: r.handoff, acts: r.acts };
+        } catch (e) {
+          results[mdl] = { error: String((e as Error).message || e) };
+        }
+      }));
+      return {
+        log_id: l.id, at: l.created_at, appointment_status: apptStatus.get(l.appointment_id) ?? null, tail,
+        original: (l.planned_actions || []).filter((a: any) => a?.type === "create_booking"),
+        results,
+      };
+    }));
+    return json({ items, count: items.length, limit });
   }
   // Koreksi owner dari bot Telegram (diteruskan oleh fungsi telegram-webhook).
   if (p.telegram_update) {
