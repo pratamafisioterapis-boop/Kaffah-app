@@ -18,16 +18,14 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
-import {
-  Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
-} from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Plus, Search, Activity, AlertTriangle } from 'lucide-react';
+import { Loader2, Plus, Search, AlertTriangle } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { usePostopOverview } from '@/hooks/usePostopOverview';
 import PostopAttentionBoard from '@/components/therapist/PostopAttentionBoard';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
 import PatientPicker from '@/components/simple/PatientPicker';
+import { Avatar } from '@/components/simple/SimpleHome';
 
 const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
 const sideLabel = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
@@ -269,18 +267,16 @@ const PostopMonitor = ({ therapist }) => {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-5xl space-y-4 pb-6">
+      <div className="flex items-end justify-between gap-3 px-1">
         <div>
-          <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-            <Activity className="h-5 w-5 text-app-accent" /> Pemantauan Pemulihan
-          </h1>
-          <p className="text-sm text-slate-500">
-            {stats.active} aktif{stats.stale > 0 ? ` · ${stats.stale} belum diukur lebih dari 3 minggu` : ''}
-            {stats.lapsed > 0 ? ` · ${stats.lapsed} tidak latihan lebih dari 3 hari` : ''}
+          <p className="text-sm font-semibold text-app-muted">
+            {stats.active} aktif{stats.stale > 0 ? ` · ${stats.stale} belum diukur >3 minggu` : ''}
+            {stats.lapsed > 0 ? ` · ${stats.lapsed} tidak latihan >3 hari` : ''}
           </p>
+          <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Pemantauan Pemulihan</h1>
         </div>
-        <Button onClick={() => setShowNew(true)}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
+        <Button className="h-12 shrink-0 rounded-2xl px-5 font-extrabold" onClick={() => setShowNew(true)}><Plus className="mr-1.5 h-5 w-5" />Kasus baru</Button>
       </div>
 
       <PostopAttentionBoard
@@ -292,11 +288,11 @@ const PostopMonitor = ({ therapist }) => {
       <div className="flex flex-wrap gap-2">
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-          <Input className="pl-8 w-64" placeholder="Cari pasien atau prosedur" value={search}
+          <Input className="h-11 w-64 rounded-2xl bg-white pl-8" placeholder="Cari pasien atau prosedur" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-11 w-44 rounded-2xl bg-white"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="active">Aktif</SelectItem>
             <SelectItem value="discharged">Selesai</SelectItem>
@@ -306,69 +302,55 @@ const PostopMonitor = ({ therapist }) => {
         </Select>
       </div>
 
-      <Card className="overflow-x-auto">
-        {loading ? (
-          <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
-        ) : visible.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">
-            {episodes.length === 0 ? 'Belum ada kasus pemulihan. Klik "Pasien baru".' : 'Tidak ada yang cocok.'}
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Pasien</TableHead>
-                <TableHead>Prosedur</TableHead>
-                <TableHead>Sejak operasi/cedera</TableHead>
-                <TableHead>Terakhir diukur</TableHead>
-                <TableHead>Latihan</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.map((e) => {
-                const last = lastMeasured[e.id];
-                const stale = e.status === 'active' && isStale(last, e.surgery_date, today);
-                return (
-                  <TableRow key={e.id} className="cursor-pointer hover:bg-app-soft" onClick={() => setSelectedId(e.id)}>
-                    <TableCell>
-                      <div className="font-medium">{e.patients?.full_name || '-'}</div>
-                      <div className="text-xs text-slate-500">{e.patients?.medical_record_number}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div>{e.procedure_name}</div>
-                      <div className="text-xs text-slate-500">{regionLabel(e.region)} · {sideLabel(e.laterality)}</div>
-                    </TableCell>
-                    <TableCell>{formatPostopAge(e.surgery_date, today)}</TableCell>
-                    <TableCell>
-                      {last ? last : <span className="text-slate-400">Belum</span>}
+      {loading ? (
+        <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">
+          {episodes.length === 0 ? 'Belum ada kasus pemulihan. Klik "Kasus baru".' : 'Tidak ada yang cocok.'}
+        </div>
+      ) : (
+        <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
+          {visible.map((e) => {
+            const last = lastMeasured[e.id];
+            const stale = e.status === 'active' && isStale(last, e.surgery_date, today);
+            const lap = e.status === 'active' ? lapseOf(e) : null;
+            return (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(e.id)}
+                  className="flex w-full items-start gap-3 rounded-[22px] border border-app-border bg-white p-3.5 text-left shadow-sm transition-transform active:scale-[0.99]"
+                >
+                  <Avatar name={e.patients?.full_name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-bold text-app-ink">{e.patients?.full_name || '-'}</span>
+                        <span className="block truncate text-xs text-app-muted">{e.procedure_name} · {regionLabel(e.region)}, {sideLabel(e.laterality)}</span>
+                      </span>
+                      <span className="shrink-0 rounded-full bg-app-soft px-2.5 py-1 text-[11px] font-extrabold text-app-accent">{formatPostopAge(e.surgery_date, today)}</span>
+                    </span>
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="text-app-muted">Diukur: {last || 'Belum'}</span>
                       {stale && (
-                        <Badge variant="outline" className="ml-2 border-amber-300 bg-amber-50 text-amber-700">
-                          <AlertTriangle className="mr-1 h-3 w-3" />Lama
-                        </Badge>
+                        <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700"><AlertTriangle className="mr-1 h-3 w-3" />Lama</Badge>
                       )}
-                    </TableCell>
-                    <TableCell>
-                      {(() => {
-                        const lap = e.status === 'active' ? lapseOf(e) : null;
-                        if (!lap) return <span className="text-slate-400">{e.status === 'active' ? 'Belum diberi' : '-'}</span>;
-                        return lap.lapsed ? (
-                          <Badge variant="outline" className="border-red-300 bg-red-50 text-red-700">
-                            <AlertTriangle className="mr-1 h-3 w-3" />{lap.days} hari tidak latihan
-                          </Badge>
-                        ) : (
-                          <span className="text-slate-600">{lap.days === 0 ? 'Hari ini' : `${lap.days} hari lalu`}</span>
-                        );
-                      })()}
-                    </TableCell>
-                    <TableCell>{EPISODE_STATUS_LABELS[e.status] || e.status}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+                      {e.status === 'active' && (!lap ? (
+                        <span className="text-slate-400">· Latihan belum diberi</span>
+                      ) : lap.lapsed ? (
+                        <Badge variant="outline" className="border-red-300 bg-red-50 text-red-700"><AlertTriangle className="mr-1 h-3 w-3" />{lap.days} hari tidak latihan</Badge>
+                      ) : (
+                        <span className="text-app-muted">· Latihan {lap.days === 0 ? 'hari ini' : `${lap.days} hari lalu`}</span>
+                      ))}
+                      {e.status !== 'active' && <span className="font-semibold text-app-muted">· {EPISODE_STATUS_LABELS[e.status] || e.status}</span>}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <NewEpisodeDialog
         open={showNew}

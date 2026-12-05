@@ -26,13 +26,13 @@ const PostopAttentionBoard = ({ data, today, onOpen, title = 'Perlu perhatian' }
   }, [episodes, lastMeasured, activity, nextVisit, today]);
 
   if (loading) {
-    return <Card className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-app-accent" /></Card>;
+    return <Card className="flex justify-center rounded-[24px] p-6"><Loader2 className="h-5 w-5 animate-spin text-app-accent" /></Card>;
   }
   if (activeCount === 0) return null;
 
   const shown = all ? rows : rows.slice(0, LIMIT);
   return (
-    <Card className="p-4">
+    <Card className="rounded-[24px] border-app-border bg-white p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-medium text-slate-800">
           <AlertTriangle className="h-4 w-4 text-amber-600" />{title}
