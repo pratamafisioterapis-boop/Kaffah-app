@@ -138,10 +138,10 @@ export const ThemeProvider = ({ children }) => {
   const fetchTheme = useCallback(async () => {
     if (!clinicId) { setLoading(false); return; }
     const { data, error } = await fetchClinicRow(clinicId);
-    // Klinik mode sport medicine (postop_enabled) memakai tema "sage" selama belum memilih
+    // Klinik mode sport medicine (postop_enabled) memakai tema "laut" (Biru Laut) selama belum memilih
     // tema lain secara eksplisit (tidak ditulis ke DB).
     const style = !error && data
-      ? (data.postop_enabled && (!data.design_style || data.design_style === 'default') ? 'sage' : data.design_style)
+      ? (data.postop_enabled && (!data.design_style || data.design_style === 'default') ? 'laut' : data.design_style)
       : null;
     if (style) {
       setThemeKey(style);

@@ -335,6 +335,9 @@
 @media (prefers-reduced-motion:reduce){.pp *{transition:none!important;animation:none!important}}
 
 /* Pemulihan pasca operasi */
+.pp .rec-hero{display:flex;align-items:center;gap:14px;margin:4px 0 12px;padding:16px 18px;border-radius:22px;background:var(--brand);color:var(--brand-ink)}
+.pp .rec-hero .rec-num{font-family:var(--display);font-size:var(--fs-xl);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.pp .rec-hero .rec-sub{font-size:var(--fs-sm);opacity:.85;margin-top:2px}
 .pp .pp-note{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--warm-soft);color:var(--ink);font-size:var(--fs-sm)}
 .pp .ms-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
 .pp .ms-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
