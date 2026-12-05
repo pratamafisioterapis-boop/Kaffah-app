@@ -72,3 +72,37 @@ Tab **Progres** di Clinara menampilkan kartu "Pemulihan pasca operasi" bila pasi
 - Belum dikerjakan: kaitan paket latihan dengan fase protokol.
 
 Tidak ada pengingat WhatsApp ke pasien (diputuskan tidak perlu); pemantauan lewat kartu "Perlu perhatian" saja.
+
+## Rancangan v2 (hasil tanya jawab dengan pemilik) — BELUM DIKERJAKAN
+Keputusan pemilik klinik:
+- **Pengguna**: terapis saja. Appointment, database pasien, dan catatan sesi semuanya di akun terapis. Tanpa keuangan, payroll, target, paket.
+- **Pusat aplikasi**: profil pasien (bukan jadwal, bukan episode).
+- **Jenis kasus**: pasca operasi **dan** cedera non-operasi.
+- **Perangkat**: HP (PWA) diutamakan, tetap rapi di desktop. Satu layout responsif, nuansa klinis bersih, angka dan grafik jadi fokus.
+- **Kehadiran**: tidak ada fitur show-up khusus; satu kunjungan = satu baris jadwal/riwayat.
+
+### Menu terapis
+Beranda, Pasien, Jadwal, Chat Pasien (+ Settings). Selebihnya disembunyikan.
+
+### Beranda
+Pasien hari ini (tap untuk mulai sesi), kartu "Perlu perhatian", pencarian pasien di atas.
+
+### Profil pasien (pusat)
+Kepala: nama, usia, kasus aktif, fase. Tombol utama **Mulai sesi**. Tab: Ringkasan, Sesi, Exercise, Pengukuran, Jadwal.
+- **Kasus** menggantikan istilah "episode": satu pasien boleh punya beberapa kasus. Pasca operasi punya tanggal operasi; non-operasi tidak, dipantau dengan **fase + tonggak** yang diatur terapis (kriteria naik fase bisa diubah).
+
+### Sesi (satu layar, semua kolom opsional kecuali tanggal)
+1. **Keluhan hari ini (S)**: teks bebas.
+2. **Objektif (O)**: opsional; ROM, kekuatan, nyeri, **lingkar otot** hanya diisi bila hari itu diperiksa. Kosong tidak boleh menghalangi simpan.
+3. **Plan = exercise saja**: tampil exercise kunjungan sebelumnya dan rencana exercise berikutnya; tanpa tindakan/edukasi/paket.
+4. Simpan: exercise langsung tampil di Clinara pasien (seperti sekarang).
+
+### Tampilan riwayat
+Garis waktu exercise per kunjungan (yang sudah diberikan + rencana mendatang), ditambah kepatuhan dari Clinara.
+
+### Perubahan teknis yang diperkirakan
+1. Navigasi: ringkas `simpleNavItems`, tambah halaman Pasien sebagai pusat (profil bertab).
+2. Data: kasus non-operasi (tanpa tanggal operasi), tambah jenis pengukuran lingkar otot.
+3. Sesi: tambah kolom keluhan, ubah Plan menjadi exercise-only.
+4. UI: mobile-first, tombol besar, tab profil.
+5. Perbarui dokumen ini setiap tahap selesai.
