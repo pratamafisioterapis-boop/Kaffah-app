@@ -1450,7 +1450,11 @@ function isFaqLike(transcript: string, lastBody: string): boolean {
 /** Percakapan home care (pasien minta terapis datang ke rumah) tidak dijawab AI: selalu diserahkan ke admin.
  *  Dicek dari riwayat percakapan terbaru, bukan hanya pesan terakhir ("iya ini suami saya, bisakah hari ini"). */
 const HOMECARE_RE = /home\s?care|homecare|home\s?visit|(datang|dateng|kunjung\w*|visit|panggil\w*|ke)\s*(ke\s*)?rumah(?!\s*sakit)|\bkerumah(?!\s*sakit)|(terapi|fisio|pijat)\s+di\s+rumah|terapis\s+(yang\s+)?(datang|ke)/i;
-function isHomecareChat(transcript: string): boolean {
+// Pasien yang tadi menanyakan home care lalu bertanya soal klinik ("Kalau di klinik?") sudah pindah topik: pesan itu
+// boleh dijawab AI. Hanya bila pesan terakhir menyebut klinik dan TIDAK menyebut home care.
+const CLINIC_INTENT_RE = /\b(di|ke|datang(\s+(ke|di))?|kunjungi)\s+(klinik|kaffah)\b|\bklinik(nya)?\b/i;
+function isHomecareChat(transcript: string, lastBody = ""): boolean {
+  if (lastBody && CLINIC_INTENT_RE.test(lastBody) && !HOMECARE_RE.test(lastBody)) return false;
   return transcript.split("\n").some((l) => HOMECARE_RE.test(l.replace(/^\[[^\]]*\]\s*(Pasien|Klinik):/, "")));
 }
 function homecareHandoff(ctx: Ctx) {
@@ -2150,7 +2154,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
       const hint = (known || []).length
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
-      if (isHomecareChat(transcript)) {
+      if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);
         reply = "";
         modelTag = "aturan home care";
@@ -3510,7 +3514,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).");
 
-      if (isHomecareChat(transcript)) {
+      if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);
         reply = "";
       } else {
