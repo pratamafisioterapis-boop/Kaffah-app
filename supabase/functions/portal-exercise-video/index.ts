@@ -24,6 +24,9 @@ const json = (body: unknown, status = 200) =>
 
 const validId = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 32;
 const posterPath = (exerciseId: string) => `posters/${exerciseId}.jpg`;
+// Video klinik (clinic/<klinik>/<kode>-<waktu>.mp4) punya sampul sendiri di samping berkasnya (.poster.jpg).
+const posterFor = (videoPath: string, exerciseId: string) =>
+  videoPath.startsWith("clinic/") ? videoPath.replace(/\.[^./]+$/, ".poster.jpg") : posterPath(exerciseId);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -62,7 +65,7 @@ Deno.serve(async (req: Request) => {
       const illusStorage = admin.storage.from(ILLUSTRATION_BUCKET);
       const [videos, posters, images] = await Promise.all([
         withVideo.length ? storage.createSignedUrls(withVideo.map((id) => vPaths[ids.indexOf(id)] as string), TTL) : null,
-        withVideo.length ? storage.createSignedUrls(withVideo.map(posterPath), TTL) : null,
+        withVideo.length ? storage.createSignedUrls(withVideo.map((id) => posterFor(vPaths[ids.indexOf(id)] as string, id)), TTL) : null,
         withImage.length ? illusStorage.createSignedUrls(withImage.map((id) => iPaths[ids.indexOf(id)] as string), TTL) : null,
       ]);
       withVideo.forEach((id, i) => {

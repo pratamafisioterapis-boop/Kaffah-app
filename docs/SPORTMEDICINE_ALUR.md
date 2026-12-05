@@ -164,3 +164,10 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Tab Latihan → buka latihan → "Mulai timer". Layar penuh bergaya Tabata (label Inggris: Prepare, Work, Rest, Cycles, Sets, Rest between sets, Cool down) dengan video contoh latihan di atas, cincin hitung mundur, total dan sisa total waktu.
 - Terisi otomatis dari dosis terapis (`src/lib/exerciseTimer.js`): "10×tahan 5 dtk" = 10 siklus kerja 5 dtk; "3×30 dtk" = 3 siklus; "3×10" = 3 set, waktu kerja ±3 dtk per repetisi; "10 mnt" = satu tahap 10 menit. Dosis tak dikenali memakai bawaan 3×30 dtk. Pasien bisa mengubah semua angka sebelum mulai.
 - Suara (WebAudio), getar, dan layar tetap menyala (Wake Lock) bila didukung perangkat. Setelah selesai pasien bisa langsung menandai latihan selesai.
+
+## Tahap 9 — Video latihan milik klinik
+
+- Di rencana latihan sesi (`PlanChecklist`), tiap latihan punya tombol **Video** (atau **Video klinik** bila sudah ada). Dialog `ClinicExerciseVideoDialog`: lihat, unggah, ganti, hapus (MP4/MOV/WebM, maks 100 MB; sampul dibuat otomatis).
+- Tabel `clinic_exercise_videos` (satu video per klinik per latihan), berkas di bucket privat `exercise-videos` folder `clinic/<clinic_id>/`. RLS: hanya pengguna klinik itu (owner, admin, clinic_admin, terapis) dan super admin; kebijakan pembatas mencegah klinik lain membaca foldernya.
+- Portal: `portal_video_path` mendahulukan video klinik pasien, lalu video bawaan (`exercise_video_assets`); `portal_get_program.has_video` ikut menghitung video klinik. Edge Function `portal-exercise-video` memakai sampul `<video>.poster.jpg` untuk video klinik.
+- Video yang sama dipakai di portal (kartu latihan dan timer).

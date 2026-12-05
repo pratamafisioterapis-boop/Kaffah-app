@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Film, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { ChevronDown, Film, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
 import ExerciseProgramBar, { QuickDose } from '@/components/therapist/ExerciseProgramBar';
+import ClinicExerciseVideoDialog from '@/components/therapist/ClinicExerciseVideoDialog';
 
 const VIDEO_BUCKET = 'exercise-videos';
 
@@ -48,7 +49,7 @@ const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', child
 
 const EmptyHint = ({ children }) => <p className="rounded-app border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-500">{children}</p>;
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, onPreview, extra }) => (
+const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, onPreview, onClinicVideo, clinicVideoLabel, extra }) => (
   <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-40">
@@ -65,6 +66,11 @@ const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, 
       {onPreview && (
         <button type="button" onClick={onPreview} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
           <Film className="h-3.5 w-3.5" /> Preview
+        </button>
+      )}
+      {onClinicVideo && (
+        <button type="button" onClick={onClinicVideo} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100">
+          <Upload className="h-3.5 w-3.5" /> {clinicVideoLabel}
         </button>
       )}
       {onInfo && (
@@ -137,6 +143,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [results, setResults] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
+  const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
+  const [ownVideoIds, setOwnVideoIds] = useState(new Set());
   const data = { ...EMPTY, ...(value || {}) };
 
   useEffect(() => {
@@ -147,6 +155,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     });
     return () => { alive = false; };
   }, [showVideo]);
+
+  const ownClinicId = userDetails?.clinic_id;
+  useEffect(() => {
+    if (!ownClinicId) return undefined;
+    let alive = true;
+    supabase.from('clinic_exercise_videos').select('exercise_id').eq('clinic_id', ownClinicId).then(({ data: rows }) => {
+      if (alive) setOwnVideoIds(new Set((rows || []).map((r) => r.exercise_id)));
+    });
+    return () => { alive = false; };
+  }, [ownClinicId]);
+  const onVideoChanged = (id, has) => setOwnVideoIds((cur) => { const n = new Set(cur); if (has) n.add(id); else n.delete(id); return n; });
 
   const openPreview = async (id, name) => {
     setPreview({ id, name, url: null });
@@ -482,6 +501,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               videoTag={videoTag(id)}
               extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
+              onClinicVideo={ownClinicId ? () => setClinicVideo({ id, name: ex.n }) : undefined}
+              clinicVideoLabel={ownVideoIds.has(id) ? 'Video klinik' : 'Video'}
             />
           );
         })}
@@ -492,6 +513,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
         ))}
       </PlanCard>
 
+      <ClinicExerciseVideoDialog exercise={clinicVideo} onClose={() => setClinicVideo(null)} onChanged={onVideoChanged} />
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>{preview?.name}</DialogTitle></DialogHeader>
