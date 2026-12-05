@@ -286,9 +286,9 @@ const PostopMonitor = ({ therapist }) => {
       />
 
       <div className="flex flex-wrap gap-2">
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-          <Input className="h-11 w-64 rounded-2xl bg-white pl-8" placeholder="Cari pasien atau prosedur" value={search}
+          <Input className="h-11 w-full rounded-2xl bg-white pl-8 sm:w-64" placeholder="Cari pasien atau prosedur" value={search}
             onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -309,13 +309,13 @@ const PostopMonitor = ({ therapist }) => {
           {episodes.length === 0 ? 'Belum ada kasus pemulihan. Klik "Kasus baru".' : 'Tidak ada yang cocok.'}
         </div>
       ) : (
-        <ul className="grid gap-2 lg:grid-cols-2 lg:gap-3">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
           {visible.map((e) => {
             const last = lastMeasured[e.id];
             const stale = e.status === 'active' && isStale(last, e.surgery_date, today);
             const lap = e.status === 'active' ? lapseOf(e) : null;
             return (
-              <li key={e.id}>
+              <li key={e.id} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => setSelectedId(e.id)}

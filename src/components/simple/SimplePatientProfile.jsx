@@ -215,7 +215,7 @@ const SimplePatientProfile = ({ therapist }) => {
                 ) : trendCodes.length === 0 ? (
                   <Card className="p-6 text-center text-sm text-slate-500">Belum ada pengukuran. Catat saat sesi atau di detail kasus.</Card>
                 ) : (
-                  <div className="grid gap-3 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                     {trendCodes.map((c) => <MeasureTrendCard key={c} def={defByCode[c]} series={seriesByCode[c]} episode={current} />)}
                   </div>
                 )}
