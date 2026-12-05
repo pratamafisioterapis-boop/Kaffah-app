@@ -62,6 +62,7 @@ const HELP = [
   "Grup cash dipegang admin (notifikasi saja): ketik /grup_cash di grupnya.",
   "Laporan malam: /grup_laporankeuangan di grup Laporan Keuangan, /grup_laporanoperasional di grup Laporan Operasional.",
   "Grup booking (baru, reschedule, cancelled, dihapus): ketik /grup_booking di grupnya.",
+  "Grup pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian; dengan tombol Setujui/Tolak): ketik /grup_pengajuan di grupnya.",
   "Grup follow up booking (percakapan jadwal yang belum selesai ditangani AI): ketik /grup_followupbooking di grupnya.",
   "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
@@ -349,7 +350,8 @@ async function handleIzinCallback(cb: any) {
   await answer("Tombol tidak dikenali.");
 }
 
-// Klik tombol Setujui/Tolak pada notifikasi pengajuan override.
+// Klik tombol Setujui/Tolak pada notifikasi pengajuan (override: ov:, izin/tukar/template: rq:).
+// Hanya owner yang boleh menekan; boleh di chat pribadi owner atau di grup Pengajuan (/grup_pengajuan).
 async function handleCallback(cb: any) {
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
@@ -357,29 +359,39 @@ async function handleCallback(cb: any) {
   }
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text });
   const msg = cb.message;
-  if (String(cb.from?.id) !== CHAT_ID || String(msg?.chat?.id) !== CHAT_ID) {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const chatId = String(msg?.chat?.id ?? "");
+  let chatOk = chatId === CHAT_ID;
+  if (!chatOk && chatId) {
+    const { data: rt } = await supabase.from("telegram_group_routes").select("chat_id").eq("route", "pengajuan").maybeSingle();
+    chatOk = !!rt?.chat_id && String(rt.chat_id) === chatId;
+  }
+  if (String(cb.from?.id) !== CHAT_ID || !chatOk) {
     await answer("Tidak diizinkan.");
     return;
   }
-  const m = String(cb.data ?? "").match(/^ov:([ar]):([0-9a-f-]{36})$/);
-  if (!m) {
+  const data0 = String(cb.data ?? "");
+  const ov = data0.match(/^ov:([ar]):([0-9a-f-]{36})$/);
+  const rq = data0.match(/^rq:(lv|sw|su|tp):([ar]):([0-9a-f-]{36})$/);
+  if (!ov && !rq) {
     await answer("Tombol tidak dikenali.");
     return;
   }
-  const approve = m[1] === "a";
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data, error } = await supabase.rpc("tg_decide_override_id", { p_id: m[2], p_approve: approve });
+  const approve = (ov ? ov[1] : rq![2]) === "a";
+  const { data, error } = ov
+    ? await supabase.rpc("tg_decide_override_id", { p_id: ov[2], p_approve: approve })
+    : await supabase.rpc("tg_decide_request", { p_kind: rq![1], p_id: rq![3], p_approve: approve });
   if (error || typeof data !== "string") {
-    console.error("tg_decide_override_id gagal:", error?.message);
+    console.error("keputusan pengajuan gagal:", error?.message);
     await answer("Gagal memproses. Coba lagi.");
     return;
   }
   await answer(data.split("\n")[0]);
   // Hapus tombol hanya kalau keputusan sudah final (bukan galat sementara).
   if (!data.startsWith("⚠️")) {
-    await tg("editMessageReplyMarkup", { chat_id: CHAT_ID, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
+    await tg("editMessageReplyMarkup", { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
   }
-  await tg("sendMessage", { chat_id: CHAT_ID, text: data, reply_to_message_id: msg.message_id, disable_web_page_preview: true });
+  await tg("sendMessage", { chat_id: msg.chat.id, text: data, reply_to_message_id: msg.message_id, disable_web_page_preview: true });
 }
 
 async function handleUpdate(update: any) {
@@ -397,13 +409,14 @@ async function handleUpdate(update: any) {
     izin: { route: "izin", label: "hasil pengajuan izin (/izin)" },
     waitinglist: { route: "waiting_list", label: "waiting list (slot kosong cocok dan pasien yang masuk waiting list)" },
     booking: { route: "booking", label: "notifikasi booking (baru, reschedule, cancelled, dihapus)" },
+    pengajuan: { route: "pengajuan", label: "pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian) dengan tombol Setujui/Tolak" },
     followupbooking: { route: "booking_followup", label: "follow up booking yang belum selesai ditangani AI (pasien perlu dihubungi admin)" },
     cash: { route: "cash", label: "notifikasi cash dipegang admin (setoran dan kas kecil)" },
     laporankeuangan: { route: "laporan_keuangan", label: "Laporan Keuangan (laporan malam)" },
     laporanoperasional: { route: "laporan_operasional", label: "Laporan Operasional (laporan malam)" },
     errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
