@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { History, Layers, Save, Trash2, Loader2, X } from 'lucide-react';
+import { History, Layers, Dumbbell, Save, Trash2, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
 export const QUICK_DOSES = ['2 x 10', '3 x 10', '3 x 15', '3 x 30 detik', '10 x tahan 5 detik'];
@@ -19,19 +19,26 @@ export const QuickDose = ({ onPick }) => (
 const chip = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors';
 
 // Jalan pintas program latihan: pakai program terakhir pasien, pakai paket klinik, atau simpan pilihan sekarang sebagai paket.
-const ExerciseProgramBar = ({ programs, previousProgram, selectedIds, onApply, onSave, onDelete, busy }) => {
+const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedIds, onApply, onSave, onDelete, busy }) => {
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
 
   const prevNew = (previousProgram || []).filter((it) => !selectedIds.includes(it.id));
+  const phaseNew = (phaseProgram?.items || []).filter((it) => !selectedIds.includes(it.id));
   const canSave = selectedIds.length > 0;
 
-  if (!prevNew.length && programs.length === 0 && !canSave) return null;
+  if (!prevNew.length && !phaseNew.length && programs.length === 0 && !canSave) return null;
 
   return (
     <div className="space-y-2 rounded-app border border-rose-100 bg-rose-50/40 p-2.5">
       <div className="flex flex-wrap items-center gap-2">
+        {phaseNew.length > 0 && (
+          <button type="button" disabled={busy} onClick={() => onApply(phaseProgram.items)}
+            className={`${chip} border-sky-300 bg-white text-sky-800 hover:bg-sky-50 disabled:opacity-60`}>
+            <Dumbbell className="h-3.5 w-3.5" /> Muat latihan {phaseProgram.label} ({phaseNew.length})
+          </button>
+        )}
         {prevNew.length > 0 && (
           <button type="button" disabled={busy} onClick={() => onApply(previousProgram)}
             className={`${chip} border-rose-200 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-60`}>

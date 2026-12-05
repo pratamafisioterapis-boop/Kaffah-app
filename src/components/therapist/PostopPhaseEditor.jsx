@@ -8,7 +8,8 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
+import { getPlanExercisesByIds, searchPlanExercises } from '@/lib/api';
+import { Loader2, Plus, Trash2, Search } from 'lucide-react';
 
 const lines = (arr) => (arr || []).join('\n');
 const toRows = (phases) => (phases || []).map((p) => ({
@@ -19,9 +20,59 @@ const toRows = (phases) => (phases || []).map((p) => ({
   goals: lines(p.goals),
   restrictions: lines(p.restrictions),
   criteria: lines((p.criteria || []).map((c) => c.t)),
+  exercises: (p.exercises || []).map((e) => ({ id: e.id, dose: e.dose || '' })),
   _measures: Object.fromEntries((p.criteria || []).filter((c) => c.m).map((c) => [c.t, c.m])),
 }));
 const splitLines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
+
+// Daftar latihan per fase: cari dari perpustakaan latihan, atur dosis (mis. "3×10", "3×30 dtk").
+const PhaseExercises = ({ items, names, onNames, onChange }) => {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState({});
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      if (q.trim().length < 2) { setHits({}); return; }
+      const { data } = await searchPlanExercises(q);
+      setHits(data || {});
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const add = (id, ex) => {
+    if (items.some((e) => e.id === id)) return;
+    onNames({ [id]: ex.n });
+    onChange([...items, { id, dose: ex.d || '' }]);
+    setQ('');
+  };
+  return (
+    <div className="space-y-2">
+      <Label>Latihan fase ini</Label>
+      {items.map((e, i) => (
+        <div key={e.id} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm">{names[e.id] || e.id}</span>
+          <Input className="h-8 w-28" placeholder="Dosis" value={e.dose}
+            onChange={(ev) => onChange(items.map((x, j) => (j === i ? { ...x, dose: ev.target.value } : x)))} />
+          <Button type="button" variant="ghost" size="icon" aria-label="Hapus latihan"
+            onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
+        </div>
+      ))}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+        <Input className="pl-8" placeholder="Cari latihan untuk ditambahkan…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      {Object.keys(hits).length > 0 && (
+        <div className="max-h-44 overflow-y-auto rounded-app-sm border">
+          {Object.entries(hits).map(([id, ex]) => (
+            <button key={id} type="button" disabled={items.some((e) => e.id === id)}
+              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-app-soft disabled:opacity-40"
+              onClick={() => add(id, ex)}>
+              <span className="truncate">{ex.n}</span><span className="shrink-0 text-xs text-slate-400">{ex.g}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 // Terapis mengatur fase dan tonggak (kriteria naik fase) per kasus. Hasil disimpan di
 // postop_episodes.custom_phases dan menggantikan template; "Kembalikan" mengosongkannya.
@@ -29,11 +80,18 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [names, setNames] = useState({});
 
-  useEffect(() => { if (open) setRows(toRows(basePhases)); }, [open, basePhases]);
+  useEffect(() => {
+    if (!open) return;
+    const r = toRows(basePhases);
+    setRows(r);
+    const ids = [...new Set(r.flatMap((x) => x.exercises.map((e) => e.id)))];
+    getPlanExercisesByIds(ids).then(({ data }) => setNames((n) => ({ ...n, ...Object.fromEntries(Object.entries(data || {}).map(([k, v]) => [k, v.n])) })));
+  }, [open, basePhases]);
 
   const patchRow = (i, patch) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-  const addRow = () => setRows((r) => [...r, { key: `p${Date.now()}`, label: '', from: '', to: '', goals: '', restrictions: '', criteria: '', _measures: {} }]);
+  const addRow = () => setRows((r) => [...r, { key: `p${Date.now()}`, label: '', from: '', to: '', goals: '', restrictions: '', criteria: '', exercises: [], _measures: {} }]);
   const removeRow = (i) => setRows((r) => r.filter((_, j) => j !== i));
 
   const persist = async (phases) => {
@@ -63,6 +121,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
         goals: splitLines(r.goals),
         restrictions: splitLines(r.restrictions),
         criteria: splitLines(r.criteria).map((t) => (r._measures[t] ? { t, m: r._measures[t] } : { t })),
+        ...(r.exercises.length ? { exercises: r.exercises.map((e) => ({ id: e.id, ...(e.dose.trim() ? { dose: e.dose.trim() } : {}) })) } : {}),
       };
     });
     persist(phases);
@@ -95,6 +154,9 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
                   placeholder="mis. Nyeri ≤ 2/10 saat jalan&#10;ROM penuh tanpa nyeri" /></div>
               <div className="space-y-1"><Label>Batasan / catatan</Label>
                 <Textarea rows={2} value={r.restrictions} onChange={(e) => patchRow(i, { restrictions: e.target.value })} /></div>
+              <PhaseExercises items={r.exercises} names={names}
+                onNames={(n) => setNames((x) => ({ ...x, ...n }))}
+                onChange={(exercises) => patchRow(i, { exercises })} />
             </div>
           ))}
           <Button type="button" variant="outline" onClick={addRow}><Plus className="mr-2 h-4 w-4" />Tambah fase</Button>

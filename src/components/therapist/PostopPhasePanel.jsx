@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { supabase } from '@/lib/customSupabaseClient';
 import { latestPair, suggestPhaseKey, formatPhaseWeeks } from '@/lib/postop';
-import { AlertTriangle, Check, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react';
+import { AlertTriangle, Check, ExternalLink, ChevronDown, ChevronRight, Dumbbell, Video } from 'lucide-react';
 
 const criterionValue = (c, defByCode, seriesByCode, episode) => {
   if (!c.m || !defByCode[c.m] || !seriesByCode[c.m]) return null;
@@ -28,6 +29,23 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
     setOpen(activeKey || suggested || phases[0]?.key || null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [template?.id]);
+
+  const [exInfo, setExInfo] = useState({});
+  const exIds = [...new Set(phases.flatMap((p) => (p.exercises || []).map((e) => e.id)))].sort().join(',');
+  useEffect(() => {
+    if (!exIds) { setExInfo({}); return undefined; }
+    let alive = true;
+    const ids = exIds.split(',');
+    Promise.all([
+      supabase.from('plan_exercises').select('id, name').in('id', ids),
+      supabase.from('exercise_video_assets').select('exercise_id').in('exercise_id', ids),
+    ]).then(([a, b]) => {
+      if (!alive) return;
+      const withVideo = new Set((b.data || []).map((x) => x.exercise_id));
+      setExInfo(Object.fromEntries((a.data || []).map((x) => [x.id, { name: x.name, video: withVideo.has(x.id) }])));
+    });
+    return () => { alive = false; };
+  }, [exIds]);
 
   if (!template) {
     return (
@@ -109,6 +127,20 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
                             </li>
                           );
                         })}
+                      </ul>
+                    </div>
+                  )}
+                  {p.exercises?.length > 0 && (
+                    <div>
+                      <div className="flex items-center gap-1 text-xs font-semibold uppercase text-slate-400"><Dumbbell className="h-3 w-3" />Latihan fase ini</div>
+                      <ul className="space-y-0.5">
+                        {p.exercises.map((e) => (
+                          <li key={e.id} className="flex items-center gap-2 text-slate-700">
+                            <span>• {exInfo[e.id]?.name || e.id}</span>
+                            {e.dose && <span className="text-xs text-slate-500">{e.dose}</span>}
+                            {exInfo[e.id]?.video && <Video className="h-3 w-3 text-app-accent" aria-label="Ada video" />}
+                          </li>
+                        ))}
                       </ul>
                     </div>
                   )}

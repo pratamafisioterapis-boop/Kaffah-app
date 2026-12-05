@@ -35,6 +35,7 @@ const PostopSession = ({ therapist }) => {
   const [recap, setRecap] = useState(null);
   const [patient, setPatient] = useState(null);
   const [episode, setEpisode] = useState(null);
+  const [phaseProgram, setPhaseProgram] = useState(null);
   const [defs, setDefs] = useState([]);
   const [measures, setMeasures] = useState([]);
   const [existing, setExisting] = useState(null);
@@ -74,6 +75,18 @@ const PostopSession = ({ therapist }) => {
     setPatient(pRes.data || null);
     const ep = epRes.data?.[0] || null;
     setEpisode(ep);
+    // Latihan fase aktif: dari fase hasil atur terapis, atau dari template protokol.
+    setPhaseProgram(null);
+    if (ep?.phase_key) {
+      let phases = ep.custom_phases;
+      if (!Array.isArray(phases)) {
+        const { data: tpls } = await supabase.from('postop_protocol_templates').select('id, phases')
+          .eq('procedure_code', ep.procedure_code).eq('is_active', true);
+        phases = (tpls?.find((t) => t.id === ep.template_id) || tpls?.[0])?.phases;
+      }
+      const ph = (phases || []).find((x) => x.key === ep.phase_key);
+      if (ph?.exercises?.length) setPhaseProgram({ label: `fase "${ph.label}"`, items: ph.exercises });
+    }
     setDefs(dRes.data || []);
     if (recRes.data) {
       setExisting(recRes.data);
@@ -297,6 +310,7 @@ const PostopSession = ({ therapist }) => {
           value={planData}
           goalsEnabled={false}
           previousProgram={previous}
+          phaseProgram={phaseProgram}
           onChange={(pd, text) => { setPlanData(pd); setPlanText(text); }}
         />
       </Card>

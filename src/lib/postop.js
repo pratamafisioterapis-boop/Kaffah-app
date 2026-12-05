@@ -36,7 +36,7 @@ export const PROCEDURES = {
   ankle_foot: [
     { code: 'achilles_repair', name: 'Repair tendon Achilles' },
     { code: 'ankle_fracture_orif', name: 'ORIF fraktur pergelangan kaki' },
-    { code: 'ankle_ligament', name: 'Rekonstruksi ligamen pergelangan kaki' },
+    { code: 'ankle_ligament', name: 'Repair / rekonstruksi ligamen ATFL (Broström)' },
   ],
   spine: [
     { code: 'lumbar_discectomy', name: 'Diskektomi lumbal' },

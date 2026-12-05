@@ -151,3 +151,10 @@ Klinik dengan `postop_enabled` otomatis memakai tampilan Biru Laut yang dirancan
 
 ### Dialog bergaya Satu Tangan
 Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Tambah ke jadwal, dan Pasien baru memakai kelas `dlg-sport` / `dlg-foot` (`therapistTheme.css`): sudut 28px, bidang isian setinggi 44px, tombol footer 48px.
+
+## Tahap 7 — Latihan per fase (riset protokol)
+
+- Migrasi `20261206100000_sportmedicine_phase_exercises.sql`: menambah template ATFL (Broström) dan mengisi `phases[].exercises` (`[{id, dose}]`, id dari `plan_exercises`) untuk ACL, PCL, meniskus, Achilles, hip/labrum, ACL+meniskus, ATFL. Semua tetap `draft` (estimasi institusional, bukan standar baku); sumber ada di `source_refs`.
+- Panel fase menampilkan "Latihan fase ini" (ikon video bila ada di `exercise_video_assets`).
+- "Atur fase & tonggak" bisa menambah/menghapus latihan dan dosis per fase (disimpan di `postop_episodes.custom_phases`, termasuk `exercises`).
+- Layar Sesi: tombol "Muat latihan fase …" menambahkan latihan fase aktual ke rencana (dosis yang sudah terisi tidak ditimpa).
