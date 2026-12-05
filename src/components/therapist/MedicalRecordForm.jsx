@@ -1202,7 +1202,7 @@ if (isCreate) {
                 </div>
               );
             })()}
-            <div className="grid gap-3 bg-[#F2F6F6] p-3 md:grid-cols-2 md:p-4">
+            <div className="grid grid-cols-1 gap-3 bg-[#F2F6F6] p-3 md:grid-cols-2 md:p-4">
               {soapFields.map((field) => (
                 <div
                   key={field.key}

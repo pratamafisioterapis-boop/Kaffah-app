@@ -238,7 +238,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-<div className="grid md:grid-cols-2 gap-6">
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Left: Date & Slot Selection */}
           <div className="space-y-6">
              <Card>
