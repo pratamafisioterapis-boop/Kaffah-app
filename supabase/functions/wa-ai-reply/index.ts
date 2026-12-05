@@ -378,11 +378,14 @@ function unavailableReason(rows: Slot[]): "libur" | "penuh" | "libur_sebagian" |
 async function loadPatients(ctx: Ctx) {
   const variants = phoneVariants(ctx.conv.wa_id);
   if (!variants.length) return [];
-  const { data: pts } = await ctx.admin
+  let pq = ctx.admin
     .from("patients")
     .select("id, full_name, nickname, gender, birth_date")
     .eq("clinic_id", ctx.clinicId)
     .in("phone", variants);
+  // Replay: pasien yang baru didaftarkan SESUDAH pesan asli belum ada saat itu (dulu masih tamu).
+  if (ctx.replay) pq = pq.lte("created_at", ctx.now.toISOString());
+  const { data: pts } = await pq;
   const list = pts || [];
   list.forEach((p: any) => ctx.allowedPatientIds.add(p.id));
   ctx.patientsLoaded = true;
@@ -438,6 +441,7 @@ async function searchPatientsByName(ctx: Ctx, rawName: string, excludeIds: strin
   let q = ctx.admin.from("patients")
     .select("id, full_name, nickname, gender, birth_date")
     .eq("clinic_id", ctx.clinicId);
+  if (ctx.replay) q = q.lte("created_at", ctx.now.toISOString());
   for (const w of words.slice(0, 4)) {
     const safe = w.replace(/[%_]/g, "");
     q = q.or(`full_name.ilike.%${safe}%,nickname.ilike.%${safe}%`);
@@ -2742,6 +2746,7 @@ async function runReplayLog(admin: Admin, clinicId: string, knowledge: string | 
   const variants = phoneVariants(conv.wa_id);
   const { count: known } = variants.length
     ? await admin.from("patients").select("id", { count: "exact", head: true }).eq("clinic_id", clinicId).in("phone", variants)
+      .lte("created_at", at.toISOString())
     : { count: 0 };
   const hint = known
     ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
