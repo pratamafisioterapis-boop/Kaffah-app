@@ -1,8 +1,9 @@
 import ExerciseIllustrationViewer from '@/components/portal/ExerciseIllustrationViewer';
+import ExerciseTimer from '@/components/portal/ExerciseTimer';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock } from 'lucide-react';
+import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock, Timer } from 'lucide-react';
 import { formatOnsetAgo } from '@/lib/onsetHelpers';
 import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft } from '@/lib/patientPortal';
 import { loadFontStylesheet } from '@/lib/loadFont';
@@ -659,6 +660,7 @@ const RING = 2 * Math.PI * 34;
 const ProgramTab = ({ session, items, therapist, onToggle }) => {
   const [openId, setOpenId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [timerFor, setTimerFor] = useState(null);
   const [urls, loadUrl, posters, images] = useVideoUrls(session, items);
   const doneCount = items.filter((i) => i.done_today).length;
   const left = items.length - doneCount;
@@ -712,6 +714,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
                   {!e.has_video && e.has_illustration && (
                     <ExerciseIllustrationViewer key={e.exercise_id} title={e.title} images={images[e.exercise_id]} />
                   )}
+                  <button className="ex-timer" onClick={() => setTimerFor(e)}><Timer size={20} />Mulai timer</button>
                   {e.how_to && (steps ? <ol className="steps">{steps.map((x, i) => <li key={i}>{x}</li>)}</ol> : <p>{e.how_to}</p>)}
                   {e.progression && <><div className="k ok">Jika sudah terasa ringan</div><p>{e.progression}</p></>}
                   {e.caution && <><div className="k warm">Perhatian</div><p>{e.caution}</p></>}
@@ -721,6 +724,14 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
           );
         })}
       </div>
+      {timerFor && (
+        <ExerciseTimer title={timerFor.title} dose={timerFor.dose}
+          hasVideo={!!timerFor.has_video} videoUrl={urls[timerFor.exercise_id]} poster={posters[timerFor.exercise_id]}
+          image={images[timerFor.exercise_id]?.[0]?.url}
+          onVideoError={() => loadUrl(timerFor.exercise_id, true)}
+          done={items.find((i) => i.exercise_id === timerFor.exercise_id)?.done_today}
+          onClose={() => setTimerFor(null)} onDone={() => onToggle(timerFor.exercise_id, true)} />
+      )}
     </div>
   );
 };

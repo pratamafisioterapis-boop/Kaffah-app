@@ -158,3 +158,9 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Panel fase menampilkan "Latihan fase ini" (ikon video bila ada di `exercise_video_assets`).
 - "Atur fase & tonggak" bisa menambah/menghapus latihan dan dosis per fase (disimpan di `postop_episodes.custom_phases`, termasuk `exercises`).
 - Layar Sesi: tombol "Muat latihan fase …" menambahkan latihan fase aktual ke rencana (dosis yang sudah terisi tidak ditimpa).
+
+## Tahap 8 — Timer latihan di portal Clinara
+
+- Tab Latihan → buka latihan → "Mulai timer". Layar penuh bergaya Tabata (label Inggris: Prepare, Work, Rest, Cycles, Sets, Rest between sets, Cool down) dengan video contoh latihan di atas, cincin hitung mundur, total dan sisa total waktu.
+- Terisi otomatis dari dosis terapis (`src/lib/exerciseTimer.js`): "10×tahan 5 dtk" = 10 siklus kerja 5 dtk; "3×30 dtk" = 3 siklus; "3×10" = 3 set, waktu kerja ±3 dtk per repetisi; "10 mnt" = satu tahap 10 menit. Dosis tak dikenali memakai bawaan 3×30 dtk. Pasien bisa mengubah semua angka sebelum mulai.
+- Suara (WebAudio), getar, dan layar tetap menyala (Wake Lock) bila didukung perangkat. Setelah selesai pasien bisa langsung menandai latihan selesai.
