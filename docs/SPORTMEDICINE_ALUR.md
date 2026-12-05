@@ -122,3 +122,7 @@ Migrasi `supabase/migrations/20261205100000_sportmedicine_nonop_cases.sql` **har
 - **Fase + tonggak diatur terapis**: tombol *Atur fase & tonggak* di panel fase (`PostopPhaseEditor.jsx`) mengubah nama fase, minggu, tujuan, kriteria naik fase, dan batasan untuk kasus itu saja (`postop_episodes.custom_phases`, menggantikan template; *Kembalikan ke template* tersedia). Berlaku juga untuk kasus pasca operasi.
 - **Lingkar otot**: `thigh_girth` (paha, sudah ada) dan `calf_girth` (betis, baru), dua sisi. Titik ukur sebaiknya konsisten tiap kunjungan; catat titiknya di kolom catatan pengukuran.
 - **Portal Clinara**: `portal_get_postop` memakai `custom_phases` bila ada dan mengirim `episode_type`; kartu pasien menyebut "Pemulihan cedera" untuk kasus non-operasi.
+
+### Tahap 4 (sudah dikerjakan): Beranda dan profil pasien
+- **Beranda**: kolom *Cari pasien* (nama, no. RM, no. HP) di atas; ketuk hasil membuka profil (`PatientQuickSearch.jsx`).
+- **Profil pasien**: tab baru **Exercise** (program sekarang, kepatuhan 14 hari, riwayat per kunjungan; komponen `PostopExerciseTab`) dan **Pengukuran** (kartu tren per pengukuran, termasuk lingkar otot; `MeasureTrendCard`). Bila pasien punya lebih dari satu kasus, tombol di atas tab memilih kasusnya (default: kasus aktif pertama). Mencatat pengukuran tetap lewat layar Sesi atau detail kasus.

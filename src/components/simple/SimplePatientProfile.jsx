@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { todayWita } from '@/lib/soapFirst';
@@ -12,6 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone } from 'lucide-react';
+import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
+import { MeasureTrendCard } from '@/components/therapist/PostopEpisodeDetail';
+import { buildSeries } from '@/lib/postop';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 
@@ -32,6 +35,9 @@ const SimplePatientProfile = ({ therapist }) => {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [showClinara, setShowClinara] = useState(false);
+  const [caseId, setCaseId] = useState(null);
+  const [defs, setDefs] = useState([]);
+  const [measurements, setMeasurements] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +57,22 @@ const SimplePatientProfile = ({ therapist }) => {
   }, [patientId, toast]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Kasus yang ditampilkan di tab Exercise/Pengukuran: pilihan terapis, atau kasus aktif pertama.
+  const current = episodes.find((e) => e.id === caseId) || episodes.find((e) => e.status === 'active') || episodes[0] || null;
+  const currentId = current?.id;
+  useEffect(() => {
+    if (!currentId) { setMeasurements([]); return undefined; }
+    let alive = true;
+    Promise.all([
+      supabase.from('postop_measure_defs').select('*'),
+      supabase.from('postop_measurements').select('*').eq('episode_id', currentId).order('measured_at'),
+    ]).then(([d, m]) => { if (alive) { setDefs(d.data || []); setMeasurements(m.data || []); } });
+    return () => { alive = false; };
+  }, [currentId]);
+  const defByCode = useMemo(() => Object.fromEntries(defs.map((d) => [d.code, d])), [defs]);
+  const seriesByCode = useMemo(() => buildSeries(measurements), [measurements]);
+  const trendCodes = Object.keys(seriesByCode).filter((c) => defByCode[c]);
 
   const startSession = async () => {
     setStarting(true);
@@ -122,6 +144,8 @@ const SimplePatientProfile = ({ therapist }) => {
       <Tabs defaultValue="kasus" className="space-y-3">
         <TabsList>
           <TabsTrigger value="kasus">Kasus ({episodes.length})</TabsTrigger>
+          <TabsTrigger value="exercise">Exercise</TabsTrigger>
+          <TabsTrigger value="ukur">Pengukuran</TabsTrigger>
           <TabsTrigger value="kunjungan">Kunjungan ({visits.length})</TabsTrigger>
         </TabsList>
 
@@ -148,6 +172,33 @@ const SimplePatientProfile = ({ therapist }) => {
             </Card>
           ))}
         </TabsContent>
+
+        {['exercise', 'ukur'].map((tab) => (
+          <TabsContent key={tab} value={tab} className="space-y-3">
+            {!current ? (
+              <Card className="p-6 text-center text-sm text-slate-500">Belum ada kasus pemulihan untuk pasien ini.</Card>
+            ) : (
+              <>
+                {episodes.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    {episodes.map((ep) => (
+                      <Button key={ep.id} size="sm" variant={ep.id === current.id ? 'default' : 'outline'} onClick={() => setCaseId(ep.id)}>{ep.procedure_name}</Button>
+                    ))}
+                  </div>
+                )}
+                {tab === 'exercise' ? (
+                  <PostopExerciseTab episode={{ ...current, clinic_id: patient.clinic_id, patient_id: patient.id }} today={today} />
+                ) : trendCodes.length === 0 ? (
+                  <Card className="p-6 text-center text-sm text-slate-500">Belum ada pengukuran. Catat saat sesi atau di detail kasus.</Card>
+                ) : (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {trendCodes.map((c) => <MeasureTrendCard key={c} def={defByCode[c]} series={seriesByCode[c]} />)}
+                  </div>
+                )}
+              </>
+            )}
+          </TabsContent>
+        ))}
 
         <TabsContent value="kunjungan" className="space-y-3">
           {upcoming.length > 0 && (

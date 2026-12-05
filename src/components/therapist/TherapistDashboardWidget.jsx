@@ -9,6 +9,7 @@ import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
 import { usePostopOverview } from '@/hooks/usePostopOverview';
 import PostopAttentionBoard from './PostopAttentionBoard';
+import PatientQuickSearch from '@/components/simple/PatientQuickSearch';
 import { useNavigate } from 'react-router-dom';
 import { todayWita } from '@/lib/soapFirst';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
@@ -118,6 +119,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
     return (
       <div className="space-y-4 animate-in fade-in duration-200 ease-out">
         <TherapistHero therapistName={therapistProfile.name} today={today} />
+        <PatientQuickSearch clinicId={therapistProfile.clinic_id} />
         <PostopAttentionBoard data={overview} today={todayWita()} onOpen={(id) => navigate(`/therapist/pasca-operasi?episode=${id}`)} />
         <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
           <div className={`${cell} ${portalEnabled ? 'lg:col-span-7' : 'lg:col-span-12'}`}>

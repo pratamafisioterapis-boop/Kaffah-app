@@ -51,7 +51,7 @@ const chartRows = (series) => {
   return Object.values(map).sort((a, b) => a.date.localeCompare(b.date));
 };
 
-const MeasureTrendCard = ({ def, series }) => {
+export const MeasureTrendCard = ({ def, series }) => {
   const pair = latestPair(series, def);
   const rows = chartRows(series);
   const hasContra = series.contralateral.length > 0;
