@@ -176,6 +176,9 @@ export const portalApi = {
   branding: (token) => call('portal_get_branding', { p_token: token }),
   verify: (token, birthDate) => call('portal_verify', { p_token: token, p_birth_date: birthDate }),
   logout: (session) => call('portal_logout', { p_session: session }),
+  // Serah-terima sesi ke aplikasi terpasang (PWA): kode sekali pakai dari sesi yang sedang aktif.
+  issueHandoff: (session) => call('portal_issue_handoff', { p_session: session }),
+  redeemHandoff: (token, code) => call('portal_redeem_handoff', { p_token: token, p_code: code }),
   home: (session) => call('portal_get_home', { p_session: session }),
   progress: (session) => call('portal_get_progress', { p_session: session }),
   goals: (session) => call('portal_get_goals', { p_session: session }),

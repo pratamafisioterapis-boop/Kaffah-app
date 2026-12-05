@@ -410,3 +410,11 @@
 .tmc-done .tmc-go{margin-top:0}
 .ex-timer{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:var(--brand-ink);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;margin:10px 0 4px}
 @media (prefers-reduced-motion:reduce){.tm{transition:none}}
+
+/* Ajakan memasang aplikasi */
+.pp .install{position:relative;display:flex;flex-direction:column;gap:8px;margin-top:var(--gap)}
+.pp .install-t{display:flex;align-items:center;gap:8px;padding-right:32px;font-size:var(--fs-md)}
+.pp .install p{margin:0}
+.pp .install .btn{margin-top:4px}
+.pp .install-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.pp .install-steps{margin:4px 0 0;padding-left:20px;font-size:var(--fs-sm)}
