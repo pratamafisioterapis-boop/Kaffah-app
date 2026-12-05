@@ -39,6 +39,9 @@ const HELP = [
   "",
   "Boleh juga ditulis biasa, mis. \"jadwal kosong besok\".",
   "",
+  "/lapor  laporan suara (voice note): /lapor keuangan, /lapor operasional, /lapor lengkap",
+  "Kirim pesan suara \"laporan keuangan\" atau \"laporan operasional\" juga bisa. Tanpa AI, hanya kata kunci.",
+  "",
   "/izin  ajukan izin owner: pilih tanggal lalu jam dengan tombol",
   "/izin besok  langsung ke pilihan jam besok",
   "/batalizin  batalkan izin yang sudah tercatat (atau ketik: batal izin)",
@@ -137,6 +140,20 @@ async function tg(method: string, payload: unknown) {
     body: JSON.stringify(payload),
   });
   return await res.json().catch(() => ({ ok: false, description: `HTTP ${res.status}` }));
+}
+
+// Teruskan ke fungsi telegram-voice (dijaga x-internal-secret yang sama).
+async function callVoice(payload: Record<string, unknown>) {
+  try {
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/telegram-voice`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify(payload),
+    });
+  } catch (e) {
+    console.error("telegram-voice gagal dipanggil:", (e as Error)?.message || e);
+    await reply("⚠️ Laporan suara belum bisa dibuat sekarang. Coba lagi sebentar lagi.");
+  }
 }
 
 const reply = (text: string) => tg("sendMessage", { chat_id: CHAT_ID, text, disable_web_page_preview: true });
@@ -387,6 +404,12 @@ async function handleUpdate(update: any) {
     return;
   }
   const msg = update?.message;
+  // Pesan suara dari owner (chat pribadi) = permintaan laporan suara; diproses telegram-voice
+  // (Google Speech-to-Text + kata kunci, tanpa AI generatif).
+  if (msg?.voice && String(msg.chat?.id) === CHAT_ID && String(msg.from?.id) === CHAT_ID) {
+    await callVoice({ action: "voice_reply", file_id: msg.voice.file_id, duration: msg.voice.duration });
+    return;
+  }
   if (!msg || typeof msg.text !== "string") return;
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
   const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
@@ -483,6 +506,11 @@ async function handleUpdate(update: any) {
   // Koreksi draf AI WhatsApp (reply), aturan umum, dan perintah /skor /jeda /aturan /hapus /status
   // ditangani wa-ai-reply. Teks bebas yang bukan perintah jadwal juga dianggap arahan untuk AI.
   const body = msg.text.trim();
+  // Laporan suara: "/lapor ..." atau teks diawali "laporan"/"lapor" (tanpa AI).
+  if (!msg.reply_to_message && /^\/?lapor(?:an|kan)?(?:@\w+)?(?:\s|$)/i.test(body)) {
+    await callVoice({ action: "report_from_text", text: body });
+    return;
+  }
   // Tiket CS Clinara (Praxis): /cs ... atau reply "ok"/"ga" pada notifikasi tiket.
   if (msg.reply_to_message || /^\/cs(?:@\w+)?\b/i.test(body)) {
     try {
@@ -561,6 +589,7 @@ async function handleAdmin(action: string) {
     const cmds = await tg("setMyCommands", {
       commands: [
         { command: "kosong", description: "Jadwal kosong (mis. /kosong besok)" },
+        { command: "lapor", description: "Laporan suara (keuangan / operasional / lengkap)" },
         { command: "izin", description: "Ajukan izin: pilih jadwal yang dikosongkan" },
         { command: "batalizin", description: "Batalkan izin yang sudah tercatat" },
         { command: "skor", description: "Skor ketepatan AI WhatsApp" },
