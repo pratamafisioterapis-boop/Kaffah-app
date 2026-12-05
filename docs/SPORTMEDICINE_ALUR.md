@@ -143,3 +143,8 @@ Klinik dengan `postop_enabled` otomatis memakai tampilan Biru Laut yang dirancan
 - **Profil pasien**: hero hijau menempel di kiri (4 kolom), tab dan isinya di kanan (8 kolom).
 - **Sesi**: dua kolom (keluhan + pengukuran | exercise + catatan); bilah simpan selebar konten.
 - **Daftar pasien**: grid dua kolom.
+
+## Tahap 6 — Detail kasus dan ringkasan PDF
+- **Detail kasus** (`PostopEpisodeDetail.jsx`): hero biru (nama, kasus, minggu ke-N, status) dengan tombol "Mulai sesi hari ini", baris aksi sekunder, tab berbentuk pil, kartu bersudut besar.
+- **Unduh ringkasan (PDF)** (`src/lib/postopSummaryPdf.js`): dibuat di browser (jspdf), berisi data kasus, fase, restriksi, tabel awal vs terbaru + grafik mini per pengukuran, dan program latihan terakhir. Untuk dokter perujuk.
+- Kepatuhan latihan: pasien mencentang latihan di Clinara (`patient_exercise_logs`); terapis melihatnya di tab Latihan (14 hari terakhir). Tidak ada perubahan skema.

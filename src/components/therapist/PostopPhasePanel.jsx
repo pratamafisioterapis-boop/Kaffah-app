@@ -31,7 +31,7 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
 
   if (!template) {
     return (
-      <Card className="p-4 text-sm text-slate-500">
+      <Card className="rounded-[24px] p-4 text-sm text-slate-500">
         Belum ada template fase untuk kasus ini. Pemantauan tetap bisa dipakai tanpa template.
         {onEditPhases && <div className="mt-2"><Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button></div>}
       </Card>
@@ -39,7 +39,7 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
   }
 
   return (
-    <Card className="p-4 space-y-3">
+    <Card className="rounded-[24px] border-app-border bg-white p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="font-medium text-slate-800">Fase rehabilitasi: {template.name}</div>

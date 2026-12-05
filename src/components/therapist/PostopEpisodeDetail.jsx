@@ -29,7 +29,10 @@ import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisitDialog';
 import { shortDate } from '@/lib/simpleMode';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus, FileDown } from 'lucide-react';
+import { Avatar } from '@/components/simple/SimpleHome';
+import { fetchClinicRow } from '@/lib/clinicRow';
+import { downloadPostopSummary } from '@/lib/postopSummaryPdf';
 import PostopPhaseEditor from '@/components/therapist/PostopPhaseEditor';
 import PostopEpisodeEditDialog from '@/components/therapist/PostopEpisodeEditDialog';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
@@ -59,7 +62,7 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
   const hasSingle = series.na.length > 0;
   const unit = def.unit || '';
   return (
-    <Card className="p-4 space-y-2">
+    <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-medium text-slate-800">{def.name}</div>
@@ -132,6 +135,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [showClinara, setShowClinara] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [startingSession, setStartingSession] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const [upcoming, setUpcoming] = useState([]);
 
@@ -226,6 +230,22 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     setUpcoming((list) => list.filter((x) => x.id !== v.id));
   };
 
+  // PDF ringkasan untuk dokter perujuk; dibuat di browser, tidak ada data yang dikirim ke luar.
+  const exportSummary = async (effective) => {
+    setExporting(true);
+    try {
+      const { data: clinic } = await fetchClinicRow(episode.clinic_id);
+      await downloadPostopSummary({
+        episode, clinicName: clinic?.name || '', template: effective, defByCode, seriesByCode, today,
+        therapistName: therapist?.name || '',
+      });
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Gagal membuat PDF', description: err.message || String(err) });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const addMeasurement = async () => {
     if (!selectedDef) { toast({ variant: 'destructive', title: 'Pilih pengukuran dulu' }); return; }
     const rows = [];
@@ -281,51 +301,61 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
     : template;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
-            <ArrowLeft className="mr-1 h-4 w-4" />Daftar pasien
-          </Button>
-          <h1 className="text-xl font-semibold text-slate-800">{episode.patients?.full_name}</h1>
-          <p className="text-sm text-slate-500">
-            {episode.patients?.medical_record_number} · {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)})
-          </p>
-          <p className="text-sm text-slate-600">
-            {words.lead} {episode.surgery_date} · <b>{formatPostopAge(episode.surgery_date, today)}</b> {words.since}
-            {episode.surgeon ? ` · ${episode.episode_type === 'conservative' ? 'Perujuk' : 'Operator'}: ${episode.surgeon}` : ''}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="mx-auto w-full max-w-5xl space-y-4 pb-6">
+      <Button variant="ghost" size="sm" className="-ml-2 font-bold text-app-muted" onClick={onBack}>
+        <ArrowLeft className="mr-1 h-4 w-4" />Daftar pasien
+      </Button>
+
+      <section className="relative overflow-hidden rounded-[28px] bg-app-accent p-5 text-white shadow-[0_18px_40px_-18px_rgba(11,111,164,0.8)]">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10" aria-hidden="true" />
+        <div className="relative flex items-start gap-3">
+          <Avatar name={episode.patients?.full_name} size={52} />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[22px] font-extrabold leading-tight">{episode.patients?.full_name}</h1>
+            <p className="text-sm text-white/75">{episode.patients?.medical_record_number}</p>
+          </div>
           <Select value={episode.status} onValueChange={(v) => updateEpisode({ status: v })}>
-            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-10 w-36 rounded-xl border-white/30 bg-white/15 text-white"><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(EPISODE_STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}
             </SelectContent>
           </Select>
-          {base === '/therapist' && (
-            <Button size="sm" onClick={startSessionToday} disabled={startingSession}>
-              {startingSession ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}Mulai sesi hari ini
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => setShowSchedule(true)}>
-            <CalendarPlus className="mr-2 h-4 w-4" />Jadwalkan kunjungan
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate(historyPath)}>
-            <ExternalLink className="mr-2 h-4 w-4" />Riwayat &amp; SOAP
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
-            <Pencil className="mr-2 h-4 w-4" />Ubah data kasus
-          </Button>
-          {portalEnabled && episode.patients && (
-            <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white" onClick={() => setShowClinara(true)}>
-              <Send className="mr-2 h-4 w-4" />Kirim link Clinara
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => navigate(`${base}/clinara-pasien`)}>
-            <ExternalLink className="mr-2 h-4 w-4" />Clinara / latihan
-          </Button>
         </div>
+        <div className="relative mt-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-sm">
+          <span className="font-bold">{episode.procedure_name}</span>
+          <span className="text-white/80"> · {regionLabel(episode.region)}, {sideText(episode.laterality)} · {formatPostopAge(episode.surgery_date, today)} {words.since}</span>
+          <div className="text-xs text-white/70">
+            {words.lead} {episode.surgery_date}{episode.surgeon ? ` · ${episode.episode_type === 'conservative' ? 'Perujuk' : 'Operator'}: ${episode.surgeon}` : ''}
+          </div>
+        </div>
+        {base === '/therapist' && (
+          <button
+            type="button"
+            onClick={startSessionToday}
+            disabled={startingSession}
+            className="relative mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F4B63F] text-base font-extrabold text-[#2B2108] transition-transform active:scale-[0.98] disabled:opacity-60"
+          >
+            {startingSession ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}Mulai sesi hari ini
+          </button>
+        )}
+      </section>
+
+      <div className="flex flex-wrap gap-2">
+        {[
+          [() => setShowSchedule(true), CalendarPlus, 'Jadwalkan kunjungan', false],
+          [() => exportSummary(effectiveTemplate), FileDown, exporting ? 'Menyiapkan PDF…' : 'Unduh ringkasan (PDF)', exporting],
+          [() => setShowEdit(true), Pencil, 'Ubah data kasus', false],
+          [() => navigate(historyPath), ExternalLink, 'Riwayat & SOAP', false],
+        ].map(([fn, Icon, label, busy]) => (
+          <Button key={label} variant="outline" className="h-11 rounded-2xl bg-white font-bold" onClick={fn} disabled={busy}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Icon className="mr-2 h-4 w-4" />}{label}
+          </Button>
+        ))}
+        {portalEnabled && episode.patients && (
+          <Button className="h-11 rounded-2xl font-bold" onClick={() => setShowClinara(true)}>
+            <Send className="mr-2 h-4 w-4" />Kirim link Clinara
+          </Button>
+        )}
       </div>
 
       <PostopEpisodeEditDialog
@@ -355,7 +385,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       />
 
       {upcoming.length > 0 && (
-        <Card className="p-4">
+        <Card className="rounded-[24px] border-app-border bg-white p-4">
           <div className="mb-2 font-medium text-slate-800">Kunjungan terjadwal</div>
           <ul className="divide-y text-sm">
             {upcoming.map((v) => (
@@ -371,7 +401,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       )}
 
       <Tabs defaultValue="ringkasan" className="space-y-4">
-        <TabsList>
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-[20px] bg-white p-1.5 shadow-sm [&>button]:h-11 [&>button]:rounded-2xl [&>button]:text-[13px] [&>button]:font-bold [&>button[data-state=active]]:bg-app-accent [&>button[data-state=active]]:text-white">
           <TabsTrigger value="ringkasan">Ringkasan</TabsTrigger>
           <TabsTrigger value="latihan">Latihan</TabsTrigger>
           <TabsTrigger value="pengukuran">Pengukuran</TabsTrigger>
@@ -389,7 +419,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         onSetPhase={(key) => updateEpisode({ phase_key: key })}
       />
 
-      <Card className="p-4 space-y-2">
+      <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label>Restriksi dari operator</Label>
         <Textarea rows={3} value={restrictions} onChange={(e) => setRestrictions(e.target.value)}
           placeholder="Weight bearing, batas ROM, brace, larangan aktivitas…" />
@@ -408,7 +438,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       </TabsContent>
 
       <TabsContent value="pengukuran" className="space-y-4">
-      <Card className="p-4 space-y-3">
+      <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-4">
         <div className="font-medium text-slate-800">Catat pengukuran</div>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1">
