@@ -580,7 +580,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const ids = [...ctx.allowedPatientIds];
       const variants = phoneVariants(ctx.conv.wa_id);
       const startToday = witaTimestamp(witaParts(ctx.now).date, "00:00");
-      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, is_homecare, patients(full_name, nickname)";
+      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, is_homecare, created_at, patients(full_name, nickname)";
       const [byPatient, byGuest] = await Promise.all([
         ids.length
           ? ctx.admin.from("appointments").select(cols).eq("clinic_id", ctx.clinicId).in("patient_id", ids)
@@ -602,6 +602,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const seen = new Set<string>();
       const appointments = [...(byPatient.data || []), ...(byGuest.data || [])]
         .filter((a: any) => !seen.has(a.id) && seen.add(a.id))
+        // Replay: booking yang dibuat SESUDAH pesan asli (oleh AI dulu / admin) belum ada saat itu: sembunyikan,
+        // kalau tidak model mengira pasien "sudah terjadwal" dan tidak membuat booking.
+        .filter((a: any) => !ctx.replay || !a.created_at || new Date(a.created_at).getTime() < ctx.now.getTime())
         .sort((a: any, b: any) => String(a.appointment_date).localeCompare(String(b.appointment_date)))
         .map((a: any) => {
           const w = witaParts(new Date(a.appointment_date));
