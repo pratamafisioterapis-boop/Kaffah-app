@@ -108,3 +108,8 @@ Pengaturan > Jam & Zona Waktu; bawaan Praxis = WIB, lainnya = WITA). Cron mencoc
 label di `WhatsAppScheduleConfig.jsx` ikut zona klinik. Detail dan daftar yang belum dikonfigurasi: `docs/CLINIC_TIMEZONE.md`.
 Fungsi terkait: `generate_follow_up_daily`, `generate_therapy_reminder_today`, `send_follow_up_queue`, `send_therapy_reminder`.
 Jam ulang tahun / kedaluwarsa paket di cron tetap tertanam (tidak dari config).
+
+## Kirim manual reminder terapi (Follow Up)
+Tombol kirim reminder terapi **Kaffah** di halaman Follow Up (`FollowUpManagementPage.jsx`, `FollowUpManagement.jsx`, `FollowUpCategory.jsx`)
+memanggil RPC `send_therapy_reminder_now` → template WABA `reminder_terapi_konfirmasi` (tombol Hadir/Reschedule/Cancel), sama dengan pengiriman otomatis.
+Klinik lain (mis. Praxis) tetap membuka wa.me dengan `message_content`. Penentu: `isTherapyReminder()` di `src/lib/reminderTemplate.js`.
