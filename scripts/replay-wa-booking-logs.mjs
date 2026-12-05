@@ -106,6 +106,10 @@ for (const m of models) {
 }
 const hard = items.filter((x) => !["MATCH", "TERAPIS"].includes(x.cls[test]));
 const therapistOnly = items.filter((x) => x.cls[test] === "TERAPIS");
+if (n === 0) {
+  console.error("\nTidak ada booking yang bisa diuji (0 log ditemukan). Jangan simpulkan apa pun dari ini.");
+  process.exit(3);
+}
 lines.push("", `Model uji **${test}**: ${n - hard.length - therapistOnly.length} sama persis, ${therapistOnly.length} hanya beda terapis, **${hard.length} berbeda di hal penting**.`);
 lines.push(hard.length === 0
   ? "Tidak ada perbedaan penting. Cek dulu daftar 'hanya terapis beda' di bawah (apakah pasien memang menyebut terapis?)."

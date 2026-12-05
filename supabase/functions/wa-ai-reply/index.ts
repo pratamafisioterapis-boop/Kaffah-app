@@ -3654,12 +3654,14 @@ Deno.serve(async (req) => {
     const offset = Math.max(0, Number(p.offset) || 0);
     const limit = Math.min(4, Math.max(1, Number(p.limit) || 3), Math.max(0, total - offset));
     if (limit <= 0) return json({ items: [], count: 0, limit });
-    const { data: logs } = await admin.from("wa_ai_logs")
+    // Kolom jsonb: nilai harus string JSON. Array JS akan diubah supabase-js menjadi literal array Postgres ({...}) dan query gagal.
+    const { data: logs, error: logsErr } = await admin.from("wa_ai_logs")
       .select("id, conversation_id, inbound_message_id, planned_actions, appointment_id, created_at")
       .eq("clinic_id", st.clinic_id).eq("mode", "live").eq("outcome", "replied")
       .not("inbound_message_id", "is", null).not("appointment_id", "is", null)
-      .contains("planned_actions", [{ type: "create_booking" }])
+      .contains("planned_actions", JSON.stringify([{ type: "create_booking" }]))
       .order("created_at", { ascending: false }).order("id").range(offset, offset + limit - 1);
+    if (logsErr) return json({ error: `gagal membaca log: ${logsErr.message}` }, 500);
     const ids = (logs || []).map((l: any) => l.appointment_id);
     const { data: appts } = ids.length ? await admin.from("appointments").select("id, status").in("id", ids) : { data: [] };
     const apptStatus = new Map((appts || []).map((a: any) => [a.id, a.status]));
