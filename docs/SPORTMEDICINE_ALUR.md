@@ -106,3 +106,8 @@ Garis waktu exercise per kunjungan (yang sudah diberikan + rencana mendatang), d
 3. Sesi: tambah kolom keluhan, ubah Plan menjadi exercise-only.
 4. UI: mobile-first, tombol besar, tab profil.
 5. Perbarui dokumen ini setiap tahap selesai.
+
+### Tahap 1 (sudah dikerjakan): menu + profil pasien sebagai pusat
+- Menu terapis klinik ini: **Beranda, Pasien, Jadwal, Chat Pasien, Settings** (`simpleNavItems`). "Pasien Pasca Operasi" tidak lagi di menu; daftar pemantauan masih ada lewat tombol **Pemantauan pemulihan** di halaman Pasien dan lewat kartu "Perlu perhatian" di Beranda.
+- Halaman Pasien: baris bisa diklik → profil pasien `/therapist/patients/:patientId` (`src/components/simple/SimplePatientProfile.jsx`). Kepala berisi nama, no. RM, usia, HP, tombol **Mulai sesi hari ini** (membuat/membuka kunjungan hari ini lalu ke layar Sesi) dan **Link Clinara**. Tab: **Kasus** (daftar episode, klik membuka detail yang sudah ada) dan **Kunjungan** (terjadwal + riwayat, klik membuka sesi).
+- Belum: tab Exercise/Pengukuran langsung di profil (masih lewat detail kasus), kasus non-operasi, perubahan layar Sesi (tahap 2–3).

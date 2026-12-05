@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
 } from '@/components/ui/table';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, Pencil, Trash2, Users, Send } from 'lucide-react';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
@@ -19,6 +20,7 @@ import SimplePatientFormDialog from '@/components/simple/SimplePatientFormDialog
 const SimplePatients = () => {
   const { userDetails } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const clinicId = userDetails?.clinic_id;
   const today = todayWita();
   const [patients, setPatients] = useState([]);
@@ -63,11 +65,14 @@ const SimplePatients = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
-            <Users className="h-5 w-5 text-app-accent" /> Database Pasien
+            <Users className="h-5 w-5 text-app-accent" /> Pasien
           </h1>
           <p className="text-sm text-slate-500">{patients.length} pasien</p>
         </div>
-        <Button onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate('/therapist/pasca-operasi')}>Pemantauan pemulihan</Button>
+          <Button onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-2 h-4 w-4" />Pasien baru</Button>
+        </div>
       </div>
 
       <div className="relative w-full max-w-sm">
@@ -89,11 +94,11 @@ const SimplePatients = () => {
               {visible.map((p) => {
                 const age = ageFromIso(p.birth_date, today);
                 return (
-                  <TableRow key={p.id}>
+                  <TableRow key={p.id} className="cursor-pointer" onClick={() => navigate(`/therapist/patients/${p.id}`)}>
                     <TableCell className="font-medium">{p.full_name}</TableCell>
                     <TableCell>{p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : <span className="text-slate-400">-</span>}</TableCell>
                     <TableCell>{p.phone || <span className="text-slate-400">-</span>}</TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
+                    <TableCell className="text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       {portalEnabled && (
                         <Button variant="ghost" size="icon" aria-label="Kirim link Clinara" title="Kirim link Clinara" onClick={() => setClinaraPatient(p)}><Send className="h-4 w-4 text-green-600" /></Button>
                       )}

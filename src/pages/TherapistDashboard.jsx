@@ -21,6 +21,7 @@ const ExerciseReview = React.lazy(lazyRetry(() => import('@/components/therapist
 const ExerciseIllustrations = React.lazy(lazyRetry(() => import('@/components/therapist/ExerciseIllustrations'), 'ExerciseIllustrations'));
 const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/SimpleModeSwitch'), 'SimpleModeSwitch'));
 const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
+const SimplePatientProfile = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatientProfile'), 'SimplePatientProfile'));
 const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
 const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const PostopSession = React.lazy(lazyRetry(() => import('@/components/therapist/PostopSession'), 'PostopSession'));
@@ -125,10 +126,9 @@ const TherapistDashboard = () => {
   // Klinik sport medicine / pasca operasi: terapis satu-satunya role kerja, jadi menunya hanya
   // yang dipakai sehari-hari. Lihat docs/SPORTMEDICINE_ALUR.md.
   const simpleNavItems = [
-    { label: 'Dashboard', path: '/therapist', icon: 'Home' },
-    { label: 'Jadwal Pasien', path: '/therapist/booking', icon: 'Calendar' },
-    { label: 'Pasien Pasca Operasi', path: '/therapist/pasca-operasi', icon: 'Bone', requiresPostop: true },
+    { label: 'Beranda', path: '/therapist', icon: 'Home' },
     { label: 'Pasien', path: '/therapist/patients', icon: 'Users' },
+    { label: 'Jadwal', path: '/therapist/booking', icon: 'Calendar' },
     { label: 'Chat Pasien', path: '/therapist/clinara-pasien', icon: 'MessageSquare', requiresPortal: true },
     { label: 'Settings', path: '#settings', icon: 'Settings', onClick: () => setSettingsOpen(true) },
   ];
@@ -196,6 +196,7 @@ const TherapistDashboard = () => {
           {canRequestLeave && <Route path="/leave" element={<TherapistLeaveRequests therapist={therapistProfile} />} />}
           {canRequestSoapTemplates && <Route path="/soap-templates" element={<SubjectiveTemplateManager requestMode requesterName={therapistProfile.name} therapistId={therapistProfile.id} />} />}
           <Route path="/patients" element={<SimpleModeSwitch simple={<SimplePatients />} full={<TherapistPatients therapist={therapistProfile} />} />} />
+          <Route path="/patients/:patientId" element={<SimpleModeSwitch simple={<SimplePatientProfile therapist={therapistProfile} />} full={<TherapistPatients therapist={therapistProfile} />} />} />
           <Route path="/anatomi-3d" element={<Anatomy3DExplorer />} />
           <Route path="/remuneration" element={<TherapistRemuneration therapist={therapistProfile} />} />
           <Route path="/drive-upload" element={<TherapistDocuments therapist={therapistProfile} />} />
