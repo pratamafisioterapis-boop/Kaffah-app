@@ -143,13 +143,13 @@ aksi `replay_logs` di `wa-ai-reply` (simulasi murni: tidak menulis booking, tida
 dibandingkan dengan yang dulu dipilih model produksi.
 ```
 SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
-  node scripts/replay-wa-booking-logs.mjs --models claude-haiku-5-5,claude-sonnet-5-5 --total 100 --out laporan.md
+  node scripts/replay-wa-booking-logs.mjs --total 100 --out laporan.md
 ```
 - Jadwal kosong masa lalu sudah tidak ada, jadi pada replay tiap terapis dianggap kosong 08:00-20:00 (+ slot yang dulu dipilih). Yang diuji hanya PEMAHAMAN
   model; pengaman slot/pasien di kode produksi tidak berubah.
-- Model kedua dst. adalah kontrol: bila Sonnet pun sering beda dari log lama, bedanya berasal dari metode replay, bukan dari Haiku.
+- Hemat biaya: Haiku diuji pada SEMUA kasus; Sonnet sebagai kontrol hanya pada `--control-n` kasus pertama (default 15; `--control-model none` = tanpa kontrol).
+  Bila Sonnet pun sering beda dari log lama, bedanya berasal dari metode replay, bukan dari Haiku.
 - "Hanya terapis beda" dihitung terpisah (pasien yang tidak menyebut terapis memang boleh dipilihkan siapa saja). Kode keluar 1 bila ada beda di hal penting.
-- Biaya: Sonnet sebagai kontrol jauh lebih mahal daripada Haiku; hilangkan dari `--models` bila tidak perlu.
 
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim
