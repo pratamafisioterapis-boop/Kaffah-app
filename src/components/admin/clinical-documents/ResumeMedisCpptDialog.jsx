@@ -14,7 +14,9 @@ import ResumeMedisTemplate from './ResumeMedisTemplate';
 import { getPatientAdmissionNumber } from '@/lib/admission';
 
 // 'YYYY-MM-DD' (tanggal sesi) bila ada, selain itu tanggal input SOAP.
-const getSessionDay = (r, recapDates) => recapDates[r.daily_recap_id] || format(new Date(r.created_at), 'yyyy-MM-dd');
+// Tanggal sesi: dari query terpisah (recapDates) atau daily_recaps yang ikut ter-join di catatan.
+const sessionDateOf = (r, recapDates) => recapDates[r.daily_recap_id] || r.recap?.recap_date || null;
+const getSessionDay = (r, recapDates) => sessionDateOf(r, recapDates) || format(new Date(r.created_at), 'yyyy-MM-dd');
 const makeByVisit = (recapDates) => (a, b) => {
   const d = getSessionDay(a, recapDates).localeCompare(getSessionDay(b, recapDates));
   return d !== 0 ? d : new Date(a.created_at) - new Date(b.created_at);
@@ -78,7 +80,8 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
     (async () => {
       const map = {};
       for (let i = 0; i < recapIds.length; i += 100) {
-        const { data } = await supabase.from('daily_recaps').select('id, recap_date').in('id', recapIds.slice(i, i + 100));
+        const { data, error } = await supabase.from('daily_recaps').select('id, recap_date').in('id', recapIds.slice(i, i + 100));
+        if (error) console.error('Gagal memuat tanggal sesi untuk resume:', error);
         (data || []).forEach((d) => { if (d.recap_date) map[d.id] = d.recap_date; });
       }
       if (!cancelled) setRecapDates(map);
@@ -98,14 +101,16 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
     setSelectedIds(records[0] ? [records[0].id] : []);
     let cancelled = false;
     (async () => {
-      const [{ data: p }, { data: lastDoc }, admissionNumber] = await Promise.all([
+      const [{ data: p, error: patientErr }, { data: lastDoc }, admissionNumber] = await Promise.all([
         supabase.from('patients').select('*').eq('id', group.patient.id).maybeSingle(),
         getLatestClinicalDocumentForPatient('resume_medis', group.patient.id),
         getPatientAdmissionNumber(group.patient.id),
       ]);
+      if (patientErr) console.error('Gagal memuat data pasien untuk resume:', patientErr);
       const therapistByRecord = await resolveTherapists(records);
       if (cancelled) return;
-      setCtx({ patient: p || group.patient, lastDoc: lastDoc?.data || null, admissionNumber, therapistByRecord });
+      // group.patient (dari daftar CPPT) sudah memuat tgl lahir & jenis kelamin sebagai cadangan.
+      setCtx({ patient: { ...group.patient, ...(p || {}) }, lastDoc: lastDoc?.data || null, admissionNumber, therapistByRecord });
     })();
     return () => { cancelled = true; };
   }, [isOpen, group, records]);
@@ -161,8 +166,10 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
             medical_record_number: pt.medical_record_number || '-',
             birth_date: pt.birth_date || null,
             gender: normalizeGender(pt.gender),
-            admission_number: admissionNumber || base.admission_number || '',
-            document_date: (isLatest && !lastDoc && !recapDates[soap.daily_recap_id]) ? new Date().toISOString().slice(0, 10) : getSessionDay(soap, recapDates),
+            // No Admission per sesi (daily recap) lebih tepat; cadangan: nomor admisi aktif pasien.
+            admission_number: soap.recap?.admission_number || admissionNumber || base.admission_number || '',
+            // Tanggal dokumen = tanggal sesi (daily recap), bukan waktu SOAP/resume diisi.
+            document_date: getSessionDay(soap, recapDates),
           },
         };
       });
@@ -242,8 +249,8 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
                 <Checkbox className="mt-0.5" checked={selectedIds.includes(r.id)} onCheckedChange={() => toggle(r.id)} />
                 <div className="min-w-0 text-sm">
                   <p className="font-semibold text-slate-900">
-                    {recapDates[r.daily_recap_id]
-                      ? format(new Date(`${recapDates[r.daily_recap_id]}T00:00:00`), 'EEEE, dd MMM yyyy', { locale: idLocale })
+                    {sessionDateOf(r, recapDates)
+                      ? format(new Date(`${sessionDateOf(r, recapDates)}T00:00:00`), 'EEEE, dd MMM yyyy', { locale: idLocale })
                       : format(new Date(r.created_at), 'EEEE, dd MMM yyyy · HH:mm', { locale: idLocale })}
                   </p>
                   <p className="text-xs text-slate-500">Oleh: {r.therapist?.full_name || 'Terapis'}</p>
