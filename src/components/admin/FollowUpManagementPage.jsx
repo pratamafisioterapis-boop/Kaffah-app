@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   getFollowUpQueue,
   markFollowUpAsSent,
+  sendTherapyReminderNow,
   markFollowUpAsCompleted,
   deleteFollowUp,
   interpolateTemplate
@@ -23,6 +24,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import PageHero from '@/components/shared/PageHero';
 import { confirmAction } from '@/lib/confirmAction';
 import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { isTherapyReminder } from '@/lib/reminderTemplate';
 import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Setiap tab bisa mewakili lebih dari satu follow_up_type — mis. "Pengingat
@@ -82,6 +84,26 @@ const FollowUpManagementPage = () => {
   // ===============================
 
   const handleSendWA = async (item) => {
+
+    // Reminder terapi Kaffah dikirim lewat template WABA di server (ada tombol
+    // Hadir / Reschedule / Cancel), bukan teks bebas. Klinik lain tetap wa.me.
+    if (isTherapyReminder(item)) {
+      const { error } = await sendTherapyReminderNow(item.id);
+      if (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Gagal mengirim',
+          description: error.message
+        });
+      } else {
+        toast({
+          title: 'Terkirim',
+          description: 'Reminder dikirim memakai template WhatsApp.'
+        });
+      }
+      await fetchQueue();
+      return;
+    }
 
     // Follow Up Rutin selalu dikirim manual lewat wa.me (tidak lewat Watzap).
 
