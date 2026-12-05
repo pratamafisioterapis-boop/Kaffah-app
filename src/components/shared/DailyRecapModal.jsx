@@ -1421,7 +1421,11 @@ setFormData({
     // SOAP-first: nominal berasal dari server (daftar harga), dikurangi diskon bila ada.
     const needsDiscountRefCode = formData.discount_type !== 'none' && /meranti\s*trail\s*run/i.test(formData.discount_label || '');
     const sfIsPayment = !!formData.payment_method && formData.payment_method !== 'Package';
-    const sfBaseAmount = quote?.active && quote.total != null ? Number(quote.total) : null;
+    // Promo pelajar gugur bila ada diskon/reward dipilih: pakai harga normal (regular_total) dari server.
+    const sfDiscountChosen = !!(formData.referral_reward_id || formData.birthday_reward_year || formData.welcome_reward_used || (formData.discount_type !== 'none' && formData.discount_label));
+    const sfBaseAmount = quote?.active && quote.total != null
+        ? Number(quote.student_promo && sfDiscountChosen && quote.regular_total != null ? quote.regular_total : quote.total)
+        : null;
     const sfFinalAmount = (() => {
         if (!sfEdit) return null;
         // Sesi lanjutan paket memakai kuota: nominal terapi tetap Rp 0 (bukan harga daftar).
@@ -1983,7 +1987,7 @@ setFormData({
                                         <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
                                         <Input type="number" value={sfEdit && sfFinalAmount != null ? sfFinalAmount : (formData.amount ?? '')} onChange={e => handleChange('amount', e.target.value)} placeholder="0" disabled={sfActive || isPackageSessionLocked || (isKwitansi && invoiceItems.length > 0)}/>
                                         {sfEdit && sfFinalAmount == null && quote?.error && <p className="text-[11px] text-red-600">{quote.error}</p>}
-                                        {sfEdit && quote?.student_promo && (
+                                        {sfEdit && quote?.student_promo && !sfDiscountChosen && (
                                             <p className="text-[11px] text-emerald-700">Promo pelajar otomatis (usia {quote.student_age} tahun, sesi tunggal).</p>
                                         )}
                                         {sfEdit && quote?.nebulizer_base_applied && (
@@ -2129,6 +2133,12 @@ setFormData({
                                     })()}
                                     {discountBlockedByPackage && (
                                         <p className="text-xs text-amber-700">Paket dengan lebih dari 1 sesi tidak boleh mendapat diskon.</p>
+                                    )}
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && !sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar sedang dipakai. Bila diskon/reward di bawah diterapkan, promo pelajar gugur dan yang berlaku harga normal dikurangi diskon tersebut.</p>
+                                    )}
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar tidak dipakai karena diskon dipilih (tidak bisa digabung).</p>
                                     )}
                                     {/* Diskon tersedia otomatis (ultah & referral) */}
                                     {!discountBlockedByPackage && (birthdayStatus || welcomeStatus || activeRewards.length > 0 || sfSettings) && (
