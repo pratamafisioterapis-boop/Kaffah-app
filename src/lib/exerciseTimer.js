@@ -28,17 +28,17 @@ export const parseDose = (text) => {
 // Urutan tahap: Bersiap, lalu per set: (Kerja, Istirahat) × siklus, istirahat antar set, terakhir Pendinginan.
 export const buildSteps = (c) => {
   const steps = [];
-  if (c.prepare > 0) steps.push({ kind: 'prepare', secs: c.prepare, label: 'Bersiap' });
+  if (c.prepare > 0) steps.push({ kind: 'prepare', secs: c.prepare, label: 'Prepare' });
   for (let s = 1; s <= c.sets; s += 1) {
     for (let k = 1; k <= c.cycles; k += 1) {
       steps.push({ kind: 'work', secs: c.work, set: s, cycle: k,
-        label: c.reps ? `${c.reps} repetisi` : 'Kerjakan' });
+        label: c.reps ? `${c.reps} repetisi` : 'Work' });
       const lastCycle = k === c.cycles;
-      if (!lastCycle && c.rest > 0) steps.push({ kind: 'rest', secs: c.rest, set: s, cycle: k, label: 'Istirahat' });
+      if (!lastCycle && c.rest > 0) steps.push({ kind: 'rest', secs: c.rest, set: s, cycle: k, label: 'Rest' });
     }
-    if (s < c.sets && c.setRest > 0) steps.push({ kind: 'setrest', secs: c.setRest, set: s, label: 'Istirahat antar set' });
+    if (s < c.sets && c.setRest > 0) steps.push({ kind: 'setrest', secs: c.setRest, set: s, label: 'Rest between sets' });
   }
-  if (c.cooldown > 0) steps.push({ kind: 'cooldown', secs: c.cooldown, label: 'Pendinginan' });
+  if (c.cooldown > 0) steps.push({ kind: 'cooldown', secs: c.cooldown, label: 'Cool down' });
   return steps;
 };
 

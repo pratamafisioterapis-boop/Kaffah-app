@@ -726,6 +726,9 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
       </div>
       {timerFor && (
         <ExerciseTimer title={timerFor.title} dose={timerFor.dose}
+          hasVideo={!!timerFor.has_video} videoUrl={urls[timerFor.exercise_id]} poster={posters[timerFor.exercise_id]}
+          image={images[timerFor.exercise_id]?.[0]?.url}
+          onVideoError={() => loadUrl(timerFor.exercise_id, true)}
           done={items.find((i) => i.exercise_id === timerFor.exercise_id)?.done_today}
           onClose={() => setTimerFor(null)} onDone={() => onToggle(timerFor.exercise_id, true)} />
       )}

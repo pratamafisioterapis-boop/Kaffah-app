@@ -3,30 +3,40 @@ import { X, Play, Pause, SkipForward, SkipBack, Minus, Plus, Check, Volume2, Vol
 import { parseDose, buildSteps, totalSeconds, fmtClock } from '@/lib/exerciseTimer';
 
 const FIELDS = [
-  ['prepare', 'Bersiap', 's', 0, 60, 5],
-  ['work', 'Kerja', 's', 1, 600, 5],
-  ['rest', 'Istirahat', 's', 0, 300, 5],
-  ['cycles', 'Siklus', 'x', 1, 99, 1],
-  ['sets', 'Set', 'x', 1, 20, 1],
-  ['setRest', 'Istirahat antar set', 's', 0, 300, 5],
-  ['cooldown', 'Pendinginan', 's', 0, 300, 5],
+  ['prepare', 'Prepare', 's', 0, 60, 5, '#F4B63F'],
+  ['work', 'Work', 's', 1, 600, 5, '#34D399'],
+  ['rest', 'Rest', 's', 0, 300, 5, '#5BB4E5'],
+  ['cycles', 'Cycles', 'x', 1, 99, 1, '#8ACFF0'],
+  ['sets', 'Sets', 'x', 1, 20, 1, '#8ACFF0'],
+  ['setRest', 'Rest between sets', 's', 0, 300, 5, '#9B8CFF'],
+  ['cooldown', 'Cool down', 's', 0, 300, 5, '#9DB8C9'],
 ];
-const COLORS = { prepare: '#F2B544', work: '#1C7550', rest: '#24719F', setrest: '#24719F', cooldown: '#6B7C8A' };
+const PHASE = { prepare: '#F4B63F', work: '#34D399', rest: '#5BB4E5', setrest: '#9B8CFF', cooldown: '#9DB8C9' };
+const QUICK = [
+  ['3×30 dtk', { work: 30, rest: 15, cycles: 3, sets: 1, setRest: 30, reps: 0 }],
+  ['10×tahan 5 dtk', { work: 5, rest: 3, cycles: 10, sets: 1, setRest: 30, reps: 0 }],
+  ['3×10', { work: 30, rest: 0, cycles: 1, sets: 3, setRest: 45, reps: 10 }],
+  ['10 mnt', { work: 600, rest: 0, cycles: 1, sets: 1, setRest: 0, reps: 0 }],
+];
+const RING = 678.58;
 
-// Timer latihan bergaya Tabata, terisi otomatis dari dosis yang diberikan terapis.
-const ExerciseTimer = ({ title, dose, done, onClose, onDone }) => {
-  const [cfg, setCfg] = useState(() => parseDose(dose));
+// Timer latihan bergaya Tabata. Pengaturan terisi dari dosis terapis; video contoh gerakan tampil di atas.
+const ExerciseTimer = ({ title, dose, hasVideo, videoUrl, poster, image, done, onClose, onDone, onVideoError }) => {
+  const initial = useMemo(() => parseDose(dose), [dose]);
+  const [cfg, setCfg] = useState(initial);
   const [running, setRunning] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [screen, setScreen] = useState('setup');
   const [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(0);
   const [sound, setSound] = useState(true);
-  const [finished, setFinished] = useState(false);
+  const [marked, setMarked] = useState(!!done);
   const steps = useMemo(() => buildSteps(cfg), [cfg]);
   const endAt = useRef(0);
+  const pausedMs = useRef(0);
   const audio = useRef(null);
   const lock = useRef(null);
   const lastBeep = useRef(-1);
+  const vid = useRef(null);
 
   const beep = useCallback((freq = 880, ms = 140) => {
     if (!sound) return;
@@ -45,18 +55,18 @@ const ExerciseTimer = ({ title, dose, done, onClose, onDone }) => {
   }, [sound]);
   const buzz = (p) => { try { navigator.vibrate?.(p); } catch { /* abaikan */ } };
 
-  const goto = useCallback((i, autoStart = true) => {
+  const goto = useCallback((i) => {
     if (i >= steps.length) {
-      setRunning(false); setFinished(true); beep(660, 500); buzz([200, 100, 200, 100, 300]);
+      setRunning(false); setScreen('done'); beep(660, 500); buzz([200, 100, 200, 100, 300]);
       return;
     }
     const j = Math.max(0, i);
     setIdx(j); setLeft(steps[j].secs); lastBeep.current = -1;
     endAt.current = Date.now() + steps[j].secs * 1000;
-    if (autoStart) { beep(steps[j].kind === 'work' ? 1040 : 700, 220); buzz(steps[j].kind === 'work' ? 250 : 120); }
+    beep(steps[j].kind === 'work' ? 1040 : 700, 220); buzz(steps[j].kind === 'work' ? 250 : 120);
   }, [steps, beep]);
 
-  const start = () => { setStarted(true); setFinished(false); setRunning(true); goto(0); };
+  const start = () => { setScreen('run'); setRunning(true); goto(0); };
 
   useEffect(() => {
     if (!running) return undefined;
@@ -78,71 +88,130 @@ const ExerciseTimer = ({ title, dose, done, onClose, onDone }) => {
     return () => { dead = true; lock.current?.release?.().catch(() => {}); lock.current = null; };
   }, [running]);
   useEffect(() => () => { try { audio.current?.close(); } catch { /* abaikan */ } }, []);
+  // Video contoh ikut berhenti saat timer dijeda.
+  useEffect(() => {
+    const v = vid.current;
+    if (!v || screen !== 'run') return;
+    if (running) v.play?.().catch(() => {}); else v.pause?.();
+  }, [running, screen, videoUrl]);
 
   const togglePause = () => {
-    if (running) { setLeft((endAt.current - Date.now()) / 1000); setRunning(false); }
-    else { endAt.current = Date.now() + left * 1000; setRunning(true); }
+    if (running) { pausedMs.current = endAt.current - Date.now(); setLeft(pausedMs.current / 1000); setRunning(false); }
+    else { endAt.current = Date.now() + pausedMs.current; setRunning(true); }
   };
-  const step = (d) => { goto(idx + d); if (!running) setRunning(true); };
+  const step = (d) => { pausedMs.current = 0; setRunning(true); goto(idx + d); };
   const patch = (k, v, lo, hi) => setCfg((c) => ({ ...c, [k]: Math.min(hi, Math.max(lo, v)), ...(k === 'work' ? { reps: 0 } : {}) }));
+  const fmtVal = (k, unit) => (unit === 's' ? fmtClock(cfg[k]) : cfg[k]);
 
-  const cur = steps[idx];
-  const color = COLORS[cur?.kind] || '#24719F';
+  const cur = steps[idx] || steps[0];
   const total = totalSeconds(cfg);
+  const elapsed = steps.slice(0, idx).reduce((a, s) => a + s.secs, 0) + (cur ? cur.secs - left : 0);
+  const remTotal = Math.max(0, total - elapsed);
+  const color = PHASE[cur?.kind] || PHASE.work;
+  const nx = steps[idx + 1];
+  const ringOff = RING * (1 - Math.max(0, Math.min(1, cur ? left / cur.secs : 0)));
+  const pct = total ? Math.round((elapsed / total) * 100) : 0;
+  const dots = Array.from({ length: Math.min(cfg.cycles, 12) }, (_, i) => (
+    cur?.cycle == null ? 'idle' : i < cur.cycle - 1 ? 'done' : i === cur.cycle - 1 ? 'now' : 'idle'));
+
+  const renderMedia = (small) => (
+    <div className={`tmc-media${small ? ' sm' : ''}`}>
+      {hasVideo && videoUrl ? (
+        <video ref={vid} key={videoUrl} src={videoUrl} poster={poster || undefined} muted loop playsInline
+          autoPlay={screen !== 'run'} preload="metadata" onError={onVideoError} />
+      ) : image ? <img src={image} alt="" /> : (
+        <div className="tmc-nomedia"><Play size={26} /><span>{hasVideo ? 'Memuat video contoh…' : 'Belum ada video untuk latihan ini'}</span></div>
+      )}
+      {screen === 'run' && cur && (
+        <>
+          <span className="tmc-chip" style={{ background: color }}>{cur.label}</span>
+          {cur.set != null && <span className="tmc-sc num">Set {cur.set}/{cfg.sets}{cur.cycle != null && <> <i>Cycle {cur.cycle}/{cfg.cycles}</i></>}</span>}
+          <span className="tmc-bar"><b style={{ width: `${Math.round((1 - left / cur.secs) * 100)}%`, background: color }} /></span>
+        </>
+      )}
+    </div>
+  );
 
   return (
-    <div className="tm" role="dialog" aria-modal="true" aria-label={`Timer ${title}`}
-      style={started && !finished ? { background: color } : undefined}>
-      <div className="tm-top">
-        <button className="tm-ic" onClick={onClose} aria-label="Tutup timer"><X size={24} /></button>
-        <div className="tm-title"><b>{title}</b><span>{dose || 'Atur sendiri'}</span></div>
-        <button className="tm-ic" onClick={() => setSound((v) => !v)} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>
-          {sound ? <Volume2 size={22} /> : <VolumeX size={22} />}
-        </button>
-      </div>
-
-      {!started && (
-        <div className="tm-setup">
-          <div className="tm-note">Diatur otomatis dari dosis terapis. Ubah bila perlu. Total {fmtClock(total)}.</div>
-          {FIELDS.map(([k, label, unit, lo, hi, inc]) => (
-            <div className="tm-row" key={k}>
-              <span>{label}</span>
-              <div className="tm-step">
+    <div className="tmc" role="dialog" aria-modal="true" aria-label={`Timer ${title}`}>
+      {screen === 'setup' && (
+        <div className="tmc-setup">
+          <div className="tmc-top">
+            <button className="tmc-ic" onClick={onClose} aria-label="Tutup timer"><X size={22} /></button>
+            <span className="tmc-kicker">TIMER LATIHAN</span>
+            <button className="tmc-ic" onClick={() => setSound((v) => !v)} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+          </div>
+          <h2 className="tmc-h">{title}</h2>
+          <div className="tmc-dose">{dose ? `Dosis terapis ${dose}` : 'Atur sendiri'}</div>
+          {renderMedia(true)}
+          <div className="tmc-chips">
+            {dose && <button className="tmc-pill" onClick={() => setCfg(initial)}>Sesuai terapis</button>}
+            {QUICK.map(([l, c]) => <button key={l} className="tmc-pill" onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}
+          </div>
+          <div className="tmc-rows">
+            {FIELDS.map(([k, label, unit, lo, hi, inc, dot]) => (
+              <div className="tmc-row" key={k}>
+                <i style={{ background: dot }} />
+                <span>{label}</span>
                 <button aria-label={`Kurangi ${label}`} onClick={() => patch(k, cfg[k] - inc, lo, hi)}><Minus size={18} /></button>
-                <b className="num">{unit === 's' ? fmtClock(cfg[k]) : cfg[k]}</b>
+                <b className="num">{fmtVal(k, unit)}</b>
                 <button aria-label={`Tambah ${label}`} onClick={() => patch(k, cfg[k] + inc, lo, hi)}><Plus size={18} /></button>
               </div>
-            </div>
-          ))}
-          {cfg.reps > 0 && <div className="tm-note">Dosis {cfg.reps} repetisi: waktu kerja dihitung ±{cfg.work / cfg.reps} detik per repetisi.</div>}
-          <button className="tm-go" onClick={start}>MULAI</button>
+            ))}
+          </div>
+          {cfg.reps > 0 && <p className="tmc-hint">Dosis {cfg.reps} repetisi: waktu kerja dihitung ±{Math.round(cfg.work / cfg.reps)} detik per repetisi.</p>}
+          <div className="tmc-total"><span>Total waktu latihan</span><b className="num">{fmtClock(total)}</b></div>
+          <button className="tmc-go" onClick={start}>MULAI LATIHAN</button>
         </div>
       )}
 
-      {started && !finished && cur && (
-        <div className="tm-run">
-          <div className="tm-kind">{cur.label}</div>
-          <div className="tm-clock num">{fmtClock(left)}</div>
-          <div className="tm-prog">
-            {cur.set != null && <span>Set {cur.set}/{cfg.sets}</span>}
-            {cur.cycle != null && <span>Siklus {cur.cycle}/{cfg.cycles}</span>}
+      {screen === 'run' && cur && (
+        <div className="tmc-run">
+          <div className="tmc-top">
+            <button className="tmc-ic" onClick={onClose} aria-label="Tutup timer"><X size={22} /></button>
+            <div className="tmc-ttl"><b>{title}</b><span>{dose}</span></div>
+            <button className="tmc-ic" onClick={() => setSound((v) => !v)} aria-label={sound ? 'Matikan suara' : 'Nyalakan suara'}>{sound ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+            <span className="tmc-pct num">{pct}%</span>
           </div>
-          <div className="tm-ctl">
-            <button onClick={() => step(-1)} aria-label="Tahap sebelumnya"><SkipBack size={26} /></button>
-            <button className="big" onClick={togglePause} aria-label={running ? 'Jeda' : 'Lanjut'}>{running ? <Pause size={34} /> : <Play size={34} />}</button>
-            <button onClick={() => step(1)} aria-label="Tahap berikutnya"><SkipForward size={26} /></button>
+          <div className="tmc-segs" aria-hidden="true">
+            {steps.map((s, i) => (
+              <i key={i} style={{ flexGrow: s.secs, background: i < idx ? '#E5F3FB' : i === idx ? PHASE[s.kind] : 'rgba(255,255,255,.28)' }} />
+            ))}
+          </div>
+          {renderMedia(false)}
+          <div className="tmc-ring">
+            <svg viewBox="0 0 240 240" aria-hidden="true">
+              <circle cx="120" cy="120" r="108" className="bg" />
+              <circle cx="120" cy="120" r="108" className="fg" style={{ stroke: color, strokeDasharray: RING, strokeDashoffset: ringOff }} />
+            </svg>
+            <div className="tmc-clock"><b className="num" aria-live="off">{fmtClock(left)}</b><span>SISA TAHAP</span></div>
+          </div>
+          <div className="tmc-dots" aria-hidden="true">{dots.map((d, i) => <i key={i} className={d} style={d === 'now' ? { background: color, boxShadow: `0 0 0 4px ${color}40` } : undefined} />)}</div>
+          <div className="tmc-next">
+            <div><span>Berikutnya</span><b>{nx ? `${nx.label} · ${fmtClock(nx.secs)}` : 'Selesai'}</b></div>
+            <div><span>Sisa total</span><span><b className="num big">{fmtClock(remTotal)}</b><em className="num"> / {fmtClock(total)}</em></span></div>
+          </div>
+          <div className="tmc-ctl">
+            <button onClick={() => step(-1)} aria-label="Tahap sebelumnya"><SkipBack size={24} /></button>
+            <button className="main" onClick={togglePause} aria-label={running ? 'Jeda' : 'Lanjut'}>{running ? <Pause size={34} /> : <Play size={34} />}</button>
+            <button onClick={() => step(1)} aria-label="Tahap berikutnya"><SkipForward size={24} /></button>
           </div>
         </div>
       )}
 
-      {finished && (
-        <div className="tm-run">
-          <div className="tm-kind">Selesai</div>
-          <div className="tm-clock"><Check size={84} strokeWidth={3} /></div>
-          <p className="tm-note">Kerja bagus. Bila tidak ada nyeri berlebih, tandai latihan ini selesai.</p>
-          {onDone && !done && <button className="tm-go" onClick={async () => { await onDone(); onClose(); }}>Tandai selesai</button>}
-          <button className="tm-alt" onClick={() => { setStarted(false); setFinished(false); }}>Ulangi / ubah pengaturan</button>
-          <button className="tm-alt" onClick={onClose}>Tutup</button>
+      {screen === 'done' && (
+        <div className="tmc-done">
+          <div className="tmc-check"><Check size={78} strokeWidth={3} /></div>
+          <h2>Latihan selesai</h2>
+          <p>Kerja bagus. Bila tidak ada nyeri berlebih, tandai latihan ini selesai.</p>
+          <div className="tmc-sum">
+            <div><b className="num">{fmtClock(total)}</b><span>Total waktu</span></div>
+            <div><b className="num">{cfg.sets}</b><span>Sets</span></div>
+            <div><b className="num">{cfg.cycles}</b><span>Cycles</span></div>
+          </div>
+          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(); setMarked(true); onClose(); }}>Tandai selesai</button>}
+          <button className="tmc-alt" onClick={() => { setScreen('setup'); setRunning(false); }}>Ulangi / ubah pengaturan</button>
+          <button className="tmc-alt" onClick={onClose}>Tutup</button>
         </div>
       )}
     </div>
