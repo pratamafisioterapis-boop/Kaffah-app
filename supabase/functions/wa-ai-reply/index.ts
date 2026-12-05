@@ -2664,7 +2664,7 @@ async function addEvalCaseFromLog(admin: Admin, log: any, expected: string, sour
 
 const ACTION_TYPES = ["create_booking", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure"];
 
-async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | null, c: any) {
+async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | null, c: any, forceModel?: string) {
   const now = new Date();
   const conv = { id: null, clinic_id: clinicId, wa_id: c.wa_id || "0", contact_name: null };
   const ctx: Ctx = {
@@ -2684,7 +2684,7 @@ async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | n
   const fast = /Pasien:/.test(lastLine)
     ? await lightReply(evalTranscript, lastBody, /^hadir$/i.test(lastBody.trim()) ? "button" : "text", await patientCallName(admin, clinicId, conv.wa_id), clinicId, admin, conv.wa_id)
     : { handled: false, reply: "" };
-  const reply = fast.handled ? fast.reply : await runAgent(ctx, evalTranscript, hint + (await prepareContext(ctx, !!known, lastBody)), isFaqLike(evalTranscript, lastBody) ? FAST_MODEL : MODEL);
+  const reply = fast.handled ? fast.reply : await runAgent(ctx, evalTranscript, hint + (await prepareContext(ctx, !!known, lastBody)), forceModel ?? (isFaqLike(evalTranscript, lastBody) ? FAST_MODEL : MODEL));
   const acts = ctx.actions.filter((a) => ACTION_TYPES.includes(a.type));
   const handoff = !!ctx.handoff;
   const actionText = acts.map((a) => a.type + (a.kind ? `:${a.kind}` : "") + (a.to ? ` -> ${a.to}` : a.start ? ` @ ${String(a.start).slice(0, 16)}` : "")).join("; ");
@@ -3561,6 +3561,33 @@ Deno.serve(async (req) => {
   const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!bearer || bearer !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
     return json({ error: "Forbidden" }, 403);
+  }
+  // Bandingkan beberapa model pada soal uji tetap (hanya simulasi: tidak menulis booking, tidak mengirim WA).
+  // Dipakai skrip scripts/compare-wa-models.mjs. Isi: { model_compare: true, models: [...], kinds?, offset?, limit? }.
+  if (p.model_compare) {
+    const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
+    if (models.length < 2) return json({ error: "models: minimal 2 nama model" }, 400);
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override").limit(1).maybeSingle();
+    if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
+    const kinds = (Array.isArray(p.kinds) ? p.kinds : ["booking"]).map((k: unknown) => String(k));
+    const offset = Math.max(0, Number(p.offset) || 0);
+    const limit = Math.min(5, Math.max(1, Number(p.limit) || 3));
+    const { data: cases } = await admin.from("wa_ai_eval_cases").select("*")
+      .eq("clinic_id", st.clinic_id).eq("active", true).in("expected_kind", kinds)
+      .order("created_at").order("id").range(offset, offset + limit - 1);
+    const out = await Promise.all((cases || []).map(async (c: any) => {
+      const results: Record<string, unknown> = {};
+      await Promise.all(models.map(async (m: string) => {
+        try {
+          const r = await runEvalCase(admin, st.clinic_id as string, st.knowledge_override ?? null, c, m);
+          results[m] = { reply: r.reply, handoff: r.handoff, acts: r.acts };
+        } catch (e) {
+          results[m] = { error: String((e as Error).message || e) };
+        }
+      }));
+      return { id: c.id, title: c.title, expected_kind: c.expected_kind, expected: c.expected, transcript: c.transcript, results };
+    }));
+    return json({ cases: out, count: out.length, limit });
   }
   // Koreksi owner dari bot Telegram (diteruskan oleh fungsi telegram-webhook).
   if (p.telegram_update) {

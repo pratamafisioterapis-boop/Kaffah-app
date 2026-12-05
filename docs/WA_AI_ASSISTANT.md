@@ -126,6 +126,16 @@ Transkrip boleh memakai `{{D+1}}`, `{{TGL+1}}`, `{{HARI+1}}` (relatif terhadap h
   (handoff/silent dinilai pasti, reply/booking dinilai Claude), lalu mengirim laporan ke Telegram: skor, perbandingan dengan jalan sebelumnya, soal yang MEMBURUK/MEMBAIK dan yang masih salah.
 - Hasil: `wa_ai_eval_runs` dan `wa_ai_eval_results` (draf, tindakan, verdict). Selisih kecil bisa karena variasi jawaban AI.
 
+### Membandingkan model (mis. Sonnet vs Haiku) sebelum mengganti `WA_AI_MODEL`
+`scripts/compare-wa-models.mjs` menjalankan soal uji (default hanya jenis `booking`) pada dua model sekaligus lewat aksi `model_compare` di `wa-ai-reply`
+(simulasi murni: tidak menulis booking, tidak mengirim WA, tidak menyimpan hasil). Tindakan inti (jenis, terapis, jam, pasien/nama tamu) model pembanding harus
+identik dengan model patokan (model pertama). Perbedaan teks keluhan/catatan tidak dihitung.
+```
+SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
+  node scripts/compare-wa-models.mjs --models claude-sonnet-5-5,claude-haiku-5-5 --kinds booking --out laporan.md
+```
+Kode keluar 1 bila ada soal yang beda/error. Ganti `WA_AI_MODEL` ke Haiku hanya bila semua soal booking SAMA. Aksi ini butuh `wa-ai-reply` ter-deploy ulang.
+
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim
 SEKALI ke Telegram owner beserta draf WA siap salin (tidak dikirim ke pasien); dicatat di `waiting_list_alerts` agar tidak berulang. Hanya aktif pukul 07.00-22.00 WITA.
