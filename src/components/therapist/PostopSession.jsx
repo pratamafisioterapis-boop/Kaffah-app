@@ -42,6 +42,8 @@ const PostopSession = ({ therapist }) => {
   const [planData, setPlanData] = useState(null);
   const [planText, setPlanText] = useState('');
   const [note, setNote] = useState('');
+  const [complaint, setComplaint] = useState('');
+  const [history, setHistory] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const [mCode, setMCode] = useState('');
@@ -65,7 +67,7 @@ const PostopSession = ({ therapist }) => {
       supabase.from('postop_episodes').select('*').eq('patient_id', rc.patient_id).eq('status', 'active')
         .order('surgery_date', { ascending: false }).limit(1),
       supabase.from('postop_measure_defs').select('*').order('name'),
-      supabase.from('medical_records').select('id, assessment, plan, plan_data').eq('daily_recap_id', recapId).maybeSingle(),
+      supabase.from('medical_records').select('id, subjective, assessment, plan, plan_data').eq('daily_recap_id', recapId).maybeSingle(),
       supabase.from('medical_records').select('plan_data, created_at').eq('patient_id', rc.patient_id)
         .neq('daily_recap_id', recapId).order('created_at', { ascending: false }).limit(10),
     ]);
@@ -78,6 +80,7 @@ const PostopSession = ({ therapist }) => {
       setPlanData(recRes.data.plan_data || null);
       setPlanText(recRes.data.plan || '');
       setNote(recRes.data.assessment || '');
+      setComplaint(recRes.data.subjective || '');
     }
     // Program terakhir = rekam terbaru yang berisi latihan.
     const prevWithEx = (prevRes.data || []).find((r) => {
@@ -87,6 +90,19 @@ const PostopSession = ({ therapist }) => {
     if (prevWithEx) {
       const pd = prevWithEx.plan_data;
       setPrevious(Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' })));
+    }
+    // Riwayat exercise: tiga kunjungan terakhir yang berisi latihan.
+    const histRecs = (prevRes.data || []).filter((r) => r.plan_data?.exercises
+      && Object.values(r.plan_data.exercises).some(Boolean)).slice(0, 3);
+    if (histRecs.length) {
+      const ids = [...new Set(histRecs.flatMap((r) => Object.keys(r.plan_data.exercises).filter((id) => r.plan_data.exercises[id])))];
+      const { data: names } = await supabase.from('plan_exercises').select('id, name').in('id', ids);
+      const nameOf = Object.fromEntries((names || []).map((n) => [n.id, n.name]));
+      setHistory(histRecs.map((r) => ({
+        date: (r.created_at || '').slice(0, 10),
+        items: Object.keys(r.plan_data.exercises).filter((id) => r.plan_data.exercises[id])
+          .map((id) => ({ id, name: nameOf[id] || 'Latihan', dose: r.plan_data.exDose?.[id] || '' })),
+      })));
     }
     if (ep) {
       const { data: ms } = await supabase.from('postop_measurements').select('*')
@@ -138,13 +154,13 @@ const PostopSession = ({ therapist }) => {
   const hasExercises = !!planData?.exercises && Object.values(planData.exercises).some(Boolean);
 
   const save = async () => {
-    if (!hasExercises && !note.trim() && !(planText || '').trim()) {
-      toast({ variant: 'destructive', title: 'Belum ada isi', description: 'Pilih minimal satu latihan atau tulis catatan sesi.' });
+    if (!hasExercises && !complaint.trim() && !note.trim() && !(planText || '').trim() && measures.length === 0) {
+      toast({ variant: 'destructive', title: 'Belum ada isi', description: 'Isi keluhan, pemeriksaan, atau pilih minimal satu exercise.' });
       return;
     }
     setSaving(true);
     const payload = {
-      subjective: existing ? undefined : '',
+      subjective: complaint.trim(),
       objective: existing ? undefined : '',
       assessment: note.trim(),
       plan: planText || '',
@@ -201,9 +217,15 @@ const PostopSession = ({ therapist }) => {
         <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tercatat, simpan akan memperbarui' : ''}</p>
       </div>
 
+      <Card className="space-y-2 p-4">
+        <Label className="font-medium text-slate-800">Keluhan hari ini</Label>
+        <Textarea rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)}
+          placeholder="Keluhan pasien hari ini: nyeri, bengkak, kaku, aktivitas yang sulit…" />
+      </Card>
+
       {episode && (
         <Card className="space-y-3 p-4">
-          <div className="font-medium text-slate-800">1. Pengukuran hari ini</div>
+          <div className="font-medium text-slate-800">Pemeriksaan hari ini <span className="text-xs font-normal text-slate-500">(opsional, isi bila hari ini diperiksa)</span></div>
           {measures.length > 0 && (
             <ul className="divide-y rounded-app border text-sm">
               {measures.map((m) => (
@@ -252,7 +274,18 @@ const PostopSession = ({ therapist }) => {
       )}
 
       <Card className="space-y-3 p-4">
-        <div className="font-medium text-slate-800">{episode ? '2. ' : '1. '}Latihan untuk pasien</div>
+        <div className="font-medium text-slate-800">Exercise pasien</div>
+        {history.length > 0 && (
+          <div className="rounded-app border bg-slate-50 p-3 text-sm space-y-2">
+            <div className="text-xs font-semibold text-slate-500">Riwayat exercise sebelumnya</div>
+            {history.map((h) => (
+              <div key={h.date + h.items[0]?.id}>
+                <div className="font-medium text-slate-700">{h.date}</div>
+                <div className="text-slate-600">{h.items.map((i) => `${i.name}${i.dose ? ` (${i.dose})` : ''}`).join(', ')}</div>
+              </div>
+            ))}
+          </div>
+        )}
         <PlanChecklist
           diagnosisLabels={diagnosisLabels}
           value={planData}
@@ -263,7 +296,7 @@ const PostopSession = ({ therapist }) => {
       </Card>
 
       <Card className="space-y-2 p-4">
-        <Label className="font-medium text-slate-800">{episode ? '3. ' : '2. '}Catatan sesi (opsional)</Label>
+        <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
         <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
           placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
       </Card>
