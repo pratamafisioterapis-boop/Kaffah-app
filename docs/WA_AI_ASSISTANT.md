@@ -166,7 +166,7 @@ Setelah AI selesai pada giliran itu, pesan Telegram dikirim bila percakapan bers
 - aturan teks (GRATIS, tanpa API Claude) menilai pasien tampak sudah memberi keterangan cukup: klinik sudah meminta nama, pasien sudah membalas sesudahnya, dan ada jam yang disebut, tetapi AI tidak membooking.
   `WA_AI_BOOKING_ALERT=1` = hanya aturan teks (tanpa kredit); `=2` = aturan teks + satu panggilan Haiku kecil bila aturan tidak menangkap (sedikit kredit, lebih lengkap).
 Pertanyaan wajar AI (nama/jam/terapis belum ada) tidak dilaporkan, jadi Telegram tidak banjir. Isi: nama dan nomor pasien, alasan, 6 baris terakhir percakapan, balasan AI.
-Tujuan: chat utama (`TELEGRAM_CHAT_ID`) atau `TELEGRAM_BOOKING_ALERT_CHAT_ID` bila diisi. Gagal kirim hanya dicatat di log; balasan ke pasien tidak terganggu.
+Tujuan: grup khusus bila owner mengetik `/grup_followupbooking` di grup itu (route `booking_followup`), lalu `TELEGRAM_BOOKING_ALERT_CHAT_ID` bila diisi, lalu chat utama (`TELEGRAM_CHAT_ID`). Butuh `telegram-webhook` ter-deploy. Gagal kirim hanya dicatat di log; balasan ke pasien tidak terganggu.
 Catatan: pesan yang diserahkan ke admin tidak otomatis ke Telegram tanpa saklar ini (selama ini hanya ditandai di inbox).
 
 ## Waiting list: peringatan slot kosong
