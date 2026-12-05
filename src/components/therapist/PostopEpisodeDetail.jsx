@@ -9,7 +9,7 @@ import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, sideLabelsFor,
   formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
-  validateMeasureValue, buildSeries, latestPair, episodeWords, pickTemplate,
+  validateMeasureValue, buildSeries, latestPair, episodeWords, pickTemplate, effectiveProcedureCode,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -163,7 +163,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
       setEpisode(epRes.data);
       setRestrictions(epRes.data.surgeon_restrictions || '');
       const { data: tpls } = await supabase.from('postop_protocol_templates')
-        .select('*').eq('procedure_code', epRes.data.procedure_code).eq('is_active', true);
+        .select('*').eq('procedure_code', effectiveProcedureCode(epRes.data)).eq('is_active', true);
       setTemplate(pickTemplate(tpls || [], epRes.data));
     }
     if (epRes.data) {
