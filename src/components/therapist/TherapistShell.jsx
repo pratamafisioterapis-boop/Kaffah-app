@@ -170,7 +170,17 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
               transition={{ type: 'spring', damping: 30, stiffness: 320 }}
               className="fixed inset-x-0 bottom-0 z-[56] max-h-[88vh] overflow-y-auto rounded-t-3xl bg-white px-4 pb-28 pt-4 shadow-2xl lg:hidden"
             >
-              <h2 className="mx-1 text-lg font-extrabold text-app-ink">Semua menu</h2>
+              {sport ? (
+                <div className="mx-1 flex items-center gap-3 rounded-[22px] bg-app-soft p-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-accent text-sm font-extrabold text-white">{initialsOf(userName)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-extrabold text-app-ink">{typeof userName === 'string' ? userName.split(',')[0] : 'Terapis'}</span>
+                    <span className="block truncate text-xs font-semibold text-app-muted">Fisioterapis · {clinicInfo?.name || 'Klinik'}</span>
+                  </span>
+                </div>
+              ) : (
+                <h2 className="mx-1 text-lg font-extrabold text-app-ink">Semua menu</h2>
+              )}
               {groups.map((g) => (
                 <div key={g.name}>
                   <p className="mx-1 mb-2 mt-4 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-app-muted">{g.name}</p>

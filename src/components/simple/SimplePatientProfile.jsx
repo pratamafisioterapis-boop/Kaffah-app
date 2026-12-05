@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Avatar } from '@/components/simple/SimpleHome';
-import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone } from 'lucide-react';
+import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus } from 'lucide-react';
+import { NewEpisodeDialog } from '@/components/therapist/PostopMonitor';
 import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import { MeasureTrendCard } from '@/components/therapist/PostopEpisodeDetail';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
@@ -31,6 +32,7 @@ const SimplePatientProfile = ({ therapist }) => {
   const portalEnabled = usePortalEnabled();
   const [patient, setPatient] = useState(null);
   const [episodes, setEpisodes] = useState([]);
+  const [showNewCase, setShowNewCase] = useState(false);
   const [visits, setVisits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -171,8 +173,8 @@ const SimplePatientProfile = ({ therapist }) => {
         <TabsContent value="kasus" className="space-y-2">
           {episodes.length === 0 ? (
             <Card className="p-6 text-center text-sm text-slate-500">
-              Belum ada kasus pemulihan. Tambahkan lewat Pemantauan pemulihan.
-              <div className="mt-3"><Button variant="outline" size="sm" onClick={() => navigate('/therapist/pasca-operasi')}>Buka</Button></div>
+              Belum ada kasus pemulihan untuk pasien ini.
+              <div className="mt-3"><Button size="sm" className="h-10 rounded-xl font-bold" onClick={() => setShowNewCase(true)}><Plus className="mr-1 h-4 w-4" />Buat kasus</Button></div>
             </Card>
           ) : episodes.map((ep) => (
             <Card key={ep.id} className="p-4 cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/therapist/pasca-operasi?episode=${ep.id}`)}>
@@ -190,6 +192,9 @@ const SimplePatientProfile = ({ therapist }) => {
               </div>
             </Card>
           ))}
+          {episodes.length > 0 && (
+            <Button variant="outline" className="h-11 w-full rounded-2xl font-bold" onClick={() => setShowNewCase(true)}><Plus className="mr-1 h-4 w-4" />Buat kasus baru</Button>
+          )}
         </TabsContent>
 
         {['exercise', 'ukur'].map((tab) => (
@@ -249,6 +254,13 @@ const SimplePatientProfile = ({ therapist }) => {
       </Tabs>
 
       <SendClinaraDialog patient={showClinara ? patient : null} onClose={() => setShowClinara(false)} />
+      <NewEpisodeDialog
+        open={showNewCase}
+        onClose={() => setShowNewCase(false)}
+        therapist={{ ...(therapist || {}), clinic_id: therapist?.clinic_id || patient.clinic_id }}
+        patient={patient}
+        onCreated={() => { setShowNewCase(false); load(); }}
+      />
     </div>
   );
 };

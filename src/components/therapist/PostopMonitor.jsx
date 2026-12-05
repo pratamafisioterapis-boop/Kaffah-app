@@ -44,16 +44,17 @@ const EMPTY_FORM = {
   surgeon_restrictions: '',
 };
 
-const NewEpisodeDialog = ({ open, onClose, therapist, onCreated }) => {
+// `patient` (opsional): pasien terpilih sejak awal, mis. saat dibuka dari profil pasien.
+export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient = null }) => {
   const { toast } = useToast();
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setForm({ ...EMPTY_FORM, surgery_date: '' });
+      setForm({ ...EMPTY_FORM, surgery_date: '', patient });
     }
-  }, [open]);
+  }, [open, patient]);
 
   const words = episodeWords(form);
   const procedures = proceduresFor(form.episode_type, form.region);
