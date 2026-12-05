@@ -58,7 +58,7 @@ const SimpleSchedule = ({ therapist }) => {
     loadDiagnosisLabels(collectDiagnosisIds(data)).then(setLabelById);
     const ids = [...new Set((data || []).map((r) => r.patient_id).filter(Boolean))];
     if (ids.length) {
-      const { data: ps } = await supabase.from('patients').select('id, full_name, birth_date, phone').in('id', ids);
+      const { data: ps } = await supabase.from('patients').select('id, full_name, birth_date, phone, nickname').in('id', ids);
       setPatientsById(Object.fromEntries((ps || []).map((p) => [p.id, p])));
       // Episode pasca operasi aktif: tampilkan prosedur, minggu, dan fase di baris jadwal.
       const { data: eps } = await supabase.from('postop_episodes')
