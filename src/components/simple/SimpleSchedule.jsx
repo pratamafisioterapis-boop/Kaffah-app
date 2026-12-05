@@ -134,11 +134,11 @@ const SimpleSchedule = ({ therapist }) => {
             })}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
-          <Input type="date" className="h-10 min-w-0 flex-1 rounded-xl sm:max-w-[11rem] sm:flex-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          <Button variant="outline" size="sm" className="h-10 shrink-0 whitespace-nowrap rounded-xl font-bold" onClick={() => setDate(todayWita())}>Hari ini</Button>
-          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0 rounded-xl" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button variant="outline" size="icon" className="h-10 w-9 shrink-0 rounded-xl sm:w-10" aria-label="Minggu sebelumnya" onClick={() => setDate(addDaysIso(date, -7))}><ChevronLeft className="h-4 w-4" /></Button>
+          <Input type="date" className="h-10 min-w-0 flex-1 rounded-xl px-2 text-[13px] sm:max-w-[11rem] sm:flex-none sm:px-3 sm:text-sm [&::-webkit-calendar-picker-indicator]:ml-0 [&::-webkit-calendar-picker-indicator]:p-0" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <Button variant="outline" size="sm" className="h-10 shrink-0 whitespace-nowrap rounded-xl px-3 font-bold" onClick={() => setDate(todayWita())}>Hari ini</Button>
+          <Button variant="outline" size="icon" className="h-10 w-9 shrink-0 rounded-xl sm:w-10" aria-label="Minggu berikutnya" onClick={() => setDate(addDaysIso(date, 7))}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </Card>
 
