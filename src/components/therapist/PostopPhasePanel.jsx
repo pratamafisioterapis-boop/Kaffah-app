@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button';
 import { latestPair, suggestPhaseKey, formatPhaseWeeks } from '@/lib/postop';
 import { AlertTriangle, Check, ExternalLink, ChevronDown, ChevronRight } from 'lucide-react';
 
-const criterionValue = (c, defByCode, seriesByCode) => {
+const criterionValue = (c, defByCode, seriesByCode, episode) => {
   if (!c.m || !defByCode[c.m] || !seriesByCode[c.m]) return null;
   const def = defByCode[c.m];
   const pair = latestPair(seriesByCode[c.m], def);
   if (!pair) return null;
   const parts = [];
-  if (pair.operated) parts.push(`operasi ${Number(pair.operated.value.toFixed(2))}`);
+  if (pair.operated) parts.push(`${episode?.episode_type === 'conservative' ? 'cedera' : 'operasi'} ${Number(pair.operated.value.toFixed(2))}`);
   if (pair.contra) parts.push(`sehat ${Number(pair.contra.value.toFixed(2))}`);
   if (pair.single) parts.push(`${Number(pair.single.value.toFixed(2))}`);
   if (pair.lsi != null) parts.push(`LSI ${Math.round(pair.lsi)}%`);
@@ -101,7 +101,7 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
                       <div className="text-xs font-semibold uppercase text-slate-400">Kriteria sebelum naik fase</div>
                       <ul className="space-y-1">
                         {p.criteria.map((c, i) => {
-                          const v = criterionValue(c, defByCode, seriesByCode);
+                          const v = criterionValue(c, defByCode, seriesByCode, episode);
                           return (
                             <li key={i} className="text-slate-700">
                               • {c.t}{c.ref ? ' (referensi, belum divalidasi)' : ''}

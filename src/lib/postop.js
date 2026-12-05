@@ -78,6 +78,9 @@ export const LATERALITY_OPTIONS = [
 ];
 
 export const SIDE_LABELS = { operated: 'Sisi operasi', contralateral: 'Sisi sehat', na: '-' };
+// Label sisi mengikuti jenis kasus; nilai yang tersimpan ('operated') tidak berubah.
+export const sideLabelsFor = (ep) => (ep?.episode_type === 'conservative'
+  ? { ...SIDE_LABELS, operated: 'Sisi cedera' } : SIDE_LABELS);
 
 export const EPISODE_STATUS_LABELS = {
   active: 'Aktif',

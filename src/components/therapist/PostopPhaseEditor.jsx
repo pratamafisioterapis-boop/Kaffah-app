@@ -25,7 +25,7 @@ const splitLines = (t) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 
 // Terapis mengatur fase dan tonggak (kriteria naik fase) per kasus. Hasil disimpan di
 // postop_episodes.custom_phases dan menggantikan template; "Kembalikan" mengosongkannya.
-const PostopPhaseEditor = ({ open, onClose, episode, basePhases, hasTemplate, onSaved }) => {
+const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases = [], hasTemplate, onSaved }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -39,7 +39,9 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, hasTemplate, on
   const persist = async (phases) => {
     setSaving(true);
     const patch = { custom_phases: phases, updated_at: new Date().toISOString() };
-    if (episode.phase_key && phases && !phases.some((p) => p.key === episode.phase_key)) patch.phase_key = null;
+    // Fase aktual harus ada di daftar fase yang berlaku (hasil atur terapis, atau template saat dikembalikan).
+    const effective = phases || templatePhases;
+    if (episode.phase_key && !effective.some((p) => p.key === episode.phase_key)) patch.phase_key = null;
     const { error } = await supabase.from('postop_episodes').update(patch).eq('id', episode.id);
     setSaving(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: error.message }); return; }

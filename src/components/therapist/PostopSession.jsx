@@ -4,7 +4,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import {
-  REGIONS, LATERALITY_OPTIONS, SIDE_LABELS, formatPostopAge, weeksSince,
+  REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
   measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
@@ -68,7 +68,7 @@ const PostopSession = ({ therapist }) => {
         .order('surgery_date', { ascending: false }).limit(1),
       supabase.from('postop_measure_defs').select('*').order('name'),
       supabase.from('medical_records').select('id, subjective, assessment, plan, plan_data').eq('daily_recap_id', recapId).maybeSingle(),
-      supabase.from('medical_records').select('plan_data, created_at').eq('patient_id', rc.patient_id)
+      supabase.from('medical_records').select('plan_data, created_at, daily_recap_id').eq('patient_id', rc.patient_id)
         .neq('daily_recap_id', recapId).order('created_at', { ascending: false }).limit(10),
     ]);
     setPatient(pRes.data || null);
@@ -98,8 +98,13 @@ const PostopSession = ({ therapist }) => {
       const ids = [...new Set(histRecs.flatMap((r) => Object.keys(r.plan_data.exercises).filter((id) => r.plan_data.exercises[id])))];
       const { data: names } = await supabase.from('plan_exercises').select('id, name').in('id', ids);
       const nameOf = Object.fromEntries((names || []).map((n) => [n.id, n.name]));
+      // Tanggal riwayat = tanggal kunjungan (daily_recaps), bukan waktu rekam medis dibuat.
+      const recapIds = [...new Set(histRecs.map((r) => r.daily_recap_id).filter(Boolean))];
+      const { data: recs } = recapIds.length
+        ? await supabase.from('daily_recaps').select('id, recap_date').in('id', recapIds) : { data: [] };
+      const dateOf = Object.fromEntries((recs || []).map((x) => [x.id, x.recap_date]));
       setHistory(histRecs.map((r) => ({
-        date: (r.created_at || '').slice(0, 10),
+        date: dateOf[r.daily_recap_id] || (r.created_at || '').slice(0, 10),
         items: Object.keys(r.plan_data.exercises).filter((id) => r.plan_data.exercises[id])
           .map((id) => ({ id, name: nameOf[id] || 'Latihan', dose: r.plan_data.exDose?.[id] || '' })),
       })));
@@ -118,6 +123,7 @@ const PostopSession = ({ therapist }) => {
   const grouped = useMemo(() => groupMeasuresByCategory(regionDefs), [regionDefs]);
   const defByCode = useMemo(() => Object.fromEntries(defs.map((d) => [d.code, d])), [defs]);
   const selectedDef = defByCode[mCode];
+  const sideLabels = sideLabelsFor(episode);
   const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [episode.procedure_name] : []), [episode?.procedure_name]);
 
   const addMeasurement = async () => {
@@ -231,7 +237,7 @@ const PostopSession = ({ therapist }) => {
               {measures.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span>{defByCode[m.measure_code]?.name || m.measure_code}
-                    {SIDE_LABELS[m.side] !== '-' && <span className="text-slate-500"> · {SIDE_LABELS[m.side]}</span>}
+                    {sideLabels[m.side] !== '-' && <span className="text-slate-500"> · {sideLabels[m.side]}</span>}
                     : <b>{fmt(m.value)}</b> {defByCode[m.measure_code]?.unit || ''}
                   </span>
                   <Button variant="ghost" size="icon" aria-label="Hapus pengukuran" onClick={() => removeMeasurement(m.id)}>
@@ -256,7 +262,7 @@ const PostopSession = ({ therapist }) => {
             <div className="flex flex-wrap items-end gap-3">
               {selectedDef.bilateral ? (
                 <>
-                  <div className="space-y-1"><Label>Sisi operasi {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
+                  <div className="space-y-1"><Label>{sideLabels.operated} {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
                     <Input className="w-32" inputMode="decimal" value={vOp} onChange={(e) => setVOp(e.target.value)} /></div>
                   <div className="space-y-1"><Label>Sisi sehat {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
                     <Input className="w-32" inputMode="decimal" value={vContra} onChange={(e) => setVContra(e.target.value)} /></div>
