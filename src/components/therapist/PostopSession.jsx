@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
-  measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords,
+  measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords, pickTemplate,
 } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,9 +80,9 @@ const PostopSession = ({ therapist }) => {
     if (ep?.phase_key) {
       let phases = ep.custom_phases;
       if (!Array.isArray(phases)) {
-        const { data: tpls } = await supabase.from('postop_protocol_templates').select('id, phases')
+        const { data: tpls } = await supabase.from('postop_protocol_templates').select('id, clinic_id, procedure_code, phases')
           .eq('procedure_code', ep.procedure_code).eq('is_active', true);
-        phases = (tpls?.find((t) => t.id === ep.template_id) || tpls?.[0])?.phases;
+        phases = pickTemplate(tpls || [], ep)?.phases;
       }
       const ph = (phases || []).find((x) => x.key === ep.phase_key);
       if (ph?.exercises?.length) setPhaseProgram({ label: `fase "${ph.label}"`, items: ph.exercises });

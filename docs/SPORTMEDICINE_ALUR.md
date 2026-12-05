@@ -179,3 +179,10 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Kartu "Pasang aplikasi" di Beranda (`InstallApp`): tombol langsung di Android/Chrome, petunjuk Bagikan > Tambah ke Layar Utama di iPhone Safari, arahan membuka Safari/Chrome bila dari dalam WhatsApp/Instagram.
 - iPhone: aplikasi layar utama tidak berbagi penyimpanan dengan Safari. Kode serah-terima sekali pakai (`portal_issue_handoff` / `portal_redeem_handoff`, berlaku 3 hari) di `start_url` menukar sesi Safari menjadi sesi aplikasi pada pembukaan pertama, tanpa tanggal lahir.
 - Keterbatasan: iOS tidak membuka link dari WhatsApp/Safari ke aplikasi terpasang (tetap di Safari; pasien membuka ikon). Di Android, link `/p/...` bisa dibuka di aplikasi setelah dipasang.
+
+## Tahap 11 — Template klinik per fase & penyempurnaan timer
+
+- **Template klinik:** di "Atur fase & tonggak", tombol **Simpan sebagai template klinik** menyimpan fase + latihan sebagai baris `postop_protocol_templates` milik klinik (`clinic_id` = klinik, tetap `draft`). `pickTemplate` (`src/lib/postop.js`) mendahulukan template klinik, lalu template yang tertaut di kasus, lalu bawaan; kasus baru dan kasus lama yang belum disesuaikan ikut memakainya. **Simpan untuk kasus ini** tetap hanya mengubah `custom_phases` kasus itu. **Hapus template klinik** mengembalikan ke bawaan.
+- **Timer per latihan:** tombol **Timer** di baris latihan rencana sesi (`ExerciseTimerConfigDialog`) menyimpan `plan_data.exTimer[kode]` (prepare/work/rest/cycles/sets/setRest/cooldown). `portal_get_program` mengirimnya sebagai `timer`; timer portal memakainya, lalu mengikuti dosis bila kosong.
+- **Lama latihan:** timer yang selesai mencatat waktu aktual ke `patient_exercise_logs.duration_seconds` (`portal_log_exercise` dengan `p_duration`); tab Latihan terapis menampilkan rata-rata per latihan.
+- **Suara & getar:** dua tombol di layar atur timer, tersimpan di perangkat pasien (`clinara-portal:timer-prefs`).

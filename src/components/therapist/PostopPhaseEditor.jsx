@@ -8,6 +8,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
+import { confirmAction } from '@/lib/confirmAction';
 import { getPlanExercisesByIds, searchPlanExercises } from '@/lib/api';
 import { Loader2, Plus, Trash2, Search } from 'lucide-react';
 
@@ -76,7 +77,7 @@ const PhaseExercises = ({ items, names, onNames, onChange }) => {
 
 // Terapis mengatur fase dan tonggak (kriteria naik fase) per kasus. Hasil disimpan di
 // postop_episodes.custom_phases dan menggantikan template; "Kembalikan" mengosongkannya.
-const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases = [], hasTemplate, onSaved }) => {
+const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases = [], hasTemplate, baseTemplate = null, onTemplateChanged, onSaved }) => {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -107,10 +108,10 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
     onSaved(patch);
   };
 
-  const save = () => {
+  const buildPhases = () => {
     const bad = rows.find((r) => !r.label.trim());
-    if (bad) { toast({ variant: 'destructive', title: 'Nama fase wajib diisi' }); return; }
-    const phases = rows.map((r) => {
+    if (bad) { toast({ variant: 'destructive', title: 'Nama fase wajib diisi' }); return null; }
+    return rows.map((r) => {
       const from = r.from === '' ? null : Number(r.from);
       const to = r.to === '' ? null : Number(r.to);
       const timed = from != null && to != null && !Number.isNaN(from) && !Number.isNaN(to) && to > from;
@@ -124,7 +125,46 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
         ...(r.exercises.length ? { exercises: r.exercises.map((e) => ({ id: e.id, ...(e.dose.trim() ? { dose: e.dose.trim() } : {}) })) } : {}),
       };
     });
-    persist(phases);
+  };
+  const save = () => { const phases = buildPhases(); if (phases) persist(phases); };
+
+  // Simpan sebagai template klinik: dipakai kasus baru dan kasus lain yang belum disesuaikan terapis.
+  const clinicOwn = !!baseTemplate?.clinic_id && baseTemplate.clinic_id === episode.clinic_id;
+  const saveClinicTemplate = async () => {
+    const phases = buildPhases();
+    if (!phases) return;
+    setSaving(true);
+    const now = new Date().toISOString();
+    let row = null;
+    let error = null;
+    if (clinicOwn) {
+      ({ data: row, error } = await supabase.from('postop_protocol_templates').update({ phases, updated_at: now }).eq('id', baseTemplate.id).select('id').single());
+    } else {
+      ({ data: row, error } = await supabase.from('postop_protocol_templates').insert({
+        clinic_id: episode.clinic_id, region: episode.region, procedure_code: episode.procedure_code,
+        name: baseTemplate?.name || episode.procedure_name, note: baseTemplate?.note || null,
+        source_refs: baseTemplate?.source_refs || [], phases, review_status: 'draft', is_active: true,
+      }).select('id').single());
+    }
+    if (!error && row) {
+      const patch = { template_id: row.id, custom_phases: null, updated_at: now };
+      if (episode.phase_key && !phases.some((p) => p.key === episode.phase_key)) patch.phase_key = null;
+      ({ error } = await supabase.from('postop_episodes').update(patch).eq('id', episode.id));
+    }
+    setSaving(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan template klinik', description: error.message }); return; }
+    toast({ title: 'Template klinik disimpan', description: 'Dipakai untuk kasus baru dan kasus lain yang belum disesuaikan.' });
+    onTemplateChanged?.();
+  };
+  const removeClinicTemplate = async () => {
+    if (!clinicOwn) return;
+    if (!(await confirmAction('Hapus template klinik ini? Kasus akan kembali memakai template bawaan.'))) return;
+    setSaving(true);
+    const { error } = await supabase.from('postop_protocol_templates').delete().eq('id', baseTemplate.id);
+    setSaving(false);
+    if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
+    toast({ title: 'Kembali ke template bawaan' });
+    onTemplateChanged?.();
   };
 
   return (
@@ -132,7 +172,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Atur fase &amp; tonggak</DialogTitle>
-          <DialogDescription>Berlaku hanya untuk kasus ini. Satu baris = satu tujuan / kriteria. Minggu boleh dikosongkan.</DialogDescription>
+          <DialogDescription>"Simpan untuk kasus ini" hanya mengubah kasus ini; "Simpan sebagai template klinik" dipakai semua kasus prosedur yang sama di klinik Anda. Satu baris = satu tujuan / kriteria. Minggu boleh dikosongkan.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -166,8 +206,10 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
           {episode.custom_phases && hasTemplate && (
             <Button variant="ghost" onClick={() => persist(null)} disabled={saving}>Kembalikan ke template</Button>
           )}
+          {clinicOwn && <Button variant="ghost" onClick={removeClinicTemplate} disabled={saving}>Hapus template klinik</Button>}
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
-          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan</Button>
+          <Button variant="outline" onClick={saveClinicTemplate} disabled={saving}>Simpan sebagai template klinik</Button>
+          <Button onClick={save} disabled={saving}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan untuk kasus ini</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -728,12 +728,12 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
         })}
       </div>
       {timerFor && (
-        <ExerciseTimer title={timerFor.title} dose={timerFor.dose}
+        <ExerciseTimer title={timerFor.title} dose={timerFor.dose} timerCfg={timerFor.timer}
           hasVideo={!!timerFor.has_video} videoUrl={urls[timerFor.exercise_id]} poster={posters[timerFor.exercise_id]}
           image={images[timerFor.exercise_id]?.[0]?.url}
           onVideoError={() => loadUrl(timerFor.exercise_id, true)}
           done={items.find((i) => i.exercise_id === timerFor.exercise_id)?.done_today}
-          onClose={() => setTimerFor(null)} onDone={() => onToggle(timerFor.exercise_id, true)} />
+          onClose={() => setTimerFor(null)} onDone={(secs) => onToggle(timerFor.exercise_id, true, secs)} />
       )}
     </div>
   );
@@ -1130,9 +1130,9 @@ const PatientPortalPage = () => {
     try { await portalApi.logout(session); } catch { /* tetap keluar di perangkat ini */ }
     backToGate('Anda sudah keluar dari perangkat ini.');
   };
-  const toggleExercise = async (exerciseId, done) => {
+  const toggleExercise = async (exerciseId, done, durationSeconds = null) => {
     try {
-      await portalApi.logExercise(session, exerciseId, done);
+      await portalApi.logExercise(session, exerciseId, done, durationSeconds);
     } catch (e) { if (e.sessionInvalid) backToGate('Sesi Anda berakhir.'); else flash('Gagal menyimpan. Coba lagi.'); return; }
     // Sudah tersimpan di server: tampilkan langsung, lalu segarkan daftar dari server.
     setProgram((p) => p.map((i) => (i.exercise_id === exerciseId ? { ...i, done_today: done } : i)));
