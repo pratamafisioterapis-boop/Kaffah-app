@@ -2043,7 +2043,9 @@ async function groupChatFor(admin: Admin, route: string, secretName: string): Pr
  * nama atau persetujuan slot) tetapi AI tidak membuat booking. Pertanyaan wajar AI (nama/jam belum ada) tidak dilaporkan.
  * Tujuan: TELEGRAM_BOOKING_ALERT_CHAT_ID bila ada, selain itu chat utama. Gagal kirim tidak mengganggu balasan ke pasien.
  */
-const UNFINISHED_ALERT = (Deno.env.get("WA_AI_BOOKING_ALERT") ?? "0") === "1";
+// "1" = penilaian aturan teks (GRATIS, tanpa API Claude); "2" = aturan teks + penilaian Haiku bila aturan tidak menangkap (sedikit kredit).
+const ALERT_MODE = Deno.env.get("WA_AI_BOOKING_ALERT") ?? "0";
+const UNFINISHED_ALERT = ALERT_MODE === "1" || ALERT_MODE === "2";
 const UNFINISHED_SYSTEM =
   'Kamu memeriksa percakapan WhatsApp klinik fisioterapi. Jawab satu kata. "BELUM" bila pasien SUDAH memberi keterangan cukup untuk dijadwalkan ' +
   "(hari/tanggal dan jam yang jelas, nama pasien sudah ada atau pasien sudah menyetujui slot yang ditawarkan klinik) tetapi AI pada giliran ini TIDAK membuat booking " +
@@ -2057,14 +2059,23 @@ async function alertIfUnfinished(conv: any, transcript: string, lastBody: string
     if (/home ?care/i.test(ctx.handoff.reason)) return; // home care memang selalu ke admin
     why = `AI menyerahkan ke admin: ${ctx.handoff.reason}`;
   } else {
-    const { text } = await claudeTextMeta(
-      UNFINISHED_SYSTEM,
-      `${transcript.slice(-1800)}\n\nBalasan AI giliran ini: ${replied.slice(0, 400) || "(kosong)"}`,
-      10,
-      FAST_MODEL,
-    );
-    if (!/BELUM/i.test(text)) return;
-    why = "pasien tampak sudah memberi keterangan cukup, tetapi AI belum membuat booking";
+    // Aturan teks (tanpa API): klinik sudah meminta nama, pasien sudah membalas sesudahnya, dan ada jam yang disebut.
+    const recent = transcript.split("\n").filter(Boolean).slice(-10);
+    const askedAt = recent.reduce((k, l, i) => (/\] Klinik:.*(nama lengkap|atas nama|nama pasien|namanya)/i.test(l) ? i : k), -1);
+    const nameAnswered = askedAt >= 0 && recent.slice(askedAt + 1).some((l) => /\] Pasien:/.test(l));
+    const timeMentioned = recent.some((l) => /(\bjam\s*\d|\b\d{1,2}[.:]\d{2}\b)/i.test(l));
+    let unfinished = nameAnswered && timeMentioned;
+    if (!unfinished && ALERT_MODE === "2") {
+      const { text } = await claudeTextMeta(
+        UNFINISHED_SYSTEM,
+        `${transcript.slice(-1800)}\n\nBalasan AI giliran ini: ${replied.slice(0, 400) || "(kosong)"}`,
+        10,
+        FAST_MODEL,
+      );
+      unfinished = /BELUM/i.test(text);
+    }
+    if (!unfinished) return;
+    why = "pasien tampak sudah memberi keterangan cukup (nama dan jam), tetapi AI belum membuat booking";
   }
   const tail = transcript.split("\n").filter(Boolean).slice(-6).join("\n");
   const chat = (Deno.env.get("TELEGRAM_BOOKING_ALERT_CHAT_ID") || "").trim() || undefined;

@@ -160,10 +160,11 @@ dengan arahan tegas (mekanisme `retry_balasan_kosong`, tercatat di `planned_acti
 pertama tidak diulang, dan pengaman booking di kode tidak berubah. Haiku yang menjawab tanpa booking (bertanya ulang, menyarankan dokter) TIDAK diambil alih.
 
 ### Peringatan Telegram "booking mungkin belum selesai" (`WA_AI_BOOKING_ALERT=1`)
-Pelengkap untuk model murah: bagi owner tahu percakapan jadwal yang tidak berujung booking. Aktif hanya bila secret `WA_AI_BOOKING_ALERT` = `1` dan mode `live`.
+Pelengkap untuk model murah: bagi owner tahu percakapan jadwal yang tidak berujung booking. Aktif hanya bila secret `WA_AI_BOOKING_ALERT` = `1` atau `2` dan mode `live`. Pengiriman ke Telegram sendiri gratis (bukan kredit Claude).
 Setelah AI selesai pada giliran itu, pesan Telegram dikirim bila percakapan bersifat jadwal (bukan FAQ), tidak ada booking/pembatalan pada giliran itu, dan:
 - AI menyerahkan ke admin (kecuali home care), atau
-- satu panggilan model murah (Haiku, ~1 detik) menilai pasien SUDAH memberi keterangan cukup (hari+jam+nama / menyetujui slot) tetapi AI tidak membooking.
+- aturan teks (GRATIS, tanpa API Claude) menilai pasien tampak sudah memberi keterangan cukup: klinik sudah meminta nama, pasien sudah membalas sesudahnya, dan ada jam yang disebut, tetapi AI tidak membooking.
+  `WA_AI_BOOKING_ALERT=1` = hanya aturan teks (tanpa kredit); `=2` = aturan teks + satu panggilan Haiku kecil bila aturan tidak menangkap (sedikit kredit, lebih lengkap).
 Pertanyaan wajar AI (nama/jam/terapis belum ada) tidak dilaporkan, jadi Telegram tidak banjir. Isi: nama dan nomor pasien, alasan, 6 baris terakhir percakapan, balasan AI.
 Tujuan: chat utama (`TELEGRAM_CHAT_ID`) atau `TELEGRAM_BOOKING_ALERT_CHAT_ID` bila diisi. Gagal kirim hanya dicatat di log; balasan ke pasien tidak terganggu.
 Catatan: pesan yang diserahkan ke admin tidak otomatis ke Telegram tanpa saklar ini (selama ini hanya ditandai di inbox).
