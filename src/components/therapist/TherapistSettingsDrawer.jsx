@@ -25,6 +25,7 @@ import { format, parseISO } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { prepareImageForUpload } from '@/lib/imageUpload';
 import { validatePassword } from '@/lib/passwordPolicy';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
 
 // ─── Tab konstanta ────────────────────────────────────────────────────────────
 const TABS = [
@@ -49,7 +50,7 @@ const Avatar = ({ url, name, size = 'lg' }) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB: PROFIL
 // ═══════════════════════════════════════════════════════════════════════════════
-const TabProfil = ({ therapist, onUpdated }) => {
+const TabProfil = ({ therapist, onUpdated, simple }) => {
   const { user } = useAuth();
   const [form, setForm] = useState({
     name: therapist?.name || '',
@@ -247,6 +248,8 @@ const TabProfil = ({ therapist, onUpdated }) => {
         Simpan Profil
       </Button>
 
+      {!simple && (
+        <>
       {/* Tanda Tangan Digital */}
       <div className="flex items-center gap-4 p-4 bg-white rounded-app-lg border border-slate-100 shadow-sm">
         <div className="relative shrink-0 w-20 h-14 rounded-app bg-slate-50 border border-slate-100 flex items-center justify-center overflow-hidden">
@@ -294,6 +297,8 @@ const TabProfil = ({ therapist, onUpdated }) => {
         </div>
         <input ref={splashFileRef} type="file" accept="image/*" className="hidden" onChange={handleUploadSplashAvatar} />
       </div>
+        </>
+      )}
     </div>
   );
 };
@@ -739,13 +744,16 @@ const TabAkun = ({ user }) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 const TherapistSettingsDrawer = ({ open, onClose, therapist, onTherapistUpdated, initialTab = 'profil' }) => {
   const { user } = useAuth();
+  // Klinik sport medicine: tanpa cuti, tanda tangan digital, dan foto splash.
+  const { simple } = useSimpleMode();
+  const tabs = simple ? TABS.filter((t) => t.id !== 'cuti') : TABS;
   const [activeTab, setActiveTab] = useState(initialTab);
 
   useEffect(() => {
     if (open) setActiveTab(initialTab);
   }, [open, initialTab]);
 
-  const activeTabData = TABS.find(t => t.id === activeTab);
+  const activeTabData = tabs.find(t => t.id === activeTab) || tabs[0];
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -767,8 +775,8 @@ const TherapistSettingsDrawer = ({ open, onClose, therapist, onTherapistUpdated,
           </div>
 
           {/* Tab bar */}
-          <div className="grid grid-cols-4 px-1">
-            {TABS.map(tab => {
+          <div className={`grid px-1 ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+            {tabs.map(tab => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
               return (
@@ -798,12 +806,12 @@ const TherapistSettingsDrawer = ({ open, onClose, therapist, onTherapistUpdated,
 
           <div className="px-5 pt-3 pb-8">
             {activeTab === 'profil' && (
-              <TabProfil therapist={therapist} onUpdated={onTherapistUpdated} />
+              <TabProfil therapist={therapist} onUpdated={onTherapistUpdated} simple={simple} />
             )}
             {activeTab === 'notifikasi' && (
               <TabNotifikasi userId={user?.id} />
             )}
-            {activeTab === 'cuti' && (
+            {activeTab === 'cuti' && !simple && (
               <TabCuti therapistId={therapist?.id} />
             )}
             {activeTab === 'akun' && (
