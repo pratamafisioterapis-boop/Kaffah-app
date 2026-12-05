@@ -130,7 +130,7 @@ const section = (title, xs) => {
       "", `### ${it.at?.slice(0, 16)} · log ${it.log_id} · status booking sekarang: ${it.appointment_status ?? "?"}`,
       "```", it.tail || "(percakapan tidak tersedia)", "```",
       `- Dulu (produksi): ${fmt((it.original || []).map(norm))}`,
-      ...models.filter((m) => cls[m]).map((m) => `- ${m} [${LABEL[cls[m]]}]: ${it.results?.[m]?.error ? it.results[m].error : fmt(bookings(it.results?.[m]))}${it.results?.[m]?.handoff ? " · handoff" : ""}`),
+      ...models.filter((m) => cls[m]).map((m) => `- ${m} [${LABEL[cls[m]]}]: ${it.results?.[m]?.error ? it.results[m].error : fmt(bookings(it.results?.[m]))}${it.results?.[m]?.handoff ? " · handoff" : ""}${it.results?.[m]?.reply ? ` · balasan: "${String(it.results[m].reply).replace(/\s+/g, " ").slice(0, 160)}"` : ""}`),
     );
   }
 };

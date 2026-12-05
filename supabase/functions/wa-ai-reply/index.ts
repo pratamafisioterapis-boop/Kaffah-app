@@ -67,6 +67,7 @@ type Ctx = {
   // Replay log lama (hanya uji model): jadwal kosong diganti grid sintetis karena slot masa lalu sudah tidak ada.
   replay?: boolean;
   replayExtra?: { therapist_id: string; date: string; hhmm: string }[]; // slot yang dulu dipilih AI, selalu ditawarkan
+  replayFrom?: string; // tanggal booking asli terdini: sebelum ini tidak ada slot, supaya "jadwal tercepat" sama seperti yang dilihat pasien
 };
 
 const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
@@ -321,6 +322,8 @@ async function strokeBlocksTherapist(ctx: Ctx, therapistId: string, complaint: s
 async function rawSlotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
   if (ctx.replay) {
     // Grid sintetis: semua terapis aktif kosong tiap jam 08:00-20:00, ditambah slot yang dulu dipilih AI.
+    // Mulai dari tanggal booking asli: tanpa ini "jadwal tercepat" memuat hari ini/besok dan slot pilihan pasien tak ditawarkan.
+    if (ctx.replayFrom && date < ctx.replayFrom) return [];
     const rows: Slot[] = [];
     for (const tid of (await loadTherapists(ctx.admin, ctx.clinicId)).keys()) {
       for (let h = 8; h <= 20; h++) {
@@ -2730,6 +2733,7 @@ async function runReplayLog(admin: Admin, clinicId: string, knowledge: string | 
     admin, clinicId, conv, mode: "simulate", now: at, actions: [], handoff: null,
     bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(), knowledge,
     replay: true,
+    replayFrom: orig.map((a: any) => String(a.start).slice(0, 10)).sort()[0],
     replayExtra: orig.map((a: any) => ({ therapist_id: String(a.therapist_id), date: String(a.start).slice(0, 10), hhmm: String(a.start).slice(11, 16) })),
   };
   const variants = phoneVariants(conv.wa_id);
