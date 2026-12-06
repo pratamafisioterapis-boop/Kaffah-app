@@ -239,7 +239,7 @@ const HomeTab = ({ home, goals, go, onLogout, install, canBook }) => {
           <div className="row">
             <div className="avatar">{initials(home.first_name)}</div>
             <div className="sp"><b className="clinic-name">{home.clinic?.name}</b>
-              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
             {home.sessions_done > 0 ? <span className="pill warm num">Sesi ke-{home.sessions_done}</span> : null}
           </div>
           <div>
@@ -494,22 +494,29 @@ const Spark = ({ values }) => {
 };
 
 // Ringkasan pemulihan pasca operasi dari terapis: minggu sejak operasi, fase, batasan, dan tren pengukuran.
+// Nama prosedur untuk pasien: tanpa keterangan teknis "(kombinasi)".
+const procLabel = (n) => String(n || '').replace(/\s*\(kombinasi\)/i, '').trim();
+
 const PostopRecovery = ({ data }) => {
   const days = Math.floor((Date.now() - new Date(`${data.surgery_date}T00:00:00`).getTime()) / 86400000);
   const weeks = Math.max(0, Math.floor(days / 7));
   const side = LATERALITY_ID[data.laterality];
   const cons = data.episode_type === 'conservative';
   const measures = (data.measures || []).filter((m) => (m.points || []).length > 0);
+  const ph = data.phase_info;
   return (
     <section className="card">
       <h3 style={{ marginBottom: 2 }}>{cons ? 'Pemulihan cedera' : 'Pemulihan pasca operasi'}</h3>
       <p className="muted" style={{ margin: '0 0 12px' }}>
-        {data.procedure_name}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
+        {procLabel(data.procedure_name)}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
       </p>
       <div className="rec-hero">
         <div>
           <div className="rec-num">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari` : `Minggu ke-${weeks}`}</div>
-          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}{data.phase_label ? `${days < 0 ? '' : ' · '}${data.phase_label}` : ''}</div>
+          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}</div>
+          {ph?.no ? (
+            <div className="rec-phase">Fase ke-{ph.no}{ph.total ? ` dari ${ph.total}` : ''}{ph.label || data.phase_label ? ` · ${ph.label || data.phase_label}` : ''}</div>
+          ) : data.phase_label ? <div className="rec-phase">{data.phase_label}</div> : null}
         </div>
       </div>
       {data.restrictions && (
@@ -565,7 +572,7 @@ const ProgressTab = ({ data, goals, complaint, postop }) => {
     : entries.length ? `mulai terapi ${fmtDate(entries[0].date, { day: 'numeric', month: 'long' })}` : '';
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Perjalanan Anda" sub={postop ? `Pemulihan ${postop.procedure_name}` : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      <PageHead title="Perjalanan Anda" sub={postop ? undefined : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
       {postop && <PostopRecovery data={postop} />}
       <div className="pair">
         <div className="stack">
@@ -676,11 +683,11 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
 
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Program rumah" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
+      <PageHead title="Program latihan" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
       {items.length === 0 && <div className="card muted">Terapis belum memberi latihan. Latihan akan tampil di sini setelah sesi berikutnya.</div>}
       {items.length > 0 && (
         <section className="card row ring-card">
-          <svg className="ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
+          <svg className="pp-ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
             <circle className="bg" cx="42" cy="42" r="34" />
             <circle className="fg" cx="42" cy="42" r="34" style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - pct) }} />
             <text x="42" y="48" textAnchor="middle">{doneCount}/{items.length}</text>
@@ -1138,7 +1145,7 @@ const PatientPortalPage = () => {
     if (tab === 'prog' || tab === 'home') portalApi.goals(session).then(setGoals).catch(guard);
     if (tab === 'prog') portalApi.progress(session).then(setProgress).catch(guard);
     // Opsional: gagal/belum tersedia tidak boleh merusak tab Progres.
-    if (tab === 'prog') portalApi.postop(session).then(setPostop).catch((e) => { setPostop(null); guard(e); });
+    if (tab === 'prog') Promise.all([portalApi.postop(session), portalApi.phase(session).catch(() => null)]).then(([p, ph]) => setPostop(p ? { ...p, phase_info: ph } : p)).catch((e) => { setPostop(null); guard(e); });
     if (tab === 'lat') portalApi.program(session).then(setProgram).catch(guard);
     if (tab === 'fb') portalApi.listFeedback(session).then(setHistory).catch(guard);
     if (tab === 'home') refreshHome(session);

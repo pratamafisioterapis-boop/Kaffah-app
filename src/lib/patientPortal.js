@@ -216,6 +216,8 @@ export const portalApi = {
   goals: (session) => call('portal_get_goals', { p_session: session }),
   // Pemulihan pasca operasi (null bila pasien tidak punya episode aktif).
   postop: (session) => call('portal_get_postop', { p_session: session }),
+  // Fase pemulihan berjalan: { no, total, label } atau null.
+  phase: (session) => call('portal_get_phase', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
   logExercise: (session, exerciseId, done, durationSeconds = null) =>
     call('portal_log_exercise', {
