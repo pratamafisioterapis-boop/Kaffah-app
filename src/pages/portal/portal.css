@@ -448,3 +448,23 @@ html.pp-lock, html.pp-lock body{height:100%;overflow:hidden;overscroll-behavior:
 @media (max-width:999px) and (max-height:700px){
   .pp .gate-points{display:none}
 }
+
+/* Timer latihan di HP: layar jalan harus muat satu layar utuh. Ukuran mengikuti tinggi layar yang terlihat (--pp-h). */
+@media (max-width:999px){
+  .tmc{--h:var(--pp-h,800px);height:var(--pp-h,100%)}
+  .tmc-run{gap:clamp(4px,calc(var(--h)*.009),8px);padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));overflow:hidden}
+  .tmc-run .tmc-top{min-height:40px}
+  .tmc-run .tmc-ic{width:40px;height:40px}
+  .tmc-run .tmc-media{height:clamp(104px,calc(var(--h)*.23),216px);border-radius:24px}
+  .tmc-run .tmc-ring{width:clamp(150px,calc(var(--h)*.29),236px);height:clamp(150px,calc(var(--h)*.29),236px);margin-top:2px}
+  .tmc-run .tmc-clock b{font-size:clamp(38px,calc(var(--h)*.075),66px)}
+  .tmc-run .tmc-clock span{font-size:11px;margin-top:4px}
+  .tmc-run .tmc-dots{min-height:10px;gap:7px}.tmc-run .tmc-dots i{width:10px;height:10px}
+  .tmc-run .tmc-next{padding:2px 14px;font-size:13.5px}
+  .tmc-run .tmc-next>div{min-height:34px}
+  .tmc-run .tmc-next .big{font-size:18px}
+  .tmc-run .tmc-ctl{gap:18px;padding-top:2px}
+  .tmc-run .tmc-ctl button{width:clamp(48px,calc(var(--h)*.07),60px);height:clamp(48px,calc(var(--h)*.07),60px)}
+  .tmc-run .tmc-ctl .main{width:clamp(64px,calc(var(--h)*.1),92px);height:clamp(64px,calc(var(--h)*.1),92px)}
+  .tmc-done .tmc-check{width:clamp(96px,calc(var(--h)*.17),150px);height:clamp(96px,calc(var(--h)*.17),150px)}
+}
