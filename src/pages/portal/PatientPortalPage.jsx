@@ -7,7 +7,7 @@ import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock, Timer } from 'lucide-react';
 import { formatOnsetAgo } from '@/lib/onsetHelpers';
-import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft } from '@/lib/patientPortal';
+import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft, rememberPortal } from '@/lib/patientPortal';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './portal.css';
 
@@ -227,7 +227,7 @@ const GoalsCard = ({ goals }) => {
   );
 };
 
-const HomeTab = ({ home, goals, go, onLogout, install }) => {
+const HomeTab = ({ home, goals, go, onLogout, install, canBook }) => {
   const na = home.next_appointment;
   const pct = home.program_total ? Math.round((home.program_done_today / home.program_total) * 100) : 0;
   const left = home.program_total - home.program_done_today;
@@ -239,7 +239,7 @@ const HomeTab = ({ home, goals, go, onLogout, install }) => {
           <div className="row">
             <div className="avatar">{initials(home.first_name)}</div>
             <div className="sp"><b className="clinic-name">{home.clinic?.name}</b>
-              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
             {home.sessions_done > 0 ? <span className="pill warm num">Sesi ke-{home.sessions_done}</span> : null}
           </div>
           <div>
@@ -263,15 +263,15 @@ const HomeTab = ({ home, goals, go, onLogout, install }) => {
                   <div className="muted small">{[na.therapist && shortName(na.therapist), daysUntil(na.appointment_date)].filter(Boolean).join(' · ')}</div>
                 </div>
               </div>
-              <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>
+              {canBook && <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>}
             </section>
-          ) : (
+          ) : canBook ? (
             <section className="card">
               <h3>Belum ada jadwal sesi</h3>
               <p className="muted" style={{ margin: '6px 0 16px' }}>Pilih hari dan jam terapi berikutnya.</p>
               <button className="btn" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Booking jadwal</button>
             </section>
-          )}
+          ) : null}
           {home.program_total > 0 && (
             <section className="card">
               <div className="row" style={{ alignItems: 'baseline' }}>
@@ -494,22 +494,29 @@ const Spark = ({ values }) => {
 };
 
 // Ringkasan pemulihan pasca operasi dari terapis: minggu sejak operasi, fase, batasan, dan tren pengukuran.
+// Nama prosedur untuk pasien: tanpa keterangan teknis "(kombinasi)".
+const procLabel = (n) => String(n || '').replace(/\s*\(kombinasi\)/i, '').trim();
+
 const PostopRecovery = ({ data }) => {
   const days = Math.floor((Date.now() - new Date(`${data.surgery_date}T00:00:00`).getTime()) / 86400000);
   const weeks = Math.max(0, Math.floor(days / 7));
   const side = LATERALITY_ID[data.laterality];
   const cons = data.episode_type === 'conservative';
   const measures = (data.measures || []).filter((m) => (m.points || []).length > 0);
+  const ph = data.phase_info;
   return (
     <section className="card">
       <h3 style={{ marginBottom: 2 }}>{cons ? 'Pemulihan cedera' : 'Pemulihan pasca operasi'}</h3>
       <p className="muted" style={{ margin: '0 0 12px' }}>
-        {data.procedure_name}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
+        {procLabel(data.procedure_name)}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
       </p>
       <div className="rec-hero">
         <div>
           <div className="rec-num">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari` : `Minggu ke-${weeks}`}</div>
-          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}{data.phase_label ? `${days < 0 ? '' : ' · '}${data.phase_label}` : ''}</div>
+          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}</div>
+          {ph?.no ? (
+            <div className="rec-phase">Fase ke-{ph.no}{ph.total ? ` dari ${ph.total}` : ''}{ph.label || data.phase_label ? ` · ${ph.label || data.phase_label}` : ''}</div>
+          ) : data.phase_label ? <div className="rec-phase">{data.phase_label}</div> : null}
         </div>
       </div>
       {data.restrictions && (
@@ -565,7 +572,7 @@ const ProgressTab = ({ data, goals, complaint, postop }) => {
     : entries.length ? `mulai terapi ${fmtDate(entries[0].date, { day: 'numeric', month: 'long' })}` : '';
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Perjalanan Anda" sub={postop ? `Pemulihan ${postop.procedure_name}` : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      <PageHead title="Perjalanan Anda" sub={postop ? undefined : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
       {postop && <PostopRecovery data={postop} />}
       <div className="pair">
         <div className="stack">
@@ -676,11 +683,11 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
 
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Program rumah" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
+      <PageHead title="Program latihan" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
       {items.length === 0 && <div className="card muted">Terapis belum memberi latihan. Latihan akan tampil di sini setelah sesi berikutnya.</div>}
       {items.length > 0 && (
         <section className="card row ring-card">
-          <svg className="ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
+          <svg className="pp-ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
             <circle className="bg" cx="42" cy="42" r="34" />
             <circle className="fg" cx="42" cy="42" r="34" style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - pct) }} />
             <text x="42" y="48" textAnchor="middle">{doneCount}/{items.length}</text>
@@ -1046,6 +1053,7 @@ const PatientPortalPage = () => {
   const [progress, setProgress] = useState(null);
   const [goals, setGoals] = useState([]);
   const [postop, setPostop] = useState(null);
+  const [features, setFeatures] = useState(null); // null = belum diketahui; booking disembunyikan sampai klinik terbukti memakainya
   const [program, setProgram] = useState([]);
   const [history, setHistory] = useState([]);
   const [toast, setToast] = useState('');
@@ -1137,12 +1145,14 @@ const PatientPortalPage = () => {
     if (tab === 'prog' || tab === 'home') portalApi.goals(session).then(setGoals).catch(guard);
     if (tab === 'prog') portalApi.progress(session).then(setProgress).catch(guard);
     // Opsional: gagal/belum tersedia tidak boleh merusak tab Progres.
-    if (tab === 'prog') portalApi.postop(session).then(setPostop).catch((e) => { setPostop(null); guard(e); });
+    if (tab === 'prog') Promise.all([portalApi.postop(session), portalApi.phase(session).catch(() => null)]).then(([p, ph]) => setPostop(p ? { ...p, phase_info: ph } : p)).catch((e) => { setPostop(null); guard(e); });
     if (tab === 'lat') portalApi.program(session).then(setProgram).catch(guard);
     if (tab === 'fb') portalApi.listFeedback(session).then(setHistory).catch(guard);
     if (tab === 'home') refreshHome(session);
+    rememberPortal(token);
+    if (!features) portalApi.features(session).then(setFeatures).catch(guard);
     return undefined;
-  }, [tab, phase, session, backToGate, refreshHome]);
+  }, [tab, phase, session, backToGate, refreshHome, features, token]);
   useEffect(() => {
     if (phase !== 'app' || !session) return undefined;
     const t = setInterval(() => refreshHome(session), 30000);
@@ -1205,11 +1215,11 @@ const PatientPortalPage = () => {
     <div className="pp">{head}
       <div className="pp-col">
         <div className={`pp-body${tab === 'chat' ? ' chatting' : ''}`}>
-          {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
+          {tab === 'home' && home && <HomeTab home={home} goals={goals} canBook={features?.booking_enabled === true} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
           {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} postop={postop} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
           {tab === 'lat' && <ProgramTab key={session} session={session} items={program} therapist={home?.therapist} onToggle={toggleExercise} />}
           {tab === 'fb' && <FeedbackTab token={token} history={history} onSubmit={submitFeedback} />}
-          {tab === 'book' && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
+          {tab === 'book' && features?.booking_enabled === true && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
           {tab === 'chat' && <ChatTab token={token} session={session} therapist={home?.therapist} clinicName={home?.clinic?.name} onUnauthorized={() => backToGate('Sesi Anda berakhir.')} />}
         </div>
         <nav className="nav" role="tablist" aria-label="Menu">

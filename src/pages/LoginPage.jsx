@@ -5,6 +5,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { lastPortalToken, markStaffUse } from '@/lib/patientPortal';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { Loader2, AlertCircle, Mail, Lock, ArrowRight, CheckCircle2, Eye, EyeOff, ShieldCheck, BarChart3 } from 'lucide-react';
@@ -87,6 +88,17 @@ const LoginPage = () => {
         }
     }
   }, [location]);
+
+  // Aplikasi terpasang (start_url /login) di HP pasien yang pernah membuka portal dan tidak ada login staf:
+  // langsung ke portal pasien, bukan halaman login.
+  useEffect(() => {
+    if (authLoading) return;
+    if (user) { markStaffUse(); return; }
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!standalone) return;
+    const t = lastPortalToken();
+    if (t) window.location.replace(`/p/${t}?src=pwa`);
+  }, [authLoading, user]);
 
   // Redirect logic
   useEffect(() => {

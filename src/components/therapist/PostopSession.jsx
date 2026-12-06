@@ -5,8 +5,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
-  measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords, pickTemplate, effectiveProcedureCode, suggestPhaseKey,
-} from '@/lib/postop';
+  measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords, pickTemplate, effectiveProcedureCode, suggestPhaseKey, cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
-import { Loader2, ArrowLeft, Plus, Trash2, Save } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, Save, X } from 'lucide-react';
 
 const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
 const sideText = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
@@ -36,6 +35,8 @@ const PostopSession = ({ therapist }) => {
   const [patient, setPatient] = useState(null);
   const [episode, setEpisode] = useState(null);
   const [phaseProgram, setPhaseProgram] = useState(null);
+  const [sessionRecords, setSessionRecords] = useState([]); // rekam sesi sebelumnya (riwayat latihan), terbaru dulu
+  const [epMeasures, setEpMeasures] = useState([]); // NPRS + lingkar bengkak seluruh episode (syarat naik level)
   const [defs, setDefs] = useState([]);
   const [measures, setMeasures] = useState([]);
   const [existing, setExisting] = useState(null);
@@ -125,6 +126,16 @@ const PostopSession = ({ therapist }) => {
       })));
     }
     if (ep) {
+      const [recsRes, clinRes] = await Promise.all([
+        supabase.from('medical_records').select('plan_data, created_at, daily_recap_id').eq('patient_id', rc.patient_id)
+          .neq('daily_recap_id', recapId).gte('created_at', ep.surgery_date).order('created_at', { ascending: false }).limit(80),
+        supabase.from('postop_measurements').select('id, measure_code, measured_at, side, value, created_at')
+          .eq('episode_id', ep.id).in('measure_code', ['nprs', 'swelling_girth']).order('measured_at', { ascending: false }).limit(40),
+      ]);
+      setSessionRecords(recsRes.data || []);
+      setEpMeasures(clinRes.data || []);
+    } else { setSessionRecords([]); setEpMeasures([]); }
+    if (ep) {
       const { data: ms } = await supabase.from('postop_measurements').select('*')
         .eq('episode_id', ep.id).eq('measured_at', rc.recap_date).order('created_at');
       setMeasures(ms || []);
@@ -138,8 +149,17 @@ const PostopSession = ({ therapist }) => {
   const grouped = useMemo(() => groupMeasuresByCategory(regionDefs), [regionDefs]);
   const defByCode = useMemo(() => Object.fromEntries(defs.map((d) => [d.code, d])), [defs]);
   const selectedDef = defByCode[mCode];
+  // Pengukuran hari ini yang baru diisi ikut dihitung untuk syarat naik level.
+  const clinicalRows = useMemo(() => {
+    const have = new Set(epMeasures.map((m) => m.id));
+    return [...epMeasures, ...measures.filter((m) => ['nprs', 'swelling_girth'].includes(m.measure_code) && !have.has(m.id))];
+  }, [epMeasures, measures]);
+  const autoProgram = useMemo(
+    () => (phaseProgram ? { phaseLabel: phaseProgram.label, items: phaseProgram.items, records: sessionRecords, clinicalRows } : null),
+    [phaseProgram, sessionRecords, clinicalRows]
+  );
   const sideLabels = sideLabelsFor(episode);
-  const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [episode.procedure_name] : []), [episode?.procedure_name]);
+  const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [cleanProcedureName(episode.procedure_name)] : []), [episode?.procedure_name]);
 
   const addMeasurement = async () => {
     if (!selectedDef || !episode) { toast({ variant: 'destructive', title: 'Pilih pengukuran dulu' }); return; }
@@ -218,7 +238,7 @@ const PostopSession = ({ therapist }) => {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-52 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5 lg:pb-28">
+    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-32 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5 lg:pb-10">
       <div className="space-y-1 lg:col-span-2">
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/therapist/booking')}>
           <ArrowLeft className="mr-1 h-4 w-4" />Jadwal
@@ -226,7 +246,7 @@ const PostopSession = ({ therapist }) => {
         <h1 className="text-2xl font-extrabold leading-tight text-app-ink">{patient.full_name}</h1>
         {episode ? (
           <p className="text-sm text-slate-600">
-            {episode.procedure_name} ({regionLabel(episode.region)}, {sideText(episode.laterality)}) ·{' '}
+            {cleanProcedureName(episode.procedure_name)} ({regionLabel(episode.region)}, {sideText(episode.laterality)}) ·{' '}
             <b>{formatPostopAge(episode.surgery_date, recap.recap_date)}</b> {episodeWords(episode).since}
             {episode.surgeon_restrictions ? <span className="block text-amber-700">Restriksi operator: {episode.surgeon_restrictions}</span> : null}
           </p>
@@ -235,9 +255,10 @@ const PostopSession = ({ therapist }) => {
             Pasien ini belum punya kasus pemulihan aktif, jadi pengukuran tidak tersedia. Keluhan dan exercise tetap bisa dicatat; buat kasus di Pemantauan pemulihan.
           </p>
         )}
-        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tercatat, simpan akan memperbarui' : ''}</p>
+        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tersimpan, simpan akan memperbarui' : ''}</p>
       </div>
 
+      <div className="contents">
       <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label className="font-medium text-slate-800">Keluhan hari ini</Label>
         <Textarea rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)}
@@ -311,26 +332,36 @@ const PostopSession = ({ therapist }) => {
           diagnosisLabels={diagnosisLabels}
           value={planData}
           goalsEnabled={false}
+          showModalities={false}
+          showNotes={false}
           previousProgram={previous}
           phaseProgram={phaseProgram}
+          autoProgram={autoProgram}
           onChange={(pd, text) => { setPlanData(pd); setPlanText(text); }}
         />
       </Card>
 
-      <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
-        <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
-        <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
-      </Card>
-
-      <div className="fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
-        <div className="mx-auto flex max-w-2xl gap-2 lg:max-w-5xl">
-          <Button variant="outline" className="h-14 rounded-2xl bg-white px-5 font-bold" onClick={() => navigate('/therapist/booking')} disabled={saving}>Batal</Button>
-          <Button className="h-14 flex-1 rounded-2xl text-base font-extrabold shadow-[0_14px_30px_-12px_rgba(11,111,164,0.8)]" onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}Simpan sesi
-          </Button>
+      <div className="space-y-4">
+        <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
+          <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
+          <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
+        </Card>
+        {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa kartu tepat di bawah Catatan sesi (tidak melayang). */}
+        <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:rounded-[24px] lg:border lg:bg-white lg:p-4">
+          <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
+            <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
+              className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12 lg:flex-1 lg:justify-center lg:text-[15px] lg:font-extrabold">
+              <X className="h-4 w-4" aria-hidden="true" />Batal
+            </button>
+            <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-1" onClick={save} disabled={saving}>
+              {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
+            </Button>
+          </div>
         </div>
       </div>
+      </div>
+
     </div>
   );
 };

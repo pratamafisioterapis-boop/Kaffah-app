@@ -17,9 +17,10 @@ export const PROCEDURES = {
   knee: [
     { code: 'acl_recon', name: 'Rekonstruksi ACL' },
     { code: 'meniscus_repair', name: 'Repair meniskus' },
-    { code: 'acl_meniscus_repair', name: 'Rekonstruksi ACL + repair meniskus (kombinasi)' },
+    { code: 'acl_meniscus_repair', name: 'Rekonstruksi ACL + repair meniskus' },
     { code: 'meniscectomy', name: 'Meniscectomy parsial' },
     { code: 'pcl_recon', name: 'Rekonstruksi PCL' },
+    { code: 'pcl_meniscus_repair', name: 'Rekonstruksi PCL + repair meniskus' },
     { code: 'mpfl_recon', name: 'Rekonstruksi MPFL / stabilisasi patella' },
     { code: 'tka', name: 'Total knee arthroplasty' },
   ],
@@ -62,6 +63,21 @@ export const CONSERVATIVE_PROCEDURES = {
   other: [{ code: 'tendinopathy', name: 'Tendinopati / overuse' }],
 };
 
+// Kode prosedur yang punya template latihan (minimal satu latihan di salah satu fase).
+// Dipakai agar pilihan diagnosa pada kasus baru hanya berisi yang bisa langsung diberi program latihan.
+export const procedureCodesWithExercises = (templates) => new Set(
+  (templates || [])
+    .filter((t) => t && t.is_active !== false && Array.isArray(t.phases)
+      && t.phases.some((ph) => Array.isArray(ph?.exercises) && ph.exercises.length > 0))
+    .map((t) => t.procedure_code),
+);
+// Prosedur (untuk jenis kasus dan regio) yang punya template latihan.
+export const availableProcedures = (type, region, codes) =>
+  proceduresFor(type, region).filter((p) => codes.has(p.code));
+// Regio yang punya minimal satu prosedur bertemplate untuk jenis kasus itu.
+export const availableRegions = (type, codes) =>
+  REGIONS.filter((r) => availableProcedures(type, r.key, codes).length > 0);
+
 export const isConservative = (ep) => ep?.episode_type === 'conservative';
 export const proceduresFor = (type, region) =>
   ((type === 'conservative' ? CONSERVATIVE_PROCEDURES : PROCEDURES)[region]) || [];
@@ -69,6 +85,9 @@ export const proceduresFor = (type, region) =>
 export const episodeWords = (ep) => (isConservative(ep)
   ? { date: 'Tanggal cedera', since: 'sejak cedera', kind: 'Cedera non-operasi', lead: 'Cedera' }
   : { date: 'Tanggal operasi', since: 'sejak operasi', kind: 'Pasca operasi', lead: 'Operasi' });
+
+// Nama prosedur untuk tampilan ringkas: tanpa keterangan teknis "(kombinasi)".
+export const cleanProcedureName = (n) => String(n || '').replace(/\s*\(kombinasi\)/i, '').trim();
 
 export const LATERALITY_OPTIONS = [
   { value: 'left', label: 'Kiri' },
@@ -278,9 +297,11 @@ export const formatPhaseWeeks = (weeks) =>
 // sehingga protokol, fase, dan latihan fase tidak ditemukan. Kode ditebak dari nama bila cocok.
 const NAME_RULES = [
   [/\bacl\b.*(menisk|menisc)|(menisk|menisc).*\bacl\b/i, 'acl_meniscus_repair'],
+  [/\bpcl\b.*(menisk|menisc)|(menisk|menisc).*\bpcl\b/i, 'pcl_meniscus_repair'],
   [/\bacl\b/i, 'acl_recon'],
   [/\bpcl\b/i, 'pcl_recon'],
   [/\bmpfl\b/i, 'mpfl_recon'],
+  [/meniscectomy|menisektomi/i, 'meniscectomy'],
   [/menisk|menisc/i, 'meniscus_repair'],
   [/achilles|akhiles/i, 'achilles_repair'],
   [/\batfl\b|brostr/i, 'ankle_ligament'],

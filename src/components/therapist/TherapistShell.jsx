@@ -45,8 +45,13 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
+  // Layar isian sesi: menu bawah diganti bar Simpan/Batal milik halaman itu.
+  const hideTabs = location.pathname.startsWith('/therapist/sesi/');
+
   const isActive = (item) => (item.path === '/therapist'
     ? location.pathname === '/therapist' || location.pathname === '/therapist/'
+    // Pemantauan pemulihan menyatu dengan menu Pasien di mode sport medicine.
+    : item.path === '/therapist/patients' && location.pathname.startsWith('/therapist/pasca-operasi') ? true
     : location.pathname.startsWith(item.path));
 
   const go = (item) => {
@@ -148,7 +153,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       <main className="min-h-screen w-full max-w-full lg:pl-[76px]">
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
-            <DashboardTopbar variant="v2" role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
+            <DashboardTopbar variant="v2" minimal={sport} role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
             {topSlot}
           </div>
           {children}
@@ -215,7 +220,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       </AnimatePresence>
 
       {/* Tab bar bawah (HP) */}
-      {sport ? (
+      {hideTabs ? null : sport ? (
         <nav className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
           {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
             const active = item ? isActive(item) : menuOpen;

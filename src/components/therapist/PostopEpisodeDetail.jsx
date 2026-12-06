@@ -9,8 +9,7 @@ import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, sideLabelsFor,
   formatPostopAge, weeksSince, measuresForRegion, groupMeasuresByCategory,
-  validateMeasureValue, buildSeries, latestPair, episodeWords, pickTemplate, effectiveProcedureCode,
-} from '@/lib/postop';
+  validateMeasureValue, buildSeries, latestPair, episodeWords, pickTemplate, effectiveProcedureCode, cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,7 +28,7 @@ import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisitDialog';
 import { shortDate } from '@/lib/simpleMode';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus, FileDown } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, ExternalLink, Info, Send, Pencil, Play, CalendarPlus, FileDown, CheckCircle2 } from 'lucide-react';
 import { Avatar } from '@/components/simple/SimpleHome';
 import { fetchClinicRow } from '@/lib/clinicRow';
 import { downloadPostopSummary } from '@/lib/postopSummaryPdf';
@@ -138,6 +137,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   const [exporting, setExporting] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const [upcoming, setUpcoming] = useState([]);
+  const [todayRecapId, setTodayRecapId] = useState(null); // id kunjungan hari ini bila sesinya sudah tersimpan
 
   const [mDate, setMDate] = useState(today);
   const [mCode, setMCode] = useState('');
@@ -171,6 +171,16 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         .eq('clinic_id', epRes.data.clinic_id).eq('patient_id', epRes.data.patient_id)
         .gt('recap_date', todayWita()).order('recap_date').limit(10);
       setUpcoming(up || []);
+      // Sesi hari ini sudah tersimpan bila kunjungan hari ini punya rekam medis.
+      const { data: tr } = await supabase.from('daily_recaps').select('id')
+        .eq('clinic_id', epRes.data.clinic_id).eq('patient_id', epRes.data.patient_id).eq('recap_date', todayWita());
+      const ids = (tr || []).map((x) => x.id);
+      let done = null;
+      if (ids.length) {
+        const { data: mr } = await supabase.from('medical_records').select('daily_recap_id').in('daily_recap_id', ids).limit(1);
+        done = mr?.[0]?.daily_recap_id || null;
+      }
+      setTodayRecapId(done);
     }
     setDefs(defRes.data || []);
     setMeasurements(mRes.data || []);
@@ -317,13 +327,22 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
           </Select>
         </div>
         <div className="relative mt-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-sm">
-          <span className="font-bold">{episode.procedure_name}</span>
+          <span className="font-bold">{cleanProcedureName(episode.procedure_name)}</span>
           <span className="text-white/80"> · {regionLabel(episode.region)}, {sideText(episode.laterality)} · {formatPostopAge(episode.surgery_date, today)} {words.since}</span>
           <div className="text-xs text-white/70">
             {words.lead} {episode.surgery_date}{episode.surgeon ? ` · ${episode.episode_type === 'conservative' ? 'Perujuk' : 'Operator'}: ${episode.surgeon}` : ''}
           </div>
         </div>
-        {base === '/therapist' && (
+        {base === '/therapist' && todayRecapId && (
+          <button
+            type="button"
+            onClick={() => navigate(`/therapist/sesi/${todayRecapId}`)}
+            className="relative mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 text-base font-extrabold text-white ring-1 ring-white/30 transition-transform active:scale-[0.98]"
+          >
+            <CheckCircle2 className="h-5 w-5" />Sesi hari ini tersimpan · Ubah
+          </button>
+        )}
+        {base === '/therapist' && !todayRecapId && (
           <button
             type="button"
             onClick={startSessionToday}
@@ -335,20 +354,20 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         )}
       </section>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {[
-          [() => setShowSchedule(true), CalendarPlus, 'Jadwalkan kunjungan', false],
-          [() => exportSummary(effectiveTemplate), FileDown, exporting ? 'Menyiapkan PDF…' : 'Unduh ringkasan (PDF)', exporting],
-          [() => setShowEdit(true), Pencil, 'Ubah data kasus', false],
-          [() => navigate(historyPath), ExternalLink, 'Riwayat & SOAP', false],
+          [() => setShowSchedule(true), CalendarPlus, 'Jadwalkan', false],
+          [() => exportSummary(effectiveTemplate), FileDown, exporting ? 'Menyiapkan…' : 'Ringkasan PDF', exporting],
+          [() => setShowEdit(true), Pencil, 'Ubah kasus', false],
+          [() => navigate(historyPath), ExternalLink, 'Riwayat', false],
         ].map(([fn, Icon, label, busy]) => (
-          <Button key={label} variant="outline" className="h-11 rounded-2xl bg-white font-bold" onClick={fn} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Icon className="mr-2 h-4 w-4" />}{label}
+          <Button key={label} variant="outline" className="h-11 min-w-0 justify-center rounded-2xl bg-white px-3 font-bold" onClick={fn} disabled={busy}>
+            {busy ? <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" /> : <Icon className="mr-1.5 h-4 w-4 shrink-0" />}<span className="truncate">{label}</span>
           </Button>
         ))}
         {portalEnabled && episode.patients && (
-          <Button className="h-11 rounded-2xl font-bold" onClick={() => setShowClinara(true)}>
-            <Send className="mr-2 h-4 w-4" />Kirim link Clinara
+          <Button className="col-span-2 h-11 rounded-2xl font-bold sm:col-auto" onClick={() => setShowClinara(true)}>
+            <Send className="mr-1.5 h-4 w-4" />Kirim link Clinara
           </Button>
         )}
       </div>

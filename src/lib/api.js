@@ -1353,17 +1353,17 @@ export const getPlanOptions = async () => {
   return { data: { epa: pick('epa'), manual: pick('manual') }, error: null };
 };
 // Daftar exercise Plan SOAP untuk diagnosa terpilih (tabel diagnosis_exercise_plans + plan_exercises).
-// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3]], c } }, exercises: { id: { n, g, h, d, p, c } } }
+// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3],[id fase4]], c } }, exercises: { id: { n, g, h, d, p, c } } }
 export const getPlanForDiagnoses = async (labels = []) => {
   const keys = [...new Set(labels.map((l) => String(l).trim().toLowerCase()).filter(Boolean))];
   if (keys.length === 0) return { data: { byDiagnosis: {}, exercises: {} }, error: null };
   const { data: plans, error } = await supabase
     .from('diagnosis_exercise_plans')
-    .select('diagnosis_key, display_name, phase1, phase2, phase3, caution')
+    .select('diagnosis_key, display_name, phase1, phase2, phase3, phase4, caution')
     .in('diagnosis_key', keys);
   if (error) return { data: { byDiagnosis: {}, exercises: {} }, error };
-  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3], c: p.caution }]));
-  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3]))];
+  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3, p.phase4 || []], c: p.caution }]));
+  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3, ...(p.phase4 || [])]))];
   let exercises = {};
   if (ids.length) {
     const { data: rows, error: exError } = await supabase
@@ -1387,6 +1387,44 @@ export const searchPlanExercises = async (query = '') => {
     .limit(20);
   if (error) return { data: {}, error };
   return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }])), error: null };
+};
+// Exercise yang melatih satu otot (utama atau pendukung), dari kolom muscles_primary / muscles_secondary.
+// Hasil: { id: { n, g, h, d, p, c, mp, ms } }. Bila kolom belum ada (migrasi belum jalan) hasilnya kosong + error.
+export const getPlanExercisesByMuscle = async (muscle) => {
+  if (!muscle) return { data: {}, error: null };
+  const cols = 'id, name, grp, how_to, dose, progression, caution, muscles_primary, muscles_secondary';
+  const [pri, sec] = await Promise.all([
+    supabase.from('plan_exercises').select(cols).contains('muscles_primary', [muscle]).order('name', { ascending: true }).limit(60),
+    supabase.from('plan_exercises').select(cols).contains('muscles_secondary', [muscle]).order('name', { ascending: true }).limit(60),
+  ]);
+  const error = pri.error || sec.error;
+  if (error) return { data: {}, error };
+  const rows = [...(pri.data || []), ...(sec.data || [])];
+  return {
+    data: Object.fromEntries(rows.map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])),
+    error: null,
+  };
+};
+// Data latihan untuk program otomatis: nama, jenis, otot, tangga dosis. Bila kolom baru belum ada, jatuh ke kolom dasar.
+export const getPlanExerciseProgramInfo = async (ids = []) => {
+  if (!ids.length) return { data: {}, error: null };
+  const full = await supabase.from('plan_exercises')
+    .select('id, name, grp, dose, progression, muscles_primary, muscles_secondary, progression_ladder').in('id', ids);
+  const res = full.error ? await supabase.from('plan_exercises').select('id, name, grp, dose, progression').in('id', ids) : full;
+  if (res.error) return { data: {}, error: res.error };
+  return {
+    data: Object.fromEntries((res.data || []).map((r) => [r.id, {
+      n: r.name, g: r.grp, d: r.dose, progression: r.progression,
+      mp: r.muscles_primary || [], ms: r.muscles_secondary || [], ladder: r.progression_ladder || null,
+    }])),
+    error: null,
+  };
+};
+// Jumlah latihan per otot -> { otot: jumlah }. Kosong bila fungsi/kolom belum ada (migrasi belum jalan).
+export const getPlanMuscleCounts = async () => {
+  const { data, error } = await supabase.rpc('plan_exercise_muscle_counts');
+  if (error) return { data: {}, error };
+  return { data: Object.fromEntries((data || []).map((r) => [r.muscle, Number(r.n)])), error: null };
 };
 // Ambil exercise berdasarkan id (untuk latihan tambahan yang tersimpan di rekam medis).
 export const getPlanExercisesByIds = async (ids = []) => {

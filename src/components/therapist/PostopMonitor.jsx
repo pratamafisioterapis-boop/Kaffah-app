@@ -4,8 +4,8 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, proceduresFor, episodeWords, isConservative, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
-  formatPostopAge, isStale, exerciseLapse,
-} from '@/lib/postop';
+  formatPostopAge, isStale, exerciseLapse, cleanProcedureName,
+  procedureCodesWithExercises, availableProcedures, availableRegions } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, AlertTriangle } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { usePostopOverview } from '@/hooks/usePostopOverview';
 import PostopAttentionBoard from '@/components/therapist/PostopAttentionBoard';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
@@ -54,39 +54,66 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
     }
   }, [open, patient]);
 
-  const words = episodeWords(form);
-  const procedures = proceduresFor(form.episode_type, form.region);
-  const isOtherProc = form.procedure_code === 'other' || procedures.length === 0;
+  // Diagnosa (prosedur) hanya dari yang punya template latihan; tidak ada isian bebas.
+  const [codes, setCodes] = useState(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    let alive = true;
+    supabase.from('postop_protocol_templates')
+      .select('procedure_code, phases, is_active, clinic_id')
+      .eq('is_active', true)
+      .or(`clinic_id.is.null,clinic_id.eq.${therapist.clinic_id}`)
+      .then(({ data }) => { if (alive) setCodes(procedureCodesWithExercises(data)); });
+    return () => { alive = false; };
+  }, [open, therapist.clinic_id]);
 
-  const setType = (type) => {
-    const first = proceduresFor(type, form.region)[0];
+  const words = episodeWords(form);
+  const emptySet = useMemo(() => new Set(), []);
+  const avail = codes || emptySet;
+  const regions = availableRegions(form.episode_type, avail);
+  const procedures = availableProcedures(form.episode_type, form.region, avail);
+  const typeEnabled = (t) => availableRegions(t, avail).length > 0;
+
+  // Jaga agar pilihan selalu valid begitu daftar template termuat atau jenis kasus berganti.
+  useEffect(() => {
+    if (!codes) return;
+    const regionOk = regions.some((r) => r.key === form.region);
+    const region = regionOk ? form.region : regions[0]?.key;
+    if (!region) return;
+    const procs = availableProcedures(form.episode_type, region, codes);
+    const procOk = regionOk && procs.some((p) => p.code === form.procedure_code);
+    if (regionOk && procOk) return;
+    const first = procs[0];
     setForm((f) => ({
-      ...f, episode_type: type,
-      procedure_code: first ? first.code : 'other',
+      ...f, region,
+      procedure_code: first ? first.code : '',
       procedure_name: first ? first.name : '',
+      laterality: region === 'spine' ? 'midline' : (f.laterality === 'midline' ? 'right' : f.laterality),
     }));
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codes, form.episode_type, form.region, form.procedure_code]);
+
+  const setType = (type) => setForm((f) => ({ ...f, episode_type: type }));
 
   const setRegion = (region) => {
-    const first = proceduresFor(form.episode_type, region)[0];
+    const first = availableProcedures(form.episode_type, region, avail)[0];
     setForm((f) => ({
       ...f,
       region,
-      procedure_code: first ? first.code : 'other',
+      procedure_code: first ? first.code : '',
       procedure_name: first ? first.name : '',
       laterality: region === 'spine' ? 'midline' : (f.laterality === 'midline' ? 'right' : f.laterality),
     }));
   };
 
   const setProcedure = (code) => {
-    if (code === 'other') { setForm((f) => ({ ...f, procedure_code: 'other', procedure_name: '' })); return; }
     const p = procedures.find((x) => x.code === code);
     setForm((f) => ({ ...f, procedure_code: code, procedure_name: p?.name || '' }));
   };
 
   const save = async () => {
     if (!form.surgery_date) { toast({ variant: 'destructive', title: `${words.date} wajib diisi` }); return; }
-    if (!form.procedure_name.trim()) { toast({ variant: 'destructive', title: 'Nama prosedur wajib diisi' }); return; }
+    if (!form.procedure_code || !form.procedure_name.trim()) { toast({ variant: 'destructive', title: 'Pilih diagnosa dulu' }); return; }
     if (!form.patient) { toast({ variant: 'destructive', title: 'Pilih pasien dulu' }); return; }
     setSaving(true);
     try {
@@ -130,7 +157,7 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
             {[['postop', 'Pasca operasi'], ['conservative', 'Cedera non-operasi']].map(([k, l]) => (
-              <Button key={k} type="button" variant={form.episode_type === k ? 'default' : 'outline'} onClick={() => setType(k)}>{l}</Button>
+              <Button key={k} type="button" variant={form.episode_type === k ? 'default' : 'outline'} disabled={codes !== null && !typeEnabled(k)} onClick={() => setType(k)}>{l}</Button>
             ))}
           </div>
 
@@ -149,30 +176,25 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
               <Select value={form.region} onValueChange={setRegion}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {REGIONS.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
+                  {regions.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>Prosedur</Label>
-              {procedures.length > 0 ? (
+              <Label>Diagnosa / prosedur</Label>
+              {codes === null ? (
+                <div className="flex items-center gap-2 pt-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat...</div>
+              ) : procedures.length > 0 ? (
                 <Select value={form.procedure_code} onValueChange={setProcedure}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Pilih diagnosa" /></SelectTrigger>
                   <SelectContent>
                     {procedures.map((p) => <SelectItem key={p.code} value={p.code}>{p.name}</SelectItem>)}
-                    <SelectItem value="other">Lainnya (tulis sendiri)</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
-                <div className="text-xs text-slate-500 pt-2">Tulis nama prosedur di bawah.</div>
+                <div className="pt-2 text-xs text-slate-500">Belum ada diagnosa dengan template latihan.</div>
               )}
             </div>
-            {isOtherProc && (
-              <div className="col-span-2 space-y-1">
-                <Label>Nama prosedur</Label>
-                <Input value={form.procedure_name} onChange={(e) => setForm({ ...form, procedure_name: e.target.value })} />
-              </div>
-            )}
             <div className="space-y-1">
               <Label>Sisi</Label>
               <Select value={form.laterality} onValueChange={(v) => setForm({ ...form, laterality: v })}>
@@ -201,7 +223,7 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
 
         <DialogFooter className="dlg-foot">
           <Button variant="outline" onClick={onClose} disabled={saving}>Batal</Button>
-          <Button onClick={save} disabled={saving}>
+          <Button onClick={save} disabled={saving || !form.procedure_code}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Simpan
           </Button>
         </DialogFooter>
@@ -219,7 +241,10 @@ const PostopMonitor = ({ therapist }) => {
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState(() => searchParams.get('episode'));
+  // Dibuka dari tautan (kartu pasien, beranda): Kembali harus ke halaman asal, bukan ke daftar pemantauan.
+  const [fromLink, setFromLink] = useState(() => !!searchParams.get('episode'));
 
   useEffect(() => {
     if (loadError) toast({ variant: 'destructive', title: 'Gagal memuat data', description: loadError.message });
@@ -229,6 +254,7 @@ const PostopMonitor = ({ therapist }) => {
   useEffect(() => {
     if (searchParams.get('episode')) {
       setSelectedId(searchParams.get('episode'));
+      setFromLink(true);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -261,7 +287,10 @@ const PostopMonitor = ({ therapist }) => {
         episodeId={selectedId}
         therapist={therapist}
         userId={user?.id}
-        onBack={() => { setSelectedId(null); load(); }}
+        onBack={() => {
+          if (fromLink) { navigate(window.history.length > 1 ? -1 : '/therapist/patients'); return; }
+          setSelectedId(null); load();
+        }}
       />
     );
   }
@@ -326,7 +355,7 @@ const PostopMonitor = ({ therapist }) => {
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="block truncate text-[15px] font-bold text-app-ink">{e.patients?.full_name || '-'}</span>
-                        <span className="block truncate text-xs text-app-muted">{e.procedure_name} · {regionLabel(e.region)}, {sideLabel(e.laterality)}</span>
+                        <span className="block truncate text-xs text-app-muted">{cleanProcedureName(e.procedure_name)} · {regionLabel(e.region)}, {sideLabel(e.laterality)}</span>
                       </span>
                       <span className="shrink-0 rounded-full bg-app-soft px-2.5 py-1 text-[11px] font-extrabold text-app-accent">{formatPostopAge(e.surgery_date, today)}</span>
                     </span>

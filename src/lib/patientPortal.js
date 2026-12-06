@@ -150,7 +150,29 @@ export const clearSession = (token) => {
   try {
     const ls = window.localStorage;
     Object.keys(ls).filter((k) => k === sessionKey(token) || k.startsWith(`${sessionKey(token)}:`)).forEach((k) => ls.removeItem(k));
+    if (ls.getItem(LAST_KEY) === token) ls.removeItem(LAST_KEY);
   } catch { /* abaikan */ }
+};
+
+// Tautan portal yang terakhir dibuka di perangkat ini. Aplikasi Clinara umum (start_url /login) yang dibuka di HP pasien
+// tanpa login staf memakainya untuk langsung masuk ke portal, bukan ke halaman login.
+const LAST_KEY = 'clinara-portal-last';
+const LAST_TS_KEY = 'clinara-portal-last-ts';
+const STAFF_TS_KEY = 'clinara-staff-ts';
+export const rememberPortal = (token) => {
+  try { window.localStorage.setItem(LAST_KEY, token); window.localStorage.setItem(LAST_TS_KEY, String(Date.now())); } catch { /* abaikan */ }
+};
+// Tandai bahwa perangkat ini dipakai staf (login/dashboard), supaya perangkat staf tidak dilempar ke portal pasien.
+export const markStaffUse = () => { try { window.localStorage.setItem(STAFF_TS_KEY, String(Date.now())); } catch { /* abaikan */ } };
+// Token portal terakhir bila portal dibuka lebih baru daripada pemakaian staf terakhir; selain itu null.
+export const lastPortalToken = () => {
+  try {
+    const ls = window.localStorage;
+    const t = ls.getItem(LAST_KEY);
+    if (!t || !loadSession(t)) return null;
+    if (Number(ls.getItem(LAST_TS_KEY) || 0) <= Number(ls.getItem(STAFF_TS_KEY) || 0)) return null;
+    return t;
+  } catch { return null; }
 };
 
 // Isian yang belum terkirim (form keluhan, chat, catatan booking) dan tab aktif disimpan di perangkat
@@ -188,10 +210,14 @@ export const portalApi = {
   issueHandoff: (session) => call('portal_issue_handoff', { p_session: session }),
   redeemHandoff: (token, code) => call('portal_redeem_handoff', { p_token: token, p_code: code }),
   home: (session) => call('portal_get_home', { p_session: session }),
+  // Fitur yang aktif untuk klinik ini, mis. { booking_enabled }.
+  features: (session) => call('portal_get_features', { p_session: session }),
   progress: (session) => call('portal_get_progress', { p_session: session }),
   goals: (session) => call('portal_get_goals', { p_session: session }),
   // Pemulihan pasca operasi (null bila pasien tidak punya episode aktif).
   postop: (session) => call('portal_get_postop', { p_session: session }),
+  // Fase pemulihan berjalan: { no, total, label } atau null.
+  phase: (session) => call('portal_get_phase', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
   logExercise: (session, exerciseId, done, durationSeconds = null) =>
     call('portal_log_exercise', {

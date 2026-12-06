@@ -9,7 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Avatar } from '@/components/simple/SimpleHome';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Plus, Search, Pencil, Trash2, Users, Send } from 'lucide-react';
+import { Loader2, Plus, Search, Pencil, Trash2, Users, Send, AlertTriangle, ChevronRight } from 'lucide-react';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import { cleanProcedureName, formatPostopAge, isStale, exerciseLapse } from '@/lib/postop';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import SimplePatientFormDialog from '@/components/simple/SimplePatientFormDialog';
@@ -28,6 +30,23 @@ const SimplePatients = () => {
   const [showForm, setShowForm] = useState(false);
   const portalEnabled = usePortalEnabled();
   const [clinaraPatient, setClinaraPatient] = useState(null);
+  const [onlyAttention, setOnlyAttention] = useState(false);
+  const { episodes, lastMeasured, activity } = usePostopOverview(clinicId, today);
+
+  // Kasus pemulihan aktif per pasien, lengkap dengan tanda perlu perhatian (belum diukur lama / tidak latihan).
+  const casesByPatient = useMemo(() => {
+    const map = {};
+    episodes.filter((e) => e.status === 'active').forEach((e) => {
+      const a = activity[e.patient_id];
+      const lap = a ? exerciseLapse(a.program, a.clinic, a.portal, today) : null;
+      const flags = [];
+      if (isStale(lastMeasured[e.id], e.surgery_date, today)) flags.push('Belum diukur >3 minggu');
+      if (lap?.lapsed) flags.push(`${lap.days} hari tidak latihan`);
+      (map[e.patient_id] ||= []).push({ id: e.id, name: cleanProcedureName(e.procedure_name), age: formatPostopAge(e.surgery_date, today), flags });
+    });
+    return map;
+  }, [episodes, lastMeasured, activity, today]);
+  const attentionCount = useMemo(() => Object.values(casesByPatient).filter((cs) => cs.some((c) => c.flags.length)).length, [casesByPatient]);
 
   const load = useCallback(async () => {
     if (!clinicId) return;
@@ -44,9 +63,13 @@ const SimplePatients = () => {
 
   const visible = useMemo(() => {
     const q = safeSearch(search).toLowerCase();
-    if (!q) return patients;
-    return patients.filter((p) => `${p.full_name} ${p.phone || ''} ${p.medical_record_number || ''}`.toLowerCase().includes(q));
-  }, [patients, search]);
+    return patients.filter((p) => {
+      const cs = casesByPatient[p.id] || [];
+      if (onlyAttention && !cs.some((c) => c.flags.length)) return false;
+      if (!q) return true;
+      return `${p.full_name} ${p.phone || ''} ${p.medical_record_number || ''} ${cs.map((c) => c.name).join(' ')}`.toLowerCase().includes(q);
+    });
+  }, [patients, search, casesByPatient, onlyAttention]);
 
   const remove = async (p) => {
     if (!window.confirm(`Hapus pasien ${p.full_name}?`)) return;
@@ -65,17 +88,27 @@ const SimplePatients = () => {
           <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
             <Users className="h-5 w-5 text-app-accent" /> Pasien
           </h1>
-          <p className="text-sm text-slate-500">{patients.length} pasien</p>
+          <p className="text-sm text-slate-500">
+            {patients.length} pasien{Object.keys(casesByPatient).length > 0 ? ` · ${Object.keys(casesByPatient).length} dalam pemulihan` : ''}
+            {attentionCount > 0 ? ` · ${attentionCount} perlu perhatian` : ''}
+          </p>
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-          <Button variant="outline" className="h-11 whitespace-nowrap rounded-2xl font-bold" onClick={() => navigate('/therapist/pasca-operasi')}>Pemantauan<span className="hidden sm:inline">&nbsp;pemulihan</span></Button>
-          <Button className="h-11 whitespace-nowrap rounded-2xl font-bold" onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-1.5 h-4 w-4" />Pasien baru</Button>
+        <div className="w-full sm:w-auto">
+          <Button className="h-11 w-full whitespace-nowrap rounded-2xl font-bold" onClick={() => { setEditing(null); setShowForm(true); }}><Plus className="mr-1.5 h-4 w-4" />Pasien baru</Button>
         </div>
       </div>
 
-      <div className="relative w-full sm:max-w-sm">
-        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-        <Input className="h-12 rounded-2xl bg-white pl-8" placeholder="Cari nama atau no. HP" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:max-w-sm sm:flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+          <Input className="h-12 rounded-2xl bg-white pl-8" placeholder="Cari nama, no. HP, atau kasus" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        {attentionCount > 0 && (
+          <button type="button" aria-pressed={onlyAttention} onClick={() => setOnlyAttention((v) => !v)}
+            className={`flex h-11 items-center gap-1.5 rounded-2xl border px-4 text-sm font-bold ${onlyAttention ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-app-border bg-white text-app-muted'}`}>
+            <AlertTriangle className="h-4 w-4" />Perlu perhatian ({attentionCount})
+          </button>
+        )}
       </div>
 
       {loading ? (
@@ -87,7 +120,8 @@ const SimplePatients = () => {
           {visible.map((p) => {
             const age = ageFromIso(p.birth_date, today);
             return (
-              <li key={p.id} className="flex min-w-0 items-center rounded-[22px] border border-app-border bg-white pr-1 shadow-sm">
+              <li key={p.id} className="min-w-0 rounded-[22px] border border-app-border bg-white shadow-sm">
+                <div className="flex min-w-0 items-center pr-1">
                 <button
                   type="button"
                   onClick={() => navigate(`/therapist/patients/${p.id}`)}
@@ -97,8 +131,9 @@ const SimplePatients = () => {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-bold text-app-ink">{p.full_name}</span>
                     <span className="block truncate text-xs text-app-muted">
-                      {[p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : null, p.phone].filter(Boolean).join(' · ') || '-'}
+                      {p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : (p.phone ? '' : '-')}
                     </span>
+                    {p.phone && <span className="block truncate text-xs text-app-muted">{p.phone}</span>}
                   </span>
                 </button>
                 <span className="flex shrink-0 items-center [&_button]:h-9 [&_button]:w-9 sm:[&_button]:h-10 sm:[&_button]:w-10">
@@ -108,6 +143,21 @@ const SimplePatients = () => {
                   <Button variant="ghost" size="icon" aria-label="Ubah" onClick={() => { setEditing(p); setShowForm(true); }}><Pencil className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" aria-label="Hapus" onClick={() => remove(p)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
                 </span>
+                </div>
+                {(casesByPatient[p.id] || []).map((c) => (
+                  <button key={c.id} type="button" onClick={() => navigate(`/therapist/pasca-operasi?episode=${c.id}`)}
+                    className="flex min-h-[48px] w-full items-center gap-2 border-t border-app-border px-4 py-2 text-left active:bg-app-soft">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-bold text-app-accent">{c.name} · {c.age}</span>
+                      {c.flags.length > 0 && (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-semibold text-amber-800">
+                          <AlertTriangle className="h-3 w-3" />{c.flags.join(' · ')}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-app-muted" aria-hidden="true" />
+                  </button>
+                ))}
               </li>
             );
           })}

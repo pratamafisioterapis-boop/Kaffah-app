@@ -75,3 +75,6 @@
 .dlg-foot { gap: 0.5rem; }
 .dlg-foot > button { min-height: 48px; border-radius: 16px; font-weight: 800; }
 @media (min-width: 640px) { .dlg-foot > button { padding-left: 1.5rem; padding-right: 1.5rem; } .dlg-foot { gap: 0.5rem; } }
+
+/* Saat dialog terbuka, menu bawah di HP disembunyikan supaya tidak menutupi tombol Simpan/Batal di dasar dialog. */
+body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) nav[aria-label="Menu utama"] { display: none; }

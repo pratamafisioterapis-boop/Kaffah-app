@@ -213,11 +213,11 @@
 .pp .tl p{margin:4px 0 0;font-size:var(--fs-sm)}
 /* latihan */
 .pp .ring-card{gap:16px}
-.pp .ring{width:84px;height:84px;flex:none}
-.pp .ring circle{fill:none;stroke-width:9}
-.pp .ring .bg{stroke:var(--brand-soft)}
-.pp .ring .fg{stroke:var(--brand);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s var(--ease)}
-.pp .ring text{font:800 18px var(--display);fill:var(--ink)}
+.pp .pp-ring{width:84px;height:84px;flex:none}
+.pp .pp-ring circle{fill:none;stroke-width:9}
+.pp .pp-ring .bg{stroke:var(--brand-soft)}
+.pp .pp-ring .fg{stroke:var(--brand);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s var(--ease)}
+.pp .pp-ring text{font:800 18px var(--display);fill:var(--ink)}
 .pp .ring-title{font-size:var(--fs-md)}
 .pp .ring-card p{margin:4px 0 0}
 .pp .ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
@@ -337,6 +337,7 @@
 /* Pemulihan pasca operasi */
 .pp .rec-hero{display:flex;align-items:center;gap:14px;margin:4px 0 12px;padding:16px 18px;border-radius:22px;background:var(--brand);color:var(--brand-ink)}
 .pp .rec-hero .rec-num{font-family:var(--display);font-size:var(--fs-xl);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.pp .rec-hero .rec-phase{font-size:var(--fs-sm);font-weight:700;margin-top:8px;padding-top:8px;border-top:1px solid rgb(255 255 255/.28)}
 .pp .rec-hero .rec-sub{font-size:var(--fs-sm);opacity:.85;margin-top:2px}
 .pp .pp-note{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--warm-soft);color:var(--ink);font-size:var(--fs-sm)}
 .pp .ms-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}

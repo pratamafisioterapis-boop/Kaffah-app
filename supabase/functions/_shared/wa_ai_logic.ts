@@ -81,6 +81,18 @@ const BULAN = [
   "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];
 
+/** Waktu dalam sehari untuk menyaring jadwal: pagi 05:00-11:59, siang 12:00-14:59, sore 15:00-17:59, malam 18:00 ke atas. */
+export type TimeOfDay = "pagi" | "siang" | "sore" | "malam";
+export const TIME_OF_DAY: TimeOfDay[] = ["pagi", "siang", "sore", "malam"];
+
+export function timeOfDayOf(hhmm: string): TimeOfDay {
+  const h = parseInt(hhmm.slice(0, 2), 10);
+  if (h < 12) return "pagi";
+  if (h < 15) return "siang";
+  if (h < 18) return "sore";
+  return "malam";
+}
+
 /**
  * Pesan jadwal kosong dengan format yang sama dengan tombol salin di aplikasi:
  * terapis diurutkan berdasarkan jam kosong paling awal (seri: urutan terapis di aplikasi), nama terapis tebal (*...*), tiap jam
@@ -89,10 +101,11 @@ const BULAN = [
 export function formatScheduleMessage(
   date: string,
   blocks: { name: string; times: string[]; rank?: number }[],
+  period?: TimeOfDay,
 ): string {
   const [y, m, d] = date.split("-").map(Number);
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const head = `Berikut jadwal yang tersedia untuk hari ${HARI[dow]}, ${d} ${BULAN[m - 1]} ${y}:`;
+  const head = `Berikut jadwal yang tersedia untuk hari ${HARI[dow]}, ${d} ${BULAN[m - 1]} ${y}${period ? ` (${period})` : ""}:`;
   const body = [...blocks]
     .map((b) => ({ ...b, times: [...b.times].sort() }))
     .filter((b) => b.times.length)
