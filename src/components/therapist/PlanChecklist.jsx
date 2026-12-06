@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
@@ -27,7 +30,41 @@ const VideoTag = ({ has }) => (has
 
 const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, notes: '' };
 
-const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', children, picker }) => (
+// Di HP, pemilih dibuka sebagai lembar penuh dari bawah: kolom cari langsung terlihat,
+// daftar bisa di-scroll satu lapis, dan tombol "Selesai" selalu terjangkau jempol.
+const PickerSheet = ({ open, onClose, title, count, children }) => (
+  <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Content
+        aria-describedby={undefined}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="fixed inset-x-0 bottom-0 z-[81] flex h-[92dvh] flex-col rounded-t-3xl bg-white shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 pl-4 pr-2">
+          <div className="min-w-0">
+            <DialogPrimitive.Title className="text-base font-extrabold text-slate-900">{title}</DialogPrimitive.Title>
+            <p className="text-xs text-slate-500">{count > 0 ? `${count} dipilih` : 'Ketuk untuk menambahkan'}</p>
+          </div>
+          <DialogPrimitive.Close aria-label="Tutup" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 active:bg-slate-100">
+            <X className="h-5 w-5" />
+          </DialogPrimitive.Close>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
+        <div className="border-t border-slate-100 bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
+          <Button type="button" className="h-12 w-full rounded-[16px] text-[15px] font-extrabold" onClick={onClose}>
+            Selesai{count > 0 ? ` · ${count} dipilih` : ''}
+          </Button>
+        </div>
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  </DialogPrimitive.Root>
+);
+
+const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', children, picker, sheetTitle }) => {
+  const isMobile = useIsMobile();
+  const asSheet = isMobile && !!sheetTitle;
+  return (
   <section className="rounded-app-lg border border-slate-200 bg-white">
     <header className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="flex items-center gap-2">
@@ -38,7 +75,7 @@ const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', child
         type="button"
         onClick={onToggleOpen}
         className={cn(
-          'flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+          'flex min-h-[40px] items-center gap-1 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs',
           open ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100'
         )}
       >
@@ -47,9 +84,11 @@ const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', child
       </button>
     </header>
     <div className="space-y-2 px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>
-    {open && <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">{picker}</div>}
+    {open && !asSheet && <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">{picker}</div>}
+    {asSheet && <PickerSheet open={open} onClose={onToggleOpen} title={sheetTitle} count={count}>{picker}</PickerSheet>}
   </section>
-);
+  );
+};
 
 const EmptyHint = ({ children }) => <p className="rounded-app border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-500">{children}</p>;
 
@@ -103,11 +142,11 @@ const OptionPicker = ({ options, selected, onAdd }) => {
     <div className="space-y-2">
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari..." className="h-8 rounded-app-sm bg-white pl-8 text-xs" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari..." className="h-11 rounded-app-sm bg-white pl-8 text-base sm:h-8 sm:text-xs" />
       </div>
-      <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+      <div className="flex flex-wrap sm:max-h-44 gap-1.5 overflow-y-auto">
         {list.map((o) => (
-          <button key={o} type="button" onClick={() => onAdd(o)} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-600 hover:border-rose-300 hover:bg-rose-50">
+          <button key={o} type="button" onClick={() => onAdd(o)} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-600 hover:border-rose-300 sm:px-3 sm:py-1 sm:text-xs hover:bg-rose-50">
             + {o}
           </button>
         ))}
@@ -419,6 +458,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       open={openPicker === key}
       onToggleOpen={() => togglePicker(key)}
       addLabel="Tambah"
+      sheetTitle={`Tambah ${title.toLowerCase()}`}
       picker={<OptionPicker options={list} selected={data[key]} onAdd={addItem(key)} />}
     >
       {data[key].length === 0 && <EmptyHint>Belum ada {title.toLowerCase()} dipilih.</EmptyHint>}
@@ -459,6 +499,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
       <PlanCard
         title="Exercise"
+        sheetTitle="Tambah exercise"
         count={selectedIds.length}
         open={openPicker === 'exercise'}
         onToggleOpen={() => togglePicker('exercise')}
@@ -466,14 +507,14 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           <div className="space-y-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPickedMuscle(''); setMuscleType('Semua'); }} placeholder="Cari nama latihan atau otot (mis. fleksor hip, paha belakang)..." className="h-8 rounded-app-sm bg-white pl-8 text-xs" />
+              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPickedMuscle(''); setMuscleType('Semua'); }} placeholder="Cari nama latihan atau otot (mis. fleksor hip, paha belakang)..." className="h-11 rounded-app-sm bg-white pl-8 text-base sm:h-8 sm:text-xs" />
             </div>
             {showCustom ? (
               <div className="space-y-2 rounded-app border border-rose-200 bg-white p-3">
                 <p className="text-xs font-semibold text-slate-700">Exercise baru (hanya untuk klinik ini)</p>
-                <Input value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-8 rounded-app-sm text-xs" autoFocus />
-                <Textarea value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-xs" />
-                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 (opsional)" className="h-8 rounded-app-sm text-xs" />
+                <Input value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" autoFocus />
+                <Textarea value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base sm:text-xs" />
+                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional, agar muncul di filter otot)</p>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
@@ -488,14 +529,14 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                   </div>
                 </div>
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-600 hover:bg-slate-50">Batal</button>
-                  <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-3 py-1 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-60">
+                  <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 sm:px-3 sm:py-1 sm:text-xs">Batal</button>
+                  <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-4 py-2 text-sm font-medium sm:px-3 sm:py-1 sm:text-xs text-white hover:bg-rose-700 disabled:opacity-60">
                     {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
                   </button>
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:underline">
+              <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex items-center gap-1 py-1.5 text-sm font-medium text-rose-600 hover:underline sm:py-0 sm:text-xs">
                 <Plus className="h-3.5 w-3.5" /> Tidak ada di daftar? Tambah exercise sendiri
               </button>
             )}
@@ -517,12 +558,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               videoTag={videoTag}
             />
             {searchMode ? (
-              <div className="max-h-64 space-y-1.5 overflow-y-auto">
+              <div className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto">
                 {activeMuscle && searchIds.length > 0 && <p className="text-xs font-semibold text-slate-700">Cocok dengan nama latihan</p>}
                 {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}
                 {!searching && searchIds.length === 0 && !activeMuscle && <p className="text-xs text-slate-500">Tidak ada exercise yang cocok.</p>}
                 {searchIds.map((id) => (
-                  <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-2 text-left hover:border-rose-300 hover:bg-rose-50">
+                  <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-slate-800">{results[id].n}</span>
                       <span className="block text-xs text-slate-500">{[results[id].g, results[id].d].filter(Boolean).join(' · ')}</span>
@@ -549,7 +590,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                         {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
                         {avail.map((it) => (
                           <li key={it.id}>
-                            <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-2 text-left hover:border-rose-300 hover:bg-rose-50">
+                            <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
                               <span className="min-w-0">
                                 <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
                                 <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
@@ -580,7 +621,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                           {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan fase ini sudah dipilih.</li>}
                           {avail.map((id) => (
                             <li key={id}>
-                              <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-2 text-left hover:border-rose-300 hover:bg-rose-50">
+                              <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
                                 <span className="min-w-0">
                                   <span className="block text-sm font-medium text-slate-800">{catalog.exercises[id].n}</span>
                                   <span className="block text-xs text-slate-500">{catalog.exercises[id].d}</span>

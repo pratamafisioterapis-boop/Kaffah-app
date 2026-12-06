@@ -39,7 +39,7 @@ const MuscleExerciseFinder = ({
           type="button"
           disabled={on}
           onClick={() => onAdd(id)}
-          className={cn('flex w-full items-center justify-between gap-2 rounded-app-sm border px-3 py-2 text-left', on ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-100 bg-white hover:border-rose-300 hover:bg-rose-50')}
+          className={cn('flex w-full items-center justify-between gap-2 rounded-app-sm border px-3 py-3 text-left sm:py-2', on ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-100 bg-white hover:border-rose-300 hover:bg-rose-50')}
         >
           <span className="min-w-0">
             <span className="block text-sm font-medium text-slate-800">{ex.n}</span>
@@ -66,7 +66,7 @@ const MuscleExerciseFinder = ({
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Regio tubuh">
           {MUSCLE_REGIONS.map((r) => (
             <button key={r.name} type="button" role="tab" aria-selected={r.name === region} onClick={() => onRegion(r.name)}
-              className={cn('tap-target rounded-full border px-3 py-1.5 text-xs font-semibold', r.name === region ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+              className={cn('tap-target rounded-full border px-3.5 py-2 text-sm font-semibold sm:px-3 sm:py-1.5 sm:text-xs', r.name === region ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
               {r.name}
             </button>
           ))}
