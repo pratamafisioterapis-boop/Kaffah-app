@@ -1388,6 +1388,23 @@ export const searchPlanExercises = async (query = '') => {
   if (error) return { data: {}, error };
   return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }])), error: null };
 };
+// Exercise yang melatih satu otot (utama atau pendukung), dari kolom muscles_primary / muscles_secondary.
+// Hasil: { id: { n, g, h, d, p, c, mp, ms } }. Bila kolom belum ada (migrasi belum jalan) hasilnya kosong + error.
+export const getPlanExercisesByMuscle = async (muscle) => {
+  if (!muscle) return { data: {}, error: null };
+  const cols = 'id, name, grp, how_to, dose, progression, caution, muscles_primary, muscles_secondary';
+  const [pri, sec] = await Promise.all([
+    supabase.from('plan_exercises').select(cols).contains('muscles_primary', [muscle]).order('name', { ascending: true }).limit(60),
+    supabase.from('plan_exercises').select(cols).contains('muscles_secondary', [muscle]).order('name', { ascending: true }).limit(60),
+  ]);
+  const error = pri.error || sec.error;
+  if (error) return { data: {}, error };
+  const rows = [...(pri.data || []), ...(sec.data || [])];
+  return {
+    data: Object.fromEntries(rows.map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])),
+    error: null,
+  };
+};
 // Ambil exercise berdasarkan id (untuk latihan tambahan yang tersimpan di rekam medis).
 export const getPlanExercisesByIds = async (ids = []) => {
   if (!ids.length) return { data: {}, error: null };
