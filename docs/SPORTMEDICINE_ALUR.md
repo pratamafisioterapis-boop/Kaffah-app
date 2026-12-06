@@ -224,3 +224,7 @@ Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang pun
 - Form sesi hanya berisi keluhan, pemeriksaan (pengukuran), exercise, dan satu catatan ("Catatan sesi"). Modalitas elektrofisis, manual therapy, dan "Catatan tambahan" disembunyikan (`PlanChecklist` props `showModalities`/`showNotes`).
 - Setelah sesi tersimpan, tombol "Mulai sesi hari ini" di detail kasus berubah menjadi "Sesi hari ini tersimpan · Ubah"; sesi tetap bisa diedit dan disimpan ulang ("Simpan perubahan").
 - Nama prosedur ditampilkan lewat `cleanProcedureName` (tanpa "(kombinasi)") di portal pasien dan seluruh UI terapis/PDF.
+
+## Barcode Clinara
+
+Dialog "Kirim Clinara ke pasien" (`SendClinaraDialog.jsx`) punya tombol **Tampilkan barcode**: QR dari tautan portal yang sama, dibuat di browser (paket `qrcode`, dimuat saat dibuka). Pasien cukup scan dari layar terapis tanpa dikirim lewat WA; ada tombol Simpan gambar. Barcode hanya tampil bila tautan aktif punya token (sama seperti tombol Salin/WhatsApp).

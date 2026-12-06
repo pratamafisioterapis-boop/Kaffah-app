@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Send, Copy, Link2, ShieldOff, ShieldCheck } from 'lucide-react';
+import { Loader2, Send, Copy, Link2, ShieldOff, ShieldCheck, QrCode, Download } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -30,6 +30,8 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [fresh, setFresh] = useState(null); // { linkId, url } tautan yang bisa dikirim
+  const [showQr, setShowQr] = useState(false);
+  const [qrSrc, setQrSrc] = useState(null);
 
   const open = Boolean(patient);
   const missingBirth = patient && !patient.birth_date;
@@ -60,6 +62,30 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
     setLink(null);
     if (patient) load();
   }, [patient, load]);
+
+  // QR dibuat di browser dari tautan yang sama; tidak ada data yang dikirim ke layanan luar.
+  useEffect(() => {
+    setShowQr(false);
+    setQrSrc(null);
+  }, [patient]);
+
+  useEffect(() => {
+    if (!showQr || !fresh?.url) return undefined;
+    let cancelled = false;
+    import('qrcode')
+      .then((m) => (m.default || m).toDataURL(fresh.url, { width: 640, margin: 2, errorCorrectionLevel: 'M' }))
+      .then((src) => { if (!cancelled) setQrSrc(src); })
+      .catch(() => { if (!cancelled) toast({ variant: 'destructive', title: 'Gagal membuat barcode' }); });
+    return () => { cancelled = true; };
+  }, [showQr, fresh?.url, toast]);
+
+  const handleDownloadQr = () => {
+    if (!qrSrc) return;
+    const a = document.createElement('a');
+    a.href = qrSrc;
+    a.download = `clinara-${(patient?.full_name || 'pasien').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`;
+    a.click();
+  };
 
   const run = async (fn, okMessage) => {
     setBusy(true);
@@ -144,6 +170,22 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                   </Button>
                   <Button variant="outline" onClick={handleCopy} disabled={busy}><Copy className="h-4 w-4 mr-2" /> Salin</Button>
                 </div>
+                <Button variant="outline" className="w-full" onClick={() => setShowQr((v) => !v)}>
+                  <QrCode className="h-4 w-4 mr-2" /> {showQr ? 'Sembunyikan barcode' : 'Tampilkan barcode (scan langsung)'}
+                </Button>
+                {showQr && (
+                  <div className="rounded-lg border border-slate-200 p-3 flex flex-col items-center gap-2">
+                    {qrSrc ? (
+                      <>
+                        <img src={qrSrc} alt="Barcode tautan Clinara pasien" className="w-56 h-56" />
+                        <p className="text-xs text-slate-500 text-center">Minta pasien membuka kamera HP lalu arahkan ke barcode ini.</p>
+                        <Button variant="ghost" size="sm" onClick={handleDownloadQr}><Download className="h-4 w-4 mr-2" /> Simpan gambar</Button>
+                      </>
+                    ) : (
+                      <Loader2 className="h-6 w-6 animate-spin text-slate-400 my-6" />
+                    )}
+                  </div>
+                )}
                 {patient && !patient.phone && (
                   <p className="text-xs text-slate-500">Nomor HP pasien kosong. WhatsApp tetap terbuka dan Anda memilih kontaknya sendiri.</p>
                 )}
