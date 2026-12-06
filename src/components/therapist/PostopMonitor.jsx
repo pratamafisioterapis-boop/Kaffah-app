@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, AlertTriangle } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { usePostopOverview } from '@/hooks/usePostopOverview';
 import PostopAttentionBoard from '@/components/therapist/PostopAttentionBoard';
 import PostopEpisodeDetail from '@/components/therapist/PostopEpisodeDetail';
@@ -219,7 +219,10 @@ const PostopMonitor = ({ therapist }) => {
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState(() => searchParams.get('episode'));
+  // Dibuka dari tautan (kartu pasien, beranda): Kembali harus ke halaman asal, bukan ke daftar pemantauan.
+  const [fromLink, setFromLink] = useState(() => !!searchParams.get('episode'));
 
   useEffect(() => {
     if (loadError) toast({ variant: 'destructive', title: 'Gagal memuat data', description: loadError.message });
@@ -229,6 +232,7 @@ const PostopMonitor = ({ therapist }) => {
   useEffect(() => {
     if (searchParams.get('episode')) {
       setSelectedId(searchParams.get('episode'));
+      setFromLink(true);
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -261,7 +265,10 @@ const PostopMonitor = ({ therapist }) => {
         episodeId={selectedId}
         therapist={therapist}
         userId={user?.id}
-        onBack={() => { setSelectedId(null); load(); }}
+        onBack={() => {
+          if (fromLink) { navigate(window.history.length > 1 ? -1 : '/therapist/patients'); return; }
+          setSelectedId(null); load();
+        }}
       />
     );
   }

@@ -47,6 +47,8 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
 
   const isActive = (item) => (item.path === '/therapist'
     ? location.pathname === '/therapist' || location.pathname === '/therapist/'
+    // Pemantauan pemulihan menyatu dengan menu Pasien di mode sport medicine.
+    : item.path === '/therapist/patients' && location.pathname.startsWith('/therapist/pasca-operasi') ? true
     : location.pathname.startsWith(item.path));
 
   const go = (item) => {
