@@ -97,7 +97,7 @@ const REASONS = {
   expired: 'Tautan ini sudah kedaluwarsa. Minta tautan baru ke klinik Anda.',
 };
 
-const Gate = ({ branding, onVerify, notice }) => {
+const Gate = ({ branding, onVerify, notice, install }) => {
   const [v, setV] = useState({ d: '', m: '', y: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -133,6 +133,7 @@ const Gate = ({ branding, onVerify, notice }) => {
         ))}
       </ul>
       {notice && <p className="notice">{notice}</p>}
+      {install}
       <form className="panel" onSubmit={submit} autoComplete="off">
         <b className="gate-label">Masukkan tanggal lahir Anda</b>
         <div className="dob">
@@ -1209,7 +1210,7 @@ const PatientPortalPage = () => {
       </div>
     );
   }
-  if (phase === 'gate') return <div className="pp">{head}<div className="pp-col"><Gate branding={branding} onVerify={verify} notice={notice} /></div></div>;
+  if (phase === 'gate') return <div className="pp">{head}<div className="pp-col"><Gate branding={branding} onVerify={verify} notice={notice} install={<InstallApp clinicName={branding?.clinic_name} />} /></div></div>;
 
   return (
     <div className="pp">{head}

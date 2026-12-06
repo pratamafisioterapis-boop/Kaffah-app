@@ -228,3 +228,5 @@ Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang pun
 ## Barcode Clinara
 
 Dialog "Kirim Clinara ke pasien" (`SendClinaraDialog.jsx`) punya tombol **Tampilkan barcode**: QR dari tautan portal yang sama, dibuat di browser (paket `qrcode`, dimuat saat dibuka). Pasien cukup scan dari layar terapis tanpa dikirim lewat WA; ada tombol Simpan gambar. Barcode hanya tampil bila tautan aktif punya token (sama seperti tombol Salin/WhatsApp).
+
+Kartu **Pasang aplikasi** (`InstallApp`) tampil di layar masuk (sebelum tanggal lahir) dan di Beranda portal. Tombol langsung bila browser memberi sinyal pasang; bila belum, Android dan iPhone menampilkan petunjuk manual. Tidak tampil di aplikasi yang sudah terpasang, di browser dalam-aplikasi (disarankan buka di Chrome/Safari), atau 14 hari setelah ditutup pasien.

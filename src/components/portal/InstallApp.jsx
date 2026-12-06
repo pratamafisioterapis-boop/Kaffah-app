@@ -40,7 +40,8 @@ const InstallApp = ({ clinicName }) => {
 
   if (hidden) return null;
   const canGuideIos = plat.iosSafari;
-  if (!event && !canGuideIos && !plat.inApp) return null;
+  const canGuideAndroid = plat.android && !plat.inApp;
+  if (!event && !canGuideIos && !canGuideAndroid && !plat.inApp) return null;
 
   return (
     <section className="card install" aria-label="Pasang aplikasi">
@@ -48,6 +49,18 @@ const InstallApp = ({ clinicName }) => {
       <div className="install-t"><Download size={20} aria-hidden="true" /><b>Pasang aplikasi {clinicName || 'Clinara'}</b></div>
       <p className="muted small">Buka portal dari ikon di layar utama, tanpa mengisi tanggal lahir lagi, dan latihan lebih mudah dicari.</p>
       {event && <button className="btn" onClick={install}>Pasang aplikasi</button>}
+      {!event && canGuideAndroid && (
+        <>
+          <button className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di Android</button>
+          {help && (
+            <ol className="steps install-steps">
+              <li>Ketuk menu titik tiga di pojok kanan atas Chrome.</li>
+              <li>Pilih <b>Pasang aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li>
+              <li>Ketuk <b>Pasang</b>, lalu buka aplikasi dari ikon di layar utama.</li>
+            </ol>
+          )}
+        </>
+      )}
       {!event && canGuideIos && (
         <>
           <button className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di iPhone</button>
