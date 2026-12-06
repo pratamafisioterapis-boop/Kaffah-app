@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
 import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
+import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -130,7 +131,7 @@ const ExerciseDetail = ({ ex }) => (
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -364,7 +365,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const setExDose = (id, text) => emit({ ...data, exDose: { ...data.exDose, [id]: text } });
 
   // Terapkan sekumpulan latihan (program terakhir / paket) sekaligus; dosis yang sudah diisi tidak ditimpa.
-  const applyProgram = async (items) => {
+  const applyProgram = async (items, overwriteDose = false) => {
     const list = (items || []).filter((it) => it && it.id);
     if (list.length === 0) return;
     setProgramBusy(true);
@@ -382,7 +383,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       if (!catalog.exercises[it.id] && !loaded[it.id]) return; // latihan sudah tidak ada di katalog
       if (!exercises[it.id]) added += 1;
       exercises[it.id] = true;
-      if (it.dose && !exDose[it.id]) exDose[it.id] = it.dose;
+      if (it.dose && (overwriteDose || !exDose[it.id])) exDose[it.id] = it.dose;
     });
     emit({ ...data, exercises, exDose }, loaded);
     setProgramBusy(false);
@@ -599,6 +600,16 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           </div>
         )}
       >
+        {autoProgram && (
+          <AutoProgramPanel
+            phaseLabel={autoProgram.phaseLabel}
+            items={autoProgram.items}
+            records={autoProgram.records}
+            clinicalRows={autoProgram.clinicalRows}
+            busy={programBusy}
+            onApply={(items) => applyProgram(items, true)}
+          />
+        )}
         {simpleMode && (
           <ExerciseProgramBar
             programs={programs}
