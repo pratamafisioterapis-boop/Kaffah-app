@@ -319,25 +319,27 @@ const PostopSession = ({ therapist }) => {
         />
       </Card>
 
-      <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
-        <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
-        <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
-          placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
-      </Card>
-      </div>
-
-      {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa kartu di akhir form, selebar dua kolom (tidak melayang). */}
-      <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:col-span-2 lg:rounded-[24px] lg:border lg:bg-white lg:p-4">
-        <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
-          <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12">
-            <X className="h-4 w-4" aria-hidden="true" />Batal
-          </button>
-          <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-none lg:px-10" onClick={save} disabled={saving}>
-            {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
-          </Button>
+      <div className="space-y-4">
+        <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
+          <Label className="font-medium text-slate-800">Catatan sesi (opsional)</Label>
+          <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
+        </Card>
+        {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa kartu tepat di bawah Catatan sesi (tidak melayang). */}
+        <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:rounded-[24px] lg:border lg:bg-white lg:p-4">
+          <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
+            <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
+              className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12">
+              <X className="h-4 w-4" aria-hidden="true" />Batal
+            </button>
+            <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-none lg:px-10" onClick={save} disabled={saving}>
+              {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
+            </Button>
+          </div>
         </div>
       </div>
+      </div>
+
     </div>
   );
 };
