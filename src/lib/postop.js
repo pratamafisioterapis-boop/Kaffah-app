@@ -63,6 +63,21 @@ export const CONSERVATIVE_PROCEDURES = {
   other: [{ code: 'tendinopathy', name: 'Tendinopati / overuse' }],
 };
 
+// Kode prosedur yang punya template latihan (minimal satu latihan di salah satu fase).
+// Dipakai agar pilihan diagnosa pada kasus baru hanya berisi yang bisa langsung diberi program latihan.
+export const procedureCodesWithExercises = (templates) => new Set(
+  (templates || [])
+    .filter((t) => t && t.is_active !== false && Array.isArray(t.phases)
+      && t.phases.some((ph) => Array.isArray(ph?.exercises) && ph.exercises.length > 0))
+    .map((t) => t.procedure_code),
+);
+// Prosedur (untuk jenis kasus dan regio) yang punya template latihan.
+export const availableProcedures = (type, region, codes) =>
+  proceduresFor(type, region).filter((p) => codes.has(p.code));
+// Regio yang punya minimal satu prosedur bertemplate untuk jenis kasus itu.
+export const availableRegions = (type, codes) =>
+  REGIONS.filter((r) => availableProcedures(type, r.key, codes).length > 0);
+
 export const isConservative = (ep) => ep?.episode_type === 'conservative';
 export const proceduresFor = (type, region) =>
   ((type === 'conservative' ? CONSERVATIVE_PROCEDURES : PROCEDURES)[region]) || [];

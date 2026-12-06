@@ -214,6 +214,8 @@ Migrasi `20261207100000_sportmedicine_protokol_lutut.sql` (**sudah diterapkan ke
 
 Saran latihan di Plan SOAP (tabel `diagnosis_exercise_plans`) sekarang punya kolom `phase4` (migrasi `20261207120000_diagnosis_plan_phase4.sql`, sudah diterapkan). Grup fase 4 ("Fase 4 - Kembali ke olahraga") hanya tampil bila diagnosa punya isi fase 4. Diagnosa "Rekonstruksi ACL + repair meniskus" diisi ulang dari template `acl_meniscus_repair` (18, 26, 28, 18 latihan). Diagnosa lain tetap 3 fase. Untuk diagnosa lutut lain (ACL, meniskus, PCL, dan seterusnya) isi fasenya dapat diturunkan dari template yang sama dengan cara serupa.
 
+Form "Kasus pemulihan baru" tidak lagi punya isian bebas untuk diagnosa. Pilihan regio dan diagnosa/prosedur hanya yang punya template latihan aktif (minimal satu latihan di salah satu fase, dibaca dari `postop_protocol_templates`). Saat ini itu enam prosedur lutut. Template baru yang berisi latihan otomatis menambah pilihan; prosedur tanpa template latihan (mis. MPFL, TKA, panggul, bahu) tidak muncul sampai templatenya diisi.
+
 ## Daftar Pasien = pemantauan pemulihan
 
 Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang punya kasus aktif menampilkan baris kasus (nama prosedur, usia pasca operasi) dan tanda perlu perhatian (belum diukur >3 minggu, tidak latihan >3 hari); mengetuk baris itu membuka detail kasus (`/therapist/pasca-operasi?episode=<id>`), mengetuk bagian atas kartu membuka profil pasien. Ada filter "Perlu perhatian" dan pencarian ikut mencari nama kasus. Rute `/therapist/pasca-operasi` tetap ada untuk tautan dari beranda. Rekap hari memakai nama kasus aktif sebagai diagnosa bila SOAP tidak ada.
