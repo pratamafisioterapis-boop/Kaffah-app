@@ -220,6 +220,18 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     return () => { alive = false; };
   }, [unknownIds]);
 
+  // Latihan template fase aktif (pasca-operasi) ikut dimuat ke katalog agar bisa jadi saran.
+  const phaseItems = useMemo(() => (phaseProgram?.items || []).filter((it) => it && it.id), [phaseProgram]);
+  const phaseMissing = phaseItems.map((it) => it.id).filter((id) => !catalog.exercises[id]).join(',');
+  useEffect(() => {
+    if (!phaseMissing) return undefined;
+    let alive = true;
+    getPlanExercisesByIds(phaseMissing.split(',')).then(({ data: res }) => {
+      if (alive) setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...res } }));
+    });
+    return () => { alive = false; };
+  }, [phaseMissing]);
+
   // Paket program latihan milik klinik (hanya klinik mode sederhana).
   const clinicIdForPrograms = userDetails?.clinic_id;
   useEffect(() => {
@@ -269,6 +281,11 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const setNebulizer = (field, on) => emit({ ...data, nebulizer: { ...data.nebulizer, [field]: on } });
   const setDose = (name, text) => emit({ ...data, dose: { ...data.dose, [name]: text } });
   const addExercise = (id) => emit({ ...data, exercises: { ...data.exercises, [id]: true } });
+  const addPhaseExercise = (it) => emit({
+    ...data,
+    exercises: { ...data.exercises, [it.id]: true },
+    exDose: it.dose && !data.exDose[it.id] ? { ...data.exDose, [it.id]: it.dose } : data.exDose,
+  });
 
   // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
   // sehingga ikut muncul di pencarian, program Clinara pasien, dan PDF.
@@ -447,7 +464,33 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               <div className="space-y-2">
                 {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
                 {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa di atas untuk melihat saran latihan, atau cari exercise di kolom atas.</p>}
-                {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && <p className="text-xs text-slate-500">Belum ada saran latihan untuk diagnosa ini. Gunakan pencarian di atas.</p>}
+                {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran latihan untuk diagnosa ini. Gunakan pencarian di atas.</p>}
+                {phaseItems.length > 0 && (() => {
+                  const avail = phaseItems.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
+                  return (
+                    <div className="rounded-app border border-sky-200 bg-white">
+                      <p className="px-3 py-2 text-sm font-semibold text-slate-700">
+                        Template {phaseProgram.label}
+                        <span className="ml-2 text-xs font-normal text-slate-500">{phaseItems.length - avail.length}/{phaseItems.length}</span>
+                      </p>
+                      <ul className="space-y-1.5 px-2 pb-2">
+                        {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
+                        {avail.map((it) => (
+                          <li key={it.id}>
+                            <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-2 text-left hover:border-rose-300 hover:bg-rose-50">
+                              <span className="min-w-0">
+                                <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
+                                <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
+                                {videoTag(it.id)}
+                              </span>
+                              <Plus className="h-4 w-4 shrink-0 text-rose-500" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })()}
                 {merged.phases.map((ids, i) => {
                   const avail = ids.filter((id) => catalog.exercises[id] && !data.exercises[id]);
                   if (!ids.length) return null;
