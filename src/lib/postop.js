@@ -20,6 +20,7 @@ export const PROCEDURES = {
     { code: 'acl_meniscus_repair', name: 'Rekonstruksi ACL + repair meniskus' },
     { code: 'meniscectomy', name: 'Meniscectomy parsial' },
     { code: 'pcl_recon', name: 'Rekonstruksi PCL' },
+    { code: 'pcl_meniscus_repair', name: 'Rekonstruksi PCL + repair meniskus' },
     { code: 'mpfl_recon', name: 'Rekonstruksi MPFL / stabilisasi patella' },
     { code: 'tka', name: 'Total knee arthroplasty' },
   ],
@@ -281,9 +282,11 @@ export const formatPhaseWeeks = (weeks) =>
 // sehingga protokol, fase, dan latihan fase tidak ditemukan. Kode ditebak dari nama bila cocok.
 const NAME_RULES = [
   [/\bacl\b.*(menisk|menisc)|(menisk|menisc).*\bacl\b/i, 'acl_meniscus_repair'],
+  [/\bpcl\b.*(menisk|menisc)|(menisk|menisc).*\bpcl\b/i, 'pcl_meniscus_repair'],
   [/\bacl\b/i, 'acl_recon'],
   [/\bpcl\b/i, 'pcl_recon'],
   [/\bmpfl\b/i, 'mpfl_recon'],
+  [/meniscectomy|menisektomi/i, 'meniscectomy'],
   [/menisk|menisc/i, 'meniscus_repair'],
   [/achilles|akhiles/i, 'achilles_repair'],
   [/\batfl\b|brostr/i, 'ankle_ligament'],

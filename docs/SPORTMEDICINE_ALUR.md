@@ -201,6 +201,17 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Tabel `movement_analyses` (RLS per klinik): metrik, deret grafik ringkas, catatan, kualitas, dan satu gambar kecil (JPEG data URL ±280 px). Riwayat tampil di halaman bila pasien dipilih.
 - Batasan: satu kamera = dua dimensi; tidak ada skala nyata (tanpa cm atau km/jam); bukan alat diagnosis.
 
+## Tahap 13 — Protokol lutut 4 fase (ACL, meniskus, PCL, kombinasi)
+
+Migrasi `20261207100000_sportmedicine_protokol_lutut.sql` (**belum diterapkan ke database**; harus diterapkan agar fitur berlaku). Sudah diuji di Postgres lokal dengan skema tiruan (tiga kali berturut-turut, hasil sama, tanpa duplikasi).
+- **Katalog:** 28 latihan baru `SX01`–`SX28` di `plan_exercises` (global, `clinic_id` null). Kolom `how_to` (cara melakukan, Bahasa Indonesia), `dose`, `progression`, `caution` terbaca pasien di Clinara lewat `portal_get_program`; tidak ada perubahan kode portal. Baris klinik tidak tertimpa (`where clinic_id is null`).
+- **Template (semua tetap `draft`):** fase, restriksi, kriteria, dan latihan per fase **diganti** untuk `acl_recon`, `meniscus_repair`, `acl_meniscus_repair`, `pcl_recon`; ditambahkan `meniscectomy` dan `pcl_meniscus_repair`. Semuanya 4 fase (kunci `f1_…`–`f4_…`); Fase 4 memuat sub-fase 4A (lari, plyometrics) dan 4B (cutting, RTS) sebagai teks tujuan dan satu daftar latihan. Catatan lama template dipertahankan di akhir `note`; sumber baru ditambahkan ke `source_refs` tanpa duplikat.
+- Waktu per fase (minggu): ACL 0–2/2–6/6–12/12–52; meniskus repair 0–6/6–12/12–17/17–26; meniscectomy 0–2/2–4/4–6/6–12; PCL dan PCL + meniskus 0–6/6–12/12–26/26–52; ACL + meniskus 0–6/6–12/12–22/22–52. Hanya perkiraan: fase aktual ditetapkan terapis berdasarkan kriteria.
+- Pembatasan utama: repair meniskus = NWB 4–6 minggu dan ROM 0–90°; PCL = tanpa hamstring aktif sampai fase 3, fleksi lewat prone passive flexion, tibia ditopang; kombinasi memakai yang paling restriktif. Operator selalu menimpa (`surgeon_restrictions`).
+- Migrasi berhenti (rollback) bila ada id latihan template yang tidak ada di katalog.
+- Kode: `PROCEDURES.knee` dan `NAME_RULES` di `src/lib/postop.js` mendapat `pcl_meniscus_repair` dan aturan nama untuk meniscectomy. Cek kasus lama: pada 6 Des 2026 hanya 4 kasus uji, tanpa `phase_key` atau `custom_phases`, jadi penggantian kunci fase tidak memutus kasus.
+- **Ilustrasi:** 36 latihan di protokol ini belum punya video/ilustrasi (28 baru + `GN02`, `GN11`, `HP18`, `KN07`, `KN10`, `KN18`, `KN19`, `VS04`). Sampai gambarnya ada, pasien tetap melihat teks `how_to`. Sumber protokol: dokumen "Protokol Rehabilitasi Sport Medicine: ACL, Meniscus, PCL dan Kombinasi" (disusun bersama pemilik klinik; daftar pustaka di dalamnya, sebagian entri belum dibuka sampai teks lengkap).
+
 ## Daftar Pasien = pemantauan pemulihan
 
 Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang punya kasus aktif menampilkan baris kasus (nama prosedur, usia pasca operasi) dan tanda perlu perhatian (belum diukur >3 minggu, tidak latihan >3 hari); mengetuk baris itu membuka detail kasus (`/therapist/pasca-operasi?episode=<id>`), mengetuk bagian atas kartu membuka profil pasien. Ada filter "Perlu perhatian" dan pencarian ikut mencari nama kasus. Rute `/therapist/pasca-operasi` tetap ada untuk tautan dari beranda. Rekap hari memakai nama kasus aktif sebagai diagnosa bila SOAP tidak ada.

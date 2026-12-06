@@ -2,7 +2,8 @@
 
 Status: **migrasi sudah diterapkan ke database; UI tahap 1 sudah ada** (daftar pasien, buat episode, catat pengukuran, grafik tren, LSI).
 Template fase (17 prosedur, semua `draft`) sudah ada: ACL, PCL, repair meniskus, **ACL + repair meniskus (kombinasi)**, rotator cuff, stabilisasi bahu anterior, artroplasti bahu, Achilles, ORIF pergelangan kaki, ORIF radius distal, THA, TKA, artroskopi panggul, MPFL, diskektomi dan fusi lumbal, repair tendon fleksor tangan.
-Belum ada template: meniscectomy, laminektomi, fiksasi fraktur panggul/femur, ligamen pergelangan kaki, fraktur siku.
+Template lutut (ACL, meniskus repair, meniscectomy, PCL, ACL + meniskus, PCL + meniskus) disusun ulang menjadi 4 fase: lihat `docs/SPORTMEDICINE_ALUR.md` Tahap 13 (migrasi `20261207100000`, belum diterapkan).
+Belum ada template: laminektomi, fiksasi fraktur panggul/femur, fraktur siku.
 Belum ada: kaitan resep latihan per fase, dashboard ringkasan lintas pasien, verifikasi sumber primer, editor template.
 
 ## Cara mengaktifkan untuk satu klinik
