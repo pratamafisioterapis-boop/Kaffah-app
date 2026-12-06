@@ -329,10 +329,10 @@ const PostopSession = ({ therapist }) => {
         <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:rounded-[24px] lg:border lg:bg-white lg:p-4">
           <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
             <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
-              className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12">
+              className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12 lg:flex-1 lg:justify-center lg:text-[15px] lg:font-extrabold">
               <X className="h-4 w-4" aria-hidden="true" />Batal
             </button>
-            <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-none lg:px-10" onClick={save} disabled={saving}>
+            <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-1" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
             </Button>
           </div>
