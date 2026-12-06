@@ -3,7 +3,7 @@ import { Check, ChevronDown, Loader2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getPlanExerciseProgramInfo } from '@/lib/api';
 import {
-  buildPool, summarizeHistory, clinicalGate, statusOf, currentDose, nextDose, generateProgram,
+  buildPool, summarizeHistory, clinicalGate, statusOf, currentDose, nextDose, stepToDose, generateProgram,
   SESSIONS_FOR_PROGRESSION, PAIN_MAX_FOR_PROGRESSION,
 } from '@/lib/exerciseAutoProgram';
 
@@ -55,7 +55,7 @@ const AutoProgramPanel = ({ phaseLabel, items, records, clinicalRows, onApply, b
   const toSel = (ids) => Object.fromEntries(ids.map((i) => [i, true]));
   const change = (setter) => (v) => { setter(v); setSel(null); };
 
-  const doseFor = (e) => (accepted[e.id] ? nextDose(e, hist[e.id]) : currentDose(e, hist[e.id]));
+  const doseFor = (e) => (accepted[e.id] ? stepToDose(currentDose(e, hist[e.id]), nextDose(e, hist[e.id])) : currentDose(e, hist[e.id]));
   const everDone = pool.filter((e) => hist[e.id]?.total > 0).length;
   const autoN = Math.max(0, n - selIds.length);
 
