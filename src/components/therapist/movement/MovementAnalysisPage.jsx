@@ -13,6 +13,7 @@ import { analyzeGait } from '@/lib/poseAnalysis/gait';
 import { EXERCISES, analyzeExercise } from '@/lib/poseAnalysis/exercises';
 import ResultView from './ResultView';
 import LiveCapture from './LiveCapture';
+import { bodyModel, bodyLabel } from '@/lib/poseAnalysis/bodyModel';
 
 const KINDS = {
   posture: { label: 'Postur', desc: 'Berdiri diam, dari depan, samping, atau belakang. Foto atau video pendek.', views: ['front', 'side', 'back'], accept: 'image/*,video/*' },
@@ -61,6 +62,18 @@ const MovementAnalysisPage = () => {
   const landmarksRef = useRef(null);
   const thumbRef = useRef(null);
   const [download, setDownload] = useState(null);
+  const [size, setSize] = useState({ h: '', w: '' });
+  useEffect(() => { setSize({ h: patient?.height_cm ?? '', w: patient?.weight_kg ?? '' }); }, [patient?.id, patient?.height_cm, patient?.weight_kg]);
+  const saveSize = async () => {
+    if (!patient?.id) return;
+    const h = size.h === '' ? null : Number(size.h), w = size.w === '' ? null : Number(size.w);
+    if ((h ?? null) === (patient.height_cm ?? null) && (w ?? null) === (patient.weight_kg ?? null)) return;
+    if ((h != null && (h < 40 || h > 250)) || (w != null && (w < 3 || w > 300))) { toast({ variant: 'destructive', title: 'Tinggi 40–250 cm, berat 3–300 kg' }); return; }
+    const { error: err } = await supabase.from('patients').update({ height_cm: h, weight_kg: w }).eq('id', patient.id);
+    if (err) { toast({ variant: 'destructive', title: 'Gagal menyimpan tinggi/berat', description: err.message }); return; }
+    setPatient({ ...patient, height_cm: h, weight_kg: w });
+    toast({ title: 'Tinggi dan berat disimpan' });
+  };
 
   useEffect(() => () => { stopRef.current?.(); }, []);
   useEffect(() => () => { if (mediaUrl) URL.revokeObjectURL(mediaUrl); }, [mediaUrl]);
@@ -239,7 +252,7 @@ const MovementAnalysisPage = () => {
           <p className="text-sm font-semibold text-app-muted">{kind === 'posture' ? 'Postur' : kind === 'exercise' ? EXERCISES[exercise].label : 'Jalan / lari'} · {VIEW_LABEL[view]}</p>
           <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Kamera langsung</h1>
         </div>
-        <LiveCapture kind={kind} view={view} exercise={exercise} side={side} targetReps={targetReps} onDone={onLiveDone} onCancel={() => setStage('setup')} />
+        <LiveCapture kind={kind} view={view} exercise={exercise} side={side} targetReps={targetReps} patient={patient} onDone={onLiveDone} onCancel={() => setStage('setup')} />
       </div>
     );
   }
@@ -316,6 +329,19 @@ const MovementAnalysisPage = () => {
           <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
             <div className="text-sm font-extrabold text-app-ink">Pasien <span className="font-normal text-app-muted">(opsional, perlu untuk menyimpan)</span></div>
             <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
+            {patient && (
+              <div className="space-y-1.5 pt-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1 text-xs font-bold text-app-ink">Tinggi (cm)
+                    <input type="number" inputMode="decimal" min="40" max="250" step="0.1" value={size.h} onChange={(e) => setSize({ ...size, h: e.target.value })} onBlur={saveSize} placeholder="170" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
+                  </label>
+                  <label className="space-y-1 text-xs font-bold text-app-ink">Berat (kg)
+                    <input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={size.w} onChange={(e) => setSize({ ...size, w: e.target.value })} onBlur={saveSize} placeholder="65" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
+                  </label>
+                </div>
+                <p className="text-xs text-app-muted">Siluet panduan kamera disesuaikan dengan usia, tinggi, dan berat pasien{bodyLabel(bodyModel(patient)) ? ` (${bodyLabel(bodyModel(patient))})` : ''}.</p>
+              </div>
+            )}
           </div>
 
           {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}

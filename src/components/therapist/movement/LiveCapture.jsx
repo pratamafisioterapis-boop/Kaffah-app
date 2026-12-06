@@ -7,6 +7,7 @@ import { liveChecks } from '@/lib/poseAnalysis/liveChecks';
 import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
 import { analyzeGait } from '@/lib/poseAnalysis/gait';
 import { analyzeExercise, createRepCounter } from '@/lib/poseAnalysis/exercises';
+import { bodyModel, bodyLabel } from '@/lib/poseAnalysis/bodyModel';
 
 const MAX_SECONDS = 90;
 const READY_HOLD_MS = 1200;
@@ -20,7 +21,7 @@ const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Ma
 
 // Kamera langsung: rangka real-time, pemeriksaan posisi kamera, hitung mundur, lalu rekam video beserta overlay.
 // Postur: otomatis mengambil gambar setelah posisi pas. Jalan/lari: rekam sampai Selesai (maks 90 dtk).
-const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel }) => {
+const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, onCancel }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -30,6 +31,8 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel 
   const loopRef = useRef({ stopped: true, lastTs: 0 });
   const stateRef = useRef({ phase: 'intro', lm: null, checks: [], readySince: 0, t0: 0, hud: {}, holdStart: 0, fpsN: 0, fpsT: 0, lastHud: 0, lastChecks: 0, count: 0 });
   const tiltRef = useRef(null);
+  const bodyRef = useRef(bodyModel(patient));
+  bodyRef.current = bodyModel(patient);
   const counterRef = useRef(null);
   const wakeRef = useRef(null);
   const finishRef = useRef(null);
@@ -86,31 +89,35 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel 
     ctx.fillStyle = '#fff'; ctx.fillText(text, 24 * u, 31 * u);
   };
 
-  // Bingkai panduan posisi: siluet putus-putus + garis pinggul/lantai. Hijau bila semua pemeriksaan lolos.
-  // Hanya digambar sebelum merekam, jadi tidak ikut masuk ke video hasil.
+  // Bingkai panduan posisi: siluet putus-putus sesuai usia, tinggi dan berat pasien + garis pinggul/lantai.
+  // Hijau bila semua pemeriksaan lolos. Hanya digambar sebelum merekam, jadi tidak ikut masuk ke video hasil.
   const drawGuideFrame = (ctx, w, h) => {
     const st = stateRef.current;
     if (st.phase === 'recording' || st.phase === 'holding') return;
     const u = Math.max(w, h) / 720;
     const ok = (st.checks || []).length > 0 && st.checks.every((c) => c.ok);
     const col = ok ? '#7BE08F' : 'rgba(255,255,255,.9)';
+    const m = bodyRef.current;
     const cx = w / 2, top = h * 0.14, bot = h * 0.88, bh = bot - top;
+    const Y = (f) => bot - bh * f; // f = tinggi relatif dari lantai
     const side = view === 'side';
-    const sw = bh * (side ? 0.07 : 0.14); // setengah lebar bahu
+    const sh = Y(m.shoulderY), hip = Y(m.hipY);
+    const sw = side ? bh * m.depthHalf * 1.1 : bh * m.shoulderHalf;
+    const hw = side ? bh * m.depthHalf : bh * m.hipHalf;
+    const aw = bh * m.ankleHalf * (side ? 1.4 : 1);
     ctx.save();
-    ctx.lineWidth = 3 * u; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.setLineDash([12 * u, 9 * u]); ctx.lineCap = 'round';
+    ctx.lineWidth = 3 * u; ctx.strokeStyle = col; ctx.setLineDash([12 * u, 9 * u]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 4 * u;
-    // kepala
-    ctx.beginPath(); ctx.arc(cx, top + bh * 0.06, bh * 0.05, 0, Math.PI * 2); ctx.stroke();
-    // badan: bahu - pinggul - kaki
-    const sh = top + bh * 0.16, hip = top + bh * 0.5;
-    const hw = side ? sw * 0.9 : bh * 0.09;
+    ctx.beginPath(); ctx.ellipse(cx, top + bh * m.head * 0.5, bh * m.head * (side ? 0.42 : 0.38), bh * m.head * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx + sw, sh);
-    ctx.lineTo(cx + hw, hip); ctx.lineTo(cx + hw * 0.7, bot);
-    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx - hw, hip); ctx.lineTo(cx - hw * 0.7, bot);
+    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx + sw, sh); ctx.lineTo(cx + hw, hip); ctx.lineTo(cx + aw + (side ? 0 : hw * 0.45), bot);
+    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx - hw, hip); ctx.lineTo(cx - aw - (side ? 0 : hw * 0.45), bot);
+    if (!side) {
+      const wr = hip + bh * 0.04;
+      ctx.moveTo(cx - sw, sh); ctx.lineTo(cx - sw - bh * 0.02, wr);
+      ctx.moveTo(cx + sw, sh); ctx.lineTo(cx + sw + bh * 0.02, wr);
+    }
     ctx.stroke();
-    // garis pinggul dan lantai
     ctx.setLineDash([4 * u, 8 * u]); ctx.lineWidth = 2 * u;
     ctx.beginPath(); ctx.moveTo(w * 0.08, hip); ctx.lineTo(w * 0.92, hip); ctx.moveTo(w * 0.2, bot); ctx.lineTo(w * 0.8, bot); ctx.stroke();
     ctx.setLineDash([]); ctx.shadowBlur = 0;
@@ -119,10 +126,13 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel 
     tag('Pinggul di garis ini', w * 0.08 + 8 * u, hip - 4 * u, 'left');
     tag('Tapak kaki di garis ini', w * 0.8, bot - 4 * u, 'right');
     ctx.textAlign = 'center';
+    const info = bodyLabel(m);
     const msg = ok ? 'Posisi pas' : 'Masukkan badan ke dalam bingkai';
-    const mw = ctx.measureText(msg).width;
-    ctx.fillStyle = ok ? 'rgba(20,110,60,.85)' : 'rgba(11,36,51,.72)'; ctx.fillRect(cx - mw / 2 - 12 * u, top - 40 * u < 8 * u ? 8 * u : top - 40 * u, mw + 24 * u, 30 * u);
-    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(msg, cx, (top - 40 * u < 8 * u ? 8 * u : top - 40 * u) + 15 * u);
+    const line = info ? `${msg} · siluet ${info}` : msg;
+    const mw = ctx.measureText(line).width;
+    const my = Math.max(8 * u, top - 44 * u);
+    ctx.fillStyle = ok ? 'rgba(20,110,60,.85)' : 'rgba(11,36,51,.72)'; ctx.fillRect(cx - mw / 2 - 12 * u, my, mw + 24 * u, 30 * u);
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(line, cx, my + 15 * u);
     ctx.restore();
   };
 

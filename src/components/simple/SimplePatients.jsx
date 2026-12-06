@@ -33,7 +33,7 @@ const SimplePatients = () => {
     if (!clinicId) return;
     setLoading(true);
     const { data, error } = await supabase.from('patients')
-      .select('id, full_name, birth_date, phone, medical_record_number, gender, nickname')
+      .select('id, full_name, birth_date, phone, medical_record_number, gender, nickname, height_cm, weight_kg')
       .eq('clinic_id', clinicId).order('full_name').limit(1000);
     if (error) toast({ variant: 'destructive', title: 'Gagal memuat pasien', description: error.message });
     setPatients(data || []);

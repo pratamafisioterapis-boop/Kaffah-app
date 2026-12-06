@@ -11,13 +11,13 @@ import {
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2 } from 'lucide-react';
 
-const COLS = 'id, full_name, birth_date, phone, medical_record_number, gender, nickname';
+const COLS = 'id, full_name, birth_date, phone, medical_record_number, gender, nickname, height_cm, weight_kg';
 const GENDERS = ['Laki-laki', 'Perempuan'];
 
 // Form pasien sederhana: nama, tanggal lahir, jenis kelamin, nomor HP, dan sapaan otomatis. `patient` kosong = pasien baru.
 const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) => {
   const { toast } = useToast();
-  const [form, setForm] = useState({ full_name: '', birth_date: '', phone: '', gender: '', nickname: '' });
+  const [form, setForm] = useState({ full_name: '', birth_date: '', phone: '', gender: '', nickname: '', height_cm: '', weight_kg: '' });
   // Sapaan terisi otomatis dari nama + umur + jenis kelamin, sampai terapis mengubahnya sendiri.
   const [nickTouched, setNickTouched] = useState(false);
 
@@ -38,6 +38,8 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
         phone: patient?.phone || '',
         gender: patient?.gender || '',
         nickname: patient?.nickname || '',
+        height_cm: patient?.height_cm ?? '',
+        weight_kg: patient?.weight_kg ?? '',
       });
       setNickTouched(!!patient?.nickname);
     }
@@ -54,6 +56,8 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
         phone: cleanPhone(form.phone) || null,
         gender: form.gender || null,
         nickname: form.nickname.trim() || null,
+        height_cm: form.height_cm === '' ? null : Number(form.height_cm),
+        weight_kg: form.weight_kg === '' ? null : Number(form.weight_kg),
       };
       let result;
       if (patient?.id) {
@@ -101,6 +105,17 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
                   className={`h-11 rounded-[14px] border text-sm font-bold transition-colors ${form.gender === g ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{g}</button>
               ))}
             </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label>Tinggi (cm)</Label>
+              <Input type="number" inputMode="decimal" min="40" max="250" step="0.1" value={form.height_cm} onChange={(e) => setForm({ ...form, height_cm: e.target.value })} placeholder="170" />
+            </div>
+            <div className="space-y-1">
+              <Label>Berat (kg)</Label>
+              <Input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="65" />
+            </div>
+            <p className="col-span-2 text-xs text-app-muted">Dipakai Analisis Gerak untuk menyesuaikan siluet panduan kamera.</p>
           </div>
           <div className="space-y-1">
             <Label>No. HP</Label>
