@@ -217,7 +217,7 @@ const PostopSession = ({ therapist }) => {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-32 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5 lg:pb-28">
+    <div className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-4 pb-32 lg:max-w-5xl lg:grid-cols-2 lg:items-start lg:gap-5 lg:pb-10">
       <div className="space-y-1 lg:col-span-2">
         <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/therapist/booking')}>
           <ArrowLeft className="mr-1 h-4 w-4" />Jadwal
@@ -326,14 +326,14 @@ const PostopSession = ({ therapist }) => {
       </Card>
       </div>
 
-      {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop bilah penuh di dasar. */}
-      <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
-        <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-5xl">
+      {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa baris tombol biasa di akhir form (tidak melayang). */}
+      <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:col-span-2 lg:border-0 lg:bg-transparent lg:p-0 lg:pt-2">
+        <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
           <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-14 lg:rounded-2xl">
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12 lg:bg-white">
             <X className="h-4 w-4" aria-hidden="true" />Batal
           </button>
-          <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-14 lg:rounded-2xl lg:text-base" onClick={save} disabled={saving}>
+          <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-none lg:px-10" onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
           </Button>
         </div>
