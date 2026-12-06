@@ -15,7 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
-import { Loader2, ArrowLeft, Plus, Trash2, Save } from 'lucide-react';
+import { Loader2, ArrowLeft, Plus, Trash2, Save, X } from 'lucide-react';
 
 const regionLabel = (key) => REGIONS.find((r) => r.key === key)?.label || key;
 const sideText = (v) => LATERALITY_OPTIONS.find((o) => o.value === v)?.label || '-';
@@ -323,10 +323,14 @@ const PostopSession = ({ therapist }) => {
           placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
       </Card>
 
-      <div className="fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
-        <div className="mx-auto flex max-w-2xl gap-2 lg:max-w-5xl">
-          <Button variant="outline" className="h-14 rounded-2xl bg-white px-5 font-bold" onClick={() => navigate('/therapist/booking')} disabled={saving}>Batal</Button>
-          <Button className="h-14 flex-1 rounded-2xl text-base font-extrabold shadow-[0_14px_30px_-12px_rgba(11,111,164,0.8)]" onClick={save} disabled={saving}>
+      {/* Bilah aksi: di HP berbentuk kapsul yang selebar menu bawah dan duduk tepat di atasnya; di desktop bilah penuh di dasar. */}
+      <div className="fixed inset-x-3 bottom-[calc(98px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
+        <div className="mx-auto flex max-w-md items-center gap-1.5 rounded-[28px] border border-app-border bg-white/95 p-2 shadow-[0_14px_36px_-12px_rgba(11,60,90,0.45)] backdrop-blur lg:max-w-5xl lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-0">
+          <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[20px] px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50">
+            <X className="h-4 w-4" aria-hidden="true" />Batal
+          </button>
+          <Button className="h-12 flex-1 rounded-[20px] text-[15px] font-extrabold shadow-[0_10px_22px_-10px_rgba(11,111,164,0.9)] lg:h-14 lg:rounded-2xl lg:text-base" onClick={save} disabled={saving}>
             {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}Simpan sesi
           </Button>
         </div>
