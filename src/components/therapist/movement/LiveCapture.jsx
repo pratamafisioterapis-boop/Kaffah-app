@@ -1,0 +1,291 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Camera, CheckCircle2, Circle, Loader2, RefreshCcw, Square, X } from 'lucide-react';
+import { detectLive } from '@/lib/poseAnalysis/poseEngine';
+import { drawSkeleton } from '@/lib/poseAnalysis/draw';
+import { liveChecks } from '@/lib/poseAnalysis/liveChecks';
+import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
+import { analyzeGait } from '@/lib/poseAnalysis/gait';
+
+const MAX_SECONDS = 90;
+const READY_HOLD_MS = 1200;
+const POSTURE_HOLD_MS = 2500;
+
+const pickMime = () => {
+  const list = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  return list.find((m) => window.MediaRecorder?.isTypeSupported?.(m)) || '';
+};
+const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// Kamera langsung: rangka real-time, pemeriksaan posisi kamera, hitung mundur, lalu rekam video beserta overlay.
+// Postur: otomatis mengambil gambar setelah posisi pas. Jalan/lari: rekam sampai Selesai (maks 90 dtk).
+const LiveCapture = ({ kind, view, onDone, onCancel }) => {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const framesRef = useRef([]);
+  const loopRef = useRef({ stopped: true, lastTs: 0 });
+  const stateRef = useRef({ phase: 'intro', lm: null, checks: [], readySince: 0, t0: 0, hud: {}, holdStart: 0, fpsN: 0, fpsT: 0, lastHud: 0, lastChecks: 0, count: 0 });
+  const tiltRef = useRef(null);
+  const wakeRef = useRef(null);
+  const [phase, setPhase] = useState('intro');
+  const [facing, setFacing] = useState('environment');
+  const [checks, setChecks] = useState([]);
+  const [hud, setHud] = useState({ fps: 0, elapsed: 0, cadence: null, kind: null });
+  const [count, setCount] = useState(0);
+  const [error, setError] = useState('');
+
+  const setPh = (p) => { stateRef.current.phase = p; setPhase(p); };
+
+  const stopCamera = useCallback(() => {
+    loopRef.current.stopped = true;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    wakeRef.current?.release?.().catch(() => {});
+    wakeRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    const onOri = (e) => { tiltRef.current = { beta: e.beta, gamma: e.gamma }; };
+    window.addEventListener('deviceorientation', onOri);
+    return () => { window.removeEventListener('deviceorientation', onOri); stopCamera(); try { recorderRef.current?.stop(); } catch { /* sudah berhenti */ } };
+  }, [stopCamera]);
+
+  const portrait = () => (window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : true);
+
+  const drawHud = (ctx, w, h) => {
+    const st = stateRef.current;
+    if (st.phase !== 'recording') return;
+    const u = Math.max(w, h) / 720;
+    const parts = [`● ${clock(st.hud.elapsed || 0)}`];
+    if (st.hud.kind) parts.push(st.hud.kind === 'run' ? 'Lari' : 'Jalan');
+    if (st.hud.cadence) parts.push(`${Math.round(st.hud.cadence)} spm`);
+    const text = parts.join('  ');
+    ctx.font = `700 ${22 * u}px system-ui, sans-serif`; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(11,36,51,.72)'; ctx.fillRect(12 * u, 12 * u, tw + 24 * u, 38 * u);
+    ctx.fillStyle = '#fff'; ctx.fillText(text, 24 * u, 31 * u);
+  };
+
+  const frame = useCallback(async () => {
+    const lp = loopRef.current;
+    if (lp.stopped) return;
+    const video = videoRef.current, canvas = canvasRef.current;
+    const st = stateRef.current;
+    if (video && canvas && video.readyState >= 2 && video.videoWidth) {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      const now = performance.now();
+      const ts = Math.round(now);
+      if (ts > lp.lastTs) {
+        lp.lastTs = ts;
+        try { st.lm = await detectLive(video, ts); } catch { st.lm = null; }
+        st.fpsN += 1;
+        if (now - st.fpsT >= 1000) { st.hud.fps = st.fpsN; st.fpsN = 0; st.fpsT = now; }
+        const posture = kind === 'posture';
+        if (st.phase === 'recording' || st.phase === 'holding') {
+          framesRef.current.push({ t: (now - st.t0) / 1000, lm: st.lm });
+          st.hud.elapsed = (now - st.t0) / 1000;
+        }
+        if (st.phase === 'recording' && now - st.lastHud > 1500 && framesRef.current.length > 60) {
+          st.lastHud = now;
+          const tail = framesRef.current.filter((f) => f.t > st.hud.elapsed - 8);
+          const r = analyzeGait(tail, { kind: 'auto', view });
+          const cad = r.metrics.find((m) => m.key === 'cadence');
+          st.hud.cadence = cad ? cad.value : null;
+          st.hud.kind = r.kind || null;
+        }
+        if (now - st.lastChecks > 200) {
+          st.lastChecks = now;
+          const list = liveChecks(st.lm, w, h, view, portrait() ? tiltRef.current : null);
+          st.checks = list;
+          const ok = list.length > 0 && list.every((c) => c.ok);
+          if (ok) { if (!st.readySince) st.readySince = now; } else st.readySince = 0;
+          setChecks(list);
+          setHud((prev) => ({ ...prev, fps: st.hud.fps || 0, elapsed: st.hud.elapsed || 0, cadence: st.hud.cadence ?? null, kind: st.hud.kind ?? null }));
+        }
+        // Postur: otomatis ambil saat posisi pas.
+        if (posture && st.phase === 'live' && st.readySince && now - st.readySince > READY_HOLD_MS) { st.holdStart = now; st.t0 = now; framesRef.current = []; setPh('holding'); }
+        if (posture && st.phase === 'holding' && now - st.holdStart > POSTURE_HOLD_MS) { await finishPosture(w, h); return; }
+      }
+      const guides = kind === 'posture' && st.lm && (st.phase === 'holding') ? postureGuides(st.lm, view) : [];
+      drawSkeleton(ctx, st.lm, { w, h, guides, clear: false, angles: kind !== 'posture' });
+      drawHud(ctx, w, h);
+    }
+    if (video?.requestVideoFrameCallback) video.requestVideoFrameCallback(() => frame()); else requestAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, view]);
+
+  const thumbOf = (canvas) => {
+    const k = 280 / Math.max(canvas.width, canvas.height);
+    const c = document.createElement('canvas');
+    c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+    c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.6);
+  };
+
+  async function finishPosture(w, h) {
+    setPh('processing');
+    const canvas = canvasRef.current;
+    const lm = medianPose(framesRef.current);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(videoRef.current, 0, 0, w, h);
+    drawSkeleton(ctx, lm, { w, h, guides: postureGuides(lm, view), clear: false });
+    const thumb = thumbOf(canvas);
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+    stopCamera();
+    onDone({ result: analyzePosture(lm, view), imageBlob: blob, thumb });
+  }
+
+  const openCamera = async (face = facing) => {
+    setError('');
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try { await DeviceOrientationEvent.requestPermission(); } catch { /* sensor ditolak, lewati pemeriksaan tegak lurus */ }
+      }
+      stopCamera();
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: face }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }, audio: false,
+        });
+      } catch (e) {
+        if (e?.name === 'NotAllowedError' || e?.name === 'NotFoundError') throw e;
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); // batasan terlalu ketat di perangkat ini
+      }
+      streamRef.current = stream;
+      const video = videoRef.current;
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
+      try { wakeRef.current = await navigator.wakeLock?.request('screen'); } catch { /* tidak didukung */ }
+      const st = stateRef.current;
+      Object.assign(st, { lm: null, readySince: 0, hud: {}, fpsN: 0, fpsT: performance.now() });
+      framesRef.current = [];
+      loopRef.current = { stopped: false, lastTs: 0 };
+      setPh('live');
+      frame();
+    } catch (e) {
+      console.warn('Kamera gagal dibuka', e);
+      setError(e?.name === 'NotAllowedError' ? 'Izin kamera ditolak. Aktifkan izin kamera untuk situs ini di pengaturan peramban, lalu coba lagi.'
+        : e?.name === 'NotFoundError' ? 'Kamera tidak ditemukan di perangkat ini.' : 'Kamera tidak bisa dibuka. Tutup aplikasi lain yang memakai kamera lalu coba lagi.');
+    }
+  };
+
+  const flip = () => { const next = facing === 'environment' ? 'user' : 'environment'; setFacing(next); openCamera(next); };
+
+  const startRecording = () => {
+    const st = stateRef.current;
+    framesRef.current = []; chunksRef.current = [];
+    st.t0 = performance.now(); st.hud = { fps: st.hud.fps, elapsed: 0 }; st.lastHud = st.t0;
+    const mime = pickMime();
+    try {
+      const rec = new MediaRecorder(canvasRef.current.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 4_000_000 } : undefined);
+      rec.ondataavailable = (e) => { if (e.data?.size) chunksRef.current.push(e.data); };
+      recorderRef.current = rec;
+      rec.start(1000);
+    } catch { recorderRef.current = null; }
+    setPh('recording');
+  };
+
+  const beginCountdown = () => {
+    setPh('countdown'); setCount(3);
+    let n = 3;
+    const id = setInterval(() => { n -= 1; setCount(n); if (n <= 0) { clearInterval(id); startRecording(); } }, 1000);
+  };
+
+  const finishGait = async () => {
+    const st = stateRef.current;
+    const w = canvasRef.current.width, h = canvasRef.current.height;
+    setPh('processing');
+    const frames = framesRef.current;
+    const thumb = thumbOf(canvasRef.current);
+    const rec = recorderRef.current;
+    const mime = rec?.mimeType || 'video/webm';
+    const blob = await new Promise((resolve) => {
+      if (!rec || rec.state === 'inactive') { resolve(null); return; }
+      rec.onstop = () => resolve(new Blob(chunksRef.current, { type: mime }));
+      rec.stop();
+    });
+    stopCamera();
+    onDone({ result: analyzeGait(frames, { kind: 'auto', view }), videoBlob: blob, ext: mime.includes('mp4') ? 'mp4' : 'webm', thumb, w, h, st: st.hud });
+  };
+
+  useEffect(() => {
+    if (phase === 'recording' && hud.elapsed >= MAX_SECONDS) finishGait();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, hud.elapsed]);
+
+  const allOk = checks.length > 0 && checks.every((c) => c.ok);
+  const firstFail = checks.find((c) => !c.ok);
+  const live = phase !== 'intro';
+
+  return (
+    <div className="space-y-3">
+      <div className="relative overflow-hidden rounded-[24px] border border-app-border bg-slate-900">
+        <video ref={videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
+        <canvas ref={canvasRef} className={`block max-h-[72vh] w-full object-contain ${live ? '' : 'hidden'}`} />
+        {!live && (
+          <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-6 text-center text-white">
+            <Camera className="h-10 w-10 text-app-accent-soft" />
+            <p className="text-lg font-extrabold">Kamera langsung</p>
+            <p className="max-w-xs text-sm text-slate-300">Taruh HP di penyangga setinggi pinggul. Aplikasi akan menunjukkan apakah posisi dan sudutnya sudah pas sebelum merekam.</p>
+            <Button className="mt-1 h-12 rounded-2xl px-6 font-extrabold" onClick={() => openCamera()}>Buka kamera</Button>
+          </div>
+        )}
+        {phase === 'countdown' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-900/50"><span className="text-[96px] font-extrabold text-white">{count}</span></div>
+        )}
+        {phase === 'holding' && (
+          <div className="absolute inset-x-0 bottom-0 bg-slate-900/70 p-3 text-center text-sm font-bold text-white">Tahan posisi… jangan bergerak</div>
+        )}
+        {phase === 'processing' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-900/60 text-white"><Loader2 className="mr-2 h-5 w-5 animate-spin" />Memproses…</div>
+        )}
+        {phase === 'live' && firstFail && (
+          <div className="absolute inset-x-0 bottom-0 bg-amber-100/95 p-3 text-center text-sm font-bold text-amber-900">{firstFail.fix}</div>
+        )}
+        {phase === 'live' && allOk && (
+          <div className="absolute inset-x-0 bottom-0 bg-emerald-100/95 p-3 text-center text-sm font-bold text-emerald-900">Posisi sudah pas{kind === 'posture' ? ', mengambil otomatis…' : ''}</div>
+        )}
+        {phase === 'recording' && hud.fps > 0 && hud.fps < 20 && (
+          <div className="absolute inset-x-0 bottom-0 bg-amber-100/95 p-2 text-center text-xs font-bold text-amber-900">Perangkat terbaca {hud.fps} frame/dtk; hasil kurang rinci.</div>
+        )}
+      </div>
+
+      {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
+      {(phase === 'live' || phase === 'countdown') && checks.length > 0 && (
+        <ul className="grid grid-cols-1 gap-1 rounded-[24px] border border-app-border bg-white p-3 sm:grid-cols-2">
+          {checks.map((c) => (
+            <li key={c.key} className={`flex items-center gap-2 text-sm font-semibold ${c.ok ? 'text-emerald-700' : 'text-app-muted'}`}>
+              {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Circle className="h-4 w-4 shrink-0" />}{c.label}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        {phase === 'recording' ? (
+          <Button className="col-span-2 h-14 rounded-2xl bg-red-600 text-base font-extrabold hover:bg-red-700" onClick={finishGait}><Square className="mr-2 h-5 w-5" />Selesai · {clock(hud.elapsed)}</Button>
+        ) : (
+          <>
+            <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={() => { stopCamera(); onCancel(); }}><X className="mr-2 h-4 w-4" />Batal</Button>
+            {kind === 'posture' ? (
+              <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={() => { const st = stateRef.current; st.holdStart = performance.now(); st.t0 = st.holdStart; framesRef.current = []; setPh('holding'); }}>Ambil sekarang</Button>
+            ) : (
+              <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={beginCountdown}>{allOk ? 'Mulai rekam' : 'Rekam (belum ideal)'}</Button>
+            )}
+            {live && <Button variant="ghost" className="col-span-2 h-10 rounded-2xl font-bold text-app-muted" onClick={flip} disabled={phase === 'processing'}><RefreshCcw className="mr-2 h-4 w-4" />{facing === 'environment' ? 'Pakai kamera depan' : 'Pakai kamera belakang'}</Button>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default LiveCapture;

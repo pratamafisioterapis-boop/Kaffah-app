@@ -8,8 +8,8 @@ const BONES = [
 ];
 
 /** Gambar rangka di atas kanvas. Koordinat titik dalam piksel video; kanvas berukuran sama dengan video. */
-export const drawSkeleton = (ctx, lm, { angles = true, guides = [], w, h } = {}) => {
-  ctx.clearRect(0, 0, w, h);
+export const drawSkeleton = (ctx, lm, { angles = true, guides = [], w, h, clear = true } = {}) => {
+  if (clear) ctx.clearRect(0, 0, w, h);
   if (!lm) return;
   const u = Math.max(w, h) / 720; // skala garis mengikuti resolusi
   ctx.lineCap = 'round';

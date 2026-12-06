@@ -21,7 +21,7 @@ export const loadLandmarker = () => {
   return landmarkerPromise;
 };
 
-const toPixels = (lms, w, h) => lms.map((p) => ({ x: p.x * w, y: p.y * h, v: p.visibility ?? 1 }));
+export const toPixels = (lms, w, h) => lms.map((p) => ({ x: p.x * w, y: p.y * h, v: p.visibility ?? 1 }));
 
 /** Deteksi satu gambar diam. Mengembalikan 33 titik (piksel) atau null. */
 export const detectImage = async (source, w, h) => {
@@ -76,4 +76,12 @@ export const analyzeVideo = async (video, { onFrame, onDone, maxSeconds = 60, ra
   await video.play();
   if (useRvfc) video.requestVideoFrameCallback(loop); else requestAnimationFrame(() => loop(0, null));
   return () => { stopped = true; video.pause(); };
+};
+
+/** Deteksi satu frame kamera langsung. ts harus naik terus (ms). */
+export const detectLive = async (video, ts) => {
+  const lm = await loadLandmarker();
+  const res = lm.detectForVideo(video, ts);
+  const pts = res.landmarks?.[0];
+  return pts ? toPixels(pts, video.videoWidth, video.videoHeight) : null;
 };

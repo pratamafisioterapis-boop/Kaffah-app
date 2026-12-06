@@ -3,7 +3,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
-import { Loader2, Video, Upload, RotateCcw, Save, X } from 'lucide-react';
+import { Loader2, Video, Upload, RotateCcw, Save, X, Camera, Download } from 'lucide-react';
 import PatientPicker from '@/components/simple/PatientPicker';
 import { shortDate } from '@/lib/simpleMode';
 import { analyzeVideo, detectImage } from '@/lib/poseAnalysis/poseEngine';
@@ -11,6 +11,7 @@ import { drawSkeleton } from '@/lib/poseAnalysis/draw';
 import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
 import { analyzeGait } from '@/lib/poseAnalysis/gait';
 import ResultView from './ResultView';
+import LiveCapture from './LiveCapture';
 
 const KINDS = {
   posture: { label: 'Postur', desc: 'Berdiri diam, dari depan, samping, atau belakang. Foto atau video pendek.', views: ['front', 'side', 'back'], accept: 'image/*,video/*' },
@@ -49,6 +50,8 @@ const MovementAnalysisPage = () => {
   const fileRef = useRef(null);
   const guidesRef = useRef([]);
   const landmarksRef = useRef(null);
+  const thumbRef = useRef(null);
+  const [download, setDownload] = useState(null);
 
   useEffect(() => () => { stopRef.current?.(); }, []);
   useEffect(() => () => { if (mediaUrl) URL.revokeObjectURL(mediaUrl); }, [mediaUrl]);
@@ -66,7 +69,7 @@ const MovementAnalysisPage = () => {
 
   const reset = () => {
     stopRef.current?.();
-    setStage('setup'); setResult(null); setSaved(false); setError('');
+    setStage('setup'); setResult(null); setSaved(false); setError(''); setDownload(null); thumbRef.current = null;
     setMediaUrl(null); setProgress({ pct: 0, frames: 0, found: 0 });
     guidesRef.current = []; landmarksRef.current = null;
   };
@@ -158,6 +161,7 @@ const MovementAnalysisPage = () => {
   }, [stage, mediaUrl, mediaType]);
 
   const snapshot = () => {
+    if (thumbRef.current) return thumbRef.current;
     try {
       const src = mediaType === 'image' ? imgRef.current : videoRef.current;
       const w = src.naturalWidth || src.videoWidth, h = src.naturalHeight || src.videoHeight;
@@ -186,6 +190,19 @@ const MovementAnalysisPage = () => {
     loadHistory();
   };
 
+  const onLiveDone = ({ result: res, imageBlob, videoBlob, ext, thumb }) => {
+    thumbRef.current = thumb;
+    setSaved(false); setError('');
+    if (imageBlob) { setMediaType('image'); setMediaUrl(URL.createObjectURL(imageBlob)); setDownload(null); }
+    else if (videoBlob) {
+      const url = URL.createObjectURL(videoBlob);
+      setMediaType('video'); setMediaUrl(url);
+      setDownload({ ext, name: `analisis-gerak-${res.kind || 'gait'}-${new Date().toISOString().slice(0, 10)}.${ext}` });
+    } else { setMediaType('image'); setMediaUrl(null); }
+    setResult(res);
+    setStage('result');
+  };
+
   const media = (
     <div className="relative overflow-hidden rounded-[24px] border border-app-border bg-slate-900">
       {mediaType === 'image'
@@ -194,6 +211,18 @@ const MovementAnalysisPage = () => {
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
     </div>
   );
+
+  if (stage === 'live') {
+    return (
+      <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
+        <div className="px-1">
+          <p className="text-sm font-semibold text-app-muted">{kind === 'posture' ? 'Postur' : 'Jalan / lari'} · {VIEW_LABEL[view]}</p>
+          <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Kamera langsung</h1>
+        </div>
+        <LiveCapture kind={kind} view={view} onDone={onLiveDone} onCancel={() => setStage('setup')} />
+      </div>
+    );
+  }
 
   // Riwayat pasien
   if (openHist) {
@@ -244,8 +273,9 @@ const MovementAnalysisPage = () => {
           {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
           <input ref={fileRef} type="file" accept={KINDS[kind].accept} className="hidden" onChange={onFile} />
+          <Button className="h-14 w-full rounded-2xl text-base font-extrabold" onClick={() => { setResult(null); setSaved(false); setStage('live'); }}><Camera className="mr-2 h-5 w-5" />Kamera langsung (disarankan)</Button>
           <div className="grid grid-cols-2 gap-2">
-            <Button className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.setAttribute('capture', 'environment'); fileRef.current.click(); }}><Video className="mr-2 h-5 w-5" />Rekam</Button>
+            <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.setAttribute('capture', 'environment'); fileRef.current.click(); }}><Video className="mr-2 h-5 w-5" />Rekam</Button>
             <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.removeAttribute('capture'); fileRef.current.click(); }}><Upload className="mr-2 h-5 w-5" />Pilih berkas</Button>
           </div>
 
@@ -293,6 +323,9 @@ const MovementAnalysisPage = () => {
                   <div className="text-sm font-extrabold text-app-ink">Simpan ke pasien</div>
                   <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
                 </div>
+              )}
+              {download && (
+                <a href={mediaUrl} download={download.name} className="flex h-12 items-center justify-center rounded-2xl border border-app-border bg-white text-sm font-extrabold text-app-accent"><Download className="mr-2 h-4 w-4" />Unduh video dengan overlay ({download.ext})</a>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={reset}><RotateCcw className="mr-2 h-4 w-4" />Analisis baru</Button>
