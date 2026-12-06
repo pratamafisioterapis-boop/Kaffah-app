@@ -15,7 +15,7 @@ const chip = (on) => cn(
  */
 const MuscleExerciseFinder = ({
   searchMode, matched, active, onPick, region, onRegion, type, onType,
-  items, loading, error, selected, onAdd, videoTag,
+  items, loading, error, selected, onAdd, videoTag, counts = {},
 }) => {
   const regionMuscles = MUSCLE_REGIONS.find((r) => r.name === region)?.muscles || [];
   const chips = searchMode ? matched : regionMuscles;
@@ -75,7 +75,10 @@ const MuscleExerciseFinder = ({
       {chips.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {chips.map((m) => (
-            <button key={m} type="button" aria-pressed={m === active} onClick={() => onPick(m === active && !searchMode ? '' : m)} className={chip(m === active)}>{m}</button>
+            <button key={m} type="button" aria-pressed={m === active} onClick={() => onPick(m === active && !searchMode ? '' : m)} className={chip(m === active)}>
+              {m}
+              {counts[m] != null && <span className={cn('ml-1.5 rounded-full px-1.5 text-[11px]', m === active ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-600')}>{counts[m]}</span>}
+            </button>
           ))}
         </div>
       )}

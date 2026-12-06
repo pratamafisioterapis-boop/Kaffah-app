@@ -1405,6 +1405,12 @@ export const getPlanExercisesByMuscle = async (muscle) => {
     error: null,
   };
 };
+// Jumlah latihan per otot -> { otot: jumlah }. Kosong bila fungsi/kolom belum ada (migrasi belum jalan).
+export const getPlanMuscleCounts = async () => {
+  const { data, error } = await supabase.rpc('plan_exercise_muscle_counts');
+  if (error) return { data: {}, error };
+  return { data: Object.fromEntries((data || []).map((r) => [r.muscle, Number(r.n)])), error: null };
+};
 // Ambil exercise berdasarkan id (untuk latihan tambahan yang tersimpan di rekam medis).
 export const getPlanExercisesByIds = async (ids = []) => {
   if (!ids.length) return { data: {}, error: null };

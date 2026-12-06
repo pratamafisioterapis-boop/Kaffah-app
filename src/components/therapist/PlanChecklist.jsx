@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle } from '@/lib/api';
+import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
 import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
@@ -155,6 +155,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [muscleType, setMuscleType] = useState('Semua');
   const [muscleCache, setMuscleCache] = useState({}); // otot -> { data, error }
   const [muscleLoading, setMuscleLoading] = useState(false);
+  const [muscleCounts, setMuscleCounts] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
   const [timerFor, setTimerFor] = useState(null); // { id, name }
@@ -265,6 +266,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     }, 250);
     return () => { alive = false; clearTimeout(t); };
   }, [query]);
+
+  useEffect(() => {
+    let alive = true;
+    getPlanMuscleCounts().then(({ data: counts }) => { if (alive) setMuscleCounts(counts); });
+    return () => { alive = false; };
+  }, []);
 
   // Otot aktif: dikenali dari teks pencarian, atau dipilih lewat chip.
   const searchText = query.trim();
@@ -501,6 +508,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               type={muscleType}
               onType={setMuscleType}
               items={muscleItems}
+              counts={muscleCounts}
               loading={muscleLoading}
               error={activeCached?.error}
               selected={data.exercises}
