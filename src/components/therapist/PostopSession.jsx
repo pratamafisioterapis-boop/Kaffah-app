@@ -326,11 +326,11 @@ const PostopSession = ({ therapist }) => {
       </Card>
       </div>
 
-      {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa baris tombol biasa di akhir form (tidak melayang). */}
-      <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:col-span-2 lg:border-0 lg:bg-transparent lg:p-0 lg:pt-2">
+      {/* Bilah aksi: di HP menggantikan menu bawah (rata, penuh selebar layar, tanpa bayangan melayang); di desktop berupa kartu di akhir form, selebar dua kolom (tidak melayang). */}
+      <div className="fixed inset-x-0 bottom-0 z-[58] border-t border-app-border bg-white px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 lg:static lg:z-auto lg:col-span-2 lg:rounded-[24px] lg:border lg:bg-white lg:p-4">
         <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-none lg:justify-end">
           <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12 lg:bg-white">
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[16px] border border-app-border px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50 lg:h-12">
             <X className="h-4 w-4" aria-hidden="true" />Batal
           </button>
           <Button className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold lg:h-12 lg:flex-none lg:px-10" onClick={save} disabled={saving}>
