@@ -148,7 +148,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       <main className="min-h-screen w-full max-w-full lg:pl-[76px]">
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
-            <DashboardTopbar variant="v2" role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
+            <DashboardTopbar variant="v2" minimal={sport} role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
             {topSlot}
           </div>
           {children}
