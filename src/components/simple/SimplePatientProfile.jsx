@@ -4,8 +4,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { todayWita } from '@/lib/soapFirst';
 import { ageFromIso, shortDate } from '@/lib/simpleMode';
 import {
-  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge, episodeWords, buildSeries,
-} from '@/lib/postop';
+  REGIONS, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS, formatPostopAge, episodeWords, buildSeries, cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -137,7 +136,7 @@ const SimplePatientProfile = ({ therapist }) => {
         </div>
         {current && (
           <div className="relative mt-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-sm">
-            <span className="font-bold">{current.procedure_name}</span>
+            <span className="font-bold">{cleanProcedureName(current.procedure_name)}</span>
             <span className="text-white/75"> · {formatPostopAge(current.surgery_date, today)} {episodeWords(current).since}</span>
           </div>
         )}
@@ -180,7 +179,7 @@ const SimplePatientProfile = ({ therapist }) => {
             <Card key={ep.id} className="p-4 cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/therapist/pasca-operasi?episode=${ep.id}`)}>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-800 truncate">{ep.procedure_name}</div>
+                  <div className="font-medium text-slate-800 truncate">{cleanProcedureName(ep.procedure_name)}</div>
                   <div className="text-sm text-slate-500">
                     {regionLabel(ep.region)}{sideText(ep.laterality) ? `, ${sideText(ep.laterality)}` : ''} · {formatPostopAge(ep.surgery_date, today)} {episodeWords(ep).since}
                   </div>
@@ -206,7 +205,7 @@ const SimplePatientProfile = ({ therapist }) => {
                 {episodes.length > 1 && (
                   <div className="flex flex-wrap gap-2">
                     {episodes.map((ep) => (
-                      <Button key={ep.id} size="sm" variant={ep.id === current.id ? 'default' : 'outline'} onClick={() => setCaseId(ep.id)}>{ep.procedure_name}</Button>
+                      <Button key={ep.id} size="sm" variant={ep.id === current.id ? 'default' : 'outline'} onClick={() => setCaseId(ep.id)}>{cleanProcedureName(ep.procedure_name)}</Button>
                     ))}
                   </div>
                 )}

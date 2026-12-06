@@ -204,3 +204,8 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 ## Daftar Pasien = pemantauan pemulihan
 
 Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang punya kasus aktif menampilkan baris kasus (nama prosedur, usia pasca operasi) dan tanda perlu perhatian (belum diukur >3 minggu, tidak latihan >3 hari); mengetuk baris itu membuka detail kasus (`/therapist/pasca-operasi?episode=<id>`), mengetuk bagian atas kartu membuka profil pasien. Ada filter "Perlu perhatian" dan pencarian ikut mencari nama kasus. Rute `/therapist/pasca-operasi` tetap ada untuk tautan dari beranda. Rekap hari memakai nama kasus aktif sebagai diagnosa bila SOAP tidak ada.
+
+## Layar Sesi (terapis)
+- Form sesi hanya berisi keluhan, pemeriksaan (pengukuran), exercise, dan satu catatan ("Catatan sesi"). Modalitas elektrofisis, manual therapy, dan "Catatan tambahan" disembunyikan (`PlanChecklist` props `showModalities`/`showNotes`).
+- Setelah sesi tersimpan, layar terkunci (hanya lihat) dan tombol "Mulai sesi hari ini" di detail kasus berubah menjadi "Sesi hari ini tersimpan · Lihat".
+- Nama prosedur ditampilkan lewat `cleanProcedureName` (tanpa "(kombinasi)") di portal pasien dan seluruh UI terapis/PDF.

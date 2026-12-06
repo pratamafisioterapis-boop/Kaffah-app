@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { attentionFlags, formatPostopAge } from '@/lib/postop';
+import { attentionFlags, formatPostopAge, cleanProcedureName } from '@/lib/postop';
 import { AlertTriangle, CheckCircle2, Loader2, ChevronRight } from 'lucide-react';
 
 const LIMIT = 6;
@@ -51,7 +51,7 @@ const PostopAttentionBoard = ({ data, today, onOpen, title = 'Perlu perhatian' }
                 className="flex w-full items-start justify-between gap-3 py-2.5 text-left hover:bg-app-soft/60">
                 <div className="min-w-0">
                   <div className="font-medium text-slate-800">{e.patients?.full_name || '-'}</div>
-                  <div className="text-xs text-slate-500">{e.procedure_name} · {formatPostopAge(e.surgery_date, today)} sejak operasi</div>
+                  <div className="text-xs text-slate-500">{cleanProcedureName(e.procedure_name)} · {formatPostopAge(e.surgery_date, today)} sejak operasi</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {flags.map((f) => (
                       <Badge key={f.key} variant="outline"

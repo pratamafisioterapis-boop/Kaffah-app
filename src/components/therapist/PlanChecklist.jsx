@@ -128,7 +128,7 @@ const ExerciseDetail = ({ ex }) => (
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -396,8 +396,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
   return (
     <div className="space-y-3">
-      {modalityCard('epa', 'Modalitas elektrofisis', options.epa)}
-      {modalityCard('manual', 'Manual therapy', options.manual)}
+      {showModalities && modalityCard('epa', 'Modalitas elektrofisis', options.epa)}
+      {showModalities && modalityCard('manual', 'Manual therapy', options.manual)}
 
       <PlanCard
         title="Exercise"
@@ -547,7 +547,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
         <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} onChange={(goals) => emit({ ...data, goals })} />
       )}
 
-      <section className="rounded-app-lg border border-slate-200 bg-white px-4 py-3">
+      {showNotes && <section className="rounded-app-lg border border-slate-200 bg-white px-4 py-3">
         <h4 className="mb-2 text-sm font-semibold text-slate-800">Catatan tambahan</h4>
         <Textarea
           placeholder="Edukasi, home program, target, frekuensi kunjungan..."
@@ -555,7 +555,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           value={data.notes}
           onChange={(e) => emit({ ...data, notes: e.target.value })}
         />
-      </section>
+      </section>}
     </div>
   );
 };

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Loader2, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { attentionFlags, formatPostopAge } from '@/lib/postop';
+import { attentionFlags, formatPostopAge, cleanProcedureName } from '@/lib/postop';
 import PatientQuickSearch from '@/components/simple/PatientQuickSearch';
 
 const AVATAR_TONES = ['#DAEBE2', '#F6E7C8', '#DCE6F2', '#EAD9E6', '#E3E8D3'];
@@ -144,7 +144,7 @@ const SimpleHome = ({ therapist, today, overview, todayStr }) => {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{e.patients?.full_name || '-'}</span>
                       <span className="block truncate text-xs opacity-75">
-                        {e.procedure_name} · {formatPostopAge(e.surgery_date, todayStr)}
+                        {cleanProcedureName(e.procedure_name)} · {formatPostopAge(e.surgery_date, todayStr)}
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1">
                         {flags.map((f) => (
