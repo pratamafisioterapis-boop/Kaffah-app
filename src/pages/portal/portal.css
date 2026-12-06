@@ -405,6 +405,13 @@
 .tmc-check{width:150px;height:150px;border-radius:50%;background:#0F3A2C;border:2px solid #34D399;color:#34D399;display:grid;place-items:center}
 .tmc-done h2{font-family:var(--display,'Bricolage Grotesque',sans-serif);font-size:36px;font-weight:800;margin:8px 0 0}
 .tmc-done p{margin:0 0 6px;font-size:16px;line-height:1.4;color:#9DB8C9;max-width:290px}
+.tmc-fb{width:100%;margin-bottom:10px;text-align:left}
+.tmc-fb-h{font-size:14px;font-weight:700;margin-bottom:8px}.tmc-fb-h em{font-weight:400;color:#9DB8C9;font-style:normal}
+.tmc-nrs{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.tmc-nrs button{min-height:40px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-weight:700;border:1px solid rgba(255,255,255,.12)}
+.tmc-nrs button.on{background:#fff;color:#06202F}
+.tmc-nrs-l{display:flex;justify-content:space-between;font-size:11px;color:#9DB8C9;margin:4px 0 8px}
+.tmc-fb textarea{width:100%;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;padding:10px;font-size:16px;resize:none}
 .tmc-sum{display:flex;gap:10px;width:100%;margin-bottom:8px}
 .tmc-sum div{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column}
 .tmc-sum b{font-size:22px}.tmc-sum span{font-size:12px;color:#9DB8C9}
