@@ -31,7 +31,31 @@ const SIDE = {
 
 const levelTilt = (p, q) => { const a = p.x <= q.x ? p : q; const b = a === p ? q : p; return tiltDeg(a, b); };
 
-export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => {
+// Jalan vs lari dari fase melayang: lari punya saat kedua kaki sama-sama tidak menapak, jalan selalu punya
+// minimal satu kaki di lantai. Tinggi kaki = jarak titik terendah kaki (tumit/ujung/pergelangan) dari lantai,
+// lantai = persentil tinggi posisi terendah itu (kamera diam, pelari di treadmill tetap di tempat).
+const detectKind = (good, T, fps, legLen, win) => {
+  const low = (lm, k) => Math.max(lm[SIDE[k].an].y, lm[SIDE[k].he].y, lm[SIDE[k].to].y);
+  const lowL = smooth(good.map((lm) => (lm ? low(lm, 'L') : NaN)), win);
+  const lowR = smooth(good.map((lm) => (lm ? low(lm, 'R') : NaN)), win);
+  const ground = percentile([...lowL, ...lowR], 0.97);
+  const thr = 0.05 * legLen;
+  const minRun = fps >= 45 ? 2 : 1; // pada 30 fps fase melayang hanya 2–3 frame
+  const air = lowL.map((v, i) => ground - v > thr && ground - lowR[i] > thr);
+  let episodes = 0, run = 0, flightFrames = 0;
+  air.forEach((a, i) => {
+    if (a) { run += 1; flightFrames += 1; }
+    if ((!a || i === air.length - 1) && run >= minRun) episodes += 1;
+    if (!a) run = 0;
+  });
+  const dur = T[T.length - 1] || 1;
+  const flightPct = (flightFrames / air.length) * 100;
+  if (fps < 15) return { kind: null, flightPct, episodes, lowFps: true };
+  // Lari 160 spm menghasilkan ~2,7 fase melayang per detik; jalan hampir nol.
+  return { kind: episodes / dur >= 0.8 && flightPct >= 2 ? 'run' : 'walk', flightPct, episodes };
+};
+
+export const analyzeGait = (rawFrames, { kind: kindIn = 'auto', view = 'side' } = {}) => {
   const frames = rawFrames.filter((f) => f.t != null);
   const good = frames.map((f) => (f.lm && [LM.hipL, LM.hipR, LM.knL, LM.knR, LM.anL, LM.anR].every((i) => f.lm[i].v > 0.3) ? f.lm : null));
   const used = good.filter(Boolean).length;
@@ -53,6 +77,13 @@ export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => 
   const kneeAng = (k) => col((lm) => angleAt(lm[SIDE[k].hip], lm[SIDE[k].kn], lm[SIDE[k].an]));
   const kneeL = kneeAng('L'), kneeR = kneeAng('R');
   const minGap = Math.max(3, Math.round(fps * 0.35));
+
+  let kind = kindIn;
+  let detected = null;
+  if (kindIn === 'auto') {
+    detected = detectKind(good, T, fps, legLen, win);
+    kind = detected.kind;
+  }
 
   const metrics = [];
   let strikes = { L: [], R: [] };
@@ -110,6 +141,8 @@ export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => 
     const stepSI = si(mean(stepT.LR), mean(stepT.RL));
     const swingSI = si(mean(swing.L), mean(swing.R));
 
+    if (detected && kind === 'run' && cadence < 120) kind = 'walk'; // fase melayang palsu akibat noise
+    if (!kind) { kind = cadence >= 150 ? 'run' : 'walk'; notes.push('Frame rate rekaman terlalu rendah untuk melihat fase melayang; jenis gerak ditebak dari kadensi.'); }
     const run = kind === 'run';
     metrics.push({ key: 'cadence', label: 'Kadensi', value: r1(cadence), unit: 'langkah/menit', status: run ? band(cadence, 165, 190, 150, 205) : band(cadence, 95, 130, 80, 145), hint: run ? 'Rentang lazim lari rekreasi 165–190.' : 'Rentang lazim jalan 95–130.' });
     metrics.push({ key: 'step_sym', label: 'Asimetri waktu langkah', value: r1(stepSI), unit: '%', status: upTo(stepSI, 8, 15), hint: 'Selisih waktu kiri→kanan vs kanan→kiri. Di bawah 8% umumnya wajar.' });
@@ -165,6 +198,8 @@ export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => 
     const ev = [...strikes.L.map((i) => ({ i, k: 'L' })), ...strikes.R.map((i) => ({ i, k: 'R' }))].sort((a, b) => a.i - b.i);
     const stepT = { LR: [], RL: [] };
     for (let j = 0; j + 1 < ev.length; j += 1) if (ev[j].k !== ev[j + 1].k) stepT[`${ev[j].k}${ev[j + 1].k}`].push(T[ev[j + 1].i] - T[ev[j].i]);
+    if (detected && kind === 'run' && cadence < 120) kind = 'walk'; // fase melayang palsu akibat noise
+    if (!kind) { kind = cadence >= 150 ? 'run' : 'walk'; notes.push('Frame rate rekaman terlalu rendah untuk melihat fase melayang; jenis gerak ditebak dari kadensi.'); }
     const run = kind === 'run';
     const drop = percentile(pelvis, 0.95) - percentile(pelvis, 0.05);
     const shR = percentile(shoulder, 0.95) - percentile(shoulder, 0.05);
@@ -180,6 +215,15 @@ export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => 
     if (view === 'back') notes.push('Tampak belakang: "kiri/kanan gambar" = kanan/kiri pasien.');
   }
 
+  if (detected) {
+    metrics.unshift({
+      key: 'kind', label: 'Jenis gerak terdeteksi', value: kind === 'run' ? 'Lari' : 'Jalan', unit: '', status: 'info',
+      hint: detected.lowFps ? 'Ditebak dari kadensi (frame rate rendah).'
+        : kind === 'run' ? `Ada fase melayang (kedua kaki lepas) ${detected.episodes} kali, ±${Math.round(detected.flightPct)}% waktu.`
+          : 'Selalu ada satu kaki di lantai, tidak ada fase melayang.',
+    });
+  }
+
   // Deret untuk grafik (maksimal 240 titik).
   const step = Math.max(1, Math.floor(n / 240));
   const pick = (arr) => arr.filter((_, i) => i % step === 0).map((v) => r1(v));
@@ -188,5 +232,5 @@ export const analyzeGait = (rawFrames, { kind = 'run', view = 'side' } = {}) => 
     kneeL: pick(kneeL), kneeR: pick(kneeR),
     strikesL: strikes.L.map((i) => Math.round(T[i] * 100) / 100), strikesR: strikes.R.map((i) => Math.round(T[i] * 100) / 100),
   };
-  return { metrics, series, notes, quality: { total: n, used, fps: Math.round(fps), duration: Math.round(dur * 10) / 10 } };
+  return { kind, metrics, series, notes, quality: { total: n, used, fps: Math.round(fps), duration: Math.round(dur * 10) / 10 } };
 };

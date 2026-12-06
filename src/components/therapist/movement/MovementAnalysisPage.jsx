@@ -14,15 +14,13 @@ import ResultView from './ResultView';
 
 const KINDS = {
   posture: { label: 'Postur', desc: 'Berdiri diam, dari depan, samping, atau belakang. Foto atau video pendek.', views: ['front', 'side', 'back'], accept: 'image/*,video/*' },
-  walk: { label: 'Jalan', desc: 'Berjalan di lantai atau treadmill, minimal 10 langkah.', views: ['side', 'front', 'back'], accept: 'video/*' },
-  run: { label: 'Lari treadmill', desc: 'Berlari di treadmill dengan kecepatan stabil, 30–60 detik.', views: ['side', 'back', 'front'], accept: 'video/*' },
+  gait: { label: 'Jalan / lari', desc: 'Jalan atau lari treadmill. Jenisnya dikenali otomatis: lari bila ada fase melayang (kedua kaki lepas dari lantai), jalan bila selalu ada satu kaki menapak.', views: ['side', 'back', 'front'], accept: 'video/*' },
 };
 const VIEW_LABEL = { front: 'Depan', side: 'Samping', back: 'Belakang' };
 const KIND_LABEL = { posture: 'Postur', walk: 'Jalan', run: 'Lari treadmill' };
 const GUIDE = {
   posture: ['Berdiri santai, kaki selebar pinggul, pandangan lurus.', 'Seluruh badan dari kepala sampai kaki terlihat, kamera setinggi pinggul, jarak 2–3 m.', 'Pakaian ketat atau tanpa baju atas membantu pembacaan.'],
-  walk: ['Kamera setinggi pinggul, tegak lurus arah jalan (samping), jarak 3 m.', 'Seluruh badan terlihat sepanjang rekaman, latar tidak ramai.', 'Rekam 10 langkah atau lebih.'],
-  run: ['Samping: kamera setinggi pinggul, tegak lurus treadmill, seluruh badan dan tapak terlihat.', 'Belakang: kamera setinggi pinggul 2–3 m di belakang pelari.', 'Rekam 30–60 detik setelah kecepatan stabil. 60 frame/detik lebih baik bila ada.'],
+  gait: ['Samping: kamera setinggi pinggul, tegak lurus arah gerak, seluruh badan dan tapak terlihat. Belakang: 2–3 m di belakang.', 'Kamera diam (pakai penyangga), lantai atau treadmill terlihat. Jalan minimal 10 langkah; lari 30–60 detik setelah kecepatan stabil.', '60 frame/detik lebih baik untuk mengenali fase melayang pada lari.'],
 };
 
 const MAX_VIDEO_SECONDS = 90;
@@ -31,7 +29,7 @@ const MovementAnalysisPage = () => {
   const { userDetails } = useAuth();
   const { toast } = useToast();
   const clinicId = userDetails?.clinic_id;
-  const [kind, setKind] = useState('run');
+  const [kind, setKind] = useState('gait');
   const [view, setView] = useState('side');
   const [patient, setPatient] = useState(null);
   const [stage, setStage] = useState('setup'); // setup | working | result
@@ -120,7 +118,7 @@ const MovementAnalysisPage = () => {
           const lastLm = frames.find((f) => f.lm)?.lm || null;
           landmarksRef.current = lastLm;
           redraw(null);
-          finishWith(analyzeGait(frames, { kind, view }));
+          finishWith(analyzeGait(frames, { kind: 'auto', view }));
         }
       },
     });
@@ -131,7 +129,7 @@ const MovementAnalysisPage = () => {
     e.target.value = '';
     if (!file) return;
     const isImage = file.type.startsWith('image/');
-    if (isImage && kind !== 'posture') { toast({ variant: 'destructive', title: 'Pilih video', description: 'Analisis jalan dan lari membutuhkan video.' }); return; }
+    if (isImage && kind === 'gait') { toast({ variant: 'destructive', title: 'Pilih video', description: 'Analisis jalan dan lari membutuhkan video.' }); return; }
     if (file.size > 600 * 1024 * 1024) { toast({ variant: 'destructive', title: 'Berkas terlalu besar' }); return; }
     setError(''); setSaved(false); setResult(null);
     setMediaType(isImage ? 'image' : 'video');
@@ -178,7 +176,7 @@ const MovementAnalysisPage = () => {
     if (!patient?.id || !result) return;
     setSaving(true);
     const { error: err } = await supabase.from('movement_analyses').insert({
-      clinic_id: clinicId, patient_id: patient.id, kind, view,
+      clinic_id: clinicId, patient_id: patient.id, kind: kind === 'posture' ? 'posture' : (result.kind || 'walk'), view,
       metrics: result.metrics, series: result.series || null, notes: result.notes || [], quality: result.quality || null, thumb: snapshot(),
     });
     setSaving(false);
@@ -217,7 +215,7 @@ const MovementAnalysisPage = () => {
 
       {stage === 'setup' && (
         <>
-          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
+          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Jenis analisis">
             {Object.entries(KINDS).map(([k, v]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => pickKind(k)}
                 className={`min-h-[52px] rounded-2xl border px-2 text-sm font-extrabold transition-colors ${kind === k ? 'border-app-accent bg-app-accent text-white' : 'border-app-border bg-white text-app-ink'}`}>{v.label}</button>
