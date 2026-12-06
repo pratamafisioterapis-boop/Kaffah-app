@@ -1405,6 +1405,21 @@ export const getPlanExercisesByMuscle = async (muscle) => {
     error: null,
   };
 };
+// Data latihan untuk program otomatis: nama, jenis, otot, tangga dosis. Bila kolom baru belum ada, jatuh ke kolom dasar.
+export const getPlanExerciseProgramInfo = async (ids = []) => {
+  if (!ids.length) return { data: {}, error: null };
+  const full = await supabase.from('plan_exercises')
+    .select('id, name, grp, dose, progression, muscles_primary, muscles_secondary, progression_ladder').in('id', ids);
+  const res = full.error ? await supabase.from('plan_exercises').select('id, name, grp, dose, progression').in('id', ids) : full;
+  if (res.error) return { data: {}, error: res.error };
+  return {
+    data: Object.fromEntries((res.data || []).map((r) => [r.id, {
+      n: r.name, g: r.grp, d: r.dose, progression: r.progression,
+      mp: r.muscles_primary || [], ms: r.muscles_secondary || [], ladder: r.progression_ladder || null,
+    }])),
+    error: null,
+  };
+};
 // Jumlah latihan per otot -> { otot: jumlah }. Kosong bila fungsi/kolom belum ada (migrasi belum jalan).
 export const getPlanMuscleCounts = async () => {
   const { data, error } = await supabase.rpc('plan_exercise_muscle_counts');
