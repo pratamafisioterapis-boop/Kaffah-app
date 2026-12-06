@@ -339,7 +339,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
             onClick={() => navigate(`/therapist/sesi/${todayRecapId}`)}
             className="relative mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-white/15 text-base font-extrabold text-white ring-1 ring-white/30 transition-transform active:scale-[0.98]"
           >
-            <CheckCircle2 className="h-5 w-5" />Sesi hari ini tersimpan · Lihat
+            <CheckCircle2 className="h-5 w-5" />Sesi hari ini tersimpan · Ubah
           </button>
         )}
         {base === '/therapist' && !todayRecapId && (

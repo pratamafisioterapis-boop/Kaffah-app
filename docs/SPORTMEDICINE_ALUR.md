@@ -207,5 +207,5 @@ Tombol "Pemantauan pemulihan" dihapus dari halaman Pasien. Kartu pasien yang pun
 
 ## Layar Sesi (terapis)
 - Form sesi hanya berisi keluhan, pemeriksaan (pengukuran), exercise, dan satu catatan ("Catatan sesi"). Modalitas elektrofisis, manual therapy, dan "Catatan tambahan" disembunyikan (`PlanChecklist` props `showModalities`/`showNotes`).
-- Setelah sesi tersimpan, layar terkunci (hanya lihat) dan tombol "Mulai sesi hari ini" di detail kasus berubah menjadi "Sesi hari ini tersimpan · Lihat".
+- Setelah sesi tersimpan, tombol "Mulai sesi hari ini" di detail kasus berubah menjadi "Sesi hari ini tersimpan · Ubah"; sesi tetap bisa diedit dan disimpan ulang ("Simpan perubahan").
 - Nama prosedur ditampilkan lewat `cleanProcedureName` (tanpa "(kombinasi)") di portal pasien dan seluruh UI terapis/PDF.

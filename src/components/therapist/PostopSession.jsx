@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -141,7 +141,6 @@ const PostopSession = ({ therapist }) => {
   const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [cleanProcedureName(episode.procedure_name)] : []), [episode?.procedure_name]);
 
   const addMeasurement = async () => {
-    if (existing) return;
     if (!selectedDef || !episode) { toast({ variant: 'destructive', title: 'Pilih pengukuran dulu' }); return; }
     const rows = [];
     const push = (side, raw) => {
@@ -167,21 +166,14 @@ const PostopSession = ({ therapist }) => {
   };
 
   const removeMeasurement = async (id) => {
-    if (existing) return;
     const { error } = await supabase.from('postop_measurements').delete().eq('id', id);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
     setMeasures((m) => m.filter((x) => x.id !== id));
   };
 
-  // Sesi yang sudah tersimpan terkunci: hanya bisa dilihat.
-  const locked = !!existing;
-  const lockRef = useRef(null);
-  // `inert` memblokir semua interaksi (klik, fokus, keyboard), termasuk elemen non-tombol.
-  useEffect(() => { if (lockRef.current) lockRef.current.inert = locked; }, [locked, loading]);
   const hasExercises = !!planData?.exercises && Object.values(planData.exercises).some(Boolean);
 
   const save = async () => {
-    if (existing) { toast({ title: 'Sesi sudah tersimpan', description: 'Sesi yang sudah tersimpan tidak bisa diubah.' }); return; }
     if (!hasExercises && !complaint.trim() && !note.trim() && !(planText || '').trim() && measures.length === 0) {
       toast({ variant: 'destructive', title: 'Belum ada isi', description: 'Isi keluhan, pemeriksaan, atau pilih minimal satu exercise.' });
       return;
@@ -242,10 +234,10 @@ const PostopSession = ({ therapist }) => {
             Pasien ini belum punya kasus pemulihan aktif, jadi pengukuran tidak tersedia. Keluhan dan exercise tetap bisa dicatat; buat kasus di Pemantauan pemulihan.
           </p>
         )}
-        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sesi sudah tersimpan' : ''}</p>
+        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tersimpan, simpan akan memperbarui' : ''}</p>
       </div>
 
-      <div ref={lockRef} aria-disabled={locked || undefined} className={locked ? 'contents select-none opacity-90 [&_*]:pointer-events-none' : 'contents'}>
+      <div className="contents">
       <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label className="font-medium text-slate-800">Keluhan hari ini</Label>
         <Textarea rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)}
@@ -337,21 +329,13 @@ const PostopSession = ({ therapist }) => {
       {/* Bilah aksi: di HP berbentuk kapsul yang selebar menu bawah dan duduk tepat di atasnya; di desktop bilah penuh di dasar. */}
       <div className="fixed inset-x-3 bottom-[calc(98px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
         <div className="mx-auto flex max-w-md items-center gap-1.5 rounded-[28px] border border-app-border bg-white/95 p-2 shadow-[0_14px_36px_-12px_rgba(11,60,90,0.45)] backdrop-blur lg:max-w-5xl lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-0">
-          {locked ? (
-            <Button className="h-12 flex-1 rounded-[20px] text-[15px] font-extrabold lg:h-14 lg:rounded-2xl lg:text-base" onClick={() => navigate(-1)}>
-              <ArrowLeft className="mr-2 h-5 w-5" />Kembali
-            </Button>
-          ) : (
-            <>
-              <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
-                className="flex h-12 shrink-0 items-center gap-1.5 rounded-[20px] px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50">
-                <X className="h-4 w-4" aria-hidden="true" />Batal
-              </button>
-              <Button className="h-12 flex-1 rounded-[20px] text-[15px] font-extrabold shadow-[0_10px_22px_-10px_rgba(11,111,164,0.9)] lg:h-14 lg:rounded-2xl lg:text-base" onClick={save} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}Simpan sesi
-              </Button>
-            </>
-          )}
+          <button type="button" onClick={() => navigate('/therapist/booking')} disabled={saving}
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-[20px] px-4 text-sm font-bold text-app-muted transition-colors hover:bg-app-soft active:bg-app-soft disabled:opacity-50">
+            <X className="h-4 w-4" aria-hidden="true" />Batal
+          </button>
+          <Button className="h-12 flex-1 rounded-[20px] text-[15px] font-extrabold shadow-[0_10px_22px_-10px_rgba(11,111,164,0.9)] lg:h-14 lg:rounded-2xl lg:text-base" onClick={save} disabled={saving}>
+            {saving ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Save className="mr-2 h-5 w-5" />}{existing ? 'Simpan perubahan' : 'Simpan sesi'}
+          </Button>
         </div>
       </div>
     </div>
