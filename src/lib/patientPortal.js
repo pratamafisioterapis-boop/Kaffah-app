@@ -1,4 +1,12 @@
-import { supabase } from '@/lib/customSupabaseClient';
+import { createClient } from '@supabase/supabase-js';
+import { supabase, supabaseUrl, supabaseAnonKey } from '@/lib/customSupabaseClient';
+
+// Klien khusus pasien: selalu berperan anon, tanpa sesi. Fungsi portal untuk pasien hanya diberi izin ke anon;
+// bila browser yang sama masih menyimpan login staf (mis. terapis menguji portal), klien utama mengirim peran
+// authenticated dan ditolak "permission denied". Fungsi kelola tautan (staf) tetap memakai klien utama.
+const portalClient = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'portal-anon' },
+});
 import { APP_DOMAIN, PUBLIC_DOMAIN } from '@/lib/domainRouting';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
@@ -162,7 +170,7 @@ export const saveDraft = (token, name, value) => {
 };
 
 const call = async (fn, args) => {
-  const { data, error } = await supabase.rpc(fn, args);
+  const { data, error } = await portalClient.rpc(fn, args);
   if (error) {
     const err = new Error(error.message);
     // 28000 = sesi tidak valid (dinonaktifkan admin atau tautan diganti)
@@ -192,7 +200,7 @@ export const portalApi = {
     }),
   // Tautan putar bertanda tangan dari Edge Function (cek sesi, fitur klinik, dan program pasien di server).
   videoUrl: async (session, exerciseId) => {
-    const { data, error } = await supabase.functions.invoke('portal-exercise-video', {
+    const { data, error } = await portalClient.functions.invoke('portal-exercise-video', {
       body: { session, exercise_id: exerciseId },
     });
     if (error || !data?.url) throw new Error('Video belum bisa diputar. Coba lagi nanti.');
@@ -203,7 +211,7 @@ export const portalApi = {
     const items = {};
     const ids = [...new Set(exerciseIds)];
     for (let offset = 0; offset < ids.length; offset += 50) {
-      const { data, error } = await supabase.functions.invoke('portal-exercise-video', {
+      const { data, error } = await portalClient.functions.invoke('portal-exercise-video', {
         body: { session, exercise_ids: ids.slice(offset, offset + 50) },
       });
       if (error || !data?.items) throw new Error('Media latihan belum bisa dimuat. Coba lagi nanti.');
@@ -224,7 +232,7 @@ export const portalApi = {
       p_session: session, p_therapist_id: therapistId, p_date: date, p_time: time, p_note: note || null,
     });
     // Notifikasi WhatsApp ke klinik, sama seperti booking online lainnya. Gagal kirim tidak membatalkan booking.
-    supabase.functions
+    portalClient.functions
       .invoke('process-booking-whatsapp-now', { body: { appointment_id: res.appointment_id, is_homecare: false, disable_whatsapp: false } })
       .catch(() => {});
     return res;
