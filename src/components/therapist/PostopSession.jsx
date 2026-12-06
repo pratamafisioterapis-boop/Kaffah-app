@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -141,6 +141,7 @@ const PostopSession = ({ therapist }) => {
   const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [cleanProcedureName(episode.procedure_name)] : []), [episode?.procedure_name]);
 
   const addMeasurement = async () => {
+    if (existing) return;
     if (!selectedDef || !episode) { toast({ variant: 'destructive', title: 'Pilih pengukuran dulu' }); return; }
     const rows = [];
     const push = (side, raw) => {
@@ -166,6 +167,7 @@ const PostopSession = ({ therapist }) => {
   };
 
   const removeMeasurement = async (id) => {
+    if (existing) return;
     const { error } = await supabase.from('postop_measurements').delete().eq('id', id);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
     setMeasures((m) => m.filter((x) => x.id !== id));
@@ -173,9 +175,13 @@ const PostopSession = ({ therapist }) => {
 
   // Sesi yang sudah tersimpan terkunci: hanya bisa dilihat.
   const locked = !!existing;
+  const lockRef = useRef(null);
+  // `inert` memblokir semua interaksi (klik, fokus, keyboard), termasuk elemen non-tombol.
+  useEffect(() => { if (lockRef.current) lockRef.current.inert = locked; }, [locked, loading]);
   const hasExercises = !!planData?.exercises && Object.values(planData.exercises).some(Boolean);
 
   const save = async () => {
+    if (existing) { toast({ title: 'Sesi sudah tersimpan', description: 'Sesi yang sudah tersimpan tidak bisa diubah.' }); return; }
     if (!hasExercises && !complaint.trim() && !note.trim() && !(planText || '').trim() && measures.length === 0) {
       toast({ variant: 'destructive', title: 'Belum ada isi', description: 'Isi keluhan, pemeriksaan, atau pilih minimal satu exercise.' });
       return;
@@ -239,7 +245,7 @@ const PostopSession = ({ therapist }) => {
         <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sesi sudah tersimpan' : ''}</p>
       </div>
 
-      <fieldset disabled={locked} className="contents">
+      <div ref={lockRef} aria-disabled={locked || undefined} className={locked ? 'contents select-none opacity-90 [&_*]:pointer-events-none' : 'contents'}>
       <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
         <Label className="font-medium text-slate-800">Keluhan hari ini</Label>
         <Textarea rows={3} value={complaint} onChange={(e) => setComplaint(e.target.value)}
@@ -326,7 +332,7 @@ const PostopSession = ({ therapist }) => {
         <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)}
           placeholder="Respons terhadap latihan, nyeri/bengkak, hal yang perlu dipantau…" />
       </Card>
-      </fieldset>
+      </div>
 
       {/* Bilah aksi: di HP berbentuk kapsul yang selebar menu bawah dan duduk tepat di atasnya; di desktop bilah penuh di dasar. */}
       <div className="fixed inset-x-3 bottom-[calc(98px+env(safe-area-inset-bottom,0px))] z-[58] lg:inset-x-0 lg:bottom-0 lg:border-t lg:border-app-border lg:bg-white/95 lg:p-3 lg:backdrop-blur lg:pl-[76px]">
