@@ -469,3 +469,20 @@ html.pp-lock, html.pp-lock body{height:100%;overflow:hidden;overscroll-behavior:
   .tmc-run .tmc-ctl .main{width:clamp(64px,calc(var(--h)*.1),92px);height:clamp(64px,calc(var(--h)*.1),92px)}
   .tmc-done .tmc-check{width:clamp(96px,calc(var(--h)*.17),150px);height:clamp(96px,calc(var(--h)*.17),150px)}
 }
+
+/* Layar timer ikut berwarna menurut tahap: Work merah, Rest biru (seperti Tabata). */
+.tmc{transition:background .35s ease}
+.tmc.k-prepare{background:linear-gradient(180deg,#C98A12,#7A4B05)}
+.tmc.k-work{background:linear-gradient(180deg,#E0372B,#8E1B14)}
+.tmc.k-rest{background:linear-gradient(180deg,#1F7AEC,#0B3F8F)}
+.tmc.k-setrest{background:linear-gradient(180deg,#7B57E8,#3B2899)}
+.tmc.k-cooldown{background:linear-gradient(180deg,#5F7B88,#33454E)}
+.tmc[class*="k-"] .tmc-ring .bg{fill:rgba(0,0,0,.16);stroke:rgba(255,255,255,.25)}
+.tmc[class*="k-"] .tmc-clock b{color:#fff}
+.tmc[class*="k-"] .tmc-clock span,.tmc[class*="k-"] .tmc-ttl span,.tmc[class*="k-"] .tmc-next span,.tmc[class*="k-"] .tmc-next em{color:rgba(255,255,255,.8)}
+.tmc[class*="k-"] .tmc-ic,.tmc[class*="k-"] .tmc-pct,.tmc[class*="k-"] .tmc-ctl button{background:rgba(255,255,255,.18)}
+.tmc[class*="k-"] .tmc-ctl .main{background:#fff;color:#1b1b1b}
+.tmc[class*="k-"] .tmc-next{background:rgba(0,0,0,.2);border-color:rgba(255,255,255,.18)}
+.tmc[class*="k-"] .tmc-dots i{background:rgba(255,255,255,.3)}
+.tmc[class*="k-"] .tmc-dots i.done{background:#fff}
+.tmc[class*="k-"] .tmc-media{border-color:rgba(255,255,255,.3)}
