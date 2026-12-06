@@ -129,7 +129,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle>Kirim Clinara ke pasien</DialogTitle>
           <DialogDescription>
