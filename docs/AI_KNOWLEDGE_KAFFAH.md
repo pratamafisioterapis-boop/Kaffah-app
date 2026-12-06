@@ -77,6 +77,12 @@ Kaffah Physiotherapy
 ```
 Terapis diurutkan berdasarkan jam kosong paling awal. Bila pasien meminta terapis perempuan/laki-laki, jadwal disaring sesuai gender.
 
+Bila pasien hanya menanyakan waktu tertentu ("ada yang pagi?", "sore bisa?"), jadwal disaring per waktu (parameter `time_of_day`: pagi 05:00-11:59, siang 12:00-14:59, sore 15:00-17:59, malam 18:00 ke atas) dan waktunya ditulis di judul, format tetap sama:
+```
+Berikut jadwal yang tersedia untuk hari Senin, 7 Desember 2026 (pagi):
+```
+Bila tidak ada slot di waktu itu, AI menyampaikan tidak ada jadwal pagi/siang/sore/malam dan menawarkan waktu atau hari lain.
+
 ## Aturan perilaku AI (usulan)
 - Menjawab sendiri sebanyak mungkin: jadwal kosong, jadwal yang sudah terbooking, sisa sesi paket, layanan, pertanyaan keluhan (dengan pola admin), tarif, lokasi, jam buka, durasi, cara booking, pembayaran.
 - Tidak memberi diagnosis atau saran medis; keluhan klinis diarahkan ke terapis saat sesi.
