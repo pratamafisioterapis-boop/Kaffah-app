@@ -676,10 +676,22 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
   const doneCount = items.filter((i) => i.done_today).length;
   const left = items.length - doneCount;
   const pct = items.length ? doneCount / items.length : 0;
-  const toggle = async (e) => {
+  const [fbFor, setFbFor] = useState(null);
+  const [fbPain, setFbPain] = useState(null);
+  const [fbNote, setFbNote] = useState('');
+  const commit = async (e, fb = null) => {
     setBusyId(e.exercise_id);
-    await onToggle(e.exercise_id, !e.done_today);
+    await onToggle(e.exercise_id, !e.done_today, null, fb);
     setBusyId(null);
+  };
+  // Mencentang selesai membuka lembar feedback nyeri (opsional); membatalkan centang langsung disimpan.
+  const toggle = (e) => {
+    if (e.done_today) { commit(e); return; }
+    setFbPain(null); setFbNote(''); setFbFor(e);
+  };
+  const submitFb = async (withFb) => {
+    const e = fbFor; setFbFor(null);
+    await commit(e, withFb ? { pain: fbPain, note: fbNote.trim() } : null);
   };
 
   return (
@@ -735,6 +747,24 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
           );
         })}
       </div>
+      {fbFor && (
+        <div className="fb-sheet" role="dialog" aria-modal="true" aria-label={`Feedback ${fbFor.title}`} onClick={() => submitFb(false)}>
+          <div className="fb-card" onClick={(ev) => ev.stopPropagation()}>
+            <b>{fbFor.title}</b>
+            <div className="fb-h">Bagaimana rasa nyerinya? <em>(opsional)</em></div>
+            <div className="fb-nrs" role="group" aria-label="Skala nyeri 0 sampai 10">
+              {Array.from({ length: 11 }, (_, n) => (
+                <button key={n} type="button" className={fbPain === n ? 'on' : ''} aria-pressed={fbPain === n}
+                  onClick={() => setFbPain(fbPain === n ? null : n)}>{n}</button>
+              ))}
+            </div>
+            <div className="fb-l"><span>Tidak nyeri</span><span>Nyeri hebat</span></div>
+            <textarea value={fbNote} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional)" onChange={(ev) => setFbNote(ev.target.value)} />
+            <button className="ex-timer" onClick={() => submitFb(true)}>Simpan &amp; tandai selesai</button>
+            <button className="fb-skip" onClick={() => submitFb(false)}>Lewati</button>
+          </div>
+        </div>
+      )}
       {timerFor && (
         <ExerciseTimer title={timerFor.title} dose={timerFor.dose} timerCfg={timerFor.timer}
           hasVideo={!!timerFor.has_video} videoUrl={urls[timerFor.exercise_id]} poster={posters[timerFor.exercise_id]}
