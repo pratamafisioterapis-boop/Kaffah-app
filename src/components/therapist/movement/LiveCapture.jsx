@@ -86,6 +86,46 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel 
     ctx.fillStyle = '#fff'; ctx.fillText(text, 24 * u, 31 * u);
   };
 
+  // Bingkai panduan posisi: siluet putus-putus + garis pinggul/lantai. Hijau bila semua pemeriksaan lolos.
+  // Hanya digambar sebelum merekam, jadi tidak ikut masuk ke video hasil.
+  const drawGuideFrame = (ctx, w, h) => {
+    const st = stateRef.current;
+    if (st.phase === 'recording' || st.phase === 'holding') return;
+    const u = Math.max(w, h) / 720;
+    const ok = (st.checks || []).length > 0 && st.checks.every((c) => c.ok);
+    const col = ok ? '#7BE08F' : 'rgba(255,255,255,.9)';
+    const cx = w / 2, top = h * 0.14, bot = h * 0.88, bh = bot - top;
+    const side = view === 'side';
+    const sw = bh * (side ? 0.07 : 0.14); // setengah lebar bahu
+    ctx.save();
+    ctx.lineWidth = 3 * u; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.setLineDash([12 * u, 9 * u]); ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 4 * u;
+    // kepala
+    ctx.beginPath(); ctx.arc(cx, top + bh * 0.06, bh * 0.05, 0, Math.PI * 2); ctx.stroke();
+    // badan: bahu - pinggul - kaki
+    const sh = top + bh * 0.16, hip = top + bh * 0.5;
+    const hw = side ? sw * 0.9 : bh * 0.09;
+    ctx.beginPath();
+    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx + sw, sh);
+    ctx.lineTo(cx + hw, hip); ctx.lineTo(cx + hw * 0.7, bot);
+    ctx.moveTo(cx - sw, sh); ctx.lineTo(cx - hw, hip); ctx.lineTo(cx - hw * 0.7, bot);
+    ctx.stroke();
+    // garis pinggul dan lantai
+    ctx.setLineDash([4 * u, 8 * u]); ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.moveTo(w * 0.08, hip); ctx.lineTo(w * 0.92, hip); ctx.moveTo(w * 0.2, bot); ctx.lineTo(w * 0.8, bot); ctx.stroke();
+    ctx.setLineDash([]); ctx.shadowBlur = 0;
+    ctx.font = `700 ${18 * u}px system-ui, sans-serif`; ctx.textBaseline = 'bottom';
+    const tag = (t, x, y, al) => { ctx.textAlign = al; const tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(11,36,51,.7)'; ctx.fillRect(al === 'left' ? x - 6 * u : x - tw - 6 * u, y - 24 * u, tw + 12 * u, 26 * u); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y - 3 * u); };
+    tag('Pinggul di garis ini', w * 0.08 + 8 * u, hip - 4 * u, 'left');
+    tag('Tapak kaki di garis ini', w * 0.8, bot - 4 * u, 'right');
+    ctx.textAlign = 'center';
+    const msg = ok ? 'Posisi pas' : 'Masukkan badan ke dalam bingkai';
+    const mw = ctx.measureText(msg).width;
+    ctx.fillStyle = ok ? 'rgba(20,110,60,.85)' : 'rgba(11,36,51,.72)'; ctx.fillRect(cx - mw / 2 - 12 * u, top - 40 * u < 8 * u ? 8 * u : top - 40 * u, mw + 24 * u, 30 * u);
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(msg, cx, (top - 40 * u < 8 * u ? 8 * u : top - 40 * u) + 15 * u);
+    ctx.restore();
+  };
+
   const frame = useCallback(async () => {
     const lp = loopRef.current;
     if (lp.stopped) return;
@@ -136,6 +176,7 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel 
         if (posture && st.phase === 'holding' && now - st.holdStart > POSTURE_HOLD_MS) { await finishPosture(w, h); return; }
       }
       const guides = kind === 'posture' && st.lm && (st.phase === 'holding') ? postureGuides(st.lm, view) : [];
+      drawGuideFrame(ctx, w, h);
       drawSkeleton(ctx, st.lm, { w, h, guides, clear: false, angles: kind !== 'posture' });
       drawHud(ctx, w, h);
     }
