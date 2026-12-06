@@ -48,7 +48,10 @@ export const buildPool = (items, info = {}) => (items || []).filter((it, i, all)
   // Latihan mobilitas/peregangan tidak diberi langkah generik "tambah beban".
   const allowGeneric = !/mobilitas|peregangan/i.test(x.g || '');
   const tail = x.progression ? `Variasi lebih sulit: ${String(x.progression).trim()}` : (allowGeneric ? GENERIC_STEP : null);
-  const ladder = Array.isArray(x.ladder) && x.ladder.length ? [...new Set([...x.ladder, tail].filter(Boolean))] : buildLadder(it.dose || x.d, x.progression, allowGeneric);
+  const start = it.dose || '';
+  let ladder = Array.isArray(x.ladder) && x.ladder.length ? [...new Set([...x.ladder, tail].filter(Boolean))] : buildLadder(it.dose || x.d, x.progression, allowGeneric);
+  // Dosis awal template yang belum ada di tangga (mis. 2×12 vs tangga 3×12...) dijadikan langkah pertama.
+  if (start && doseIndex(ladder, start) < 0) ladder = [start, ...ladder];
   return { id: it.id, name: x.n, type: x.g || '', mus: [...(x.mp || []), ...(x.ms || [])], ladder, startDose: it.dose || ladder[0] };
 });
 
@@ -94,6 +97,13 @@ export const statusOf = (e, h, gate) => {
 };
 
 export const currentDose = (e, h) => (h && h.lastDose ? h.lastDose : e.startDose);
+// Teks dosis yang disimpan bila langkah naik diterima: langkah dosis dipakai apa adanya, langkah variasi ditulis ringkas.
+export const stepToDose = (current, step) => {
+  if (!step) return current;
+  if (step.startsWith('Variasi lebih sulit: ')) return `${current} + ${step.slice('Variasi lebih sulit: '.length).toLowerCase()}`;
+  if (step === GENERIC_STEP) return `${current} + tambah beban/tahanan bertahap`;
+  return step;
+};
 export const nextDose = (e, h) => {
   const idx = doseIndex(e.ladder, currentDose(e, h));
   return idx >= 0 && idx < e.ladder.length - 1 ? e.ladder[idx + 1] : null;
