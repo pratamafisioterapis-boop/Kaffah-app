@@ -48,7 +48,9 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
   const lastBeep = useRef(-1);
   const vid = useRef(null);
 
-  const beep = useCallback((freq = 880, ms = 140) => {
+  // Bunyi mengikuti pola timer interval: tick pendek di 3 detik terakhir, bip panjang tinggi saat
+  // mulai gerak, bip pendek lebih tinggi saat istirahat, dan tiga bip saat selesai.
+  const beep = useCallback((cue) => {
     if (!sound) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -56,24 +58,35 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       audio.current = audio.current || new Ctx();
       const ctx = audio.current;
       if (ctx.state === 'suspended') ctx.resume();
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = freq; g.gain.value = 0.2;
-      o.connect(g); g.connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + ms / 1000);
+      const tone = (f, dur, gain, at = 0, type = 'sine') => {
+        const t = ctx.currentTime + at;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
+        g.gain.setValueAtTime(gain, t + Math.max(0.01, dur - 0.04));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      };
+      if (cue === 'tick') { tone(540, 0.1, 0.4); tone(1050, 0.08, 0.1); tone(4680, 0.02, 0.08); }
+      else if (cue === 'work') tone(2900, 0.45, 0.35);
+      else if (cue === 'rest') tone(4580, 0.2, 0.3);
+      else if (cue === 'done') [0, 0.25, 0.5].forEach((at) => tone(4580, 0.14, 0.3, at));
     } catch { /* tanpa suara */ }
   }, [sound]);
   const buzz = useCallback((p) => { if (!vibrateOn) return; try { navigator.vibrate?.(p); } catch { /* abaikan */ } }, [vibrateOn]);
 
   const goto = useCallback((i) => {
     if (i >= steps.length) {
-      setRunning(false); setScreen('done'); beep(660, 500); buzz([200, 100, 200, 100, 300]);
+      setRunning(false); setScreen('done'); beep('done'); buzz([200, 100, 200, 100, 300]);
       return;
     }
     const j = Math.max(0, i);
     setIdx(j); setLeft(steps[j].secs); lastBeep.current = -1;
     endAt.current = Date.now() + steps[j].secs * 1000;
-    beep(steps[j].kind === 'work' ? 1040 : 700, 220); buzz(steps[j].kind === 'work' ? 250 : 120);
+    beep(steps[j].kind === 'work' ? 'work' : 'rest'); buzz(steps[j].kind === 'work' ? 250 : 120);
   }, [steps, beep, buzz]);
 
   const start = () => { activeMs.current = 0; lastTs.current = Date.now(); setScreen('run'); setRunning(true); goto(0); };
@@ -89,7 +102,7 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       if (rem <= 0) { goto(idx + 1); return; }
       setLeft(rem);
       const c = Math.ceil(rem);
-      if (c <= 3 && c !== lastBeep.current) { lastBeep.current = c; beep(760, 90); }
+      if (c <= 3 && c !== lastBeep.current) { lastBeep.current = c; beep('tick'); }
     }, 200);
     return () => clearInterval(id);
   }, [running, idx, goto, beep]);
