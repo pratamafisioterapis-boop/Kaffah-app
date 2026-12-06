@@ -203,7 +203,7 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 
 ## Tahap 13 — Protokol lutut 4 fase (ACL, meniskus, PCL, kombinasi)
 
-Migrasi `20261207100000_sportmedicine_protokol_lutut.sql` (**belum diterapkan ke database**; harus diterapkan agar fitur berlaku). Sudah diuji di Postgres lokal dengan skema tiruan (tiga kali berturut-turut, hasil sama, tanpa duplikasi).
+Migrasi `20261207100000_sportmedicine_protokol_lutut.sql` (**sudah diterapkan ke database pada 2026-12-06**, lewat beberapa pernyataan SQL setara; isinya sama dengan file). Sudah diuji di Postgres lokal dengan skema tiruan (tiga kali berturut-turut, hasil sama, tanpa duplikasi).
 - **Katalog:** 28 latihan baru `SX01`–`SX28` di `plan_exercises` (global, `clinic_id` null). Kolom `how_to` (cara melakukan, Bahasa Indonesia), `dose`, `progression`, `caution` terbaca pasien di Clinara lewat `portal_get_program`; tidak ada perubahan kode portal. Baris klinik tidak tertimpa (`where clinic_id is null`).
 - **Template (semua tetap `draft`):** fase, restriksi, kriteria, dan latihan per fase **diganti** untuk `acl_recon`, `meniscus_repair`, `acl_meniscus_repair`, `pcl_recon`; ditambahkan `meniscectomy` dan `pcl_meniscus_repair`. Semuanya 4 fase (kunci `f1_…`–`f4_…`); Fase 4 memuat sub-fase 4A (lari, plyometrics) dan 4B (cutting, RTS) sebagai teks tujuan dan satu daftar latihan. Catatan lama template dipertahankan di akhir `note`; sumber baru ditambahkan ke `source_refs` tanpa duplikat.
 - Waktu per fase (minggu): ACL 0–2/2–6/6–12/12–52; meniskus repair 0–6/6–12/12–17/17–26; meniscectomy 0–2/2–4/4–6/6–12; PCL dan PCL + meniskus 0–6/6–12/12–26/26–52; ACL + meniskus 0–6/6–12/12–22/22–52. Hanya perkiraan: fase aktual ditetapkan terapis berdasarkan kriteria.
