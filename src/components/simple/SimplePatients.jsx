@@ -131,8 +131,9 @@ const SimplePatients = () => {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-bold text-app-ink">{p.full_name}</span>
                     <span className="block truncate text-xs text-app-muted">
-                      {[p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : null, p.phone].filter(Boolean).join(' · ') || '-'}
+                      {p.birth_date ? `${shortDate(p.birth_date)}${age != null ? ` (${age} th)` : ''}` : (p.phone ? '' : '-')}
                     </span>
+                    {p.phone && <span className="block truncate text-xs text-app-muted">{p.phone}</span>}
                   </span>
                 </button>
                 <span className="flex shrink-0 items-center [&_button]:h-9 [&_button]:w-9 sm:[&_button]:h-10 sm:[&_button]:w-10">
