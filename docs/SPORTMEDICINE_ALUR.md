@@ -186,3 +186,14 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - **Timer per latihan:** tombol **Timer** di baris latihan rencana sesi (`ExerciseTimerConfigDialog`) menyimpan `plan_data.exTimer[kode]` (prepare/work/rest/cycles/sets/setRest/cooldown). `portal_get_program` mengirimnya sebagai `timer`; timer portal memakainya, lalu mengikuti dosis bila kosong.
 - **Lama latihan:** timer yang selesai mencatat waktu aktual ke `patient_exercise_logs.duration_seconds` (`portal_log_exercise` dengan `p_duration`); tab Latihan terapis menampilkan rata-rata per latihan.
 - **Suara & getar:** dua tombol di layar atur timer, tersimpan di perangkat pasien (`clinara-portal:timer-prefs`).
+
+## Tahap 12 — Analisis gerak (postur, jalan, lari treadmill)
+
+- Menu **Analisis Gerak** (`/therapist/analisis-gerak`, di "Lainnya" pada HP) hanya ada di akun terapis klinik sport medicine. Pilih jenis (Postur / Jalan / Lari treadmill) dan arah kamera (depan/samping/belakang), lalu **Rekam** (kamera bawaan HP) atau **Pilih berkas**. Pasien boleh dipilih sebelum atau sesudah analisis; tanpa pasien hasil hanya tampil di layar.
+- Pose dibaca **di perangkat terapis** dengan MediaPipe Pose Landmarker (`@mediapipe/tasks-vision`, model `pose_landmarker_lite` dan WASM dilayani dari `/pose`, di-cache 7 hari lewat `vercel.json`). Video tidak diunggah. CSP memakai `'wasm-unsafe-eval'` untuk WASM. Video diputar dan dibaca per frame; di perangkat lambat kecepatan putar diturunkan otomatis. Maksimal 90 detik pertama.
+- Modul: `src/lib/poseAnalysis/` (`poseEngine` pembaca, `geometry` sudut/puncak, `posture`, `gait` jalan+lari, `draw` rangka) dan `src/components/therapist/movement/` (halaman, hasil, grafik).
+  - **Postur** (foto atau video diam, median seluruh frame): depan/belakang = kemiringan bahu, panggul, kepala, pergeseran badan, valgus/varus lutut; samping = kepala ke depan, posisi telinga/bahu/panggul terhadap garis tegak, condong badan, posisi lutut.
+  - **Jalan/lari** (samping): kadensi, asimetri waktu langkah, condong badan, jarak kaki di depan panggul saat menapak, fleksi lutut (saat menapak dan puncak), ekstensi panggul, gerak naik-turun panggul, pola mendarat, dan perubahan bentuk sepertiga akhir vs awal (kelelahan). (depan/belakang) kadensi, asimetri, gerak miring panggul, goyang badan, valgus lutut dinamis.
+  - Ambang status (Dalam batas / Perhatian / Perlu dicek) adalah ambang skrining kasar; label "Info" berarti tidak ada ambang, bandingkan antar sesi.
+- Tabel `movement_analyses` (RLS per klinik): metrik, deret grafik ringkas, catatan, kualitas, dan satu gambar kecil (JPEG data URL ±280 px). Riwayat tampil di halaman bila pasien dipilih.
+- Batasan: satu kamera = dua dimensi; tidak ada skala nyata (tanpa cm atau km/jam); bukan alat diagnosis.
