@@ -64,7 +64,7 @@ export const buildPostopSummaryPdf = async (opts) => {
   const phases = Array.isArray(template?.phases) ? template.phases : [];
   const activePhase = phases.find((p) => p.key === episode.phase_key);
   const info = [
-    ['Kasus', `${episode.procedure_name}${episode.laterality ? ` (${episode.laterality === 'left' ? 'kiri' : episode.laterality === 'right' ? 'kanan' : episode.laterality === 'both' ? 'dua sisi' : 'tengah'})` : ''}`],
+    ['Kasus', `${String(episode.procedure_name || '').replace(/\s*\(kombinasi\)/i, '').trim()}${episode.laterality ? ` (${episode.laterality === 'left' ? 'kiri' : episode.laterality === 'right' ? 'kanan' : episode.laterality === 'both' ? 'dua sisi' : 'tengah'})` : ''}`],
     [words.date, dmy(episode.surgery_date)],
     ['Lama pemulihan', `${formatPostopAge(episode.surgery_date, today)} ${words.since}`],
     ['Fase saat ini', activePhase?.label || 'Belum ditetapkan'],

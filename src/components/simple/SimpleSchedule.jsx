@@ -24,7 +24,7 @@ import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import PatientPicker from '@/components/simple/PatientPicker';
 import { Avatar } from '@/components/simple/SimpleHome';
-import { weeksSince, effectiveProcedureCode } from '@/lib/postop';
+import { weeksSince, effectiveProcedureCode, cleanProcedureName } from '@/lib/postop';
 
 const RECAP_COLS = 'id, recap_date, patient_id, diagnosis, therapist_id, therapist_name, status';
 
@@ -163,7 +163,7 @@ const SimpleSchedule = ({ therapist }) => {
                     </div>
                     {ep && (
                       <div className="mt-0.5 truncate text-xs font-semibold text-app-accent">
-                        {ep.procedure_name}{wk != null && wk >= 0 ? ` · minggu ${wk}` : ''}{ep.phase ? ` · ${ep.phase}` : ''}
+                        {cleanProcedureName(ep.procedure_name)}{wk != null && wk >= 0 ? ` · minggu ${wk}` : ''}{ep.phase ? ` · ${ep.phase}` : ''}
                       </div>
                     )}
                     {r.therapist_name && <div className="text-[11px] text-slate-400">Terapis: {r.therapist_name}</div>}

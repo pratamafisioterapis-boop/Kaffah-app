@@ -4,8 +4,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import {
   REGIONS, proceduresFor, episodeWords, isConservative, LATERALITY_OPTIONS, EPISODE_STATUS_LABELS,
-  formatPostopAge, isStale, exerciseLapse,
-} from '@/lib/postop';
+  formatPostopAge, isStale, exerciseLapse, cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -333,7 +332,7 @@ const PostopMonitor = ({ therapist }) => {
                     <span className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="block truncate text-[15px] font-bold text-app-ink">{e.patients?.full_name || '-'}</span>
-                        <span className="block truncate text-xs text-app-muted">{e.procedure_name} · {regionLabel(e.region)}, {sideLabel(e.laterality)}</span>
+                        <span className="block truncate text-xs text-app-muted">{cleanProcedureName(e.procedure_name)} · {regionLabel(e.region)}, {sideLabel(e.laterality)}</span>
                       </span>
                       <span className="shrink-0 rounded-full bg-app-soft px-2.5 py-1 text-[11px] font-extrabold text-app-accent">{formatPostopAge(e.surgery_date, today)}</span>
                     </span>

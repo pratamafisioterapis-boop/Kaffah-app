@@ -50,10 +50,10 @@ const PhaseExercises = ({ items, names, onNames, onChange }) => {
       {items.map((e, i) => (
         <div key={e.id} className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sm">{names[e.id] || e.id}</span>
-          <Input className="h-8 w-28" placeholder="Dosis" value={e.dose}
+          <Input className="h-8 w-24 shrink-0" placeholder="Dosis" value={e.dose}
             onChange={(ev) => onChange(items.map((x, j) => (j === i ? { ...x, dose: ev.target.value } : x)))} />
           <Button type="button" variant="ghost" size="icon" aria-label="Hapus latihan"
-            onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
+            className="shrink-0" onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
         </div>
       ))}
       <div className="relative">
@@ -169,7 +169,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
+      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto overflow-x-hidden max-w-xl [&_*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Atur fase &amp; tonggak</DialogTitle>
           <DialogDescription>"Simpan untuk kasus ini" hanya mengubah kasus ini; "Simpan sebagai template klinik" dipakai semua kasus prosedur yang sama di klinik Anda. Satu baris = satu tujuan / kriteria. Minggu boleh dikosongkan.</DialogDescription>
@@ -178,14 +178,14 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
         <div className="space-y-4">
           {rows.map((r, i) => (
             <div key={r.key} className="space-y-2 rounded-app border p-3">
+              <div className="space-y-1"><Label>Nama fase</Label>
+                <Input value={r.label} onChange={(e) => patchRow(i, { label: e.target.value })} /></div>
               <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-1"><Label>Nama fase</Label>
-                  <Input value={r.label} onChange={(e) => patchRow(i, { label: e.target.value })} /></div>
-                <div className="w-16 space-y-1"><Label>Mulai</Label>
+                <div className="flex-1 space-y-1"><Label>Minggu mulai</Label>
                   <Input inputMode="numeric" value={r.from} onChange={(e) => patchRow(i, { from: e.target.value })} /></div>
-                <div className="w-16 space-y-1"><Label>Sampai</Label>
+                <div className="flex-1 space-y-1"><Label>Sampai</Label>
                   <Input inputMode="numeric" value={r.to} onChange={(e) => patchRow(i, { to: e.target.value })} /></div>
-                <Button variant="ghost" size="icon" aria-label="Hapus fase" onClick={() => removeRow(i)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
+                <Button variant="ghost" size="icon" className="shrink-0" aria-label="Hapus fase" onClick={() => removeRow(i)}><Trash2 className="h-4 w-4 text-slate-400" /></Button>
               </div>
               <div className="space-y-1"><Label>Tujuan</Label>
                 <Textarea rows={2} value={r.goals} onChange={(e) => patchRow(i, { goals: e.target.value })} /></div>
