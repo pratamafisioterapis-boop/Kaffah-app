@@ -31,7 +31,7 @@ const PostopExerciseTab = ({ episode, today }) => {
         supabase.from('medical_records').select('id, created_at, assessment, plan_data')
           .eq('patient_id', episode.patient_id).gte('created_at', `${episode.surgery_date}T00:00:00`)
           .order('created_at', { ascending: false }).limit(60),
-        supabase.from('patient_exercise_logs').select('exercise_id, done_on, is_done, duration_seconds')
+        supabase.from('patient_exercise_logs').select('exercise_id, done_on, is_done, duration_seconds, pain_nrs, pain_note')
           .eq('patient_id', episode.patient_id).gte('done_on', since).eq('is_done', true),
       ]);
       const recs = (rRes.data || []).filter((r) => exercisesOf(r.plan_data).length > 0);
@@ -80,6 +80,8 @@ const PostopExerciseTab = ({ episode, today }) => {
     const lastDone = logs.filter((l) => ids.has(l.exercise_id)).map((l) => l.done_on).sort().pop() || null;
     return { days, countedDays: counted.length, pct: total ? Math.round((done / total) * 100) : null, perEx, lastDone };
   }, [program, programStart, logs, since, records]);
+
+  const painLogs = logs.filter((l) => l.pain_nrs != null || l.pain_note).sort((a, b) => (a.done_on < b.done_on ? 1 : -1)).slice(0, 20);
 
   if (loading) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>;
 
@@ -134,6 +136,28 @@ const PostopExerciseTab = ({ episode, today }) => {
           {' '}Hari sesi di klinik dihitung otomatis; di luar itu datanya dari centang Clinara, jadi pasien yang tidak membuka Clinara tampak tidak latihan.
         </p>
       </Card>
+
+      {painLogs.length > 0 && (
+        <Card className="rounded-[24px] border-app-border bg-white p-4">
+          <div className="mb-2 font-medium text-slate-800">Keluhan nyeri dari pasien <span className="font-normal text-slate-500">· saat menandai latihan selesai</span></div>
+          <ul className="divide-y rounded-app border text-sm">
+            {painLogs.map((l) => (
+              <li key={`${l.exercise_id}-${l.done_on}`} className="flex items-start justify-between gap-3 px-3 py-2">
+                <span className="min-w-0">
+                  <span className="font-medium">{names[l.exercise_id] || l.exercise_id}</span>
+                  <span className="text-slate-500"> · {dmy(l.done_on)}</span>
+                  {l.pain_note && <span className="block text-slate-600">“{l.pain_note}”</span>}
+                </span>
+                {l.pain_nrs != null && (
+                  <Badge variant="outline" className={l.pain_nrs >= 5 ? 'border-red-300 bg-red-50 text-red-700' : l.pain_nrs >= 3 ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700'}>
+                    NRS {l.pain_nrs}/10
+                  </Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card className="rounded-[24px] border-app-border bg-white p-4">
         <div className="mb-2 font-medium text-slate-800">Riwayat per kunjungan</div>

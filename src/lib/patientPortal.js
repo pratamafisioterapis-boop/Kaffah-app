@@ -219,10 +219,12 @@ export const portalApi = {
   // Fase pemulihan berjalan: { no, total, label } atau null.
   phase: (session) => call('portal_get_phase', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
-  logExercise: (session, exerciseId, done, durationSeconds = null) =>
+  logExercise: (session, exerciseId, done, durationSeconds = null, feedback = null) =>
     call('portal_log_exercise', {
       p_session: session, p_exercise_id: exerciseId, p_done: done,
       ...(durationSeconds != null ? { p_duration: Math.round(durationSeconds) } : {}),
+      ...(feedback?.pain != null ? { p_pain: feedback.pain } : {}),
+      ...(feedback?.note ? { p_note: feedback.note } : {}),
     }),
   // Tautan putar bertanda tangan dari Edge Function (cek sesi, fitur klinik, dan program pasien di server).
   videoUrl: async (session, exerciseId) => {

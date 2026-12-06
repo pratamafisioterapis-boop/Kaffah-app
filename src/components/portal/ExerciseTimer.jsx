@@ -41,6 +41,8 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
   const activeMs = useRef(0);
   const lastTs = useRef(0);
   const [marked, setMarked] = useState(!!done);
+  const [pain, setPain] = useState(null);
+  const [note, setNote] = useState('');
   const steps = useMemo(() => buildSteps(cfg), [cfg]);
   const endAt = useRef(0);
   const pausedMs = useRef(0);
@@ -250,7 +252,21 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
             <div><b className="num">{cfg.sets}</b><span>Sets</span></div>
             <div><b className="num">{cfg.cycles}</b><span>Cycles</span></div>
           </div>
-          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(Math.round(activeMs.current / 1000)); setMarked(true); onClose(); }}>Tandai selesai</button>}
+          {onDone && !marked && (
+            <div className="tmc-fb">
+              <div className="tmc-fb-h">Bagaimana rasa nyerinya? <em>(opsional)</em></div>
+              <div className="tmc-nrs" role="group" aria-label="Skala nyeri 0 sampai 10">
+                {Array.from({ length: 11 }, (_, n) => (
+                  <button key={n} type="button" className={pain === n ? 'on' : ''} aria-pressed={pain === n}
+                    onClick={() => setPain(pain === n ? null : n)}>{n}</button>
+                ))}
+              </div>
+              <div className="tmc-nrs-l"><span>Tidak nyeri</span><span>Nyeri hebat</span></div>
+              <textarea value={note} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional), misal: lutut terasa tarikan"
+                onChange={(e) => setNote(e.target.value)} />
+            </div>
+          )}
+          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(Math.round(activeMs.current / 1000), { pain, note: note.trim() }); setMarked(true); onClose(); }}>Tandai selesai</button>}
           <button className="tmc-alt" onClick={() => { setScreen('setup'); setRunning(false); }}>Ulangi / ubah pengaturan</button>
           <button className="tmc-alt" onClick={onClose}>Tutup</button>
         </div>
