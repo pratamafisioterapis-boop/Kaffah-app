@@ -7,7 +7,7 @@ import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock, Timer } from 'lucide-react';
 import { formatOnsetAgo } from '@/lib/onsetHelpers';
-import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft } from '@/lib/patientPortal';
+import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft, rememberPortal } from '@/lib/patientPortal';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './portal.css';
 
@@ -227,7 +227,7 @@ const GoalsCard = ({ goals }) => {
   );
 };
 
-const HomeTab = ({ home, goals, go, onLogout, install }) => {
+const HomeTab = ({ home, goals, go, onLogout, install, canBook }) => {
   const na = home.next_appointment;
   const pct = home.program_total ? Math.round((home.program_done_today / home.program_total) * 100) : 0;
   const left = home.program_total - home.program_done_today;
@@ -263,15 +263,15 @@ const HomeTab = ({ home, goals, go, onLogout, install }) => {
                   <div className="muted small">{[na.therapist && shortName(na.therapist), daysUntil(na.appointment_date)].filter(Boolean).join(' · ')}</div>
                 </div>
               </div>
-              <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>
+              {canBook && <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>}
             </section>
-          ) : (
+          ) : canBook ? (
             <section className="card">
               <h3>Belum ada jadwal sesi</h3>
               <p className="muted" style={{ margin: '6px 0 16px' }}>Pilih hari dan jam terapi berikutnya.</p>
               <button className="btn" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Booking jadwal</button>
             </section>
-          )}
+          ) : null}
           {home.program_total > 0 && (
             <section className="card">
               <div className="row" style={{ alignItems: 'baseline' }}>
@@ -1046,6 +1046,7 @@ const PatientPortalPage = () => {
   const [progress, setProgress] = useState(null);
   const [goals, setGoals] = useState([]);
   const [postop, setPostop] = useState(null);
+  const [features, setFeatures] = useState(null); // null = belum diketahui; booking disembunyikan sampai klinik terbukti memakainya
   const [program, setProgram] = useState([]);
   const [history, setHistory] = useState([]);
   const [toast, setToast] = useState('');
@@ -1141,8 +1142,10 @@ const PatientPortalPage = () => {
     if (tab === 'lat') portalApi.program(session).then(setProgram).catch(guard);
     if (tab === 'fb') portalApi.listFeedback(session).then(setHistory).catch(guard);
     if (tab === 'home') refreshHome(session);
+    rememberPortal(token);
+    if (!features) portalApi.features(session).then(setFeatures).catch(guard);
     return undefined;
-  }, [tab, phase, session, backToGate, refreshHome]);
+  }, [tab, phase, session, backToGate, refreshHome, features, token]);
   useEffect(() => {
     if (phase !== 'app' || !session) return undefined;
     const t = setInterval(() => refreshHome(session), 30000);
@@ -1205,11 +1208,11 @@ const PatientPortalPage = () => {
     <div className="pp">{head}
       <div className="pp-col">
         <div className={`pp-body${tab === 'chat' ? ' chatting' : ''}`}>
-          {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
+          {tab === 'home' && home && <HomeTab home={home} goals={goals} canBook={features?.booking_enabled === true} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
           {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} postop={postop} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
           {tab === 'lat' && <ProgramTab key={session} session={session} items={program} therapist={home?.therapist} onToggle={toggleExercise} />}
           {tab === 'fb' && <FeedbackTab token={token} history={history} onSubmit={submitFeedback} />}
-          {tab === 'book' && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
+          {tab === 'book' && features?.booking_enabled === true && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
           {tab === 'chat' && <ChatTab token={token} session={session} therapist={home?.therapist} clinicName={home?.clinic?.name} onUnauthorized={() => backToGate('Sesi Anda berakhir.')} />}
         </div>
         <nav className="nav" role="tablist" aria-label="Menu">
