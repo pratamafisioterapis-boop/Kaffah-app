@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import { dayLabel, diagnosisLabelText, collectDiagnosisIds, safeSearch, addDaysIso } from '@/lib/simpleMode';
 import { loadDiagnosisLabels } from '@/lib/simpleDiagnosis';
+import { cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
@@ -47,7 +48,7 @@ const SimpleRecaps = () => {
       const map = {};
       (eps || []).forEach((e) => {
         const side = LATERALITY_ID[e.laterality];
-        const label = `${String(e.procedure_name || '').replace(/\s*\(kombinasi\)/i, '').trim()}${side ? ` (${side})` : ''}`;
+        const label = `${cleanProcedureName(e.procedure_name)}${side ? ` (${side})` : ''}`;
         if (!map[e.patient_id]) map[e.patient_id] = [];
         if (label && !map[e.patient_id].includes(label)) map[e.patient_id].push(label);
       });
