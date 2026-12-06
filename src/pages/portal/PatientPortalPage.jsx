@@ -1011,6 +1011,30 @@ const ChatTab = ({ token, session, therapist, clinicName, onUnauthorized }) => {
 // ---------------------------------------------------------------- Page
 const PatientPortalPage = () => {
   useEffect(() => { loadFontStylesheet('portal-fonts', PORTAL_FONTS); }, []);
+  // Tinggi layar yang benar-benar terlihat. Samsung Internet dan beberapa browser lain salah menghitung 100dvh saat bilah
+  // alamat bergeser, sehingga bagian atas terpotong dan menu bawah naik. Ikuti visualViewport dan kunci scroll dokumen.
+  useEffect(() => {
+    const root = document.documentElement;
+    const fit = () => {
+      const vv = window.visualViewport;
+      const hgt = Math.round(vv?.height || window.innerHeight);
+      root.style.setProperty('--pp-h', `${hgt}px`);
+      if (window.scrollY) window.scrollTo(0, 0);
+    };
+    fit();
+    const vv = window.visualViewport;
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    vv?.addEventListener('resize', fit);
+    root.classList.add('pp-lock');
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('orientationchange', fit);
+      vv?.removeEventListener('resize', fit);
+      root.classList.remove('pp-lock');
+      root.style.removeProperty('--pp-h');
+    };
+  }, []);
   const { token } = useParams();
   const [phase, setPhase] = useState('loading'); // loading | retry | blocked | gate | app
   const [branding, setBranding] = useState(null);
