@@ -1,0 +1,74 @@
+import React from 'react';
+import MiniChart from './MiniChart';
+
+const STATUS = {
+  ok: { label: 'Dalam batas', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  warn: { label: 'Perhatian', cls: 'bg-amber-50 text-amber-800 border-amber-300' },
+  high: { label: 'Perlu dicek', cls: 'bg-red-50 text-red-700 border-red-300' },
+  info: { label: 'Info', cls: 'bg-slate-50 text-slate-600 border-slate-200' },
+};
+
+const fmt = (v) => (v == null || v === '' ? '-' : typeof v === 'number' ? String(v).replace('.', ',') : v);
+
+export const Metric = ({ m }) => {
+  const s = STATUS[m.status] || STATUS.info;
+  return (
+    <li className="flex items-start justify-between gap-3 py-2.5">
+      <div className="min-w-0">
+        <div className="text-sm font-semibold text-app-ink">{m.label}</div>
+        {m.hint ? <div className="mt-0.5 text-xs leading-snug text-app-muted">{m.hint}</div> : null}
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="text-base font-extrabold text-app-ink">{fmt(m.value)}<span className="ml-1 text-xs font-semibold text-app-muted">{m.unit}</span></div>
+        <span className={`mt-0.5 inline-block rounded-full border px-2 py-px text-[11px] font-bold ${s.cls}`}>{s.label}</span>
+      </div>
+    </li>
+  );
+};
+
+// Hasil satu analisis: kartu ringkas yang perlu perhatian, daftar ukuran, grafik, catatan.
+const ResultView = ({ result, media }) => {
+  const { metrics = [], series, notes = [], quality } = result;
+  const flagged = metrics.filter((m) => m.status === 'warn' || m.status === 'high');
+  return (
+    <div className="space-y-3">
+      {media}
+      {metrics.length === 0 ? (
+        <div className="rounded-[24px] border border-dashed border-app-border bg-white p-5 text-sm text-app-muted">{notes[0] || 'Tidak ada hasil.'}</div>
+      ) : (
+        <>
+          <div className="rounded-[24px] border border-app-border bg-white p-4">
+            <div className="text-sm font-extrabold text-app-ink">
+              {flagged.length === 0 ? 'Semua ukuran utama dalam batas' : `${flagged.length} ukuran perlu perhatian`}
+            </div>
+            {flagged.length > 0 && (
+              <ul className="mt-1 flex flex-wrap gap-1.5">
+                {flagged.map((m) => (
+                  <li key={m.key} className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${STATUS[m.status].cls}`}>{m.label}: {fmt(m.value)}{m.unit ? ` ${m.unit}` : ''}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {series && (
+            <div className="rounded-[24px] border border-app-border bg-white p-4">
+              <div className="mb-2 text-sm font-extrabold text-app-ink">Sudut lutut sepanjang rekaman</div>
+              <MiniChart series={series} />
+            </div>
+          )}
+          <div className="rounded-[24px] border border-app-border bg-white px-4 py-1">
+            <ul className="divide-y divide-app-border">{metrics.map((m) => <Metric key={m.key} m={m} />)}</ul>
+          </div>
+        </>
+      )}
+      {(notes.length > 0 || quality) && (
+        <div className="space-y-1 rounded-[24px] bg-app-soft/60 p-4 text-xs leading-relaxed text-app-muted">
+          {quality?.fps ? <p>Rekaman {quality.duration} dtk, {quality.fps} frame/dtk, {Math.round((quality.used / quality.total) * 100)}% frame terbaca.</p> : null}
+          {notes.slice(metrics.length === 0 ? 1 : 0).map((n) => <p key={n}>{n}</p>)}
+          <p>Alat bantu skrining, bukan diagnosis. Pengukuran dari satu kamera bersifat dua dimensi.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ResultView;

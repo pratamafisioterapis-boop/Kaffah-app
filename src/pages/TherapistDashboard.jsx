@@ -23,6 +23,7 @@ const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/
 const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
 const SimplePatientProfile = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatientProfile'), 'SimplePatientProfile'));
 const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
+const MovementAnalysisPage = React.lazy(lazyRetry(() => import('@/components/therapist/movement/MovementAnalysisPage'), 'MovementAnalysisPage'));
 const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const PostopSession = React.lazy(lazyRetry(() => import('@/components/therapist/PostopSession'), 'PostopSession'));
 const Anatomy3DExplorer = React.lazy(lazyRetry(() => import('@/components/therapist/Anatomy3DExplorer'), 'Anatomy3DExplorer'));
@@ -130,6 +131,7 @@ const TherapistDashboard = () => {
     { label: 'Pasien', path: '/therapist/patients', icon: 'Users' },
     { label: 'Jadwal', path: '/therapist/booking', icon: 'Calendar' },
     { label: 'Chat Pasien', path: '/therapist/clinara-pasien', icon: 'MessageSquare', requiresPortal: true },
+    { label: 'Analisis Gerak', path: '/therapist/analisis-gerak', icon: 'Activity' },
     { label: 'Settings', path: '#settings', icon: 'Settings', onClick: () => setSettingsOpen(true) },
   ];
 
@@ -187,6 +189,7 @@ const TherapistDashboard = () => {
           {/* Other Routes */}
           <Route path="/booking" element={<SimpleModeSwitch simple={<SimpleSchedule therapist={therapistProfile} />} full={<TherapistBookingCalendar therapist={therapistProfile} />} />} />
           <Route path="/schedule-appointment" element={<TherapistAppointmentScheduler therapist={therapistProfile} />} />
+          <Route path="/analisis-gerak" element={<MovementAnalysisPage />} />
           <Route path="/pasca-operasi" element={<PostopMonitor therapist={therapistProfile} />} />
           <Route path="/sesi/:recapId" element={<PostopSession therapist={therapistProfile} />} />
           <Route path="/appointments" element={<TherapistPatientHistory therapist={therapistProfile} />} />
