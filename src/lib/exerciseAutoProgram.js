@@ -12,7 +12,7 @@ const fixTimes = (d) => String(d || '').replace(/(\d)\s*[x×]\s*(\d)/gi, '$1×$2
 export const normDose = (d) => fixTimes(d).toLowerCase().replace(/\s+/g, '');
 
 // Tangga dosis dari dosis awal: [dosis awal, ..., langkah lebih sulit]. Dipakai bila kolom progression_ladder kosong.
-export const buildLadder = (dose, progression = '') => {
+export const buildLadder = (dose, progression = '', allowGeneric = true) => {
   const d = fixTimes(dose).trim();
   const steps = [d];
   let m;
@@ -28,10 +28,11 @@ export const buildLadder = (dose, progression = '') => {
     next.forEach((s) => steps.push(`${a}×${s}${rest}`));
   } else if ((m = d.match(/^(\d+)\s*mnt$/i))) {
     const t = Number(m[1]);
-    [t + 5, t + 10].filter((s) => s <= 30).forEach((s) => steps.push(`${s} mnt`));
+    (t < 5 ? [t + 1, t + 2] : [t + 5, t + 10]).filter((s) => s <= 30).forEach((s) => steps.push(`${s} mnt`));
   }
   const prog = String(progression || '').trim();
-  steps.push(prog ? `Variasi lebih sulit: ${prog}` : GENERIC_STEP);
+  if (prog) steps.push(`Variasi lebih sulit: ${prog}`);
+  else if (allowGeneric) steps.push(GENERIC_STEP);
   return [...new Set(steps.filter(Boolean))];
 };
 
@@ -41,11 +42,13 @@ export const doseIndex = (ladder, dose) => {
 };
 
 // Pool latihan: items = [{id, dose}] dari template fase; info = {id: {n, g, mp, ms, ladder, progression}} dari katalog.
-export const buildPool = (items, info = {}) => (items || []).filter((it) => it && it.id && info[it.id]).map((it) => {
+export const buildPool = (items, info = {}) => (items || []).filter((it, i, all) => it && it.id && info[it.id] && all.findIndex((o) => o?.id === it.id) === i).map((it) => {
   const x = info[it.id];
   // Tangga dari database (usulan terapis) ditutup langkah lebih sulit; bila kosong dihitung dari dosis template.
-  const tail = x.progression ? `Variasi lebih sulit: ${String(x.progression).trim()}` : GENERIC_STEP;
-  const ladder = Array.isArray(x.ladder) && x.ladder.length ? [...new Set([...x.ladder, tail])] : buildLadder(it.dose || x.d, x.progression);
+  // Latihan mobilitas/peregangan tidak diberi langkah generik "tambah beban".
+  const allowGeneric = !/mobilitas|peregangan/i.test(x.g || '');
+  const tail = x.progression ? `Variasi lebih sulit: ${String(x.progression).trim()}` : (allowGeneric ? GENERIC_STEP : null);
+  const ladder = Array.isArray(x.ladder) && x.ladder.length ? [...new Set([...x.ladder, tail].filter(Boolean))] : buildLadder(it.dose || x.d, x.progression, allowGeneric);
   return { id: it.id, name: x.n, type: x.g || '', mus: [...(x.mp || []), ...(x.ms || [])], ladder, startDose: it.dose || ladder[0] };
 });
 
