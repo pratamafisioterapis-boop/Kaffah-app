@@ -4,6 +4,7 @@ import { Camera, CheckCircle2, Circle, Loader2, RefreshCcw, Square, X } from 'lu
 import { detectLive } from '@/lib/poseAnalysis/poseEngine';
 import { drawSkeleton } from '@/lib/poseAnalysis/draw';
 import { liveChecks } from '@/lib/poseAnalysis/liveChecks';
+import { LM } from '@/lib/poseAnalysis/geometry';
 import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
 import { analyzeGait } from '@/lib/poseAnalysis/gait';
 import { analyzeExercise, createRepCounter } from '@/lib/poseAnalysis/exercises';
@@ -21,6 +22,13 @@ const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Ma
 
 // Kamera langsung: rangka real-time, pemeriksaan posisi kamera, hitung mundur, lalu rekam video beserta overlay.
 // Postur: otomatis mengambil gambar setelah posisi pas. Jalan/lari: rekam sampai Selesai (maks 90 dtk).
+const STILL_LIMIT = 0.02; // pergeseran titik utama maksimum (fraksi tinggi layar) selama menahan
+const KEY_PTS = [LM.nose, LM.shL, LM.shR, LM.hipL, LM.hipR, LM.knL, LM.knR, LM.anL, LM.anR];
+const stillDelta = (ref, lm, h) => {
+  if (!ref || !lm) return Infinity;
+  return Math.max(...KEY_PTS.map((i) => Math.hypot(lm[i].x - ref[i].x, lm[i].y - ref[i].y))) / h;
+};
+
 const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, onCancel }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -182,7 +190,11 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
           setHud((prev) => ({ ...prev, fps: st.hud.fps || 0, elapsed: st.hud.elapsed || 0, cadence: st.hud.cadence ?? null, kind: st.hud.kind ?? null, reps: st.hud.reps || 0, phase: st.hud.phase || '' }));
         }
         // Postur: otomatis ambil saat posisi pas.
-        if (posture && st.phase === 'live' && st.readySince && now - st.readySince > READY_HOLD_MS) { st.holdStart = now; st.t0 = now; framesRef.current = []; setPh('holding'); }
+        if (posture && st.phase === 'live' && st.readySince && now - st.readySince > READY_HOLD_MS) { st.holdStart = now; st.t0 = now; st.holdRef = st.lm; framesRef.current = []; setPh('holding'); }
+        // Harus diam: bila badan bergeser, hitungan tahan diulang supaya rangka cocok dengan gambar yang diambil.
+        if (posture && st.phase === 'holding') {
+          if (!st.lm || stillDelta(st.holdRef, st.lm, h) > STILL_LIMIT) { st.holdRef = st.lm; st.holdStart = now; st.t0 = now; framesRef.current = []; }
+        }
         if (posture && st.phase === 'holding' && now - st.holdStart > POSTURE_HOLD_MS) { await finishPosture(w, h); return; }
       }
       const guides = kind === 'posture' && st.lm && (st.phase === 'holding') ? postureGuides(st.lm, view) : [];
@@ -205,7 +217,9 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
   async function finishPosture(w, h) {
     setPh('processing');
     const canvas = canvasRef.current;
-    const lm = medianPose(framesRef.current);
+    const lastT = framesRef.current.length ? framesRef.current[framesRef.current.length - 1].t : 0;
+    const tail = framesRef.current.filter((f) => f.t >= lastT - 1);
+    const lm = medianPose(tail.some((f) => f.lm) ? tail : framesRef.current);
     const ctx = canvas.getContext('2d');
     ctx.drawImage(videoRef.current, 0, 0, w, h);
     drawSkeleton(ctx, lm, { w, h, guides: postureGuides(lm, view), clear: false });

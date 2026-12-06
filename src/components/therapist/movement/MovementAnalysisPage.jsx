@@ -138,10 +138,13 @@ const MovementAnalysisPage = () => {
       },
       onDone: () => {
         if (kind === 'posture') {
-          const lm = medianPose(frames);
+          // Median hanya dari frame di sekitar titik yang ditampilkan, supaya rangka cocok dengan gambar.
+          const mid = Math.min(total / 2, video.duration || 0);
+          const near = frames.filter((f) => f.lm && Math.abs(f.t - mid) <= 0.5);
+          const lm = medianPose(near.length >= 3 ? near : frames);
           landmarksRef.current = lm;
           guidesRef.current = postureGuides(lm, view);
-          video.currentTime = Math.min(total / 2, video.duration || 0);
+          video.currentTime = mid;
           video.onseeked = () => { redraw(lm, guidesRef.current); video.onseeked = null; };
           finishWith(analyzePosture(lm, view));
         } else if (kind === 'exercise') {
