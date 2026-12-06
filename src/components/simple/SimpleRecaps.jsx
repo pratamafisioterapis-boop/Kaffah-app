@@ -4,10 +4,13 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { todayWita } from '@/lib/soapFirst';
 import { dayLabel, diagnosisLabelText, collectDiagnosisIds, safeSearch, addDaysIso } from '@/lib/simpleMode';
 import { loadDiagnosisLabels } from '@/lib/simpleDiagnosis';
+import { cleanProcedureName } from '@/lib/postop';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Search, FileText } from 'lucide-react';
+
+const LATERALITY_ID = { left: 'kiri', right: 'kanan', bilateral: 'kedua sisi' };
 
 // Daily Recaps versi sederhana: hanya daftar pasien per hari dan diagnosanya.
 const SimpleRecaps = () => {
@@ -22,6 +25,7 @@ const SimpleRecaps = () => {
   const [patientsById, setPatientsById] = useState({});
   const [loading, setLoading] = useState(true);
   const [labelById, setLabelById] = useState({});
+  const [caseByPatient, setCaseByPatient] = useState({}); // klinik sport medicine: nama kasus aktif sebagai diagnosa
 
   const load = useCallback(async () => {
     if (!clinicId) return;
@@ -37,8 +41,21 @@ const SimpleRecaps = () => {
     if (ids.length) {
       const { data: ps } = await supabase.from('patients').select('id, full_name').in('id', ids);
       setPatientsById(Object.fromEntries((ps || []).map((p) => [p.id, p])));
+      // Terapis sport medicine tidak memakai SOAP, jadi diagnosanya adalah nama kasus pemulihan yang aktif.
+      const { data: eps } = await supabase.from('postop_episodes')
+        .select('patient_id, procedure_name, laterality, surgery_date')
+        .eq('clinic_id', clinicId).eq('status', 'active').in('patient_id', ids).order('surgery_date', { ascending: false });
+      const map = {};
+      (eps || []).forEach((e) => {
+        const side = LATERALITY_ID[e.laterality];
+        const label = `${cleanProcedureName(e.procedure_name)}${side ? ` (${side})` : ''}`;
+        if (!map[e.patient_id]) map[e.patient_id] = [];
+        if (label && !map[e.patient_id].includes(label)) map[e.patient_id].push(label);
+      });
+      setCaseByPatient(map);
     } else {
       setPatientsById({});
+      setCaseByPatient({});
     }
     setLoading(false);
   }, [clinicId, from, to, toast]);
@@ -50,13 +67,13 @@ const SimpleRecaps = () => {
     const map = new Map();
     rows.forEach((r) => {
       const name = patientsById[r.patient_id]?.full_name || 'Pasien';
-      const dx = diagnosisLabelText(r.diagnosis, labelById);
+      const dx = diagnosisLabelText(r.diagnosis, labelById) || (caseByPatient[r.patient_id] || []).join(', ');
       if (q && !`${name} ${dx}`.toLowerCase().includes(q)) return;
       if (!map.has(r.recap_date)) map.set(r.recap_date, []);
       map.get(r.recap_date).push({ ...r, name, dx });
     });
     return [...map.entries()];
-  }, [rows, patientsById, search, labelById]);
+  }, [rows, patientsById, search, labelById, caseByPatient]);
 
   return (
     <div className="space-y-4">
@@ -64,7 +81,7 @@ const SimpleRecaps = () => {
         <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
           <FileText className="h-5 w-5 text-app-accent" /> Daily Recaps
         </h1>
-        <p className="text-sm text-slate-500">Daftar pasien dan diagnosa per hari. Diagnosa terisi otomatis dari SOAP.</p>
+        <p className="text-sm text-slate-500">Daftar pasien dan diagnosa per hari. Diagnosa dari SOAP, atau nama kasus pemulihan yang aktif.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -92,7 +109,7 @@ const SimpleRecaps = () => {
                 <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <div className="min-w-0">
                     <span className="font-medium text-slate-800">{r.name}</span>
-                    <span className="text-slate-500"> · {r.dx || <span className="text-slate-400">belum ada diagnosa (diisi lewat SOAP)</span>}</span>
+                    <span className="text-slate-500"> · {r.dx || <span className="text-slate-400">belum ada diagnosa</span>}</span>
                   </div>
                 </li>
               ))}

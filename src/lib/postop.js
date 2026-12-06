@@ -70,6 +70,9 @@ export const episodeWords = (ep) => (isConservative(ep)
   ? { date: 'Tanggal cedera', since: 'sejak cedera', kind: 'Cedera non-operasi', lead: 'Cedera' }
   : { date: 'Tanggal operasi', since: 'sejak operasi', kind: 'Pasca operasi', lead: 'Operasi' });
 
+// Nama prosedur untuk tampilan ringkas: tanpa keterangan teknis "(kombinasi)".
+export const cleanProcedureName = (n) => String(n || '').replace(/\s*\(kombinasi\)/i, '').trim();
+
 export const LATERALITY_OPTIONS = [
   { value: 'left', label: 'Kiri' },
   { value: 'right', label: 'Kanan' },
