@@ -45,6 +45,9 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
+  // Layar isian sesi: menu bawah diganti bar Simpan/Batal milik halaman itu.
+  const hideTabs = location.pathname.startsWith('/therapist/sesi/');
+
   const isActive = (item) => (item.path === '/therapist'
     ? location.pathname === '/therapist' || location.pathname === '/therapist/'
     // Pemantauan pemulihan menyatu dengan menu Pasien di mode sport medicine.
@@ -217,7 +220,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       </AnimatePresence>
 
       {/* Tab bar bawah (HP) */}
-      {sport ? (
+      {hideTabs ? null : sport ? (
         <nav className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
           {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
             const active = item ? isActive(item) : menuOpen;

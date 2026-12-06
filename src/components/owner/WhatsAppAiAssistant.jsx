@@ -414,8 +414,8 @@ const WhatsAppAiAssistant = () => {
           </div>
 
           {canEdit && (
-            <div className="flex justify-end sticky bottom-3 z-10">
-              <Button className="w-full sm:w-auto shadow-md" onClick={handleSave} disabled={!dirty || saving}>
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end border-t border-slate-200 bg-white px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+              <Button className="h-12 w-full rounded-[16px] font-extrabold sm:w-auto" onClick={handleSave} disabled={!dirty || saving}>
                 {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                 Simpan pengaturan
               </Button>
