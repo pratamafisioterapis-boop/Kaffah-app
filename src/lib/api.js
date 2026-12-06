@@ -1353,17 +1353,17 @@ export const getPlanOptions = async () => {
   return { data: { epa: pick('epa'), manual: pick('manual') }, error: null };
 };
 // Daftar exercise Plan SOAP untuk diagnosa terpilih (tabel diagnosis_exercise_plans + plan_exercises).
-// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3]], c } }, exercises: { id: { n, g, h, d, p, c } } }
+// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3],[id fase4]], c } }, exercises: { id: { n, g, h, d, p, c } } }
 export const getPlanForDiagnoses = async (labels = []) => {
   const keys = [...new Set(labels.map((l) => String(l).trim().toLowerCase()).filter(Boolean))];
   if (keys.length === 0) return { data: { byDiagnosis: {}, exercises: {} }, error: null };
   const { data: plans, error } = await supabase
     .from('diagnosis_exercise_plans')
-    .select('diagnosis_key, display_name, phase1, phase2, phase3, caution')
+    .select('diagnosis_key, display_name, phase1, phase2, phase3, phase4, caution')
     .in('diagnosis_key', keys);
   if (error) return { data: { byDiagnosis: {}, exercises: {} }, error };
-  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3], c: p.caution }]));
-  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3]))];
+  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3, p.phase4 || []], c: p.caution }]));
+  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3, ...(p.phase4 || [])]))];
   let exercises = {};
   if (ids.length) {
     const { data: rows, error: exError } = await supabase

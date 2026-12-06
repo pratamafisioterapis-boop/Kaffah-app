@@ -246,7 +246,7 @@ const ExerciseVideoManager = () => {
       supabase.from('medical_records').select('id', { count: 'exact', head: true }).contains('plan_data', { exercises: { [id]: true } }),
       supabase.from('patient_exercise_logs').select('id', { count: 'exact', head: true }).eq('exercise_id', id),
       supabase.from('diagnosis_exercise_plans').select('diagnosis_key', { count: 'exact', head: true })
-        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`),
+        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`),
     ]);
     const err = soap.error || logs.error || plans.error;
     if (err) { toast({ variant: 'destructive', title: 'Gagal memeriksa pemakaian latihan', description: err.message }); setDel(null); return; }
@@ -271,12 +271,12 @@ const ExerciseVideoManager = () => {
     // Bersihkan kodenya dari rencana diagnosa supaya nomor ini tidak pernah menunjuk latihan lain kelak.
     let cleanupFailed = false;
     const { data: plans, error: pErr } = await supabase.from('diagnosis_exercise_plans')
-      .select('diagnosis_key, phase1, phase2, phase3').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`);
+      .select('diagnosis_key, phase1, phase2, phase3, phase4').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`);
     if (pErr) cleanupFailed = true;
     else {
       for (const pl of plans || []) {
         const { error: uErr } = await supabase.from('diagnosis_exercise_plans').update({
-          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id),
+          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id), phase4: (pl.phase4 || []).filter((x) => x !== id),
         }).eq('diagnosis_key', pl.diagnosis_key);
         if (uErr) cleanupFailed = true;
       }
