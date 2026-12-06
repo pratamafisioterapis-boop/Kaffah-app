@@ -172,7 +172,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto overflow-x-hidden max-w-xl [&_*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Atur fase &amp; tonggak</DialogTitle>
-          <DialogDescription>"Simpan untuk kasus ini" hanya mengubah kasus ini; "Simpan sebagai template klinik" dipakai semua kasus prosedur yang sama di klinik Anda. Satu baris = satu tujuan / kriteria. Minggu boleh dikosongkan.</DialogDescription>
+          <DialogDescription>"Simpan untuk kasus ini" hanya mengubah kasus ini; "Simpan sebagai template klinik" dipakai semua kasus prosedur yang sama di klinik Anda. Satu baris = satu tujuan / kriteria. Isi "Minggu mulai" dan "Sampai" bila fase punya perkiraan waktu; kosongkan bila fase hanya ditentukan oleh kriteria (fase itu tidak akan muncul sebagai "Menurut jadwal").</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

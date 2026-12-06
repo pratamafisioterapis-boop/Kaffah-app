@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/customSupabaseClient';
 import { latestPair, suggestPhaseKey, formatPhaseWeeks } from '@/lib/postop';
-import { AlertTriangle, Check, ExternalLink, ChevronDown, ChevronRight, Dumbbell, Video } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronRight, Dumbbell, Video } from 'lucide-react';
 
 const criterionValue = (c, defByCode, seriesByCode, episode) => {
   if (!c.m || !defByCode[c.m] || !seriesByCode[c.m]) return null;
@@ -58,19 +58,16 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
 
   return (
     <Card className="rounded-[24px] border-app-border bg-white p-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <div className="font-medium text-slate-800">Fase rehabilitasi: {template.name}</div>
-          {template.note && <p className="mt-1 text-xs text-slate-500">{template.note}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="font-semibold text-slate-900">Fase rehabilitasi: {template.name}</div>
+          {template.review_status !== 'reviewed' && (
+            <Badge variant="outline" className="shrink-0 border-amber-300 bg-amber-50 text-amber-700">
+              <AlertTriangle className="mr-1 h-3 w-3" />Draft, belum ditinjau klinisi
+            </Badge>
+          )}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-        {onEditPhases && <Button size="sm" variant="outline" onClick={onEditPhases}>Atur fase &amp; tonggak</Button>}
-        {template.review_status !== 'reviewed' && (
-          <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-700 shrink-0">
-            <AlertTriangle className="mr-1 h-3 w-3" />Draft, belum ditinjau klinisi
-          </Badge>
-        )}
-        </div>
+        {onEditPhases && <Button size="sm" variant="outline" className="shrink-0" onClick={onEditPhases}>Atur fase &amp; tonggak</Button>}
       </div>
 
       {episode.surgeon_restrictions && (
@@ -156,21 +153,6 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
           );
         })}
       </div>
-
-      {Array.isArray(template.source_refs) && template.source_refs.length > 0 && (
-        <div className="text-xs text-slate-500">
-          <div className="font-semibold">Sumber</div>
-          <ul className="space-y-0.5">
-            {template.source_refs.map((s, i) => (
-              <li key={i}>
-                <a href={s.u} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-app-accent underline">
-                  {s.t}<ExternalLink className="h-3 w-3" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </Card>
   );
 };
