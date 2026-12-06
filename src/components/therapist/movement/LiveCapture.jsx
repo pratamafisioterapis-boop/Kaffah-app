@@ -6,6 +6,7 @@ import { drawSkeleton } from '@/lib/poseAnalysis/draw';
 import { liveChecks } from '@/lib/poseAnalysis/liveChecks';
 import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
 import { analyzeGait } from '@/lib/poseAnalysis/gait';
+import { analyzeExercise, createRepCounter } from '@/lib/poseAnalysis/exercises';
 
 const MAX_SECONDS = 90;
 const READY_HOLD_MS = 1200;
@@ -19,7 +20,7 @@ const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Ma
 
 // Kamera langsung: rangka real-time, pemeriksaan posisi kamera, hitung mundur, lalu rekam video beserta overlay.
 // Postur: otomatis mengambil gambar setelah posisi pas. Jalan/lari: rekam sampai Selesai (maks 90 dtk).
-const LiveCapture = ({ kind, view, onDone, onCancel }) => {
+const LiveCapture = ({ kind, view, exercise, side, targetReps, onDone, onCancel }) => {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -29,11 +30,13 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
   const loopRef = useRef({ stopped: true, lastTs: 0 });
   const stateRef = useRef({ phase: 'intro', lm: null, checks: [], readySince: 0, t0: 0, hud: {}, holdStart: 0, fpsN: 0, fpsT: 0, lastHud: 0, lastChecks: 0, count: 0 });
   const tiltRef = useRef(null);
+  const counterRef = useRef(null);
   const wakeRef = useRef(null);
+  const finishRef = useRef(null);
   const [phase, setPhase] = useState('intro');
   const [facing, setFacing] = useState('environment');
   const [checks, setChecks] = useState([]);
-  const [hud, setHud] = useState({ fps: 0, elapsed: 0, cadence: null, kind: null });
+  const [hud, setHud] = useState({ fps: 0, elapsed: 0, cadence: null, kind: null, reps: 0, phase: '' });
   const [count, setCount] = useState(0);
   const [error, setError] = useState('');
 
@@ -62,6 +65,20 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
     const parts = [`● ${clock(st.hud.elapsed || 0)}`];
     if (st.hud.kind) parts.push(st.hud.kind === 'run' ? 'Lari' : 'Jalan');
     if (st.hud.cadence) parts.push(`${Math.round(st.hud.cadence)} spm`);
+    if (kind === 'exercise') {
+      parts.length = 0; parts.push(`● ${clock(st.hud.elapsed || 0)}`);
+      const big = `${st.hud.reps || 0}${targetReps ? ` / ${targetReps}` : ''} rep`;
+      ctx.font = `800 ${34 * u}px system-ui, sans-serif`; ctx.textBaseline = 'middle';
+      const bw = ctx.measureText(big).width;
+      ctx.fillStyle = 'rgba(11,36,51,.72)'; ctx.fillRect(12 * u, 58 * u, bw + 28 * u, 56 * u);
+      ctx.fillStyle = '#C8F169'; ctx.fillText(big, 26 * u, 87 * u);
+      if (st.hud.phase) {
+        ctx.font = `800 ${30 * u}px system-ui, sans-serif`;
+        const pw = ctx.measureText(st.hud.phase).width;
+        ctx.fillStyle = 'rgba(11,36,51,.72)'; ctx.fillRect(w / 2 - pw / 2 - 14 * u, 14 * u, pw + 28 * u, 48 * u);
+        ctx.fillStyle = '#fff'; ctx.fillText(st.hud.phase, w / 2 - pw / 2, 39 * u);
+      }
+    }
     const text = parts.join('  ');
     ctx.font = `700 ${22 * u}px system-ui, sans-serif`; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(text).width;
@@ -91,7 +108,13 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
           framesRef.current.push({ t: (now - st.t0) / 1000, lm: st.lm });
           st.hud.elapsed = (now - st.t0) / 1000;
         }
-        if (st.phase === 'recording' && now - st.lastHud > 1500 && framesRef.current.length > 60) {
+        if (kind === 'exercise' && st.phase === 'recording' && counterRef.current) {
+          const r = counterRef.current.push(st.lm, (now - st.t0) / 1000);
+          st.hud.reps = r.reps; st.hud.phase = r.phase;
+          if (targetReps && r.reps >= targetReps && !st.autoStop) st.autoStop = now + 1500;
+          if (st.autoStop && now > st.autoStop) { st.autoStop = 0; finishRef.current?.(); }
+        }
+        if (kind === 'gait' && st.phase === 'recording' && now - st.lastHud > 1500 && framesRef.current.length > 60) {
           st.lastHud = now;
           const tail = framesRef.current.filter((f) => f.t > st.hud.elapsed - 8);
           const r = analyzeGait(tail, { kind: 'auto', view });
@@ -106,7 +129,7 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
           const ok = list.length > 0 && list.every((c) => c.ok);
           if (ok) { if (!st.readySince) st.readySince = now; } else st.readySince = 0;
           setChecks(list);
-          setHud((prev) => ({ ...prev, fps: st.hud.fps || 0, elapsed: st.hud.elapsed || 0, cadence: st.hud.cadence ?? null, kind: st.hud.kind ?? null }));
+          setHud((prev) => ({ ...prev, fps: st.hud.fps || 0, elapsed: st.hud.elapsed || 0, cadence: st.hud.cadence ?? null, kind: st.hud.kind ?? null, reps: st.hud.reps || 0, phase: st.hud.phase || '' }));
         }
         // Postur: otomatis ambil saat posisi pas.
         if (posture && st.phase === 'live' && st.readySince && now - st.readySince > READY_HOLD_MS) { st.holdStart = now; st.t0 = now; framesRef.current = []; setPh('holding'); }
@@ -181,7 +204,8 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
   const startRecording = () => {
     const st = stateRef.current;
     framesRef.current = []; chunksRef.current = [];
-    st.t0 = performance.now(); st.hud = { fps: st.hud.fps, elapsed: 0 }; st.lastHud = st.t0;
+    st.t0 = performance.now(); st.hud = { fps: st.hud.fps, elapsed: 0, reps: 0, phase: '' }; st.lastHud = st.t0; st.autoStop = 0;
+    counterRef.current = kind === 'exercise' ? createRepCounter(exercise, side) : null;
     const mime = pickMime();
     try {
       const rec = new MediaRecorder(canvasRef.current.captureStream(30), mime ? { mimeType: mime, videoBitsPerSecond: 4_000_000 } : undefined);
@@ -199,6 +223,7 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
   };
 
   const finishGait = async () => {
+    if (stateRef.current.phase !== 'recording') return;
     const st = stateRef.current;
     const w = canvasRef.current.width, h = canvasRef.current.height;
     setPh('processing');
@@ -212,9 +237,11 @@ const LiveCapture = ({ kind, view, onDone, onCancel }) => {
       rec.stop();
     });
     stopCamera();
-    onDone({ result: analyzeGait(frames, { kind: 'auto', view }), videoBlob: blob, ext: mime.includes('mp4') ? 'mp4' : 'webm', thumb, w, h, st: st.hud });
+    const result = kind === 'exercise' ? analyzeExercise(frames, { exercise, view, side }) : analyzeGait(frames, { kind: 'auto', view });
+    onDone({ result, videoBlob: blob, ext: mime.includes('mp4') ? 'mp4' : 'webm', thumb, w, h, st: st.hud });
   };
 
+  finishRef.current = finishGait;
   useEffect(() => {
     if (phase === 'recording' && hud.elapsed >= MAX_SECONDS) finishGait();
     // eslint-disable-next-line react-hooks/exhaustive-deps

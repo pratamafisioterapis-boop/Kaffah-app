@@ -1,5 +1,6 @@
 import React from 'react';
 import MiniChart from './MiniChart';
+import RepChart from './RepChart';
 
 const STATUS = {
   ok: { label: 'Dalam batas', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -49,10 +50,34 @@ const ResultView = ({ result, media }) => {
               </ul>
             )}
           </div>
-          {series && (
+          {series?.signal && (
+            <div className="rounded-[24px] border border-app-border bg-white p-4">
+              <div className="mb-2 text-sm font-extrabold text-app-ink">Gerakan sepanjang rekaman</div>
+              <RepChart series={series} />
+            </div>
+          )}
+          {series && !series.signal && (
             <div className="rounded-[24px] border border-app-border bg-white p-4">
               <div className="mb-2 text-sm font-extrabold text-app-ink">Sudut lutut sepanjang rekaman</div>
               <MiniChart series={series} />
+            </div>
+          )}
+          {series?.reps?.length > 0 && (
+            <div className="rounded-[24px] border border-app-border bg-white p-4">
+              <div className="mb-2 text-sm font-extrabold text-app-ink">Per repetisi</div>
+              <ul className="divide-y divide-app-border">
+                {series.reps.map((r) => (
+                  <li key={r.n} className="flex items-start gap-3 py-2">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-app-soft text-xs font-extrabold text-app-accent">{r.n}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-bold text-app-ink">{String(r.depth).replace('.', ',')}{series.unit === '°' ? '°' : ''} · turun {String(r.down).replace('.', ',')} dtk · naik {String(r.up).replace('.', ',')} dtk</div>
+                      {r.flags?.length > 0
+                        ? <div className="text-xs font-semibold text-amber-800">{r.flags.join(', ')}</div>
+                        : <div className="text-xs text-emerald-700">Baik</div>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           <div className="rounded-[24px] border border-app-border bg-white px-4 py-1">
