@@ -18,7 +18,7 @@ const PatientPicker = ({ clinicId, value, onChange }) => {
     let alive = true;
     const t = setTimeout(async () => {
       setLoading(true);
-      let q = supabase.from('patients').select('id, full_name, birth_date, phone, medical_record_number, gender, nickname')
+      let q = supabase.from('patients').select('id, full_name, birth_date, phone, medical_record_number, gender, nickname, height_cm, weight_kg')
         .eq('clinic_id', clinicId).eq('status', 'aktif').order('full_name').limit(15);
       const s = safeSearch(query);
       if (s) q = q.or(`full_name.ilike.%${s}%,medical_record_number.ilike.%${s}%`);
