@@ -10,21 +10,27 @@ import { analyzeVideo, detectImage } from '@/lib/poseAnalysis/poseEngine';
 import { drawSkeleton } from '@/lib/poseAnalysis/draw';
 import { analyzePosture, medianPose, postureGuides } from '@/lib/poseAnalysis/posture';
 import { analyzeGait } from '@/lib/poseAnalysis/gait';
+import { EXERCISES, analyzeExercise } from '@/lib/poseAnalysis/exercises';
 import ResultView from './ResultView';
 import LiveCapture from './LiveCapture';
 
 const KINDS = {
   posture: { label: 'Postur', desc: 'Berdiri diam, dari depan, samping, atau belakang. Foto atau video pendek.', views: ['front', 'side', 'back'], accept: 'image/*,video/*' },
+  exercise: { label: 'Latihan', desc: 'Hitung repetisi dan nilai kualitas tiap repetisi: kedalaman, tempo, valgus, kemiringan badan, asimetri, dan penurunan kecepatan.', views: ['side', 'front', 'back'], accept: 'video/*' },
   gait: { label: 'Jalan / lari', desc: 'Jalan atau lari treadmill. Jenisnya dikenali otomatis: lari bila ada fase melayang (kedua kaki lepas dari lantai), jalan bila selalu ada satu kaki menapak.', views: ['side', 'back', 'front'], accept: 'video/*' },
 };
 const VIEW_LABEL = { front: 'Depan', side: 'Samping', back: 'Belakang' };
-const KIND_LABEL = { posture: 'Postur', walk: 'Jalan', run: 'Lari treadmill' };
+const KIND_LABEL = { posture: 'Postur', walk: 'Jalan', run: 'Lari treadmill', exercise: 'Latihan' };
+const SIDE_LABEL = { R: 'Kanan', L: 'Kiri', both: 'Kedua' };
+const SIDE_CHOICES = (ex) => (ex.single === 'optional' ? ['both', 'L', 'R'] : ex.single ? ['L', 'R'] : null);
 const GUIDE = {
   posture: ['Berdiri santai, kaki selebar pinggul, pandangan lurus.', 'Seluruh badan dari kepala sampai kaki terlihat, kamera setinggi pinggul, jarak 2–3 m.', 'Pakaian ketat atau tanpa baju atas membantu pembacaan.'],
+  exercise: ['Seluruh badan terlihat dari kepala sampai kaki, kamera diam setinggi pinggul, jarak 2–3 m.', 'Mulai dari posisi berdiri tegak (atau duduk untuk sit-to-stand), lakukan repetisi dengan tempo biasa.', 'Pilih arah kamera sesuai latihan: samping untuk kedalaman dan kemiringan badan, depan untuk valgus lutut.'],
   gait: ['Samping: kamera setinggi pinggul, tegak lurus arah gerak, seluruh badan dan tapak terlihat. Belakang: 2–3 m di belakang.', 'Kamera diam (pakai penyangga), lantai atau treadmill terlihat. Jalan minimal 10 langkah; lari 30–60 detik setelah kecepatan stabil.', '60 frame/detik lebih baik untuk mengenali fase melayang pada lari.'],
 };
 
 const MAX_VIDEO_SECONDS = 90;
+const histLabel = (h) => (h.kind === 'exercise' ? (EXERCISES[h.exercise]?.label || 'Latihan') : KIND_LABEL[h.kind]);
 
 const MovementAnalysisPage = () => {
   const { userDetails } = useAuth();
@@ -32,6 +38,9 @@ const MovementAnalysisPage = () => {
   const clinicId = userDetails?.clinic_id;
   const [kind, setKind] = useState('gait');
   const [view, setView] = useState('side');
+  const [exercise, setExercise] = useState('squat');
+  const [side, setSide] = useState('R');
+  const [targetReps, setTargetReps] = useState(10);
   const [patient, setPatient] = useState(null);
   const [stage, setStage] = useState('setup'); // setup | working | result
   const [progress, setProgress] = useState({ pct: 0, frames: 0, found: 0 });
@@ -59,13 +68,19 @@ const MovementAnalysisPage = () => {
   const loadHistory = useCallback(async () => {
     if (!patient?.id) { setHistory([]); return; }
     const { data } = await supabase.from('movement_analyses')
-      .select('id, kind, view, metrics, series, notes, quality, thumb, created_at')
+      .select('id, kind, view, exercise, metrics, series, notes, quality, thumb, created_at')
       .eq('patient_id', patient.id).order('created_at', { ascending: false }).limit(20);
     setHistory(data || []);
   }, [patient?.id]);
   useEffect(() => { loadHistory(); }, [loadHistory]);
 
-  const pickKind = (k) => { setKind(k); setView(KINDS[k].views[0]); };
+  const exViews = kind === 'exercise' ? EXERCISES[exercise].views : KINDS[kind].views;
+  const pickKind = (k) => { setKind(k); setView(k === 'exercise' ? EXERCISES[exercise].views[0] : KINDS[k].views[0]); };
+  const pickExercise = (key) => {
+    const ex = EXERCISES[key];
+    setExercise(key); setView(ex.views[0]);
+    setSide(ex.single === 'optional' ? 'both' : 'R');
+  };
 
   const reset = () => {
     stopRef.current?.();
@@ -116,6 +131,10 @@ const MovementAnalysisPage = () => {
           video.currentTime = Math.min(total / 2, video.duration || 0);
           video.onseeked = () => { redraw(lm, guidesRef.current); video.onseeked = null; };
           finishWith(analyzePosture(lm, view));
+        } else if (kind === 'exercise') {
+          video.currentTime = 0;
+          redraw(null);
+          finishWith(analyzeExercise(frames, { exercise, view, side }));
         } else {
           video.currentTime = 0;
           const lastLm = frames.find((f) => f.lm)?.lm || null;
@@ -132,7 +151,7 @@ const MovementAnalysisPage = () => {
     e.target.value = '';
     if (!file) return;
     const isImage = file.type.startsWith('image/');
-    if (isImage && kind === 'gait') { toast({ variant: 'destructive', title: 'Pilih video', description: 'Analisis jalan dan lari membutuhkan video.' }); return; }
+    if (isImage && kind !== 'posture') { toast({ variant: 'destructive', title: 'Pilih video', description: 'Analisis ini membutuhkan video.' }); return; }
     if (file.size > 600 * 1024 * 1024) { toast({ variant: 'destructive', title: 'Berkas terlalu besar' }); return; }
     setError(''); setSaved(false); setResult(null);
     setMediaType(isImage ? 'image' : 'video');
@@ -180,7 +199,8 @@ const MovementAnalysisPage = () => {
     if (!patient?.id || !result) return;
     setSaving(true);
     const { error: err } = await supabase.from('movement_analyses').insert({
-      clinic_id: clinicId, patient_id: patient.id, kind: kind === 'posture' ? 'posture' : (result.kind || 'walk'), view,
+      clinic_id: clinicId, patient_id: patient.id, kind: kind === 'posture' ? 'posture' : kind === 'exercise' ? 'exercise' : (result.kind || 'walk'), view,
+      exercise: kind === 'exercise' ? exercise : null,
       metrics: result.metrics, series: result.series || null, notes: result.notes || [], quality: result.quality || null, thumb: snapshot(),
     });
     setSaving(false);
@@ -216,10 +236,10 @@ const MovementAnalysisPage = () => {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
         <div className="px-1">
-          <p className="text-sm font-semibold text-app-muted">{kind === 'posture' ? 'Postur' : 'Jalan / lari'} · {VIEW_LABEL[view]}</p>
+          <p className="text-sm font-semibold text-app-muted">{kind === 'posture' ? 'Postur' : kind === 'exercise' ? EXERCISES[exercise].label : 'Jalan / lari'} · {VIEW_LABEL[view]}</p>
           <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Kamera langsung</h1>
         </div>
-        <LiveCapture kind={kind} view={view} onDone={onLiveDone} onCancel={() => setStage('setup')} />
+        <LiveCapture kind={kind} view={view} exercise={exercise} side={side} targetReps={targetReps} onDone={onLiveDone} onCancel={() => setStage('setup')} />
       </div>
     );
   }
@@ -229,7 +249,7 @@ const MovementAnalysisPage = () => {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-3 pb-6">
         <button type="button" onClick={() => setOpenHist(null)} className="flex h-10 items-center gap-1.5 text-sm font-semibold text-app-muted"><X className="h-4 w-4" />Tutup</button>
-        <h2 className="text-lg font-extrabold text-app-ink">{KIND_LABEL[openHist.kind]} · {VIEW_LABEL[openHist.view]} · {shortDate(openHist.created_at.slice(0, 10))}</h2>
+        <h2 className="text-lg font-extrabold text-app-ink">{histLabel(openHist)} · {VIEW_LABEL[openHist.view]} · {shortDate(openHist.created_at.slice(0, 10))}</h2>
         <ResultView result={openHist} media={openHist.thumb ? <img src={openHist.thumb} alt="" className="mx-auto max-h-72 rounded-[20px] border border-app-border" /> : null} />
       </div>
     );
@@ -244,7 +264,7 @@ const MovementAnalysisPage = () => {
 
       {stage === 'setup' && (
         <>
-          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Jenis analisis">
+          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
             {Object.entries(KINDS).map(([k, v]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => pickKind(k)}
                 className={`min-h-[52px] rounded-2xl border px-2 text-sm font-extrabold transition-colors ${kind === k ? 'border-app-accent bg-app-accent text-white' : 'border-app-border bg-white text-app-ink'}`}>{v.label}</button>
@@ -252,10 +272,38 @@ const MovementAnalysisPage = () => {
           </div>
           <p className="px-1 text-sm text-app-muted">{KINDS[kind].desc}</p>
 
+          {kind === 'exercise' && (
+            <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
+              <label htmlFor="ex-pick" className="text-sm font-extrabold text-app-ink">Jenis latihan</label>
+              <select id="ex-pick" value={exercise} onChange={(e) => pickExercise(e.target.value)} className="h-12 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-bold text-app-ink">
+                {Object.entries(EXERCISES).map(([key, ex]) => <option key={key} value={key}>{ex.label}</option>)}
+              </select>
+              {SIDE_CHOICES(EXERCISES[exercise]) && (
+                <div>
+                  <div className="mb-1 text-sm font-extrabold text-app-ink">Sisi yang dinilai</div>
+                  <div className="flex gap-2">
+                    {SIDE_CHOICES(EXERCISES[exercise]).map((sd) => (
+                      <button key={sd} type="button" aria-pressed={side === sd} onClick={() => setSide(sd)}
+                        className={`h-11 flex-1 rounded-[14px] border text-sm font-bold ${side === sd ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{SIDE_LABEL[sd]}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-extrabold text-app-ink">Target repetisi <span className="font-normal text-app-muted">(kamera langsung berhenti otomatis)</span></span>
+                <span className="flex items-center gap-1">
+                  <button type="button" aria-label="Kurangi" onClick={() => setTargetReps((n) => Math.max(1, n - 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">−</button>
+                  <span className="w-8 text-center text-base font-extrabold text-app-ink">{targetReps}</span>
+                  <button type="button" aria-label="Tambah" onClick={() => setTargetReps((n) => Math.min(30, n + 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">+</button>
+                </span>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-1.5 rounded-[24px] border border-app-border bg-white p-4">
             <div className="text-sm font-extrabold text-app-ink">Arah kamera</div>
             <div className="grid grid-cols-3 gap-2">
-              {KINDS[kind].views.map((v) => (
+              {exViews.map((v) => (
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
                   className={`h-11 rounded-[14px] border text-sm font-bold ${view === v ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{VIEW_LABEL[v]}</button>
               ))}
@@ -288,7 +336,7 @@ const MovementAnalysisPage = () => {
                     <button type="button" onClick={() => setOpenHist(h)} className="flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
                       {h.thumb ? <img src={h.thumb} alt="" className="h-12 w-9 rounded-lg object-cover" /> : <span className="h-12 w-9 rounded-lg bg-app-soft" />}
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-app-ink">{KIND_LABEL[h.kind]} · {VIEW_LABEL[h.view]}</span>
+                        <span className="block text-sm font-bold text-app-ink">{histLabel(h)} · {VIEW_LABEL[h.view]}</span>
                         <span className="block text-xs text-app-muted">{shortDate(h.created_at.slice(0, 10))}</span>
                       </span>
                     </button>
