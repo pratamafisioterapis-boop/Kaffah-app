@@ -104,15 +104,6 @@
       "destination": "/demo/laporan/index.html"
     },
     {
-      "source": "/pose/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800, stale-while-revalidate=2592000"
-        }
-      ]
-    },
-    {
       "source": "/assets/(.*)",
       "destination": "/api/asset-missing"
     },
@@ -172,6 +163,15 @@
         {
           "key": "Cache-Control",
           "value": "no-store, no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/pose/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
         }
       ]
     },
