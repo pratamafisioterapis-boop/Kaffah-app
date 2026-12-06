@@ -11,7 +11,8 @@ const FIELDS = [
   ['setRest', 'Rest between sets', 's', 0, 300, 5, '#9B8CFF'],
   ['cooldown', 'Cool down', 's', 0, 300, 5, '#9DB8C9'],
 ];
-const PHASE = { prepare: '#F4B63F', work: '#34D399', rest: '#5BB4E5', setrest: '#9B8CFF', cooldown: '#9DB8C9' };
+const kindInk = { prepare: '#7A4B05', work: '#9E1C13', rest: '#0B4A99', setrest: '#3F2A9E', cooldown: '#37474F' };
+const PHASE = { prepare: '#F4B63F', work: '#FF6B5E', rest: '#5BB4E5', setrest: '#9B8CFF', cooldown: '#9DB8C9' };
 const QUICK = [
   ['3×30 dtk', { work: 30, rest: 15, cycles: 3, sets: 1, setRest: 30, reps: 0 }],
   ['10×tahan 5 dtk', { work: 5, rest: 3, cycles: 10, sets: 1, setRest: 30, reps: 0 }],
@@ -48,9 +49,9 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
   const lastBeep = useRef(-1);
   const vid = useRef(null);
 
-  // Bunyi mengikuti pola timer interval: tick pendek di 3 detik terakhir, bip panjang tinggi saat
-  // mulai gerak, bip pendek lebih tinggi saat istirahat, dan tiga bip saat selesai.
-  const beep = useCallback((cue) => {
+  // Bunyi: tok lembut di 3 detik terakhir; Work = tiga nada naik yang cerah; Rest = tiga nada turun yang
+  // tenang; selesai = arpeggio naik. Nada berlapis harmonik (seperti lonceng kecil) lewat filter lembut.
+  const beep = useCallback((cue, n) => {
     if (!sound) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -58,22 +59,31 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       audio.current = audio.current || new Ctx();
       const ctx = audio.current;
       if (ctx.state === 'suspended') ctx.resume();
-      const tone = (f, dur, gain, at = 0, type = 'sine') => {
+      const out = ctx.createGain();
+      out.gain.value = 0.9;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 4200;
+      const comp = ctx.createDynamicsCompressor();
+      out.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
+      const note = (f, dur, gain, at = 0, attack = 0.012, parts = [[1, 1], [2, 0.28], [3, 0.1]]) => {
         const t = ctx.currentTime + at;
-        const o = ctx.createOscillator();
         const g = ctx.createGain();
-        o.type = type; o.frequency.value = f;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(gain, t + 0.008);
-        g.gain.setValueAtTime(gain, t + Math.max(0.01, dur - 0.04));
+        g.gain.exponentialRampToValueAtTime(gain, t + attack);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t); o.stop(t + dur + 0.02);
+        g.connect(out);
+        parts.forEach(([m, a]) => {
+          const o = ctx.createOscillator();
+          const pg = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = f * m; pg.gain.value = a;
+          o.connect(pg); pg.connect(g);
+          o.start(t); o.stop(t + dur + 0.03);
+        });
       };
-      if (cue === 'tick') { tone(540, 0.1, 0.4); tone(1050, 0.08, 0.1); tone(4680, 0.02, 0.08); }
-      else if (cue === 'work') tone(2900, 0.45, 0.35);
-      else if (cue === 'rest') tone(4580, 0.2, 0.3);
-      else if (cue === 'done') [0, 0.25, 0.5].forEach((at) => tone(4580, 0.14, 0.3, at));
+      if (cue === 'tick') note(n === 1 ? 1175 : 880, 0.09, 0.22, 0, 0.004, [[1, 1], [2, 0.2]]);
+      else if (cue === 'work') [[659, 0], [880, 0.11], [1319, 0.22]].forEach(([f, at]) => note(f, 0.55, 0.34, at));
+      else if (cue === 'rest') [[784, 0], [587, 0.17], [440, 0.34]].forEach(([f, at]) => note(f, 0.9, 0.3, at, 0.03, [[1, 1], [2, 0.12]]));
+      else if (cue === 'done') [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(([f, at], i) => note(f, i === 3 ? 1.2 : 0.5, 0.3, at));
     } catch { /* tanpa suara */ }
   }, [sound]);
   const buzz = useCallback((p) => { if (!vibrateOn) return; try { navigator.vibrate?.(p); } catch { /* abaikan */ } }, [vibrateOn]);
@@ -102,10 +112,11 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       if (rem <= 0) { goto(idx + 1); return; }
       setLeft(rem);
       const c = Math.ceil(rem);
-      if (c <= 3 && c !== lastBeep.current) { lastBeep.current = c; beep('tick'); }
+      // Tik hanya di 3 detik terakhir dan tidak di detik pertama tahap (agar tidak menabrak bunyi pergantian).
+      if (c <= 3 && c < steps[idx].secs && c !== lastBeep.current) { lastBeep.current = c; beep('tick', c); }
     }, 200);
     return () => clearInterval(id);
-  }, [running, idx, goto, beep]);
+  }, [running, idx, goto, beep, steps]);
 
   // Layar tetap menyala selama timer berjalan (bila perangkat mendukung).
   useEffect(() => {
@@ -151,16 +162,16 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       )}
       {screen === 'run' && cur && (
         <>
-          <span className="tmc-chip" style={{ background: color }}>{cur.label}</span>
+          <span className="tmc-chip" style={{ background: '#fff', color: kindInk[cur.kind] || '#06202F' }}>{cur.label}</span>
           {cur.set != null && <span className="tmc-sc num">Set {cur.set}/{cfg.sets}{cur.cycle != null && <> <i>Cycle {cur.cycle}/{cfg.cycles}</i></>}</span>}
-          <span className="tmc-bar"><b style={{ width: `${Math.round((1 - left / cur.secs) * 100)}%`, background: color }} /></span>
+          <span className="tmc-bar"><b style={{ width: `${Math.round((1 - left / cur.secs) * 100)}%`, background: '#fff' }} /></span>
         </>
       )}
     </div>
   );
 
   return (
-    <div className="tmc" role="dialog" aria-modal="true" aria-label={`Timer ${title}`}>
+    <div className={`tmc${screen === 'run' && cur ? ` k-${cur.kind}` : ''}`} role="dialog" aria-modal="true" aria-label={`Timer ${title}`}>
       {screen === 'setup' && (
         <div className="tmc-setup">
           <div className="tmc-top">
@@ -205,18 +216,18 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
           </div>
           <div className="tmc-segs" aria-hidden="true">
             {steps.map((s, i) => (
-              <i key={i} style={{ flexGrow: s.secs, background: i < idx ? '#E5F3FB' : i === idx ? PHASE[s.kind] : 'rgba(255,255,255,.28)' }} />
+              <i key={i} style={{ flexGrow: s.secs, background: i < idx ? 'rgba(255,255,255,.6)' : i === idx ? '#fff' : 'rgba(255,255,255,.22)' }} />
             ))}
           </div>
           {renderMedia(false)}
           <div className="tmc-ring">
             <svg viewBox="0 0 240 240" aria-hidden="true">
               <circle cx="120" cy="120" r="108" className="bg" />
-              <circle cx="120" cy="120" r="108" className="fg" style={{ stroke: color, strokeDasharray: RING, strokeDashoffset: ringOff }} />
+              <circle cx="120" cy="120" r="108" className="fg" style={{ stroke: '#fff', strokeDasharray: RING, strokeDashoffset: ringOff }} />
             </svg>
             <div className="tmc-clock"><b className="num" aria-live="off">{fmtClock(left)}</b><span>SISA TAHAP</span></div>
           </div>
-          <div className="tmc-dots" aria-hidden="true">{dots.map((d, i) => <i key={i} className={d} style={d === 'now' ? { background: color, boxShadow: `0 0 0 4px ${color}40` } : undefined} />)}</div>
+          <div className="tmc-dots" aria-hidden="true">{dots.map((d, i) => <i key={i} className={d} style={d === 'now' ? { background: '#fff', boxShadow: '0 0 0 4px rgba(255,255,255,.3)' } : undefined} />)}</div>
           <div className="tmc-next">
             <div><span>Berikutnya</span><b>{nx ? `${nx.label} · ${fmtClock(nx.secs)}` : 'Selesai'}</b></div>
             <div><span>Sisa total</span><span><b className="num big">{fmtClock(remTotal)}</b><em className="num"> / {fmtClock(total)}</em></span></div>
