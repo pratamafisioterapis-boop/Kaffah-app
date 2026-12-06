@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import {
-  buildPortalUrl, buildWhatsAppLink, createLink, getLinkToken, getLiveLink, extractHonorific, markLinkSent, patientDisplayName, setLinkStatus,
+  buildPortalUrl, buildWhatsAppLink, toWhatsAppNumber, createLink, getLinkToken, getLiveLink, extractHonorific, markLinkSent, patientDisplayName, setLinkStatus,
 } from '@/lib/patientPortal';
 
 const STATUS_LABEL = {
@@ -125,6 +125,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
   const wa = fresh && patient
     ? buildWhatsAppLink({ phone: patient.phone, patientName: patientDisplayName(patient), honorific: extractHonorific(patient.nickname), clinicName, url: fresh.url })
     : null;
+  const hasPhone = Boolean(toWhatsAppNumber(patient?.phone));
   const st = link ? STATUS_LABEL[link.status] : null;
 
   return (
@@ -165,9 +166,15 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                   {fresh.url}
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <Button asChild className="bg-green-600 hover:bg-green-700 text-white flex-1" onClick={handleSent}>
-                    <a href={wa} target="_blank" rel="noopener noreferrer"><Send className="h-4 w-4 mr-2" /> Kirim lewat WhatsApp</a>
-                  </Button>
+                  {hasPhone ? (
+                    <Button asChild className="bg-green-600 hover:bg-green-700 text-white flex-1" onClick={handleSent}>
+                      <a href={wa} target="_blank" rel="noopener noreferrer"><Send className="h-4 w-4 mr-2" /> Kirim lewat WhatsApp</a>
+                    </Button>
+                  ) : (
+                    <Button className="bg-green-600 text-white flex-1" disabled>
+                      <Send className="h-4 w-4 mr-2" /> Kirim lewat WhatsApp
+                    </Button>
+                  )}
                   <Button variant="outline" onClick={handleCopy} disabled={busy}><Copy className="h-4 w-4 mr-2" /> Salin</Button>
                 </div>
                 <Button variant="outline" className="w-full" onClick={() => setShowQr((v) => !v)}>
@@ -186,8 +193,8 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                     )}
                   </div>
                 )}
-                {patient && !patient.phone && (
-                  <p className="text-xs text-slate-500">Nomor HP pasien kosong. WhatsApp tetap terbuka dan Anda memilih kontaknya sendiri.</p>
+                {patient && !hasPhone && (
+                  <p className="text-xs text-slate-500">Nomor HP pasien kosong, jadi tombol WhatsApp nonaktif. Gunakan barcode atau Salin, atau lengkapi nomor HP lewat Edit Pasien.</p>
                 )}
                 <p className="text-xs text-slate-500">
                   Tautan ini bisa dikirim ulang kapan saja selama masih aktif.
