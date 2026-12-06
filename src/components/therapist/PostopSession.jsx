@@ -35,6 +35,8 @@ const PostopSession = ({ therapist }) => {
   const [patient, setPatient] = useState(null);
   const [episode, setEpisode] = useState(null);
   const [phaseProgram, setPhaseProgram] = useState(null);
+  const [sessionRecords, setSessionRecords] = useState([]); // rekam sesi sebelumnya (riwayat latihan), terbaru dulu
+  const [epMeasures, setEpMeasures] = useState([]); // NPRS + lingkar bengkak seluruh episode (syarat naik level)
   const [defs, setDefs] = useState([]);
   const [measures, setMeasures] = useState([]);
   const [existing, setExisting] = useState(null);
@@ -124,6 +126,16 @@ const PostopSession = ({ therapist }) => {
       })));
     }
     if (ep) {
+      const [recsRes, clinRes] = await Promise.all([
+        supabase.from('medical_records').select('plan_data, created_at, daily_recap_id').eq('patient_id', rc.patient_id)
+          .neq('daily_recap_id', recapId).gte('created_at', ep.surgery_date).order('created_at', { ascending: false }).limit(80),
+        supabase.from('postop_measurements').select('id, measure_code, measured_at, side, value, created_at')
+          .eq('episode_id', ep.id).in('measure_code', ['nprs', 'swelling_girth']).order('measured_at', { ascending: false }).limit(40),
+      ]);
+      setSessionRecords(recsRes.data || []);
+      setEpMeasures(clinRes.data || []);
+    } else { setSessionRecords([]); setEpMeasures([]); }
+    if (ep) {
       const { data: ms } = await supabase.from('postop_measurements').select('*')
         .eq('episode_id', ep.id).eq('measured_at', rc.recap_date).order('created_at');
       setMeasures(ms || []);
@@ -137,6 +149,15 @@ const PostopSession = ({ therapist }) => {
   const grouped = useMemo(() => groupMeasuresByCategory(regionDefs), [regionDefs]);
   const defByCode = useMemo(() => Object.fromEntries(defs.map((d) => [d.code, d])), [defs]);
   const selectedDef = defByCode[mCode];
+  // Pengukuran hari ini yang baru diisi ikut dihitung untuk syarat naik level.
+  const clinicalRows = useMemo(() => {
+    const have = new Set(epMeasures.map((m) => m.id));
+    return [...epMeasures, ...measures.filter((m) => ['nprs', 'swelling_girth'].includes(m.measure_code) && !have.has(m.id))];
+  }, [epMeasures, measures]);
+  const autoProgram = useMemo(
+    () => (phaseProgram ? { phaseLabel: phaseProgram.label, items: phaseProgram.items, records: sessionRecords, clinicalRows } : null),
+    [phaseProgram, sessionRecords, clinicalRows]
+  );
   const sideLabels = sideLabelsFor(episode);
   const diagnosisLabels = useMemo(() => (episode?.procedure_name ? [cleanProcedureName(episode.procedure_name)] : []), [episode?.procedure_name]);
 
@@ -315,6 +336,7 @@ const PostopSession = ({ therapist }) => {
           showNotes={false}
           previousProgram={previous}
           phaseProgram={phaseProgram}
+          autoProgram={autoProgram}
           onChange={(pd, text) => { setPlanData(pd); setPlanText(text); }}
         />
       </Card>
