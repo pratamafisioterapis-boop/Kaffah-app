@@ -409,6 +409,9 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
   const togglePicker = (name) => setOpenPicker((cur) => (cur === name ? null : name));
   const totalExercises = merged.phases.reduce((n, ids) => n + ids.length, 0);
+  // Template fase hanya menampilkan latihan yang belum ada di saran per diagnosa, supaya daftar tidak ganda.
+  const coveredIds = new Set(merged.phases.flat());
+  const phaseExtra = phaseItems.filter((it) => !coveredIds.has(it.id));
   const searchIds = Object.keys(results).filter((id) => !data.exercises[id] && !(activeMuscle && muscleCache[activeMuscle]?.data?.[id]));
   const searchMode = query.trim().length >= 2;
 
@@ -537,13 +540,13 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                 {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
                 {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa di atas untuk melihat saran latihan, atau cari exercise di kolom atas.</p>}
                 {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran latihan untuk diagnosa ini. Gunakan pencarian di atas.</p>}
-                {phaseItems.length > 0 && (() => {
-                  const avail = phaseItems.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
+                {phaseExtra.length > 0 && (() => {
+                  const avail = phaseExtra.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
                   return (
                     <div className="rounded-app border border-sky-200 bg-white">
                       <p className="px-3 py-2 text-sm font-semibold text-slate-700">
                         Template {phaseProgram.label}
-                        <span className="ml-2 text-xs font-normal text-slate-500">{phaseItems.length - avail.length}/{phaseItems.length}</span>
+                        <span className="ml-2 text-xs font-normal text-slate-500">{phaseExtra.length - avail.length}/{phaseExtra.length}</span>
                       </p>
                       <ul className="space-y-1.5 px-2 pb-2">
                         {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
