@@ -3464,6 +3464,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
 
     const { data: latestIn } = await admin.from("wa_inbox_messages")
       .select("id").eq("conversation_id", conversationId).eq("direction", "in")
+      .not("msg_type", "in", "(sticker,reaction)") // stiker/reaksi diabaikan AI, jangan dianggap "pesan lebih baru"
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (latestIn && latestIn.id !== messageId) return await skip("ada_pesan_lebih_baru");
 
@@ -3628,6 +3629,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       try {
         const { data: newestIn } = await admin.from("wa_inbox_messages")
           .select("id").eq("conversation_id", conversationId).eq("direction", "in")
+          .not("msg_type", "in", "(sticker,reaction)")
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         const staffFirst = !viaBablast
           ? await staffRepliedSince(admin, clinicId, conversationId, conv.wa_id, msg.created_at)
