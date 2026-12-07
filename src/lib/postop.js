@@ -63,12 +63,19 @@ export const CONSERVATIVE_PROCEDURES = {
   other: [{ code: 'tendinopathy', name: 'Tendinopati / overuse' }],
 };
 
-// Kode prosedur yang punya template latihan (minimal satu latihan di salah satu fase).
-// Dipakai agar pilihan diagnosa pada kasus baru hanya berisi yang bisa langsung diberi program latihan.
+const CONSERVATIVE_CODES = new Set(
+  Object.values(CONSERVATIVE_PROCEDURES).flat().map((p) => p.code),
+);
+
+// Kode prosedur yang boleh dipilih pada kasus baru.
+// Pasca operasi: harus punya template dengan minimal satu latihan di salah satu fase,
+// agar bisa langsung diberi program latihan.
+// Non-operasi: cukup ada template aktif (kerangka fase); latihan dan fase bisa diatur terapis.
 export const procedureCodesWithExercises = (templates) => new Set(
   (templates || [])
     .filter((t) => t && t.is_active !== false && Array.isArray(t.phases)
-      && t.phases.some((ph) => Array.isArray(ph?.exercises) && ph.exercises.length > 0))
+      && (CONSERVATIVE_CODES.has(t.procedure_code)
+        || t.phases.some((ph) => Array.isArray(ph?.exercises) && ph.exercises.length > 0)))
     .map((t) => t.procedure_code),
 );
 // Prosedur (untuk jenis kasus dan regio) yang punya template latihan.
