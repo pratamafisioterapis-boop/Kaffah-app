@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Loader2, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +29,9 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
   const [previousPackage, setPreviousPackage] = useState(null);
+  // Rekap kunjungan 14 hari terakhir pasien yang belum tertaut paket (kandidat pembayaran paket dobel).
+  const [recentRecaps, setRecentRecaps] = useState([]);
+  const [confirmDouble, setConfirmDouble] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !clinicId) return;
@@ -37,6 +40,8 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
     setSaving(false);
     setPatientId('');
     setPreviousPackage(null);
+    setRecentRecaps([]);
+    setConfirmDouble(false);
     setPackageLabel('');
     setAmount('');
     (async () => {
@@ -61,7 +66,19 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
   const handlePatientChange = async (id) => {
     setPatientId(id);
     setPreviousPackage(null);
+    setRecentRecaps([]);
+    setConfirmDouble(false);
     if (!id) return;
+    const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    supabase
+      .from('daily_recaps')
+      .select('id, recap_date, receipt_number, amount, package_type, invoice_items, payment_method')
+      .or(`patient_id.eq.${id},actual_patient_id.eq.${id}`)
+      .is('package_tracking_id', null)
+      .gt('amount', 0)
+      .gte('recap_date', since)
+      .order('recap_date', { ascending: false })
+      .then(({ data: rows }) => setRecentRecaps(rows || []));
     const { data } = await supabase
       .from('package_tracking')
       .select('id, package_name, nominal, sessions_used, total_sessions, sessions_remaining, status')
@@ -78,7 +95,22 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
 
   const selected = packages.find((p) => p.label === packageLabel) || null;
   const amountNum = parseFloat(amount) || 0;
-  const canSubmit = !!selected && !!method && amountNum > 0 && !!patientId && !saving;
+
+  // Recap yang invoicenya sudah memuat item paket multi-sesi tetapi belum tertaut ke paket:
+  // pembayaran paketnya kemungkinan sudah tercatat di kasir, jadi menambah paket = dobel.
+  const doubleCandidates = useMemo(() => {
+    const labels = packages.map((p) => (p.label || '').trim().toLowerCase()).filter(Boolean);
+    if (!labels.length) return [];
+    return recentRecaps.filter((r) => {
+      const names = [
+        r.package_type,
+        ...(Array.isArray(r.invoice_items) ? r.invoice_items.map((i) => i?.name) : []),
+      ].map((n) => (n || '').trim().toLowerCase());
+      return names.some((n) => labels.includes(n));
+    });
+  }, [recentRecaps, packages]);
+  const hasDouble = doubleCandidates.length > 0;
+  const canSubmit = !!selected && !!method && amountNum > 0 && !!patientId && !saving && (!hasDouble || confirmDouble);
 
   const handleSelectPackage = (label) => {
     setPackageLabel(label);
@@ -132,6 +164,31 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
               <p className="text-xs text-red-600">Pasien ini masih punya sisa sesi di paket sebelumnya; penambahan akan ditolak.</p>
             )}
           </div>
+
+          {hasDouble && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Pasien ini sudah membayar paket di kasir. Jangan ditambah lagi.
+              </p>
+              <ul className="list-disc pl-5 space-y-0.5">
+                {doubleCandidates.map((r) => (
+                  <li key={r.id}>
+                    {r.recap_date} · {r.receipt_number || 'tanpa no. kwitansi'} · {idr(r.amount)}
+                    {r.payment_method ? ` (${r.payment_method})` : ''}
+                  </li>
+                ))}
+              </ul>
+              <p>
+                Recap di atas memuat paket tetapi belum tertaut ke paket pasien. Perbaiki lewat Edit Data recap
+                (isi Jenis Paket) agar paket terbentuk otomatis. Bila pasien memang membayar lagi, centang di bawah.
+              </p>
+              <label className="flex items-start gap-2 font-medium">
+                <input type="checkbox" className="mt-0.5" checked={confirmDouble} onChange={(e) => setConfirmDouble(e.target.checked)} />
+                Saya sudah cek, pasien memang membayar paket lagi.
+              </label>
+            </div>
+          )}
 
           <div className="space-y-1">
             <Label>Paket</Label>
