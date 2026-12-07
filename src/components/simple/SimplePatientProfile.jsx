@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Avatar } from '@/components/simple/SimpleHome';
-import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus } from 'lucide-react';
+import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus, CheckCircle2 } from 'lucide-react';
 import { NewEpisodeDialog } from '@/components/therapist/PostopMonitor';
 import PatientPainFeedbackCard from '@/components/therapist/PatientPainFeedbackCard';
 import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
@@ -40,6 +40,7 @@ const SimplePatientProfile = ({ therapist }) => {
   const [caseId, setCaseId] = useState(null);
   const [defs, setDefs] = useState([]);
   const [measurements, setMeasurements] = useState([]);
+  const [todaySaved, setTodaySaved] = useState(null); // recap hari ini yang sudah punya catatan sesi
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +52,11 @@ const SimplePatientProfile = ({ therapist }) => {
       supabase.from('daily_recaps').select('id, recap_date, therapist_name')
         .eq('patient_id', patientId).order('recap_date', { ascending: false }).limit(100),
     ]);
+    const todayIds = (v.data || []).filter((x) => x.recap_date === today).map((x) => x.id);
+    if (todayIds.length) {
+      const { data: mr } = await supabase.from('medical_records').select('daily_recap_id').in('daily_recap_id', todayIds).limit(1);
+      setTodaySaved(mr?.[0]?.daily_recap_id || null);
+    } else setTodaySaved(null);
     if (p.error) toast({ variant: 'destructive', title: 'Gagal memuat pasien', description: p.error.message });
     setPatient(p.data || null);
     setEpisodes(e.data || []);
@@ -144,11 +150,12 @@ const SimplePatientProfile = ({ therapist }) => {
         <div className="relative mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={startSession}
+            onClick={todaySaved ? () => navigate(`/therapist/sesi/${todaySaved}`) : startSession}
             disabled={starting}
-            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#F4B63F] text-base font-extrabold text-[#2B2108] transition-transform active:scale-[0.98] disabled:opacity-60"
+            className={`flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold transition-transform active:scale-[0.98] disabled:opacity-60 ${todaySaved ? 'bg-white/15 text-white ring-1 ring-white/30' : 'bg-[#F4B63F] text-[#2B2108]'}`}
           >
-            {starting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}Mulai sesi hari ini
+            {todaySaved ? <><CheckCircle2 className="h-5 w-5" />Sesi hari ini tersimpan · Ubah</>
+              : <>{starting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5 fill-current" />}Mulai sesi hari ini</>}
           </button>
           {portalEnabled && (
             <button

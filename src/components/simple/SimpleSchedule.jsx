@@ -18,7 +18,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Send, FileText } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Plus, Trash2, Send, FileText, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -45,6 +45,7 @@ const SimpleSchedule = ({ therapist }) => {
   const portalEnabled = usePortalEnabled();
   const [clinaraPatient, setClinaraPatient] = useState(null);
   const [postopByPatient, setPostopByPatient] = useState({});
+  const [savedRecaps, setSavedRecaps] = useState(new Set()); // kunjungan yang sudah punya catatan sesi
 
   const week = useMemo(() => weekDaysIso(date), [date]);
 
@@ -55,6 +56,11 @@ const SimpleSchedule = ({ therapist }) => {
       .eq('clinic_id', clinicId).gte('recap_date', week[0]).lte('recap_date', week[6]).order('created_at');
     if (error) { toast({ variant: 'destructive', title: 'Gagal memuat jadwal', description: error.message }); setLoading(false); return; }
     setRows(data || []);
+    const recapIds = (data || []).map((r) => r.id);
+    if (recapIds.length) {
+      const { data: mrs } = await supabase.from('medical_records').select('daily_recap_id').in('daily_recap_id', recapIds);
+      setSavedRecaps(new Set((mrs || []).map((m) => m.daily_recap_id)));
+    } else setSavedRecaps(new Set());
     loadDiagnosisLabels(collectDiagnosisIds(data)).then(setLabelById);
     const ids = [...new Set((data || []).map((r) => r.patient_id).filter(Boolean))];
     if (ids.length) {
@@ -85,6 +91,10 @@ const SimpleSchedule = ({ therapist }) => {
   }, [clinicId, week, toast]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    window.addEventListener('medical-record-updated', load);
+    return () => window.removeEventListener('medical-record-updated', load);
+  }, [load]);
 
   useEffect(() => {
     if (!clinicId || therapist?.id) return;
@@ -180,9 +190,11 @@ const SimpleSchedule = ({ therapist }) => {
                     type="button"
                     title="Ukur, beri latihan, dan catat sesi ini"
                     onClick={() => navigate(`/therapist/sesi/${r.id}`)}
-                    className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-app-accent text-sm font-extrabold text-white transition-transform active:scale-[0.98]"
+                    className={`mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-extrabold transition-transform active:scale-[0.98] ${savedRecaps.has(r.id) ? 'border border-emerald-200 bg-emerald-50 text-emerald-700' : 'bg-app-accent text-white'}`}
                   >
-                    <FileText className="h-4 w-4" />Mulai sesi
+                    {savedRecaps.has(r.id)
+                      ? <><CheckCircle2 className="h-4 w-4" />Sesi tersimpan · Ubah</>
+                      : <><FileText className="h-4 w-4" />Mulai sesi</>}
                   </button>
                 )}
               </li>
