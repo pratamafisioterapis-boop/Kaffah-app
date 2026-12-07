@@ -1285,6 +1285,7 @@ if (isCreate) {
                       diagnosisLabels={diagnosisLabels}
                       value={formData.plan_data}
                       goalsEnabled={portalEnabled}
+                      patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
                       showVideo={isKaffahClinic}
                       previousGoals={latestGoals}
                       previousProgram={latestProgram}

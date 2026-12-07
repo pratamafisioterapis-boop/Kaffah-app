@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { Check, ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -92,12 +92,28 @@ const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', child
 
 const EmptyHint = ({ children }) => <p className="rounded-app border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-500">{children}</p>;
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, extra }) => (
+const dmyShort = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
+
+// Status centang pasien di portal (sama seperti bulatan centang di Clinara): hari ini / terakhir kali / belum.
+const DoneTag = ({ log, today }) => {
+  if (!log) return <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">Belum dikerjakan pasien</span>;
+  const isToday = log.last === today;
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium', isToday ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-700')}>
+      <Check className="h-3 w-3" strokeWidth={3} />
+      {isToday ? 'Sudah dilakukan hari ini' : `Terakhir ${dmyShort(log.last)}`}
+      {log.count > 1 && ` · ${log.count}× (14 hari)`}
+      {log.pain != null && ` · NRS ${log.pain}`}
+    </span>
+  );
+};
+
+const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, extra }) => (
   <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-40">
         <p className="text-sm font-medium text-slate-800">{name}</p>
-        {videoTag}
+        <div className="flex flex-wrap gap-1">{videoTag}{doneTag}</div>
       </div>
       <Input
         value={dose || ''}
@@ -170,7 +186,7 @@ const ExerciseDetail = ({ ex }) => (
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, patientId = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -211,6 +227,30 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     });
     return () => { alive = false; };
   }, [showVideo]);
+
+  // Centang latihan oleh pasien di portal (14 hari terakhir): exercise_id -> { last, count, pain }.
+  const [doneLogs, setDoneLogs] = useState({});
+  const todayIso = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10); // WIB
+  useEffect(() => {
+    if (!patientId) { setDoneLogs({}); return undefined; }
+    let alive = true;
+    const since = new Date(Date.now() + 7 * 3600 * 1000 - 13 * 86400000).toISOString().slice(0, 10);
+    supabase.from('patient_exercise_logs').select('exercise_id, done_on, pain_nrs')
+      .eq('patient_id', patientId).eq('is_done', true).gte('done_on', since).order('done_on')
+      .then(({ data: rows }) => {
+        if (!alive) return;
+        const map = {};
+        (rows || []).forEach((r) => {
+          const cur = map[r.exercise_id] || { last: '', count: 0, pain: null };
+          cur.count += 1;
+          cur.last = r.done_on;
+          cur.pain = r.pain_nrs ?? cur.pain;
+          map[r.exercise_id] = cur;
+        });
+        setDoneLogs(map);
+      });
+    return () => { alive = false; };
+  }, [patientId]);
 
   const ownClinicId = userDetails?.clinic_id;
   useEffect(() => {
@@ -682,6 +722,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               infoOpen={openInfo === id}
               detail={<ExerciseDetail ex={ex} />}
               videoTag={videoTag(id)}
+              doneTag={patientId ? <DoneTag log={doneLogs[id]} today={todayIso} /> : null}
               extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
               onTimer={() => setTimerFor({ id, name: ex.n })}

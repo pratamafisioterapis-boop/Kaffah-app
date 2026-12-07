@@ -332,6 +332,7 @@ const PostopSession = ({ therapist }) => {
           diagnosisLabels={diagnosisLabels}
           value={planData}
           goalsEnabled={false}
+          patientId={recap?.patient_id}
           showModalities={false}
           showNotes={false}
           previousProgram={previous}
