@@ -155,14 +155,14 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
     cur?.cycle == null ? 'idle' : i < cur.cycle - 1 ? 'done' : i === cur.cycle - 1 ? 'now' : 'idle'));
 
   // Latihan tanpa video: gambar langkah bergantian otomatis (selama timer berjalan).
-  const steps = (images || []).filter((x) => x?.url);
+  const stepImgs = (images || []).filter((x) => x?.url);
   const [stepIdx, setStepIdx] = useState(0);
   useEffect(() => {
-    if (steps.length < 2 || hasVideo || !running) return undefined;
-    const t = setInterval(() => setStepIdx((i) => (i + 1) % steps.length), 2200);
+    if (stepImgs.length < 2 || hasVideo || !running) return undefined;
+    const t = setInterval(() => setStepIdx((i) => (i + 1) % stepImgs.length), 2200);
     return () => clearInterval(t);
-  }, [steps.length, hasVideo, running]);
-  const image = steps.length ? steps[stepIdx % steps.length].url : null;
+  }, [stepImgs.length, hasVideo, running]);
+  const image = stepImgs.length ? stepImgs[stepIdx % stepImgs.length].url : null;
 
   const renderMedia = (small) => (
     <div className={`tmc-media${small ? ' sm' : ''}`}>
