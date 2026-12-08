@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { nextExerciseCode, summarizePrefixes, generatePrefix } from '@/lib/exerciseCodes';
 import { Panel, Pill, EmptyState } from '@/components/superadmin/ui';
 import { confirmAction } from '@/lib/confirmAction';
+import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { captureVideoFrame, posterPath } from '@/lib/videoPoster';
 
 // Super Admin menambah jenis latihan baru (kode dibuat otomatis) dan mengunggah satu video per kode latihan
@@ -40,7 +41,7 @@ const uploadPoster = async (id, src) => {
   if (error) throw error;
 };
 
-const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '' };
+const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '', exerciseType: 'isotonic' };
 const nz = (v) => (v && v.trim() ? v.trim() : null);
 const FIELD_LABEL = 'block text-sm font-medium text-slate-700 mb-1';
 
@@ -59,6 +60,12 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
     <div>
       <label htmlFor={`${idp}-how`} className={FIELD_LABEL}>Cara melakukan <span className="font-normal text-slate-400">(tampil ke pasien)</span></label>
       <Textarea id={`${idp}-how`} value={form.howTo} onChange={onChange('howTo')} rows={4} placeholder="Langkah singkat dalam bahasa awam." />
+    </div>
+    <div>
+      <label htmlFor={`${idp}-type`} className={FIELD_LABEL}>Tipe latihan <span className="font-normal text-slate-400">(isometrik memakai timer di aplikasi pasien)</span></label>
+      <select id={`${idp}-type`} value={form.exerciseType || 'isotonic'} onChange={onChange('exerciseType')} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">
+        {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+      </select>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -200,14 +207,14 @@ const ExerciseVideoManager = () => {
     setEditLoading(true);
     setEditForm({ ...EMPTY_FORM, name: e.name || '', grp: e.grp || '' });
     const { data, error } = await supabase.from('plan_exercises')
-      .select('name, grp, how_to, dose, progression, caution').eq('id', e.id).maybeSingle();
+      .select('name, grp, how_to, dose, progression, caution, exercise_type').eq('id', e.id).maybeSingle();
     setEditLoading(false);
     if (error || !data) {
       toast({ variant: 'destructive', title: 'Gagal memuat latihan', description: error?.message });
       setEditId(null);
       return;
     }
-    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '' });
+    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '', exerciseType: data.exercise_type || 'isotonic' });
   };
 
   const closeEdit = () => {
@@ -228,7 +235,7 @@ const ExerciseVideoManager = () => {
     }
     setSavingEdit(true);
     const { error } = await supabase.from('plan_exercises').update({
-      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution),
+      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution), exercise_type: editForm.exerciseType,
     }).eq('id', editId);
     setSavingEdit(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan perubahan', description: error.message }); return; }
@@ -317,7 +324,7 @@ const ExerciseVideoManager = () => {
       for (let attempt = 0; attempt < 3 && !created; attempt += 1) {
         const id = nextExerciseCode(chosenPrefix, ids);
         const { error } = await supabase.from('plan_exercises').insert({
-          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution),
+          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution), exercise_type: form.exerciseType,
         });
         if (!error) { created = id; break; }
         if (error.code !== '23505') throw error;

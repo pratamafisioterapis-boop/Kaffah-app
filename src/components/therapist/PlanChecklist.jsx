@@ -8,6 +8,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
 import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
@@ -199,7 +200,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const { userDetails } = useAuth();
   const { toast } = useToast();
   const [showCustom, setShowCustom] = useState(false);
-  const [customForm, setCustomForm] = useState({ n: '', h: '', d: '', mp: [] });
+  const [customForm, setCustomForm] = useState({ n: '', h: '', d: '', mp: [], t: 'isotonic' });
   const [savingCustom, setSavingCustom] = useState(false);
   const { simple: simpleMode } = useSimpleMode();
   const [programs, setPrograms] = useState([]);
@@ -408,14 +409,14 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
   // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
   // sehingga ikut muncul di pencarian, program Clinara pasien, dan PDF.
-  const openCustom = (name = '') => { setCustomForm({ n: name, h: '', d: '', mp: [] }); setShowCustom(true); };
+  const openCustom = (name = '') => { setCustomForm({ n: name, h: '', d: '', mp: [], t: 'isotonic' }); setShowCustom(true); };
   const saveCustom = async () => {
     const n = customForm.n.trim();
     if (!n) { toast({ variant: 'destructive', title: 'Nama exercise wajib diisi' }); return; }
     if (!userDetails?.clinic_id) { toast({ variant: 'destructive', title: 'Klinik tidak dikenali' }); return; }
     setSavingCustom(true);
     const id = `x-${crypto.randomUUID()}`;
-    const row = { id, name: n, grp: 'Tambahan klinik', how_to: customForm.h.trim() || null, dose: customForm.d.trim() || null, clinic_id: userDetails.clinic_id };
+    const row = { id, name: n, grp: 'Tambahan klinik', how_to: customForm.h.trim() || null, dose: customForm.d.trim() || null, clinic_id: userDetails.clinic_id, exercise_type: customForm.t || 'isotonic' };
     if (customForm.mp.length) row.muscles_primary = customForm.mp; // hanya dikirim bila diisi (kolom baru)
     const { error } = await supabase.from('plan_exercises').insert(row);
     setSavingCustom(false);
@@ -557,7 +558,10 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                 <p className="text-xs font-semibold text-slate-700">Exercise baru (hanya untuk klinik ini)</p>
                 <Input value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" autoFocus />
                 <Textarea value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base sm:text-xs" />
-                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
+                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
+                <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base sm:h-8 sm:text-xs">
+                  {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
                 <div className="space-y-1">
                   <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional, agar muncul di filter otot)</p>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
