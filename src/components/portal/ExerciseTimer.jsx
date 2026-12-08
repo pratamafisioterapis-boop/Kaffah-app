@@ -27,7 +27,7 @@ const loadPrefs = () => {
 const savePrefs = (p) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* abaikan */ } };
 
 // Timer latihan bergaya Tabata. Pengaturan terisi dari dosis terapis; video contoh gerakan tampil di atas.
-const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, image, done, onClose, onDone, onVideoError }) => {
+const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, images, done, onClose, onDone, onVideoError }) => {
   const initial = useMemo(() => sanitizeTimerCfg(timerCfg) || parseDose(dose), [dose, timerCfg]);
   const [cfg, setCfg] = useState(initial);
   const [running, setRunning] = useState(false);
@@ -153,6 +153,16 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
   const pct = total ? Math.round((elapsed / total) * 100) : 0;
   const dots = Array.from({ length: Math.min(cfg.cycles, 12) }, (_, i) => (
     cur?.cycle == null ? 'idle' : i < cur.cycle - 1 ? 'done' : i === cur.cycle - 1 ? 'now' : 'idle'));
+
+  // Latihan tanpa video: gambar langkah bergantian otomatis (selama timer berjalan).
+  const steps = (images || []).filter((x) => x?.url);
+  const [stepIdx, setStepIdx] = useState(0);
+  useEffect(() => {
+    if (steps.length < 2 || hasVideo || !running) return undefined;
+    const t = setInterval(() => setStepIdx((i) => (i + 1) % steps.length), 2200);
+    return () => clearInterval(t);
+  }, [steps.length, hasVideo, running]);
+  const image = steps.length ? steps[stepIdx % steps.length].url : null;
 
   const renderMedia = (small) => (
     <div className={`tmc-media${small ? ' sm' : ''}`}>
