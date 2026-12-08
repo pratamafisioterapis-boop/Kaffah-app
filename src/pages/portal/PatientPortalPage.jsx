@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock, Timer } from 'lucide-react';
+import { isHoldExercise } from '@/lib/exerciseTimer';
 import { formatOnsetAgo } from '@/lib/onsetHelpers';
 import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft, rememberPortal } from '@/lib/patientPortal';
 import { loadFontStylesheet } from '@/lib/loadFont';
@@ -737,7 +738,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
                   {!e.has_video && e.has_illustration && (
                     <ExerciseIllustrationViewer key={e.exercise_id} title={e.title} images={images[e.exercise_id]} />
                   )}
-                  <button className="ex-timer" onClick={() => setTimerFor(e)}><Timer size={20} />Mulai timer</button>
+                  {isHoldExercise(e.dose, e.timer) && <button className="ex-timer" onClick={() => setTimerFor(e)}><Timer size={20} />Mulai timer</button>}
                   {e.how_to && (steps ? <ol className="steps">{steps.map((x, i) => <li key={i}>{x}</li>)}</ol> : <p>{e.how_to}</p>)}
                   {e.progression && <><div className="k ok">Jika sudah terasa ringan</div><p>{e.progression}</p></>}
                   {e.caution && <><div className="k warm">Perhatian</div><p>{e.caution}</p></>}
