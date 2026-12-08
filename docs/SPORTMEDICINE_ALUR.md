@@ -161,6 +161,7 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 
 ## Tahap 8 — Timer latihan di portal Clinara
 
+- **Tipe latihan** (`plan_exercises.exercise_type`): `isometric` (tahan/durasi) menampilkan tombol timer; `isotonic` (repetisi) tidak. Diatur di form latihan (Super Admin dan "Exercise baru" di Plan SOAP). Kolom kosong (versi lama) → ditebak dari teks dosis.
 - Tab Latihan → buka latihan → "Mulai timer". Layar penuh bergaya Tabata (label Inggris: Prepare, Work, Rest, Cycles, Sets, Rest between sets, Cool down) dengan video contoh latihan di atas, cincin hitung mundur, total dan sisa total waktu.
 - Terisi otomatis dari dosis terapis (`src/lib/exerciseTimer.js`): "10×tahan 5 dtk" = 10 siklus kerja 5 dtk; "3×30 dtk" = 3 siklus; "3×10" = 3 set, waktu kerja ±3 dtk per repetisi; "10 mnt" = satu tahap 10 menit. Dosis tak dikenali memakai bawaan 3×30 dtk. Pasien bisa mengubah semua angka sebelum mulai.
 - Suara (WebAudio), getar, dan layar tetap menyala (Wake Lock) bila didukung perangkat. Setelah selesai pasien bisa langsung menandai latihan selesai.
