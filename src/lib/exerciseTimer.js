@@ -5,15 +5,22 @@ export const DEFAULT_CFG = { prepare: 5, work: 30, rest: 15, cycles: 3, sets: 1,
 const SEC_PER_REP = 3;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-// Isometrik = ada posisi tahan / durasi (dosis memuat "tahan", detik, atau menit) sehingga butuh timer.
-// Isotonik = hanya repetisi ("3 x 10"), tidak perlu timer. Timer yang diatur terapis selalu dianggap isometrik.
-export const isHoldExercise = (dose, timerCfg) => {
-  if (sanitizeTimerCfg(timerCfg)) return true;
-  return /\b(tahan|detik|dtk|menit|mnt|min)\b|\d\s*s\b/i.test(String(dose || ''));
+// Tipe latihan (plan_exercises.exercise_type): 'isometric' = posisi tahan / durasi, memakai timer;
+// 'isotonic' = repetisi saja, tanpa timer. Dosis hanya dipakai sebagai cadangan bila tipe belum terkirim.
+export const EXERCISE_TYPES = [
+  { value: 'isotonic', label: 'Isotonik (repetisi)' },
+  { value: 'isometric', label: 'Isometrik (tahan / timer)' },
+];
+export const guessExerciseType = (dose) =>
+  (/\b(tahan|detik|dtk|menit|mnt|min)\b|\d\s*s\b/i.test(String(dose || '')) ? 'isometric' : 'isotonic');
+export const isHoldExercise = (type, dose, timerCfg) => {
+  if (type === 'isometric') return true;
+  if (type === 'isotonic') return false;
+  return !!sanitizeTimerCfg(timerCfg) || guessExerciseType(dose) === 'isometric';
 };
 
 export const parseDose = (text) => {
-  const t = String(text || '').toLowerCase().replace(/[x×*]/g, '×').replace(/\s+/g, ' ').trim();
+  const t = String(text || '').toLowerCase().replace(/\b(kali|repetisi|rep|set)\b/g, ' ').replace(/[x×*]/g, '×').replace(/\s+/g, ' ').trim();
   let m;
   if ((m = t.match(/(\d+)\s*×\s*tahan\s*(\d+)\s*(?:dtk|detik|s)\b/))) {
     return { ...DEFAULT_CFG, cycles: clamp(+m[1], 1, 99), work: clamp(+m[2], 1, 600), rest: 3 };
