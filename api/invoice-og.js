@@ -113,8 +113,8 @@ export default async function handler(req, res) {
     const clinic = invoice?.clinic_name || '';
     const title = clinic ? `Kwitansi Terapi - ${clinic}` : 'Kwitansi Terapi';
     const description = 'Lihat atau unduh kwitansi terapi Anda.';
-    // Tanpa gambar pratinjau (kwitansi lama), pakai logo Kaffah bila klinik Kaffah; selain itu biarkan bawaan.
-    const image = imageUrl || (/kaffah/i.test(clinic) ? `https://${host}/kaffah-logo.png` : null);
+    // Tanpa gambar pratinjau (kwitansi lama), pakai logo klinik pemilik kwitansi; bila tak ada, biarkan bawaan.
+    const image = imageUrl || invoice?.clinic_logo_url || null;
     const url = `https://${host}/i/${id}`;
 
     html = setTag(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);

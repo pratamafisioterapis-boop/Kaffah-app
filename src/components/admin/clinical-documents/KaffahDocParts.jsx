@@ -75,13 +75,13 @@ const useTrimmedLogo = (url) => {
 };
 
 export const DocHeader = ({ clinic, title, subtitle }) => {
-  const logoSrc = useTrimmedLogo(clinic?.logo_url || '/clinara-logo.png');
+  const logoSrc = useTrimmedLogo(clinic?.logo_url || '');
   return (
   <>
     {/* Judul dan nama klinik sama-sama dimulai dari atas dengan tinggi baris yang sama, jadi sejajar. */}
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', minWidth: 0 }}>
-        <img src={logoSrc} alt="logo" style={{ width: '78px', height: 'auto', maxHeight: '70px', objectFit: 'contain', display: 'block', flex: 'none' }} loading="lazy" decoding="async" />
+        {logoSrc && <img src={logoSrc} alt="logo" style={{ width: '78px', height: 'auto', maxHeight: '70px', objectFit: 'contain', display: 'block', flex: 'none' }} loading="lazy" decoding="async" />}
         <div>
           <div style={{ fontSize: '17px', lineHeight: '24px', fontWeight: 700, letterSpacing: '0.1em', color: C.navy }}>
             {(clinic?.name || '').toUpperCase()}

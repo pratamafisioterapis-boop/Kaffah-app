@@ -346,10 +346,12 @@ const isPWA =
             <div className="relative">
                <div className="w-16 h-16 bg-white flex items-center justify-center overflow-hidden border border-app-border" style={{ borderRadius: activeTheme.radius }}>
                  {clinicInfo ? (
+                   clinicInfo.logo_url ? (
                    <img
-                     src={clinicInfo.logo_url || "/clinara-logo.png"}
+                     src={clinicInfo.logo_url}
                      alt={clinicInfo.name || "Clinic Logo"}
                      className="w-full h-full object-contain p-1" loading="lazy" decoding="async" />
+                   ) : null
                  ) : (
                    <div className="w-full h-full animate-pulse bg-app-soft" />
                  )}

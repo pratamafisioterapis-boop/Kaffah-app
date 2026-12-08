@@ -95,7 +95,7 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
           boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
           marginBottom: '30px'
         }}>
-          <img src={data?.clinic?.logo_url || '/clinara-logo.png'} alt="logo" style={{ width: '85px' }} loading="lazy" decoding="async" />
+          {data?.clinic?.logo_url && <img src={data.clinic.logo_url} alt="logo" style={{ width: '85px' }} loading="lazy" decoding="async" />}
         </div>
 
         <div style={{ textAlign: 'center', color: '#fff', padding: '0 18px' }}>
@@ -401,12 +401,12 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
   alignItems: 'center',
   justifyContent: 'center'
 }}>
-  <img 
-    src={data?.clinic?.logo_url || "/clinara-logo.png"}
+  {data?.clinic?.logo_url && <img 
+    src={data.clinic.logo_url}
     style={{ 
       width: '110px',
       opacity: 0.25
-    }} loading="lazy" decoding="async" />
+    }} loading="lazy" decoding="async" />}
 </div>
   {showPatientSignature ? (
   <div style={{ 
