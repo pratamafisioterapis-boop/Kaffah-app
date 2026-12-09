@@ -99,7 +99,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
 
 ## Waiting list
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
-- AI memakai alat `add_to_waiting_list` bila slot yang diinginkan penuh/tidak cocok dan pasien tidak memilih alternatif, lalu membalas "Baik {sapaan}, apabila ada pasien yang cancel {kondisi} maka akan kami infokan secepatnya 🙏". Di mode review hanya tampil sebagai rencana di Telegram. Permintaan sama dari nomor yang sama diperbarui, bukan digandakan.
+- AI memakai alat `add_to_waiting_list` bila slot yang diinginkan penuh/tidak cocok dan pasien tidak memilih alternatif, lalu membalas "Baik {sapaan}, apabila ada pasien yang cancel {kondisi} maka akan kami infokan secepatnya 🙏". Di mode review hanya tampil sebagai rencana di Telegram. Permintaan sama dari nomor yang sama diperbarui, bukan digandakan. Kolom `party_size` (berdua dst.): pemindai hanya menawarkan jam yang punya slot kosong cukup (terapis berbeda). Setelah tawaran, AI wajib menjawab semua pertanyaan pasien dulu.
 - Halaman admin/owner **Waiting List** (menu Clinic Management): daftar menunggu / sudah dikabari / selesai, badge "Ada slot cocok" (dicek otomatis dari slot kosong terapis, sesuai jam & jenis kelamin terapis), tombol "Kabari via WA" (membuka WhatsApp dengan pesan siap kirim dan menandai sudah dikabari), tandai sudah booking/batal, dan tambah manual.
 - Sapaan pasien yang belum terdaftar mengikuti sapaan yang dipakai admin di riwayat ("ka", "kak", ...). Pesan beruntun dijawab sebagai satu kesimpulan setelah jeda.
 
@@ -198,3 +198,9 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
   Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
 - Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
 - Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.
+
+### Pencocokan nomor pasien
+Pasien dicari lewat fungsi database `ai_patient_ids_by_phone` (abaikan tanda baca di `patients.phone`, mis. "0878-1907-2614"; 9 digit terakhir). Jangan memakai `.in("phone", variants)` untuk tabel `patients`.
+
+### Tautan wa.me di notifikasi "AI tidak membalas"
+Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban AI" kini menyertakan tautan `https://wa.me/<nomor>?text=<saran>`. Admin tinggal klik, WhatsApp terbuka dengan saran sudah terisi, lalu kirim manual. Tautan hanya muncul bila ada saran jawaban.

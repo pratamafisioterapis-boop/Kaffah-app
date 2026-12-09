@@ -28,6 +28,12 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 type Admin = ReturnType<typeof createClient>;
 
+/** Tautan wa.me dengan teks sudah terisi, supaya admin bisa mengirim manual saat AI ragu. */
+function waMeLink(waId: string | null | undefined, text: string): string {
+  const num = String(waId || "").replace(/\D/g, "");
+  return num.length >= 8 ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : "";
+}
+
 async function telegram(text: string, chatId: string, replyTo?: number): Promise<number | null> {
   const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!botToken) throw new Error("TELEGRAM_BOT_TOKEN belum diset");
@@ -83,8 +89,8 @@ async function appointmentContext(admin: Admin, clinicId: string, waId: string):
     const variants = [`62${local}`, `0${local}`, local, `+62${local}`];
     const since = new Date(Date.now() - 60 * 86400e3).toISOString();
     const cols = "appointment_date, status, guest_name, patients(full_name), physiotherapists(name)";
-    const { data: pts } = await admin.from("patients").select("id").eq("clinic_id", clinicId).in("phone", variants);
-    const ids = (pts || []).map((p: any) => p.id);
+    const { data: pts } = await admin.rpc("ai_patient_ids_by_phone", { p_clinic_id: clinicId, p_wa_id: `62${local}` });
+    const ids = ((pts || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
     const [byP, byG] = await Promise.all([
       ids.length
         ? admin.from("appointments").select(cols).eq("clinic_id", clinicId).in("patient_id", ids).gte("appointment_date", since).neq("status", "cancelled").order("appointment_date").limit(12)
@@ -243,6 +249,9 @@ async function notifyHandoff(admin: Admin, logId: string) {
         "💡 Saran jawaban AI:",
         sug.answer,
         ...(sug.check ? ["", `⚠️ Perlu dicek: ${sug.check}`] : []),
+        ...(waMeLink(conv?.wa_id, sug.answer)
+          ? ["", "📲 Kirim manual ke pasien (WhatsApp terbuka dengan jawaban di atas sudah terisi):", waMeLink(conv?.wa_id, sug.answer)]
+          : []),
         "",
         "↩️ Reply \"ok\" bila saran ini sudah tepat, \"tidak perlu dibalas\" bila pesan ini memang tidak perlu dijawab, atau reply dengan jawaban yang benar (tanpa format khusus; kata-katanya saya rapikan, isinya tetap).",
       ]
