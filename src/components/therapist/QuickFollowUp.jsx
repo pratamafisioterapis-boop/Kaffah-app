@@ -27,7 +27,7 @@ const TINY = { better: 'Baik', same: 'Tetap', worse: 'Buruk' };
  * (kondisi umum, NRS, parameter); baris "Update Perkembangan" di Subjective dan "Update Kondisi"
  * di Objective ditulis langsung, tanpa dialog dan tanpa tombol terapkan.
  */
-const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabled = false, nrsRequired = false }) => {
+const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabled = false, nrsRequired = false, postop = false }) => {
   const [init] = useState(() => readOverall(subjective));
   const [overall, setOverall] = useState(init.overall);
   const [note, setNote] = useState(init.note);
@@ -41,7 +41,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
     const st = next.states ?? states;
     onChange({
       subjective: applyProgressNote(subjective, buildNoteLine(o, n)),
-      objective: applyProgressLine(objective, buildProgressLine({ vas: v, prevVas, states: st })),
+      objective: postop ? objective : applyProgressLine(objective, buildProgressLine({ vas: v, prevVas, states: st })),
     });
   };
 
@@ -62,7 +62,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <Zap className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
         <h3 className="whitespace-nowrap text-sm font-semibold text-slate-900">Lanjutan kilat</h3>
-        <span className="basis-full text-xs text-slate-500">S, O, dan Plan sudah disalin. Cukup isi perubahannya.</span>
+        <span className="basis-full text-xs text-slate-500">{postop ? 'Pengukuran diisi di Objective. Di sini cukup kondisi keseluruhan.' : 'S, O, dan Plan sudah disalin. Cukup isi perubahannya.'}</span>
       </div>
 
       <div className="mt-3 space-y-4">
@@ -84,6 +84,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
           </div>
         </div>
 
+        {!postop && (<>
         <div>
           <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
             Nyeri hari ini (NRS){prevVas !== null && <span className="ml-1.5 font-normal normal-case tracking-normal">sebelumnya {prevVas}/10</span>}
@@ -136,6 +137,8 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
           </div>
           <p className="mt-1 text-xs text-slate-500">Periksa tiap parameter sebelum memilih Semua. Yang tidak dipilih tidak ikut ditulis.</p>
         </div>
+
+        </>)}
 
         <div>
           <label htmlFor="quick-followup-note" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan perkembangan (opsional)</label>
