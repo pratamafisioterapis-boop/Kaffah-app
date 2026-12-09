@@ -275,7 +275,7 @@ const TOOLS = [
     input_schema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Nama pasien (nama panggilan/guest/profil WhatsApp)" },
+        name: { type: "string", description: "Nama pasien (nama panggilan/guest/profil WhatsApp). KOSONGKAN bila belum diketahui; JANGAN menulis keterangan seperti \"belum menyebut nama\" atau nomor telepon" },
         preferred_date: { type: "string", description: "YYYY-MM-DD bila pasien menyebut hari tertentu; kosongkan bila bebas" },
         time_from: { type: "string", description: "HH:MM batas awal jam. 'di atas/setelah jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 10:00 (dipasangkan time_to 12:00)" },
         time_to: { type: "string", description: "HH:MM batas akhir jam bila ada. 'sebelum jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 12:00; pasien yang sudah punya jadwal hari itu dan minta lebih awal: lebih awal dari jam jadwalnya" },
@@ -1044,8 +1044,13 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.preferred_date || "")) && input.preferred_date >= today
         ? input.preferred_date
         : null;
-      const name = String(input.name || "").replace(/\s+/g, " ").trim().slice(0, 120) ||
-        String(ctx.conv.contact_name || "").trim() || "Pasien WhatsApp";
+      // Model kadang mengisi placeholder ("belum menyebut nama, nomor 628…") bila nama belum diketahui:
+      // buang, lalu pakai nama profil WhatsApp, atau "Pasien WhatsApp" (sapaan tawaran slot jadi "kak").
+      const looksPlaceholder = (v: string) => /belum|tidak (diketahui|ada)|tanpa nama|unknown|\d{7,}|[()]/i.test(v);
+      const rawName = String(input.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+      const profileName = String(ctx.conv.contact_name || "").trim();
+      const name = (rawName && !looksPlaceholder(rawName) ? rawName : "") ||
+        (profileName && !looksPlaceholder(profileName) ? profileName : "") || "Pasien WhatsApp";
       const local = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
       // Terapis tertentu yang diminta pasien (hanya bila nama cocok dengan tepat satu terapis aktif).
       let preferredTherapistId: string | null = null;
@@ -3129,8 +3134,9 @@ async function waitingListScan(admin: Admin) {
         : d === dayPlus(1) ? "besok"
         : (() => { const [y, m, dd] = d.split("-").map(Number); return `hari ${HARI_ID[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]} ${dd}/${m}`; })();
       const first = fresh[0];
-      const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim() || "kak";
-      const sapaan = /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
+      const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim();
+      const namaValid = nama && !/pasien whatsapp|belum|\d{7,}|[()]/i.test(nama);
+      const sapaan = !namaValid ? "Kak" : /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
       // Salam sesuai jam WITA (bukan "Halo"): pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya.
       const jamNow = witaParts(nowD).minutes / 60;
       const salam = jamNow < 11 ? "Selamat pagi" : jamNow < 15 ? "Selamat siang" : jamNow < 18 ? "Selamat sore" : "Selamat malam";
