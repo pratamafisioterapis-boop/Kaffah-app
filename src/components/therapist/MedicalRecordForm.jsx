@@ -16,6 +16,10 @@ import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, ref
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
+import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
+import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
+import { isPostopLabel, guessRegion, applyMeasureBlock, stripMeasureBlock, entriesToRows } from '@/lib/postopSoap';
+import { createEpisodeFromSoap, saveSoapMeasurements } from '@/lib/postopSoapApi';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
@@ -38,7 +42,7 @@ import { validatePatientId, handleUndefinedPatientId } from '@/lib/validationHel
 import { format } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
-import { isSoapFirstActiveOn, ttvRequiredFor, reviseLockedSoap, setRecoveryOutsidePackage, requestOverride } from '@/lib/soapFirst';
+import { todayWita, isSoapFirstActiveOn, ttvRequiredFor, reviseLockedSoap, setRecoveryOutsidePackage, requestOverride } from '@/lib/soapFirst';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
@@ -99,6 +103,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [undoReason, setUndoReason] = useState('');
   const [undoBusy, setUndoBusy] = useState(false);
   const [recapTick, setRecapTick] = useState(0);
+  // SOAP pasca operasi: data operasi (episode) + isian pengukuran Objective.
+  const [postopEp, setPostopEp] = useState({ episode: null, draft: { laterality: '', surgery_date: '' }, loading: true });
+  const [postopMeasure, setPostopMeasure] = useState({ values: {}, defs: [] });
   const [templateDialog, setTemplateDialog] = useState(null); // 'subjective' | 'objective' | null
   const [templateCache, setTemplateCache] = useState({});
   // Varian template per diagnosa (mis. HNP menjalar / tidak menjalar): dipilih di Subjective, Objective ikut.
@@ -314,7 +321,6 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const templatesOf = (key) => (key === 'subjective' ? subjectiveTemplates : key === 'objective' ? objectiveTemplates : []);
   // Kaffah: Objective diisi lewat template (pilih variabel); ketikan bebas baru terbuka setelah terisi.
   // Subjective tidak dikunci: terapis boleh langsung dikte atau mengetik tanpa memilih template.
-  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && templatesOf(key).length > 0 && !formData[key].trim();
 
   const diagnosisLabels = useMemo(() => diagnosis
     .map((d) => {
@@ -323,6 +329,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return isValidUUID(d) ? null : d;
     })
     .filter(Boolean), [diagnosis, diagnosisOptions]);
+  // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
+  const postopSelected = diagnosisLabels.some(isPostopLabel);
+  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !formData[key].trim();
+  const handlePostopMeasures = ({ lines, values, defs, reset }) => {
+    setPostopMeasure({ values, defs });
+    setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
+  };
   const goalSuggestions = useMemo(
     () => (portalEnabled ? suggestGoals({ subjective: formData.subjective, objective: formData.objective, diagnoses: diagnosisLabels }) : []),
     [portalEnabled, formData.subjective, formData.objective, diagnosisLabels],
@@ -573,6 +586,26 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    if (postopSelected) {
+      if (postopEp.loading) {
+        toast({ variant: "destructive", title: "Data operasi masih dimuat", description: "Tunggu sebentar lalu simpan lagi." });
+        return;
+      }
+      if (!postopEp.episode && (!postopEp.draft.surgery_date || !postopEp.draft.laterality)) {
+        toast({ variant: "destructive", title: "Data operasi belum lengkap", description: "Isi sisi operasi dan tanggal operasi." });
+        return;
+      }
+      if (!postopEp.episode && postopEp.draft.surgery_date > todayWita()) {
+        toast({ variant: "destructive", title: "Tanggal operasi di masa depan", description: "Periksa kembali tanggal operasi." });
+        return;
+      }
+      if (entriesToRows(postopMeasure.defs, postopMeasure.values).length === 0) {
+        toast({ variant: "destructive", title: "Pengukuran belum diisi", description: "Isi minimal satu pengukuran di Objective." });
+        document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+
     if (nrsMissing) {
       toast({ variant: "destructive", title: "NRS hari ini wajib diisi", description: "Kunjungan lalu sudah mencatat NRS. Pilih skala nyeri hari ini di kartu Lanjutan kilat." });
       document.getElementById('quick-followup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -725,6 +758,30 @@ if (isCreate) {
          }
        }
 
+       // SOAP pasca operasi: buat episode bila belum ada, lalu simpan pengukuran sesi ini.
+       if (postopSelected && isValidUUID(formData.patient_id)) {
+         try {
+           const clinicId = userDetails?.clinic_id || therapist?.clinic_id;
+           let episode = postopEp.episode;
+           if (!episode) {
+             const { data: created, error: epErr } = await createEpisodeFromSoap({
+               clinicId, therapistId: therapist?.id, patientId: formData.patient_id,
+               labels: diagnosisLabels.filter(isPostopLabel),
+               laterality: postopEp.draft.laterality, surgeryDate: postopEp.draft.surgery_date,
+             });
+             if (epErr) throw epErr;
+             episode = created;
+           }
+           const { error: mErr } = await saveSoapMeasurements({
+             clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
+             defs: postopMeasure.defs, values: postopMeasure.values, userId: authUser?.id, date: dateParam || undefined,
+           });
+           if (mErr) throw mErr;
+         } catch (postopErr) {
+           toast({ variant: "destructive", title: "SOAP tersimpan, tapi data operasi/pengukuran belum masuk", description: `${postopErr.message} Buka SOAP ini lagi lalu simpan ulang.` });
+         }
+       }
+
        window.dispatchEvent(new CustomEvent('medical-record-updated', {
          detail: { patientId: formData.patient_id }
        }));
@@ -845,7 +902,7 @@ if (isCreate) {
   const isContinuing = continuation === 'same';
   // NRS hari ini wajib di kunjungan lanjutan bila kunjungan lalu sudah mencatat NRS.
   const lastNrs = previousVas(latestRecord?.objective) ?? nrsFromSubjective(latestRecord?.subjective);
-  const nrsRequired = isContinuing && lastNrs !== null;
+  const nrsRequired = isContinuing && !postopSelected && lastNrs !== null;
   const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
 
   // ── Draf otomatis ──
@@ -1042,7 +1099,7 @@ if (isCreate) {
               </div>
             )}
 
-            <PostopSinceBanner patientId={formData.patient_id} className="px-4 pt-4 sm:px-6" />
+            {!postopSelected && <PostopSinceBanner patientId={formData.patient_id} className="px-4 pt-4 sm:px-6" />}
 
             {/* Nama Pasien (disembunyikan bila nama sudah tampil di header pasien) */}
             <div className={`${isPWA ? 'px-4 py-4' : 'px-4 py-4 sm:px-6 sm:py-5'} border-b bg-white ${patients.some((x) => x.id === formData.patient_id) ? 'hidden' : ''}`}>
@@ -1100,6 +1157,7 @@ if (isCreate) {
                 objective={formData.objective}
                 disabled={sfLocked}
                 nrsRequired={nrsRequired}
+                postop={postopSelected}
                 prevVas={lastNrs}
                 onChange={({ subjective, objective }) => setFormData((prev) => ({ ...prev, subjective, objective }))}
               />
@@ -1143,6 +1201,10 @@ if (isCreate) {
                   : 'Otomatis tertaut ke Daily Recap admin & owner.'}
               </p>
             </div>
+
+            {postopSelected && isValidUUID(formData.patient_id) && (
+              <PostopEpisodeCard patientId={formData.patient_id} disabled={sfLocked} onChange={setPostopEp} />
+            )}
 
             {askOutside && (
               <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 flex items-start justify-between gap-3`}>
@@ -1260,7 +1322,7 @@ if (isCreate) {
                         <TrendingUp className="h-3.5 w-3.5" /> Update kondisi
                       </button>
                     )}
-                    {(field.key === 'subjective' ? subjectiveTemplates : field.key === 'objective' ? objectiveTemplates : []).length > 0 && (
+                    {!(postopSelected && field.key === 'objective') && (field.key === 'subjective' ? subjectiveTemplates : field.key === 'objective' ? objectiveTemplates : []).length > 0 && (
                       <button
                         type="button"
                         onClick={() => setTemplateDialog(field.key)}
@@ -1298,6 +1360,16 @@ if (isCreate) {
                     </>
                   ) : (
                   <>
+                  {field.key === 'objective' && postopSelected && !postopEp.loading && (
+                    <PostopObjectiveBuilder
+                      episode={postopEp.episode}
+                      region={postopEp.episode?.region || guessRegion(diagnosisLabels)}
+                      surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
+                      recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
+                      disabled={sfLocked}
+                      onChange={handlePostopMeasures}
+                    />
+                  )}
                   {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
                     <SubjectiveQuickFields
                       disabled={sfLocked}
@@ -1311,7 +1383,7 @@ if (isCreate) {
                       onApply={(text) => setFormData((prev) => ({ ...prev, subjective: appendSubjective(prev.subjective, text) }))}
                     />
                   )}
-                  {isContinuing && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (
+                  {isContinuing && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (
                     <button
                       type="button"
                       onClick={() => setReopenTemplate((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
@@ -1323,7 +1395,7 @@ if (isCreate) {
                       <ChevronDown className={`h-4 w-4 transition-transform ${reopenTemplate[field.key] ? 'rotate-180' : ''}`} />
                     </button>
                   )}
-                  {isKaffahClinic && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (!isContinuing || reopenTemplate[field.key]) && (
+                  {isKaffahClinic && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (!isContinuing || reopenTemplate[field.key]) && (
                     <div className="mb-3 overflow-hidden rounded-app-lg border border-app-accent/15 bg-app-soft/30 p-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                       <SubjectiveTemplateBuilder
                         embedded

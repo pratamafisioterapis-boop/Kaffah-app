@@ -78,3 +78,12 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 - Kombinasi ACL + meniskus: pakai prosedur "Rekonstruksi ACL + repair meniskus"; restriksi awal mengikuti repair meniskus, kriteria lari/lompat mengikuti ACL, selalu pakai yang paling restriktif. Tidak ditemukan studi head-to-head; sumbernya protokol institusi (UVA, UNM, SLU) dan satu review root repair + ACLR.
 - Template THA, TKA, dan beberapa lain adalah kerangka umum karena rincian pedoman tidak terkonfirmasi pada pencarian; wajib dicocokkan dengan protokol operator.
 - Template tanpa angka waktu (hip arthroscopy, MPFL, tendon fleksor, kriteria RTS meniskus) memang sengaja kualitatif: sumbernya menyatakan tidak ada konsensus.
+
+## SOAP pasca operasi (form SOAP klinik biasa, mis. Kaffah)
+Memilih diagnosa pasca operasi di form SOAP mengganti template pengisian. Diagnosa dikenali dari label (`isPostopLabel` di `src/lib/postopSoap.js`: "Post op ...", "Post Amputation", "Post Arthroscopy", "Post joint replacement ..."; "Post-COVID", "Posterior ...", "Postural ..." tidak ikut).
+- **Data operasi sekali isi**: `PostopEpisodeCard.jsx`. Pasien tanpa episode aktif mengisi sisi + tanggal operasi; episode (`postop_episodes`) dibuat saat SOAP disimpan, nama kasus = nama diagnosa. Sesi berikutnya tampil banner "Pasca operasi N minggu" dan tanggal bisa diubah (`PostopEpisodeEditDialog`).
+- **Objective = daftar pengukuran**: `PostopObjectiveBuilder.jsx` memakai `postop_measure_defs` (NPRS, lingkar, ROM, kekuatan, fungsi). Pengukuran sesi lalu otomatis terpilih; paket per fase (0-6, 6-12, >12 minggu) hanya pintasan. Hasil menjadi blok "Pengukuran:" di teks Objective dan baris `postop_measurements` (`value_json.recap_id` mencegah dobel saat SOAP diedit).
+- **Lanjutan kilat**: untuk diagnosa pasca operasi kartu hanya memuat kondisi keseluruhan; NRS dan parameter diisi lewat daftar pengukuran.
+- Subjective, Assessment, Plan tidak berubah.
+- Pengukuran MMT 0-5 (`mmt`) ditambahkan migrasi `20261209150000_postop_mmt_measure.sql` (belum tentu sudah diterapkan; tanpanya MMT tidak muncul di daftar).
+- Kode: `src/lib/postopSoap.js` (logika murni), `src/lib/postopSoapApi.js` (akses database).
