@@ -85,6 +85,10 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
 - **Terapis langganan**: `lookup_patient` mengembalikan `therapist_history` (terapis aktif yang pernah menangani,
   urut terbanyak lalu terbaru). AI mengecek jadwal terapis urutan pertama, lalu berikutnya; terapis lain hanya
   ditawarkan dengan persetujuan pasien.
+- **Terapis pilihan pasien**: bila pasien menyebut terapis tertentu (mis. "sama Dila") yang tidak kosong di jam diminta,
+  AI wajib mencari jam lain untuk terapis itu (hari sama/berikutnya; untuk pasien berdua, jam yang kosong bagi kedua terapis)
+  sebelum menawarkan terapis lain, dan terapis pengganti hanya dengan persetujuan pasien. Latar: kasus Jumat 17.00 yang
+  hanya menawarkan Adi+Alma padahal Dila kosong.
 
 ## Mengatur AI lewat Telegram (owner)
 - **Koreksi**: reply pesan draf (juga draf "tidak dibalas AI"/diserahkan ke admin) dengan jawaban atau arahan yang benar.
