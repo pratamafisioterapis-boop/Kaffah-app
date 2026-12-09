@@ -89,6 +89,8 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   AI wajib mencari jam lain untuk terapis itu (hari sama/berikutnya; untuk pasien berdua, jam yang kosong bagi kedua terapis)
   sebelum menawarkan terapis lain, dan terapis pengganti hanya dengan persetujuan pasien. Latar: kasus Jumat 17.00 yang
   hanya menawarkan Adi+Alma padahal Dila kosong.
+- **Sapaan pasien lain**: nama tamu tanpa sapaan otomatis diberi "Ka" oleh sistem (`withKaPrefix`). Bila hubungan sudah
+  disebut di chat (suami/istri/bapak/ibu), AI menulis sapaannya sendiri (mis. "Bapak Faisal") agar tidak jadi "Ka Faisal".
 
 ## Mengatur AI lewat Telegram (owner)
 - **Koreksi**: reply pesan draf (juga draf "tidak dibalas AI"/diserahkan ke admin) dengan jawaban atau arahan yang benar.
