@@ -198,3 +198,6 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
   Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
 - Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
 - Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.
+
+### Tautan wa.me di notifikasi "AI tidak membalas"
+Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban AI" kini menyertakan tautan `https://wa.me/<nomor>?text=<saran>`. Admin tinggal klik, WhatsApp terbuka dengan saran sudah terisi, lalu kirim manual. Tautan hanya muncul bila ada saran jawaban.

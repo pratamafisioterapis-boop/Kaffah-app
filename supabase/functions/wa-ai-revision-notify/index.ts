@@ -28,6 +28,12 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 type Admin = ReturnType<typeof createClient>;
 
+/** Tautan wa.me dengan teks sudah terisi, supaya admin bisa mengirim manual saat AI ragu. */
+function waMeLink(waId: string | null | undefined, text: string): string {
+  const num = String(waId || "").replace(/\D/g, "");
+  return num.length >= 8 ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : "";
+}
+
 async function telegram(text: string, chatId: string, replyTo?: number): Promise<number | null> {
   const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!botToken) throw new Error("TELEGRAM_BOT_TOKEN belum diset");
@@ -243,6 +249,9 @@ async function notifyHandoff(admin: Admin, logId: string) {
         "💡 Saran jawaban AI:",
         sug.answer,
         ...(sug.check ? ["", `⚠️ Perlu dicek: ${sug.check}`] : []),
+        ...(waMeLink(conv?.wa_id, sug.answer)
+          ? ["", "📲 Kirim manual ke pasien (WhatsApp terbuka dengan jawaban di atas sudah terisi):", waMeLink(conv?.wa_id, sug.answer)]
+          : []),
         "",
         "↩️ Reply \"ok\" bila saran ini sudah tepat, \"tidak perlu dibalas\" bila pesan ini memang tidak perlu dijawab, atau reply dengan jawaban yang benar (tanpa format khusus; kata-katanya saya rapikan, isinya tetap).",
       ]
