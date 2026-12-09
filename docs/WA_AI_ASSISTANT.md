@@ -99,7 +99,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
 
 ## Waiting list
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
-- AI memakai alat `add_to_waiting_list` bila slot yang diinginkan penuh/tidak cocok dan pasien tidak memilih alternatif, lalu membalas "Baik {sapaan}, apabila ada pasien yang cancel {kondisi} maka akan kami infokan secepatnya 🙏". Di mode review hanya tampil sebagai rencana di Telegram. Permintaan sama dari nomor yang sama diperbarui, bukan digandakan.
+- AI memakai alat `add_to_waiting_list` bila slot yang diinginkan penuh/tidak cocok dan pasien tidak memilih alternatif, lalu membalas "Baik {sapaan}, apabila ada pasien yang cancel {kondisi} maka akan kami infokan secepatnya 🙏". Di mode review hanya tampil sebagai rencana di Telegram. Permintaan sama dari nomor yang sama diperbarui, bukan digandakan. Kolom `party_size` (berdua dst.): pemindai hanya menawarkan jam yang punya slot kosong cukup (terapis berbeda). Setelah tawaran, AI wajib menjawab semua pertanyaan pasien dulu.
 - Halaman admin/owner **Waiting List** (menu Clinic Management): daftar menunggu / sudah dikabari / selesai, badge "Ada slot cocok" (dicek otomatis dari slot kosong terapis, sesuai jam & jenis kelamin terapis), tombol "Kabari via WA" (membuka WhatsApp dengan pesan siap kirim dan menandai sudah dikabari), tandai sudah booking/batal, dan tambah manual.
 - Sapaan pasien yang belum terdaftar mengikuti sapaan yang dipakai admin di riwayat ("ka", "kak", ...). Pesan beruntun dijawab sebagai satu kesimpulan setelah jeda.
 

@@ -282,6 +282,7 @@ const TOOLS = [
         time_label: { type: "string", enum: ["pagi", "siang", "sore", "malam", "bebas"], description: "Dipakai bila jam tidak spesifik" },
         therapist_gender: { type: "string", enum: ["female", "male", "any"], description: "female = terapis wanita, male = terapis pria, any = bebas" },
         therapist_name: { type: "string", description: "Sebagian nama terapis TERTENTU yang diminta pasien (mis. \"Nisa\"); kosongkan bila pasien tidak meminta terapis tertentu" },
+        party_size: { type: "integer", description: "Jumlah orang yang mau diterapi bersamaan di jam yang sama (mis. berdua = 2). Default 1" },
         notes: { type: "string", description: "Catatan singkat untuk admin (keluhan, alasan, kondisi khusus)" },
       },
       additionalProperties: false,
@@ -1069,6 +1070,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         time_label: label,
         therapist_gender: gender,
         preferred_therapist_id: preferredTherapistId,
+        party_size: Math.min(6, Math.max(1, Math.round(Number(input.party_size)) || 1)),
         notes: String(input.notes || "").replace(/\s+/g, " ").trim().slice(0, 300) || null,
       };
       // Mode review tetap menyimpan waiting list (tidak mengirim pesan ke pasien); simulasi murni tidak.
@@ -1089,6 +1091,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         time_label: plan.time_label,
         therapist_gender: plan.therapist_gender,
         preferred_therapist_id: plan.preferred_therapist_id,
+        party_size: plan.party_size,
         notes: plan.notes,
         updated_at: new Date().toISOString(),
       };
@@ -1170,6 +1173,7 @@ GAYA BAHASA
 - Emoji: JANGAN berlebihan dan jangan generik. Paling banyak satu emoji per pesan, dan sekitar separuh pesan tanpa emoji sama sekali (kadang pakai, kadang tidak). Jangan memakai 😊🙏 berulang-ulang di tiap balasan.
 - FORMAT KELUARAN WAJIB: tulis balasan untuk pasien HANYA di dalam tag <balasan>...</balasan>. Di luar tag jangan menulis apa pun (tanpa analisis, tanpa mengutip aturan, tanpa menyebut waktu/nama pasien/"pesan pasien hanya ..."): teks di luar tag dibuang. Jangan pernah memikirkan atau menjelaskan aturan di dalam tag; isinya hanya kalimat yang dibaca pasien. Bila tidak ada yang dikirim, tulis <balasan>[[KOSONG]]</balasan>.
 - Balasan akhirmu (isi tag <balasan>) ADALAH pesan yang dikirim ke pasien, jangan menambah penjelasan untuk admin.
+- SETELAH TAWARAN WAITING LIST (riwayat berisi pesan klinik "ada pasien yang cancel di jam … apakah berkenan kami jadwalkan?"): jawab SEMUA pertanyaan pasien dalam pesan-pesannya (jumlah sesi per minggu, durasi, terapis sesama jenis/pria-wanita, tarif) dari knowledge, baru tanggapi tawarannya. Pasien perempuan dilayani terapis perempuan dan laki-laki oleh terapis laki-laki bila memungkinkan. Bila pasien butuh lebih dari 1 orang padahal slot yang ditawarkan hanya muat 1, katakan terus terang dan sopan ("untuk jam itu hanya tersedia untuk 1 orang kak"), tawarkan alternatif atau waiting list lagi, dan JANGAN menyebut "kesalahan sistem". Saat add_to_waiting_list, isi party_size sesuai jumlah orang.
 - Bila pesan terakhir pasien tidak perlu dibalas (hanya "ok", "siap", "👍", emoji, atau penutup setelah kamu sudah bilang "sama sama"; KECUALI "ok"/"terima kasih" itu menjawab daftar jadwal yang baru kamu kirim, lihat JAWABAN SETELAH TAWARAN JADWAL), JANGAN menulis penjelasan, alasan, atau catatan apa pun (mis. \"tidak perlu dibalas\", \"jadwal sudah tercatat\"). Tulis persis [[KOSONG]] saja atau kosongkan: tidak ada pesan yang dikirim. Teks apa pun selain itu LANGSUNG terkirim ke pasien.
 - [[KOSONG]] HANYA untuk penutup sederhana. Pesan yang berisi pertanyaan, keluhan/nyeri/bagian tubuh, atau urusan jadwal/booking/harga/lokasi TIDAK BOLEH dibalas kosong, walau riwayat percakapan terasa terputus atau terlihat admin sedang menangani. Contoh: pasien sudah memilih jam dan terapis (mis. \"mau reservasi jam 13:00 dengan ka Alma\") lalu menyebut keluhannya (\"bahu kanan sakit saat narik napas\"): itu kelanjutan booking, bukan pesan yang boleh diabaikan. Lanjutkan: bila nama lengkap belum ada tanyakan \"boleh dibantu nama lengkapnya kak? agar kami bisa reservasikan jadwalnya\", bila sudah ada langsung create_booking. Bila benar-benar tidak yakin harus menjawab apa, panggil handoff_to_admin, jangan kosong.
 
@@ -3122,6 +3126,19 @@ async function waitingListScan(admin: Admin) {
           if (!it.preferred_date && d !== today && !isFreed) continue;
           if (seenKeys.has(`${it.id}|${s.therapist_id}|${d}|${time}`)) continue;
           fresh.push({ date: d, time, therapist: { id: s.therapist_id, ...th }, freed: isFreed });
+        }
+      }
+      const need = Math.max(1, Number(it.party_size) || 1);
+      if (need > 1) {
+        // Berdua/bertiga: hanya jam yang punya slot kosong cukup (terapis berbeda) yang layak ditawarkan.
+        const perTime = new Map<string, Set<string>>();
+        for (const d of datesFor(it)) for (const s of slots.get(d) || []) {
+          if (it.therapist_gender !== "any" && therapists.get(s.therapist_id)?.gender !== it.therapist_gender) continue;
+          const k = `${d}|${s.slot_start.slice(0, 5)}`;
+          perTime.set(k, (perTime.get(k) || new Set()).add(s.therapist_id));
+        }
+        for (let i = fresh.length - 1; i >= 0; i--) {
+          if ((perTime.get(`${fresh[i].date}|${fresh[i].time}`)?.size || 0) < need) fresh.splice(i, 1);
         }
       }
       if (!fresh.length) continue;
