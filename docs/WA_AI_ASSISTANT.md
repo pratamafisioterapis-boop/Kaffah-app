@@ -199,5 +199,8 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
 - Log `tidak_perlu_dibalas` kini menyimpan cuplikan pesan di `error_message` untuk memudahkan penelusuran.
 - Prompt: `[[KOSONG]]` hanya untuk penutup sederhana; kelanjutan booking (pasien menyebut keluhan setelah memilih jam/terapis) wajib dilanjutkan.
 
+### Pencocokan nomor pasien
+Pasien dicari lewat fungsi database `ai_patient_ids_by_phone` (abaikan tanda baca di `patients.phone`, mis. "0878-1907-2614"; 9 digit terakhir). Jangan memakai `.in("phone", variants)` untuk tabel `patients`.
+
 ### Tautan wa.me di notifikasi "AI tidak membalas"
 Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban AI" kini menyertakan tautan `https://wa.me/<nomor>?text=<saran>`. Admin tinggal klik, WhatsApp terbuka dengan saran sudah terisi, lalu kirim manual. Tautan hanya muncul bila ada saran jawaban.

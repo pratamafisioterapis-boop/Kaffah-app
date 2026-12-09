@@ -89,8 +89,8 @@ async function appointmentContext(admin: Admin, clinicId: string, waId: string):
     const variants = [`62${local}`, `0${local}`, local, `+62${local}`];
     const since = new Date(Date.now() - 60 * 86400e3).toISOString();
     const cols = "appointment_date, status, guest_name, patients(full_name), physiotherapists(name)";
-    const { data: pts } = await admin.from("patients").select("id").eq("clinic_id", clinicId).in("phone", variants);
-    const ids = (pts || []).map((p: any) => p.id);
+    const { data: pts } = await admin.rpc("ai_patient_ids_by_phone", { p_clinic_id: clinicId, p_wa_id: `62${local}` });
+    const ids = ((pts || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
     const [byP, byG] = await Promise.all([
       ids.length
         ? admin.from("appointments").select(cols).eq("clinic_id", clinicId).in("patient_id", ids).gte("appointment_date", since).neq("status", "cancelled").order("appointment_date").limit(12)
