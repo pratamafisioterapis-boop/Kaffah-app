@@ -172,7 +172,25 @@ const CATEGORIES = [
 },
   {
   id: 'reschedule_appointment',
-  label: 'Reschedule',
+  label: 'Reschedule Klinik',
+  placeholders: [
+    'sapaan',
+    'nickname',
+    'nama',
+    'tanggal',
+    'jam',
+    'hari',
+    'hari_booking',
+    'tanggal_lama',
+    'jam_lama',
+    'hari_lama',
+    'terapis',
+    'layanan'
+  ]
+},
+  {
+  id: 'reschedule_appointment_homecare',
+  label: 'Reschedule Homecare',
   placeholders: [
     'sapaan',
     'nickname',
