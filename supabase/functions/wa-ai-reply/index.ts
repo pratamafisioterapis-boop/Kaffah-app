@@ -275,13 +275,14 @@ const TOOLS = [
     input_schema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Nama pasien (nama panggilan/guest/profil WhatsApp)" },
+        name: { type: "string", description: "Nama pasien (nama panggilan/guest/profil WhatsApp). KOSONGKAN bila belum diketahui; JANGAN menulis keterangan seperti \"belum menyebut nama\" atau nomor telepon" },
         preferred_date: { type: "string", description: "YYYY-MM-DD bila pasien menyebut hari tertentu; kosongkan bila bebas" },
         time_from: { type: "string", description: "HH:MM batas awal jam. 'di atas/setelah jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 10:00 (dipasangkan time_to 12:00)" },
         time_to: { type: "string", description: "HH:MM batas akhir jam bila ada. 'sebelum jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 12:00; pasien yang sudah punya jadwal hari itu dan minta lebih awal: lebih awal dari jam jadwalnya" },
         time_label: { type: "string", enum: ["pagi", "siang", "sore", "malam", "bebas"], description: "Dipakai bila jam tidak spesifik" },
         therapist_gender: { type: "string", enum: ["female", "male", "any"], description: "female = terapis wanita, male = terapis pria, any = bebas" },
         therapist_name: { type: "string", description: "Sebagian nama terapis TERTENTU yang diminta pasien (mis. \"Nisa\"); kosongkan bila pasien tidak meminta terapis tertentu" },
+        party_size: { type: "integer", description: "Jumlah orang yang mau diterapi bersamaan di jam yang sama (mis. berdua = 2). Default 1" },
         notes: { type: "string", description: "Catatan singkat untuk admin (keluhan, alasan, kondisi khusus)" },
       },
       additionalProperties: false,
@@ -1044,8 +1045,13 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(input.preferred_date || "")) && input.preferred_date >= today
         ? input.preferred_date
         : null;
-      const name = String(input.name || "").replace(/\s+/g, " ").trim().slice(0, 120) ||
-        String(ctx.conv.contact_name || "").trim() || "Pasien WhatsApp";
+      // Model kadang mengisi placeholder ("belum menyebut nama, nomor 628…") bila nama belum diketahui:
+      // buang, lalu pakai nama profil WhatsApp, atau "Pasien WhatsApp" (sapaan tawaran slot jadi "kak").
+      const looksPlaceholder = (v: string) => /belum|tidak (diketahui|ada)|tanpa nama|unknown|\d{7,}|[()]/i.test(v);
+      const rawName = String(input.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+      const profileName = String(ctx.conv.contact_name || "").trim();
+      const name = (rawName && !looksPlaceholder(rawName) ? rawName : "") ||
+        (profileName && !looksPlaceholder(profileName) ? profileName : "") || "Pasien WhatsApp";
       const local = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
       // Terapis tertentu yang diminta pasien (hanya bila nama cocok dengan tepat satu terapis aktif).
       let preferredTherapistId: string | null = null;
@@ -1064,6 +1070,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         time_label: label,
         therapist_gender: gender,
         preferred_therapist_id: preferredTherapistId,
+        party_size: Math.min(6, Math.max(1, Math.round(Number(input.party_size)) || 1)),
         notes: String(input.notes || "").replace(/\s+/g, " ").trim().slice(0, 300) || null,
       };
       // Mode review tetap menyimpan waiting list (tidak mengirim pesan ke pasien); simulasi murni tidak.
@@ -1084,6 +1091,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         time_label: plan.time_label,
         therapist_gender: plan.therapist_gender,
         preferred_therapist_id: plan.preferred_therapist_id,
+        party_size: plan.party_size,
         notes: plan.notes,
         updated_at: new Date().toISOString(),
       };
@@ -1165,6 +1173,7 @@ GAYA BAHASA
 - Emoji: JANGAN berlebihan dan jangan generik. Paling banyak satu emoji per pesan, dan sekitar separuh pesan tanpa emoji sama sekali (kadang pakai, kadang tidak). Jangan memakai 😊🙏 berulang-ulang di tiap balasan.
 - FORMAT KELUARAN WAJIB: tulis balasan untuk pasien HANYA di dalam tag <balasan>...</balasan>. Di luar tag jangan menulis apa pun (tanpa analisis, tanpa mengutip aturan, tanpa menyebut waktu/nama pasien/"pesan pasien hanya ..."): teks di luar tag dibuang. Jangan pernah memikirkan atau menjelaskan aturan di dalam tag; isinya hanya kalimat yang dibaca pasien. Bila tidak ada yang dikirim, tulis <balasan>[[KOSONG]]</balasan>.
 - Balasan akhirmu (isi tag <balasan>) ADALAH pesan yang dikirim ke pasien, jangan menambah penjelasan untuk admin.
+- SETELAH TAWARAN WAITING LIST (riwayat berisi pesan klinik "ada pasien yang cancel di jam … apakah berkenan kami jadwalkan?"): jawab SEMUA pertanyaan pasien dalam pesan-pesannya (jumlah sesi per minggu, durasi, terapis sesama jenis/pria-wanita, tarif) dari knowledge, baru tanggapi tawarannya. Pasien perempuan dilayani terapis perempuan dan laki-laki oleh terapis laki-laki bila memungkinkan. Bila pasien butuh lebih dari 1 orang padahal slot yang ditawarkan hanya muat 1, katakan terus terang dan sopan ("untuk jam itu hanya tersedia untuk 1 orang kak"), tawarkan alternatif atau waiting list lagi, dan JANGAN menyebut "kesalahan sistem". Saat add_to_waiting_list, isi party_size sesuai jumlah orang.
 - Bila pesan terakhir pasien tidak perlu dibalas (hanya "ok", "siap", "👍", emoji, atau penutup setelah kamu sudah bilang "sama sama"; KECUALI "ok"/"terima kasih" itu menjawab daftar jadwal yang baru kamu kirim, lihat JAWABAN SETELAH TAWARAN JADWAL), JANGAN menulis penjelasan, alasan, atau catatan apa pun (mis. \"tidak perlu dibalas\", \"jadwal sudah tercatat\"). Tulis persis [[KOSONG]] saja atau kosongkan: tidak ada pesan yang dikirim. Teks apa pun selain itu LANGSUNG terkirim ke pasien.
 - [[KOSONG]] HANYA untuk penutup sederhana. Pesan yang berisi pertanyaan, keluhan/nyeri/bagian tubuh, atau urusan jadwal/booking/harga/lokasi TIDAK BOLEH dibalas kosong, walau riwayat percakapan terasa terputus atau terlihat admin sedang menangani. Contoh: pasien sudah memilih jam dan terapis (mis. \"mau reservasi jam 13:00 dengan ka Alma\") lalu menyebut keluhannya (\"bahu kanan sakit saat narik napas\"): itu kelanjutan booking, bukan pesan yang boleh diabaikan. Lanjutkan: bila nama lengkap belum ada tanyakan \"boleh dibantu nama lengkapnya kak? agar kami bisa reservasikan jadwalnya\", bila sudah ada langsung create_booking. Bila benar-benar tidak yakin harus menjawab apa, panggil handoff_to_admin, jangan kosong.
 
@@ -3119,6 +3128,19 @@ async function waitingListScan(admin: Admin) {
           fresh.push({ date: d, time, therapist: { id: s.therapist_id, ...th }, freed: isFreed });
         }
       }
+      const need = Math.max(1, Number(it.party_size) || 1);
+      if (need > 1) {
+        // Berdua/bertiga: hanya jam yang punya slot kosong cukup (terapis berbeda) yang layak ditawarkan.
+        const perTime = new Map<string, Set<string>>();
+        for (const d of datesFor(it)) for (const s of slots.get(d) || []) {
+          if (it.therapist_gender !== "any" && therapists.get(s.therapist_id)?.gender !== it.therapist_gender) continue;
+          const k = `${d}|${s.slot_start.slice(0, 5)}`;
+          perTime.set(k, (perTime.get(k) || new Set()).add(s.therapist_id));
+        }
+        for (let i = fresh.length - 1; i >= 0; i--) {
+          if ((perTime.get(`${fresh[i].date}|${fresh[i].time}`)?.size || 0) < need) fresh.splice(i, 1);
+        }
+      }
       if (!fresh.length) continue;
       fresh.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
       const rows = fresh.map((f) => ({ waiting_list_id: it.id, therapist_id: f.therapist.id, slot_date: f.date, slot_time: f.time }));
@@ -3129,8 +3151,9 @@ async function waitingListScan(admin: Admin) {
         : d === dayPlus(1) ? "besok"
         : (() => { const [y, m, dd] = d.split("-").map(Number); return `hari ${HARI_ID[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]} ${dd}/${m}`; })();
       const first = fresh[0];
-      const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim() || "kak";
-      const sapaan = /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
+      const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim();
+      const namaValid = nama && !/pasien whatsapp|belum|\d{7,}|[()]/i.test(nama);
+      const sapaan = !namaValid ? "Kak" : /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
       // Salam sesuai jam WITA (bukan "Halo"): pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya.
       const jamNow = witaParts(nowD).minutes / 60;
       const salam = jamNow < 11 ? "Selamat pagi" : jamNow < 15 ? "Selamat siang" : jamNow < 18 ? "Selamat sore" : "Selamat malam";
