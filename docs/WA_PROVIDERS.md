@@ -119,3 +119,6 @@ Klinik lain (mis. Praxis) tetap membuka wa.me dengan `message_content`. Penentu:
 `therapy_reminder` sengaja dilewati (migrasi `20261206100000_kaffah_therapy_reminder_only_scheduled.sql`) supaya hanya cron
 `send_therapy_reminder()` yang mengirimnya pada `send_time`, memakai template bertombol `reminder_terapi_konfirmasi`.
 Klinik lain masih memakai jalur lama (`pengingat_terapi`).
+
+### Template reschedule: klinik vs homecare
+Pesan reschedule ke pasien memilih template dari `appointments.is_homecare`: `reschedule_appointment` (terapi di klinik) atau `reschedule_appointment_homecare` (terapis datang ke lokasi). Bila klinik belum punya template homecare, jatuh ke template klinik. Dipilih di `handle_reschedule_whatsapp()` (migrasi `20261209170000_reschedule_template_homecare.sql`); `follow_up_type` antrian tetap `reschedule_appointment`.
