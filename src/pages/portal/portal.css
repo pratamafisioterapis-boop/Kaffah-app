@@ -358,7 +358,6 @@
 .pp .install-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .pp .install-steps{margin:4px 0 0;padding-left:20px;font-size:var(--fs-sm)}
 
-.tmc-prefs{display:flex;gap:6px}
 
 /* Dokumen tidak ikut bergulir: hanya .pp-body yang menggulir, jadi tidak ada bagian atas yang terpotong. */
 html.pp-lock, html.pp-lock body{height:100%;overflow:hidden;overscroll-behavior:none}
