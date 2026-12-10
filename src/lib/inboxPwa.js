@@ -5,7 +5,7 @@ const SPEC = [
   ['link[rel="manifest"]', 'href', '/manifest-inbox.json'],
   ['link[rel="apple-touch-icon"]', 'href', '/inbox-apple-touch-180.png'],
   ['meta[name="apple-mobile-web-app-title"]', 'content', 'Inbox Kaffah'],
-  ['meta[name="theme-color"]', 'content', '#047857'],
+  ['meta[name="theme-color"]', 'content', '#0b63e5'],
 ];
 
 export function applyInboxPwaIdentity() {
