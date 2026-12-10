@@ -2656,9 +2656,9 @@ export const getAdminAccountingReport = async ({ startDate, endDate }) => {
     if (userRow?.clinic_id === PRAXIS_CLINIC_ID) {
       let recapQuery = supabase
         .from('daily_recaps')
-        .select('id, revenue_date, amount, payment_method, bank_account_id, full_name, guest_name, package_type, service_type, invoice_items, goods_items, tips_amount')
+        .select('id, revenue_date, amount, payment_method, bank_account_id, full_name, guest_name, package_type, service_type, invoice_items, goods_items, goods_amount, goods_payment_method, tips_amount')
         .eq('clinic_id', userRow.clinic_id)
-        .gt('amount', 0)
+        .or('amount.gt.0,goods_amount.gt.0')
         .order('revenue_date', { ascending: true })
         .limit(5000);
       if (startDate) recapQuery = recapQuery.gte('revenue_date', startDate);
@@ -2683,19 +2683,47 @@ export const getAdminAccountingReport = async ({ startDate, endDate }) => {
         return items;
       };
 
-      recapIncome = (recaps || []).map(r => {
-        const items = toItems(r);
+      // Barang dijual (goods_items) dicatat terpisah dari nominal terapi dan dibayar dengan metodenya
+      // sendiri (sesi paket) atau metode recap. Dihitung sebagai baris pemasukan tersendiri.
+      const toGoodsItems = (r) => (Array.isArray(r.goods_items) ? r.goods_items : [])
+        .filter(it => it && it.name)
+        .map(it => ({
+          name: it.name,
+          qty: Number(it.qty) || 1,
+          amount: Math.max(0, (Number(it.price) || 0) * (Number(it.qty) || 1) - (Number(it.discount) || 0))
+        }));
+
+      recapIncome = [];
+      (recaps || []).forEach(r => {
         const patientName = r.full_name || r.guest_name || 'Tanpa Nama';
-        return {
-          id: `recap-${r.id}`,
-          date: r.revenue_date,
-          category: 'Daily Recap',
-          patient_name: patientName,
-          items,
-          description: `${patientName} - ${items.map(i => i.name).join(', ')}`,
-          ...payInfo(r.payment_method, r.bank_account_id),
-          amount: Number(r.amount) || 0
-        };
+        if ((Number(r.amount) || 0) > 0) {
+          const items = toItems(r);
+          recapIncome.push({
+            id: `recap-${r.id}`,
+            date: r.revenue_date,
+            category: 'Daily Recap',
+            patient_name: patientName,
+            items,
+            description: `${patientName} - ${items.map(i => i.name).join(', ')}`,
+            ...payInfo(r.payment_method, r.bank_account_id),
+            amount: Number(r.amount) || 0
+          });
+        }
+        const goodsAmount = Number(r.goods_amount) || 0;
+        if (goodsAmount > 0) {
+          const gItems = toGoodsItems(r);
+          const goodsMethod = r.goods_payment_method || r.payment_method;
+          recapIncome.push({
+            id: `recap-goods-${r.id}`,
+            date: r.revenue_date,
+            category: 'Daily Recap (Barang)',
+            patient_name: patientName,
+            items: gItems.length > 0 ? gItems : [{ name: 'Barang', qty: 1, amount: goodsAmount }],
+            description: `${patientName} - ${gItems.map(i => i.name).join(', ') || 'Barang'}`,
+            ...payInfo(goodsMethod, r.goods_payment_method ? null : r.bank_account_id),
+            amount: goodsAmount
+          });
+        }
       });
 
       const { data: pays, error: paysError } = await getPackagePaymentsInRange({ startDate, endDate });
