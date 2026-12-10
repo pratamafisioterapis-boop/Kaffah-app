@@ -9,7 +9,7 @@ import { Loader2, Globe, CheckCircle2, AlertCircle, Clock, Trash2, RefreshCw } f
 const APP_DOMAIN = 'clinara.id';
 
 const SUBDOMAIN_RE = /^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?$/;
-const RESERVED = ['www', 'app', 'api', 'admin', 'super-admin', 'mail', 'ftp', 'clinara', 'kaffahphysio', 'staging', 'preview', 'dev', 'localhost', 'assets', 'cdn'];
+const RESERVED = ['www', 'app', 'api', 'admin', 'super-admin', 'mail', 'ftp', 'clinara', 'kaffahphysio', 'staging', 'preview', 'dev', 'localhost', 'assets', 'cdn', 'inbox'];
 
 const STATUS_BADGE = {
   none: { label: 'Belum terhubung', icon: Globe, className: 'text-slate-500 bg-slate-100' },

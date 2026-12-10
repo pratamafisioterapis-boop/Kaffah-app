@@ -9,6 +9,8 @@ const SPEC = [
 ];
 
 export function applyInboxPwaIdentity() {
+  // Di inbox.clinara.id identitas inbox berlaku untuk semua halaman (diatur index.html); jangan dipulihkan.
+  if (window.location.hostname === 'inbox.clinara.id') return () => {};
   const saved = [];
   SPEC.forEach(([selector, prop, value]) => {
     const el = document.querySelector(selector);
