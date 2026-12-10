@@ -339,6 +339,13 @@ const PostopRoleRedirect = () => {
   return null;
 };
 
+// Titik masuk aplikasi "Inbox Kaffah" (start_url manifest-inbox.json): arahkan ke inbox sesuai peran.
+const InboxStartRoute = () => {
+  const { userDetails } = useAuth();
+  const base = userDetails?.role === 'admin' ? '/admin' : '/owner';
+  return <Navigate to={`${base}/inbox`} replace />;
+};
+
 // /therapist terbuka untuk terapis; owner/admin hanya bila klinik pasca operasi dan punya profil terapis.
 const TherapistRoute = ({ children }) => {
   const { userDetails } = useAuth();
@@ -455,6 +462,14 @@ function App() {
                 <Route path="/p/:token" element={<PatientPortalPage />} />
                 
                 {/* Protected Routes */}
+                <Route
+                  path="/inbox"
+                  element={
+                    <ProtectedRoute allowedRoles={['owner', 'admin', 'super_admin']}>
+                      <InboxStartRoute />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
   path="/admin/appointment-booking"
   element={<Navigate to="/admin/appointments" replace />}
