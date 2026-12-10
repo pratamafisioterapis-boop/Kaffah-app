@@ -24,6 +24,7 @@ const DailyRecap = React.lazy(lazyRetry(() => import('@/components/admin/DailyRe
 const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'FollowUpManagementPage'));
 const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
 const WaitingListPage = React.lazy(lazyRetry(() => import('@/components/admin/WaitingListPage'), 'WaitingListPage'));
+const WaLeadsPage = React.lazy(lazyRetry(() => import('@/components/admin/WaLeadsPage'), 'WaLeadsPage'));
 const AdminAccountingDashboard = React.lazy(lazyRetry(() => import('@/components/admin/AdminAccountingDashboard'), 'AdminAccountingDashboard'));
 import AdminDashboardMetrics from '@/components/admin/AdminDashboardMetrics'; 
 import TodaysOverviewWidget from '@/components/admin/TodaysOverviewWidget';
@@ -709,6 +710,7 @@ return (
         <Route path="/package-recaps" element={<OwnerPackageRecap />} />
         <Route path="/follow-up-management" element={<FollowUpManagementPage />} />
         <Route path="/waiting-list" element={<WaitingListPage />} />
+        <Route path="/lead-booking" element={<WaLeadsPage />} />
         <Route path="/cs-clinara" element={<ClinaraCsPage />} />
         
         {/* Task 2: Add new route */}
