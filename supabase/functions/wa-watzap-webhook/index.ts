@@ -116,29 +116,67 @@ async function recordDocButton(
   }
 }
 
+// Urutan status; failed ditangani terpisah. Bablast memakai kata Indonesia pada field status
+// ("terkirim" = delivered, "dibaca" = read), jadi nama event dipakai sebagai acuan utama.
+const BLAST_RANK: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3 };
+
+function blastStatus(event: string, raw: string): string | null {
+  const ev = String(event || "");
+  if (ev === "message_sent") return "sent";
+  if (ev === "message_delivered") return "delivered";
+  if (ev === "message_read") return "read";
+  if (ev === "message_failed") return "failed";
+  const r = String(raw || "").toLowerCase();
+  if (["sent", "terkirim"].includes(r)) return "delivered";
+  if (["delivered", "diterima"].includes(r)) return "delivered";
+  if (["read", "dibaca"].includes(r)) return "read";
+  if (["failed", "gagal"].includes(r)) return "failed";
+  return null;
+}
+
 /**
- * Bablast hanya meneruskan STATUS pesan keluar (tanpa isi), termasuk yang diketik admin dari HP/dashboard.
- * Status "sent"/"delivered" untuk pesan yang bukan kiriman AI dicatat sebagai balasan keluar supaya
- * wa-ai-reply melewati pasien itu (cek "admin_sudah_membalas"). Status "read" diabaikan: bisa menyangkut
- * pesan lama dan keliru menahan AI.
+ * Bablast meneruskan STATUS pesan keluar (tanpa isi): terkirim -> delivered, dibaca -> read.
+ * 1) Pesan yang sudah tercatat (kiriman dari inbox/AI): status dimajukan (centang 1 -> 2 -> biru).
+ * 2) Pesan yang belum dikenal berarti diketik admin dari HP/dashboard Bablast: dicatat sebagai balasan
+ *    keluar (isi diganti isi asli bila event outgoing_message menyusul) supaya riwayat tampil di inbox dan
+ *    wa-ai-reply melewati pasien itu. Hanya dibuat dari status sent/delivered yang baru (<2 menit);
+ *    "read" bisa menyangkut pesan lama sehingga tidak dipakai membuat pesan baru.
  */
-async function recordAdminEcho(admin: any, clinicId: string, d: any) {
+async function recordAdminEcho(admin: any, clinicId: string, event: string, d: any) {
   try {
     const wamid = String(d?.wa_message_id ?? d?.message_id ?? "");
-    const status = String(d?.status ?? "");
+    const status = blastStatus(event, String(d?.status ?? ""));
     const to = String(d?.recipient ?? "").replace(/\D/g, "");
-    if (!wamid || to.length < 8 || !["sent", "delivered"].includes(status)) return;
+    if (!wamid || !status) return;
     const at = Date.parse(String(d?.timestamp ?? ""));
+    const iso = new Date(Number.isFinite(at) ? at : Date.now()).toISOString();
+
+    const advance = async (): Promise<boolean> => {
+      const { data: m } = await admin.from("wa_inbox_messages")
+        .select("id, status").eq("wa_message_id", wamid).maybeSingle();
+      if (!m) return false;
+      const forward = status === "failed"
+        ? m.status !== "failed"
+        : (BLAST_RANK[status] ?? 0) > (BLAST_RANK[m.status] ?? 0);
+      if (forward) {
+        const err = d?.error ? String(typeof d.error === "string" ? d.error : JSON.stringify(d.error)).slice(0, 500) : null;
+        await admin.from("wa_inbox_messages").update({
+          status,
+          status_at: iso,
+          ...(status === "failed" && err ? { error_message: err } : {}),
+        }).eq("id", m.id).eq("status", m.status);
+      }
+      return true;
+    };
+
+    if (await advance()) return;
+    if (!["sent", "delivered"].includes(status) || to.length < 8) return;
     if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 120_000) return;
-    const known = async () =>
-      (await admin.from("wa_inbox_messages").select("id").eq("wa_message_id", wamid).maybeSingle()).data;
-    if (await known()) return; // kiriman AI sendiri (sudah tercatat saat dikirim)
-    await new Promise((r) => setTimeout(r, 2500)); // beri waktu pencatatan kiriman AI selesai
-    if (await known()) return;
+    await new Promise((r) => setTimeout(r, 2500)); // beri waktu pencatatan kiriman inbox/AI selesai
+    if (await advance()) return;
     const { data: conv } = await admin.from("wa_inbox_conversations").select("id")
       .eq("clinic_id", clinicId).eq("wa_id", to).maybeSingle();
     if (!conv) return;
-    const iso = new Date(at).toISOString();
     const { error } = await admin.from("wa_inbox_messages").insert({
       clinic_id: clinicId,
       conversation_id: conv.id,
@@ -146,7 +184,7 @@ async function recordAdminEcho(admin: any, clinicId: string, d: any) {
       msg_type: "text",
       body: "(balasan admin dari HP/dashboard Bablast; isi tidak terbaca)",
       wa_message_id: wamid,
-      status: "sent",
+      status,
       status_at: iso,
       channel: "bablast",
       created_at: iso,
@@ -303,7 +341,7 @@ Deno.serve(async (req) => {
         if (payload.event === "outgoing_message") {
           await recordOutgoing(admin, cfg.clinic_id, payload.data);
         } else if (payload.event !== "incoming_message") {
-          await recordAdminEcho(admin, cfg.clinic_id, payload.data);
+          await recordAdminEcho(admin, cfg.clinic_id, String(payload.event || ""), payload.data);
         } else {
           const b = fromBablast(payload);
           if (b) {
