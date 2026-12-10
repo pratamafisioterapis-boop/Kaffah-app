@@ -416,7 +416,7 @@ const WaInboxPage = () => {
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {t.last_direction === 'out' && <StatusIcon status={t.last_status} />}
                   <span className={`text-[14px] truncate flex-1 ${unread ? 'text-slate-800' : 'text-slate-500'}`}>
-                    {String(t.last_preview || '').startsWith('(balasan admin dari HP') ? 'Dibalas admin lewat HP' : (t.last_preview || '📎 Lampiran')}
+                    {String(t.last_preview || '').startsWith('(balasan admin dari HP') ? 'Dibalas admin' : (t.last_preview || '📎 Lampiran')}
                   </span>
                   <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${CHANNELS[t.channel].cls}`}>{CHANNELS[t.channel].short}</span>
                   {unread && (
@@ -489,11 +489,11 @@ const WaInboxPage = () => {
                   >
                     <Media msg={m} />
                     {isPhoneEcho(m)
-                      ? <p className="italic text-white/80 flex items-center gap-1.5"><Smartphone className="w-4 h-4 shrink-0" />Dibalas admin lewat HP / dashboard</p>
+                      ? <p className="italic text-white/80 flex items-center gap-1.5"><Smartphone className="w-4 h-4 shrink-0" />Dibalas admin</p>
                       : m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                     <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10.5px] ${out ? 'text-white/70' : 'text-slate-400'}`}>
                       {out && m.template_name && <span>template •</span>}
-                      {out && !m.sent_by && !isPhoneEcho(m) && <span>{m.origin === 'admin_device' ? 'admin (HP) •' : 'otomatis •'}</span>}
+                      {out && !m.sent_by && !isPhoneEcho(m) && <span>{m.origin === 'admin_device' ? 'admin •' : 'otomatis •'}</span>}
                       <span>{fmtClock(m.created_at)}</span>
                       {out && <StatusIcon status={m.status} onBubble />}
                     </div>
