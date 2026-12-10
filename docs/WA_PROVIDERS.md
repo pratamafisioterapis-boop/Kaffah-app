@@ -89,6 +89,12 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 5. `process-booking-whatsapp-now` masih mengecek `api_provider !== 'wablas'` (sisa provider lama), bukan Bablast.
 6. Payload webhook yang tidak dikenali tetap aman di tabel `wa_watzap_raw`; mulai debugging dari sana.
 
+## Saklar WaAuto (`wa_settings.enabled`) hanya untuk pengiriman otomatis
+Tombol "WaAuto" di kalender booking (`wa_settings.enabled`) hanya mematikan pesan OTOMATIS Watzap (follow-up/reminder terjadwal). Ia TIDAK
+memengaruhi inbox, balasan manual (`wa-watzap-send`, `wa-watzap-status`) maupun balasan AI (`wa-ai-reply`): syaratnya hanya `inbox_enabled`,
+`api_key` dan `number_key`. Hidup-mati AI lewat saklar di akun owner (`wa_ai_settings.enabled`, `AiChannelToggles.jsx`).
+(Dulu `enabled=false` membuat AI gagal kirim dengan "Inbox WhatsApp belum aktif", 10 Des 2026.)
+
 ## Cara minta perubahan ke Claude (contoh)
 
 - "Ubah teks reminder terapi" → bagian A (Watzap).
