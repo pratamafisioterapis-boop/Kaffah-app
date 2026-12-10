@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Loader2, Send, Search, ChevronLeft, Check, CheckCheck, AlertCircle, MessageCircle, FileText,
-  Pencil, MoreHorizontal, LogOut, UserPlus, Bot,
+  Pencil, MoreHorizontal, LogOut, UserPlus, Bot, Smartphone,
 } from 'lucide-react';
 
 // Dua nomor WhatsApp resmi klinik. Kunci sama dengan wa_inbox_messages.channel.
@@ -68,12 +68,16 @@ const hoursLeft = (iso) => {
   return h >= 1 ? `${Math.floor(h)} jam` : `${Math.max(1, Math.round(h * 60))} menit`;
 };
 
+// Centang: 1 abu = pending/terkirim ke server, 2 abu = sampai di HP pasien, 2 biru = sudah dibaca.
 const StatusIcon = ({ status, onBubble }) => {
-  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-300" />;
-  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-orange-300' : 'text-orange-500'}`} />;
-  if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} />;
-  return <Check className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} />;
+  if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-400" aria-label="Gagal" />;
+  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-sky-400' : 'text-sky-500'}`} aria-label="Dibaca" />;
+  if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} aria-label="Sampai" />;
+  return <Check className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} aria-label="Terkirim" />;
 };
+
+// Placeholder yang dicatat webhook untuk balasan yang diketik admin dari HP/dashboard Bablast (isi tidak dikirim provider).
+const isPhoneEcho = (m) => m.direction === 'out' && String(m.body || '').startsWith('(balasan admin dari HP');
 
 // Lampiran dari bucket privat wa-media (tautan bertanda tangan, dibuat saat pesan tampil).
 const Media = ({ msg }) => {
@@ -209,6 +213,22 @@ const WaInboxPage = () => {
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [clinicId, fetchThreads, fetchMessages]);
+
+  // Nomor Watzap tidak mengirim callback status: tarik status centang pesan keluar saat chat dibuka
+  // dan berkala selama chat terbuka. Bablast memperbarui status lewat webhook (realtime di atas).
+  useEffect(() => {
+    if (!activeConv || activeCh !== 'waba') return undefined;
+    let stop = false;
+    const pull = async (limit) => {
+      try {
+        const { data } = await supabase.functions.invoke('wa-watzap-status', { body: { conversation_id: activeConv, limit } });
+        if (!stop && data?.data?.updated > 0) { fetchMessages(); fetchThreads(); }
+      } catch { /* status hanya pelengkap */ }
+    };
+    pull(15);
+    const id = setInterval(() => { if (!document.hidden) pull(3); }, 20000);
+    return () => { stop = true; clearInterval(id); };
+  }, [activeConv, activeCh, fetchMessages, fetchThreads]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [messages]);
 
@@ -396,7 +416,7 @@ const WaInboxPage = () => {
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {t.last_direction === 'out' && <StatusIcon status={t.last_status} />}
                   <span className={`text-[14px] truncate flex-1 ${unread ? 'text-slate-800' : 'text-slate-500'}`}>
-                    {t.last_preview || '📎 Lampiran'}
+                    {String(t.last_preview || '').startsWith('(balasan admin dari HP') ? 'Dibalas admin lewat HP' : (t.last_preview || '📎 Lampiran')}
                   </span>
                   <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${CHANNELS[t.channel].cls}`}>{CHANNELS[t.channel].short}</span>
                   {unread && (
@@ -468,10 +488,12 @@ const WaInboxPage = () => {
                     : 'bg-white/80 backdrop-blur-xl ring-1 ring-white/70 text-slate-900 rounded-bl-md'}`}
                   >
                     <Media msg={m} />
-                    {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                    {isPhoneEcho(m)
+                      ? <p className="italic text-white/80 flex items-center gap-1.5"><Smartphone className="w-4 h-4 shrink-0" />Dibalas admin lewat HP / dashboard</p>
+                      : m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                     <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10.5px] ${out ? 'text-white/70' : 'text-slate-400'}`}>
                       {out && m.template_name && <span>template •</span>}
-                      {out && !m.sent_by && <span>otomatis •</span>}
+                      {out && !m.sent_by && !isPhoneEcho(m) && <span>otomatis •</span>}
                       <span>{fmtClock(m.created_at)}</span>
                       {out && <StatusIcon status={m.status} onBubble />}
                     </div>
