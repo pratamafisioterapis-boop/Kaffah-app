@@ -69,7 +69,18 @@ export const getKwitansiItems = (data) => {
 const InvoiceTemplateKwitansi = forwardRef(({ data }, ref) => {
   const footerText = useClinicSetting('kwitansi.footer_text', '');
   const clinic = data?.clinic || {};
-  const items = getKwitansiItems(data);
+  // Barang dijual (daily_recaps.goods_items) ikut tampil sebagai baris & dibayar dengan metodenya sendiri.
+  const goodsItems = (Array.isArray(data?.goods_items) ? data.goods_items : [])
+    .map((it) => ({
+      category: it.category || 'consumable',
+      name: it.name || '-',
+      qty: num(it.qty),
+      price: num(it.price),
+      discount: num(it.discount),
+    }))
+    .filter((it) => it.qty > 0);
+  const goodsTotal = goodsItems.reduce((s, it) => s + it.qty * it.price - it.discount, 0);
+  const items = [...getKwitansiItems(data), ...goodsItems];
   const lineTotal = (it) => it.qty * it.price - it.discount;
   const subAmount = items.reduce((s, it) => s + it.qty * it.price, 0);
   const subDisc = items.reduce((s, it) => s + it.discount, 0);
@@ -94,9 +105,17 @@ const InvoiceTemplateKwitansi = forwardRef(({ data }, ref) => {
   const printed = recapDay && !Number.isNaN(recapDay.getTime()) ? recapDay : new Date();
   const printedStr = `${pad(printed.getDate())}-${MONTHS[printed.getMonth()]}-${printed.getFullYear()}`;
 
-  const splits = Array.isArray(data?.payment_splits) && data.payment_splits.length > 0
+  const therapyTotal = total - goodsTotal;
+  const therapySplits = Array.isArray(data?.payment_splits) && data.payment_splits.length > 0
     ? data.payment_splits.map((s) => ({ mode: s.payment_method, amount: num(s.amount) }))
-    : [{ mode: data?.payment_method || '-', amount: total }];
+    : [{ mode: data?.payment_method || '-', amount: therapyTotal }];
+  // Sesi paket (terapi Rp 0) yang hanya membayar barang: baris "PACKAGE 0" tidak perlu.
+  const splits = goodsTotal > 0
+    ? [
+        ...(therapyTotal > 0 ? therapySplits : []),
+        { mode: data?.goods_payment_method || data?.payment_method || '-', amount: goodsTotal },
+      ]
+    : therapySplits;
   const paid = splits.reduce((s, p) => s + p.amount, 0);
   const payDate = fmtDate(data?.invoice_created_at || data?.recap_date);
 
