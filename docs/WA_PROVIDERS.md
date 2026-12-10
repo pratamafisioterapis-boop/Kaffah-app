@@ -50,7 +50,13 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
 - `supabase/functions/watzap-webhook/` — webhook lama (status pesan), jangan dihapus tanpa cek.
 - `supabase/functions/_shared/inbox.ts`, tabel `wa_inbox_conversations`, `wa_inbox_messages`
   (kolom `channel`), `wa_watzap_raw` (payload mentah, berguna untuk debug), `wa_watzap_config` (token webhook).
-- Balas manual dari aplikasi: `supabase/functions/wa-watzap-send/` (hanya Watzap).
+- Balas manual dari aplikasi: `supabase/functions/wa-inbox-send/` — kedua nomor. Menerima `{conversation_id, channel, body}`, mengirim lewat
+  nomor tempat pasien menghubungi (Watzap `waba_send_message` atau Bablast `/waba/send` dengan secret `BABLAST_WABA_API_KEY`), dan menghitung
+  jendela 24 jam PER NOMOR (pesan masuk terakhir pada `channel` yang sama). Dipakai halaman Inbox WhatsApp dan Lead Belum Booking.
+  `wa-watzap-send` (hanya Watzap, jendela per percakapan) tidak lagi dipakai UI baru.
+- UI: `src/components/admin/WaInboxPage.jsx` (`/admin/inbox`, `/owner/inbox`, hanya Kaffah) membaca RPC `wa_inbox_threads`
+  (thread per percakapan+nomor) dan `wa_inbox_messages` (realtime). `WaLeadsPage.jsx` (`/lead-booking`) memakai RPC
+  `wa_leads_belum_booking` + tabel `wa_lead_touches`.
 - Status terkirim/dibaca: `supabase/functions/wa-watzap-status/`.
 
 ### C. Asisten AI balasan WhatsApp
