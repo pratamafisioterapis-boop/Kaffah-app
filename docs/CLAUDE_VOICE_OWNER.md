@@ -107,8 +107,96 @@ where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
   and (appointment_date at time zone 'Asia/Makassar')::date = (now() at time zone 'Asia/Makassar')::date;
 ```
 
+KAMUS LANJUTAN: analisis manajemen (semua sudah diuji ke data; K = 'bfdc3fd8-a052-4753-a5b7-229930b3237a').
+Ubah hanya tanggal di bagian `r` atau `c`. Persen dan rasio dihitung Claude dari angka hasil query, lalu dibulatkan.
+
+Definisi:
+- **Kapasitas** = jumlah `therapist_slots.capacity` pada rentang tanggal (slot yang dibuat per terapis per hari; satu slot bisa menampung
+  beberapa pasien). **Utilisasi** = jadwal tidak batal dibagi kapasitas. Kapasitas hanya ada untuk tanggal yang slotnya sudah dibuat.
+- **Terapis paling produktif** = kunjungan terbanyak (jumlah baris `daily_recaps`). **Terapis paling banyak pendapatan** = `sum(amount)` terbesar.
+  Sebut keduanya bila berbeda orang.
+- **Waiting list** = `waiting_list.status = 'waiting'`. Orang = `sum(coalesce(party_size,1))`, jumlah permintaan = `count(*)`. Sebut keduanya.
+- **Perlu follow up** = `follow_up_queue` dengan `follow_up_type = 'follow_up'`, `status = 'pending'`, belum `is_expired`.
+  Yang benar-benar perlu ditindaklanjuti = jatuh tempo (`scheduled_date`) dalam 14 hari terakhir. Yang lebih lama sudah basi: sebut jumlahnya
+  terpisah dan jangan dijumlahkan ke yang mendesak. `package_expiry` tertunda ribuan baris dan sebagian besar basi, jangan disebut kecuali ditanya.
+- **Pengeluaran bulan berjalan** = `admin_expenses` + `owner_expenditures` yang BUKAN `is_auto_fixed_cost` dan tanpa `payroll_record_id`
+  (itu sudah masuk fixed cost atau payroll), ditambah **fixed cost** bulanan dari `clinic_fixed_costs` (total jumlah semua baris).
+  Tabel `expenses` kosong untuk Kaffah, jangan dipakai.
+- **Bulan yang sudah penuh** (bulan lalu dan sebelumnya): biaya = SEMUA `owner_expenditures` + `admin_expenses` bulan itu, sama dengan grafik
+  keuangan di aplikasi. **Profit** = omzet dikurangi biaya, **margin** = profit dibagi omzet.
+- Transport dan insentif terapis bulan berjalan dihitung aplikasi dari payroll dan akrual harian. Query di bawah TIDAK memasukkannya, jadi BEP dan
+  margin bulan berjalan adalah **perkiraan**. Katakan "perkiraan", dan bahwa angka resminya ada di widget Break Even Point dashboard owner.
+  Untuk margin yang andal, pakai bulan penuh.
+- Margin bulan berjalan awal bulan sering negatif karena fixed cost dihitung penuh sedangkan omzet baru sebagian. Jelaskan itu singkat.
+
+```sql
+-- 7. Utilisasi jadwal terhadap kapasitas (ubah r.a dan r.b untuk rentang; bawaan = bulan ini sampai hari ini)
+with r as (select date_trunc('month', now() at time zone 'Asia/Makassar')::date a, (now() at time zone 'Asia/Makassar')::date b)
+select (select coalesce(sum(sl.capacity),0) from therapist_slots sl join physiotherapists t on t.id=sl.therapist_id, r
+         where t.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and sl.slot_date between r.a and r.b) kapasitas,
+       (select count(*) from appointments ap, r where ap.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and ap.status<>'cancelled'
+         and (ap.appointment_date at time zone 'Asia/Makassar')::date between r.a and r.b) jadwal;
+
+-- 8. Utilisasi dan beban per terapis (rentang sama dengan r)
+with r as (select date_trunc('month', now() at time zone 'Asia/Makassar')::date a, (now() at time zone 'Asia/Makassar')::date b)
+select t.name terapis,
+ (select coalesce(sum(sl.capacity),0) from therapist_slots sl, r where sl.therapist_id=t.id and sl.slot_date between r.a and r.b) kapasitas,
+ (select count(*) from appointments ap, r where ap.therapist_id=t.id and ap.status<>'cancelled'
+   and (ap.appointment_date at time zone 'Asia/Makassar')::date between r.a and r.b) jadwal
+from physiotherapists t where t.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and t.is_active order by 3 desc;
+
+-- 9. Produktivitas dan pendapatan per terapis (bulan ini; ganti batas tanggal bila perlu)
+select coalesce(t.name,'(tanpa terapis)') terapis, count(*) kunjungan, coalesce(sum(r.amount),0) omzet
+from daily_recaps r left join physiotherapists t on t.id=r.therapist_id
+where r.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and r.recap_date >= date_trunc('month', now() at time zone 'Asia/Makassar')::date
+  and r.recap_date <= (now() at time zone 'Asia/Makassar')::date
+group by 1 order by 3 desc;
+
+-- 10. Waiting list dan follow up
+select
+ (select coalesce(sum(coalesce(party_size,1)),0) from waiting_list where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and status='waiting') orang_menunggu,
+ (select count(*) from waiting_list where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and status='waiting') permintaan_menunggu,
+ (select count(*) filter (where scheduled_date >= (now() at time zone 'Asia/Makassar')::date-14) from follow_up_queue
+   where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and follow_up_type='follow_up' and status='pending' and not coalesce(is_expired,false)) follow_up_mendesak,
+ (select count(*) filter (where scheduled_date < (now() at time zone 'Asia/Makassar')::date-14) from follow_up_queue
+   where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and follow_up_type='follow_up' and status='pending' and not coalesce(is_expired,false)) follow_up_basi;
+
+-- 11. Pengeluaran bulan ini per kategori (belum termasuk fixed cost, transport, insentif)
+select category, sum(amount) total from admin_expenses
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and transaction_date >= date_trunc('month', now() at time zone 'Asia/Makassar')::date
+group by 1 order by 2 desc;
+-- Daftar fixed cost: select item_name, amount from clinic_fixed_costs where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' order by amount desc;
+
+-- 12. Omzet, biaya, profit, margin untuk beberapa bulan PENUH (3 bulan terakhir)
+with c as (select 'bfdc3fd8-a052-4753-a5b7-229930b3237a'::uuid id, date_trunc('month', now() at time zone 'Asia/Makassar')::date m),
+b as (select generate_series((select m from c) - interval '3 month', (select m from c) - interval '1 month', interval '1 month')::date bln)
+select to_char(b.bln,'YYYY-MM') bulan,
+ (select coalesce(sum(amount),0) from daily_recaps r,c where r.clinic_id=c.id and r.recap_date>=b.bln and r.recap_date<(b.bln+interval '1 month')) omzet,
+ (select coalesce(sum(amount),0) from owner_expenditures o,c where o.clinic_id=c.id and o.date>=b.bln and o.date<(b.bln+interval '1 month'))
+ +(select coalesce(sum(amount),0) from admin_expenses o,c where o.clinic_id=c.id and o.transaction_date>=b.bln and o.transaction_date<(b.bln+interval '1 month')) biaya
+from b order by 1;
+
+-- 13. BEP bulan berjalan (PERKIRAAN: tanpa transport dan insentif terapis)
+with c as (select 'bfdc3fd8-a052-4753-a5b7-229930b3237a'::uuid id, (now() at time zone 'Asia/Makassar')::date d, date_trunc('month', now() at time zone 'Asia/Makassar')::date m),
+o as (select coalesce(sum(amount),0) omzet from daily_recaps r,c where r.clinic_id=c.id and r.recap_date>=c.m and r.recap_date<=c.d),
+b as (select (select coalesce(sum(amount),0) from clinic_fixed_costs f,c where f.clinic_id=c.id)
+        + (select coalesce(sum(amount),0) from admin_expenses e,c where e.clinic_id=c.id and e.transaction_date>=c.m and e.transaction_date<=c.d)
+        + (select coalesce(sum(amount),0) from owner_expenditures x,c where x.clinic_id=c.id and x.date>=c.m and x.date<=c.d
+             and not coalesce(x.is_auto_fixed_cost,false) and x.payroll_record_id is null) biaya)
+select o.omzet, b.biaya, o.omzet-b.biaya selisih, round(o.omzet/(c.d-c.m+1)) rata_omzet_harian,
+  case when o.omzet>=b.biaya then 'sudah BEP'
+       else (c.d + ceil((b.biaya-o.omzet)/nullif(o.omzet/(c.d-c.m+1),0))::int)::text end perkiraan_tanggal_bep
+from o,b,c;
+```
+Cara menjawab BEP: katakan sudah atau belum, selisihnya, dan perkiraan tanggal (rata-rata omzet harian bulan ini dianggap berlanjut).
+Bila perkiraan tanggal melewati akhir bulan, katakan "belum akan BEP bulan ini".
+
 Pertanyaan yang umum: omzet hari ini/kemarin/bulan ini, omzet per metode bayar, jumlah pasien, jadwal hari ini,
-jumlah batal, terapis dengan pasien terbanyak, perbandingan dengan kemarin atau bulan lalu.
+jumlah batal, terapis dengan pasien terbanyak, perbandingan dengan kemarin atau bulan lalu, utilisasi jadwal dan kapasitas terapis,
+terapis paling produktif, terapis dengan pendapatan terbesar, waiting list, follow up, pengeluaran, profit dan margin, sudah BEP atau belum
+dan perkiraan tanggal BEP.
 Bila diminta "laporan hari ini": satu paragraf pendek berisi omzet, jumlah pasien, jadwal tersisa, dan jumlah batal.
 
 ## (sampai sini)
