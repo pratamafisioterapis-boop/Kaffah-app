@@ -2490,6 +2490,24 @@ setFormData({
                                 <h3 className="text-sm font-bold text-slate-800 border-b pb-2">Item Invoice (Katalog Harga)</h3>
                                 <RecapInvoiceItems clinicId={userDetails?.clinic_id} items={invoiceItems} onChange={setInvoiceItems} savedItems={savedInvoiceItems} />
                             </div>
+                            {mode === 'edit' && savedGoodsItems.length > 0 && (
+                                <div className="space-y-2 bg-slate-50 p-3 rounded-app-sm border">
+                                    <h3 className="text-sm font-bold text-slate-800">Barang Dijual (tersimpan)</h3>
+                                    <ul className="text-sm text-slate-700 space-y-0.5">
+                                        {savedGoodsItems.map((g, i) => (
+                                            <li key={i} className="flex justify-between gap-2">
+                                                <span>{g.name} × {g.qty}</span>
+                                                <span>Rp {Math.round((Number(g.qty) || 0) * (Number(g.price) || 0) - (Number(g.discount) || 0)).toLocaleString('id-ID')}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="flex justify-between text-sm font-semibold text-slate-900">
+                                        <span>Total barang{methodLabel(goodsPaymentMethod) ? ` · ${methodLabel(goodsPaymentMethod)}` : ''}</span>
+                                        <span>Rp {Math.round(itemsNetTotal(savedGoodsItems)).toLocaleString('id-ID')}</span>
+                                    </p>
+                                    <p className="text-[11px] text-slate-500">Tercatat terpisah dari nominal terapi dan tetap tersimpan saat rekap ini disimpan.</p>
+                                </div>
+                            )}
                             <div className="space-y-3">
                                 <h3 className="text-sm font-bold text-slate-800 border-b pb-2">Pembayaran</h3>
                                 {fPayment}
