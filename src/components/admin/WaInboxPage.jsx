@@ -174,7 +174,7 @@ const WaInboxPage = () => {
     if (!activeConv || !activeCh) return;
     const { data, error } = await supabase
       .from('wa_inbox_messages')
-      .select('id, direction, msg_type, body, status, error_message, media_path, media_mime, created_at, sent_by, template_name')
+      .select('id, direction, msg_type, body, status, error_message, media_path, media_mime, created_at, sent_by, template_name, origin')
       .eq('conversation_id', activeConv)
       .eq('channel', activeCh)
       .order('created_at', { ascending: false })
@@ -493,7 +493,7 @@ const WaInboxPage = () => {
                       : m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                     <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10.5px] ${out ? 'text-white/70' : 'text-slate-400'}`}>
                       {out && m.template_name && <span>template •</span>}
-                      {out && !m.sent_by && !isPhoneEcho(m) && <span>otomatis •</span>}
+                      {out && !m.sent_by && !isPhoneEcho(m) && <span>{m.origin === 'admin_device' ? 'admin (HP) •' : 'otomatis •'}</span>}
                       <span>{fmtClock(m.created_at)}</span>
                       {out && <StatusIcon status={m.status} onBubble />}
                     </div>

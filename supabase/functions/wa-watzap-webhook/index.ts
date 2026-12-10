@@ -187,6 +187,7 @@ async function recordAdminEcho(admin: any, clinicId: string, event: string, d: a
       status,
       status_at: iso,
       channel: "bablast",
+      origin: "admin_device",
       created_at: iso,
     });
     if (error && error.code !== "23505") console.error("[wa-watzap-webhook] catat balasan admin gagal", error.message);
@@ -237,6 +238,7 @@ async function recordOutgoing(admin: any, clinicId: string, d: any) {
       status: "sent",
       status_at: iso,
       channel: "bablast",
+      origin: "admin_device",
       created_at: iso,
     });
     if (error && error.code !== "23505") console.error("[wa-watzap-webhook] catat pesan keluar gagal", error.message);
