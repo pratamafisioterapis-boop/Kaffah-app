@@ -24,11 +24,6 @@ const CHANNELS = {
   bablast: { label: 'Bablast', short: 'BB', cls: 'bg-orange-500/15 text-orange-700' },
 };
 
-const AVATAR_COLORS = [
-  'from-neutral-700 to-neutral-900', 'from-orange-400 to-orange-600', 'from-neutral-500 to-neutral-700',
-  'from-amber-400 to-orange-500', 'from-neutral-800 to-black', 'from-orange-300 to-amber-500',
-];
-const hashStr = (str) => [...String(str)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const initialsOf = (name) => {
   const parts = String(name || '').replace(/^\+/, '').trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return '?';
@@ -36,8 +31,15 @@ const initialsOf = (name) => {
   return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
 };
 
-const Avatar = ({ name, seed, size = 'w-12 h-12 text-base' }) => (
-  <div className={`${size} shrink-0 rounded-full bg-gradient-to-br ${AVATAR_COLORS[hashStr(seed) % AVATAR_COLORS.length]} text-white font-semibold flex items-center justify-center shadow-inner ring-1 ring-white/60`}>
+// Warna avatar menurut jenis kontak: terapis=biru, admin/owner=ungu, pasien lama=hijau, pasien baru=oranye
+const avatarGradient = (t) => {
+  if (t.staff_role === 'terapis') return 'from-sky-400 to-blue-600'
+  if (t.staff_role) return 'from-violet-400 to-purple-600'
+  if (t.is_registered) return 'from-emerald-400 to-green-600'
+  return 'from-orange-400 to-orange-600'
+}
+const Avatar = ({ name, t, size = 'w-12 h-12 text-base' }) => (
+  <div className={`${size} shrink-0 rounded-full bg-gradient-to-br ${avatarGradient(t)} text-white font-semibold flex items-center justify-center shadow-inner ring-1 ring-white/60`}>
     {initialsOf(name)}
   </div>
 );
@@ -449,7 +451,7 @@ const WaInboxPage = () => {
               onClick={() => openThread(t)}
               className={`w-full text-left px-4 py-2.5 flex items-center gap-3 transition active:bg-white/70 ${sel ? 'bg-orange-500/10' : 'hover:bg-white/40'}`}
             >
-              <Avatar name={nameOf(t)} seed={t.wa_id} />
+              <Avatar name={nameOf(t)} t={t} />
               <div className="min-w-0 flex-1 border-b border-slate-900/[0.06] pb-2.5 -mb-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-[16px] truncate ${unread ? 'font-semibold' : 'font-medium'} text-slate-900`}>{nameOf(t)}</span>
@@ -489,7 +491,7 @@ const WaInboxPage = () => {
             <button type="button" onClick={closeThread} aria-label="Kembali" className="md:hidden h-10 pl-1 pr-2 flex items-center text-orange-600 active:opacity-60">
               <ChevronLeft className="w-7 h-7" />
             </button>
-            <Avatar name={nameOf(active)} seed={active.wa_id} size="w-10 h-10 text-sm" />
+            <Avatar name={nameOf(active)} t={active} size="w-10 h-10 text-sm" />
             <button type="button" onClick={openRename} className="min-w-0 flex-1 text-left ml-1.5 group" aria-label="Ubah nama">
               <span className="flex items-center gap-1.5">
                 <span className="font-semibold text-[16px] text-slate-900 truncate">{nameOf(active)}</span>
