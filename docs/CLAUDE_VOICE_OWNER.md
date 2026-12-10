@@ -37,7 +37,7 @@ Definisi (sama dengan halaman Rekap Harian owner):
   (bila ada pembayaran paket di muka; saat ini Kaffah belum memakainya, tetap cek).
 - Omzet per metode bayar: kelompokkan `daily_recaps.payment_method`.
 - Omzet bersih setelah biaya: `sum(daily_recaps.net_amount)`; biaya = `sum(fee_amount)`.
-- Jumlah pasien terlayani = jumlah baris `daily_recaps` pada `revenue_date` itu (`status = 'completed'` untuk yang sudah selesai).
+- Kunjungan/pasien terlayani = jumlah baris `daily_recaps` pada `revenue_date` itu (termasuk sesi paket ber-`amount` 0).
 - Jadwal = `appointments.appointment_date`, abaikan `status = 'cancelled'`. Status lain: confirmed, rescheduled.
   Batal = `status = 'cancelled'`, pindah jadwal = `'rescheduled'`.
 - Nama terapis ada di `physiotherapists.name` (join lewat `therapist_id`), boleh disebut karena itu staf.
@@ -49,6 +49,62 @@ select coalesce(sum(amount),0) as omzet, count(*) as jumlah
 from daily_recaps
 where clinic_id = 'bfdc3fd8-a052-4753-a5b7-229930b3237a'
   and revenue_date = (now() at time zone 'Asia/Makassar')::date;
+```
+
+ATURAN ANTI-SALAH (wajib):
+- Pakai query dari KAMUS QUERY di bawah PERSIS, hanya ganti tanggalnya. Jangan menulis query dari nol bila pertanyaannya ada di kamus.
+- Dilarang menebak nama tabel atau kolom. Bila pertanyaan di luar kamus, lihat dulu skemanya (daftar tabel dan kolom)
+  sebelum membuat query, dan hanya pakai kolom yang benar-benar ada.
+- Jangan memakai tabel `appointments` untuk omzet, dan jangan memakai `daily_recaps.recap_date` untuk omzet (itu tanggal terapi).
+- Sesi dari paket yang sudah dibayar di muka tercatat `payment_method = 'Package'` dengan `amount = 0`. Mereka dihitung sebagai
+  pasien, tetapi tidak menambah omzet hari itu.
+- Setelah query jalan, cek dulu masuk akal (bukan kosong atau nol tanpa sebab). Bila hasil kosong, katakan "belum ada data" dan sebut tanggalnya,
+  jangan mengarang angka.
+- Bila pertanyaan bisa berarti dua hal (misalnya "pasien" = jumlah kunjungan atau pasien unik), tanya balik satu kalimat.
+
+KAMUS QUERY (semua sudah diuji; `D` = tanggal WITA yang ditanyakan, bawaan hari ini):
+```sql
+-- 1. Omzet satu hari
+select coalesce(sum(amount),0) omzet, count(*) kunjungan
+from daily_recaps
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and revenue_date = (now() at time zone 'Asia/Makassar')::date;        -- kemarin: tambahkan - 1
+
+-- 2. Omzet bulan ini (tanggal 1 sampai hari ini)
+select coalesce(sum(amount),0) omzet
+from daily_recaps
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and revenue_date >= date_trunc('month', now() at time zone 'Asia/Makassar')::date
+  and revenue_date <= (now() at time zone 'Asia/Makassar')::date;
+
+-- 3. Omzet bulan lalu penuh
+select coalesce(sum(amount),0) omzet
+from daily_recaps
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and revenue_date >= (date_trunc('month', now() at time zone 'Asia/Makassar') - interval '1 month')::date
+  and revenue_date <  date_trunc('month', now() at time zone 'Asia/Makassar')::date;
+
+-- 4. Omzet per metode bayar pada satu hari
+select coalesce(payment_method,'(kosong)') metode, sum(amount) total, count(*) n
+from daily_recaps
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and revenue_date = (now() at time zone 'Asia/Makassar')::date
+group by 1 order by 2 desc;
+
+-- 5. Kunjungan per terapis pada satu hari
+select coalesce(t.name,'(tanpa terapis)') terapis, count(*) n
+from daily_recaps r left join physiotherapists t on t.id = r.therapist_id
+where r.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and r.revenue_date = (now() at time zone 'Asia/Makassar')::date
+group by 1 order by 2 desc;
+
+-- 6. Jadwal (tidak batal) dan batal pada satu hari
+select count(*) filter (where status <> 'cancelled') jadwal,
+       count(*) filter (where status = 'cancelled')  batal,
+       count(*) filter (where status = 'rescheduled') dipindah
+from appointments
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and (appointment_date at time zone 'Asia/Makassar')::date = (now() at time zone 'Asia/Makassar')::date;
 ```
 
 Pertanyaan yang umum: omzet hari ini/kemarin/bulan ini, omzet per metode bayar, jumlah pasien, jadwal hari ini,
