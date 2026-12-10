@@ -15,7 +15,7 @@
   --fs-hero:clamp(29px,1.8vw + 22px,42px);
   --fs-num:clamp(24px,1vw + 20px,34px);
   --r:20px; --gap:clamp(14px,1.6vw,20px); --ease:cubic-bezier(.2,.8,.2,1);
-  min-height:100dvh; background:var(--bg); color:var(--ink); font-family:var(--body); font-size:var(--fs-md); line-height:1.5;
+  min-height:var(--pp-h,100dvh); background:var(--bg); color:var(--ink); font-family:var(--body); font-size:var(--fs-md); line-height:1.5;
   -webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent;
 }
 @media (prefers-color-scheme:dark){.pp{
@@ -35,7 +35,7 @@
 .pp .num{font-variant-numeric:tabular-nums}
 .pp .muted{color:var(--muted)}
 .pp .small{font-size:var(--fs-sm)}
-.pp-col{width:100%;height:100dvh;background:var(--surface2);position:relative;display:flex;flex-direction:column;overflow:hidden}
+.pp-col{width:100%;height:var(--pp-h,100dvh);background:var(--surface2);position:relative;display:flex;flex-direction:column;overflow:hidden}
 .pp-body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .pp-body.chatting{overflow:hidden;display:flex;flex-direction:column}
 .pp-pad{padding:18px 18px 28px;display:flex;flex-direction:column;gap:var(--gap)}
@@ -62,7 +62,7 @@
 .pp .mark{width:40px;height:40px;border-radius:12px;background:var(--gold);color:#3A2504;display:grid;place-items:center;font-family:var(--display);font-weight:800;overflow:hidden;flex:none}
 .pp .mark img{width:100%;height:100%;object-fit:cover}
 .pp .powered{font-size:var(--fs-xs);color:var(--muted);text-align:center;letter-spacing:.03em}
-.pp .center{min-height:100dvh;width:100%;display:grid;place-items:center;padding:24px;text-align:center}
+.pp .center{min-height:var(--pp-h,100dvh);width:100%;display:grid;place-items:center;padding:24px;text-align:center}
 .pp .avatar{width:44px;height:44px;border-radius:50%;background:var(--gold);color:#3A2504;display:grid;place-items:center;font-weight:800;font-family:var(--display);flex:none;overflow:hidden;font-size:var(--fs-md)}
 .pp .avatar img{width:100%;height:100%;object-fit:cover}
 .pp .avatar.sm{width:40px;height:40px;background:var(--brand-soft);color:var(--brand);font-size:var(--fs-sm)}
@@ -213,11 +213,11 @@
 .pp .tl p{margin:4px 0 0;font-size:var(--fs-sm)}
 /* latihan */
 .pp .ring-card{gap:16px}
-.pp .ring{width:84px;height:84px;flex:none}
-.pp .ring circle{fill:none;stroke-width:9}
-.pp .ring .bg{stroke:var(--brand-soft)}
-.pp .ring .fg{stroke:var(--brand);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s var(--ease)}
-.pp .ring text{font:800 18px var(--display);fill:var(--ink)}
+.pp .pp-ring{width:84px;height:84px;flex:none}
+.pp .pp-ring circle{fill:none;stroke-width:9}
+.pp .pp-ring .bg{stroke:var(--brand-soft)}
+.pp .pp-ring .fg{stroke:var(--brand);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s var(--ease)}
+.pp .pp-ring text{font:800 18px var(--display);fill:var(--ink)}
 .pp .ring-title{font-size:var(--fs-md)}
 .pp .ring-card p{margin:4px 0 0}
 .pp .ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
@@ -333,3 +333,69 @@
   .pp .toast{bottom:32px}
 }
 @media (prefers-reduced-motion:reduce){.pp *{transition:none!important;animation:none!important}}
+
+/* Pemulihan pasca operasi */
+.pp .rec-hero{display:flex;align-items:center;gap:14px;margin:4px 0 12px;padding:16px 18px;border-radius:22px;background:var(--brand);color:var(--brand-ink)}
+.pp .rec-hero .rec-num{font-family:var(--display);font-size:var(--fs-xl);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+.pp .rec-hero .rec-phase{font-size:var(--fs-sm);font-weight:700;margin-top:8px;padding-top:8px;border-top:1px solid rgb(255 255 255/.28)}
+.pp .rec-hero .rec-sub{font-size:var(--fs-sm);opacity:.85;margin-top:2px}
+.pp .pp-note{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--warm-soft);color:var(--ink);font-size:var(--fs-sm)}
+.pp .ms-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.pp .ms-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--line)}
+.pp .ms-list li:first-child{border-top:0;padding-top:0}
+.pp .ms-list .pill{display:inline-block;margin-top:6px}
+.pp .spark{flex:none}
+.pp .spark .l{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.pp .spark .pl{fill:var(--brand)}
+
+.ex-timer{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:var(--brand-ink);font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;margin:10px 0 4px}
+
+/* Ajakan memasang aplikasi */
+.pp .install{position:relative;display:flex;flex-direction:column;gap:8px;margin-top:var(--gap)}
+.pp .install-t{display:flex;align-items:center;gap:8px;padding-right:32px;font-size:var(--fs-md)}
+.pp .install p{margin:0}
+.pp .install .btn{margin-top:4px}
+.pp .install-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.pp .install-steps{margin:4px 0 0;padding-left:20px;font-size:var(--fs-sm)}
+
+
+/* Dokumen tidak ikut bergulir: hanya .pp-body yang menggulir, jadi tidak ada bagian atas yang terpotong. */
+html.pp-lock, html.pp-lock body{height:100%;overflow:hidden;overscroll-behavior:none}
+
+/* Layar masuk di HP: ringkas dan muat satu layar tanpa scroll. Ukuran mengikuti tinggi layar yang terlihat (--pp-h). */
+@media (max-width:999px){
+  .pp .gate{--h:var(--pp-h,800px);gap:clamp(8px,calc(var(--h)*.016),16px);padding:calc(env(safe-area-inset-top,0px) + clamp(14px,calc(var(--h)*.03),28px)) clamp(18px,5vw,28px) clamp(12px,calc(var(--h)*.022),20px)}
+  .pp .gate .logo{font-size:17px;gap:10px}
+  .pp .gate .mark{width:38px;height:38px;border-radius:11px}
+  .pp .gate h1{font-size:clamp(28px,calc(var(--h)*.054),42px);line-height:1.05;margin-top:0}
+  .pp .gate .lead{font-size:clamp(15px,calc(var(--h)*.0215),18px);line-height:1.4}
+  .pp .gate p.notice{font-size:14.5px}
+  .pp .gate-points{gap:8px;font-size:clamp(15px,calc(var(--h)*.021),17px)}
+  .pp .gate-points i{width:24px;height:24px}
+  .pp .gate-points i svg{width:13px;height:13px}
+  .pp .gate .panel{padding:16px 18px 12px;border-radius:24px}
+  .pp .gate .gate-label{font-size:clamp(16px,calc(var(--h)*.0235),19px)}
+  .pp .gate .dob{margin:8px 0 6px;gap:8px}
+  .pp .gate .dob label{font-size:13px;gap:3px}
+  .pp .gate .dob input{min-height:54px;padding:6px 4px;font-size:24px;border-radius:14px}
+  .pp .gate .err,.pp .gate p.err{min-height:18px;margin:0 0 4px}
+  .pp .gate .btn{min-height:52px;font-size:17px}
+  .pp .gate .safe{font-size:13px;margin-top:8px}
+  .pp .gate .powered{font-size:12.5px;margin-top:2px !important}
+}
+@media (max-width:999px) and (max-height:700px){
+  .pp .gate-points{display:none}
+}
+
+
+.fb-sheet{position:fixed;inset:0;z-index:60;background:rgba(6,32,47,.5);display:flex;align-items:flex-end;justify-content:center}
+.fb-card{color:#0B2A3B;--brand:#24719F;--brand-ink:#fff;color-scheme:light;width:100%;max-width:520px;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.fb-h{font-weight:700;font-size:14px}.fb-h em{font-weight:400;color:#6b7c88;font-style:normal}
+.fb-nrs{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.fb-nrs button{min-height:42px;border-radius:10px;border:1px solid #d5dee4;background:#f4f7f9;color:#0B2A3B;font-weight:700}
+.fb-nrs button.on{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.fb-l{display:flex;justify-content:space-between;font-size:11px;color:#6b7c88}
+.fb-card textarea{background:#fff;color:#0B2A3B;width:100%;border:1px solid #d5dee4;border-radius:12px;padding:10px;font-size:16px;resize:none}
+.fb-skip{min-height:44px;font-weight:600;color:#5a6b77}
+.fb-card .ex-timer{justify-content:center;background:#24719F;color:#fff}
+.fb-card textarea::placeholder{color:#7b8c98}

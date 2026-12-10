@@ -1,4 +1,5 @@
 import { escapeHtml } from '@/lib/safeFilter';
+import { clinicToday } from '@/lib/clinicTime';
 import React, { useRef, useState, useEffect } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
@@ -36,11 +37,10 @@ const PDF_CASHIER_FIXED_AT = new Date('2026-11-04T23:30:00Z');
 const PDF_CASHIER_FIXED_FROM_DATE = '2026-11-04';
 const INVOICE_BASE_HEIGHT = Math.round(794 * 297 / 210);
 
-// Kalimat pembuka pesan WA: "hari ini" hanya bila kwitansi memang untuk hari ini (WITA untuk Kaffah, WIB untuk lainnya);
+// Kalimat pembuka pesan WA: "hari ini" hanya bila kwitansi memang untuk hari ini (menurut zona waktu klinik);
 // bila kwitansi tanggal lain, tampilkan tanggalnya, mis. "tanggal 3 November 2026".
-const receiptDayPhrase = (recapDate, isKaffah) => {
-  const todayWib = new Intl.DateTimeFormat('en-CA', { timeZone: isKaffah ? 'Asia/Makassar' : 'Asia/Jakarta' }).format(new Date());
-  if (!recapDate || recapDate === todayWib) return 'hari ini';
+const receiptDayPhrase = (recapDate) => {
+  if (!recapDate || recapDate === clinicToday()) return 'hari ini';
   const d = new Date(`${recapDate}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return 'hari ini';
   const tgl = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -106,6 +106,8 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       ? { ...data.therapist, signature_url: processedSignatureUrl || data.therapist.signature_url }
       : data?.therapist,
   };
+  // Prop `data` (baris daftar) membawa id opsi mentah; pakai label hasil terjemahan dari detailData.
+  if (detailData?.goods_payment_method) templateData.goods_payment_method = detailData.goods_payment_method;
   // Template kwitansi memakai nomor invoice yang sama dengan yang disimpan saat
   // download/kirim, supaya tampil sebelum record tersimpan.
   const canOneOffName = (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID;
@@ -332,9 +334,42 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       pdfGeneratedAt = rec?.generated_at || null;
     }
 
+    // Kaffah: harga promo anak/pelajar (usia <= batas) tersimpan sebagai harga dasar, bukan diskon,
+    // sehingga kolom Discount kosong. Ambil harga reguler agar kwitansi menampilkan potongannya.
+    let studentRegularPrice = null;
+    if (recap.clinic_id === KAFFAH_CLINIC_ID && !(Number(recap.discount_value) > 0) && !recap.package_tracking_id && !recap.special_type) {
+      const { data: sfs } = await supabase.from('soap_first_settings').select('student_max_age, student_price_normal, student_price_two_complaints, student_price_recovery, student_price_recovery_treatment').eq('clinic_id', recap.clinic_id).maybeSingle();
+      const pid = recap.actual_patient_id || recap.patient_id;
+      const { data: pt } = pid ? await supabase.from('patients').select('birth_date').eq('id', pid).maybeSingle() : { data: null };
+      const base = Number(recap.amount_original || recap.amount) || 0;
+      const studentPrices = sfs ? [sfs.student_price_normal, sfs.student_price_two_complaints, sfs.student_price_recovery, sfs.student_price_recovery_treatment].map(Number).filter((n) => n > 0) : [];
+      if (sfs && pt?.birth_date && recap.recap_date && studentPrices.includes(base)) {
+        const b = new Date(pt.birth_date);
+        const r = new Date(recap.recap_date);
+        let age = r.getFullYear() - b.getFullYear();
+        if (r.getMonth() < b.getMonth() || (r.getMonth() === b.getMonth() && r.getDate() < b.getDate())) age -= 1;
+        if (age >= 0 && age <= Number(sfs.student_max_age) && recap.patient_type) {
+          // patient_type bisa berisi id opsi atau label (mis. "NORMAL").
+          const { data: types } = await supabase.from('operational_options').select('id, label').eq('clinic_id', recap.clinic_id).eq('category', 'patient_type');
+          const ptype = (types || []).find((t) => t.id === recap.patient_type || String(t.label).toLowerCase() === String(recap.patient_type).toLowerCase());
+          if (ptype) {
+            const { data: reg } = await supabase.from('clinic_service_prices').select('price').eq('clinic_id', recap.clinic_id).eq('patient_type_id', ptype.id).maybeSingle();
+            if (Number(reg?.price) > base) studentRegularPrice = Number(reg.price);
+          }
+        }
+      }
+    }
+
+    // Metode bayar barang tersimpan sebagai id opsi; ubah ke label (mis. "Cash") agar bisa dicentang di kwitansi.
+    if (recap.goods_payment_method && /^[0-9a-f-]{36}$/i.test(recap.goods_payment_method)) {
+      const { data: gm } = await supabase.from('operational_options').select('label').eq('id', recap.goods_payment_method).maybeSingle();
+      if (gm?.label) recap.goods_payment_method = gm.label;
+    }
+
     setDetailData({
       ...recap,
       pdf_generated_at: pdfGeneratedAt,
+      student_regular_price: studentRegularPrice,
       use_modern_layout: useModernLayout,
       tiered_line: tieredLine,
       slot_end_at: slotEnd,
@@ -360,6 +395,32 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
     try { return await fn(); } finally { style.remove(); }
   };
 
+  // ── Helper: pastikan font Inter sudah termuat (di dokumen utama DAN klon html2canvas) ──
+  // html2canvas menggambar teks di iframe klon. Bila font di sana belum selesai dimuat, teks
+  // digambar dengan font cadangan yang lebih lebar sehingga antar kata menempel di PDF/print.
+  const FONT_SPECS = ['400 14px Inter', '500 14px Inter', '600 14px Inter', '700 14px Inter', '800 14px Inter'];
+  const loadInterFonts = async (doc) => {
+    try {
+      await Promise.all(FONT_SPECS.map((f) => doc.fonts.load(f, 'Essential Physiotherapy Rp 0123456789')));
+      await doc.fonts.ready;
+    } catch { /* abaikan: pakai font yang ada */ }
+  };
+  const rasterOptions = {
+    scale: 2,
+    useCORS: true,
+    logging: false,
+    allowTaint: true,
+    backgroundColor: '#ffffff',
+    width: 794,
+    windowWidth: 794,
+    onclone: async (clonedDoc) => {
+      // Paksa layout supaya font dipakai, lalu tunggu selesai dimuat di dokumen klon.
+      clonedDoc.body.getBoundingClientRect();
+      await loadInterFonts(clonedDoc);
+      clonedDoc.body.getBoundingClientRect();
+    },
+  };
+
   // ── Helper: Generate PDF ──────────────────────────────────────────────────
   const generatePDF = async () => {
     const element = componentRef.current;
@@ -367,18 +428,10 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
 
     // Cukup tunggu font siap + satu frame render. (Dulu jeda tetap 500 ms; html2canvas memuat
     // gambar sendiri, jadi tidak perlu menunggu gambar di sini.)
-    if (document.fonts?.ready) await document.fonts.ready;
+    await loadInterFonts(document);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, {
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      width: 794,
-      windowWidth: 794,
-    }));
+    const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, rasterOptions));
 
     // JPEG, bukan PNG: jsPDF memproses ulang PNG piksel demi piksel (~2 detik atau lebih untuk
     // halaman A4 beresolusi 2x), sedangkan JPEG langsung disisipkan (~0,02 detik).
@@ -448,6 +501,12 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       'Pasien';
     return name.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
   };
+
+  // ── Helper: Path file kwitansi di Storage ─────────────────────────────────
+  // Bucket "invoices" publik, jadi nama file TIDAK boleh bisa ditebak dari nama pasien + tanggal.
+  // Folder memakai id rekap (UUID acak, sama dengan rahasia di tautan /i/:id): path tetap
+  // deterministik (unggah ulang & pemulihan URL tetap jalan) tetapi tidak bisa ditebak.
+  const invoiceStoragePath = (recapId, name) => `inv/${recapId}/${name}`;
 
   // ── Helper: Invoice Number ────────────────────────────────────────────────
   const getInvoiceNumber = () => {
@@ -604,9 +663,16 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         if (!rec || cancelled) return;
         const [yr, mo, dy] = rawDate.split('-');
         const expectedName = `Kwitansi_${getPatientNameSlug()}_${dy}-${mo}-${yr.slice(2)}.pdf`;
-        const { data: files } = await supabase.storage.from('invoices').list('', { search: expectedName, limit: 5 });
-        if (cancelled || !files?.some((f) => f.name === expectedName)) return;
-        const { data: pub } = supabase.storage.from('invoices').getPublicUrl(expectedName);
+        // Berkas baru ada di inv/<id rekap>/; berkas lama (sebelum nama diacak) ada di root bucket.
+        const newFolder = `inv/${recapId}`;
+        const { data: newFiles } = await supabase.storage.from('invoices').list(newFolder, { search: expectedName, limit: 5 });
+        let foundPath = newFiles?.some((f) => f.name === expectedName) ? `${newFolder}/${expectedName}` : null;
+        if (!foundPath) {
+          const { data: files } = await supabase.storage.from('invoices').list('', { search: expectedName, limit: 5 });
+          if (files?.some((f) => f.name === expectedName)) foundPath = expectedName;
+        }
+        if (cancelled || !foundPath) return;
+        const { data: pub } = supabase.storage.from('invoices').getPublicUrl(foundPath);
         const { error } = await supabase
           .from('daily_recaps').update({ invoice_url: pub.publicUrl }).eq('id', recapId).is('invoice_url', null);
         if (!error && !cancelled) setDetailData((prev) => (prev ? { ...prev, invoice_url: pub.publicUrl } : prev));
@@ -668,8 +734,18 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
 
       // 1b. Cek jendela 24 jam. PDF lewat jalur non-resmi Watzap tidak punya status pengiriman, dan
       //     Meta menolak diam-diam bila pasien tidak membalas dalam 24 jam, jadi jangan kirim percuma.
+      //     Khusus Kaffah: kwitansi terapi biasa (bukan DP/pelunasan paket) untuk hari ini boleh dikirim lewat
+      //     template Meta 'kwitansi' bila jendela tertutup; server yang memilih jalur (invoice_wa_dispatch).
+      //     Teks template tetap "Kwitansi Terapi hari ini", jadi kwitansi DP/pelunasan atau tanggal lain tidak memakainya.
+      const isKaffahClinic = (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID;
+      const instKind = templateData.installment?.kind;
+      const templateOk =
+        isKaffahClinic && !isOneOff &&
+        instKind !== 'purchase' && instKind !== 'payoff' &&
+        receiptDayPhrase(data?.recap_date) === 'hari ini';
+
       const { data: win } = await supabase.rpc('invoice_wa_window', { p_phone: rawPhone });
-      if (win?.checkable && !win.open) {
+      if (win?.checkable && !win.open && !templateOk) {
         if (!isOneOff) {
           await supabase
             .from('daily_recaps')
@@ -703,7 +779,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
           fileUrl = await uploadPDF(pdf, `oneoff/${data.id}_${Date.now()}.pdf`, { persist: false });
         } else {
           // FIX: teruskan fileName ke uploadPDF supaya nama file di Storage juga benar
-          fileUrl = await uploadPDF(pdf, fileName);
+          fileUrl = await uploadPDF(pdf, invoiceStoragePath(data.id, fileName));
           await saveInvoiceRecord(getInvoiceNumber());
         }
       }
@@ -711,7 +787,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       // 4. Siapkan pesan caption
       const clinicName = detailData?.clinic?.name || '';
       const caption =
-        `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date, (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID)}.\n\n` +
+        `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date)}.\n\n` +
         `Terima kasih telah mempercayakan pemulihan di *${clinicName}*.\n` +
         `Semoga lekas membaik dan sehat selalu.\n\n` +
         `*Salam Sehat,*\n` +
@@ -727,6 +803,9 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
           p_caption:  caption,
           p_file_url: fileUrl,
           p_filename: fileName,
+          // Argumen baru hanya dikirim bila perlu (Kaffah, kwitansi biasa), sehingga klinik lain tetap
+          // memanggil fungsi dengan 5 argumen dan aman walau migrasi belum diterapkan.
+          ...(templateOk ? { p_template_ok: true } : {}),
         });
         if (sendErr) throw new Error(sendErr.message);
         const sendId = sent?.send_id;
@@ -746,7 +825,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         if (final?.status === 'terkirim') {
           toast({
             title: "✅ Invoice Terkirim",
-            description: `Invoice PDF diterima Watzap untuk dikirim ke ${rawPhone}. Catatan: status berdasarkan respons API, bukan konfirmasi pasien menerima pesan.`,
+            description: `Invoice PDF diterima Watzap untuk dikirim ke ${rawPhone}${sent?.via === 'template' ? ' (lewat template, karena di luar 24 jam)' : ''}. Catatan: status berdasarkan respons API, bukan konfirmasi pasien menerima pesan.`,
           });
         } else if (final?.status === 'gagal') {
           toast({
@@ -867,7 +946,7 @@ const handleSendManualWA = async () => {
   const clinicName = detailData?.clinic?.name || '';
   const invoiceLink = `${window.location.origin}/i/${data.id}`;
   const message =
-    `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date, (templateData.clinic?.id || detailData?.clinic?.id) === KAFFAH_CLINIC_ID)}.\n\n` +
+    `Berikut *Kwitansi Terapi* ${receiptDayPhrase(data?.recap_date)}.\n\n` +
     `Terima kasih telah mempercayakan pemulihan di *${clinicName}*.\n` +
     `Semoga lekas membaik dan sehat selalu.\n\n` +
     (isOneOff ? '' : `Lihat/unduh kwitansi:\n${invoiceLink}\n\n`) +
@@ -894,7 +973,7 @@ const handleSendManualWA = async () => {
       if (!hasPdf) {
         // Pembuatan PDF dan penyimpanan data invoice berjalan bersamaan (sama seperti Download PDF).
         const [pdf] = await Promise.all([generatePDF(), saveInvoiceRecord(getInvoiceNumber())]);
-        await uploadPDF(pdf, fileName);
+        await uploadPDF(pdf, invoiceStoragePath(data.id, fileName));
       }
 
       await supabase
@@ -934,16 +1013,9 @@ const handleSendManualWA = async () => {
       const element = componentRef.current;
       if (!element) throw new Error('Invoice belum siap dicetak');
 
+      await loadInterFonts(document);
       await new Promise(resolve => setTimeout(resolve, 300));
-      const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: 794,
-        windowWidth: 794,
-      }));
+      const canvas = await withFontMetricsFix(useModern, () => html2canvas(element, rasterOptions));
       const imgData = canvas.toDataURL('image/png');
       const title = escapeHtml(`Invoice - ${data?.patient_name || 'Patient'}`);
       const html = `<!doctype html>

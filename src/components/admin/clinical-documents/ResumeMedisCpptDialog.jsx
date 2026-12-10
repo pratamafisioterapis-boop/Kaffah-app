@@ -13,6 +13,15 @@ import ClinicalDocumentPreviewModal from './ClinicalDocumentPreviewModal';
 import ResumeMedisTemplate from './ResumeMedisTemplate';
 import { getPatientAdmissionNumber } from '@/lib/admission';
 
+// 'YYYY-MM-DD' (tanggal sesi) bila ada, selain itu tanggal input SOAP.
+// Tanggal sesi: dari query terpisah (recapDates) atau daily_recaps yang ikut ter-join di catatan.
+const sessionDateOf = (r, recapDates) => recapDates[r.daily_recap_id] || r.recap?.recap_date || null;
+const getSessionDay = (r, recapDates) => sessionDateOf(r, recapDates) || format(new Date(r.created_at), 'yyyy-MM-dd');
+const makeByVisit = (recapDates) => (a, b) => {
+  const d = getSessionDay(a, recapDates).localeCompare(getSessionDay(b, recapDates));
+  return d !== 0 ? d : new Date(a.created_at) - new Date(b.created_at);
+};
+
 const isBlank = (v) => !v || v === '-';
 
 // Join users!created_by sering kosong (RLS) dan pembuat SOAP belum tentu punya
@@ -59,9 +68,30 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
   const [selectedIds, setSelectedIds] = useState([]);
   const [previewing, setPreviewing] = useState(false);
 
+  // Tanggal sesi (daily_recaps.recap_date) tiap catatan, sama seperti di Daily Recaps.
+  // created_at hanya waktu SOAP diinput, bisa beda hari dengan sesinya.
+  const [recapDates, setRecapDates] = useState({});
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const recapIds = [...new Set((group?.records || []).map((r) => r.daily_recap_id).filter(Boolean))];
+    if (!recapIds.length) { setRecapDates({}); return undefined; }
+    let cancelled = false;
+    (async () => {
+      const map = {};
+      for (let i = 0; i < recapIds.length; i += 100) {
+        const { data, error } = await supabase.from('daily_recaps').select('id, recap_date').in('id', recapIds.slice(i, i + 100));
+        if (error) console.error('Gagal memuat tanggal sesi untuk resume:', error);
+        (data || []).forEach((d) => { if (d.recap_date) map[d.id] = d.recap_date; });
+      }
+      if (!cancelled) setRecapDates(map);
+    })();
+    return () => { cancelled = true; };
+  }, [isOpen, group]);
+
   const records = useMemo(
-    () => [...(group?.records || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)),
-    [group]
+    () => [...(group?.records || [])].sort((a, b) => makeByVisit(recapDates)(b, a)),
+    [group, recapDates]
   );
 
   useEffect(() => {
@@ -71,14 +101,16 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
     setSelectedIds(records[0] ? [records[0].id] : []);
     let cancelled = false;
     (async () => {
-      const [{ data: p }, { data: lastDoc }, admissionNumber] = await Promise.all([
+      const [{ data: p, error: patientErr }, { data: lastDoc }, admissionNumber] = await Promise.all([
         supabase.from('patients').select('*').eq('id', group.patient.id).maybeSingle(),
         getLatestClinicalDocumentForPatient('resume_medis', group.patient.id),
         getPatientAdmissionNumber(group.patient.id),
       ]);
+      if (patientErr) console.error('Gagal memuat data pasien untuk resume:', patientErr);
       const therapistByRecord = await resolveTherapists(records);
       if (cancelled) return;
-      setCtx({ patient: p || group.patient, lastDoc: lastDoc?.data || null, admissionNumber, therapistByRecord });
+      // group.patient (dari daftar CPPT) sudah memuat tgl lahir & jenis kelamin sebagai cadangan.
+      setCtx({ patient: { ...group.patient, ...(p || {}) }, lastDoc: lastDoc?.data || null, admissionNumber, therapistByRecord });
     })();
     return () => { cancelled = true; };
   }, [isOpen, group, records]);
@@ -98,7 +130,7 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
     return records
       .filter((r) => selectedIds.includes(r.id))
       // Urut dari kunjungan terlama ke terbaru supaya PDF terbaca kronologis.
-      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+      .sort(makeByVisit(recapDates))
       .map((soap) => {
         const isLatest = soap.id === records[0]?.id;
         const th = therapistByRecord[soap.id];
@@ -134,12 +166,14 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
             medical_record_number: pt.medical_record_number || '-',
             birth_date: pt.birth_date || null,
             gender: normalizeGender(pt.gender),
-            admission_number: admissionNumber || base.admission_number || '',
-            document_date: (isLatest && !lastDoc ? new Date() : new Date(soap.created_at)).toISOString().slice(0, 10),
+            // No Admission per sesi (daily recap) lebih tepat; cadangan: nomor admisi aktif pasien.
+            admission_number: soap.recap?.admission_number || admissionNumber || base.admission_number || '',
+            // Tanggal dokumen = tanggal sesi (daily recap), bukan waktu SOAP/resume diisi.
+            document_date: getSessionDay(soap, recapDates),
           },
         };
       });
-  }, [previewing, ctx, records, selectedIds]);
+  }, [previewing, ctx, records, selectedIds, recapDates]);
 
   const slug = (ctx?.patient?.full_name || group?.patient?.full_name || 'Pasien').trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
   const fileName = docs.length > 1 ? `Resume_Medis_${slug}_${docs.length}_Catatan` : `Resume_Medis_${slug}`;
@@ -215,7 +249,9 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
                 <Checkbox className="mt-0.5" checked={selectedIds.includes(r.id)} onCheckedChange={() => toggle(r.id)} />
                 <div className="min-w-0 text-sm">
                   <p className="font-semibold text-slate-900">
-                    {format(new Date(r.created_at), 'EEEE, dd MMM yyyy · HH:mm', { locale: idLocale })}
+                    {sessionDateOf(r, recapDates)
+                      ? format(new Date(`${sessionDateOf(r, recapDates)}T00:00:00`), 'EEEE, dd MMM yyyy', { locale: idLocale })
+                      : format(new Date(r.created_at), 'EEEE, dd MMM yyyy · HH:mm', { locale: idLocale })}
                   </p>
                   <p className="text-xs text-slate-500">Oleh: {r.therapist?.full_name || 'Terapis'}</p>
                   {(r.assessment || r.subjective) && (

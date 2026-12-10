@@ -75,8 +75,11 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
   };
 
   // Split payment (mis. QRIS + Cash): nominal per metode tampil di chip yang terpilih.
-  const payment = (data?.payment_method || '').toLowerCase();
-  const paymentSplits = Array.isArray(data?.payment_splits) ? data.payment_splits : [];
+  // Sesi paket (terapi Rp 0) yang hanya beli barang: metode bayar = metode barang.
+  const therapyIsPackage = !!data?.package_tracking_id && !(Number(data?.amount_original || data?.amount) > 0);
+  const useGoodsMethod = therapyIsPackage && !!data?.goods_payment_method;
+  const payment = ((useGoodsMethod ? data.goods_payment_method : data?.payment_method) || '').toLowerCase();
+  const paymentSplits = useGoodsMethod ? [] : (Array.isArray(data?.payment_splits) ? data.payment_splits : []);
   const splitAmountByMethod = {};
   paymentSplits.forEach((s) => {
     const key = (s.payment_method || '').toLowerCase();
@@ -84,11 +87,23 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
   });
   const isSelected = (key) => (paymentSplits.length > 0 ? key in splitAmountByMethod : payment === key);
 
+  // Sesi paket tanpa tagihan + beli barang: invoice hanya untuk barangnya.
+  const goodsOnly = !!data?.package_tracking_id && !(Number(data?.amount_original || data?.amount) > 0) && goodsLines.length > 0;
+
+  const paidNow = (Number(data?.amount) || 0) + goodsTotal;
+  // Promo anak: tampilkan harga reguler dan potongannya (harga promo tersimpan sebagai harga dasar).
+  const studentBase = Number(data?.amount_original || data?.amount) || 0;
+  const studentDiscount = Number(data?.student_regular_price) > studentBase ? Number(data.student_regular_price) - studentBase : 0;
+  const rateValue = studentDiscount > 0 ? data.student_regular_price : (data?.amount_original || data?.amount);
+  const subtotalValue = (Number(rateValue) || 0) + goodsTotal;
+
   const discountText = data?.discount_value
     ? data?.discount_type === 'percentage'
       ? `${data.discount_value}%`
       : formatCurrency(data.discount_value)
-    : '–';
+    : studentDiscount > 0
+      ? formatCurrency(studentDiscount)
+      : '–';
 
   const cashierName = data?.admin_signer_name || clinic.invoice_admin_name || '';
   const cashierSignature = data?.admin_signer_signature_url || clinic.invoice_admin_signature_url || '';
@@ -117,8 +132,8 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
     >
       {/* KOP KLINIK */}
       <div style={{ display: 'flex', gap: '22px', alignItems: 'center' }}>
-        <img src={clinic.logo_url || '/clinara-logo.png'} alt="logo" style={{ width: '128px', height: 'auto', display: 'block' }} />
-        <div style={{ width: '1px', height: '84px', background: '#d5dde7' }} />
+        {clinic.logo_url && <img src={clinic.logo_url} alt="logo" style={{ width: '128px', height: 'auto', display: 'block' }} />}
+        {clinic.logo_url && <div style={{ width: '1px', height: '84px', background: '#d5dde7' }} />}
         <div>
           <div style={{ fontSize: '23px', fontWeight: 700, letterSpacing: '0.1em', color: C.navy, lineHeight: 1.2 }}>
             {(clinic.name || '').toUpperCase()}
@@ -138,7 +153,9 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '0.14em', color: C.navy, lineHeight: 1 }}>RECEIPT</div>
-          <div style={{ fontSize: '12px', color: C.muted, marginTop: '6px' }}>Kwitansi Pembayaran</div>
+          <div style={{ fontSize: '12px', color: C.muted, marginTop: '6px' }}>
+            Kwitansi Pembayaran
+          </div>
         </div>
         <div style={{ textAlign: 'right', fontSize: '12px', lineHeight: 1.8 }}>
           <div><span style={{ color: C.muted }}>Receipt No.</span>{'  '}<span style={{ fontWeight: 600 }}>{receiptNo}</span></div>
@@ -176,14 +193,14 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
           </tr>
         </thead>
         <tbody>
-          <tr>
+          {!goodsOnly && (<tr>
             <td style={{ fontSize: '13px', padding: '16px 0', borderBottom: `1px solid ${C.line}`, color: C.body }}>{line.code}</td>
             <td style={{ fontSize: '13.5px', fontWeight: 500, padding: '16px 0', borderBottom: `1px solid ${C.line}` }}>{line.description}</td>
             <td style={{ fontSize: '13px', padding: '16px 0', borderBottom: `1px solid ${C.line}`, color: C.body }}>{line.session}</td>
             <td style={{ fontSize: '13.5px', fontWeight: 500, padding: '16px 0', borderBottom: `1px solid ${C.line}`, textAlign: 'right' }}>
-              {formatCurrency(data?.amount_original || data?.amount)}
+              {formatCurrency(rateValue)}
             </td>
-          </tr>
+          </tr>)}
           {goodsLines.map((g, i) => (
             <tr key={`goods-${i}`}>
               <td style={{ fontSize: '13px', padding: '16px 0', borderBottom: `1px solid ${C.line}`, color: C.body }}>BRG</td>
@@ -239,13 +256,13 @@ const InvoiceTemplateModern = forwardRef(({ data }, ref) => {
 
         <div style={{ width: `${AXIS_WIDTH}px`, flex: 'none' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '6px 0', color: C.body }}>
-            <span>Subtotal</span><span>{formatCurrency((Number(data?.amount_original || data?.amount) || 0) + goodsTotal)}</span>
+            <span>Subtotal</span><span>{formatCurrency(subtotalValue)}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', padding: '6px 0', color: C.body }}>
             <span>Discount</span><span>{discountText}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '15px', fontWeight: 700, color: C.navy, background: C.tint, borderRadius: '8px', padding: '14px 16px', margin: '8px -16px 0' }}>
-            <span>Balance Paid</span><span>{formatCurrency((Number(data?.amount) || 0) + goodsTotal)}</span>
+            <span>Balance Paid</span><span>{formatCurrency(paidNow)}</span>
           </div>
         </div>
       </div>

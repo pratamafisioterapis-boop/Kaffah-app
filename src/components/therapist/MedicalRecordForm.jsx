@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
@@ -15,11 +15,25 @@ import { buildEducationText } from '@/lib/educationMerge';
 import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, refreshOnsetInSubjective } from '@/lib/onsetHelpers';
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
+import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
+import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
+import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
+import { isPostopLabel, guessRegion, applyMeasureBlock, stripMeasureBlock, entriesToRows } from '@/lib/postopSoap';
+import { createEpisodeFromSoap, saveSoapMeasurements } from '@/lib/postopSoapApi';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
-import { SoapContinuationPrompt, SubjectiveProgressNote, applyProgressNote } from '@/components/therapist/SoapContinuation';
+import { SoapContinuationPrompt, applyProgressNote } from '@/components/therapist/SoapContinuation';
+import QuickFollowUp from '@/components/therapist/QuickFollowUp';
+import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
+import { previousVas, currentProgressVas } from '@/components/therapist/ObjectiveProgressUpdate';
+import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
+import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields';
+import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
+import { loadFontStylesheet } from '@/lib/loadFont';
+import '@/components/therapist/soapForm.css';
+import { soapDraftKey, loadSoapDraft, saveSoapDraft, clearSoapDraft, hasSoapContent, draftDiffers } from '@/lib/soapDraft';
 import LabRadiologyUpload from '@/components/therapist/LabRadiologyUpload';
 import SOAPHistoryModal from '@/components/therapist/SOAPHistoryModal';
 import SoapPatientPdfButton from '@/components/therapist/SoapPatientPdfButton';
@@ -28,7 +42,7 @@ import { validatePatientId, handleUndefinedPatientId } from '@/lib/validationHel
 import { format } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
-import { isSoapFirstActiveOn, ttvRequiredFor, reviseLockedSoap, setRecoveryOutsidePackage, requestOverride } from '@/lib/soapFirst';
+import { todayWita, isSoapFirstActiveOn, ttvRequiredFor, reviseLockedSoap, setRecoveryOutsidePackage, requestOverride } from '@/lib/soapFirst';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
@@ -43,6 +57,13 @@ const normalizeDiagnosis = (raw) => {
   }
   if (!Array.isArray(diag)) diag = diag ? [diag] : [];
   return diag;
+};
+
+const SEC_HINT = {
+  subjective: 'Keluhan, NRS, red flag',
+  objective: 'Tanda vital dan pemeriksaan',
+  assessment: 'Terisi otomatis dari S dan O',
+  plan: 'Modalitas, latihan, target',
 };
 
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
@@ -82,6 +103,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [undoReason, setUndoReason] = useState('');
   const [undoBusy, setUndoBusy] = useState(false);
   const [recapTick, setRecapTick] = useState(0);
+  // SOAP pasca operasi: data operasi (episode) + isian pengukuran Objective.
+  const [postopEp, setPostopEp] = useState({ episode: null, draft: { laterality: '', surgery_date: '' }, loading: true });
+  const [postopMeasure, setPostopMeasure] = useState({ values: {}, defs: [] });
   const [templateDialog, setTemplateDialog] = useState(null); // 'subjective' | 'objective' | null
   const [templateCache, setTemplateCache] = useState({});
   // Varian template per diagnosa (mis. HNP menjalar / tidak menjalar): dipilih di Subjective, Objective ikut.
@@ -98,6 +122,17 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [prevDiagnosis, setPrevDiagnosis] = useState([]);
   const [continuation, setContinuation] = useState(null);
   const [reopenTemplate, setReopenTemplate] = useState({});
+  // Buka-tutup bagian S/O/A/P hanya berlaku di layar kecil; di desktop semua bagian selalu terbuka.
+  const [openSec, setOpenSec] = useState({ subjective: true });
+  const toggleSec = (key) => setOpenSec((prev) => ({ ...prev, [key]: !prev[key] }));
+  // Draf otomatis: isian disimpan di perangkat supaya tidak hilang bila halaman ter-refresh,
+  // browser dimatikan sistem, atau layar mati sebelum sempat disimpan.
+  const draftKey = soapDraftKey(therapist?.id, dailyRecapId || recordId || paramPatientId || 'new');
+  const [pendingDraft, setPendingDraft] = useState(() => loadSoapDraft(soapDraftKey(therapist?.id, dailyRecapId || recordId || paramPatientId || 'new')));
+  const draftRef = useRef(null);
+  const baselineRef = useRef(null); // isi record yang baru dimuat dari server (mode edit)
+  const savedRef = useRef(false);
+  useEffect(() => { loadFontStylesheet('plus-jakarta-sans', 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap'); }, []);
   const [formData, setFormData] = useState({
     patient_id: (paramPatientId !== 'select' && isValidUUID(paramPatientId)) ? paramPatientId : '',
     daily_recap_id: null,
@@ -264,6 +299,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   const portalEnabled = usePortalEnabled();
   const latestGoals = latestRecord?.plan_data?.goals || null;
+  // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
+  const latestProgram = useMemo(() => {
+    const pd = latestRecord?.plan_data;
+    if (!pd || typeof pd.exercises !== 'object' || !pd.exercises) return null;
+    const items = Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' }));
+    return items.length ? items : null;
+  }, [latestRecord]);
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
   const sfLocked = sfActive && !!recapInfo?.invoice_created_at;
@@ -277,8 +319,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const isOutsidePackage = isKaffahClinic && !!recapInfo?.bypass_package_id;
   const askOutside = sfActive && domsSelected && packageFollowup && !sfLocked;
   const templatesOf = (key) => (key === 'subjective' ? subjectiveTemplates : key === 'objective' ? objectiveTemplates : []);
-  // Kaffah: S & O diisi lewat template (pilih variabel); ketikan bebas baru terbuka setelah terisi.
-  const isTemplateLocked = (key) => isKaffahClinic && templatesOf(key).length > 0 && !formData[key].trim();
+  // Kaffah: Objective diisi lewat template (pilih variabel); ketikan bebas baru terbuka setelah terisi.
+  // Subjective tidak dikunci: terapis boleh langsung dikte atau mengetik tanpa memilih template.
 
   const diagnosisLabels = useMemo(() => diagnosis
     .map((d) => {
@@ -287,6 +329,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return isValidUUID(d) ? null : d;
     })
     .filter(Boolean), [diagnosis, diagnosisOptions]);
+  // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
+  const postopSelected = diagnosisLabels.some(isPostopLabel);
+  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !formData[key].trim();
+  const handlePostopMeasures = ({ lines, values, defs, reset }) => {
+    setPostopMeasure({ values, defs });
+    setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
+  };
   const goalSuggestions = useMemo(
     () => (portalEnabled ? suggestGoals({ subjective: formData.subjective, objective: formData.objective, diagnoses: diagnosisLabels }) : []),
     [portalEnabled, formData.subjective, formData.objective, diagnosisLabels],
@@ -403,6 +452,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       lab_radiology_data: data.lab_radiology_data || null,
       record_type: data.record_type || 'SOAP'
     });
+
+    baselineRef.current = { subjective: data.subjective || '', objective: data.objective || '', assessment: data.assessment || '', plan: data.plan || '', education: data.education || '' };
 
     // Pastikan dropdown memiliki data pasien yang sedang diedit
     if (data.patient) {
@@ -535,8 +586,44 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    if (postopSelected) {
+      if (postopEp.loading) {
+        toast({ variant: "destructive", title: "Data operasi masih dimuat", description: "Tunggu sebentar lalu simpan lagi." });
+        return;
+      }
+      if (!postopEp.episode && (!postopEp.draft.surgery_date || !postopEp.draft.laterality)) {
+        toast({ variant: "destructive", title: "Data operasi belum lengkap", description: "Isi sisi operasi dan tanggal operasi." });
+        return;
+      }
+      if (!postopEp.episode && postopEp.draft.surgery_date > todayWita()) {
+        toast({ variant: "destructive", title: "Tanggal operasi di masa depan", description: "Periksa kembali tanggal operasi." });
+        return;
+      }
+      if (entriesToRows(postopMeasure.defs, postopMeasure.values).length === 0) {
+        toast({ variant: "destructive", title: "Pengukuran belum diisi", description: "Isi minimal satu pengukuran di Objective." });
+        document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+
+    if (nrsMissing) {
+      toast({ variant: "destructive", title: "NRS hari ini wajib diisi", description: "Kunjungan lalu sudah mencatat NRS. Pilih skala nyeri hari ini di kartu Lanjutan kilat." });
+      document.getElementById('quick-followup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
     if (!formData.plan.trim()) {
       toast({ variant: "destructive", title: "Plan belum diisi", description: "Centang minimal satu tindakan atau tulis catatan Plan." });
+      return;
+    }
+
+    // Bagian yang tertutup (mobile) tidak bisa difokuskan oleh validasi browser, jadi dicek di sini:
+    // buka bagian yang masih kosong lalu gulir ke sana.
+    const emptySoap = ['subjective', 'objective', 'assessment'].filter((k) => !String(formData[k] || '').trim());
+    if (emptySoap.length > 0) {
+      setOpenSec((prev) => ({ ...prev, ...Object.fromEntries(emptySoap.map((k) => [k, true])) }));
+      setTimeout(() => document.getElementById(`soap-sec-${emptySoap[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      toast({ variant: "destructive", title: "SOAP belum lengkap", description: `Lengkapi dulu: ${emptySoap.map((k) => ({ subjective: 'Subjective', objective: 'Objective', assessment: 'Assessment' }[k])).join(', ')}.` });
       return;
     }
 
@@ -671,6 +758,30 @@ if (isCreate) {
          }
        }
 
+       // SOAP pasca operasi: buat episode bila belum ada, lalu simpan pengukuran sesi ini.
+       if (postopSelected && isValidUUID(formData.patient_id)) {
+         try {
+           const clinicId = userDetails?.clinic_id || therapist?.clinic_id;
+           let episode = postopEp.episode;
+           if (!episode) {
+             const { data: created, error: epErr } = await createEpisodeFromSoap({
+               clinicId, therapistId: therapist?.id, patientId: formData.patient_id,
+               labels: diagnosisLabels.filter(isPostopLabel),
+               laterality: postopEp.draft.laterality, surgeryDate: postopEp.draft.surgery_date,
+             });
+             if (epErr) throw epErr;
+             episode = created;
+           }
+           const { error: mErr } = await saveSoapMeasurements({
+             clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
+             defs: postopMeasure.defs, values: postopMeasure.values, userId: authUser?.id, date: dateParam || undefined,
+           });
+           if (mErr) throw mErr;
+         } catch (postopErr) {
+           toast({ variant: "destructive", title: "SOAP tersimpan, tapi data operasi/pengukuran belum masuk", description: `${postopErr.message} Buka SOAP ini lagi lalu simpan ulang.` });
+         }
+       }
+
        window.dispatchEvent(new CustomEvent('medical-record-updated', {
          detail: { patientId: formData.patient_id }
        }));
@@ -692,6 +803,8 @@ if (isCreate) {
          }
        }
 
+       savedRef.current = true;
+       clearSoapDraft(draftKey);
        navigate(-1);
        // Halaman tujuan baru terpasang setelah navigasi; kirim ulang agar status SOAP-nya ikut segar.
        setTimeout(() => {
@@ -758,12 +871,13 @@ if (isCreate) {
     toast({
       title: continuing ? "Lanjutan terapi siap" : "Data Disalin!",
       description: continuing
-        ? "Isi perkembangan di Subjective, lalu sesuaikan Objective dan tindakan di Plan."
+        ? "Isi perubahan di kartu Lanjutan kilat, lalu sesuaikan tindakan di Plan."
         : "Data SOAP berhasil disalin; durasi onset di Subjective sudah disesuaikan sampai hari ini.",
       className: "bg-blue-50 border-blue-200 text-blue-800"
     });
-    // Terapi lanjutan: langsung tawarkan update kondisi klinis lewat klik.
-    if ((record.objective || '').trim()) setProgressDialog(true);
+    // Salin SOAP biasa: tawarkan update kondisi lewat dialog. Terapi lanjutan memakai kartu
+    // Lanjutan kilat di atas form, jadi dialog tidak dibuka.
+    if (!continuing && (record.objective || '').trim()) setProgressDialog(true);
   };
 
   const continueSameDiagnosis = () => {
@@ -786,6 +900,71 @@ if (isCreate) {
     setContinuation('different');
   };
   const isContinuing = continuation === 'same';
+  // NRS hari ini wajib di kunjungan lanjutan bila kunjungan lalu sudah mencatat NRS.
+  const lastNrs = previousVas(latestRecord?.objective) ?? nrsFromSubjective(latestRecord?.subjective);
+  const nrsRequired = isContinuing && !postopSelected && lastNrs !== null;
+  const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
+
+  // ── Draf otomatis ──
+  const offerDraft = !!pendingDraft && !initialLoading && draftDiffers(pendingDraft, formData, diagnosis);
+  draftRef.current = { formData, diagnosis, continuation, assessmentAuto, educationAuto, templateBase, outsideChoiceState };
+  // Mode edit: simpan draf hanya bila isi sudah berbeda dari record di server.
+  const draftWorthSaving = () => {
+    const d = draftRef.current;
+    if (!hasSoapContent(d.formData, d.diagnosis)) return false;
+    if (recordId) {
+      const b = baselineRef.current;
+      if (!b) return false;
+      if (!draftDiffers({ formData: b, diagnosis: d.diagnosis }, d.formData, d.diagnosis)) return false;
+    }
+    return true;
+  };
+  const canAutosave = !!draftKey && !sfLocked && !offerDraft && !savedRef.current;
+  const writeDraft = () => {
+    if (!canAutosave || !draftWorthSaving()) return;
+    const d = draftRef.current;
+    const lab = JSON.stringify(d.formData.lab_radiology_data || null).length > 200000 ? null : d.formData.lab_radiology_data;
+    saveSoapDraft(draftKey, { ...d, formData: { ...d.formData, lab_radiology_data: lab } });
+  };
+  const writeDraftRef = useRef(writeDraft);
+  writeDraftRef.current = writeDraft;
+  useEffect(() => {
+    const t = setTimeout(() => writeDraftRef.current(), 600);
+    return () => clearTimeout(t);
+  }, [draftKey, sfLocked, offerDraft, formData, diagnosis, continuation, assessmentAuto, educationAuto, templateBase, outsideChoiceState]);
+  // Layar mati / pindah aplikasi / halaman ditutup: simpan seketika tanpa menunggu jeda.
+  useEffect(() => {
+    const flush = () => writeDraftRef.current();
+    const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
+  const restoreDraft = () => {
+    const d = pendingDraft;
+    if (!d) return;
+    setFormData((prev) => ({
+      ...prev,
+      ...d.formData,
+      patient_id: prev.patient_id || d.formData?.patient_id || '',
+      daily_recap_id: prev.daily_recap_id ?? d.formData?.daily_recap_id ?? null,
+    }));
+    setDiagnosis(Array.isArray(d.diagnosis) ? d.diagnosis : []);
+    setContinuation(d.continuation || null);
+    setAssessmentAuto(!!d.assessmentAuto);
+    setEducationAuto(!!d.educationAuto);
+    setTemplateBase(d.templateBase || {});
+    setOutsideChoiceState(d.outsideChoiceState);
+    setPendingDraft(null);
+    toast({ title: 'Draf dipulihkan', description: 'Isian terakhir Anda sudah dikembalikan. Periksa lalu simpan.', className: 'bg-blue-50 border-blue-200 text-blue-800' });
+  };
+  const discardDraft = () => {
+    clearSoapDraft(draftKey);
+    setPendingDraft(null);
+  };
   const askContinuation = !recordId && !!latestRecord && prevDiagnosisLabels.length > 0;
 
   const patientOptions = patients.map(p => ({
@@ -809,10 +988,10 @@ if (isCreate) {
   ];
 
   return (
-    <div className={isPWA ? "space-y-0" : "max-w-3xl mx-auto space-y-5"}>
+    <div className={`soap-v2 ${isPWA ? "space-y-0" : "max-w-3xl mx-auto space-y-5"}`}>
 
       {/* ── Header ── */}
-      <div className={`flex items-center gap-2 ${isPWA ? 'px-4 py-3 bg-white border-b' : ''}`}>
+      <div className={`flex items-center gap-1.5 ${isPWA ? 'px-4 py-3 bg-white border-b' : 'px-1 sm:gap-2 sm:px-0'}`}>
         <Button variant="ghost" size="icon" aria-label="Kembali" className="shrink-0 rounded-app" onClick={() => {
           if (window.history.length > 1) {
             navigate(-1);
@@ -823,24 +1002,18 @@ if (isCreate) {
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div className="min-w-0 flex-1">
-          <h2 className={`font-bold text-slate-900 truncate ${isPWA ? 'text-base' : 'text-xl'}`}>
+          <h2 className={`font-bold text-slate-900 truncate ${isPWA ? 'text-base' : 'text-base sm:text-xl'}`}>
             {isPWA
               ? (recordId ? 'Edit Catatan' : 'Catatan SOAP')
-              : (recordId ? 'Edit Catatan Medis' : 'Buat Catatan Medis (SOAP)')}
+              : (<><span className="sm:hidden">{recordId ? 'Edit Catatan' : 'Catatan SOAP'}</span><span className="hidden sm:inline">{recordId ? 'Edit Catatan Medis' : 'Buat Catatan Medis (SOAP)'}</span></>)}
           </h2>
           {dateParam && (
-            <span className="flex items-center gap-1 text-app-accent font-medium text-xs mt-0.5">
+            <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs font-medium text-app-accent">
               <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-              {format(new Date(dateParam), 'dd MMMM yyyy', { locale: id })}
+              {format(new Date(dateParam), 'd MMM yyyy', { locale: id })}
             </span>
           )}
         </div>
-        {isKaffahClinic && recordId && isValidUUID(recordId) && (
-          <SoapPatientPdfButton
-            record={{ id: recordId, patient_id: formData.patient_id }}
-            className="shrink-0 gap-1.5 rounded-app border-emerald-200 text-xs text-emerald-700 hover:bg-emerald-50"
-          />
-        )}
         {formData.patient_id && isValidUUID(formData.patient_id) && latestRecord && (
           <div className="flex items-center gap-1.5 shrink-0">
             <Button
@@ -848,7 +1021,7 @@ if (isCreate) {
               size="sm"
               title="Salin SOAP terakhir"
               aria-label="Salin SOAP terakhir"
-              className="h-10 gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 rounded-app text-xs max-sm:w-10 max-sm:px-0"
+              className="h-10 gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 rounded-app text-xs max-sm:h-9 max-sm:w-9 max-sm:px-0"
               onClick={() => handleCopySOAP(latestRecord)}
             >
               <Copy className="w-4 h-4" />
@@ -859,7 +1032,7 @@ if (isCreate) {
               size="sm"
               title="Lihat SOAP sebelumnya"
               aria-label="Lihat SOAP sebelumnya"
-              className="h-10 gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 rounded-app text-xs max-sm:w-10 max-sm:px-0"
+              className="h-10 gap-1.5 text-blue-600 border-blue-200 hover:bg-blue-50 rounded-app text-xs max-sm:h-9 max-sm:w-9 max-sm:px-0"
               onClick={() => setIsHistoryOpen(true)}
             >
               <History className="w-4 h-4" />
@@ -872,11 +1045,48 @@ if (isCreate) {
       {/* ── Form ── */}
       <Card className={`border-slate-200 shadow-sm ${isPWA ? 'rounded-none border-x-0' : 'rounded-app-lg'}`}>
         <CardContent className="p-0">
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
+            {(() => {
+              const pn = patients.find((x) => x.id === formData.patient_id)?.full_name;
+              if (!pn) return null;
+              const ini = pn.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+              const pkg = recapInfo?.package_tracking?.package_name;
+              return (
+                <div className="flex items-center gap-2.5 border-b border-[#D5E1E2] bg-app-soft px-4 py-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-accent text-[13px] font-extrabold text-white">{ini}</div>
+                  <div className="min-w-0">
+                    <b className="block truncate text-sm text-[#10242F]">{pn}</b>
+                    <small className="text-xs text-[#546A72]">{[pkg || 'Non-paket', isContinuing ? 'Kunjungan lanjutan' : (latestRecord ? null : 'Kunjungan pertama')].filter(Boolean).join(' · ')}</small>
+                  </div>
+                  {isKaffahClinic && recordId && isValidUUID(recordId) && (
+                    <SoapPatientPdfButton
+                      record={{ id: recordId, patient_id: formData.patient_id }}
+                      className="ml-auto h-9 shrink-0 gap-1 rounded-lg border-app-accent/30 px-2.5 text-xs text-app-accent hover:bg-white"
+                    />
+                  )}
+                </div>
+              );
+            })()}
+            {offerDraft && (
+              <div role="alert" className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 space-y-2`}>
+                <p className="text-sm text-amber-900">
+                  <strong>Ada isian yang belum tersimpan.</strong> Terakhir diketik {format(new Date(pendingDraft.savedAt), 'd MMM, HH:mm', { locale: id })}. Mungkin halaman sempat ter-refresh.
+                </p>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" className="bg-app-accent hover:bg-app-accent-hover" onClick={restoreDraft}>Pulihkan isian</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={discardDraft}>Buang</Button>
+                </div>
+              </div>
+            )}
             {sfActive && (
-              <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-indigo-50 text-indigo-900 text-xs leading-relaxed space-y-1`}>
-                <p className="font-semibold">SOAP diisi sebelum pasien membayar</p>
-                <p>Isi SOAP dengan lengkap (S, O, A, P) dan pilih diagnosa. Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan akan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+              <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b border-[#F2A93B]/40 bg-[#FDF0D8] text-[#7A4700] text-xs leading-relaxed space-y-1`}>
+                <p className="font-bold">🔒 SOAP diisi sebelum pasien membayar</p>
+                <p className="sm:hidden">Isi S, O, A, P dan diagnosa dengan lengkap sebelum pasien membayar.</p>
+                <details className="sm:hidden">
+                  <summary className="cursor-pointer font-semibold underline-offset-2">Aturan lengkap</summary>
+                  <p className="mt-1">Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                </details>
+                <p className="hidden sm:block">Isi SOAP dengan lengkap (S, O, A, P) dan pilih diagnosa. Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan akan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
                 {recapInfo?.soap_completed_at && !sfLocked && (
                   <p className="text-emerald-700 font-medium">SOAP sudah tercatat selesai ({format(new Date(recapInfo.soap_completed_at), 'HH:mm')}).</p>
                 )}
@@ -889,8 +1099,10 @@ if (isCreate) {
               </div>
             )}
 
-            {/* Nama Pasien */}
-            <div className={`${isPWA ? 'px-4 py-4' : 'px-6 py-5'} border-b bg-white`}>
+            {!postopSelected && <PostopSinceBanner patientId={formData.patient_id} className="px-4 pt-4 sm:px-6" />}
+
+            {/* Nama Pasien (disembunyikan bila nama sudah tampil di header pasien) */}
+            <div className={`${isPWA ? 'px-4 py-4' : 'px-4 py-4 sm:px-6 sm:py-5'} border-b bg-white ${patients.some((x) => x.id === formData.patient_id) ? 'hidden' : ''}`}>
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Nama Pasien</label>
               <SearchableSelect
                 options={patientOptions}
@@ -938,6 +1150,19 @@ if (isCreate) {
               />
             )}
 
+            {/* Lanjutan kilat: hanya jawab perubahan sejak kunjungan lalu */}
+            {isContinuing && (
+              <QuickFollowUp
+                subjective={formData.subjective}
+                objective={formData.objective}
+                disabled={sfLocked}
+                nrsRequired={nrsRequired}
+                postop={postopSelected}
+                prevVas={lastNrs}
+                onChange={({ subjective, objective }) => setFormData((prev) => ({ ...prev, subjective, objective }))}
+              />
+            )}
+
             {/* Diagnosa */}
             <div className={`${isPWA ? 'px-4 py-4' : 'px-6 py-5'} border-b bg-white`}>
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">
@@ -977,6 +1202,10 @@ if (isCreate) {
               </p>
             </div>
 
+            {postopSelected && isValidUUID(formData.patient_id) && (
+              <PostopEpisodeCard patientId={formData.patient_id} disabled={sfLocked} onChange={setPostopEp} />
+            )}
+
             {askOutside && (
               <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 flex items-start justify-between gap-3`}>
                 <p className="text-sm text-amber-900">
@@ -1008,9 +1237,9 @@ if (isCreate) {
             )}
 
             {vitalsLine && (
-              <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-cyan-50/50 flex items-start gap-3`}>
+              <div className={`${isPWA ? 'px-4 py-3' : 'px-4 py-3 sm:px-6 sm:py-4'} border-b bg-cyan-50/50 flex flex-wrap items-start gap-x-3 gap-y-2`}>
                 <Activity className="w-4 h-4 text-cyan-700 mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-[70%]">
                   <p className="text-xs font-semibold uppercase tracking-wider text-cyan-800">Tanda Vital</p>
                   <p className="text-sm text-slate-800 break-words">{vitalsLine}</p>
                   {recapVitals?.notes && <p className="text-xs text-slate-500 mt-0.5">{recapVitals.notes}</p>}
@@ -1018,7 +1247,7 @@ if (isCreate) {
                 <button
                   type="button"
                   onClick={insertVitalsToObjective}
-                  className="shrink-0 rounded-full border border-cyan-200 bg-white px-2.5 py-1 text-xs font-semibold text-cyan-700 hover:bg-cyan-50"
+                  className="h-9 w-full shrink-0 rounded-full border border-cyan-200 bg-white px-3 text-xs font-semibold text-cyan-700 hover:bg-cyan-50 sm:h-auto sm:w-auto sm:py-1"
                 >
                   Sisipkan ke Objective
                 </button>
@@ -1026,21 +1255,51 @@ if (isCreate) {
             )}
 
             {/* SOAP Fields */}
-            <div className={isPWA ? 'divide-y divide-slate-100' : 'grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100'}>
+            {(() => {
+              const done = soapFields.filter((f) => String(formData[f.key] || '').trim()).length;
+              return (
+                <div className={`${isPWA ? 'px-4' : 'px-6'} border-t border-[#D5E1E2] bg-white py-3`}>
+                  <div className="mb-1.5 flex justify-between text-xs font-bold"><span>Kelengkapan</span><span className="font-mono tabular-nums">{done}/4</span></div>
+                  <div className="h-[5px] overflow-hidden rounded-full bg-[#D5E1E2]"><div className="h-full rounded-full bg-app-accent transition-[width] duration-300" style={{ width: `${done * 25}%` }} /></div>
+                </div>
+              );
+            })()}
+            <div className="grid grid-cols-1 gap-3 bg-[#F2F6F6] p-3 md:grid-cols-2 md:p-4">
               {soapFields.map((field) => (
                 <div
                   key={field.key}
-                  className={`bg-white border-l ${field.accent} ${isPWA ? 'px-4 py-4' : 'px-6 py-5'} ${field.key === 'plan' ? 'md:col-span-2' : ''}`}
+                  id={`soap-sec-${field.key}`}
+                  className={`scroll-mt-16 min-w-0 overflow-hidden rounded-[14px] border border-[#D5E1E2] bg-white ${field.key === 'plan' ? 'md:col-span-2' : ''}`}
                 >
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <span className={`w-6 h-6 rounded-app-sm ${field.badge} text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm`}>
-                      {field.short}
-                    </span>
-                    <label className={`text-sm font-semibold ${field.labelColor}`}>{field.label}</label>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleSec(field.key)}
+                      aria-expanded={!!openSec[field.key]}
+                      aria-controls={`soap-body-${field.key}`}
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left md:pointer-events-none"
+                    >
+                      <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] bg-app-soft font-extrabold text-app-accent">
+                        {field.short}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-sm font-bold text-[#10242F]">{field.label}</span>
+                        <span className="truncate text-xs text-[#546A72]">
+                          {!openSec[field.key] && String(formData[field.key] || '').trim()
+                            ? String(formData[field.key]).trim().split('\n')[0].replace(/\*\*/g, '')
+                            : SEC_HINT[field.key]}
+                        </span>
+                      </span>
+                      {String(formData[field.key] || '').trim()
+                        ? <span className="shrink-0 rounded-full bg-[#E2F5EA] px-2.5 py-[3px] text-[11px] font-bold text-[#1B7F52]">Lengkap</span>
+                        : <span className="shrink-0 rounded-full bg-[#FBE6E3] px-2.5 py-[3px] text-[11px] font-bold text-[#B03226]">Kosong</span>}
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-[#546A72] transition-transform md:hidden ${openSec[field.key] ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                    <div className={`order-last flex w-full flex-wrap items-center justify-end gap-2 pb-1.5 md:contents ${openSec[field.key] ? '' : 'max-md:hidden'}`}>
                     {field.key === 'assessment' && (
                       <span className="ml-auto flex items-center gap-1.5">
                         {assessmentAuto ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">
+                          <span className="hidden items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700 md:inline-flex">
                             <Sparkles className="h-3 w-3" /> {isDiagnosisMode ? 'Otomatis Diagnosis' : 'Otomatis ICF'}
                           </span>
                         ) : canAutoAssess && (
@@ -1063,7 +1322,7 @@ if (isCreate) {
                         <TrendingUp className="h-3.5 w-3.5" /> Update kondisi
                       </button>
                     )}
-                    {(field.key === 'subjective' ? subjectiveTemplates : field.key === 'objective' ? objectiveTemplates : []).length > 0 && (
+                    {!(postopSelected && field.key === 'objective') && (field.key === 'subjective' ? subjectiveTemplates : field.key === 'objective' ? objectiveTemplates : []).length > 0 && (
                       <button
                         type="button"
                         onClick={() => setTemplateDialog(field.key)}
@@ -1074,7 +1333,9 @@ if (isCreate) {
                         {field.key === 'objective' ? <Stethoscope className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}
                       </button>
                     )}
+                    </div>
                   </div>
+                  <div id={`soap-body-${field.key}`} className={`border-t border-[#D5E1E2] px-3.5 pb-4 pt-3.5 ${openSec[field.key] ? '' : 'hidden md:block'}`}>
                   {field.key === 'plan' ? (
                     <>
                     {isContinuing && (
@@ -1086,8 +1347,10 @@ if (isCreate) {
                       diagnosisLabels={diagnosisLabels}
                       value={formData.plan_data}
                       goalsEnabled={portalEnabled}
+                      patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
                       showVideo={isKaffahClinic}
                       previousGoals={latestGoals}
+                      previousProgram={latestProgram}
                       goalSuggestions={goalSuggestions}
                       onChange={(plan_data, plan, names) => {
                         setFormData((prev) => ({ ...prev, plan_data, plan }));
@@ -1097,13 +1360,30 @@ if (isCreate) {
                     </>
                   ) : (
                   <>
-                  {isContinuing && field.key === 'subjective' && (
-                    <SubjectiveProgressNote
+                  {field.key === 'objective' && postopSelected && !postopEp.loading && (
+                    <PostopObjectiveBuilder
+                      episode={postopEp.episode}
+                      region={postopEp.episode?.region || guessRegion(diagnosisLabels)}
+                      surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
+                      recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
+                      disabled={sfLocked}
+                      onChange={handlePostopMeasures}
+                    />
+                  )}
+                  {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
+                    <SubjectiveQuickFields
+                      disabled={sfLocked}
                       subjective={formData.subjective}
                       onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
                     />
                   )}
-                  {isContinuing && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (
+                  {isKaffahClinic && field.key === 'subjective' && (
+                    <SubjectiveDictationBox
+                      disabled={sfLocked}
+                      onApply={(text) => setFormData((prev) => ({ ...prev, subjective: appendSubjective(prev.subjective, text) }))}
+                    />
+                  )}
+                  {isContinuing && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (
                     <button
                       type="button"
                       onClick={() => setReopenTemplate((prev) => ({ ...prev, [field.key]: !prev[field.key] }))}
@@ -1115,7 +1395,7 @@ if (isCreate) {
                       <ChevronDown className={`h-4 w-4 transition-transform ${reopenTemplate[field.key] ? 'rotate-180' : ''}`} />
                     </button>
                   )}
-                  {isKaffahClinic && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (!isContinuing || reopenTemplate[field.key]) && (
+                  {isKaffahClinic && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (!isContinuing || reopenTemplate[field.key]) && (
                     <div className="mb-3 overflow-hidden rounded-app-lg border border-app-accent/15 bg-app-soft/30 p-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                       <SubjectiveTemplateBuilder
                         embedded
@@ -1130,9 +1410,9 @@ if (isCreate) {
                       />
                     </div>
                   )}
-                  {isKaffahClinic && field.key !== 'plan' && (
+                  {isKaffahClinic && field.key !== 'plan' && field.key !== 'subjective' && (
                     <VoiceDictationButton
-                      disabled={isTemplateLocked(field.key) || sfLocked}
+                      disabled={sfLocked}
                       onAppend={(text) => {
                         if (field.key === 'assessment') setAssessmentAuto(false);
                         setFormData((prev) => ({
@@ -1142,13 +1422,13 @@ if (isCreate) {
                       }}
                     />
                   )}
-                  <Textarea
+                  <AutoGrowTextarea
                     readOnly={isTemplateLocked(field.key)}
                     placeholder={isTemplateLocked(field.key) ? `Pilih & isi template di atas, lalu klik "Masukkan ke ${field.label}". Setelah itu teks bisa diedit.` : field.placeholder}
                     className={`bg-slate-50/80 border-slate-200 resize-none rounded-app focus:bg-white focus:border-slate-300 transition-colors ${
                       field.key === 'assessment'
-                        ? (isPWA ? 'min-h-[260px] text-base' : 'min-h-[300px]')
-                        : (isPWA ? 'min-h-[96px] text-base' : 'min-h-[130px]')
+                        ? (isPWA ? 'min-h-[170px] text-base' : 'min-h-[170px] md:min-h-[300px]')
+                        : (isPWA ? 'min-h-[96px] text-base' : 'min-h-[96px] md:min-h-[130px]')
                     }`}
                     value={formData[field.key]}
                     onChange={e => {
@@ -1159,12 +1439,14 @@ if (isCreate) {
                   />
                   </>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
 
+            <div className="space-y-3 bg-[#F2F6F6] px-3 pb-3 md:px-4 md:pb-4">
             {/* Laboratory & Radiology */}
-            <div className={`bg-white border-t ${isPWA ? 'px-4 py-4' : 'px-6 py-5'}`}>
+            <div className="rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-4">
               <label className="mb-3 block text-sm font-semibold text-slate-700">Laboratory &amp; Radiology</label>
               <LabRadiologyUpload
                 clinicId={userDetails?.clinic_id || therapist?.clinic_id}
@@ -1174,7 +1456,7 @@ if (isCreate) {
             </div>
 
             {/* Edukasi Pasien */}
-            <div className={`bg-white border-t border-l border-l-emerald-400 ${isPWA ? 'px-4 py-4' : 'px-6 py-5'}`}>
+            <div className="rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-4">
               <div className="flex items-center gap-2 mb-2.5">
                 <span className="w-6 h-6 rounded-app-sm bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">E</span>
                 <label className="text-sm font-semibold text-emerald-700">Edukasi Pasien</label>
@@ -1194,9 +1476,9 @@ if (isCreate) {
                   )}
                 </span>
               </div>
-              <Textarea
+              <AutoGrowTextarea
                 placeholder="Terisi otomatis dari template edukasi setelah diagnosa dipilih. Bisa diedit."
-                className={`bg-slate-50/80 border-slate-200 resize-none rounded-app focus:bg-white focus:border-slate-300 transition-colors ${isPWA ? 'min-h-[260px] text-base' : 'min-h-[300px]'}`}
+                className={`bg-slate-50/80 border-slate-200 resize-none rounded-app focus:bg-white focus:border-slate-300 transition-colors ${isPWA ? 'min-h-[150px] text-base' : 'min-h-[150px] md:min-h-[300px]'}`}
                 value={formData.education}
                 onChange={(e) => {
                   setEducationAuto(false);
@@ -1205,17 +1487,42 @@ if (isCreate) {
               />
             </div>
 
+            </div>
+
             {/* Submit */}
-            <div className={`flex justify-end gap-3 bg-white border-t ${isPWA ? 'px-4 py-4' : 'px-6 py-5'}`}>
-              <Button type="button" variant="outline" className="rounded-app" onClick={() => {
-                if (window.history.length > 1) {
-                  navigate(-1);
-                } else {
-                  navigate(basePath);
-                }
-              }}>Batal</Button>
-              <Button type="submit" className={`bg-app-accent hover:bg-app-accent-hover rounded-app ${isPWA ? 'flex-1' : 'min-w-[140px]'}`} disabled={loading}>
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-2" /> Simpan Data</>}
+            <div className={`sticky ${filledByAdmin ? 'bottom-0' : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))]'} z-20 flex items-center gap-2 border-t border-[#D5E1E2] bg-white px-3.5 py-2.5 lg:bottom-0 lg:pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(16,36,47,0.06)]`}>
+              <button
+                type="button"
+                className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-[#546A72] hover:bg-slate-100"
+                onClick={() => {
+                  savedRef.current = true;
+                  clearSoapDraft(draftKey);
+                  if (window.history.length > 1) {
+                    navigate(-1);
+                  } else {
+                    navigate(basePath);
+                  }
+                }}
+              >
+                Batal
+              </button>
+              <div className="min-w-0 flex-1 text-[11.5px] leading-snug text-[#546A72]" aria-live="polite">
+                {(() => {
+                  const kurang = soapFields.filter((f) => !String(formData[f.key] || '').trim()).map((f) => f.label);
+                  if (linkedRecapId && isValidUUID(linkedRecapId) && diagnosis.length === 0) kurang.unshift('Diagnosa');
+                  if (nrsMissing) kurang.unshift('NRS hari ini');
+                  if (!kurang.length) return 'Semua lengkap';
+                  const short = { Diagnosa: 'Dx', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
+                  return (
+                    <>
+                      <span className="sm:hidden">Kurang: {kurang.map((k) => short[k] || k).join(', ')}</span>
+                      <span className="hidden sm:inline">Kurang: {kurang.join(', ')}</span>
+                    </>
+                  );
+                })()}
+              </div>
+              <Button type="submit" className="h-11 shrink-0 rounded-xl bg-app-accent px-5 font-bold hover:bg-app-accent-hover" disabled={loading}>
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-2" /> Simpan SOAP</>}
               </Button>
             </div>
 
@@ -1241,6 +1548,7 @@ if (isCreate) {
                   onVariantSel={handleVariantSel}
                   currentText={formData[key]}
                   replaceableText={templateBase[key]}
+                  stickyActions
                   onApply={(text, opts) => { handleApplyTemplate(key)(text, opts); setTemplateDialog(null); }}
                   mode={key}
                 />

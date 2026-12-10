@@ -24,17 +24,23 @@ const json = (body: unknown, status = 200) =>
 
 const validId = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 32;
 const posterPath = (exerciseId: string) => `posters/${exerciseId}.jpg`;
+// Video klinik (clinic/<klinik>/<kode>-<waktu>.mp4) punya sampul sendiri di samping berkasnya (.poster.jpg).
+const posterFor = (videoPath: string, exerciseId: string) =>
+  videoPath.startsWith("clinic/") ? videoPath.replace(/\.[^./]+$/, ".poster.jpg") : posterPath(exerciseId);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const { session, exercise_id, exercise_ids } = await req.json();
+    const { session, exercise_id, exercise_ids, patient_id } = await req.json();
+    // Mode staf (terapis di dashboard): patient_id + JWT pengguna; wewenang dicek oleh fungsi therapist_* di database.
+    const staffMode = typeof patient_id === "string" && patient_id.length > 0 && patient_id.length <= 64;
     // Token sesi sekitar 32 karakter dan kode latihan pendek (mis. AK01); tolak masukan yang tidak wajar.
-    if (typeof session !== "string" || !session || session.length > 128) {
+    if (!staffMode && (typeof session !== "string" || !session || session.length > 128)) {
       return json({ error: "Permintaan tidak valid" }, 400);
     }
+    if (staffMode && !Array.isArray(exercise_ids)) return json({ error: "Permintaan tidak valid" }, 400);
 
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const storage = admin.storage.from(BUCKET);
@@ -44,13 +50,20 @@ Deno.serve(async (req: Request) => {
       if (!ids.every(validId)) return json({ error: "Permintaan tidak valid" }, 400);
 
       // Tiap latihan bisa punya video (+ sampul) dan/atau foto ilustrasi. Keduanya dicek terhadap program pasien.
-      const rpcPath = async (fn: string, id: string) => {
-        const { data, error } = await admin.rpc(fn, { p_session: session, p_exercise_id: id });
+      // Mode pasien: fungsi portal_* lewat service role + token sesi. Mode staf: fungsi therapist_* atas nama pengguna.
+      const userClient = staffMode
+        ? createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!,
+          { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } })
+        : null;
+      const rpcPath = async (kind: "video" | "illustration", id: string) => {
+        const { data, error } = userClient
+          ? await userClient.rpc(`therapist_${kind}_path`, { p_patient_id: patient_id, p_exercise_id: id })
+          : await admin.rpc(`portal_${kind}_path`, { p_session: session, p_exercise_id: id });
         return error || !data ? null : (data as string);
       };
       const [vPaths, iPaths] = await Promise.all([
-        Promise.all(ids.map((id) => rpcPath("portal_video_path", id))),
-        Promise.all(ids.map((id) => rpcPath("portal_illustration_path", id))),
+        Promise.all(ids.map((id) => rpcPath("video", id))),
+        Promise.all(ids.map((id) => rpcPath("illustration", id))),
       ]);
       type Item = { url: string | null; poster: string | null; image: string | null; images: { step_number: number; url: string }[] };
       const items: Record<string, Item> = {};
@@ -62,7 +75,7 @@ Deno.serve(async (req: Request) => {
       const illusStorage = admin.storage.from(ILLUSTRATION_BUCKET);
       const [videos, posters, images] = await Promise.all([
         withVideo.length ? storage.createSignedUrls(withVideo.map((id) => vPaths[ids.indexOf(id)] as string), TTL) : null,
-        withVideo.length ? storage.createSignedUrls(withVideo.map(posterPath), TTL) : null,
+        withVideo.length ? storage.createSignedUrls(withVideo.map((id) => posterFor(vPaths[ids.indexOf(id)] as string, id)), TTL) : null,
         withImage.length ? illusStorage.createSignedUrls(withImage.map((id) => iPaths[ids.indexOf(id)] as string), TTL) : null,
       ]);
       withVideo.forEach((id, i) => {

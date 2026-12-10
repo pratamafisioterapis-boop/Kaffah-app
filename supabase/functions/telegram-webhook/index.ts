@@ -38,6 +38,35 @@ const HELP = [
   "/kosong 15/11  atau  /kosong 15 nov",
   "",
   "Boleh juga ditulis biasa, mis. \"jadwal kosong besok\".",
+  "",
+  "/izin  ajukan izin owner: pilih tanggal lalu jam dengan tombol",
+  "/izin besok  langsung ke pilihan jam besok",
+  "/batalizin  batalkan izin yang sudah tercatat (atau ketik: batal izin)",
+  "",
+  "Asisten AI WhatsApp:",
+  "- Reply pesan draf AI dengan jawaban/arahan yang benar untuk mengoreksi (juga untuk pesan yang tidak dibalas AI), atau \"ok\" bila sudah tepat.",
+  "- Tulis aturan umum langsung (tanpa reply), mis. \"jangan balas dulu, beri jeda minimal 2 menit\".",
+  "/jeda 2 menit  atur jeda menjawab",
+  "/skor  skor ketepatan AI 24 jam terakhir",
+  "/uji  uji regresi AI (soal tetap) dan bandingkan dengan uji sebelumnya",
+  "/aturan  daftar arahan, /hapus N  hapus arahan",
+  "/status  status AI",
+  "/cs  tiket CS Praxis (/cs ok N, /cs tolak N, /cs batal N, /cs selesai N)",
+  "",
+  "Pengajuan override: reply notifikasinya dengan \"ok\" untuk menyetujui atau \"ga\" untuk menolak.",
+  "",
+  "Grup revisi: buat grup baru, tambahkan bot (jadikan admin), lalu ketik /grup_revisi di grup itu.",
+  "Grup feedback pasien: tambahkan bot ke grup, lalu ketik /grup_feedback di grup itu.",
+  "Grup ambil barang gudang (admin): ketik /grup_ambilgudang di grupnya.",
+  "Grup stok gudang (owner + peringatan stok menipis/habis): ketik /grup_stokgudang di grupnya.",
+  "Grup cash dipegang admin (notifikasi saja): ketik /grup_cash di grupnya.",
+  "Laporan malam: /grup_laporankeuangan di grup Laporan Keuangan, /grup_laporanoperasional di grup Laporan Operasional.",
+  "Grup booking (baru, reschedule, cancelled, dihapus): ketik /grup_booking di grupnya.",
+  "Grup pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian; dengan tombol Setujui/Tolak): ketik /grup_pengajuan di grupnya.",
+  "Grup follow up booking (percakapan jadwal yang belum selesai ditangani AI): ketik /grup_followupbooking di grupnya.",
+  "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
+  "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
+  "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -114,11 +143,390 @@ async function tg(method: string, payload: unknown) {
 
 const reply = (text: string) => tg("sendMessage", { chat_id: CHAT_ID, text, disable_web_page_preview: true });
 
+// ---- Izin owner lewat tombol (/izin) ----
+type IzinSlot = { st: string; en: string; booked: boolean };
+const bitOn = (mask: number, i: number) => (mask >> i) & 1;
+const compact = (d: string) => d.replace(/-/g, "");
+const expand = (c: string) => `${c.slice(0, 4)}-${c.slice(4, 6)}-${c.slice(6, 8)}`;
+const dot = (t: string) => t.replace(":", ".");
+
+function sbClient() {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+}
+
+// Layar pilih tanggal.
+async function izinDatesView(): Promise<{ text: string; kb: any[][] } | string> {
+  const { data, error } = await sbClient().rpc("tg_izin_dates");
+  if (error || data === null) {
+    console.error("tg_izin_dates gagal:", error?.message);
+    return "⚠️ Jadwal belum bisa diambil sekarang. Coba lagi sebentar lagi.";
+  }
+  const list = data as { d: string; n: number; label: string }[];
+  if (list.length === 0) return "Tidak ada jadwal yang bisa dikosongkan.";
+  const kb: any[][] = [];
+  for (let i = 0; i < list.length; i += 2) {
+    kb.push(list.slice(i, i + 2).map((x) => ({ text: `${x.label} (${x.n})`, callback_data: `iz:d:${compact(x.d)}` })));
+  }
+  kb.push([{ text: "✖ Batal", callback_data: "iz:x" }]);
+  return { text: "🗓 IZIN\nPilih tanggal yang ingin dikosongkan:", kb };
+}
+
+// Layar pilih jam pada satu tanggal; mask = jam terpilih (bit ke-i = slot ke-i).
+async function izinSlotsView(dateIso: string, mask: number): Promise<{ text: string; kb: any[][] } | string> {
+  const { data, error } = await sbClient().rpc("tg_izin_slots", { p_date: dateIso });
+  if (error || data === null) {
+    console.error("tg_izin_slots gagal:", error?.message);
+    return "⚠️ Jadwal belum bisa diambil sekarang. Coba lagi sebentar lagi.";
+  }
+  const slots = (data.slots ?? []) as IzinSlot[];
+  if (slots.length === 0) return `Tidak ada jadwal tersisa pada ${data.label}.`;
+  const c = compact(dateIso);
+  const kb: any[][] = [];
+  for (let i = 0; i < slots.length; i += 2) {
+    kb.push(slots.slice(i, i + 2).map((s, j) => {
+      const idx = i + j;
+      const lbl = `${bitOn(mask, idx) ? "☑" : "☐"} ${dot(s.st)}-${dot(s.en)}${s.booked ? " 👤" : ""}`;
+      return { text: lbl, callback_data: `iz:t:${c}:${idx}:${mask}` };
+    }));
+  }
+  const full = (1 << slots.length) - 1;
+  const picked = slots.filter((_, i) => bitOn(mask, i)).length;
+  kb.push([
+    { text: mask === full ? "Kosongkan pilihan" : "Pilih semua", callback_data: `iz:a:${c}:${mask === full ? 0 : full}` },
+    ...(picked > 0 ? [{ text: `✅ Konfirmasi (${picked})`, callback_data: `iz:ok:${c}:${mask}` }] : []),
+  ]);
+  kb.push([{ text: "⬅️ Tanggal", callback_data: "iz:b" }, { text: "✖ Batal", callback_data: "iz:x" }]);
+  const hasBooked = slots.some((s) => s.booked);
+  return {
+    text: `🗓 IZIN - ${data.label}\nKetuk jam yang ingin dikosongkan, lalu Konfirmasi.` +
+      (hasBooked ? "\n👤 = sudah ada pasien" : ""),
+    kb,
+  };
+}
+
+async function showIzin(chatId: string | number, view: { text: string; kb: any[][] } | string, editMsgId?: number) {
+  const body: any = typeof view === "string"
+    ? { text: view, reply_markup: { inline_keyboard: [] } }
+    : { text: view.text, reply_markup: { inline_keyboard: view.kb } };
+  if (editMsgId) {
+    await tg("editMessageText", { chat_id: chatId, message_id: editMsgId, disable_web_page_preview: true, ...body });
+  } else {
+    await tg("sendMessage", { chat_id: chatId, disable_web_page_preview: true, ...body });
+  }
+}
+
+// Layar batal izin: daftar izin "via Telegram" yang belum lewat, ketuk satu untuk membatalkan.
+async function izinCancelView(): Promise<{ text: string; kb: any[][] } | string> {
+  const { data, error } = await sbClient().rpc("tg_izin_list");
+  if (error || data === null) {
+    console.error("tg_izin_list gagal:", error?.message);
+    return "⚠️ Daftar izin belum bisa diambil sekarang. Coba lagi sebentar lagi.";
+  }
+  const list = data as { id: string; label: string }[];
+  if (list.length === 0) return "Tidak ada izin yang bisa dibatalkan.";
+  const kb: any[][] = list.slice(0, 20).map((x) => [{ text: `↩️ ${x.label}`, callback_data: `iz:cx:${x.id}` }]);
+  kb.push([{ text: "✖ Tutup", callback_data: "iz:x" }]);
+  return { text: "↩️ BATAL IZIN\nKetuk izin yang ingin dibatalkan:", kb };
+}
+
+// Perintah /izin [tanggal]: tanpa tanggal tampil pilihan tanggal.
+async function startIzin(chatId: string | number, arg: string) {
+  if (arg.trim() === "") {
+    await showIzin(chatId, await izinDatesView());
+    return;
+  }
+  const today = todayWita();
+  const parsed = parseDate(arg, today);
+  if (typeof parsed === "string") {
+    await tg("sendMessage", { chat_id: chatId, text: parsed });
+    return;
+  }
+  if (parsed.getTime() < today.getTime()) {
+    await tg("sendMessage", { chat_id: chatId, text: "Tanggal itu sudah lewat." });
+    return;
+  }
+  await showIzin(chatId, await izinSlotsView(iso(parsed), 0));
+}
+
+async function handleIzinCallback(cb: any) {
+  const answer = (text?: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, ...(text ? { text } : {}) });
+  const msg = cb.message;
+  const chatId = msg?.chat?.id;
+  if (String(cb.from?.id) !== CHAT_ID || chatId === undefined) {
+    await answer("Tidak diizinkan.");
+    return;
+  }
+  const parts = String(cb.data).split(":");
+  const act = parts[1];
+  const mid = msg.message_id;
+  if (act === "x") {
+    await answer("Dibatalkan");
+    await tg("editMessageText", { chat_id: chatId, message_id: mid, text: "Izin dibatalkan." , reply_markup: { inline_keyboard: [] } });
+    return;
+  }
+  if (act === "b") {
+    await answer();
+    await showIzin(chatId, await izinDatesView(), mid);
+    return;
+  }
+  if (act === "cx") {
+    const id = parts[2] ?? "";
+    if (!/^[0-9a-f-]{36}$/.test(id)) {
+      await answer("Tombol tidak dikenali.");
+      return;
+    }
+    const sb = sbClient();
+    const { data, error } = await sb.rpc("tg_izin_cancel", { p_id: id });
+    if (error || typeof data !== "string") {
+      console.error("tg_izin_cancel gagal:", error?.message);
+      await answer("Gagal memproses. Coba lagi.");
+      return;
+    }
+    await answer(data.split("\n")[0]);
+    // Tampilkan daftar terbaru (izin lain yang masih ada) supaya bisa membatalkan beberapa sekaligus.
+    const rest = await izinCancelView();
+    await showIzin(chatId, typeof rest === "string" ? data : { text: data + "\n\n" + rest.text, kb: rest.kb }, mid);
+    const { data: rt } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "izin").maybeSingle();
+    const izinChat = String((rt as any)?.chat_id ?? "").trim();
+    if (izinChat && izinChat !== String(chatId) && data.startsWith("↩️")) {
+      await tg("sendMessage", { chat_id: izinChat, text: data, disable_web_page_preview: true });
+    }
+    return;
+  }
+  const dateC = parts[2] ?? "";
+  if (!/^\d{8}$/.test(dateC)) {
+    await answer("Tombol tidak dikenali.");
+    return;
+  }
+  const dateIso = expand(dateC);
+  if (act === "d") {
+    await answer();
+    await showIzin(chatId, await izinSlotsView(dateIso, 0), mid);
+    return;
+  }
+  let mask = Number(parts[act === "t" ? 4 : 3]);
+  if (!Number.isInteger(mask) || mask < 0 || mask > 0xfffff) {
+    await answer("Tombol tidak dikenali.");
+    return;
+  }
+  if (act === "t") {
+    const idx = Number(parts[3]);
+    if (!Number.isInteger(idx) || idx < 0 || idx > 19) {
+      await answer("Tombol tidak dikenali.");
+      return;
+    }
+    mask ^= 1 << idx;
+  }
+  if (act === "t" || act === "a") {
+    await answer();
+    await showIzin(chatId, await izinSlotsView(dateIso, mask), mid);
+    return;
+  }
+  if (act === "ok") {
+    const sb = sbClient();
+    const { data: sd, error: se } = await sb.rpc("tg_izin_slots", { p_date: dateIso });
+    const slots = ((sd?.slots ?? []) as IzinSlot[]);
+    const starts = slots.filter((_, i) => bitOn(mask, i)).map((s) => s.st);
+    if (se || starts.length === 0) {
+      await answer("Pilih jam dulu.");
+      return;
+    }
+    const { data, error } = await sb.rpc("tg_izin_apply", { p_date: dateIso, p_starts: starts });
+    if (error || typeof data !== "string") {
+      console.error("tg_izin_apply gagal:", error?.message);
+      await answer("Gagal memproses. Coba lagi.");
+      return;
+    }
+    await answer(data.split("\n")[0]);
+    await tg("editMessageText", { chat_id: chatId, message_id: mid, text: data, reply_markup: { inline_keyboard: [] } });
+    // Salinan hasil ke grup izin (kalau sudah didaftarkan dan prosesnya berjalan di chat lain).
+    const { data: rt } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "izin").maybeSingle();
+    const izinChat = String((rt as any)?.chat_id ?? "").trim();
+    if (izinChat && izinChat !== String(chatId)) {
+      await tg("sendMessage", { chat_id: izinChat, text: data, disable_web_page_preview: true });
+    }
+    return;
+  }
+  await answer("Tombol tidak dikenali.");
+}
+
+// Klik tombol Setujui/Tolak pada notifikasi pengajuan (override: ov:, izin/tukar/template: rq:).
+// Hanya owner yang boleh menekan; boleh di chat pribadi owner atau di grup Pengajuan (/grup_pengajuan).
+async function handleCallback(cb: any) {
+  if (String(cb.data ?? "").startsWith("iz:")) {
+    await handleIzinCallback(cb);
+    return;
+  }
+  const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text });
+  const msg = cb.message;
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const chatId = String(msg?.chat?.id ?? "");
+  let chatOk = chatId === CHAT_ID;
+  if (!chatOk && chatId) {
+    const { data: rt } = await supabase.from("telegram_group_routes").select("chat_id").eq("route", "pengajuan").maybeSingle();
+    chatOk = !!rt?.chat_id && String(rt.chat_id) === chatId;
+  }
+  if (String(cb.from?.id) !== CHAT_ID || !chatOk) {
+    await answer("Tidak diizinkan.");
+    return;
+  }
+  const data0 = String(cb.data ?? "");
+  const ov = data0.match(/^ov:([ar]):([0-9a-f-]{36})$/);
+  const rq = data0.match(/^rq:(lv|sw|su|tp):([ar]):([0-9a-f-]{36})$/);
+  if (!ov && !rq) {
+    await answer("Tombol tidak dikenali.");
+    return;
+  }
+  const approve = (ov ? ov[1] : rq![2]) === "a";
+  const { data, error } = ov
+    ? await supabase.rpc("tg_decide_override_id", { p_id: ov[2], p_approve: approve })
+    : await supabase.rpc("tg_decide_request", { p_kind: rq![1], p_id: rq![3], p_approve: approve });
+  if (error || typeof data !== "string") {
+    console.error("keputusan pengajuan gagal:", error?.message);
+    await answer("Gagal memproses. Coba lagi.");
+    return;
+  }
+  await answer(data.split("\n")[0]);
+  // Hapus tombol hanya kalau keputusan sudah final (bukan galat sementara).
+  if (!data.startsWith("⚠️")) {
+    await tg("editMessageReplyMarkup", { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
+  }
+  await tg("sendMessage", { chat_id: msg.chat.id, text: data, reply_to_message_id: msg.message_id, disable_web_page_preview: true });
+}
+
 async function handleUpdate(update: any) {
+  if (update?.callback_query) {
+    await handleCallback(update.callback_query);
+    return;
+  }
   const msg = update?.message;
   if (!msg || typeof msg.text !== "string") return;
+  // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
+  const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
+    feedback: { route: "feedback", label: "notifikasi feedback pasien" },
+    ambilgudang: { route: "gudang_ambil", label: "notifikasi pengambilan barang gudang oleh admin" },
+    stokgudang: { route: "gudang_stok", label: "notifikasi stok gudang dan peringatan stok menipis/habis" },
+    izin: { route: "izin", label: "hasil pengajuan izin (/izin)" },
+    waitinglist: { route: "waiting_list", label: "waiting list (slot kosong cocok dan pasien yang masuk waiting list)" },
+    booking: { route: "booking", label: "notifikasi booking (baru, reschedule, cancelled, dihapus)" },
+    pengajuan: { route: "pengajuan", label: "pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian) dengan tombol Setujui/Tolak" },
+    followupbooking: { route: "booking_followup", label: "follow up booking yang belum selesai ditangani AI (pasien perlu dihubungi admin)" },
+    cash: { route: "cash", label: "notifikasi cash dipegang admin (setoran dan kas kecil)" },
+    laporankeuangan: { route: "laporan_keuangan", label: "Laporan Keuangan (laporan malam)" },
+    laporanoperasional: { route: "laporan_operasional", label: "Laporan Operasional (laporan malam)" },
+    errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
+  };
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem)(?:@\w+)?\s*$/i);
+  const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
+  if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
+    const say = (text: string) =>
+      tg("sendMessage", { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id, allow_sending_without_reply: true });
+    if (String(msg.from?.id) !== CHAT_ID) return; // hanya owner
+    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { error } = await supabase.from("telegram_group_routes").upsert({
+      route: gm.cmd.route,
+      chat_id: String(msg.chat.id),
+      title: String(msg.chat.title ?? "").slice(0, 120) || null,
+      updated_at: new Date().toISOString(),
+    });
+    await say(error
+      ? "⚠️ Gagal menyimpan grup ini. Coba lagi sebentar lagi."
+      : `✅ Grup ini sekarang menerima ${gm.cmd.label}.`);
+    return;
+  }
+  // /izin (atau teks "izin [tanggal]") dari owner, di chat pribadi maupun grup notifikasi.
+  if (String(msg.from?.id) === CHAT_ID && !msg.reply_to_message) {
+    const t = msg.text.trim().toLowerCase();
+    if (/^(?:\/(?:batal_?izin|izin_batal)(?:@\w+)?|(?:batal(?:kan)?|hapus|cancel) izin)$/.test(t)) {
+      await showIzin(msg.chat.id, await izinCancelView());
+      return;
+    }
+    const im = t.match(/^\/izin(?:@\w+)?\s*(.*)$/) ?? t.match(/^(?:ajukan |mau )?izin((?: (?:hari ini|besok|lusa|senin|selasa|rabu|kamis|jumat|sabtu|minggu|\d{1,2}[\/.\-]\d{1,2}|\d{1,2} [a-z]+))?)$/);
+    if (im) {
+      await startIzin(msg.chat.id, im[1] ?? "");
+      return;
+    }
+  }
+  // Pesan owner di grup (mis. grup revisi AI) diteruskan ke wa-ai-reply, yang memeriksa grupnya.
+  if (String(msg.chat?.id) !== CHAT_ID && String(msg.from?.id) === CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
+    // Reply ke notifikasi "AI tidak membalas pesan ini" = jawaban owner: dirapikan dan disimpan oleh
+    // wa-ai-revision-notify. Bila bukan reply ke notifikasi itu (handled=false), lanjut ke wa-ai-reply.
+    if (msg.reply_to_message?.message_id) {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-revision-notify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+        body: JSON.stringify({
+          answer: {
+            chat_id: String(msg.chat.id),
+            reply_to_message_id: msg.reply_to_message.message_id,
+            message_id: msg.message_id,
+            text: msg.text,
+          },
+        }),
+      }).then((x) => x.json()).catch(() => null);
+      if (r?.handled) return;
+    }
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-reply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+      body: JSON.stringify({ telegram_update: update }),
+    }).catch(() => null);
+    return;
+  }
   // Hanya chat pribadi milik owner yang dilayani.
   if (String(msg.chat?.id) !== CHAT_ID || String(msg.from?.id) !== CHAT_ID) return;
+
+  // Balasan "ok"/"ga" pada notifikasi pengajuan override = setujui/tolak.
+  const quoted = String(msg.reply_to_message?.text ?? "");
+  if (quoted.includes("Pengajuan pengecualian")) {
+    const word = msg.text.trim().toLowerCase().replace(/[.!\s]+$/g, "");
+    const approve = /^(ok|oke|okay|ya|y|setuju|acc)$/.test(word);
+    const reject = /^(ga|gak|nggak|ngga|tidak|tolak|no|n)$/.test(word);
+    if (approve || reject) {
+      const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data, error } = await supabase.rpc("tg_decide_override", { p_text: quoted, p_approve: approve });
+      if (error || typeof data !== "string") {
+        console.error("tg_decide_override gagal:", error?.message);
+        await reply("⚠️ Gagal memproses perintah. Coba lagi atau putuskan lewat halaman Pengajuan di aplikasi.");
+      } else {
+        await reply(data);
+      }
+      return;
+    }
+  }
+
+  // Koreksi draf AI WhatsApp (reply), aturan umum, dan perintah /skor /jeda /aturan /hapus /status
+  // ditangani wa-ai-reply. Teks bebas yang bukan perintah jadwal juga dianggap arahan untuk AI.
+  const body = msg.text.trim();
+  // Tiket CS Clinara (Praxis): /cs ... atau reply "ok"/"ga" pada notifikasi tiket.
+  if (msg.reply_to_message || /^\/cs(?:@\w+)?\b/i.test(body)) {
+    try {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/clinara-cs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+        body: JSON.stringify({ telegram_update: update }),
+      });
+      const out = await r.json().catch(() => ({}));
+      if (out?.handled) return;
+    } catch (e) {
+      console.error("clinara-cs gagal:", (e as Error)?.message || e);
+    }
+  }
+  const forAi = msg.reply_to_message ||
+    /^\/(?:skor|uji|jeda|aturan|hapus|status)(?:@\w+)?\b/i.test(body) ||
+    (detect(body) === null && !body.startsWith("/"));
+  if (forAi) {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-reply`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+      },
+      body: JSON.stringify({ telegram_update: update }),
+    });
+    if (!res.ok) await reply("Maaf, koreksi belum bisa disimpan sekarang. Coba lagi sebentar lagi.");
+    return;
+  }
 
   const cmd = detect(msg.text);
   if (!cmd) {
@@ -162,12 +570,20 @@ async function handleAdmin(action: string) {
     const hook = await tg("setWebhook", {
       url,
       secret_token: SECRET,
-      allowed_updates: ["message"],
+      allowed_updates: ["message", "callback_query"],
       drop_pending_updates: true,
     });
     const cmds = await tg("setMyCommands", {
       commands: [
         { command: "kosong", description: "Jadwal kosong (mis. /kosong besok)" },
+        { command: "izin", description: "Ajukan izin: pilih jadwal yang dikosongkan" },
+        { command: "batalizin", description: "Batalkan izin yang sudah tercatat" },
+        { command: "skor", description: "Skor ketepatan AI WhatsApp" },
+        { command: "uji", description: "Uji regresi AI (soal tetap)" },
+        { command: "jeda", description: "Atur jeda AI menjawab (mis. /jeda 2 menit)" },
+        { command: "aturan", description: "Daftar arahan owner untuk AI" },
+        { command: "status", description: "Status AI WhatsApp" },
+        { command: "cs", description: "Tiket CS Clinara Praxis" },
         { command: "bantuan", description: "Daftar perintah" },
       ],
     });

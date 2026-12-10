@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSimpleMode } from '@/hooks/useSimpleMode';
 import { Button } from "@/components/ui/button";
 import { format, subDays } from 'date-fns';
 import { useToast } from "@/components/ui/use-toast";
@@ -14,12 +15,19 @@ import { lazyRetry } from '@/lib/lazyRetry';
 
 // Pages
 const AdminCashHolding = React.lazy(lazyRetry(() => import('@/pages/admin/AdminCashHolding'), 'AdminCashHolding'));
+const SimpleModeSwitch = React.lazy(lazyRetry(() => import('@/components/simple/SimpleModeSwitch'), 'SimpleModeSwitch'));
+const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/SimpleSchedule'), 'SimpleSchedule'));
+const SimpleRecaps = React.lazy(lazyRetry(() => import('@/components/simple/SimpleRecaps'), 'SimpleRecaps'));
+const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
+const PostopMonitorOwner = React.lazy(lazyRetry(() => import('@/components/owner/PostopMonitorOwner'), 'PostopMonitorOwner'));
 const OwnerAppointmentsPage = React.lazy(lazyRetry(() => import('@/pages/OwnerAppointmentsPage'), 'OwnerAppointmentsPage'));
 const OwnerPresentationPage = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerPresentationPage'), 'OwnerPresentationPage'));
 const DatabasePatients = React.lazy(lazyRetry(() => import('@/pages/owner/DatabasePatients'), 'DatabasePatients'));
 const PhysiotherapistManagementPage = React.lazy(lazyRetry(() => import('@/pages/PhysiotherapistManagementPage'), 'PhysiotherapistManagementPage'));
 const MedicalRecordsPage = React.lazy(lazyRetry(() => import('@/pages/MedicalRecordsPage'), 'MedicalRecordsPage'));
 const OwnerFollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'OwnerFollowUpManagementPage'));
+const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
+const OwnerWaitingListPage = React.lazy(lazyRetry(() => import('@/components/admin/WaitingListPage'), 'OwnerWaitingListPage'));
 
 // Components
 const SettingsPage = React.lazy(lazyRetry(() => import('@/components/owner/SettingsPage'), 'SettingsPage'));
@@ -32,6 +40,9 @@ const AdminManagementPage = React.lazy(lazyRetry(() => import('@/components/owne
 const OwnerManagementPage = React.lazy(lazyRetry(() => import('@/components/owner/OwnerManagementPage'), 'OwnerManagementPage'));
 import OnboardingChecklist from '@/components/owner/OnboardingChecklist';
 import TargetFillReminder from '@/components/owner/TargetFillReminder';
+import ReminderConfirmationWidget from '@/components/shared/ReminderConfirmationWidget';
+import AiVsAdminBookingCard from '@/components/owner/AiVsAdminBookingCard';
+import AiChannelToggles from '@/components/owner/AiChannelToggles';
 
 
 
@@ -47,6 +58,8 @@ const PatientSourceChart = React.lazy(lazyRetry(() => import('@/components/owner
 const PromoUsageWidget = React.lazy(lazyRetry(() => import('@/components/owner/operational/PromoUsageWidget'), 'PromoUsageWidget'));
 const SoapViolationWidget = React.lazy(lazyRetry(() => import('@/components/owner/operational/SoapViolationWidget'), 'SoapViolationWidget'));
 import { OWNER_NAV_ITEMS } from '@/lib/navItems';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+const AdminReplyPerformance = React.lazy(lazyRetry(() => import('@/components/owner/AdminReplyPerformance'), 'AdminReplyPerformance'));
 const AttendanceManagement = React.lazy(lazyRetry(() => import('@/pages/admin/AttendanceManagement'), 'AttendanceManagement'));
 const OwnerDecreesPage = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerDecreesPage'), 'OwnerDecreesPage'));
 const OwnerExerciseReviews = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerExerciseReviews'), 'OwnerExerciseReviews'));
@@ -67,6 +80,7 @@ import LazyOnVisible from '@/components/shared/LazyOnVisible';
 import HeroClock from '@/components/shared/HeroClock';
 import PageSkeleton from '@/components/shared/PageSkeleton';
 import DateRangePicker from '@/components/ui/date-range-picker';
+import { getClinicTimezone } from '@/lib/clinicTime';
 const BSIMutasiReconciliation = React.lazy(() =>
   import('@/pages/owner/BSIMutasiReconciliation').catch(err => ({
     default: () => (
@@ -91,7 +105,10 @@ const safeExtractNumber = (response) => {
 const OwnerDashboardHome = () => {
   const { toast } = useToast();
   const location = useLocation();
-  const { clinicName } = useAuth();
+  const { clinicName, userDetails } = useAuth();
+  const isKaffah = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
+  // Klinik pemantauan pasca operasi tidak memakai keuangan: sembunyikan tab Finance (dan baris tab).
+  const { simple: simpleMode } = useSimpleMode();
 
   // Initialize state from localStorage or default to last 30 days
   const [dateRange, setDateRange] = useState(() => {
@@ -232,7 +249,7 @@ const activeTherapistsOnly = (therapistList || []).filter(
 
 // 🔥 ambil slot hari ini
 const today = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Makassar',
+  timeZone: getClinicTimezone(),
   year: 'numeric', month: '2-digit', day: '2-digit'
 }).format(new Date());
 
@@ -414,9 +431,12 @@ setTherapists(enrichedTherapists);
           <DateRangePicker align="end" value={rangeInput} onChange={setRangeInput} className="w-full sm:w-auto" />
         </div>
 
+        {isKaffah && ['owner', 'super_admin'].includes(userDetails?.role) && <AiChannelToggles />}
+
         {/* ── Tabs ── */}
         <Tabs defaultValue="operational" className="w-full space-y-5">
-          <TabsList className="grid w-full grid-cols-2 bg-white border border-app-border p-1 rounded-app-lg shadow-sm sticky top-2 z-10">
+          {!simpleMode && (
+          <TabsList className={`grid w-full ${isKaffah ? 'grid-cols-3' : 'grid-cols-2'} bg-white border border-app-border p-1 rounded-app-lg shadow-sm sticky top-2 z-10`}>
             <TabsTrigger
               value="operational"
               className="rounded-app text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none data-[state=active]:bg-app-accent data-[state=active]:text-white data-[state=active]:shadow-md text-app-muted"
@@ -429,11 +449,23 @@ setTherapists(enrichedTherapists);
             >
               Finance
             </TabsTrigger>
+            {isKaffah && (
+              <TabsTrigger
+                value="admin-performance"
+                className="rounded-app px-1 text-[12px] sm:text-sm whitespace-nowrap font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none data-[state=active]:bg-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-md text-app-muted"
+              >
+                <span className="sm:hidden">Admin</span><span className="hidden sm:inline">Performa Admin</span>
+              </TabsTrigger>
+            )}
           </TabsList>
+          )}
           
           <TabsContent value="operational" className="animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
             {/* Grid bento: 2 kolom di HP, 4 kolom di tablet, 6 kolom di desktop */}
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
+              <div className="col-span-2 md:col-span-4 lg:col-span-6">
+                <ReminderConfirmationWidget />
+              </div>
               <OperationalDashboardUI
                 totalSessions={totalSessions}
                 totalPatients={totalPatients}
@@ -449,6 +481,10 @@ setTherapists(enrichedTherapists);
                 returningPatientsToday={returningPatientsToday}
                 isLoading={isLoading || isLoadingKPI}
               />
+
+              <div className="col-span-2 md:col-span-4 lg:col-span-6">
+                <AiVsAdminBookingCard />
+              </div>
 
               <TherapistStatusCards
                 className="col-span-2 md:col-span-4 lg:col-span-6"
@@ -489,9 +525,17 @@ setTherapists(enrichedTherapists);
             </div>
           </TabsContent>
 
-          <TabsContent value="finance" className="space-y-4 animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
-            <RevenueOverview dateRange={dateRange} />
-          </TabsContent>
+          {!simpleMode && (
+            <TabsContent value="finance" className="space-y-4 animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
+              <RevenueOverview dateRange={dateRange} />
+            </TabsContent>
+          )}
+
+          {isKaffah && (
+            <TabsContent value="admin-performance" className="animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
+              <AdminReplyPerformance />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </>
@@ -537,13 +581,16 @@ const OwnerDashboard = () => {
         <Route path="/presentation" element={<OwnerPresentationPage />} />
 
         {/* Pages */}
-        <Route path="/appointments" element={<OwnerAppointmentsPage />} />
-        <Route path="/database-patients" element={<DatabasePatients />} />
+        <Route path="/pasca-operasi" element={<PostopMonitorOwner />} />
+        <Route path="/appointments" element={<SimpleModeSwitch simple={<SimpleSchedule />} full={<OwnerAppointmentsPage />} />} />
+        <Route path="/database-patients" element={<SimpleModeSwitch simple={<SimplePatients />} full={<DatabasePatients />} />} />
 
         {/* Other Existing Routes */}
         <Route path="/physiotherapist-management" element={<PhysiotherapistManagementPage />} />
         <Route path="/medical-records" element={<MedicalRecordsPage />} />
         <Route path="/follow-up-management" element={<OwnerFollowUpManagementPage />} />
+        <Route path="/waiting-list" element={<OwnerWaitingListPage />} />
+        <Route path="/cs-clinara" element={<ClinaraCsPage />} />
 
         {/* Reached only from the "Evaluasi Harian" tab's "Isi SOAP" button
             for a patient the owner (as therapist) actually handles — not
@@ -558,7 +605,7 @@ const OwnerDashboard = () => {
         {/* Functional Pages */}
         <Route path="/accounting" element={<OwnerFinanceDashboardComponent />} />
         <Route path="/modal-awal" element={<ModalAwalManagement />} />
-        <Route path="/daily-recap" element={<OwnerDailyRecap />} />
+        <Route path="/daily-recap" element={<SimpleModeSwitch simple={<SimpleRecaps />} full={<OwnerDailyRecap />} />} />
         <Route path="/overrides" element={<SoapFirstOverrides />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin-management" element={<AdminManagementPage />} />

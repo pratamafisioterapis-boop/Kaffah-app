@@ -146,12 +146,50 @@ export const validateDailyRecapForm = (data) => {
 // -> sedang berlangsung -> belum mulai (akan datang) -> selesai & invoice beres.
 const recapPriority = (r) => {
     if (r.end_time) {
-        const invoiceNotNeeded = parseFloat(r.amount || 0) === 0;
+        const invoiceNotNeeded = parseFloat(r.amount || 0) + parseFloat(r.goods_amount || 0) === 0;
         const invoiceDone = r.invoice_wa_status && !['gagal', 'perlu_manual', 'mengirim'].includes(r.invoice_wa_status);
         return invoiceNotNeeded || invoiceDone ? 3 : 0;
     }
     return r.start_time ? 1 : 2;
 };
+
+// Urutan khusus Kaffah: selesai tapi invoice belum terkirim (paling atas) -> sedang berlangsung (jam slot appointment, paling awal di atas)
+// -> belum mulai (jam slot, paling awal di atas) -> selesai (terbaru di atas, terlama
+// di paling bawah, mis. appointment pagi ada di dasar tabel).
+const slotTime = (r) => {
+    const raw = r.appointment?.appointment_date || r.start_time || r.created_at;
+    const t = raw ? new Date(raw).getTime() : NaN;
+    return Number.isNaN(t) ? null : t;
+};
+
+export const sortRecapsKaffah = (recaps) => {
+    // Selesai tapi invoice belum terkirim selalu paling atas, berapa pun jam slotnya.
+    const group = (r) => {
+        if (r.end_time) return recapPriority(r) === 0 ? 0 : 3;
+        return r.start_time ? 1 : 2;
+    };
+    return recaps
+        .map((r, i) => ({ r, i }))
+        .sort((a, b) => {
+            const ga = group(a.r);
+            const gb = group(b.r);
+            if (ga !== gb) return ga - gb;
+            const ta = slotTime(a.r);
+            const tb = slotTime(b.r);
+            if (ta !== null && tb !== null && ta !== tb) {
+                return ga === 0 || ga === 3 ? tb - ta : ta - tb;
+            }
+            return a.i - b.i;
+        })
+        .map(({ r }) => r);
+};
+
+export const packageSessionLabel = (r) =>
+    r?.session_number
+        ? (r.session_number === r.package_total_sessions
+            ? `Sesi terakhir (${r.session_number}/${r.package_total_sessions})`
+            : `Sesi ${r.session_number}/${r.package_total_sessions}`)
+        : null;
 
 export const sortRecapsByStatus = (recaps) => {
     const startOf = (r) => (r.start_time ? new Date(r.start_time).getTime() : Infinity);

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { nextExerciseCode, summarizePrefixes, generatePrefix } from '@/lib/exerciseCodes';
 import { Panel, Pill, EmptyState } from '@/components/superadmin/ui';
 import { confirmAction } from '@/lib/confirmAction';
+import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { captureVideoFrame, posterPath } from '@/lib/videoPoster';
 
 // Super Admin menambah jenis latihan baru (kode dibuat otomatis) dan mengunggah satu video per kode latihan
@@ -40,7 +41,7 @@ const uploadPoster = async (id, src) => {
   if (error) throw error;
 };
 
-const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '' };
+const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '', exerciseType: 'isotonic' };
 const nz = (v) => (v && v.trim() ? v.trim() : null);
 const FIELD_LABEL = 'block text-sm font-medium text-slate-700 mb-1';
 
@@ -59,6 +60,12 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
     <div>
       <label htmlFor={`${idp}-how`} className={FIELD_LABEL}>Cara melakukan <span className="font-normal text-slate-400">(tampil ke pasien)</span></label>
       <Textarea id={`${idp}-how`} value={form.howTo} onChange={onChange('howTo')} rows={4} placeholder="Langkah singkat dalam bahasa awam." />
+    </div>
+    <div>
+      <label htmlFor={`${idp}-type`} className={FIELD_LABEL}>Tipe latihan <span className="font-normal text-slate-400">(isometrik memakai timer di aplikasi pasien)</span></label>
+      <select id={`${idp}-type`} value={form.exerciseType || 'isotonic'} onChange={onChange('exerciseType')} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">
+        {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+      </select>
     </div>
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
@@ -200,14 +207,14 @@ const ExerciseVideoManager = () => {
     setEditLoading(true);
     setEditForm({ ...EMPTY_FORM, name: e.name || '', grp: e.grp || '' });
     const { data, error } = await supabase.from('plan_exercises')
-      .select('name, grp, how_to, dose, progression, caution').eq('id', e.id).maybeSingle();
+      .select('name, grp, how_to, dose, progression, caution, exercise_type').eq('id', e.id).maybeSingle();
     setEditLoading(false);
     if (error || !data) {
       toast({ variant: 'destructive', title: 'Gagal memuat latihan', description: error?.message });
       setEditId(null);
       return;
     }
-    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '' });
+    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '', exerciseType: data.exercise_type || 'isotonic' });
   };
 
   const closeEdit = () => {
@@ -228,7 +235,7 @@ const ExerciseVideoManager = () => {
     }
     setSavingEdit(true);
     const { error } = await supabase.from('plan_exercises').update({
-      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution),
+      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution), exercise_type: editForm.exerciseType,
     }).eq('id', editId);
     setSavingEdit(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan perubahan', description: error.message }); return; }
@@ -246,7 +253,7 @@ const ExerciseVideoManager = () => {
       supabase.from('medical_records').select('id', { count: 'exact', head: true }).contains('plan_data', { exercises: { [id]: true } }),
       supabase.from('patient_exercise_logs').select('id', { count: 'exact', head: true }).eq('exercise_id', id),
       supabase.from('diagnosis_exercise_plans').select('diagnosis_key', { count: 'exact', head: true })
-        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`),
+        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`),
     ]);
     const err = soap.error || logs.error || plans.error;
     if (err) { toast({ variant: 'destructive', title: 'Gagal memeriksa pemakaian latihan', description: err.message }); setDel(null); return; }
@@ -271,12 +278,12 @@ const ExerciseVideoManager = () => {
     // Bersihkan kodenya dari rencana diagnosa supaya nomor ini tidak pernah menunjuk latihan lain kelak.
     let cleanupFailed = false;
     const { data: plans, error: pErr } = await supabase.from('diagnosis_exercise_plans')
-      .select('diagnosis_key, phase1, phase2, phase3').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`);
+      .select('diagnosis_key, phase1, phase2, phase3, phase4').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`);
     if (pErr) cleanupFailed = true;
     else {
       for (const pl of plans || []) {
         const { error: uErr } = await supabase.from('diagnosis_exercise_plans').update({
-          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id),
+          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id), phase4: (pl.phase4 || []).filter((x) => x !== id),
         }).eq('diagnosis_key', pl.diagnosis_key);
         if (uErr) cleanupFailed = true;
       }
@@ -317,7 +324,7 @@ const ExerciseVideoManager = () => {
       for (let attempt = 0; attempt < 3 && !created; attempt += 1) {
         const id = nextExerciseCode(chosenPrefix, ids);
         const { error } = await supabase.from('plan_exercises').insert({
-          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution),
+          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution), exercise_type: form.exerciseType,
         });
         if (!error) { created = id; break; }
         if (error.code !== '23505') throw error;
@@ -433,9 +440,9 @@ const ExerciseVideoManager = () => {
               </p>
             </div>
             <ExerciseFields form={form} onChange={setField} groups={groups} idp="ex" />
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAddOpen(false)} disabled={creating}>Batal</Button>
-              <Button type="submit" disabled={creating || !prefixValid || form.name.trim().length < 3 || !form.grp.trim()}>
+            <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 flex-row items-center gap-2 border-t bg-white px-6 pb-4 pt-3 sm:space-x-0 sm:justify-end">
+              <Button type="button" variant="outline" className="h-11 shrink-0 rounded-[16px] font-bold" onClick={() => setAddOpen(false)} disabled={creating}>Batal</Button>
+              <Button type="submit" className="h-11 flex-1 rounded-[16px] font-extrabold sm:flex-none" disabled={creating || !prefixValid || form.name.trim().length < 3 || !form.grp.trim()}>
                 {creating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />} Buat latihan
               </Button>
             </DialogFooter>
@@ -483,12 +490,12 @@ const ExerciseVideoManager = () => {
                   <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => setDel(null)}>Mengerti</Button></div>
                 </div>
               )}
-              <DialogFooter className="sm:justify-between gap-2">
+              <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 flex-row flex-wrap items-center gap-2 border-t bg-white px-6 pb-4 pt-3 sm:space-x-0 sm:flex-nowrap sm:justify-between">
                 <Button type="button" variant="outline" className="text-red-700 border-red-200 hover:bg-red-50" onClick={startDelete}
                   disabled={savingEdit || Boolean(del)}><Trash2 className="h-4 w-4 mr-1" /> Hapus latihan</Button>
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" onClick={closeEdit} disabled={savingEdit}>Batal</Button>
-                  <Button type="submit" disabled={savingEdit || Boolean(del) || editForm.name.trim().length < 3 || !editForm.grp.trim()}>
+                <div className="flex flex-1 gap-2 sm:flex-none">
+                  <Button type="button" variant="outline" className="h-11 shrink-0 rounded-[16px] font-bold" onClick={closeEdit} disabled={savingEdit}>Batal</Button>
+                  <Button type="submit" className="h-11 flex-1 rounded-[16px] font-extrabold sm:flex-none" disabled={savingEdit || Boolean(del) || editForm.name.trim().length < 3 || !editForm.grp.trim()}>
                     {savingEdit && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Simpan perubahan
                   </Button>
                 </div>

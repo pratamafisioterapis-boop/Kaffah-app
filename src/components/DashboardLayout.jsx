@@ -18,10 +18,12 @@ import { useDesignTheme } from '@/contexts/ThemeContext';
 import { DESIGN_THEMES, DEFAULT_THEME_KEY } from '@/config/designThemes';
 import { cn } from '@/lib/utils';
 import { isNavItemDisabled } from '@/lib/featureCatalog';
+import { POSTOP_HIDDEN_PATHS } from '@/lib/navItems';
 import { isLightLoadModeEnabled, LIGHT_LOAD_ALLOWED_PATHS } from '@/lib/lightLoadMode';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
 import { preloadHeroImages } from '@/lib/preloadHeroImages';
+import { useClinicSetting } from '@/lib/clinicSettings';
 
 // Icon Mapping
 const iconMap = {
@@ -97,6 +99,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
   const navActive = activeTheme.navActive;
   // Data klinik terakhir disimpan di perangkat agar menu langsung tampil saat
   // refresh, tanpa menunggu dua fetch berurutan (user lalu klinik).
+  const hiddenMenuPaths = useClinicSetting('menu.hidden', null);
   const [cachedClinic] = useState(readClinicInfoCache);
   const [clinicInfo, setClinicInfo] = useState(cachedClinic?.data ?? null);
   // Nav items must stay hidden until we know this clinic's disabled-feature
@@ -129,6 +132,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
           logo_url: row.logo_url,
           disabled_features_by_role: row.disabled_features_by_role,
           patient_portal_enabled: row.patient_portal_enabled,
+          postop_enabled: row.postop_enabled,
         };
         if (active && data) {
           setClinicInfo(data);
@@ -236,9 +240,13 @@ const isPWA =
     let processed = processNavItems(navItems);
     // Menu khusus satu klinik (clinicOnly = id klinik) disembunyikan di klinik lain.
     // Menu yang butuh fitur Clinara pasien hanya tampil di klinik yang diaktifkan Super Admin.
+    const hiddenPaths = Array.isArray(hiddenMenuPaths) ? hiddenMenuPaths : [];
     const clinicAllowed = (it) =>
+      !(it.path && hiddenPaths.includes(it.path)) &&
       (!it.clinicOnly || it.clinicOnly === userDetails?.clinic_id) &&
-      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true);
+      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true) &&
+      (!it.requiresPostop || clinicInfo?.postop_enabled === true) &&
+      !(clinicInfo?.postop_enabled === true && it.path && POSTOP_HIDDEN_PATHS.includes(it.path));
     processed = processed
       .filter(clinicAllowed)
       .map((it) => (it.submenu ? { ...it, submenu: it.submenu.filter(clinicAllowed) } : it));
@@ -258,7 +266,7 @@ const isPWA =
         return isNavItemDisabled(item.label, role, disabledFeatures) ? null : item;
       })
       .filter(Boolean);
-  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id]);
+  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id, hiddenMenuPaths]);
 
   const displayedNavItems = useMemo(() => {
     if (role !== 'owner' || !menuSearchQuery.trim()) return finalNavItems;
@@ -338,10 +346,12 @@ const isPWA =
             <div className="relative">
                <div className="w-16 h-16 bg-white flex items-center justify-center overflow-hidden border border-app-border" style={{ borderRadius: activeTheme.radius }}>
                  {clinicInfo ? (
+                   clinicInfo.logo_url ? (
                    <img
-                     src={clinicInfo.logo_url || "/clinara-logo.png"}
+                     src={clinicInfo.logo_url}
                      alt={clinicInfo.name || "Clinic Logo"}
                      className="w-full h-full object-contain p-1" loading="lazy" decoding="async" />
+                   ) : null
                  ) : (
                    <div className="w-full h-full animate-pulse bg-app-soft" />
                  )}

@@ -24,6 +24,8 @@ import { id as idLocale } from 'date-fns/locale';
 import { safeQuery } from '@/lib/supabaseErrorHandler';
 import { markIncentiveFlags } from '@/lib/soapFirst';
 import { formatPatientNameForClinic } from '@/utils/patientName';
+import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { clinicShifted, clinicWallToDate, getClinicTimezone } from '@/lib/clinicTime';
 
 // Supabase/PostgREST caps unbounded selects at a server-side max row count
 // (commonly 1000). Queries that can plausibly return more rows than that
@@ -110,7 +112,7 @@ const getTodayWITA = () => {
   const now = new Date();
 
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Makassar',
+    timeZone: getClinicTimezone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -433,7 +435,7 @@ export const getFollowUpQueue = async (status = null, type = null) => {
     query = query
       .order('scheduled_time', { ascending: true });
 
-    const { data: queueData, error: queueError } = await query;
+    const { data: queueDataToday, error: queueError } = await query;
 
     if (queueError) {
       return {
@@ -441,6 +443,35 @@ export const getFollowUpQueue = async (status = null, type = null) => {
         success: false,
         error: queueError
       };
+    }
+
+    let queueData = queueDataToday || [];
+
+    // PRAXIS: konfirmasi booking dijadwalkan pada hari booking dibuat, lalu
+    // kedaluwarsa tengah malam. Karena pengiriman otomatis Praxis mati (manual
+    // lewat wa.me), pasien yang booking beberapa hari sebelumnya tidak pernah
+    // muncul. Sertakan antrian booking yang belum terkirim selama jadwal
+    // terapinya belum lewat (disaring di bawah setelah data appointment dimuat).
+    let carryOverIds = new Set();
+    const bookingTypes = ['booking_appointment', 'booking_appointment_homecare'];
+    if (
+      userRow.clinic_id === PRAXIS_CLINIC_ID &&
+      (!status || status === 'pending') &&
+      (!type || bookingTypes.includes(type))
+    ) {
+      const { data: carryData } = await supabase
+        .from('follow_up_queue')
+        .select(`*, patient:patients(id, full_name, phone, medical_record_number, gender, nickname, birth_date, clinic_id)`)
+        .eq('clinic_id', userRow.clinic_id)
+        .in('follow_up_type', type ? [type] : bookingTypes)
+        .in('status', ['pending', 'expired'])
+        .lt('scheduled_date', today)
+        .gte('scheduled_date', format(addDays(new Date(), -60), 'yyyy-MM-dd'))
+        .order('scheduled_date', { ascending: true });
+      const seen = new Set(queueData.map(i => i.id));
+      const extra = (carryData || []).filter(i => !seen.has(i.id));
+      carryOverIds = new Set(extra.map(i => i.id));
+      queueData = [...queueData, ...extra];
     }
 
     // AMBIL APPOINTMENT DATA
@@ -524,6 +555,16 @@ export const getFollowUpQueue = async (status = null, type = null) => {
       }, {});
     }
 
+    // Buang carry-over yang jadwal terapinya sudah lewat / appointment tidak ada.
+    if (carryOverIds.size > 0) {
+      const nowMs = Date.now();
+      queueData = queueData.filter(item => {
+        if (!carryOverIds.has(item.id)) return true;
+        const appt = appointmentsMap[item.source_id];
+        return !!appt && new Date(appt.appointment_date).getTime() > nowMs;
+      });
+    }
+
     // ENRICH DATA
     const enrichedData = (queueData || []).map(item => {
       let appointmentData = null;
@@ -540,6 +581,7 @@ export const getFollowUpQueue = async (status = null, type = null) => {
         ...item,
         patient: item.patient || item.patients || null,
         appointment_data: appointmentData,
+        carried_over: carryOverIds.has(item.id),
         patient_category:
           item.follow_up_type === 'follow_up'
             ? patientCategoryBySourceId[item.source_id] || null
@@ -565,6 +607,17 @@ export const sendFollowUpWhatsApp = async (id) => {
       })
       .eq('id', id);
   }, 'sendFollowUpWhatsApp', { retry: true });
+};
+
+// Kirim reminder terapi lewat template WABA (sama dengan pengiriman otomatis),
+// bukan membuka wa.me dengan teks bebas. Hanya berlaku untuk therapy_reminder.
+export const sendTherapyReminderNow = async (id) => {
+  const { data, error } = await supabase.rpc('send_therapy_reminder_now', { p_queue_id: id });
+  if (error) return { data: null, error };
+  if (!data?.success) {
+    return { data, error: new Error(data?.message || 'Gagal mengirim reminder') };
+  }
+  return { data, error: null };
 };
 
 export const markFollowUpAsCompleted = async (id) => {
@@ -1300,17 +1353,17 @@ export const getPlanOptions = async () => {
   return { data: { epa: pick('epa'), manual: pick('manual') }, error: null };
 };
 // Daftar exercise Plan SOAP untuk diagnosa terpilih (tabel diagnosis_exercise_plans + plan_exercises).
-// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3]], c } }, exercises: { id: { n, g, h, d, p, c } } }
+// Hasil: { byDiagnosis: { kunci: { n, f: [[id fase1],[id fase2],[id fase3],[id fase4]], c } }, exercises: { id: { n, g, h, d, p, c } } }
 export const getPlanForDiagnoses = async (labels = []) => {
   const keys = [...new Set(labels.map((l) => String(l).trim().toLowerCase()).filter(Boolean))];
   if (keys.length === 0) return { data: { byDiagnosis: {}, exercises: {} }, error: null };
   const { data: plans, error } = await supabase
     .from('diagnosis_exercise_plans')
-    .select('diagnosis_key, display_name, phase1, phase2, phase3, caution')
+    .select('diagnosis_key, display_name, phase1, phase2, phase3, phase4, caution')
     .in('diagnosis_key', keys);
   if (error) return { data: { byDiagnosis: {}, exercises: {} }, error };
-  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3], c: p.caution }]));
-  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3]))];
+  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3, p.phase4 || []], c: p.caution }]));
+  const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3, ...(p.phase4 || [])]))];
   let exercises = {};
   if (ids.length) {
     const { data: rows, error: exError } = await supabase
@@ -1334,6 +1387,44 @@ export const searchPlanExercises = async (query = '') => {
     .limit(20);
   if (error) return { data: {}, error };
   return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }])), error: null };
+};
+// Exercise yang melatih satu otot (utama atau pendukung), dari kolom muscles_primary / muscles_secondary.
+// Hasil: { id: { n, g, h, d, p, c, mp, ms } }. Bila kolom belum ada (migrasi belum jalan) hasilnya kosong + error.
+export const getPlanExercisesByMuscle = async (muscle) => {
+  if (!muscle) return { data: {}, error: null };
+  const cols = 'id, name, grp, how_to, dose, progression, caution, muscles_primary, muscles_secondary';
+  const [pri, sec] = await Promise.all([
+    supabase.from('plan_exercises').select(cols).contains('muscles_primary', [muscle]).order('name', { ascending: true }).limit(60),
+    supabase.from('plan_exercises').select(cols).contains('muscles_secondary', [muscle]).order('name', { ascending: true }).limit(60),
+  ]);
+  const error = pri.error || sec.error;
+  if (error) return { data: {}, error };
+  const rows = [...(pri.data || []), ...(sec.data || [])];
+  return {
+    data: Object.fromEntries(rows.map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])),
+    error: null,
+  };
+};
+// Data latihan untuk program otomatis: nama, jenis, otot, tangga dosis. Bila kolom baru belum ada, jatuh ke kolom dasar.
+export const getPlanExerciseProgramInfo = async (ids = []) => {
+  if (!ids.length) return { data: {}, error: null };
+  const full = await supabase.from('plan_exercises')
+    .select('id, name, grp, dose, progression, muscles_primary, muscles_secondary, progression_ladder').in('id', ids);
+  const res = full.error ? await supabase.from('plan_exercises').select('id, name, grp, dose, progression').in('id', ids) : full;
+  if (res.error) return { data: {}, error: res.error };
+  return {
+    data: Object.fromEntries((res.data || []).map((r) => [r.id, {
+      n: r.name, g: r.grp, d: r.dose, progression: r.progression,
+      mp: r.muscles_primary || [], ms: r.muscles_secondary || [], ladder: r.progression_ladder || null,
+    }])),
+    error: null,
+  };
+};
+// Jumlah latihan per otot -> { otot: jumlah }. Kosong bila fungsi/kolom belum ada (migrasi belum jalan).
+export const getPlanMuscleCounts = async () => {
+  const { data, error } = await supabase.rpc('plan_exercise_muscle_counts');
+  if (error) return { data: {}, error };
+  return { data: Object.fromEntries((data || []).map((r) => [r.muscle, Number(r.n)])), error: null };
 };
 // Ambil exercise berdasarkan id (untuk latihan tambahan yang tersimpan di rekam medis).
 export const getPlanExercisesByIds = async (ids = []) => {
@@ -1694,7 +1785,7 @@ export const getAllRecapOptions = async () => {
 
   const { data, error } = await supabase
     .from('operational_options')
-    .select('id, label')
+    .select('id, label, parent_id')
     .eq('clinic_id', userRow?.clinic_id)
     .eq('is_active', true);
 
@@ -1837,7 +1928,7 @@ export const lookupReferralReward = async (code, patientId, recapId = null) => {
 // Reward aktif (belum dipakai & belum kedaluwarsa) milik pasien, untuk petunjuk di form rekap.
 export const getActiveReferralRewards = async (patientId) => {
   if (!patientId) return { data: [], error: null };
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: getClinicTimezone() });
   const { data, error } = await supabase
     .from('referral_rewards')
     .select('id, code, expires_at, discount_value_type, discount_value, discount_label, referred:patients!referral_rewards_referred_patient_id_fkey(full_name)')
@@ -2002,6 +2093,36 @@ cleanedPayload.amount_original = payload.amount_original;
   }, 'updateDailyRecap');
 };
 
+// Nomor sesi dalam paket (hanya paket > 1 sesi). Dihitung dari seluruh
+// recap yang terhubung ke paket, bukan hanya yang ada di halaman ini.
+export const attachPackageSessionNumbers = async (rows) => {
+  const trackingIds = [...new Set((rows || []).map(r => r.package_tracking_id).filter(Boolean))];
+  if (trackingIds.length === 0) return rows;
+  const [{ data: linked }, { data: trackings }] = await Promise.all([
+    supabase
+      .from('daily_recaps')
+      .select('id, recap_date, package_tracking_id')
+      .in('package_tracking_id', trackingIds)
+      .order('recap_date', { ascending: true })
+      .order('id', { ascending: true }),
+    supabase.from('package_tracking').select('id, total_sessions').in('id', trackingIds),
+  ]);
+  const totalMap = Object.fromEntries((trackings || []).map(t => [t.id, Number(t.total_sessions) || 0]));
+  const counters = {};
+  const numberMap = {};
+  (linked || []).forEach(row => {
+    counters[row.package_tracking_id] = (counters[row.package_tracking_id] || 0) + 1;
+    numberMap[row.id] = counters[row.package_tracking_id];
+  });
+  rows.forEach(r => {
+    if (r.package_tracking_id && totalMap[r.package_tracking_id] > 1) {
+      r.session_number = numberMap[r.id] || null;
+      r.package_total_sessions = totalMap[r.package_tracking_id];
+    }
+  });
+  return rows;
+};
+
 export const getDailyRecaps = async ({ 
   startDate, 
   endDate, 
@@ -2131,33 +2252,7 @@ export const getDailyRecaps = async ({
     
     const enrichedData = await enrichRecapsWithOptions(data);
 
-    // Nomor sesi dalam paket (hanya paket > 1 sesi). Dihitung dari seluruh
-    // recap yang terhubung ke paket, bukan hanya yang ada di halaman ini.
-    const trackingIds = [...new Set((enrichedData || []).map(r => r.package_tracking_id).filter(Boolean))];
-    if (trackingIds.length > 0) {
-      const [{ data: linked }, { data: trackings }] = await Promise.all([
-        supabase
-          .from('daily_recaps')
-          .select('id, recap_date, package_tracking_id')
-          .in('package_tracking_id', trackingIds)
-          .order('recap_date', { ascending: true })
-          .order('id', { ascending: true }),
-        supabase.from('package_tracking').select('id, total_sessions').in('id', trackingIds),
-      ]);
-      const totalMap = Object.fromEntries((trackings || []).map(t => [t.id, Number(t.total_sessions) || 0]));
-      const counters = {};
-      const numberMap = {};
-      (linked || []).forEach(row => {
-        counters[row.package_tracking_id] = (counters[row.package_tracking_id] || 0) + 1;
-        numberMap[row.id] = counters[row.package_tracking_id];
-      });
-      enrichedData.forEach(r => {
-        if (r.package_tracking_id && totalMap[r.package_tracking_id] > 1) {
-          r.session_number = numberMap[r.id] || null;
-          r.package_total_sessions = totalMap[r.package_tracking_id];
-        }
-      });
-    }
+    await attachPackageSessionNumbers(enrichedData);
 
     return { data: enrichedData, count, error: null };
   }, 'getDailyRecaps', { retry: true });
@@ -2166,17 +2261,17 @@ export const getDailyRecaps = async ({
 // Pembayaran paket di awal (Praxis, tabel package_payments): uang masuk pada tanggal bayar (WITA),
 // tanpa rekap kunjungan. Klinik lain tidak punya baris sehingga hasilnya kosong.
 const nextDayYmd = (ymd) => new Date(new Date(`${ymd}T00:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
-const witaYmd = (iso) => new Date(new Date(iso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const witaYmd = (iso) => clinicShifted(iso).toISOString().slice(0, 10);
 
 export const getPackagePaymentsInRange = async ({ startDate, endDate, paymentMethod = null } = {}) => {
   return safeQuery(async () => {
     let query = supabase
       .from('package_payments')
-      .select('id, paid_at, amount, payment_method, package_name, receipt_number, patient:patients!patient_id(full_name)')
+      .select('id, paid_at, amount, payment_method, bank_account_id, package_name, receipt_number, patient:patients!patient_id(full_name)')
       .eq('status', 'paid')
       .order('paid_at', { ascending: false });
-    if (startDate) query = query.gte('paid_at', `${startDate}T00:00:00+08:00`);
-    if (endDate) query = query.lt('paid_at', `${nextDayYmd(endDate)}T00:00:00+08:00`);
+    if (startDate) query = query.gte('paid_at', clinicWallToDate(startDate, '00:00').toISOString());
+    if (endDate) query = query.lt('paid_at', clinicWallToDate(nextDayYmd(endDate), '00:00').toISOString());
     if (paymentMethod) query = query.eq('payment_method', paymentMethod);
     const { data, error } = await query;
     if (error) return { error };
@@ -2533,12 +2628,133 @@ export const getAdminAccountingReport = async ({ startDate, endDate }) => {
     const { data: income, error: incomeError } = await incomeQuery;
     if (incomeError) throw incomeError;
 
+    // PRAXIS: pemasukan juga berasal dari Daily Recap (uang masuk per revenue_date)
+    // dan pembayaran paket di awal (package_payments), selain pemasukan manual admin.
+    // Disimpan terpisah (recap_income_breakdown) supaya daftar Pemasukan (edit/hapus) tidak berubah.
+    let recapIncome = [];
+
+    // Metode pembayaran & bank untuk PDF: label metode (bisa tersimpan sebagai id/label),
+    // bank dari baris itu sendiri, atau dari bank yang tertaut ke metode pembayarannya.
+    const [{ data: pmOptions }, { data: bankRows }] = await Promise.all([
+      supabase.from('operational_options').select('id, label, bank_account_id')
+        .eq('clinic_id', userRow?.clinic_id).eq('category', 'payment_method'),
+      supabase.from('bank_accounts').select('id, bank_name, account_number')
+        .eq('clinic_id', userRow?.clinic_id),
+    ]);
+    const pmByKey = {};
+    (pmOptions || []).forEach(o => { pmByKey[String(o.id)] = o; pmByKey[String(o.label || '').toLowerCase()] = o; });
+    const bankById = Object.fromEntries((bankRows || []).map(b => [String(b.id), b]));
+    const payInfo = (method, bankId) => {
+      const opt = method ? pmByKey[String(method)] || pmByKey[String(method).toLowerCase()] : null;
+      const bank = bankById[String(bankId || opt?.bank_account_id || '')];
+      return {
+        payment_label: opt?.label || method || '-',
+        bank_label: bank ? `${bank.bank_name}${bank.account_number ? ` (${bank.account_number})` : ''}` : '-'
+      };
+    };
+
+    if (userRow?.clinic_id === PRAXIS_CLINIC_ID) {
+      let recapQuery = supabase
+        .from('daily_recaps')
+        .select('id, revenue_date, amount, payment_method, bank_account_id, full_name, guest_name, package_type, service_type, invoice_items, goods_items, goods_amount, goods_payment_method, tips_amount')
+        .eq('clinic_id', userRow.clinic_id)
+        .or('amount.gt.0,goods_amount.gt.0')
+        .order('revenue_date', { ascending: true })
+        .limit(5000);
+      if (startDate) recapQuery = recapQuery.gte('revenue_date', startDate);
+      if (endDate) recapQuery = recapQuery.lte('revenue_date', endDate);
+      const { data: recaps, error: recapError } = await recapQuery;
+      if (recapError) throw recapError;
+
+      // Item = rincian invoice (nama, qty, nominal bersih setelah diskon); fallback ke paket/layanan.
+      const toItems = (r) => {
+        const inv = Array.isArray(r.invoice_items) ? r.invoice_items : [];
+        const items = inv
+          .filter(it => it && it.name)
+          .map(it => ({
+            name: it.name,
+            qty: Number(it.qty) || 1,
+            amount: Math.max(0, (Number(it.price) || 0) * (Number(it.qty) || 1) - (Number(it.discount) || 0))
+          }));
+        if (items.length === 0) {
+          const fallback = r.package_type || r.service_type || 'Terapi';
+          items.push({ name: fallback, qty: 1, amount: Number(r.amount) || 0 });
+        }
+        return items;
+      };
+
+      // Barang dijual (goods_items) dicatat terpisah dari nominal terapi dan dibayar dengan metodenya
+      // sendiri (sesi paket) atau metode recap. Dihitung sebagai baris pemasukan tersendiri.
+      const toGoodsItems = (r) => (Array.isArray(r.goods_items) ? r.goods_items : [])
+        .filter(it => it && it.name)
+        .map(it => ({
+          name: it.name,
+          qty: Number(it.qty) || 1,
+          amount: Math.max(0, (Number(it.price) || 0) * (Number(it.qty) || 1) - (Number(it.discount) || 0))
+        }));
+
+      recapIncome = [];
+      (recaps || []).forEach(r => {
+        const patientName = r.full_name || r.guest_name || 'Tanpa Nama';
+        if ((Number(r.amount) || 0) > 0) {
+          const items = toItems(r);
+          recapIncome.push({
+            id: `recap-${r.id}`,
+            date: r.revenue_date,
+            category: 'Daily Recap',
+            patient_name: patientName,
+            items,
+            description: `${patientName} - ${items.map(i => i.name).join(', ')}`,
+            ...payInfo(r.payment_method, r.bank_account_id),
+            amount: Number(r.amount) || 0
+          });
+        }
+        const goodsAmount = Number(r.goods_amount) || 0;
+        if (goodsAmount > 0) {
+          const gItems = toGoodsItems(r);
+          const goodsMethod = r.goods_payment_method || r.payment_method;
+          recapIncome.push({
+            id: `recap-goods-${r.id}`,
+            date: r.revenue_date,
+            category: 'Daily Recap (Barang)',
+            patient_name: patientName,
+            items: gItems.length > 0 ? gItems : [{ name: 'Barang', qty: 1, amount: goodsAmount }],
+            description: `${patientName} - ${gItems.map(i => i.name).join(', ') || 'Barang'}`,
+            ...payInfo(goodsMethod, r.goods_payment_method ? null : r.bank_account_id),
+            amount: goodsAmount
+          });
+        }
+      });
+
+      const { data: pays, error: paysError } = await getPackagePaymentsInRange({ startDate, endDate });
+      if (paysError) throw paysError;
+      (pays || []).forEach(p => {
+        recapIncome.push({
+          id: `pkgpay-${p.id}`,
+          date: witaYmd(p.paid_at),
+          category: 'Pembayaran Paket (di awal)',
+          patient_name: p.patient?.full_name || 'Tanpa Nama',
+          items: [{ name: p.package_name || 'Paket', qty: 1, amount: Number(p.amount) || 0 }],
+          description: `${p.patient?.full_name || 'Tanpa Nama'} - ${p.package_name || 'Paket'}`,
+          ...payInfo(p.payment_method, p.bank_account_id),
+          amount: Number(p.amount) || 0
+        });
+      });
+    }
+
+    const manualIncomeTotal = income?.reduce((acc, curr) => acc + Number(curr.amount || 0), 0) || 0;
+    const recapIncomeTotal = recapIncome.reduce((acc, curr) => acc + curr.amount, 0);
+
     return {
       data: {
-        total_income: income?.reduce((acc, curr) => acc + Number(curr.amount || 0), 0) || 0,
+        total_income: manualIncomeTotal + recapIncomeTotal,
         total_expenses: expenses?.reduce((acc, curr) => acc + Number(curr.amount || 0), 0) || 0,
         expenses_breakdown: expenses || [],
-        income_breakdown: income || []
+        income_breakdown: (income || []).map(i => ({
+          ...i,
+          ...payInfo(i.payment_method, i.bank_account_id)
+        })),
+        recap_income_breakdown: recapIncome
       },
       error: null
     };
@@ -2969,12 +3185,21 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
+    // PRAXIS: pendapatan dihitung berbasis KAS (bukan akrual per sesi).
+    // - Beli paket (mis. Rp1,5jt tgl 25): seluruh nominal jadi pendapatan di tanggal bayar;
+    //   sesi ke-2 dst sampai selesai = 0 (di rekap tercatat amount 0 / metode 'Package').
+    // - Bayar di muka lewat Package Recap (Tambah Paket): masuk saat dibayar (package_payments),
+    //   walau pasien belum terapi.
+    const isPraxis = userRow?.clinic_id === PRAXIS_CLINIC_ID;
+    const dateCol = isPraxis ? 'revenue_date' : 'recap_date';
+
     const buildQuery = () => {
       let query = supabase
         .from('daily_recaps')
         .select(`
         id,
         recap_date,
+        revenue_date,
         amount,
         amount_package,
         tips_amount,
@@ -3001,11 +3226,11 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
         .order('recap_date', { ascending: false });
 
       if (startDate) {
-        query = query.gte('recap_date', startDate);
+        query = query.gte(dateCol, startDate);
       }
 
       if (endDate) {
-        query = query.lte('recap_date', endDate);
+        query = query.lte(dateCol, endDate);
       }
 
       return query;
@@ -3057,7 +3282,7 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
     const toIncomeRow = item => ({
       id: item.id,
 
-      date: item.recap_date,
+      date: isPraxis ? (item.revenue_date || item.recap_date) : item.recap_date,
 
       patient_name:
         item.actual_patient?.full_name ||
@@ -3086,11 +3311,12 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
         item.payment_method ||
         '-',
 
-      amount:
-        item.amount_package &&
-        Number(item.amount_package) > 0
-          ? Number(item.amount_package)
-          : Number(item.amount || 0),
+      amount: isPraxis
+        ? Number(item.amount || 0)
+        : (item.amount_package &&
+          Number(item.amount_package) > 0
+            ? Number(item.amount_package)
+            : Number(item.amount || 0)),
 
       // Nominal riil yang benar-benar diterima pada tanggal recap ini
       // (0 untuk sesi lanjutan paket yang tidak ada pembayaran baru).
@@ -3134,10 +3360,11 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
       }];
     });
 
-    // Opt-in (laporan akuntansi): pembayaran paket di awal sebagai uang masuk pada tanggal bayar.
-    // amount = 0 (akrual tetap per sesi lewat nominal paket, jadi tidak dihitung dua kali);
-    // cash_amount = nominal yang diterima.
-    if (includePackagePayments) {
+    // Pembayaran paket di awal sebagai uang masuk pada tanggal bayar.
+    // Klinik lain (opt-in, laporan akuntansi): amount = 0 karena akrual tetap per sesi lewat
+    // nominal paket, jadi tidak dihitung dua kali; cash_amount = nominal yang diterima.
+    // Praxis (berbasis kas): selalu disertakan dan amount = nominal yang dibayar.
+    if (includePackagePayments || isPraxis) {
       const { data: pays } = await getPackagePaymentsInRange({ startDate, endDate });
       (pays || []).forEach(p => {
         formatted.push({
@@ -3148,7 +3375,7 @@ export const getPatientIncomeFromPackages = async ({ startDate, endDate, include
           package_name: `Bayar di awal: ${p.package_name}`,
           session_number: null,
           payment_method: p.payment_method || '-',
-          amount: 0,
+          amount: isPraxis ? (Number(p.amount) || 0) : 0,
           cash_amount: Number(p.amount) || 0,
           is_package_payment: true
         });
@@ -8408,7 +8635,7 @@ export const getTodayAdminChecklist = async () => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data: items, error: itemsError } = await supabase
       .from('admin_checklist_items')
@@ -8448,7 +8675,7 @@ export const toggleAdminChecklistItem = async (itemId, isDone) => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data, error } = await supabase
       .from('admin_checklist_completions')
@@ -8472,7 +8699,7 @@ export const updateAdminChecklistNote = async (itemId, note) => {
     const userId = sessionData?.session?.user?.id;
     const userRow = { clinic_id: await getCachedClinicId(userId) };
 
-    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar' }).format(new Date());
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
     const { data, error } = await supabase
       .from('admin_checklist_completions')
@@ -8839,7 +9066,7 @@ export const getTherapistAttendanceRate = async (therapistId, startDate, endDate
   return safeQuery(async () => {
     const { data: timeOffs, error: timeOffError } = await supabase
       .from('therapist_time_off')
-      .select('start_date, end_date, reason, start_time')
+      .select('start_date, end_date, reason, start_time, leave_type')
       .eq('therapist_id', therapistId)
       .lte('start_date', endDate)
       .gte('end_date', startDate);
@@ -8855,7 +9082,13 @@ export const getTherapistAttendanceRate = async (therapistId, startDate, endDate
 
     (timeOffs || []).forEach(t => {
       if (t.start_time) return;
-      const isLibur = (t.reason || '').trim().startsWith('Libur');
+      const reasonText = (t.reason || '').trim();
+      // Patokan utama: jenis catatan (leave_type 'weekly_off' = libur). Teks keterangan
+      // hanya cadangan untuk data lama / jenis 'other'. Tukar jadwal Minggu = libur
+      // (gantinya ada shift tambahan), bukan izin.
+      const isLibur = t.leave_type === 'weekly_off'
+        || reasonText.startsWith('Libur')
+        || reasonText.startsWith('Tukar jadwal Minggu');
       eachDayOfInterval({ start: parseISO(t.start_date), end: parseISO(t.end_date) }).forEach(d => {
         const key = format(d, 'yyyy-MM-dd');
         if (periodDaySet.has(key)) {

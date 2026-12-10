@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { clinicToday, tzLabel, tzOffsetHours } from '@/lib/clinicTime';
 import { UploadCloud, Loader2, AlertTriangle, CheckCircle2, Info, Hourglass } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -15,12 +16,13 @@ const fmtDate = (ymd) => {
   const [y, m, d] = ymd.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
-// Mutasi bank dan Laporan QRIS memakai jam WIB; recap & tampilan aplikasi memakai WITA (+1 jam).
+// Mutasi bank dan Laporan QRIS selalu memakai jam WIB; recap & tampilan aplikasi memakai zona waktu klinik
+// (selisih dari WIB mengikuti pengaturan, mis. WITA = +1 jam).
 // Pencocokan tetap membandingkan sesama WIB, konversi ini hanya untuk tampilan.
 const wita = (ymd, hhmm) => {
   const m = String(hhmm || '').match(/(\d{1,2}):(\d{2})/);
   if (!ymd || !m) return { date: ymd, time: hhmm || '' };
-  let t = Number(m[1]) * 60 + Number(m[2]) + 60;
+  let t = Number(m[1]) * 60 + Number(m[2]) + (tzOffsetHours() - 7) * 60;
   let date = ymd;
   if (t >= 1440) { t -= 1440; date = addDays(ymd, 1); }
   return { date, time: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` };
@@ -30,7 +32,7 @@ const fmtDateTimeWita = (ymd, hhmm) => {
   return `${fmtDate(w.date)} ${w.time}`.trim();
 };
 const METHOD_LABEL = { qris: 'QRIS', debit: 'Debit', transfer: 'Transfer' };
-const todayWita = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+const todayWita = () => clinicToday();
 
 // Ambil semua baris (Supabase membatasi 1000 baris per permintaan).
 const fetchAll = async (build) => {
@@ -165,7 +167,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
               <input type="file" accept=".pdf" className="hidden" onChange={handleFile} disabled={busy} />
             </label>
             <p className="text-xs text-slate-500">
-              Unduh "Mutasi Rekening" (PDF) dari BSINet lalu upload di sini. File hanya dibaca di browser dan tidak disimpan. Semua jam ditampilkan WITA (jam asli mutasi dan laporan QRIS adalah WIB, sudah dikonversi).
+              Unduh "Mutasi Rekening" (PDF) dari BSINet lalu upload di sini. File hanya dibaca di browser dan tidak disimpan. Semua jam ditampilkan {tzLabel()} (jam asli mutasi dan laporan QRIS adalah WIB, sudah dikonversi).
             </p>
           </div>
           {error && (
@@ -262,7 +264,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
                             {u.kind === 'lainnya' && <span className="ml-1 text-xs text-slate-400">(pemasukan lain)</span>}
                             {u.verified ? (
                               <p className="text-xs text-emerald-700">
-                                Laporan QRIS: {u.gateway.customer} · {u.gateway.issuer} · {wita(u.date, u.gateway.time).time} WITA
+                                Laporan QRIS: {u.gateway.customer} · {u.gateway.issuer} · {wita(u.date, u.gateway.time).time} {tzLabel()}
                                 {!u.gateway.how && ' · belum dicocokkan ke recap di admin'}
                               </p>
                             ) : u.method === 'qris' ? (

@@ -131,6 +131,17 @@
     </script>
   </head>
   <body>
+    <script>
+      // Portal pasien (/p/<token>): manifest per tautan supaya aplikasi terpasang dibuka di tautan itu,
+      // dan simpan event pemasangan sebelum aplikasi React siap.
+      (function () {
+        var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
+        if (!m) return;
+        var link = document.querySelector('link[rel="manifest"]');
+        if (link) link.href = '/api/portal-manifest?t=' + m[1];
+        window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__clinaraBip = e; });
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     

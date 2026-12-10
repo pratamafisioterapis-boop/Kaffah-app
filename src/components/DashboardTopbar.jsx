@@ -370,7 +370,8 @@ async function loadDetailData(type, id) {
   return null;
 }
 
-const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, variant = 'default' }) => {
+// minimal: tanpa kolom cari dan lonceng aktivitas (mode sport medicine); hanya pengalih akun yang tersisa bila ada.
+const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, variant = 'default', minimal = false }) => {
   const topbarLocation = useLocation();
   // Admin accounts (incl. an owner viewing as admin) may only hop into a
   // therapist's SOAP page — never to the owner or another admin account.
@@ -741,6 +742,8 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
   const hasResults = results.patients.length || results.appointments.length
     || results.packages.length || results.medicalRecords.length || results.menu.length;
 
+  if (minimal && !showOwnerSwitcher && !(showAdminTherapistSwitcher && !isLightLoadModeEnabled())) return null;
+
   return (
     <>
     <div className={cn(
@@ -756,6 +759,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
         <div className="absolute -top-6 right-16 w-14 h-14 rounded-full bg-app-accent-bright/10 blur-xl" />
       </div>
       <div className="relative flex items-center gap-2 sm:gap-3">
+        {!minimal && (
         <div className="relative flex-1 min-w-0 max-w-md" ref={searchRef}>
           <div
             className={cn(
@@ -937,6 +941,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
             </div>
           )}
         </div>
+        )}
 
         {showOwnerSwitcher && (
           <OwnerAccountSwitcher clinicId={ownerOrigin?.origin_clinic_id || clinicId} />
@@ -946,6 +951,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
           <AdminTherapistSwitcher clinicId={clinicId} />
         )}
 
+        {!minimal && (
         <div className="relative flex-shrink-0" ref={bellRef}>
           <button
             onClick={() => {
@@ -1020,6 +1026,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
             </div>
           )}
         </div>
+        )}
 
       </div>
     </div>

@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './therapistTheme.css';
 
+const SPORT_FONT = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 const THERAPIST_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Albert+Sans:wght@400;500;600;700&display=swap';
 
 // Kerangka halaman akun terapis: rail ikon di desktop (melebar saat disorot), tab bar bawah
@@ -14,7 +15,7 @@ const THERAPIST_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@6
 // dihitung oleh DashboardLayout; komponen ini hanya mengatur tampilan.
 
 const PRIMARY_TABS = ['/therapist', '/therapist/booking', '/therapist/appointments', '/therapist/records'];
-const SHORT_LABEL = { Dashboard: 'Beranda', 'Booking Calendar': 'Kalender', 'Riwayat Pasien': 'Riwayat', 'Evaluasi Pasien': 'Evaluasi' };
+const SHORT_LABEL = { Dashboard: 'Beranda', 'Booking Calendar': 'Kalender', 'Riwayat Pasien': 'Riwayat', 'Evaluasi Pasien': 'Evaluasi', 'Chat Pasien': 'Pesan' };
 
 const groupOf = (item) => {
   if (['/therapist/clinara-pasien', '/therapist/decrees'].includes(item.path)) return 'Komunikasi';
@@ -34,6 +35,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   const iconFor = (item) => iconMap[item.icon] || iconMap.Home;
 
   useEffect(() => { loadFontStylesheet('therapist-fonts', THERAPIST_FONTS); }, []);
+  useEffect(() => { if (clinicInfo?.postop_enabled === true) loadFontStylesheet('sport-font', SPORT_FONT); }, [clinicInfo?.postop_enabled]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   useEffect(() => {
@@ -43,8 +45,13 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
+  // Layar isian sesi: menu bawah diganti bar Simpan/Batal milik halaman itu.
+  const hideTabs = location.pathname.startsWith('/therapist/sesi/');
+
   const isActive = (item) => (item.path === '/therapist'
     ? location.pathname === '/therapist' || location.pathname === '/therapist/'
+    // Pemantauan pemulihan menyatu dengan menu Pasien di mode sport medicine.
+    : item.path === '/therapist/patients' && location.pathname.startsWith('/therapist/pasca-operasi') ? true
     : location.pathname.startsWith(item.path));
 
   const go = (item) => {
@@ -52,10 +59,14 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     if (item.onClick) item.onClick(); else navigate(item.path);
   };
 
+  // Mode sport medicine ("Satu Tangan"): menu ringkas, bilah bawah melayang, warna Biru Laut.
+  const sport = clinicInfo?.postop_enabled === true;
+
   const tabs = useMemo(() => {
+    if (sport) return navItems.filter((i) => !i.onClick).slice(0, 4);
     const picked = PRIMARY_TABS.map((p) => navItems.find((i) => i.path === p)).filter(Boolean);
     return picked.length >= 4 ? picked : [...picked, ...navItems.filter((i) => !picked.includes(i) && !i.onClick)].slice(0, 4);
-  }, [navItems]);
+  }, [navItems, sport]);
 
   const groups = GROUP_ORDER
     .map((g) => ({ name: g, items: navItems.filter((i) => groupOf(i) === g) }))
@@ -87,7 +98,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   };
 
   return (
-    <div className="tv2 min-h-screen w-full overflow-x-hidden bg-[#EDF3F7]">
+    <div className={cn('tv2 min-h-screen w-full overflow-x-hidden', sport ? 'tv2-sport bg-[#EDF3F7]' : 'bg-[#EDF3F7]')}>
       {/* Rail desktop */}
       <aside
         className={cn('group fixed inset-y-0 left-0 z-50 hidden flex-col gap-1 overflow-hidden border-r border-app-border bg-white px-3 py-3.5 transition-[width,box-shadow] duration-300 lg:flex hover:w-[248px] hover:shadow-2xl focus-within:w-[248px]', pinned)}
@@ -142,7 +153,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       <main className="min-h-screen w-full max-w-full lg:pl-[76px]">
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
-            <DashboardTopbar variant="v2" role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
+            <DashboardTopbar variant="v2" minimal={sport} role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
             {topSlot}
           </div>
           {children}
@@ -164,7 +175,17 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
               transition={{ type: 'spring', damping: 30, stiffness: 320 }}
               className="fixed inset-x-0 bottom-0 z-[56] max-h-[88vh] overflow-y-auto rounded-t-3xl bg-white px-4 pb-28 pt-4 shadow-2xl lg:hidden"
             >
-              <h2 className="mx-1 text-lg font-extrabold text-app-ink">Semua menu</h2>
+              {sport ? (
+                <div className="mx-1 flex items-center gap-3 rounded-[22px] bg-app-soft p-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-accent text-sm font-extrabold text-white">{initialsOf(userName)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-base font-extrabold text-app-ink">{typeof userName === 'string' ? userName.split(',')[0] : 'Terapis'}</span>
+                    <span className="block truncate text-xs font-semibold text-app-muted">Fisioterapis · {clinicInfo?.name || 'Klinik'}</span>
+                  </span>
+                </div>
+              ) : (
+                <h2 className="mx-1 text-lg font-extrabold text-app-ink">Semua menu</h2>
+              )}
               {groups.map((g) => (
                 <div key={g.name}>
                   <p className="mx-1 mb-2 mt-4 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-app-muted">{g.name}</p>
@@ -199,6 +220,28 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
       </AnimatePresence>
 
       {/* Tab bar bawah (HP) */}
+      {hideTabs ? null : sport ? (
+        <nav className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
+          {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
+            const active = item ? isActive(item) : menuOpen;
+            const Icon = item ? iconFor(item) : MoreHorizontal;
+            const label = item ? (SHORT_LABEL[item.label] || item.label) : 'Lainnya';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => (item ? go(item) : setMenuOpen((v) => !v))}
+                aria-current={item && active ? 'page' : undefined}
+                aria-expanded={item ? undefined : menuOpen}
+                className={cn('flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[11px] font-bold transition-colors active:scale-95', active ? 'bg-app-soft text-app-accent' : 'text-app-muted')}
+              >
+                <Icon className="h-[22px] w-[22px]" />
+                <span className="max-w-full truncate px-1">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      ) : (
       <nav className="fixed inset-x-0 bottom-0 z-[60] flex items-end justify-around rounded-t-3xl border-t border-app-border bg-white px-1.5 pb-[calc(8px+env(safe-area-inset-bottom,0px))] pt-1.5 shadow-[0_-10px_30px_-20px_rgba(10,40,60,0.5)] lg:hidden" aria-label="Menu utama">
         {tabs.slice(0, 2).map(renderTab)}
         <div className="flex min-w-0 flex-1 justify-center">
@@ -214,6 +257,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
         </div>
         {tabs.slice(2, 4).map(renderTab)}
       </nav>
+      )}
     </div>
   );
 };

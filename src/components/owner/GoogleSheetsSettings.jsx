@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getClinicTimezone } from '@/lib/clinicTime';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -22,7 +23,7 @@ const formatDateTime = (iso) => {
   if (!iso) return null;
   try {
     return new Date(iso).toLocaleString('id-ID', {
-      timeZone: 'Asia/Jakarta',
+      timeZone: getClinicTimezone(),
       day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
     });
   } catch (_e) {

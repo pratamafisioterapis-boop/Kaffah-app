@@ -112,11 +112,13 @@ const SuperAdminClinics = () => {
 
   const fetchClinics = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from('clinics').select('*').order('created_at', { ascending: false });
+    const [{ data, error }, { data: ownerRows }] = await Promise.all([
+      supabase.from('clinics').select('*').order('created_at', { ascending: false }),
+      supabase.from('users').select('id, full_name, email, phone, clinic_id').eq('role', 'owner').order('created_at', { ascending: true }),
+    ]);
     if (error) toast({ variant: 'destructive', title: 'Gagal memuat klinik', description: error.message });
     else setClinics(data || []);
 
-    const { data: ownerRows } = await supabase.from('users').select('id, full_name, email, phone, clinic_id').eq('role', 'owner').order('created_at', { ascending: true });
     const ownerMap = {};
     (ownerRows || []).forEach((o) => {
       if (!ownerMap[o.clinic_id]) ownerMap[o.clinic_id] = [];
@@ -1086,7 +1088,7 @@ const SuperAdminClinics = () => {
                 <div className="space-y-2"><label className="text-sm font-medium">No. Telepon Owner</label>
                   <Input value={form.owner_phone} onChange={(e) => setForm({ ...form, owner_phone: e.target.value })} /></div>
                 <div className="space-y-2"><label className="text-sm font-medium">Password</label>
-                  <Input type="password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Minimal 6 karakter" /></div>
+                  <Input type="password" value={form.owner_password} onChange={(e) => setForm({ ...form, owner_password: e.target.value })} placeholder="Minimal 8 karakter" /></div>
               </>
             )}
           </div>
@@ -1110,7 +1112,7 @@ const SuperAdminClinics = () => {
             <div className="space-y-2"><label className="text-sm font-medium">No. Telepon</label>
               <Input value={ownerForm.phone} onChange={(e) => setOwnerForm({ ...ownerForm, phone: e.target.value })} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">Password</label>
-              <Input type="password" value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} placeholder="Minimal 6 karakter" /></div>
+              <Input type="password" value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} placeholder="Minimal 8 karakter" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOwnerOpen(false)}>Batal</Button>

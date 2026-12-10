@@ -15,7 +15,7 @@ import {
   setDailyRecapEndTime,
   getAllRecapOptions
 } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, buildRecapOptionsMap, resolveRecapServiceLabel } from '@/lib/utils';
 import { 
   formatDateIndonesian, 
   formatTime, 
@@ -30,18 +30,19 @@ import { useAppointmentState } from '@/contexts/AppointmentStateContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import InvoiceModal from '@/components/admin/InvoiceModal';
 import AlkesSalesDialog from '@/components/admin/AlkesSalesDialog';
-import { sortRecapsByStatus } from '@/lib/dailyRecapHelpers';
+import { sortRecapsByStatus, sortRecapsKaffah, packageSessionLabel } from '@/lib/dailyRecapHelpers';
 import DatePicker from '@/components/DatePicker';
 import DailyRecapModal from '@/components/shared/DailyRecapModal';
 import DailyRecapDetailModal from '@/components/shared/DailyRecapDetailModal';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import PageHero from '@/components/shared/PageHero';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import { PortalStatusButton, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
 import PaidOnNote from '@/components/shared/PaidOnNote';
+import { clinicShifted } from '@/lib/clinicTime';
 
 // Pasien yang menerima layanan (bukan pemilik paket) berhak atas tautan portal.
 const getPortalPatient = (recap) => recap.actual_patients || recap.patients || null;
@@ -50,7 +51,7 @@ const getPortalPatient = (recap) => recap.actual_patients || recap.patients || n
 // oleh navigasi panah kiri/kanan pada tombol "Hari Ini".
 const getMakassarDateForOffset = (offsetDays) => {
   const now = new Date();
-  const wita = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+  const wita = clinicShifted(now);
   wita.setUTCDate(wita.getUTCDate() + offsetDays);
   return wita;
 };
@@ -117,6 +118,7 @@ const DailyRecap = ({ hideControls = false, showPaymentFilter = false }) => {
   const { toast } = useToast();
   const { clinicName, userDetails } = useAuth();
   // Tombol portal Clinara di rekap harian hanya untuk klinik Kaffah.
+  const isPraxis = userDetails?.clinic_id === PRAXIS_CLINIC_ID;
   const portalButtonEnabled = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
   const [alkesOpen, setAlkesOpen] = useState(false);
   const [alkesEnabled, setAlkesEnabled] = useState(false);
@@ -134,7 +136,14 @@ const DailyRecap = ({ hideControls = false, showPaymentFilter = false }) => {
   }, [userDetails?.clinic_id]);
 
   const [recaps, setRecaps] = useState([]);
-  const [activeFilter, setActiveFilter] = useState(null);
+  const [activeFilter, setActiveFilter] = useState(() => {
+    // Default ke "Hari Ini" bila tidak ada rentang multi-hari tersimpan.
+    try {
+      const saved = JSON.parse(localStorage.getItem("admin_daily_recap_date_range") || 'null');
+      if (saved?.startDate && saved?.endDate && saved.startDate !== saved.endDate) return null;
+    } catch (e) { }
+    return 'today';
+  });
   const [todayOffset, setTodayOffset] = useState(0);
   const [selectedTherapist, setSelectedTherapist] = useState('');
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('');
@@ -171,7 +180,7 @@ const DailyRecap = ({ hideControls = false, showPaymentFilter = false }) => {
     const now = new Date();
 
     // Pakai timezone Makassar (WITA = UTC+8)
-    const todayMakassar = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+    const todayMakassar = clinicShifted(now)
       .toISOString()
       .split('T')[0];
 
@@ -184,7 +193,9 @@ const DailyRecap = ({ hideControls = false, showPaymentFilter = false }) => {
       const saved = localStorage.getItem("admin_daily_recap_date_range");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.startDate && parsed.endDate) {
+        // Rentang satu hari (mis. "Hari Ini" kemarin) tidak dipulihkan, supaya
+        // saat dibuka di hari berikutnya tampilan tidak tertinggal di tanggal lama.
+        if (parsed.startDate && parsed.endDate && parsed.startDate !== parsed.endDate) {
           return {
             start: parsed.startDate,
             end: parsed.endDate
@@ -262,10 +273,7 @@ useEffect(() => {
     const fetchOptions = async () => {
       const { data, error } = await getAllRecapOptions();
       if (data && !error) {
-        const mapping = {};
-        data.forEach(opt => {
-          mapping[opt.id] = opt.label;
-        });
+        const mapping = buildRecapOptionsMap(data);
         setOptionsMap(mapping);
       }
     };
@@ -352,7 +360,7 @@ useEffect(() => {
   const interval = setInterval(() => {
     const now = new Date();
 
-    const todayMakassar = new Date(now.getTime() + (8 * 60 * 60 * 1000))
+    const todayMakassar = clinicShifted(now)
       .toISOString()
       .split('T')[0];
 
@@ -407,7 +415,8 @@ end_time: r.end_time,
       : r.amount
   )
 }));
-        setRecaps(sortConfig.key ? formatted : sortRecapsByStatus(formatted));
+        const defaultSort = userDetails?.clinic_id === KAFFAH_CLINIC_ID ? sortRecapsKaffah : sortRecapsByStatus;
+        setRecaps(sortConfig.key ? formatted : defaultSort(formatted));
         setTotalRecords(count || 0);
         setTotalPages(Math.ceil((count || 0) / limit) || 1);
       }
@@ -417,7 +426,7 @@ end_time: r.end_time,
     } finally { 
       if (isMounted.current) setLoadingRecaps(false); 
     }
-  }, [queryDateRange, currentPage, limit, debouncedSearch, sortConfig, toast, selectedTherapist, selectedPaymentMethod]);
+  }, [queryDateRange, currentPage, limit, debouncedSearch, sortConfig, toast, selectedTherapist, selectedPaymentMethod, userDetails?.clinic_id]);
 
   const loadPortalSent = useCallback(async (recapList) => {
     const ids = [...new Set((recapList || []).map((r) => getPortalPatient(r)?.id).filter(Boolean))];
@@ -728,7 +737,7 @@ const getPremiumPastelBadge = (text) => {
                 // 🔥 shift ke WITA (+8) dulu, baru pakai getter UTC - biar hasilnya
                 // konsisten & tidak tergantung timezone perangkat admin (sama seperti
                 // filter "Hari Ini"/"Bulan Ini")
-                const base = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+                const base = clinicShifted(now);
 
                 const day = base.getUTCDay(); // 0 (Minggu) - 6 (Sabtu)
 
@@ -767,7 +776,7 @@ const getPremiumPastelBadge = (text) => {
               type="button"
               onClick={() => {
                 const now = new Date();
-                const base = new Date(now.getTime() + (8 * 60 * 60 * 1000));
+                const base = clinicShifted(now);
 
                 const firstDay = new Date(base.getFullYear(), base.getMonth(), 1);
                 const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0);
@@ -983,7 +992,7 @@ const getPremiumPastelBadge = (text) => {
       <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden">
         <>
           {/* ── CARD LAYOUT (mobile/narrow) ── */}
-          <div className="sm:hidden space-y-2.5 p-2 bg-slate-50/60">
+          <div className="lg:hidden space-y-2.5 p-2 bg-slate-50/60">
             {loadingRecaps ? (
               <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto w-6 h-6 text-app-accent-bright"/></div>
             ) : recaps.length === 0 ? (
@@ -992,7 +1001,7 @@ const getPremiumPastelBadge = (text) => {
                 <p>Tidak ada data rekap harian.</p>
               </div>
             ) : recaps.map((recap, idx) => {
-              const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+              const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
               const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
               const packageLabel = recap.package_type || '-';
               const mainName = recap.actual_patients?.full_name || recap.patients?.full_name || recap.guest_name || 'Nama tidak tersedia';
@@ -1036,7 +1045,13 @@ const getPremiumPastelBadge = (text) => {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-0.5">
                       <span className="whitespace-nowrap text-[15px] font-bold text-app-accent">Rp {(parseFloat(recap.amount || 0) + parseFloat(recap.goods_amount || 0)).toLocaleString('id-ID')}</span>
+                      {parseFloat(recap.tips_amount) > 0 && (
+                        <span className="whitespace-nowrap text-xs font-semibold text-amber-600">Rp {parseFloat(recap.tips_amount).toLocaleString('id-ID')} (tips)</span>
+                      )}
                       <PaidOnNote recap={recap} />
+                      {parseFloat(recap.goods_amount) > 0 && recap.goods_payment_method && recap.goods_payment_method !== recap.payment_method && (
+                        <span className="whitespace-nowrap text-xs font-medium capitalize text-slate-500">Barang: {optionsMap[recap.goods_payment_method] || recap.goods_payment_method}</span>
+                      )}
                       {parseFloat(recap.amount) > 0 && !recap.payment_method && recap.special_type !== 'free' && (
                         <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Metode belum diisi</span>
                       )}
@@ -1107,20 +1122,16 @@ const getPremiumPastelBadge = (text) => {
             })}
           </div>
           {/* ── TABLE LAYOUT (desktop/wide) ── */}
-          <div className="hidden sm:block w-full">
+          <div className="hidden lg:block w-full">
           <table className="w-full text-left table-fixed text-xs xl:text-xs 2xl:text-sm [&_.text-sm]:text-xs xl:[&_.text-sm]:text-xs 2xl:[&_.text-sm]:text-sm [&_td]:[overflow-wrap:break-word] [&_td]:[word-break:normal]">
             <colgroup>
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '11%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '12%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '7%' }} />
-              <col style={{ width: '10%' }} />
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '7%' }} />
-              <col style={{ width: '8%' }} />
+              {(isPraxis
+                ? [8, 11, 10, 10, 8, 13, 10, 9, 8, 6, 7]
+                : portalButtonEnabled
+                  // Kaffah: tanpa kolom Layanan, lebar dialihkan ke Diagnosa/Nama/Terapis
+                  ? [10, 13, 15, 10, 8, 11, 9, 9, 7, 8]
+                  : [9, 11, 10, 12, 9, 7, 10, 8, 9, 7, 8]
+              ).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
             </colgroup>
             <thead className="bg-slate-100 text-slate-900 font-semibold border-b border-slate-300">
               <tr>
@@ -1130,7 +1141,7 @@ const getPremiumPastelBadge = (text) => {
 
 <th className="px-1 xl:px-2 py-3 text-center text-slate-700 font-semibold text-xs xl:text-xs leading-tight">Diagnosa</th>
 
-<th className="px-1 xl:px-2 py-3 text-center text-slate-700 font-semibold text-xs xl:text-xs leading-tight">Layanan</th>
+{!portalButtonEnabled && <th className="px-1 xl:px-2 py-3 text-center text-slate-700 font-semibold text-xs xl:text-xs leading-tight">Layanan</th>}
 
 <th className="px-1 xl:px-2 py-3 text-center text-slate-700 font-semibold text-xs xl:text-xs leading-tight">Tipe</th>
 
@@ -1148,15 +1159,15 @@ const getPremiumPastelBadge = (text) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
-              {loadingRecaps ? <tr><td colSpan={10} className="p-8 text-center"><Loader2 className="animate-spin mx-auto w-6 h-6"/></td></tr> : 
-               recaps.length === 0 ? <tr><td colSpan={10} className="p-8 text-center text-slate-500">
+              {loadingRecaps ? <tr><td colSpan={portalButtonEnabled ? 10 : 11} className="p-8 text-center"><Loader2 className="animate-spin mx-auto w-6 h-6"/></td></tr> : 
+               recaps.length === 0 ? <tr><td colSpan={portalButtonEnabled ? 10 : 11} className="p-8 text-center text-slate-500">
                  <div className="flex flex-col items-center justify-center py-6">
                    <Search className="w-8 h-8 text-slate-300 mb-2" />
                    <p>Tidak ada data rekap harian.</p>
                  </div>
                </td></tr> :
                recaps.map((recap, idx) => {
-                 const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+                 const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
                  const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
                  const packageLabel = recap.package_type || '-';
                  
@@ -1181,7 +1192,7 @@ const getPremiumPastelBadge = (text) => {
 </td>
                      <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">{renderPatientName(recap)}</td>
                      <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center whitespace-normal text-slate-600">{renderDiagnoses(recap.diagnosis)}</td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-slate-600">{serviceLabel}</td>
+                     {!portalButtonEnabled && <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-slate-600">{serviceLabel}</td>}
                      <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">
                         <div className="max-w-full" onClick={(e) => e.stopPropagation()}>
                           <Badge className={cn("!inline-block max-w-full text-sm font-medium px-1 xl:px-2 py-0.5 rounded-md border-0 transition-none whitespace-normal break-words [overflow-wrap:anywhere] text-center leading-tight", getPremiumPastelBadge(patientTypeLabel))}>
@@ -1189,8 +1200,9 @@ const getPremiumPastelBadge = (text) => {
                           </Badge>
                         </div>
                      </td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-app-accent font-semibold">
+                     <td className={cn("px-1 py-3 xl:px-2 2xl:px-3 text-center text-app-accent font-semibold", isPraxis && "whitespace-normal [overflow-wrap:normal]")}>
                        {packageLabel}
+                       {packageSessionLabel(recap) && <div className="mt-0.5 text-xs font-medium text-violet-700">{packageSessionLabel(recap)}</div>}
                        {recap.bypass_package_id && (
                          <Badge title={recap.bypass_reason || ''} className="block mt-1 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-normal leading-tight">Di luar paket</Badge>
                        )}
@@ -1198,6 +1210,9 @@ const getPremiumPastelBadge = (text) => {
                      <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-slate-600">{recap.display_therapist_name}</td>
                      <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">
                        <div className="font-semibold text-slate-800">Rp {(parseFloat(recap.amount || 0) + parseFloat(recap.goods_amount || 0)).toLocaleString('id-ID')}</div>
+                       {parseFloat(recap.tips_amount) > 0 && (
+                         <div className="text-xs font-semibold text-amber-600 whitespace-nowrap">Rp {parseFloat(recap.tips_amount).toLocaleString('id-ID')} (tips)</div>
+                       )}
                        <PaidOnNote recap={recap} />
                        {Array.isArray(recap.payment_splits) && recap.payment_splits.length > 1 ? (
                          <div className="mt-0.5 space-y-0.5">
@@ -1209,6 +1224,9 @@ const getPremiumPastelBadge = (text) => {
                          </div>
                        ) : recap.payment_method && (
                          <div className="text-xs text-slate-500 font-medium mt-0.5 capitalize">{recap.payment_method}</div>
+                       )}
+                       {parseFloat(recap.goods_amount) > 0 && recap.goods_payment_method && recap.goods_payment_method !== recap.payment_method && (
+                         <div className="text-xs text-slate-500 font-medium capitalize whitespace-nowrap">Barang: {optionsMap[recap.goods_payment_method] || recap.goods_payment_method}</div>
                        )}
                        {parseFloat(recap.amount) > 0 && !recap.payment_method && recap.special_type !== 'free' && (
                          <div className="mt-0.5 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Metode belum diisi</div>

@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   getFollowUpQueue,
   markFollowUpAsSent,
+  sendTherapyReminderNow,
   markFollowUpAsCompleted,
   deleteFollowUp,
   interpolateTemplate
 } from '@/lib/api';
-import { supabase } from '@/lib/customSupabaseClient';
 import FollowUpCard from '@/components/admin/FollowUpCard';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
@@ -23,6 +23,9 @@ import {
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import PageHero from '@/components/shared/PageHero';
 import { confirmAction } from '@/lib/confirmAction';
+import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { isTherapyReminder } from '@/lib/reminderTemplate';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 // Setiap tab bisa mewakili lebih dari satu follow_up_type — mis. "Pengingat
 // Terapi" juga harus menghitung reminder homecare (therapy_reminder_homecare),
@@ -43,7 +46,16 @@ const FollowUpManagementPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('booking_appointment');
 
-  const { clinicName } = useAuth();
+  const { clinicName, userDetails } = useAuth();
+  // Praxis tidak memakai tab Reward Referral.
+  const tabs = userDetails?.clinic_id === PRAXIS_CLINIC_ID
+    ? TAB_CONFIG
+        .filter(tab => tab.value !== 'referral_reward')
+        // Praxis: booking homecare juga tampil di tab Booking.
+        .map(tab => tab.value === 'booking_appointment'
+          ? { ...tab, types: [...tab.types, 'booking_appointment_homecare'] }
+          : tab)
+    : TAB_CONFIG;
   const { toast } = useToast();
 
   // ===============================
@@ -71,36 +83,29 @@ const FollowUpManagementPage = () => {
   // Handlers
   // ===============================
 
-  // "Follow Up Rutin" tidak lagi dikirim otomatis oleh cron — admin memilih
-  // sendiri pesan mana yang dikirim, lalu mengirimnya langsung via Watzap.
-  const handleSendFollowUpRutin = async (item) => {
-    const { data, error } = await supabase.rpc('send_follow_up_whatsapp', {
-      p_queue_id: item.id
-    });
-
-    if (error || !data?.success) {
-      toast({
-        variant: 'destructive',
-        title: 'Gagal Mengirim',
-        description: error?.message || data?.message || 'Terjadi kesalahan saat mengirim pesan'
-      });
-      return;
-    }
-
-    toast({
-      title: 'Terkirim',
-      description: 'Pesan berhasil dikirim via WhatsApp'
-    });
-
-    await fetchQueue();
-  };
-
   const handleSendWA = async (item) => {
 
-    if (item.follow_up_type === 'follow_up') {
-      await handleSendFollowUpRutin(item);
+    // Reminder terapi Kaffah dikirim lewat template WABA di server (ada tombol
+    // Hadir / Reschedule / Cancel), bukan teks bebas. Klinik lain tetap wa.me.
+    if (isTherapyReminder(item)) {
+      const { error } = await sendTherapyReminderNow(item.id);
+      if (error) {
+        toast({
+          variant: 'destructive',
+          title: 'Gagal mengirim',
+          description: error.message
+        });
+      } else {
+        toast({
+          title: 'Terkirim',
+          description: 'Reminder dikirim memakai template WhatsApp.'
+        });
+      }
+      await fetchQueue();
       return;
     }
+
+    // Follow Up Rutin selalu dikirim manual lewat wa.me (tidak lewat Watzap).
 
     if (!item.phone_number) return;
 
@@ -156,10 +161,10 @@ const FollowUpManagementPage = () => {
   // Filter
   // ===============================
   const today = new Date().toLocaleDateString('en-CA', {
-    timeZone: 'Asia/Makassar'
+    timeZone: getClinicTimezone()
   });
 
-  const activeTabConfig = TAB_CONFIG.find(tab => tab.value === activeTab) || TAB_CONFIG[0];
+  const activeTabConfig = tabs.find(tab => tab.value === activeTab) || tabs[0];
 
   const statusRank = { pending: 0, failed: 1, sent: 2, completed: 2, cancelled: 3 };
 const byStatus = (a, b) => (statusRank[a.status] ?? 9) - (statusRank[b.status] ?? 9);
@@ -168,7 +173,7 @@ const filteredItems = queueItems.filter(
   item =>
     item &&
     activeTabConfig.types.includes(item.follow_up_type) &&
-    item.scheduled_date?.split('T')[0] === today
+    (item.scheduled_date?.split('T')[0] === today || item.carried_over)
 );
 const displayItems =
   activeTab === 'package_expiry'
@@ -212,7 +217,7 @@ const getCount = (types) => {
     i =>
       i &&
       types.includes(i.follow_up_type) &&
-      i.scheduled_date?.split('T')[0] === today
+      (i.scheduled_date?.split('T')[0] === today || i.carried_over)
   ).length;
 };
   // ===============================
@@ -235,7 +240,7 @@ const getCount = (types) => {
       >
 
         <TabsList className="w-full h-auto flex-nowrap justify-start gap-1.5 overflow-x-auto scrollbar-hide snap-x snap-mandatory bg-slate-50 border border-slate-200 rounded-app p-1.5 -mx-1 px-1 sm:mx-0 sm:px-1.5">
-          {TAB_CONFIG.map(tab => {
+          {tabs.map(tab => {
             const Icon = tab.icon;
             const count = getCount(tab.types);
             return (

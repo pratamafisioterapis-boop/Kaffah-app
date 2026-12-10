@@ -9,12 +9,70 @@
 //   - text dikirim apa adanya (teks biasa, tanpa parse_mode, supaya karakter
 //     seperti _ atau * dari nama pasien tidak merusak pesan).
 //
-// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET
+// Pemisahan grup: event tertentu bisa dialihkan ke grup Telegram sendiri lewat secret
+// (lihat EVENT_ROUTES). Urutan tujuan: tabel telegram_group_routes (diisi owner dengan
+// mengetik /grup_<nama> di grup), lalu secret cadangan, lalu TELEGRAM_CHAT_ID.
+//   feedback_baru -> rute "feedback" (grup Feedback Pasien), cadangan TELEGRAM_FEEDBACK_CHAT_ID
+//   gudang_ambil  -> rute "gudang_ambil" (admin ambil barang gudang)
+//   gudang_stok, gudang_stok_menipis -> rute "gudang_stok" (stok gudang owner + peringatan menipis/habis)
+//   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
+//   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
+//   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
+//   salinan push owner berjudul pengajuan (izin terapis, tukar shift/jadwal, template SOAP, pengecualian) -> rute
+//   "pengajuan" (grup Pengajuan, /grup_pengajuan) dengan tombol Setujui/Tolak
+//   waiting_list_baru, waiting_list_ubah -> rute "waiting_list" (grup Waiting List; peringatan slot kosong
+//   dikirim langsung oleh wa-ai-reply ke rute yang sama)
+//   laporan_keuangan, laporan_operasional -> rute dengan nama yang sama (laporan malam dipisah dua grup)
+//   error_sistem -> rute "error_sistem" (grup Error Sistem; error baru dari aplikasi untuk super admin)
+//
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
+//          TELEGRAM_FEEDBACK_CHAT_ID (opsional)
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID");
 const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
+
+// event -> rute grup (+ secret cadangan). Tambah baris baru untuk memisah grup berikutnya.
+const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
+  feedback_baru: { route: "feedback", secret: "TELEGRAM_FEEDBACK_CHAT_ID" },
+  gudang_ambil: { route: "gudang_ambil", secret: "TELEGRAM_GUDANG_AMBIL_CHAT_ID" },
+  gudang_stok: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
+  gudang_stok_menipis: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
+  cash_setoran: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  cash_kas_kecil: { route: "cash", secret: "TELEGRAM_CASH_CHAT_ID" },
+  booking_owner_sendiri: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  booking_dihapus: { route: "booking", secret: "TELEGRAM_BOOKING_CHAT_ID" },
+  pengajuan_owner: { route: "pengajuan", secret: "TELEGRAM_PENGAJUAN_CHAT_ID" },
+  waiting_list_baru: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
+  waiting_list_ubah: { route: "waiting_list", secret: "TELEGRAM_WAITING_LIST_CHAT_ID" },
+  laporan_keuangan: { route: "laporan_keuangan", secret: "TELEGRAM_LAPORAN_KEUANGAN_CHAT_ID" },
+  laporan_operasional: { route: "laporan_operasional", secret: "TELEGRAM_LAPORAN_OPERASIONAL_CHAT_ID" },
+  error_sistem: { route: "error_sistem", secret: "TELEGRAM_ERROR_SISTEM_CHAT_ID" },
+};
+async function chatIdForEvent(
+  event: string,
+  supabase: ReturnType<typeof createClient>,
+): Promise<string> {
+  const r = EVENT_ROUTES[event];
+  if (r) {
+    try {
+      const { data } = await supabase
+        .from("telegram_group_routes").select("chat_id").eq("route", r.route).maybeSingle();
+      const id = String((data as any)?.chat_id ?? "").trim();
+      if (id) return id;
+    } catch (_) { /* pakai cadangan */ }
+    const fromSecret = (Deno.env.get(r.secret) || "").trim();
+    if (fromSecret) return fromSecret;
+  }
+  return CHAT_ID!;
+}
+
+// Salinan push owner (event push_owner) yang berisi booking baru / cancelled / reschedule ikut ke grup Booking.
+const BOOKING_PUSH_RE = /^🔔\s*(✅ NEW APPOINTMENT|❌ CANCELLED|🔄 RESCHEDULED)/;
+
+// Salinan push owner berisi pengajuan dari admin/terapis ikut ke grup Pengajuan (dengan tombol Setujui/Tolak).
+const PENGAJUAN_PUSH_RE = /^🔔\s*\P{L}*\s*Pengajuan (Izin Terapis|Template SOAP|Tukar Shift|Tukar Jadwal|pengecualian)/u;
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
@@ -80,6 +138,10 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  const eventChat = await chatIdForEvent(event, supabase);
+  let bookingChat: string | null = null;
+  let pengajuanChat: string | null = null;
+
   let allSent = true;
   let firstError: string | null = null;
   let duplicates = 0;
@@ -107,6 +169,51 @@ Deno.serve(async (req) => {
       }
     } catch (_) { /* lanjut kirim */ }
 
+    // Notifikasi pengajuan override: tambahkan tombol Setujui/Tolak kalau pengajuan
+    // pending-nya dapat dipastikan (tepat satu yang cocok dengan baris "nama - alasan").
+    let replyMarkup: unknown = undefined;
+    if (message.includes("Pengajuan pengecualian")) {
+      try {
+        const line = (message.split("\n")[1] ?? "").trim();
+        const { data: pend } = await supabase
+          .from("soap_overrides")
+          .select("id, requested_by_name, reason")
+          .eq("clinic_id", ALLOWED_CLINIC_ID)
+          .eq("status", "pending");
+        const hits = (pend ?? []).filter((r: any) => `${r.requested_by_name ?? "Admin"} - ${String(r.reason).trim()}` === line);
+        if (hits.length === 1) {
+          replyMarkup = { inline_keyboard: [[
+            { text: "✅ Setujui", callback_data: `ov:a:${hits[0].id}` },
+            { text: "❌ Tolak", callback_data: `ov:r:${hits[0].id}` },
+          ]] };
+        }
+      } catch (_) { /* kirim tanpa tombol */ }
+    }
+
+    let targetChat = eventChat;
+    if (event === "push_owner" && BOOKING_PUSH_RE.test(message)) {
+      bookingChat = bookingChat ?? await chatIdForEvent("booking_owner_sendiri", supabase);
+      targetChat = bookingChat;
+    }
+    if (event === "push_owner" && PENGAJUAN_PUSH_RE.test(message)) {
+      pengajuanChat = pengajuanChat ?? await chatIdForEvent("pengajuan_owner", supabase);
+      targetChat = pengajuanChat;
+      // Tombol untuk jenis pengajuan lain (pengecualian sudah ditangani di atas): hanya bila tepat satu
+      // pengajuan pending cocok dengan teksnya, kalau tidak, putuskan lewat aplikasi.
+      if (!replyMarkup && !message.includes("Pengajuan pengecualian")) {
+        try {
+          const { data: found } = await supabase.rpc("tg_find_pending_request", { p_text: message });
+          const f = found as { kind?: string; id?: string } | null;
+          if (f?.kind && f?.id) {
+            replyMarkup = { inline_keyboard: [[
+              { text: "✅ Setujui", callback_data: `rq:${f.kind}:a:${f.id}` },
+              { text: "❌ Tolak", callback_data: `rq:${f.kind}:r:${f.id}` },
+            ]] };
+          }
+        } catch (_) { /* kirim tanpa tombol */ }
+      }
+    }
+
     let status = "failed";
     let error: string | null = null;
     try {
@@ -114,9 +221,10 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: CHAT_ID,
+          chat_id: targetChat,
           text: message,
           disable_web_page_preview: true,
+          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

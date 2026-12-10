@@ -17,6 +17,7 @@ import KonversiDokterProtectedRoute from '@/components/KonversiDokterProtectedRo
 import PemilihRelawanProtectedRoute from '@/components/PemilihRelawanProtectedRoute';
 import PemilihDpcProtectedRoute from '@/components/PemilihDpcProtectedRoute';
 import { lazyRetry } from '@/lib/lazyRetry';
+import { usePostopTherapistAccess } from '@/hooks/usePostopTherapistAccess';
 import { loadSplashFonts } from '@/lib/loadFont';
 // Halaman publik untuk pasien (tautan WhatsApp, browser apa pun): diimpor statis agar tidak
 // bergantung pada pengambilan chunk lazy yang bisa gagal di browser tertentu.
@@ -27,6 +28,7 @@ import { isStaleChunkError, reloadForStaleChunk, hardRefresh, consumeSkipSplash 
 // found after sitting idle), which should drop the user back where they were
 // rather than replay the launch splash.
 const SKIPS_SPLASH_THIS_LOAD = consumeSkipSplash();
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { PUBLIC_DOMAIN, APP_DOMAIN, isAppOnlyPath, staysOnAppDomain, isOnAppDomain, isOnPublicDomain, isTenantHost } from '@/lib/domainRouting';
 // DashboardLayout (framer-motion + topbar) hanya dipakai setelah login: lazy supaya
 // pengunjung halaman publik tidak mengunduhnya di bundle awal.
@@ -84,17 +86,27 @@ const PemilihDpcApp = React.lazy(lazyRetry(() => import('@/pages/dpc/PemilihDpcA
 // apart. Runs on first load and on every client-side route change.
 const DomainGuard = () => {
   const location = useLocation();
+  const { userDetails, loading: authLoading } = useAuth();
+  const isKaffahUser = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const { hostname, search, hash } = window.location;
 
     if (isOnAppDomain(hostname) && !staysOnAppDomain(location.pathname)) {
-      window.location.replace(`https://${PUBLIC_DOMAIN}${location.pathname}${search}${hash}`);
+      // Halaman marketing Kaffah (/booking, /pricing, dst.) hanya boleh ke kaffahphysio.id
+      // untuk pengguna klinik Kaffah. Selain itu (klinik lain / belum login) kembali ke
+      // beranda Clinara, tidak pernah ke domain Kaffah.
+      if (authLoading) return;
+      if (isKaffahUser) {
+        window.location.replace(`https://${PUBLIC_DOMAIN}${location.pathname}${search}${hash}`);
+      } else {
+        window.location.replace(`https://${APP_DOMAIN}/`);
+      }
     } else if (isOnPublicDomain(hostname) && isAppOnlyPath(location.pathname)) {
       window.location.replace(`https://${APP_DOMAIN}${location.pathname}${search}${hash}`);
     }
-  }, [location.pathname]);
+  }, [location.pathname, authLoading, isKaffahUser]);
 
   return null;
 };
@@ -265,6 +277,8 @@ const AppSplashGate = () => {
       // installed PWA -- they're one-off pages opened by someone outside
       // the clinic, not a login into the app.
       if (window.location.pathname.startsWith('/feedback/')) return false;
+      // Portal pasien (Clinara) di PWA: langsung ke isi, tanpa splash klinik.
+      if (window.location.pathname.startsWith('/p/')) return false;
       return window.matchMedia('(display-mode: standalone)').matches ||
              window.navigator.standalone === true;
     } catch {
@@ -311,6 +325,27 @@ const AppSplashGate = () => {
     return null;
   }
   return <SplashScreen onDone={() => setShowSplash(false)} />;
+};
+
+// Klinik sport medicine: owner/admin yang punya profil terapis diarahkan ke dashboard terapis.
+// Super admin yang sedang impersonasi dikecualikan supaya tetap bisa melihat tampilan owner/admin.
+const PostopRoleRedirect = () => {
+  const { pathname } = useLocation();
+  const { isImpersonating } = useAuth();
+  const { allowed } = usePostopTherapistAccess();
+  const inStaffArea = (pathname === '/owner' || pathname.startsWith('/owner/') || pathname === '/admin' || pathname.startsWith('/admin/'))
+    && !pathname.startsWith('/admin/as-therapist');
+  if (allowed && !isImpersonating && inStaffArea) return <Navigate to="/therapist" replace />;
+  return null;
+};
+
+// /therapist terbuka untuk terapis; owner/admin hanya bila klinik pasca operasi dan punya profil terapis.
+const TherapistRoute = ({ children }) => {
+  const { userDetails } = useAuth();
+  const { loading, allowed } = usePostopTherapistAccess();
+  if (loading) return <LoadingFallback />;
+  const roles = allowed ? ['therapist', 'physiotherapist', userDetails?.role] : ['therapist', 'physiotherapist'];
+  return <ProtectedRoute allowedRoles={roles}>{children}</ProtectedRoute>;
 };
 
 function App() {
@@ -391,6 +426,7 @@ function App() {
             <DomainGuard />
             <AppSplashGate />
             <ImpersonationBanner />
+            <PostopRoleRedirect />
             {/* <PWAInstallPrompt /> */}
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
@@ -542,9 +578,9 @@ function App() {
                 <Route
                   path="/therapist/*"
                   element={
-                    <ProtectedRoute allowedRoles={['therapist', 'physiotherapist']}>
+                    <TherapistRoute>
                       <TherapistDashboard />
-                    </ProtectedRoute>
+                    </TherapistRoute>
                   }
                 />
 

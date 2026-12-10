@@ -61,9 +61,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (typeof password !== "string" || password.length < 8) {
+      return new Response(JSON.stringify({ error: "Password minimal 8 karakter" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const isSuperAdmin = callerProfile.role === "super_admin";
     const isOwnerCreatingStaff =
       callerProfile.role === "owner" &&
+      !!callerProfile.clinic_id &&
       clinic_id === callerProfile.clinic_id &&
       ["admin", "therapist", "physiotherapist", "owner"].includes(role);
 
