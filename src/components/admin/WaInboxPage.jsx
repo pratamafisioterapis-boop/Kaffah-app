@@ -99,6 +99,29 @@ const Media = ({ msg }) => {
   );
 };
 
+// Penanda status di daftar chat & header: pasien baru (belum terdaftar) dan status lead.
+const StatusTags = ({ t }) => (
+  <>
+    {!t.is_registered && (
+      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md ring-1 ring-neutral-900/30 text-neutral-900">Pasien baru</span>
+    )}
+    {t.lead_status === 'followup' && (
+      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md bg-orange-500 text-white">Perlu follow up</span>
+    )}
+    {t.lead_status === 'belum_booking' && (
+      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md bg-orange-500/15 text-orange-700">Belum booking</span>
+    )}
+  </>
+);
+
+const QUICK = [
+  ['all', 'Semua', () => true],
+  ['followup', 'Perlu follow up', (t) => t.lead_status === 'followup'],
+  ['belum_booking', 'Belum booking', (t) => !!t.lead_status],
+  ['baru', 'Pasien baru', (t) => !t.is_registered],
+  ['unread', 'Belum dibaca', (t) => t.unread_count > 0],
+];
+
 const GLASS = 'bg-white/80 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-white/60 shadow-[0_8px_32px_rgba(31,41,80,0.10)]';
 const FONT = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif' };
 
@@ -115,6 +138,7 @@ const WaInboxPage = () => {
   const [loadingList, setLoadingList] = useState(true);
   const [filter, setFilter] = useState('all'); // all | waba | bablast
   const [query, setQuery] = useState('');
+  const [quick, setQuick] = useState('all');
   const [messages, setMessages] = useState([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [text, setText] = useState('');
@@ -198,12 +222,20 @@ const WaInboxPage = () => {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const qf = QUICK.find((x) => x[0] === quick)[2];
     return threads.filter((t) => {
       if (filter !== 'all' && t.channel !== filter) return false;
+      if (!qf(t)) return false;
       if (!q) return true;
       return [t.display_name, t.patient_name, t.contact_name, t.wa_id].some((v) => (v || '').toLowerCase().includes(q));
     });
-  }, [threads, filter, query]);
+  }, [threads, filter, query, quick]);
+
+  // Hitungan tiap quick action (mengikuti filter nomor).
+  const quickCounts = useMemo(() => {
+    const inCh = threads.filter((t) => filter === 'all' || t.channel === filter);
+    return Object.fromEntries(QUICK.map(([k, , fn]) => [k, inCh.filter(fn).length]));
+  }, [threads, filter]);
 
   const openThread = (t) => setParams({ c: t.conversation_id, ch: t.channel });
   // Kembali ke daftar: pakai riwayat bila thread dibuka dari daftar, supaya tombol back HP terasa wajar.
@@ -317,6 +349,27 @@ const WaInboxPage = () => {
             >{l}</button>
           ))}
         </div>
+        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {QUICK.map(([k, label]) => {
+            const on = quick === k;
+            const hot = k === 'followup' && quickCounts[k] > 0;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setQuick(k)}
+                className={`shrink-0 h-8 px-3 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition ${on
+                  ? 'bg-neutral-900 text-white'
+                  : hot ? 'bg-orange-500/15 text-orange-700 ring-1 ring-orange-500/30' : 'bg-white/80 text-neutral-700 ring-1 ring-black/5'}`}
+              >
+                {label}
+                {k !== 'all' && (
+                  <span className={`min-w-[18px] h-[18px] px-1 rounded-full text-[11px] flex items-center justify-center ${on ? 'bg-white/25' : hot ? 'bg-orange-500 text-white' : 'bg-neutral-900/10'}`}>{quickCounts[k]}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
@@ -350,6 +403,9 @@ const WaInboxPage = () => {
                     <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
                   )}
                 </div>
+                {(!t.is_registered || t.lead_status) && (
+                  <div className="flex flex-wrap gap-1 mt-1"><StatusTags t={t} /></div>
+                )}
               </div>
             </button>
           );
@@ -381,6 +437,9 @@ const WaInboxPage = () => {
                 +{active.wa_id} • {CHANNELS[active.channel].label}
                 {canReply ? ` • sisa ${left}` : ' • jendela 24 jam tertutup'}
               </span>
+              {(!active.is_registered || active.lead_status) && (
+                <span className="flex flex-wrap gap-1 mt-0.5"><StatusTags t={active} /></span>
+              )}
             </button>
             {(active.ai_handoff || active.ai_paused) && (
               <span className={`mr-2 shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full ${active.ai_handoff ? 'bg-rose-500/15 text-rose-700' : 'bg-slate-500/15 text-slate-600'}`}>
