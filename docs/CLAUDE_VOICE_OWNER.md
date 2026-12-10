@@ -111,39 +111,44 @@ KAMUS LANJUTAN: analisis manajemen (semua sudah diuji ke data; K = 'bfdc3fd8-a05
 Ubah hanya tanggal di bagian `r` atau `c`. Persen dan rasio dihitung Claude dari angka hasil query, lalu dibulatkan.
 
 Definisi:
-- **Kapasitas** = jumlah `therapist_slots.capacity` pada rentang tanggal (slot yang dibuat per terapis per hari; satu slot bisa menampung
-  beberapa pasien). **Utilisasi** = jadwal tidak batal dibagi kapasitas. Kapasitas hanya ada untuk tanggal yang slotnya sudah dibuat.
+- **Utilisasi** = sama dengan widget "Slot Utilization" dan "Capacity vs Demand" di dashboard owner: fungsi database
+  `get_available_slots_with_status_by_date(tanggal, clinic_id)` mengembalikan slot per terapis dengan `status`: `terisi` (ada pasien),
+  `aktif` (kosong), `cuti` (tidak dihitung). Kapasitas = terisi + aktif. Utilisasi = terisi / kapasitas. Jangan menghitung dari tabel
+  `therapist_slots` atau `appointments`, hasilnya beda dari layar.
 - **Terapis paling produktif** = kunjungan terbanyak (jumlah baris `daily_recaps`). **Terapis paling banyak pendapatan** = `sum(amount)` terbesar.
   Sebut keduanya bila berbeda orang.
 - **Waiting list** = `waiting_list.status = 'waiting'`. Orang = `sum(coalesce(party_size,1))`, jumlah permintaan = `count(*)`. Sebut keduanya.
-- **Perlu follow up** = `follow_up_queue` dengan `follow_up_type = 'follow_up'`, `status = 'pending'`, belum `is_expired`.
-  Yang benar-benar perlu ditindaklanjuti = jatuh tempo (`scheduled_date`) dalam 14 hari terakhir. Yang lebih lama sudah basi: sebut jumlahnya
-  terpisah dan jangan dijumlahkan ke yang mendesak. `package_expiry` tertunda ribuan baris dan sebagian besar basi, jangan disebut kecuali ditanya.
+- **Perlu follow up** = sama dengan halaman Follow Up di dashboard: baris `follow_up_queue` yang `scheduled_date`-nya HARI INI, per jenis
+  (`follow_up_type`: `follow_up` = tab Follow Up, `package_expiry` = tab Paket, `booking_appointment` dan `booking_appointment_homecare` = tab Booking,
+  `therapy_reminder` dan `therapy_reminder_homecare` = tab Pengingat Terapi, `birthday_greeting` = Ultah). Yang masih harus dikerjakan = `status = 'pending'`
+  (atau `failed`). Yang `sent`, `completed`, `cancelled` sudah selesai. Jangan menjumlah antrean hari-hari lalu: itu menumpuk dan tidak tampil di layar.
 - **Pengeluaran bulan berjalan** = `admin_expenses` + `owner_expenditures` yang BUKAN `is_auto_fixed_cost` dan tanpa `payroll_record_id`
   (itu sudah masuk fixed cost atau payroll), ditambah **fixed cost** bulanan dari `clinic_fixed_costs` (total jumlah semua baris).
   Tabel `expenses` kosong untuk Kaffah, jangan dipakai.
 - **Bulan yang sudah penuh** (bulan lalu dan sebelumnya): biaya = SEMUA `owner_expenditures` + `admin_expenses` bulan itu, sama dengan grafik
   keuangan di aplikasi. **Profit** = omzet dikurangi biaya, **margin** = profit dibagi omzet.
+- BEP, biaya bulan berjalan, dan margin bulan berjalan: angka di layar (widget Break Even Point dan Profit Margin) dihitung oleh kode aplikasi
+  dan BELUM bisa ditiru persis lewat SQL. Query 12 dan 13 hanyalah perkiraan; jangan menyebutnya sebagai angka dashboard.
 - Transport dan insentif terapis bulan berjalan dihitung aplikasi dari payroll dan akrual harian. Query di bawah TIDAK memasukkannya, jadi BEP dan
   margin bulan berjalan adalah **perkiraan**. Katakan "perkiraan", dan bahwa angka resminya ada di widget Break Even Point dashboard owner.
   Untuk margin yang andal, pakai bulan penuh.
 - Margin bulan berjalan awal bulan sering negatif karena fixed cost dihitung penuh sedangkan omzet baru sebagian. Jelaskan itu singkat.
 
 ```sql
--- 7. Utilisasi jadwal terhadap kapasitas (ubah r.a dan r.b untuk rentang; bawaan = bulan ini sampai hari ini)
+-- 7. Utilisasi slot (widget dashboard). Ubah r.a dan r.b untuk rentang; bawaan = bulan ini sampai hari ini.
+--    Satu hari saja (seperti widget "Slot Utilization"): r.a = r.b = hari ini.
 with r as (select date_trunc('month', now() at time zone 'Asia/Makassar')::date a, (now() at time zone 'Asia/Makassar')::date b)
-select (select coalesce(sum(sl.capacity),0) from therapist_slots sl join physiotherapists t on t.id=sl.therapist_id, r
-         where t.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and sl.slot_date between r.a and r.b) kapasitas,
-       (select count(*) from appointments ap, r where ap.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and ap.status<>'cancelled'
-         and (ap.appointment_date at time zone 'Asia/Makassar')::date between r.a and r.b) jadwal;
+select count(*) filter (where s.status='terisi') terisi, count(*) filter (where s.status='aktif') kosong
+from r, generate_series(r.a, r.b, interval '1 day') g(d),
+     lateral get_available_slots_with_status_by_date(g.d::date, 'bfdc3fd8-a052-4753-a5b7-229930b3237a') s;
 
--- 8. Utilisasi dan beban per terapis (rentang sama dengan r)
+-- 8. Slot terisi dan kosong per terapis (rentang sama dengan r)
 with r as (select date_trunc('month', now() at time zone 'Asia/Makassar')::date a, (now() at time zone 'Asia/Makassar')::date b)
-select t.name terapis,
- (select coalesce(sum(sl.capacity),0) from therapist_slots sl, r where sl.therapist_id=t.id and sl.slot_date between r.a and r.b) kapasitas,
- (select count(*) from appointments ap, r where ap.therapist_id=t.id and ap.status<>'cancelled'
-   and (ap.appointment_date at time zone 'Asia/Makassar')::date between r.a and r.b) jadwal
-from physiotherapists t where t.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and t.is_active order by 3 desc;
+select t.name terapis, count(*) filter (where s.status='terisi') terisi, count(*) filter (where s.status='aktif') kosong
+from r, generate_series(r.a, r.b, interval '1 day') g(d),
+     lateral get_available_slots_with_status_by_date(g.d::date, 'bfdc3fd8-a052-4753-a5b7-229930b3237a') s
+left join physiotherapists t on t.id = s.therapist_id
+group by t.name order by 2 desc;
 
 -- 9. Produktivitas dan pendapatan per terapis (bulan ini; ganti batas tanggal bila perlu)
 select coalesce(t.name,'(tanpa terapis)') terapis, count(*) kunjungan, coalesce(sum(r.amount),0) omzet
@@ -153,14 +158,16 @@ where r.clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
   and r.recap_date <= (now() at time zone 'Asia/Makassar')::date
 group by 1 order by 3 desc;
 
--- 10. Waiting list dan follow up
+-- 10. Waiting list (halaman Waiting List) dan follow up HARI INI per jenis dan status (halaman Follow Up)
 select
- (select coalesce(sum(coalesce(party_size,1)),0) from waiting_list where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and status='waiting') orang_menunggu,
  (select count(*) from waiting_list where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and status='waiting') permintaan_menunggu,
- (select count(*) filter (where scheduled_date >= (now() at time zone 'Asia/Makassar')::date-14) from follow_up_queue
-   where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and follow_up_type='follow_up' and status='pending' and not coalesce(is_expired,false)) follow_up_mendesak,
- (select count(*) filter (where scheduled_date < (now() at time zone 'Asia/Makassar')::date-14) from follow_up_queue
-   where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and follow_up_type='follow_up' and status='pending' and not coalesce(is_expired,false)) follow_up_basi;
+ (select coalesce(sum(coalesce(party_size,1)),0) from waiting_list where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a' and status='waiting') orang_menunggu;
+
+select follow_up_type, status, count(*) n
+from follow_up_queue
+where clinic_id='bfdc3fd8-a052-4753-a5b7-229930b3237a'
+  and scheduled_date = (now() at time zone 'Asia/Makassar')::date
+group by 1,2 order by 1,2;
 
 -- 11. Pengeluaran bulan ini per kategori (belum termasuk fixed cost, transport, insentif)
 select category, sum(amount) total from admin_expenses
