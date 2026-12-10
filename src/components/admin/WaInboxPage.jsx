@@ -20,13 +20,13 @@ import {
 
 // Dua nomor WhatsApp resmi klinik. Kunci sama dengan wa_inbox_messages.channel.
 const CHANNELS = {
-  waba: { label: 'Watzap', short: 'WZ', cls: 'bg-emerald-500/15 text-emerald-700' },
-  bablast: { label: 'Bablast', short: 'BB', cls: 'bg-violet-500/15 text-violet-700' },
+  waba: { label: 'Watzap', short: 'WZ', cls: 'bg-neutral-900/10 text-neutral-800' },
+  bablast: { label: 'Bablast', short: 'BB', cls: 'bg-orange-500/15 text-orange-700' },
 };
 
 const AVATAR_COLORS = [
-  'from-sky-400 to-blue-500', 'from-emerald-400 to-teal-500', 'from-violet-400 to-purple-500',
-  'from-amber-400 to-orange-500', 'from-rose-400 to-pink-500', 'from-cyan-400 to-sky-500',
+  'from-neutral-700 to-neutral-900', 'from-orange-400 to-orange-600', 'from-neutral-500 to-neutral-700',
+  'from-amber-400 to-orange-500', 'from-neutral-800 to-black', 'from-orange-300 to-amber-500',
 ];
 const hashStr = (str) => [...String(str)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const initialsOf = (name) => {
@@ -70,7 +70,7 @@ const hoursLeft = (iso) => {
 
 const StatusIcon = ({ status, onBubble }) => {
   if (status === 'failed') return <AlertCircle className="w-3.5 h-3.5 text-red-300" />;
-  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-sky-200' : 'text-sky-500'}`} />;
+  if (status === 'read') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-orange-300' : 'text-orange-500'}`} />;
   if (status === 'delivered') return <CheckCheck className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} />;
   return <Check className={`w-3.5 h-3.5 ${onBubble ? 'text-white/70' : 'text-slate-400'}`} />;
 };
@@ -301,7 +301,7 @@ const WaInboxPage = () => {
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="w-full h-9 rounded-xl bg-slate-900/[0.06] pl-9 pr-3 text-[15px] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/40"
+            className="w-full h-9 rounded-xl bg-slate-900/[0.06] pl-9 pr-3 text-[15px] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-orange-500/40"
             placeholder="Cari"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -332,13 +332,13 @@ const WaInboxPage = () => {
               key={`${t.conversation_id}-${t.channel}`}
               type="button"
               onClick={() => openThread(t)}
-              className={`w-full text-left px-4 py-2.5 flex items-center gap-3 transition active:bg-white/70 ${sel ? 'bg-blue-500/10' : 'hover:bg-white/40'}`}
+              className={`w-full text-left px-4 py-2.5 flex items-center gap-3 transition active:bg-white/70 ${sel ? 'bg-orange-500/10' : 'hover:bg-white/40'}`}
             >
               <Avatar name={nameOf(t)} seed={t.wa_id} />
               <div className="min-w-0 flex-1 border-b border-slate-900/[0.06] pb-2.5 -mb-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-[16px] truncate ${unread ? 'font-semibold' : 'font-medium'} text-slate-900`}>{nameOf(t)}</span>
-                  <span className={`text-[12px] shrink-0 ${unread ? 'text-blue-600 font-medium' : 'text-slate-500'}`}>{fmtTime(t.last_at)}</span>
+                  <span className={`text-[12px] shrink-0 ${unread ? 'text-orange-600 font-medium' : 'text-slate-500'}`}>{fmtTime(t.last_at)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {t.last_direction === 'out' && <StatusIcon status={t.last_status} />}
@@ -347,7 +347,7 @@ const WaInboxPage = () => {
                   </span>
                   <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${CHANNELS[t.channel].cls}`}>{CHANNELS[t.channel].short}</span>
                   {unread && (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
                   )}
                 </div>
               </div>
@@ -368,14 +368,14 @@ const WaInboxPage = () => {
       ) : (
         <>
           <div className={`px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 flex items-center gap-1 ${GLASS} rounded-none ring-0 border-b border-white/50`}>
-            <button type="button" onClick={closeThread} aria-label="Kembali" className="md:hidden h-10 pl-1 pr-2 flex items-center text-blue-600 active:opacity-60">
+            <button type="button" onClick={closeThread} aria-label="Kembali" className="md:hidden h-10 pl-1 pr-2 flex items-center text-orange-600 active:opacity-60">
               <ChevronLeft className="w-7 h-7" />
             </button>
             <Avatar name={nameOf(active)} seed={active.wa_id} size="w-10 h-10 text-sm" />
             <button type="button" onClick={openRename} className="min-w-0 flex-1 text-left ml-1.5 group" aria-label="Ubah nama">
               <span className="flex items-center gap-1.5">
                 <span className="font-semibold text-[16px] text-slate-900 truncate">{nameOf(active)}</span>
-                <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-blue-600" />
+                <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-orange-600" />
               </span>
               <span className="block text-[12px] text-slate-500 truncate">
                 +{active.wa_id} • {CHANNELS[active.channel].label}
@@ -405,7 +405,7 @@ const WaInboxPage = () => {
               return (
                 <div key={r.key} className={`flex ${out ? 'justify-end' : 'justify-start'} ${first ? 'mt-2' : 'mt-0.5'}`}>
                   <div className={`max-w-[82%] md:max-w-[65%] rounded-[20px] px-3.5 py-2 text-[15px] leading-snug shadow-sm ${out
-                    ? 'bg-gradient-to-b from-blue-500 to-blue-600 text-white rounded-br-md'
+                    ? 'bg-gradient-to-b from-neutral-800 to-black text-white rounded-br-md'
                     : 'bg-white/80 backdrop-blur-xl ring-1 ring-white/70 text-slate-900 rounded-bl-md'}`}
                   >
                     <Media msg={m} />
@@ -442,14 +442,14 @@ const WaInboxPage = () => {
                 onKeyDown={onKeyDown}
                 disabled={!canReply || sending}
                 placeholder={canReply ? `Pesan lewat ${CHANNELS[active.channel].label}` : 'Tidak bisa membalas'}
-                className="flex-1 resize-none rounded-[22px] bg-white/80 ring-1 ring-white/70 px-4 py-2 text-[16px] leading-6 outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-50 max-h-[132px]"
+                className="flex-1 resize-none rounded-[22px] bg-white/80 ring-1 ring-white/70 px-4 py-2 text-[16px] leading-6 outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 max-h-[132px]"
               />
               <button
                 type="button"
                 onClick={send}
                 disabled={!canReply || sending || !text.trim()}
                 aria-label="Kirim"
-                className="w-10 h-10 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md disabled:opacity-40 active:scale-95 transition"
+                className="w-10 h-10 shrink-0 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-md disabled:opacity-40 active:scale-95 transition"
               >
                 {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 -ml-0.5" />}
               </button>
@@ -463,14 +463,14 @@ const WaInboxPage = () => {
   const shell = (
     <div
       style={FONT}
-      className={`overflow-hidden grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] md:grid-cols-[360px_1fr] bg-gradient-to-br from-sky-100 via-indigo-100 to-fuchsia-100 ${standalone
+      className={`overflow-hidden grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] md:grid-cols-[360px_1fr] bg-gradient-to-br from-white via-neutral-100 to-orange-50 ${standalone
         ? 'fixed inset-0'
         : 'relative rounded-app-lg border border-white/60 shadow-sm h-[calc(100dvh-14rem)] min-h-[420px]'}`}
     >
       {/* Latar kaca: bercak warna di belakang panel */}
-      <div aria-hidden className="pointer-events-none absolute -top-24 -left-20 w-80 h-80 rounded-full bg-sky-300/50 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-fuchsia-300/40 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-emerald-200/50 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -top-24 -left-20 w-80 h-80 rounded-full bg-orange-200/50 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-neutral-300/40 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-amber-100/70 blur-3xl" />
       <div className="relative contents">
         {List}
         {Thread}
@@ -492,7 +492,7 @@ const WaInboxPage = () => {
           />
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => setRenameOpen(false)}>Batal</Button>
-            <Button onClick={saveRename} disabled={renaming}>
+            <Button onClick={saveRename} disabled={renaming} className="bg-neutral-900 hover:bg-black text-white">
               {renaming && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}Simpan
             </Button>
           </DialogFooter>
