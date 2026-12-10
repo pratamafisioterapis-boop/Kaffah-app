@@ -59,6 +59,7 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
   `wa_leads_belum_booking` + tabel `wa_lead_touches`.
 - Nama chat bisa diubah admin: kolom `wa_inbox_conversations.custom_name` (kosong = nama otomatis); RPC `wa_inbox_threads`
   mengembalikan `display_name` (custom_name > nama pasien > nama kontak > nomor). Di host `inbox.clinara.id`,
+  Pasien terdaftar dicocokkan lewat nomor (`wa_digits9`) dan tampil dengan sapaan (Mas/Mbak dari `patients.gender`); yang tidak terdaftar diberi tanda "Pasien baru". `wa_inbox_threads` juga mengembalikan `lead_status` (followup/belum_booking dari `wa_leads_belum_booking`) untuk quick action di atas daftar.
   `DashboardLayout` memakai kerangka minimal (tanpa sidebar/topbar/tombol +) dan inbox tampil layar penuh bergaya chat + glassmorphism.
 - Status terkirim/dibaca: `supabase/functions/wa-watzap-status/`.
 
