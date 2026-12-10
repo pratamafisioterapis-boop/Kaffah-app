@@ -85,15 +85,20 @@ const InvoiceTemplateKwitansi = forwardRef(({ data }, ref) => {
   const subAmount = items.reduce((s, it) => s + it.qty * it.price, 0);
   const subDisc = items.reduce((s, it) => s + it.discount, 0);
   const total = subAmount - subDisc;
+  const therapyTotal = total - goodsTotal;
 
   const groups = KWITANSI_CATEGORIES
     .map((c) => ({ ...c, rows: items.filter((it) => it.category === c.value) }))
     .filter((g) => g.rows.length > 0);
 
-  const patientName = data?.patients?.full_name || data?.patient?.full_name || data?.patient_name || data?.guest_name || '-';
-  const mr = data?.patients?.medical_record_number || data?.patient?.medical_record_number || '-';
+  // Sesi paket sharing yang hanya membayar barang (terapi Rp 0): pembeli barang adalah pasien aktual,
+  // bukan pemilik paket, sehingga nama/MR/telepon di kwitansi memakai pasien aktual.
+  const actual = data?.actual_patients;
+  const billAsActual = goodsTotal > 0 && therapyTotal <= 0 && actual?.full_name && actual?.id && actual.id !== data?.patients?.id;
+  const patientName = (billAsActual ? actual.full_name : null) || data?.patients?.full_name || data?.patient?.full_name || data?.patient_name || data?.guest_name || '-';
+  const mr = (billAsActual ? actual.medical_record_number : null) || data?.patients?.medical_record_number || data?.patient?.medical_record_number || '-';
   const admission = data?.admission_number ? `${data.admission_number} / ${mr}` : mr;
-  const phone = data?.patients?.phone || data?.patient?.phone || data?.guest_phone || '-';
+  const phone = (billAsActual ? actual.phone : null) || data?.patients?.phone || data?.patient?.phone || data?.guest_phone || '-';
   const therapist = data?.therapist?.name || data?.therapist_name || '-';
   const invoiceNo = data?.receipt_number || data?.invoice_number || '-';
   const cashier = data?.admin_signer_name || clinic.invoice_admin_name || '';
@@ -105,7 +110,6 @@ const InvoiceTemplateKwitansi = forwardRef(({ data }, ref) => {
   const printed = recapDay && !Number.isNaN(recapDay.getTime()) ? recapDay : new Date();
   const printedStr = `${pad(printed.getDate())}-${MONTHS[printed.getMonth()]}-${printed.getFullYear()}`;
 
-  const therapyTotal = total - goodsTotal;
   const therapySplits = Array.isArray(data?.payment_splits) && data.payment_splits.length > 0
     ? data.payment_splits.map((s) => ({ mode: s.payment_method, amount: num(s.amount) }))
     : [{ mode: data?.payment_method || '-', amount: therapyTotal }];
