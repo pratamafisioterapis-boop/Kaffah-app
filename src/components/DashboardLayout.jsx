@@ -24,6 +24,7 @@ import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
 import { preloadHeroImages } from '@/lib/preloadHeroImages';
 import { useClinicSetting } from '@/lib/clinicSettings';
+import { isOnInboxDomain } from '@/lib/domainRouting';
 
 // Icon Mapping
 const iconMap = {
@@ -525,6 +526,12 @@ const isPWA =
       </div>
     </div>
   );
+
+  // Aplikasi Inbox (inbox.clinara.id): tanpa sidebar, topbar (cari/lonceng/pengguna), dan tombol + menu.
+  // Halaman inbox mengatur layar penuhnya sendiri.
+  if (isOnInboxDomain()) {
+    return <div className="min-h-[100dvh] w-full">{children}</div>;
+  }
 
   // Akun terapis memakai kerangka sendiri (rail ikon + tab bar bawah); logika menu di atas tetap dipakai bersama.
   if (role === 'therapist') {

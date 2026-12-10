@@ -57,6 +57,9 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
 - UI: `src/components/admin/WaInboxPage.jsx` (`/admin/inbox`, `/owner/inbox`, hanya Kaffah) membaca RPC `wa_inbox_threads`
   (thread per percakapan+nomor) dan `wa_inbox_messages` (realtime). `WaLeadsPage.jsx` (`/lead-booking`) memakai RPC
   `wa_leads_belum_booking` + tabel `wa_lead_touches`.
+- Nama chat bisa diubah admin: kolom `wa_inbox_conversations.custom_name` (kosong = nama otomatis); RPC `wa_inbox_threads`
+  mengembalikan `display_name` (custom_name > nama pasien > nama kontak > nomor). Di host `inbox.clinara.id`,
+  `DashboardLayout` memakai kerangka minimal (tanpa sidebar/topbar/tombol +) dan inbox tampil layar penuh bergaya chat + glassmorphism.
 - Status terkirim/dibaca: `supabase/functions/wa-watzap-status/`.
 
 ### C. Asisten AI balasan WhatsApp
