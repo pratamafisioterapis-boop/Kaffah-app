@@ -99,7 +99,7 @@ const Media = ({ msg }) => {
   );
 };
 
-const GLASS = 'bg-white/55 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-white/60 shadow-[0_8px_32px_rgba(31,41,80,0.10)]';
+const GLASS = 'bg-white/80 backdrop-blur-2xl backdrop-saturate-150 ring-1 ring-white/60 shadow-[0_8px_32px_rgba(31,41,80,0.10)]';
 const FONT = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif' };
 
 const WaInboxPage = () => {
@@ -463,14 +463,10 @@ const WaInboxPage = () => {
   const shell = (
     <div
       style={FONT}
-      className={`overflow-hidden grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] md:grid-cols-[360px_1fr] bg-gradient-to-br from-white via-neutral-100 to-orange-50 ${standalone
+      className={`overflow-hidden grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] md:grid-cols-[360px_1fr] bg-neutral-100 ${standalone
         ? 'fixed inset-0'
         : 'relative rounded-app-lg border border-white/60 shadow-sm h-[calc(100dvh-14rem)] min-h-[420px]'}`}
     >
-      {/* Latar kaca: bercak warna di belakang panel */}
-      <div aria-hidden className="pointer-events-none absolute -top-24 -left-20 w-80 h-80 rounded-full bg-orange-200/50 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-neutral-300/40 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-amber-100/70 blur-3xl" />
       <div className="relative contents">
         {List}
         {Thread}
