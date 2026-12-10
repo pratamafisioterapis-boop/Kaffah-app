@@ -62,6 +62,27 @@ const dayLabel = (iso) => {
   return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
+// Pesan otomatis klinik (template Watzap) disimpan di follow_up_queue, bukan di wa_inbox_messages.
+const AUTO_LABELS = {
+  therapy_reminder: 'Pengingat terapi',
+  therapy_reminder_homecare: 'Pengingat homecare',
+  booking_appointment: 'Konfirmasi booking',
+  booking_appointment_homecare: 'Konfirmasi homecare',
+  booking_appointment_therapist: 'Info ke terapis',
+  reschedule_appointment: 'Ubah jadwal',
+  birthday_greeting: 'Ucapan ulang tahun',
+  package_expiry: 'Pengingat paket',
+  follow_up: 'Follow up',
+  referral_reward: 'Reward referral',
+};
+const autoLabel = (t) => AUTO_LABELS[t] || String(t || 'Pesan otomatis').replace(/_/g, ' ');
+// "[waktu]" diisi "Selamat Pagi/Siang/Sore/Malam" saat kirim; di antrean masih berupa placeholder.
+const fillWaktu = (text, iso) => {
+  const h = new Date(iso).getHours();
+  const w = h < 11 ? 'Selamat Pagi' : h < 15 ? 'Selamat Siang' : h < 18 ? 'Selamat Sore' : 'Selamat Malam';
+  return String(text || '').replace(/\[waktu\]/gi, w);
+};
+
 const hoursLeft = (iso) => {
   const h = (new Date(iso).getTime() - Date.now()) / 36e5;
   if (h <= 0) return null;
@@ -182,7 +203,21 @@ const WaInboxPage = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal memuat chat', description: error.message });
     } else {
-      setMessages((data || []).reverse());
+      let list = (data || []).reverse();
+      // Template/pesan otomatis lewat nomor Watzap ikut tampil di thread, urut waktu.
+      if (activeCh === 'waba') {
+        const { data: autos } = await supabase.rpc('wa_inbox_automated_messages', { p_conversation_id: activeConv, p_limit: 100 });
+        const oldest = list.length ? new Date(list[0].created_at).getTime() : 0;
+        const extra = (autos || [])
+          .filter((a) => new Date(a.sent_at).getTime() >= oldest)
+          .map((a) => ({
+            id: `auto-${a.id}`, direction: 'out', msg_type: 'text', status: 'sent', auto: true,
+            auto_label: autoLabel(a.follow_up_type), body: fillWaktu(a.body, a.sent_at),
+            created_at: a.sent_at, sent_by: null,
+          }));
+        list = [...list, ...extra].sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+      }
+      setMessages(list);
     }
     setLoadingMsgs(false);
   }, [activeConv, activeCh, toast]);
@@ -493,7 +528,8 @@ const WaInboxPage = () => {
                       : m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
                     <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10.5px] ${out ? 'text-white/70' : 'text-slate-400'}`}>
                       {out && m.template_name && <span>template •</span>}
-                      {out && !m.sent_by && !isPhoneEcho(m) && <span>{m.origin === 'admin_device' ? 'admin •' : 'otomatis •'}</span>}
+                      {out && m.auto && <span>template • {m.auto_label} •</span>}
+                      {out && !m.auto && !m.sent_by && !isPhoneEcho(m) && <span>{m.origin === 'admin_device' ? 'admin •' : 'otomatis •'}</span>}
                       <span>{fmtClock(m.created_at)}</span>
                       {out && <StatusIcon status={m.status} onBubble />}
                     </div>
