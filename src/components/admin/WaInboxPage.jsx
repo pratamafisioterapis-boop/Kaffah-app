@@ -129,7 +129,12 @@ const Media = ({ msg }) => {
 // Penanda status di daftar chat & header: pasien baru (belum terdaftar) dan status lead.
 const StatusTags = ({ t }) => (
   <>
-    {!t.is_registered && (
+    {t.staff_role && (
+      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md bg-neutral-900 text-orange-400">
+        {t.staff_role === 'terapis' ? 'Terapis' : t.staff_role === 'owner' ? 'Owner' : 'Admin'}
+      </span>
+    )}
+    {!t.staff_role && !t.is_registered && (
       <span className="text-[10px] font-semibold px-1.5 py-px rounded-md ring-1 ring-neutral-900/30 text-neutral-900">Pasien baru</span>
     )}
     {t.lead_status === 'followup' && (
@@ -145,7 +150,7 @@ const QUICK = [
   ['all', 'Semua', () => true],
   ['followup', 'Perlu follow up', (t) => t.lead_status === 'followup'],
   ['belum_booking', 'Belum booking', (t) => !!t.lead_status],
-  ['baru', 'Pasien baru', (t) => !t.is_registered],
+  ['baru', 'Pasien baru', (t) => !t.is_registered && !t.staff_role],
   ['unread', 'Belum dibaca', (t) => t.unread_count > 0],
 ];
 
@@ -460,7 +465,7 @@ const WaInboxPage = () => {
                     <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
                   )}
                 </div>
-                {(!t.is_registered || t.lead_status) && (
+                {(t.staff_role || !t.is_registered || t.lead_status) && (
                   <div className="flex flex-wrap gap-1 mt-1"><StatusTags t={t} /></div>
                 )}
               </div>
@@ -494,7 +499,7 @@ const WaInboxPage = () => {
                 +{active.wa_id} • {CHANNELS[active.channel].label}
                 {canReply ? ` • sisa ${left}` : ' • jendela 24 jam tertutup'}
               </span>
-              {(!active.is_registered || active.lead_status) && (
+              {(active.staff_role || !active.is_registered || active.lead_status) && (
                 <span className="flex flex-wrap gap-1 mt-0.5"><StatusTags t={active} /></span>
               )}
             </button>
