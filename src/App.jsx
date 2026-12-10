@@ -29,7 +29,7 @@ import { isStaleChunkError, reloadForStaleChunk, hardRefresh, consumeSkipSplash 
 // rather than replay the launch splash.
 const SKIPS_SPLASH_THIS_LOAD = consumeSkipSplash();
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
-import { PUBLIC_DOMAIN, APP_DOMAIN, isAppOnlyPath, staysOnAppDomain, isOnAppDomain, isOnPublicDomain, isTenantHost } from '@/lib/domainRouting';
+import { PUBLIC_DOMAIN, APP_DOMAIN, isAppOnlyPath, staysOnAppDomain, isOnAppDomain, isOnInboxDomain, isOnPublicDomain, isTenantHost } from '@/lib/domainRouting';
 // DashboardLayout (framer-motion + topbar) hanya dipakai setelah login: lazy supaya
 // pengunjung halaman publik tidak mengunduhnya di bundle awal.
 const DashboardLayout = React.lazy(lazyRetry(() => import('@/components/DashboardLayout'), 'DashboardLayout'));
@@ -129,6 +129,8 @@ const isStandaloneDisplay = () => {
 };
 
 const HomeRoute = () => {
+  // inbox.clinara.id hanya untuk aplikasi Inbox Kaffah: tidak ada beranda marketing.
+  if (isOnInboxDomain()) return <Navigate to="/inbox" replace />;
   if (isOnAppDomain()) {
     if (isStandaloneDisplay()) return <Navigate to="/login" replace />;
     return <ClinaraLandingPage />;
@@ -346,6 +348,17 @@ const InboxStartRoute = () => {
   return <Navigate to={`${base}/inbox`} replace />;
 };
 
+// Di inbox.clinara.id, setelah login pengguna tidak berhenti di dashboard: langsung ke Inbox WhatsApp.
+const InboxHostRedirect = () => {
+  const { pathname } = useLocation();
+  const { userDetails } = useAuth();
+  if (!isOnInboxDomain()) return null;
+  const role = userDetails?.role;
+  if (role === 'admin' && (pathname === '/admin' || pathname === '/admin/')) return <Navigate to="/admin/inbox" replace />;
+  if (role === 'owner' && (pathname === '/owner' || pathname === '/owner/')) return <Navigate to="/owner/inbox" replace />;
+  return null;
+};
+
 // /therapist terbuka untuk terapis; owner/admin hanya bila klinik pasca operasi dan punya profil terapis.
 const TherapistRoute = ({ children }) => {
   const { userDetails } = useAuth();
@@ -434,6 +447,7 @@ function App() {
             <AppSplashGate />
             <ImpersonationBanner />
             <PostopRoleRedirect />
+            <InboxHostRedirect />
             {/* <PWAInstallPrompt /> */}
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
