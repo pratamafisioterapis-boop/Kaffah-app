@@ -1615,7 +1615,7 @@ async function sendText(admin: Admin, clinicId: string, conv: any, body: string,
   const { data: wa } = await admin.from("wa_settings")
     .select("api_key, number_key, enabled, inbox_enabled")
     .eq("clinic_id", clinicId).maybeSingle();
-  if (!wa?.inbox_enabled || !wa.enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
+  if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
     throw new Error("Inbox WhatsApp belum aktif");
   }
   const to = normalizePhone(conv.wa_id);
@@ -1651,7 +1651,7 @@ async function sendImage(admin: Admin, clinicId: string, conv: any, url: string,
   const { data: wa } = await admin.from("wa_settings")
     .select("api_key, number_key, enabled, inbox_enabled")
     .eq("clinic_id", clinicId).maybeSingle();
-  if (!wa?.inbox_enabled || !wa.enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
+  if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
     throw new Error("Inbox WhatsApp belum aktif");
   }
   const res = await fetch("https://api.watzap.id/v1/waba_send_image_url", {
