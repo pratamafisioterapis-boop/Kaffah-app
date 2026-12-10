@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { isOnInboxDomain } from '@/lib/domainRouting';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -244,7 +245,12 @@ const WaLeadsPage = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6 p-3 sm:p-0 pt-[max(env(safe-area-inset-top),0.75rem)] sm:pt-0">
+      {isOnInboxDomain() && (
+        <Link to={`${userDetails?.role === 'owner' ? '/owner' : '/admin'}/inbox`} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600">
+          ← Kembali ke chat
+        </Link>
+      )}
       <PageHero
         image="/hero/clinara-followup-hero.webp"
         title="Lead Belum"
