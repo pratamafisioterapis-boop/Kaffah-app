@@ -992,7 +992,7 @@ const getPremiumPastelBadge = (text) => {
       <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden">
         <>
           {/* ── CARD LAYOUT (mobile/narrow) ── */}
-          <div className="sm:hidden space-y-2.5 p-2 bg-slate-50/60">
+          <div className="lg:hidden space-y-2.5 p-2 bg-slate-50/60">
             {loadingRecaps ? (
               <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto w-6 h-6 text-app-accent-bright"/></div>
             ) : recaps.length === 0 ? (
@@ -1122,7 +1122,7 @@ const getPremiumPastelBadge = (text) => {
             })}
           </div>
           {/* ── TABLE LAYOUT (desktop/wide) ── */}
-          <div className="hidden sm:block w-full">
+          <div className="hidden lg:block w-full">
           <table className="w-full text-left table-fixed text-xs xl:text-xs 2xl:text-sm [&_.text-sm]:text-xs xl:[&_.text-sm]:text-xs 2xl:[&_.text-sm]:text-sm [&_td]:[overflow-wrap:break-word] [&_td]:[word-break:normal]">
             <colgroup>
               {(isPraxis
