@@ -1049,6 +1049,9 @@ const getPremiumPastelBadge = (text) => {
                         <span className="whitespace-nowrap text-xs font-semibold text-amber-600">Rp {parseFloat(recap.tips_amount).toLocaleString('id-ID')} (tips)</span>
                       )}
                       <PaidOnNote recap={recap} />
+                      {parseFloat(recap.goods_amount) > 0 && recap.goods_payment_method && recap.goods_payment_method !== recap.payment_method && (
+                        <span className="whitespace-nowrap text-xs font-medium capitalize text-slate-500">Barang: {optionsMap[recap.goods_payment_method] || recap.goods_payment_method}</span>
+                      )}
                       {parseFloat(recap.amount) > 0 && !recap.payment_method && recap.special_type !== 'free' && (
                         <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Metode belum diisi</span>
                       )}
@@ -1221,6 +1224,9 @@ const getPremiumPastelBadge = (text) => {
                          </div>
                        ) : recap.payment_method && (
                          <div className="text-xs text-slate-500 font-medium mt-0.5 capitalize">{recap.payment_method}</div>
+                       )}
+                       {parseFloat(recap.goods_amount) > 0 && recap.goods_payment_method && recap.goods_payment_method !== recap.payment_method && (
+                         <div className="text-xs text-slate-500 font-medium capitalize whitespace-nowrap">Barang: {optionsMap[recap.goods_payment_method] || recap.goods_payment_method}</div>
                        )}
                        {parseFloat(recap.amount) > 0 && !recap.payment_method && recap.special_type !== 'free' && (
                          <div className="mt-0.5 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Metode belum diisi</div>
