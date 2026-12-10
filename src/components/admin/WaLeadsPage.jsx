@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -17,8 +18,8 @@ import {
 
 // Dua nomor WhatsApp resmi klinik. `channel` sama dengan wa_inbox_messages.channel.
 const CHANNELS = [
-  { value: 'waba', label: 'Watzap', hint: '0812-3333-9435', canSend: true },
-  { value: 'bablast', label: 'Bablast (Kimmy)', hint: '0852-4596-5745', canSend: false },
+  { value: 'waba', label: 'Watzap', hint: '0812-3333-9435' },
+  { value: 'bablast', label: 'Bablast (Kimmy)', hint: '0852-4596-5745' },
 ];
 
 const MAX_TOUCHES = 3;
@@ -58,8 +59,6 @@ const hoursLeft = (iso) => {
   if (h <= 0) return null;
   return h >= 1 ? `${Math.floor(h)} jam` : `${Math.max(1, Math.round(h * 60))} menit`;
 };
-
-const waLink = (waId) => `https://wa.me/${String(waId).replace(/\D/g, '')}`;
 
 const WaLeadsPage = () => {
   const { user, userDetails } = useAuth();
@@ -128,12 +127,12 @@ const WaLeadsPage = () => {
     if (error) throw error;
   };
 
-  const sendViaWatzap = async () => {
+  const sendViaApp = async () => {
     if (!draft.trim()) return;
     setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke('wa-watzap-send', {
-        body: { to: active.wa_id, body: draft.trim() },
+      const { data, error } = await supabase.functions.invoke('wa-inbox-send', {
+        body: { conversation_id: active.conversation_id, channel: active.channel, body: draft.trim() },
       });
       if (error || !data?.success) {
         throw new Error(data?.error || error?.message || 'Pengiriman gagal');
@@ -238,14 +237,10 @@ const WaLeadsPage = () => {
     );
   };
 
-  const canSendFromApp = active && channelInfo.canSend && active.window_open;
+  const canSendFromApp = active && active.window_open;
   let sendBlockedReason = '';
   if (active && !canSendFromApp) {
-    if (!channelInfo.canSend) {
-      sendBlockedReason = 'Bablast belum bisa mengirim dari aplikasi ini. Salin pesan, kirim lewat dashboard Bablast, lalu tekan “Tandai sudah dihubungi”.';
-    } else {
-      sendBlockedReason = 'Jendela 24 jam sudah tertutup, jadi WhatsApp hanya mengizinkan template yang disetujui Meta (belum ada template untuk follow-up lead). Salin pesan dan kirim manual, lalu tandai sudah dihubungi.';
-    }
+    sendBlockedReason = 'Jendela 24 jam di nomor ini sudah tertutup, jadi WhatsApp hanya mengizinkan template yang disetujui Meta (belum ada template untuk follow-up lead). Salin pesan dan kirim manual, lalu tandai sudah dihubungi.';
   }
 
   return (
@@ -329,15 +324,15 @@ const WaLeadsPage = () => {
               </Button>
             )}
             {canSendFromApp && (
-              <Button onClick={sendViaWatzap} disabled={busy || !draft.trim()} className="gap-1.5">
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}Kirim via Watzap
+              <Button onClick={sendViaApp} disabled={busy || !draft.trim()} className="gap-1.5">
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageCircle className="w-4 h-4" />}Kirim via {channelInfo.label}
               </Button>
             )}
           </DialogFooter>
           {active && (
-            <a href={waLink(active.wa_id)} target="_blank" rel="noreferrer" className="text-xs text-slate-500 underline">
-              Buka chat di WhatsApp
-            </a>
+            <Link to={`${userDetails?.role === 'owner' ? '/owner' : '/admin'}/inbox?c=${active.conversation_id}&ch=${active.channel}`} className="text-xs text-slate-500 underline">
+              Buka percakapan di Inbox
+            </Link>
           )}
         </DialogContent>
       </Dialog>

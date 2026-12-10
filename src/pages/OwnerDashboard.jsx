@@ -27,6 +27,7 @@ const PhysiotherapistManagementPage = React.lazy(lazyRetry(() => import('@/pages
 const MedicalRecordsPage = React.lazy(lazyRetry(() => import('@/pages/MedicalRecordsPage'), 'MedicalRecordsPage'));
 const OwnerFollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'OwnerFollowUpManagementPage'));
 const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
+const OwnerWaInboxPage = React.lazy(lazyRetry(() => import('@/components/admin/WaInboxPage'), 'OwnerWaInboxPage'));
 const OwnerWaLeadsPage = React.lazy(lazyRetry(() => import('@/components/admin/WaLeadsPage'), 'OwnerWaLeadsPage'));
 const OwnerWaitingListPage = React.lazy(lazyRetry(() => import('@/components/admin/WaitingListPage'), 'OwnerWaitingListPage'));
 
@@ -592,6 +593,7 @@ const OwnerDashboard = () => {
         <Route path="/follow-up-management" element={<OwnerFollowUpManagementPage />} />
         <Route path="/waiting-list" element={<OwnerWaitingListPage />} />
         <Route path="/lead-booking" element={<OwnerWaLeadsPage />} />
+        <Route path="/inbox" element={<OwnerWaInboxPage />} />
         <Route path="/cs-clinara" element={<ClinaraCsPage />} />
 
         {/* Reached only from the "Evaluasi Harian" tab's "Isi SOAP" button
