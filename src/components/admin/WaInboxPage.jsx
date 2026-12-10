@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { applyInboxPwaIdentity } from '@/lib/inboxPwa';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -116,6 +117,9 @@ const WaInboxPage = () => {
   }, [activeConv, activeCh, toast]);
 
   useEffect(() => { fetchThreads(); }, [fetchThreads]);
+
+  // Identitas aplikasi "Inbox Kaffah" selama halaman ini terbuka (lihat src/lib/inboxPwa.js).
+  useEffect(() => applyInboxPwaIdentity(), []);
 
   // Buka thread: muat pesan, lalu tandai percakapan sudah dibaca.
   useEffect(() => {

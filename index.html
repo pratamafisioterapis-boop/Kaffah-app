@@ -142,6 +142,20 @@
         window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__clinaraBip = e; });
       })();
     </script>
+    <script>
+      // Inbox WhatsApp (/inbox, /admin/inbox, /owner/inbox): manifest, ikon, dan nama sendiri supaya
+      // bisa dipasang sebagai aplikasi terpisah dari aplikasi Kaffah (id manifest berbeda).
+      // Logika yang sama juga dijalankan saat halaman inbox dibuka lewat navigasi di dalam aplikasi
+      // (src/lib/inboxPwa.js).
+      (function () {
+        if (!/^\/(admin\/|owner\/)?inbox\/?$/.test(location.pathname)) return;
+        var set = function (sel, prop, v) { var el = document.querySelector(sel); if (el) el[prop] = v; };
+        set('link[rel="manifest"]', 'href', '/manifest-inbox.json');
+        set('link[rel="apple-touch-icon"]', 'href', '/inbox-apple-touch-180.png');
+        set('meta[name="apple-mobile-web-app-title"]', 'content', 'Inbox Kaffah');
+        set('meta[name="theme-color"]', 'content', '#0b63e5');
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     
