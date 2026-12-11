@@ -149,7 +149,7 @@ export const SettingsScreen = ({ c, token, branding }) => {
         </div>
       </div>
       <Sheet open={dlg === 'draft'} onClose={() => setDlg(null)} title="Hapus draf?"><div className="stack"><p className="t-body t-2">Isian yang belum terkirim di perangkat ini akan dihapus. Data yang sudah terkirim tidak terpengaruh.</p><div className="row"><Btn variant="line" block onClick={() => setDlg(null)}>Batal</Btn><Btn variant="danger" block onClick={clear}>Hapus draf</Btn></div></div></Sheet>
-      <Sheet open={dlg === 'logout'} onClose={() => setDlg(null)} title="Keluar dari perangkat ini?"><div className="stack"><p className="t-body t-2">Anda perlu memasukkan tanggal lahir lagi untuk masuk. Pada pratinjau, keluar disimulasikan dan sesi Anda tetap aktif.</p><div className="row"><Btn variant="line" block onClick={() => setDlg(null)}>Batal</Btn><Btn variant="danger" block onClick={() => { setDlg(null); c.flash('Keluar disimulasikan (pratinjau)'); }}>Keluar</Btn></div></div></Sheet>
+      <Sheet open={dlg === 'logout'} onClose={() => setDlg(null)} title="Keluar dari perangkat ini?"><div className="stack"><p className="t-body t-2">Anda perlu memasukkan tanggal lahir lagi untuk masuk. {c.live ? '' : 'Pada pratinjau, keluar disimulasikan dan sesi Anda tetap aktif.'}</p><div className="row"><Btn variant="line" block onClick={() => setDlg(null)}>Batal</Btn><Btn variant="danger" block onClick={() => { setDlg(null); (c.live ? c.logout() : c.flash('Keluar disimulasikan (pratinjau)')); }}>Keluar</Btn></div></div></Sheet>
     </>
   );
 };
