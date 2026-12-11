@@ -135,7 +135,7 @@ export const Ring = ({ value, total, size = 84, stroke = 8, label, text }) => {
   return (
     <svg className="kx-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label || `${value} dari ${total}`}>
       <circle className="bg" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} />
-      <circle className="fg" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <circle className="fg" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} style={{ "--c": C }} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       <text x="50%" y="50%" textAnchor="middle" dominantBaseline="central" fontSize={size * (text ? 0.24 : 0.26)}>{text ?? `${value}/${total}`}</text>
     </svg>
   );

@@ -37,7 +37,7 @@ export const PainChart = ({ series, height = 260 }) => {
           {t1 === t0 && <text x={X(t0)} y={H - 8} textAnchor="middle">{fmtDate(t0, { day: 'numeric', month: 'short' })}</text>}
           {series.map((s) => (
             <g key={s.name}>
-              {s.points.length > 1 && <path d={s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.t)} ${Y(p.v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '5 5' : undefined} />}
+              {s.points.length > 1 && <path pathLength={s.dashed ? undefined : 1} className={s.dashed ? undefined : 'kx-draw'} d={s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.t)} ${Y(p.v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dashed ? '5 5' : undefined} />}
               {s.points.map((p, i) => <circle key={i} cx={X(p.t)} cy={Y(p.v)} r={hover === undefined ? 4 : 4} fill="#fff" stroke={s.color} strokeWidth="2.5" />)}
             </g>
           ))}
@@ -85,7 +85,7 @@ export const MeasureChart = ({ points, unit, height = 180 }) => {
   const Y = (v) => padT + ((hi - v) / (hi - lo || 1)) * (H - padT - padB);
   const line = (arr, color, dashed) => arr.length > 0 && (
     <g>
-      {arr.length > 1 && <path d={arr.map((p, i) => `${i ? 'L' : 'M'}${X(p.t)} ${Y(p.v)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dashed ? '5 5' : undefined} />}
+      {arr.length > 1 && <path pathLength={dashed ? undefined : 1} className={dashed ? undefined : 'kx-draw'} d={arr.map((p, i) => `${i ? 'L' : 'M'}${X(p.t)} ${Y(p.v)}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dashed ? '5 5' : undefined} />}
       {arr.map((p, i) => <circle key={i} cx={X(p.t)} cy={Y(p.v)} r="4" fill="#fff" stroke={color} strokeWidth="2.5" onPointerEnter={() => setHover({ ...p, color })} />)}
     </g>
   );

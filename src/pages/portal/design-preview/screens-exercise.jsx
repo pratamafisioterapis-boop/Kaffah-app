@@ -298,7 +298,7 @@ const TimerBody = ({ c, e, items, onPick }) => {
         <div className="segs" aria-hidden="true">{steps.map((s, i) => <i key={i} style={{ flexGrow: s.secs }}><b style={{ width: i < idx ? '100%' : i === idx ? `${Math.max(0, Math.min(100, (1 - left / (s.secs * 1000)) * 100))}%` : 0, background: PHASE_COLOR[s.kind] }} /></i>)}</div>
         <div className="ctl">
           <button className="sm" aria-label="Tahap sebelumnya" onClick={() => skip(-1)}><SkipBack size={20} /></button>
-          <button className="play" aria-label={running ? 'Jeda' : 'Lanjutkan'} onClick={() => setRunning((r) => !r)}>{running ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}</button>
+          <button className={`play${running ? " run" : ""}`} aria-label={running ? 'Jeda' : 'Lanjutkan'} onClick={() => setRunning((r) => !r)}>{running ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}</button>
           <button className="sm" aria-label="Tahap berikutnya" onClick={() => skip(1)}><SkipForward size={20} /></button>
         </div>
       </div>
