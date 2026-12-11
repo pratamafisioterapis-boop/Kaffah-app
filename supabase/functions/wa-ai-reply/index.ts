@@ -1913,6 +1913,7 @@ async function backfillAdminMessages(admin: Admin, clinicId: string, conv: any, 
         return {
           clinic_id: clinicId, conversation_id: conv.id, direction: "out", msg_type: "text",
           body: c.text, wa_message_id: c.id, status: "sent", status_at: iso, channel: "waba", created_at: iso,
+          origin: "admin_device",
         };
       });
     if (!rows.length) return 0;
