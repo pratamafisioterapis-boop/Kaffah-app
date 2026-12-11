@@ -7,6 +7,7 @@ import { loadFontStylesheet } from '@/lib/loadFont';
 import './kx.css';
 import { Btn, OverlayCtx, Pill, Segmented, Skeleton, useWidth } from './kit';
 import { SOURCES, usePreviewData, useExerciseMedia } from './data';
+import { DEMO_TOKEN, demoApi, demoBranding } from './demoData';
 import { GROUPS, PAGES } from './registry';
 import { Guard, PortalShell } from './Shell';
 import { HomeScreen, ProgressScreen } from './screens-main';
@@ -32,12 +33,14 @@ const DesignPreviewPage = () => {
   const [phase, setPhase] = useState('loading'); // loading | retry | blocked | gate | app
   const [branding, setBranding] = useState(null); const [blocked, setBlocked] = useState('invalid');
   const [session, setSession] = useState(null); const [notice, setNotice] = useState('');
+  const demo = token === DEMO_TOKEN;
   useEffect(() => { loadFontStylesheet('kx-fonts', FONTS); }, []);
 
   const backToGate = useCallback((msg) => { clearSession(token); setSession(null); setNotice(msg || ''); setPhase('gate'); }, [token]);
   const onInvalid = useCallback(() => backToGate('Sesi Anda berakhir. Masukkan tanggal lahir lagi.'), [backToGate]);
 
   useEffect(() => {
+    if (demo) { setBranding(demoBranding); setSession('demo'); setPhase('app'); return undefined; }
     let alive = true;
     (async () => {
       try {
@@ -53,7 +56,7 @@ const DesignPreviewPage = () => {
       } catch { if (alive) setPhase('retry'); }
     })();
     return () => { alive = false; };
-  }, [token]);
+  }, [token, demo]);
 
   const verify = async (dob) => {
     try { const res = await portalApi.verify(token, dob); if (res.ok) { saveSession(token, res.session); setSession(res.session); setNotice(''); setPhase('app'); } return res; }
@@ -66,7 +69,7 @@ const DesignPreviewPage = () => {
   if (phase === 'retry') return full(<div className="kx" style={{ padding: 48, textAlign: 'center' }}><h2>Belum bisa terhubung</h2><p className="t-body t-2" style={{ margin: '8px 0 16px' }}>Periksa koneksi internet Anda.</p><Btn onClick={() => window.location.reload()}>Coba lagi</Btn></div>);
   if (phase === 'blocked') return full(<div className="kx" style={{ padding: 48, textAlign: 'center' }}><h2>Tautan tidak bisa dipakai</h2><p className="t-body t-2" style={{ marginTop: 8 }}>{BLOCK_REASONS[blocked] || BLOCK_REASONS.invalid}</p><p className="t-xs t-2" style={{ marginTop: 16 }}>Alamat pratinjau: <code>/p/&lt;token-dari-tautan-pasien&gt;/design-preview</code>. Ganti bagian token dengan kode asli (tanpa tanda &lt; &gt;). Status dari server: <b>{blocked}</b></p></div>);
   if (phase === 'gate') return full(<LiveGate branding={branding} verify={verify} notice={notice || 'Masuk dengan tanggal lahir pasien untuk membuka pratinjau dengan data asli.'} />);
-  return <Gallery token={token} session={session} branding={branding} onInvalid={onInvalid} head={head} />;
+  return <Gallery token={token} session={session} branding={branding} onInvalid={onInvalid} head={head} demo={demo} />;
 };
 
 // Gerbang login sungguhan (portal_verify) dengan tata letak mengikuti lebar jendela.
@@ -81,9 +84,10 @@ const LiveGate = ({ branding, verify, notice }) => {
   );
 };
 
-const Gallery = ({ token, session, branding, onInvalid, head }) => {
-  const { data, status, reload } = usePreviewData(session, onInvalid);
-  const media = useExerciseMedia(session, data.program);
+const Gallery = ({ token, session, branding, onInvalid, head, demo }) => {
+  const api = demo ? demoApi : portalApi;
+  const { data, status, reload } = usePreviewData(session, onInvalid, api);
+  const media = useExerciseMedia(session, data.program, api);
   const [route, setRoute] = useState({ id: 'home' });
   const [device, setDevice] = useState('desktop'); const [fit, setFit] = useState(true); const [showData, setShowData] = useState(false);
   const [live, setLive] = useState(false); const [confirmLive, setConfirmLive] = useState(false);
@@ -148,7 +152,7 @@ const Gallery = ({ token, session, branding, onInvalid, head }) => {
       {head}
       <aside className="kg-side">
         <div className="hd">
-          <a href={`/p/${token}`} className="kx-btn line" style={{ width: '100%', textDecoration: 'none' }}><ArrowLeft size={16} />Kembali ke portal</a>
+          <a href={demo ? '/' : `/p/${token}`} className="kx-btn line" style={{ width: '100%', textDecoration: 'none' }}><ArrowLeft size={16} />{demo ? 'Kembali ke beranda' : 'Kembali ke portal'}</a>
           <h2 style={{ marginTop: 16, fontSize: 18 }}>Pratinjau desain portal</h2>
           <p className="t-sm t-2" style={{ marginTop: 2 }}>Modern Clinical Minimalism · {Object.keys(PAGES).length} layar</p>
         </div>
@@ -165,9 +169,11 @@ const Gallery = ({ token, session, branding, onInvalid, head }) => {
           <button className="kx-btn line" aria-pressed={!fit} onClick={() => setFit((f) => !f)}><Maximize2 size={14} />{fit ? 'Muat layar' : 'Skala 100%'}</button>
           <span className="sp" />
           <button className="kx-btn line" aria-pressed={showData} onClick={() => setShowData((s) => !s)}><Database size={14} />Sumber data</button>
-          <label className="row t-sm" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={live} onChange={(e) => (e.target.checked ? setConfirmLive(true) : (setLive(false), setLocalDone({}), setLocalFb([]), setLocalMsgs([])))} />Tulis ke data nyata</label>
+          {!demo && <label className="row t-sm" style={{ gap: 8, cursor: 'pointer' }}><input type="checkbox" checked={live} onChange={(e) => (e.target.checked ? setConfirmLive(true) : (setLive(false), setLocalDone({}), setLocalFb([]), setLocalMsgs([])))} />Tulis ke data nyata</label>}
         </div>
-        {live
+        {demo
+          ? <div className="kg-banner live"><Info size={16} />MODE DEMO: seluruh data (nama, nyeri, ROM, jadwal, chat) adalah DATA CONTOH fiktif, bukan data pasien. Untuk data asli buka /p/&lt;token&gt;/design-preview.</div>
+          : live
           ? <div className="kg-banner live"><ShieldAlert size={16} />Mode tulis AKTIF: centang latihan, laporan keluhan, dan chat tersimpan ke data pasien nyata. Booking tetap simulasi.</div>
           : <div className="kg-banner"><Info size={16} />Mode pratinjau: aksi (centang latihan, kirim laporan, chat, booking) hanya disimulasikan di layar dan tidak mengubah data pasien. Semua angka dan teks dibaca dari data asli pasien ini.</div>}
         <div className="kg-stage" ref={stageRef}>

@@ -23,7 +23,7 @@ export const SOURCES = {
 const isEmpty = (v) => v == null || (Array.isArray(v) && v.length === 0);
 
 // status: loading | ok | empty | error
-export const usePreviewData = (session, onInvalid) => {
+export const usePreviewData = (session, onInvalid, api = portalApi) => {
   const [data, setData] = useState({});
   const [status, setStatus] = useState({});
   const [errors, setErrors] = useState({});
@@ -47,19 +47,19 @@ export const usePreviewData = (session, onInvalid) => {
   }, [onInvalid]);
 
   const loaders = useCallback((s) => ({
-    home: () => portalApi.home(s),
-    features: () => portalApi.features(s),
-    progress: () => portalApi.progress(s),
-    goals: () => portalApi.goals(s),
+    home: () => api.home(s),
+    features: () => api.features(s),
+    progress: () => api.progress(s),
+    goals: () => api.goals(s),
     // Opsional, sama seperti produksi: fase gagal tidak boleh merusak pengukuran.
-    postop: () => Promise.all([portalApi.postop(s), portalApi.phase(s).catch(() => null)])
+    postop: () => Promise.all([api.postop(s), api.phase(s).catch(() => null)])
       .then(([p, ph]) => (p ? { ...p, phase_info: ph } : p)),
-    program: () => portalApi.program(s),
-    feedback: () => portalApi.listFeedback(s),
-    messages: () => portalApi.listMessages(s),
-    bookingOptions: () => portalApi.bookingOptions(s),
-    bookingSlots: () => portalApi.bookingSlots(s, 14),
-  }), []);
+    program: () => api.program(s),
+    feedback: () => api.listFeedback(s),
+    messages: () => api.listMessages(s),
+    bookingOptions: () => api.bookingOptions(s),
+    bookingSlots: () => api.bookingSlots(s, 14),
+  }), [api]);
 
   const reload = useCallback((keys) => {
     if (!session) return Promise.resolve();
@@ -73,7 +73,7 @@ export const usePreviewData = (session, onInvalid) => {
 };
 
 // Tautan video / sampul / ilustrasi (sama dengan useVideoUrls produksi, hanya baca).
-export const useExerciseMedia = (session, items) => {
+export const useExerciseMedia = (session, items, api = portalApi) => {
   const [media, setMedia] = useState({ urls: {}, posters: {}, images: {}, state: 'idle' });
   const asked = useRef(new Set());
   useEffect(() => {
@@ -82,7 +82,7 @@ export const useExerciseMedia = (session, items) => {
     if (!ids.length) return;
     ids.forEach((id) => asked.current.add(id));
     setMedia((m) => ({ ...m, state: 'loading' }));
-    portalApi.videoUrls(session, ids).then((res) => {
+    api.videoUrls(session, ids).then((res) => {
       setMedia((m) => ({
         state: 'ok',
         urls: { ...m.urls, ...Object.fromEntries(ids.map((id) => [id, res[id]?.url ?? null])) },
@@ -97,7 +97,7 @@ export const useExerciseMedia = (session, items) => {
         images: { ...m.images, ...Object.fromEntries(ids.map((id) => [id, []])) },
       }));
     });
-  }, [session, items]);
+  }, [session, items, api]);
   return media;
 };
 
