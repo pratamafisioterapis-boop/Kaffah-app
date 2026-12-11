@@ -1938,6 +1938,8 @@ function needsResponse(body: string): boolean {
   const t = String(body || "").toLowerCase();
   if (!/[a-z]/.test(t)) return false; // hanya emoji/angka/tanda baca
   if (t.includes("?")) return true;
+  // Kata tanya tanpa tanda tanya ("Jadi yg dibayar berapa itu") + urusan pembayaran/promo/voucher.
+  if (/\b(berapa|brp|apa|apakah|bagaimana|gimana|gmn|kapan|dimana|di mana|siapa|kenapa|mengapa|bisa|boleh|bayar|dibayar|membayar|pembayaran|diskon|promo|voucher|potongan|total)\b/.test(t)) return true;
   return /(sakit|nyeri|pegal|linu|kaku|bengkak|keluh|cedera|sesak|napas|nafas|pusing|mual|kebas|kesemutan|bahu|leher|punggung|pinggang|lutut|kaki|tangan|lengan|kepala|paha|betis|pergelangan|reserv|booking|book\b|jadwal|daftar|jam\s*\d|\d{1,2}[.:]\d{2}|harga|tarif|biaya|alamat|lokasi|buka|tutup|batal|cancel|pindah|ganti|reschedule|besok|hari ini|lusa)/.test(t);
 }
 
