@@ -277,12 +277,12 @@ const TOOLS = [
       properties: {
         name: { type: "string", description: "Nama pasien (nama panggilan/guest/profil WhatsApp). KOSONGKAN bila belum diketahui; JANGAN menulis keterangan seperti \"belum menyebut nama\" atau nomor telepon" },
         preferred_date: { type: "string", description: "YYYY-MM-DD bila pasien menyebut hari tertentu; kosongkan bila bebas" },
-        time_from: { type: "string", description: "HH:MM batas awal jam. 'di atas/setelah jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 10:00 (dipasangkan time_to 12:00)" },
+        time_from: { type: "string", description: "HH:MM batas awal jam. 'bisanya jam 16.00'/'jam 16 saja' (jam pasti) = time_from 16:00 DAN time_to 16:00. 'di atas/setelah jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 10:00 (dipasangkan time_to 12:00)" },
         time_to: { type: "string", description: "HH:MM batas akhir jam bila ada. 'sebelum jam 11' = 11:00; 'di jam 11'/'sekitar jam 11' = 12:00; pasien yang sudah punya jadwal hari itu dan minta lebih awal: lebih awal dari jam jadwalnya" },
         time_label: { type: "string", enum: ["pagi", "siang", "sore", "malam", "bebas"], description: "Dipakai bila jam tidak spesifik" },
         therapist_gender: { type: "string", enum: ["female", "male", "any"], description: "female = terapis wanita, male = terapis pria, any = bebas" },
         therapist_name: { type: "string", description: "Sebagian nama terapis TERTENTU yang diminta pasien (mis. \"Nisa\"); kosongkan bila pasien tidak meminta terapis tertentu" },
-        party_size: { type: "integer", description: "Jumlah orang yang mau diterapi bersamaan di jam yang sama (mis. berdua = 2). Default 1" },
+        party_size: { type: "integer", description: "Jumlah orang yang mau diterapi bersamaan di jam yang sama (mis. berdua = 2). Isi sesuai riwayat chat (jangan turun ke 1 bila sebelumnya berdua). Bila tidak diisi dan pasien sudah punya waiting list aktif, jumlah lama dipertahankan" },
         notes: { type: "string", description: "Catatan singkat untuk admin (keluhan, alasan, kondisi khusus)" },
       },
       additionalProperties: false,
@@ -1079,15 +1079,28 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         therapist_gender: gender,
         preferred_therapist_id: preferredTherapistId,
         party_size: Math.min(6, Math.max(1, Math.round(Number(input.party_size)) || 1)),
+        party_given: Number.isFinite(Number(input.party_size)) && Number(input.party_size) >= 1,
         notes: String(input.notes || "").replace(/\s+/g, " ").trim().slice(0, 300) || null,
       };
       // Mode review tetap menyimpan waiting list (tidak mengirim pesan ke pasien); simulasi murni tidak.
       if (ctx.mode === "simulate" && !ctx.review) {
-        ctx.actions.push({ type: "waiting_list", simulated: true, ...plan });
+        const { party_given: _pg, ...planOut } = plan;
+        ctx.actions.push({ type: "waiting_list", simulated: true, ...planOut });
         return { ok: true, simulated: true, note: "Mode simulasi: belum masuk waiting list sungguhan." };
       }
       if (!ctx.patientsLoaded) await loadPatients(ctx);
       const patientId = ctx.allowedPatientIds.size === 1 ? [...ctx.allowedPatientIds][0] : null;
+      // Satu nomor = satu permintaan aktif: entri 'waiting' terbaru diperbarui (bukan digandakan), dan
+      // entri lain dari nomor yang sama ditutup. Tanggal & jumlah orang lama dipertahankan bila pasien
+      // tidak menyebutnya lagi (mis. "bisanya jam 16.00" tidak boleh menghapus "berdua, Sabtu").
+      const { data: existing } = await ctx.admin.from("waiting_list")
+        .select("id, preferred_date, party_size").eq("clinic_id", ctx.clinicId).eq("phone", plan.phone).eq("status", "waiting")
+        .order("created_at", { ascending: false }).limit(20);
+      const same = (existing || [])[0];
+      const partySize = plan.party_given ? plan.party_size : Math.max(plan.party_size, ...(existing || []).map((e: any) => Number(e.party_size) || 1));
+      const prefDate = plan.preferred_date ?? (existing || []).map((e: any) => e.preferred_date).filter(Boolean).sort()[0] ?? null;
+      plan.party_size = partySize;
+      plan.preferred_date = prefDate;
       const row = {
         patient_id: patientId,
         patient_name: plan.name,
@@ -1103,15 +1116,14 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         notes: plan.notes,
         updated_at: new Date().toISOString(),
       };
-      // Permintaan yang sama dari nomor yang sama diperbarui, bukan digandakan.
-      const { data: existing } = await ctx.admin.from("waiting_list")
-        .select("id, preferred_date").eq("clinic_id", ctx.clinicId).eq("phone", plan.phone).eq("status", "waiting").limit(20);
-      const same = (existing || []).find((e: any) => (e.preferred_date ?? null) === plan.preferred_date);
+      const dupIds = (existing || []).slice(1).map((e: any) => e.id);
+      if (dupIds.length) await ctx.admin.from("waiting_list").update({ status: "cancelled", updated_at: new Date().toISOString() }).in("id", dupIds);
       const { error } = same
         ? await ctx.admin.from("waiting_list").update(row).eq("id", same.id)
         : await ctx.admin.from("waiting_list").insert({ ...row, clinic_id: ctx.clinicId, status: "waiting", source: ctx.mode === "live" ? "ai_whatsapp" : "ai_whatsapp_review" });
       if (error) return { ok: false, error: `gagal masuk waiting list: ${error.message}` };
-      ctx.actions.push({ type: "waiting_list", saved: true, ...plan });
+      const { party_given: _pg, ...planOut } = plan;
+      ctx.actions.push({ type: "waiting_list", saved: true, ...planOut });
       return { ok: true, note: "Pasien tercatat di waiting list; admin akan mengabari bila ada slot kosong." };
     }
 
@@ -2991,6 +3003,9 @@ function wlTimeText(it: any): string {
   return it.time_label && it.time_label !== "bebas" ? it.time_label : "jam bebas";
 }
 
+const WL_GRACE_MS = 30 * 60e3;
+const WL_OFFER_GAP_MS = 6 * 3600e3;
+
 function shortTherapist(t: any): string {
   const first = String(t?.name || "").split(/[ ,]/)[0];
   return `${t?.gender === "male" ? "Mas" : "Fisio"} ${first}`.trim();
@@ -3017,6 +3032,15 @@ async function offerWaitingSlotViaWa(admin: Admin, st: any, it: any, text: strin
     conv = data?.[0] ?? null;
   }
   if (!conv) return "belum pernah chat, tidak ada jendela 24 jam";
+  // Pasien baru saja bicara dengan AI/admin (entri baru dibuat/diperbarui): slot yang cocok sudah diperiksa di chat.
+  if (it.updated_at && Date.now() - Date.parse(it.updated_at) < WL_GRACE_MS) return "entri baru diperbarui, belum ditawari otomatis";
+  // Batas per pasien (per nomor, lintas entri): tawaran terakhir < 6 jam lalu, atau sudah 2 tawaran dalam 24 jam.
+  const { data: prevOffers } = await admin.from("wa_inbox_messages").select("created_at")
+    .eq("conversation_id", conv.id).eq("direction", "out").ilike("body", "%ada pasien yang cancel di jam%")
+    .gte("created_at", new Date(Date.now() - 24 * 3600e3).toISOString()).order("created_at", { ascending: false });
+  if ((prevOffers?.length || 0) >= 2 || (prevOffers?.[0] && Date.now() - Date.parse(prevOffers[0].created_at) < WL_OFFER_GAP_MS)) {
+    return "dibatasi: pasien baru saja ditawari (maks 1 per 6 jam, 2 per hari)";
+  }
   if (isIgnoredPhone(st, conv.wa_id)) return "nomor dikecualikan";
   if (conv.ai_paused) return "AI dimatikan untuk chat ini";
   const { data: last } = await admin.from("wa_inbox_messages").select("created_at, channel")
@@ -3120,6 +3144,13 @@ async function waitingListScan(admin: Admin) {
       let from = it.time_from ? String(it.time_from).slice(0, 5) : null;
       let to = it.time_to ? String(it.time_to).slice(0, 5) : null;
       if (!from && !to && WL_LABEL_RANGES[it.time_label]) [from, to] = WL_LABEL_RANGES[it.time_label];
+      // Jam pasti ("bisanya jam 16.00"): from == to, atau time_from tanpa batas akhir dari entri yang menyebut jam pasti.
+      // Toleransi +30 menit supaya slot 16:30 tetap ikut, tetapi 17:00 ke atas tidak.
+      if (from && to && from === to) {
+        const [hh, mm] = to.split(":").map(Number);
+        const tot = hh * 60 + mm + 30;
+        to = `${String(Math.floor(tot / 60)).padStart(2, "0")}:${String(tot % 60).padStart(2, "0")}`;
+      }
       const fresh: { date: string; time: string; therapist: any; freed: boolean }[] = [];
       const booked = await earliestBooked(it);
       for (const d of datesFor(it)) {
@@ -3140,9 +3171,9 @@ async function waitingListScan(admin: Admin) {
         }
       }
       const need = Math.max(1, Number(it.party_size) || 1);
+      const perTime = new Map<string, Set<string>>();
       if (need > 1) {
         // Berdua/bertiga: hanya jam yang punya slot kosong cukup (terapis berbeda) yang layak ditawarkan.
-        const perTime = new Map<string, Set<string>>();
         for (const d of datesFor(it)) for (const s of slots.get(d) || []) {
           if (it.therapist_gender !== "any" && therapists.get(s.therapist_id)?.gender !== it.therapist_gender) continue;
           const k = `${d}|${s.slot_start.slice(0, 5)}`;
@@ -3169,9 +3200,16 @@ async function waitingListScan(admin: Admin) {
       const jamNow = witaParts(nowD).minutes / 60;
       const salam = jamNow < 11 ? "Selamat pagi" : jamNow < 15 ? "Selamat siang" : jamNow < 18 ? "Selamat sore" : "Selamat malam";
       // AI mengabari pasien langsung lewat WhatsApp (mode live, jendela 24 jam masih terbuka), satu slot untuk satu pasien.
+      // Berdua dst.: sebut jumlah orang dan terapis yang tersedia di jam itu, bukan satu terapis saja.
+      const offerLine = (f: { date: string; time: string; therapist: any }) => {
+        if (need <= 1) return `${dayText(f.date)} ada pasien yang cancel di jam ${f.time} dengan ${shortTherapist(f.therapist)}`;
+        const ids = [f.therapist.id, ...[...(perTime.get(`${f.date}|${f.time}`) || [])].filter((x) => x !== f.therapist.id)].slice(0, need);
+        const names = ids.map((id) => shortTherapist(therapists.get(id) || f.therapist));
+        return `${dayText(f.date)} ada pasien yang cancel di jam ${f.time}, tersedia untuk ${need} orang sekaligus (dengan ${names.join(" dan ")})`;
+      };
       const offer = fresh.find((f) => !offeredWa.has(`${f.date}|${f.therapist.id}|${f.time}`));
       const waText = offer
-        ? `${salam} ${sapaan}, kami ingin menginformasikan kalau ${dayText(offer.date)} ada pasien yang cancel di jam ${offer.time} dengan ${shortTherapist(offer.therapist)}, apakah berkenan kami jadwalkan? 🙏`
+        ? `${salam} ${sapaan}, kami ingin menginformasikan kalau ${offerLine(offer)}, apakah berkenan kami jadwalkan? 🙏`
         : "";
       let waStatus = "slot ini sudah ditawarkan ke pasien lain";
       if (offer) {
@@ -3197,7 +3235,7 @@ async function waitingListScan(admin: Admin) {
         ...(waStatus === "terkirim"
           ? ["✅ AI sudah mengabari pasien lewat WhatsApp:", waText]
           : [`Draf WA (BELUM dikirim ke pasien: ${waStatus}; kirim dari halaman Waiting List → "Kabari via WA"):`,
-            `${salam} ${sapaan}, kami ingin menginformasikan kalau ${dayText(first.date)} ada pasien yang cancel di jam ${first.time} dengan ${shortTherapist(first.therapist)}, apakah berkenan kami jadwalkan? 🙏`]),
+            `${salam} ${sapaan}, kami ingin menginformasikan kalau ${offerLine(first)}, apakah berkenan kami jadwalkan? 🙏`]),
       ].join("\n");
       try {
         // Peringatan slot kosong waiting list masuk ke grup Waiting List (bila sudah didaftarkan).
