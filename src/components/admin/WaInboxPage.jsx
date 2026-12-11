@@ -258,6 +258,13 @@ const WaInboxPage = () => {
     return () => { supabase.removeChannel(ch); };
   }, [clinicId, fetchThreads, fetchMessages]);
 
+  // Pesan otomatis (template/kwitansi) tidak memicu realtime inbox: segarkan daftar berkala.
+  useEffect(() => {
+    if (!clinicId) return undefined;
+    const id = setInterval(() => { if (!document.hidden) fetchThreads(); }, 60000);
+    return () => clearInterval(id);
+  }, [clinicId, fetchThreads]);
+
   // Nomor Watzap tidak mengirim callback status: tarik status centang pesan keluar saat chat dibuka
   // dan berkala selama chat terbuka. Bablast memperbarui status lewat webhook (realtime di atas).
   useEffect(() => {
