@@ -18,6 +18,12 @@ import { AuthScreen, NotificationsScreen, ProfileScreen, SettingsScreen, StatesS
 // Terpisah dari /p/<token> produksi. Memakai sesi pasien yang sah (portal_verify) dan hanya MEMBACA lewat portalApi yang sama.
 // Aksi tulis (centang latihan, laporan keluhan, chat) disimulasikan di memori; booking selalu simulasi.
 const FONTS = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap';
+const BLOCK_REASONS = {
+  invalid: 'Token pada alamat ini tidak dikenali server. Salin token dari tautan portal pasien yang sebenarnya (alamat /p/xxxx yang dikirim klinik).',
+  locked: 'Tautan terkunci karena terlalu banyak salah tanggal lahir. Buka kuncinya dari menu tautan portal pasien.',
+  disabled: 'Akses tautan ini dinonaktifkan oleh klinik. Aktifkan lagi atau buat tautan baru.',
+  expired: 'Tautan ini sudah kedaluwarsa. Buat tautan baru.',
+};
 const DEVICES = { mobile: { label: 'Mobile', w: 390, h: 844, Icon: Smartphone }, tablet: { label: 'Tablet', w: 768, h: 1024, Icon: Tablet }, desktop: { label: 'Desktop', w: 1440, h: 900, Icon: Monitor } };
 const SCREENS = { home: HomeScreen, progress: ProgressScreen, program: ProgramScreen, exercise: ExerciseScreen, video: VideoScreen, timer: TimerScreen, feedback: FeedbackScreen, complaint: ComplaintScreen, chat: ChatScreen, booking: BookingScreen, education: EducationScreen, notifications: NotificationsScreen, profile: ProfileScreen, settings: SettingsScreen, states: StatesScreen };
 
@@ -58,7 +64,7 @@ const DesignPreviewPage = () => {
   const full = (children) => <div className="kx kg" style={{ display: 'block', height: '100dvh' }}>{head}{children}</div>;
   if (phase === 'loading') return full(<div style={{ padding: 32, maxWidth: 480, margin: '0 auto' }} className="kx stack"><Skeleton h={28} w="60%" /><Skeleton h={120} r={18} /></div>);
   if (phase === 'retry') return full(<div className="kx" style={{ padding: 48, textAlign: 'center' }}><h2>Belum bisa terhubung</h2><p className="t-body t-2" style={{ margin: '8px 0 16px' }}>Periksa koneksi internet Anda.</p><Btn onClick={() => window.location.reload()}>Coba lagi</Btn></div>);
-  if (phase === 'blocked') return full(<div className="kx" style={{ padding: 48, textAlign: 'center' }}><h2>Tautan tidak bisa dipakai</h2><p className="t-body t-2" style={{ marginTop: 8 }}>Pratinjau memakai tautan pasien yang sah. Buka dengan tautan portal pasien yang aktif.</p></div>);
+  if (phase === 'blocked') return full(<div className="kx" style={{ padding: 48, textAlign: 'center' }}><h2>Tautan tidak bisa dipakai</h2><p className="t-body t-2" style={{ marginTop: 8 }}>{BLOCK_REASONS[blocked] || BLOCK_REASONS.invalid}</p><p className="t-xs t-2" style={{ marginTop: 16 }}>Alamat pratinjau: <code>/p/&lt;token-dari-tautan-pasien&gt;/design-preview</code>. Ganti bagian token dengan kode asli (tanpa tanda &lt; &gt;). Status dari server: <b>{blocked}</b></p></div>);
   if (phase === 'gate') return full(<LiveGate branding={branding} verify={verify} notice={notice || 'Masuk dengan tanggal lahir pasien untuk membuka pratinjau dengan data asli.'} />);
   return <Gallery token={token} session={session} branding={branding} onInvalid={onInvalid} head={head} />;
 };
