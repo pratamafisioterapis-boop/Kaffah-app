@@ -190,17 +190,17 @@ const WaInboxPage = () => {
     [threads, activeConv, activeCh],
   );
 
-  const fetchThreads = useCallback(async () => {
+  const fetchThreads = useCallback(async (silent = false) => {
     const { data, error } = await supabase.rpc('wa_inbox_threads');
     if (error) {
-      toast({ variant: 'destructive', title: 'Gagal memuat inbox', description: error.message });
+      if (!silent) toast({ variant: 'destructive', title: 'Gagal memuat inbox', description: error.message });
     } else {
       setThreads(data || []);
     }
     setLoadingList(false);
   }, [toast]);
 
-  const fetchMessages = useCallback(async () => {
+  const fetchMessages = useCallback(async (silent = false) => {
     if (!activeConv || !activeCh) return;
     const { data, error } = await supabase
       .from('wa_inbox_messages')
@@ -210,7 +210,7 @@ const WaInboxPage = () => {
       .order('created_at', { ascending: false })
       .limit(200);
     if (error) {
-      toast({ variant: 'destructive', title: 'Gagal memuat chat', description: error.message });
+      if (!silent) toast({ variant: 'destructive', title: 'Gagal memuat chat', description: error.message });
     } else {
       let list = (data || []).reverse();
       // Template/pesan otomatis lewat nomor Watzap ikut tampil di thread, urut waktu.
@@ -246,24 +246,49 @@ const WaInboxPage = () => {
       .then(() => setThreads((prev) => prev.map((t) => (t.conversation_id === activeConv ? { ...t, unread_count: 0 } : t))));
   }, [activeConv, activeCh, fetchMessages]);
 
-  // Pesan baru muncul tanpa refresh.
+  // Pesan baru muncul tanpa refresh. Callback lewat ref supaya kanal realtime tidak putus-sambung
+  // setiap kali chat berganti; refresh digabung (debounce) agar rentetan pesan tidak membanjiri RPC.
+  const fetchThreadsRef = useRef(fetchThreads);
+  const fetchMessagesRef = useRef(fetchMessages);
+  useEffect(() => { fetchThreadsRef.current = fetchThreads; fetchMessagesRef.current = fetchMessages; });
+  const refreshTimer = useRef(null);
+  const refreshSoon = useCallback((delay = 300) => {
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => { fetchThreadsRef.current(true); fetchMessagesRef.current(true); }, delay);
+  }, []);
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
   useEffect(() => {
     if (!clinicId) return undefined;
     const ch = supabase.channel(`wa-inbox-${clinicId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_inbox_messages', filter: `clinic_id=eq.${clinicId}` }, () => {
-        fetchThreads();
-        fetchMessages();
-      })
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_inbox_messages', filter: `clinic_id=eq.${clinicId}` }, () => refreshSoon(250))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wa_inbox_conversations', filter: `clinic_id=eq.${clinicId}` }, () => refreshSoon(500))
+      // Tersambung / tersambung ulang (mis. setelah HP aktif lagi): kejar pesan yang terlewat.
+      .subscribe((status) => { if (status === 'SUBSCRIBED') refreshSoon(0); });
     return () => { supabase.removeChannel(ch); };
-  }, [clinicId, fetchThreads, fetchMessages]);
+  }, [clinicId, refreshSoon]);
 
-  // Pesan otomatis (template/kwitansi) tidak memicu realtime inbox: segarkan daftar berkala.
+  // Aplikasi dibuka lagi / jaringan kembali: langsung segarkan (koneksi realtime HP sering tertidur di latar belakang).
+  useEffect(() => {
+    const wake = () => { if (!document.hidden) refreshSoon(0); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('pageshow', wake);
+    return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('pageshow', wake);
+    };
+  }, [refreshSoon]);
+
+  // Cadangan bila realtime tidak sampai, dan untuk pesan otomatis (template/kwitansi) yang tidak memicu realtime.
   useEffect(() => {
     if (!clinicId) return undefined;
-    const id = setInterval(() => { if (!document.hidden) fetchThreads(); }, 60000);
+    const id = setInterval(() => { if (!document.hidden) refreshSoon(0); }, 12000);
     return () => clearInterval(id);
-  }, [clinicId, fetchThreads]);
+  }, [clinicId, refreshSoon]);
 
   // Nomor Watzap tidak mengirim callback status: tarik status centang pesan keluar saat chat dibuka
   // dan berkala selama chat terbuka. Bablast memperbarui status lewat webhook (realtime di atas).
