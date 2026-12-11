@@ -178,6 +178,13 @@ Admin lalu mengabari pasien dari halaman Waiting List ("Kabari via WA").
 - Pasien menyebut tanggal tertentu: peringatan bila ada slot cocok di tanggal itu.
 - Pasien tidak menyebut tanggal: peringatan hanya untuk slot cocok yang kosong HARI INI atau yang BARU kosong dalam 3 hari ke depan (pembatalan, reschedule, cuti dicabut). Slot baru kosong dideteksi dengan membandingkan snapshot slot (`wa_slot_snapshot`, `wa_slot_snapshot_dates`) antar penyapuan; tanggal yang baru pertama kali dilihat hanya dijadikan patokan tanpa peringatan.
 
+### Pembatas tawaran WA waiting list
+- Satu nomor = satu permintaan aktif: `add_to_waiting_list` memperbarui entri `waiting` terbaru, menutup (`cancelled`) duplikatnya, dan mempertahankan `party_size` / tanggal lama bila pasien tidak menyebutnya lagi.
+- Entri yang baru dibuat/diperbarui < 30 menit tidak ditawari otomatis (slot cocok sudah diperiksa di chat); peringatan Telegram tetap jalan.
+- Maks 1 tawaran WA per pasien per 6 jam dan 2 per 24 jam (dihitung dari pesan keluar "ada pasien yang cancel di jam" di percakapan, lintas entri).
+- Jam pasti (`time_from == time_to`, mis. "bisanya jam 16.00") diberi toleransi +30 menit; 17:00 tidak ikut.
+- Untuk `party_size` > 1 teks tawaran berbunyi "tersedia untuk N orang sekaligus (dengan Fisio A dan Fisio B)".
+
 ### Lampiran dilewati
 `wa-watzap-webhook` hanya memberi tahu AI untuk pesan `text` dan `button`. Gambar, dokumen, voice note, stiker, lokasi, dll. tidak dibaca dan tidak dibalas AI (tidak ada draf Telegram); admin yang menangani. Pesan tetap tersimpan di inbox.
 
