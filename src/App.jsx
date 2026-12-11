@@ -63,6 +63,7 @@ const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/pages/admin/
 const ClinaraPatientsOwner = React.lazy(lazyRetry(() => import('@/pages/owner/ClinaraPatients'), 'ClinaraPatientsOwner'));
 const ClinaraPatientsAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/ClinaraPatients'), 'ClinaraPatientsAdmin'));
 const PatientPortalPage = React.lazy(lazyRetry(() => import('@/pages/portal/PatientPortalPage'), 'PatientPortalPage'));
+const PortalDesignPreviewPage = React.lazy(lazyRetry(() => import('@/pages/portal/design-preview/DesignPreviewPage'), 'PortalDesignPreviewPage'));
 const PatientFeedbackPage = React.lazy(lazyRetry(() => import('@/pages/PatientFeedbackPage'), 'PatientFeedbackPage'));
 const FeedbackManagementOwner = React.lazy(lazyRetry(() => import('@/pages/owner/FeedbackManagement'), 'FeedbackManagementOwner'));
 const FeedbackManagementAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/FeedbackManagement'), 'FeedbackManagementAdmin'));
@@ -390,6 +391,7 @@ function App() {
           <Routes>
             <Route path="/booking" element={<ClinicBookingPage />} />
             <Route path="/p/:token" element={<PatientPortalPage />} />
+            <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
             <Route path="*" element={<ClinicTenantSitePage />} />
           </Routes>
         </Suspense>
@@ -474,6 +476,7 @@ function App() {
                 <Route path="/i/:recapId" element={<InvoiceViewPage />} />
                 <Route path="/feedback/:token" element={<PatientFeedbackPage />} />
                 <Route path="/p/:token" element={<PatientPortalPage />} />
+                <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
                 
                 {/* Protected Routes */}
                 <Route
