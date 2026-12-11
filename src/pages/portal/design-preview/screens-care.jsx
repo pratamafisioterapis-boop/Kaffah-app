@@ -3,7 +3,6 @@ import { Camera, CalendarCheck, Check, ChevronLeft, ClipboardList, Clock, Messag
 import { Avatar, Btn, Card, CardHead, Chip, Dropdown, Empty, Field, Note, Pill, Sheet, Skeleton, Source, Tabs } from './kit';
 import { PainScale, painTone } from './screens-exercise';
 import { ErrorBlock } from './screens-main';
-import { portalApi } from '@/lib/patientPortal';
 import { SOURCES, dayOf, dotTime, fmtDate, fmtTime, initials, shortName } from './data';
 
 const TAGS = ['Nyeri saat berjalan', 'Kaku pagi hari', 'Bengkak', 'Nyeri naik tangga', 'Terasa lemah', 'Sulit tidur'];
@@ -149,7 +148,6 @@ export const BookingScreen = ({ c, params }) => {
   const [step, setStep] = useState(params?.step || 1);
   const [tid, setTid] = useState(null); const [date, setDate] = useState(null); const [pick, setPick] = useState(null);
   const [note, setNote] = useState(''); const [done, setDone] = useState(null);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
 
   const therapists = useMemo(() => [...(opts?.therapists || [])].sort((a, b) => (b.id === opts?.last_therapist_id) - (a.id === opts?.last_therapist_id)), [opts]);
   // Pilihan awal mengikuti aturan portal produksi: terapis terakhir yang punya slot, lalu tanggal terdekat.
@@ -177,17 +175,6 @@ export const BookingScreen = ({ c, params }) => {
   const lead = (dayOf(days[0]).getDay() + 6) % 7; // minggu mulai Senin
   const chooseT = (id) => { setTid(id); setPick(null); const d = [...new Set(slots.filter((x) => x.therapist_id === id).map((x) => x.date))].sort(); if (!d.includes(date)) setDate(d[0] || date); };
   const t = therapists.find((x) => x.id === tid);
-  const confirm = async () => {
-    const summary = { date, time: pick, therapist: shortName(t?.name) };
-    if (!c.live) { setDone(summary); return; }
-    setBusy(true); setErr('');
-    try { await portalApi.book(c.session, tid, date, pick, note.trim()); setNote(''); setDone(summary); c.reload(['home', 'bookingSlots']); }
-    catch (e) {
-      if (e.sessionInvalid) c.onInvalid?.();
-      else { setErr(e.message || 'Booking gagal. Coba lagi.'); setPick(null); setStep(2); c.reload(['bookingSlots']); }
-    }
-    setBusy(false);
-  };
 
   if (done) {
     return (
@@ -195,7 +182,7 @@ export const BookingScreen = ({ c, params }) => {
         <span className="kx-ck" style={{ background: 'var(--teal)', borderColor: 'var(--teal)', color: '#fff', width: 64, height: 64, display: 'grid' }}><CalendarCheck size={30} /></span>
         <h2>Jadwal terbooking</h2><p className="display" style={{ fontSize: 24, lineHeight: '30px' }}>{fmtDate(done.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {dotTime(done.time)}</p>
         <p className="t-body t-2">Bersama {done.therapist}.</p>
-        {c.live ? <Note tone="info" icon={ShieldCheck}>Jadwal Anda sudah tercatat di klinik. Terapis akan menyiapkan sesi Anda.</Note> : <Note tone="info" icon={ShieldCheck}>Pratinjau desain: booking ini disimulasikan dan <b>tidak</b> dibuat di sistem klinik.</Note>}
+        <Note tone="info" icon={ShieldCheck}>Pratinjau desain: booking ini disimulasikan dan <b>tidak</b> dibuat di sistem klinik.</Note>
         <Btn block onClick={() => c.nav('home')}>Kembali ke beranda</Btn>
       </Card>
     );
@@ -258,9 +245,8 @@ export const BookingScreen = ({ c, params }) => {
           </Card>
           <div className="stack">
             <Card><Field label="Catatan untuk terapis (opsional)"><textarea className="kx-textarea" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Misalnya: mohon jadwal setelah pukul 16.00" /></Field></Card>
-            {!c.live && <Note tone="info" icon={ShieldCheck}>Pratinjau desain: tombol di bawah menyimulasikan booking dan tidak membuat janji temu sungguhan.</Note>}
-            {err && <Note tone="warn" icon={ShieldCheck}>{err}</Note>}
-            <Btn variant="blue" size="lg" block disabled={!pick || busy} onClick={confirm}>{busy ? 'Memproses…' : 'Konfirmasi booking'}</Btn>
+            <Note tone="info" icon={ShieldCheck}>Pratinjau desain: tombol di bawah menyimulasikan booking dan tidak membuat janji temu sungguhan.</Note>
+            <Btn variant="blue" size="lg" block disabled={!pick} onClick={() => setDone({ date, time: pick, therapist: shortName(t?.name) })}>Konfirmasi booking</Btn>
             <Btn variant="ghost" block onClick={() => setStep(2)}>Ubah tanggal / jam</Btn>
           </div>
         </div>

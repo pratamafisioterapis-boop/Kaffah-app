@@ -53,10 +53,3 @@ Booking **tidak pernah** dibuat sungguhan dari pratinjau (menghindari janji temu
 Warna dari brief (Navy #153653, Blue #2586B8, Sky #8BD5F2, Teal #69C7B5, bg #F5F9FD, dst.), font Plus Jakarta Sans, kartu 18px, tombol 12px,
 grid 8px, ikon Lucide. Teks sekunder kecil memakai `#5F6E82` (kontras AA); `#718096` dipertahankan sebagai token `--text-2` untuk ikon/placeholder.
 Layout mengikuti lebar bingkai (`data-bp`: sm <640, md <1024, lg <1280, xl): bottom-nav / rail / sidebar + panel konteks.
-
-## Update: tampilan baru menjadi portal produksi
-
-- `/p/:token` kini memakai `src/pages/portal/design-preview/PortalApp.jsx` (tampilan baru, data dan aksi NYATA lewat `portalApi`: centang latihan, laporan keluhan, chat, booking, keluar). Tidak ada simulasi di rute ini.
-- Perilaku produksi lama dipertahankan: kode serah-terima PWA (`?h=`), manifest, `rememberPortal`, penyegaran beranda 30 dtk, polling chat, tinggi layar `visualViewport`.
-- Portal lama masih tersedia sebagai cadangan di `/p/:token/classic` (`PatientPortalPage.jsx`, tidak diubah).
-- `/p/:token/design-preview` dan `/p/demo/design-preview` tetap ada (galeri, mode simulasi, data demo).
