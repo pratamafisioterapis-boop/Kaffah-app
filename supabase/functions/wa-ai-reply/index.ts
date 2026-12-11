@@ -1898,7 +1898,9 @@ async function backfillAdminMessages(admin: Admin, clinicId: string, conv: any, 
         t: Date.parse(`${String(i.timestamp).replace(" ", "T")}+07:00`),
         text: String(i.message).trim(),
       }))
-      .filter((c) => Number.isFinite(c.t) && c.t >= since);
+      // Pesan sistem (template/kuesioner/konfirmasi jadwal/kwitansi) bukan ketikan admin: sudah tampil lewat jalur otomatis.
+      .filter((c) => Number.isFinite(c.t) && c.t >= since &&
+        !/kuesioner kepuasan|permintaan perubahan jadwal|terima kasih sudah melakukan booking|ingin mengingatkan bahwa sesi|kwitansi terapi|terima kasih atas konfirmasinya ya|laporan harian klinik|mengingatkan jadwal terapi homecare/i.test(c.text));
     if (!cand.length) return 0;
     const { data: existing } = await admin.from("wa_inbox_messages")
       .select("wa_message_id, body").eq("conversation_id", conv.id).eq("direction", "out")
