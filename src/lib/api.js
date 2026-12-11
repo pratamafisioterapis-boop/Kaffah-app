@@ -474,6 +474,29 @@ export const getFollowUpQueue = async (status = null, type = null) => {
       queueData = [...queueData, ...extra];
     }
 
+    // ULANG TAHUN: message_content dibekukan saat antrean dibuat (cron pagi),
+    // jadi edit template sesudahnya tidak ikut. Untuk item yang belum terkirim,
+    // pakai template terbaru; placeholder diisi oleh interpolateTemplate saat
+    // preview/kirim. Jika template nonaktif/kosong, teks lama dipertahankan.
+    if (queueData.some(i => i.follow_up_type === 'birthday_greeting' && i.status === 'pending')) {
+      const { data: bdayTpl } = await supabase
+        .from('wa_templates')
+        .select('template_text')
+        .eq('clinic_id', userRow.clinic_id)
+        .eq('category', 'birthday')
+        .eq('is_enabled', true)
+        .order('updated_at', { ascending: false, nullsFirst: false })
+        .limit(1)
+        .maybeSingle();
+      if (bdayTpl?.template_text) {
+        queueData = queueData.map(i =>
+          i.follow_up_type === 'birthday_greeting' && i.status === 'pending'
+            ? { ...i, message_content: bdayTpl.template_text }
+            : i
+        );
+      }
+    }
+
     // AMBIL APPOINTMENT DATA
     const appointmentIds = queueData
       .filter(item =>
