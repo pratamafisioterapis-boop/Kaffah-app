@@ -301,8 +301,16 @@ const WaInboxPage = () => {
         if (!stop && data?.data?.updated > 0) { fetchMessages(); fetchThreads(); }
       } catch { /* status hanya pelengkap */ }
     };
+    // Balasan admin yang diketik dari HP/dasbor Watzap tidak punya webhook: salin dari riwayat Watzap.
+    const pullAdmin = async () => {
+      try {
+        const { data } = await supabase.functions.invoke('wa-watzap-pull', { body: { conversation_id: activeConv } });
+        if (!stop && data?.inserted > 0) { fetchMessages(true); fetchThreads(true); }
+      } catch { /* pelengkap */ }
+    };
     pull(15);
-    const id = setInterval(() => { if (!document.hidden) pull(3); }, 20000);
+    pullAdmin();
+    const id = setInterval(() => { if (!document.hidden) { pull(3); pullAdmin(); } }, 20000);
     return () => { stop = true; clearInterval(id); };
   }, [activeConv, activeCh, fetchMessages, fetchThreads]);
 
