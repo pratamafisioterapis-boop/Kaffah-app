@@ -50,8 +50,8 @@ const TicketThread = ({ ticket, asCs = false, onChanged }) => {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[ticket.status]}`}>{STATUS_LABEL[ticket.status]}</span>
-        {ticket.pr_url && <a className="inline-flex items-center gap-1 text-blue-600 hover:underline" href={ticket.pr_url} target="_blank" rel="noreferrer">PR <ExternalLink className="h-3 w-3" /></a>}
-        {ticket.preview_url && <a className="inline-flex items-center gap-1 text-blue-600 hover:underline" href={ticket.preview_url} target="_blank" rel="noreferrer">Preview <ExternalLink className="h-3 w-3" /></a>}
+        {asCs && ticket.pr_url && <a className="inline-flex items-center gap-1 text-blue-600 hover:underline" href={ticket.pr_url} target="_blank" rel="noreferrer">PR <ExternalLink className="h-3 w-3" /></a>}
+        {asCs && ticket.preview_url && <a className="inline-flex items-center gap-1 text-blue-600 hover:underline" href={ticket.preview_url} target="_blank" rel="noreferrer">Preview <ExternalLink className="h-3 w-3" /></a>}
       </div>
       {ticket.plan && (
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm whitespace-pre-wrap">
