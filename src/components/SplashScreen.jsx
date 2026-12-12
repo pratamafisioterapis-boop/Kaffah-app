@@ -226,42 +226,44 @@ export default function SplashScreen({ onDone }) {
 const SPLASH_CSS = `
 .sp-root, .sp-root * { box-sizing: border-box; }
 .sp-root { position: fixed; inset: 0; z-index: 999999; overflow: hidden; transition: opacity .4s ease; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  font-family: "Inter Tight", Inter, system-ui, sans-serif; }
+  font-family: "Inter Tight", Inter, system-ui, sans-serif;
+  /* One reference width everything below scales from, so the avatar and the text grow together and stay in proportion. */
+  --sp-w: min(100vw, 62vh, 560px); }
 
 /* blue wash from the top that fades to white at the bottom */
 .sp-grad { position: absolute; inset: 0; opacity: 0; transform: translateY(-6%);
   background: linear-gradient(180deg, #5aa4ff 0%, #2f6bf2 22%, #1a45dc 44%, #2c5be6 60%, rgba(70,110,240,.35) 74%, rgba(255,255,255,0) 90%);
   animation: sp-gin 1.1s cubic-bezier(.22,1,.36,1) ${T_GRAD}ms forwards; }
 
-.sp-stack { position: absolute; left: 0; right: 0; top: 50%; margin-top: -210px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px; }
-.sp-ava { position: relative; width: 104px; height: 104px; opacity: 0; transform: scale(.8); filter: blur(8px);
+.sp-stack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-62%); display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px; }
+.sp-ava { position: relative; width: calc(var(--sp-w) * .4); height: calc(var(--sp-w) * .4); opacity: 0; transform: scale(.8); filter: blur(8px);
   animation: sp-ain .9s cubic-bezier(.22,1,.36,1) ${T_AVATAR}ms forwards; }
 .sp-ava svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.sp-ava circle { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+.sp-ava circle { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: sp-draw 1.2s cubic-bezier(.65,0,.35,1) ${T_AVATAR + 100}ms forwards; }
-.sp-disc { position: absolute; inset: 9px; border-radius: 50%; overflow: hidden; background: #0f1a3d; display: grid; place-items: center; color: #fff; font-size: 38px; font-weight: 800; }
+.sp-disc { position: absolute; inset: 8.7%; border-radius: 50%; overflow: hidden; background: #0f1a3d; display: grid; place-items: center; color: #fff; font-size: calc(var(--sp-w) * .15); font-weight: 800; }
 .sp-disc img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sp-disc.sp-logo { background: #fff; }
 .sp-disc.sp-logo img { object-fit: contain; padding: 20%; }
 
-.sp-hi { margin: 18px 0 0; font: italic 400 18px/1.2 "Instrument Serif", Georgia, serif; color: #dbe8ff; opacity: 0; transform: translateY(8px);
+
+.sp-hi { margin: calc(var(--sp-w) * .05) 0 0; font: italic 400 calc(var(--sp-w) * .068)/1.2 "Instrument Serif", Georgia, serif; color: #dbe8ff; opacity: 0; transform: translateY(8px);
   animation: sp-up .6s cubic-bezier(.22,1,.36,1) ${T_GREET}ms forwards; }
-.sp-nm { margin: 2px 0 0; max-width: 100%; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(10px);
+.sp-nm { margin: calc(var(--sp-w) * .006) 0 0; max-width: 100%; font-size: calc(var(--sp-w) * .125); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(10px);
   animation: sp-up .6s cubic-bezier(.22,1,.36,1) ${T_GREET + 120}ms forwards; }
-.sp-role { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; font: 500 9.5px/1 "DM Sans", Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #cfe0ff; opacity: 0; transform: translateY(8px);
+
+.sp-role { display: flex; align-items: center; justify-content: center; gap: calc(var(--sp-w) * .02); max-width: 100%; margin: calc(var(--sp-w) * .035) 0 0; font: 500 calc(var(--sp-w) * .033)/1.2 "DM Sans", Inter, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #cfe0ff; opacity: 0; transform: translateY(8px);
   animation: sp-up .6s cubic-bezier(.22,1,.36,1) ${T_GREET + 300}ms forwards; }
-.sp-role i { width: 5px; height: 5px; border-radius: 50%; background: #fff; flex: none; }
+.sp-role i { width: calc(var(--sp-w) * .015); height: calc(var(--sp-w) * .015); border-radius: 50%; background: #fff; flex: none; }
 
-.sp-quote { position: absolute; left: 28px; right: 28px; bottom: 15%; margin: 0 auto; max-width: 420px; min-height: 90px; text-align: center; font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -.01em; color: #141a2b; }
+.sp-quote { position: absolute; left: 28px; right: 28px; bottom: 15%; margin: 0 auto; max-width: calc(var(--sp-w) * 1.05); min-height: calc(var(--sp-w) * .3); text-align: center; font-size: calc(var(--sp-w) * .05); font-weight: 500; line-height: 1.45; letter-spacing: -.01em; color: #141a2b; }
 .sp-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: #2c5be6; animation: sp-blink .8s steps(1) infinite; }
-.sp-foot { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 500 9px/1 "DM Sans", Inter, sans-serif; letter-spacing: .24em; color: #8a93a6; opacity: 0; animation: sp-fin .8s ease ${T_TYPE}ms forwards; }
+.sp-foot { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 500 calc(var(--sp-w) * .026)/1 "DM Sans", Inter, sans-serif; letter-spacing: .24em; color: #8a93a6; opacity: 0; animation: sp-fin .8s ease ${T_TYPE}ms forwards; }
 
-/* short screens (phone landscape): tighter so the quote does not run into the greeting */
+/* short screens (phone landscape): sizes already scale with the height, only the positions change */
 @media (max-height: 560px) {
-  .sp-stack { margin-top: -140px; }
-  .sp-ava { width: 76px; height: 76px; } .sp-disc { inset: 7px; font-size: 28px; }
-  .sp-hi { margin-top: 10px; font-size: 15px; } .sp-nm { font-size: 24px; } .sp-role { margin-top: 6px; }
-  .sp-quote { bottom: 9%; font-size: 13.5px; min-height: 60px; }
+  .sp-stack { top: 46%; transform: translateY(-58%); }
+  .sp-quote { bottom: 7%; }
   .sp-foot { display: none; }
 }
 
