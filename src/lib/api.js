@@ -1392,6 +1392,32 @@ export const getCaseExplanationForDiagnoses = async (labels = []) => {
     error: null,
   };
 };
+// Halaman review owner: semua penjelasan kasus + nama/layanan diagnosa.
+export const getCaseExplanationsForReview = async () => {
+  const [{ data: rows, error }, { data: edu, error: eduError }] = await Promise.all([
+    supabase.from('diagnosis_case_explanation').select('*').order('diagnosis_key'),
+    supabase.from('diagnosis_education').select('diagnosis_key, display_name, service'),
+  ]);
+  if (error || eduError) return { data: [], error: error || eduError };
+  const meta = Object.fromEntries((edu || []).map((e) => [e.diagnosis_key, e]));
+  return {
+    data: (rows || []).map((r) => ({
+      ...r,
+      display_name: meta[r.diagnosis_key]?.display_name || r.diagnosis_key,
+      service: meta[r.diagnosis_key]?.service || 'Lainnya',
+    })),
+    error: null,
+  };
+};
+export const updateCaseExplanation = async (diagnosisKey, patch) => {
+  const { data, error } = await supabase
+    .from('diagnosis_case_explanation')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('diagnosis_key', diagnosisKey)
+    .select()
+    .maybeSingle();
+  return { data, error };
+};
 // Pilihan checklist Plan: { epa: [nama], manual: [nama] } dari tabel plan_options.
 export const getPlanOptions = async () => {
   const { data, error } = await supabase.from('plan_options').select('category, name, sort_order').order('sort_order', { ascending: true });
