@@ -1368,6 +1368,56 @@ export const getEducationForDiagnoses = async (labels = []) => {
     error: null,
   };
 };
+// Penjelasan kasus (definisi, penyebab, faktor risiko) per diagnosa dari tabel diagnosis_case_explanation.
+// Hanya baris yang sudah direview terapis (status = 'reviewed') yang dikembalikan, supaya draft
+// yang belum diverifikasi tidak sampai ke pasien.
+// Hasil: { kunci: { overview, mechanism, causes: [], risks: [], refs: [{pmid,title,journal,year}] } }
+export const getCaseExplanationForDiagnoses = async (labels = []) => {
+  const keys = [...new Set(labels.map((l) => String(l).trim().toLowerCase()).filter(Boolean))];
+  if (keys.length === 0) return { data: {}, error: null };
+  const { data: rows, error } = await supabase
+    .from('diagnosis_case_explanation')
+    .select('diagnosis_key, overview, mechanism, causes, risk_factors, references_json')
+    .eq('status', 'reviewed')
+    .in('diagnosis_key', keys);
+  if (error) return { data: {}, error };
+  return {
+    data: Object.fromEntries((rows || []).map((r) => [r.diagnosis_key, {
+      overview: r.overview,
+      mechanism: r.mechanism,
+      causes: r.causes || [],
+      risks: r.risk_factors || [],
+      refs: Array.isArray(r.references_json) ? r.references_json : [],
+    }])),
+    error: null,
+  };
+};
+// Halaman review owner: semua penjelasan kasus + nama/layanan diagnosa.
+export const getCaseExplanationsForReview = async () => {
+  const [{ data: rows, error }, { data: edu, error: eduError }] = await Promise.all([
+    supabase.from('diagnosis_case_explanation').select('*').order('diagnosis_key'),
+    supabase.from('diagnosis_education').select('diagnosis_key, display_name, service'),
+  ]);
+  if (error || eduError) return { data: [], error: error || eduError };
+  const meta = Object.fromEntries((edu || []).map((e) => [e.diagnosis_key, e]));
+  return {
+    data: (rows || []).map((r) => ({
+      ...r,
+      display_name: meta[r.diagnosis_key]?.display_name || r.diagnosis_key,
+      service: meta[r.diagnosis_key]?.service || 'Lainnya',
+    })),
+    error: null,
+  };
+};
+export const updateCaseExplanation = async (diagnosisKey, patch) => {
+  const { data, error } = await supabase
+    .from('diagnosis_case_explanation')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('diagnosis_key', diagnosisKey)
+    .select()
+    .maybeSingle();
+  return { data, error };
+};
 // Pilihan checklist Plan: { epa: [nama], manual: [nama] } dari tabel plan_options.
 export const getPlanOptions = async () => {
   const { data, error } = await supabase.from('plan_options').select('category, name, sort_order').order('sort_order', { ascending: true });

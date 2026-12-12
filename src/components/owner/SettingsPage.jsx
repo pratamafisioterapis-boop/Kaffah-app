@@ -37,6 +37,7 @@ import MediaAssetManager from '@/components/owner/MediaAssetManager';
 import MediaAssetGallery from '@/components/owner/MediaAssetGallery';
 import WhatsAppSettings from '@/components/owner/WhatsAppSettings';
 import DiagnosisServiceManager from '@/components/owner/DiagnosisServiceManager';
+import CaseExplanationReviewManager from '@/components/owner/CaseExplanationReviewManager';
 import SubjectiveTemplateManager from '@/components/owner/SubjectiveTemplateManager';
 import AccountClinicManager from '@/components/owner/AccountClinicManager';
 import DomainSettingsManager from '@/components/owner/DomainSettingsManager';
@@ -1118,6 +1119,7 @@ const SETTINGS_TAB_GROUPS = [
     label: 'Data Master',
     items: [
       { value: 'diagnosis_service', icon: FolderTree, label: 'Diagnosa & Layanan' },
+      { value: 'case_explanation_review', icon: ClipboardList, label: 'Review Penjelasan Kasus' },
       { value: 'subjective_template', icon: Wand2, label: 'Template SOAP' },
       { value: 'source', icon: null, label: 'Referensi' },
       { value: 'type', icon: null, label: 'Tipe Pasien' },
@@ -1299,6 +1301,9 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="diagnosis_service">
             <DiagnosisServiceManager />
+          </TabsContent>
+          <TabsContent value="case_explanation_review">
+            <CaseExplanationReviewManager />
           </TabsContent>
           <TabsContent value="subjective_template">
             <SubjectiveTemplateManager />
