@@ -1,18 +1,25 @@
 import { getClinicTimezone } from '@/lib/clinicTime';
 // Pengingat SOAP untuk terapis: SOAP harus diisi sebelum slot sesi berakhir.
 // Slot memakai jadwal asli (appointment_date + duration_minutes), jadi sesi 13.00-14.30
-// dihitung 90 menit. Hanya relevan di klinik SOAP-first (soap_completed_at terisi oleh trigger).
+// dihitung 90 menit. Sesi 60 menit tetap dihitung 90 menit untuk batas SOAP. Hanya relevan di klinik SOAP-first (soap_completed_at terisi oleh trigger).
 
 export const REMINDER_WARN_MIN = 15;
 export const REMINDER_CRIT_MIN = 5;
 const DEFAULT_SLOT_MIN = 60;
+// Durasi untuk pengaturan SOAP minimal 90 menit, walau slot booking-nya 60 menit
+// (mis. slot 14.30-15.30). Batas SOAP tidak boleh lebih pendek dari sesi standar.
+export const SOAP_MIN_DURATION = 90;
+export const soapDurationMin = (durationMinutes) => {
+  const d = Number(durationMinutes) > 0 ? Number(durationMinutes) : DEFAULT_SLOT_MIN;
+  return Math.max(d, SOAP_MIN_DURATION);
+};
 const OPEN_STATUSES = ['confirmed', 'rescheduled'];
 
 export const slotOf = (appointment) => {
   if (!appointment?.appointment_date) return null;
   const start = new Date(appointment.appointment_date).getTime();
   if (Number.isNaN(start)) return null;
-  const duration = Number(appointment.duration_minutes) > 0 ? Number(appointment.duration_minutes) : DEFAULT_SLOT_MIN;
+  const duration = soapDurationMin(appointment.duration_minutes);
   return { start, end: start + duration * 60000, durationMin: duration };
 };
 
