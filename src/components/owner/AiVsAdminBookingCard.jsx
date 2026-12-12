@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bot, UserCog } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getCachedClinicId } from '@/lib/api';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 
@@ -11,6 +12,8 @@ const PAGE = 1000;
 const AiVsAdminBookingCard = () => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  // Klinik tanpa AI agent (tidak ada booking AI & AI tidak aktif) -> kartu disembunyikan.
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +27,23 @@ const AiVsAdminBookingCard = () => {
           .limit(1);
         const since = first?.[0]?.created_at;
         if (!since) {
-          if (!cancelled) setData({ since: null });
+          let aiOn = false;
+          try {
+            const { data: sess } = await supabase.auth.getSession();
+            const cid = await getCachedClinicId(sess?.session?.user?.id);
+            if (cid) {
+              const { data: st } = await supabase
+                .from('wa_ai_settings')
+                .select('enabled, ai_watzap_enabled, ai_bablast_enabled')
+                .eq('clinic_id', cid)
+                .maybeSingle();
+              aiOn = !!(st?.enabled && (st.ai_watzap_enabled || st.ai_bablast_enabled));
+            }
+          } catch (e) { /* anggap AI tidak aktif */ }
+          if (!cancelled) {
+            setHidden(!aiOn);
+            setData({ since: null });
+          }
           return;
         }
         const rows = [];
@@ -55,6 +74,8 @@ const AiVsAdminBookingCard = () => {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  if (hidden || loading) return null;
 
   const total = data?.since ? data.admin.total + data.ai.total : 0;
   const pct = (n) => (total > 0 ? Math.round((n / total) * 100) : 0);
