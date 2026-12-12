@@ -145,6 +145,7 @@ const TherapistDashboard = () => {
     ...(canRequestSoapTemplates ? [{ label: 'Template SOAP', path: '/therapist/soap-templates', icon: 'FileText' }] : []),
     ...(canRequestLeave ? [{ label: 'Izin', path: '/therapist/leave', icon: 'Calendar' }] : []),
     { label: 'Anatomi 3D', path: '/therapist/anatomi-3d', icon: 'Bone' },
+    { label: 'Analisis Gerak', path: '/therapist/analisis-gerak', icon: 'Activity' },
     { label: 'Remunerasi', path: '/therapist/remuneration', icon: 'Award' },
     { label: 'Dokumen', path: '/therapist/drive-upload', icon: 'UploadCloud' },
     ...(isReviewExempt(therapistProfile?.name) ? [] : [{ label: 'Review Video Latihan', path: '/therapist/review-latihan', icon: 'MonitorPlay', clinicOnly: KAFFAH_CLINIC_ID }]),
