@@ -217,3 +217,7 @@ Pasien dicari lewat fungsi database `ai_patient_ids_by_phone` (abaikan tanda bac
 
 ### Tautan wa.me di notifikasi "AI tidak membalas"
 Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban AI" kini menyertakan tautan `https://wa.me/<nomor>?text=<saran>`. Admin tinggal klik, WhatsApp terbuka dengan saran sudah terisi, lalu kirim manual. Tautan hanya muncul bila ada saran jawaban.
+
+### Deteksi home care hanya 2 hari terakhir
+`isHomecareChat` hanya memeriksa pesan 2 hari terakhir di transkrip. Sebelumnya satu kata "homecare" dari beberapa hari lalu membuat SEMUA pesan berikutnya
+diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des 2026, "Iya boleh kak 15.30 aja" tidak dibalas). Deploy ulang `wa-ai-reply` agar berlaku.
