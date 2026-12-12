@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
-import { getOperationalOptionsByCategory, getEducationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
+import { getOperationalOptionsByCategory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { generateSoapPatientPDF } from '@/lib/soapPatientPdf';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
@@ -80,8 +80,9 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
 
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: exercises }, logo] = await Promise.all([
+      const [{ data: education }, { data: caseExplanation }, { data: exercises }, logo] = await Promise.all([
         getEducationForDiagnoses(diagnoses),
+        getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         loadLogo(),
       ]);
@@ -94,6 +95,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         record: rec,
         exercises: exercises || {},
         education: education || {},
+        caseExplanation: caseExplanation || {},
         logo,
       });
 
