@@ -1506,7 +1506,14 @@ function isClosingStatement(body: string): boolean {
 function isHomecareChat(transcript: string, lastBody = ""): boolean {
   if (lastBody && CLINIC_INTENT_RE.test(lastBody) && !HOMECARE_RE.test(lastBody)) return false;
   if (isClosingStatement(lastBody)) return false;
-  return transcript.split("\n").some((l) => HOMECARE_RE.test(l.replace(/^\[[^\]]*\]\s*(Pasien|Klinik):/, "")));
+  // Hanya percakapan 2 hari terakhir: pasien yang dulu sempat menanyakan home care lalu datang ke klinik
+  // tidak boleh terus-menerus diserahkan ke admin (kasus 12 Des 2026: tanya homecare 5 Des, AI diam sampai 12 Des).
+  const cutoff = Date.now() + 8 * 3600_000 - 2 * 86400_000; // jam dinding WITA, 2 hari lalu
+  return transcript.split("\n").some((l) => {
+    const m = l.match(/^\[(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (m && Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) < cutoff) return false;
+    return HOMECARE_RE.test(l.replace(/^\[[^\]]*\]\s*(Pasien|Klinik):/, ""));
+  });
 }
 function homecareHandoff(ctx: Ctx) {
   ctx.handoff = { reason: "Percakapan home care: diserahkan ke admin (AI tidak menjawab)", priority: "normal" };
