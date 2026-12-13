@@ -96,9 +96,13 @@ const GoogleReviewBulkMark = () => {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <Star className="w-4 h-4 mr-2" />
-        Tandai Sudah Review Google
+      <Button
+        variant="outline"
+        onClick={() => setOpen(true)}
+        className="h-9 px-3 rounded-app gap-1.5 text-xs sm:text-sm font-semibold shadow-none active:scale-[0.97] [&_svg]:w-4 [&_svg]:h-4 [&_svg]:mr-0 [&_svg]:shrink-0 border border-[#DCE6EF] bg-white text-app-ink hover:bg-[#F5F9FC]"
+      >
+        <Star className="w-4 h-4 shrink-0" strokeWidth={2.1} />
+        <span className="whitespace-nowrap"><span className="sm:hidden">Review</span><span className="hidden sm:inline">Tandai Sudah Review Google</span></span>
       </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent className="max-w-lg">

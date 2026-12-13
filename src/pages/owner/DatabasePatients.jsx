@@ -52,7 +52,7 @@ const DatabasePatients = () => {
             <PageHero image="/hero/clinara-patients-hero.webp" title="Database" highlight="Pasien" description={<>Total {pagination.totalItems} pasien terdaftar dalam sistem.</>} />
 
             {/* Toolbar */}
-            <div className="flex flex-nowrap items-center justify-center gap-2 !mt-5 sm:!mt-6">
+            <div className="flex flex-wrap items-center justify-center gap-2 !mt-5 sm:!mt-6">
               <Button
                 onClick={handleRefresh}
                 variant="outline"

@@ -53,7 +53,7 @@ const AdminDatabasePatients = () => {
             <PageHero image="/hero/clinara-patients-hero.webp" title="Database" highlight="Pasien" description={<>Total {pagination.totalItems} pasien terdaftar dalam sistem.</>} />
 
             {/* Toolbar */}
-            <div className="flex flex-nowrap items-center justify-end gap-2 !mt-5 sm:!mt-6">
+            <div className="flex flex-wrap items-center justify-end gap-2 !mt-5 sm:!mt-6">
               {userDetails?.clinic_id === KAFFAH_CLINIC_ID && <GoogleReviewBulkMark />}
               <Button
                 onClick={() => setIsImportOpen(true)}
