@@ -331,7 +331,13 @@ Deno.serve(async (req) => {
 
   // Parsing tidak boleh menggagalkan respons: Watzap cukup tahu kita menerima.
   // Bentuk yang tidak dikenal tetap aman tersimpan di wa_watzap_raw.
+  // Kegagalan sementara (mis. statement timeout saat database sibuk) dicoba ulang; handleMessage idempoten
+  // (wa_message_id UNIQUE), jadi mengulang aman. Bila tetap gagal, balas 503 agar provider mengirim ulang webhook
+  // (sebelumnya pesan pasien hilang diam-diam dan AI tidak pernah tahu ada pesan).
+  let parseFailed = false;
+  for (let attempt = 1; attempt <= 3; attempt++) {
   try {
+    parseFailed = false;
     const payload = JSON.parse(raw);
     const v = payload?.data?.root_value;
     if (!v) {
@@ -381,13 +387,24 @@ Deno.serve(async (req) => {
         await handleStatus(admin, st);
       }
     }
+    break;
   } catch (e) {
-    console.error("[wa-watzap-webhook] parse gagal", e);
+    parseFailed = true;
+    console.error(`[wa-watzap-webhook] parse gagal (percobaan ${attempt}/3)`, e);
+    if (e instanceof SyntaxError) break; // payload bukan JSON: mengulang tidak membantu
+    if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 1500));
+  }
   }
 
   await admin.from("wa_watzap_raw").delete()
     .lt("received_at", new Date(Date.now() - KEEP_DAYS * 864e5).toISOString());
 
+  if (parseFailed) {
+    return new Response(JSON.stringify({ ok: false, retry: true }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
     headers: { "Content-Type": "application/json" },

@@ -221,3 +221,8 @@ Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban
 ### Deteksi home care hanya 2 hari terakhir
 `isHomecareChat` hanya memeriksa pesan 2 hari terakhir di transkrip. Sebelumnya satu kata "homecare" dari beberapa hari lalu membuat SEMUA pesan berikutnya
 diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des 2026, "Iya boleh kak 15.30 aja" tidak dibalas). Deploy ulang `wa-ai-reply` agar berlaku.
+
+## Webhook: pesan pasien tidak boleh hilang saat database sibuk
+`wa-watzap-webhook` mencoba ulang pemrosesan pesan sampai 3 kali (jeda 1,5 dtk lalu 3 dtk) bila database gagal sementara (mis. `57014 statement timeout`).
+`handleMessage` idempoten (`wa_message_id` UNIQUE), jadi aman. Bila tetap gagal, webhook membalas 503 agar provider mengirim ulang; sebelumnya
+membalas 200 sehingga pesan hilang dan AI tidak pernah tahu (kasus 13 Des 2026 20.45, "di jam 15.00 kk").
