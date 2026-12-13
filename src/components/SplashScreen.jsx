@@ -66,13 +66,13 @@ const firstWord = (s) => (s || '').trim().split(/\s+/)[0] || '';
 // Product name shown in the small label at the bottom, for every clinic.
 const BRAND = 'CLINARA';
 
-// Timeline (ms): background, photo, greeting, then the quote is typed out and held briefly before fading.
+// Timeline (ms): background, photo, greeting, then the quote blurs in, is held briefly and fades out.
 const T_GRAD = 200;
 const T_AVATAR = 700;
 const T_GREET = 1400;
-const T_TYPE = 2300;
-const TYPE_MS = 32;
-const HOLD_MS = 1100;
+const T_QUOTE = 2300;
+const QUOTE_MS = 900;
+const HOLD_MS = 1500;
 const FADE_MS = 400;
 
 export default function SplashScreen({ onDone }) {
@@ -88,7 +88,6 @@ export default function SplashScreen({ onDone }) {
   const [visible, setVisible] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const [typed, setTyped] = useState(0);
   const onDoneRef = useRef(onDone);
   const finishedRef = useRef(false);
 
@@ -156,26 +155,15 @@ export default function SplashScreen({ onDone }) {
   const period = useMemo(getPeriod, []);
   const quote = useMemo(() => getTodayQuote().replace(/^[^A-Za-z0-9]+/, '').trim(), []);
 
-  // Timeline: the quote is typed out after the greeting, held a moment, faded out, then done. Tap anywhere to skip.
+  // Timeline: the quote blurs in after the greeting, is held a moment, faded out, then done. Tap anywhere to skip.
   useEffect(() => {
     if (!started) return undefined;
-    const timers = [];
-    let typer = null;
-    timers.push(setTimeout(() => {
-      let i = 0;
-      typer = setInterval(() => {
-        i += 1;
-        setTyped(i);
-        if (i >= quote.length) {
-          clearInterval(typer);
-          typer = null;
-          timers.push(setTimeout(() => setFadeOut(true), HOLD_MS));
-          timers.push(setTimeout(finish, HOLD_MS + FADE_MS));
-        }
-      }, TYPE_MS);
-    }, T_TYPE));
-    return () => { timers.forEach(clearTimeout); if (typer) clearInterval(typer); };
-  }, [started, quote]);
+    const timers = [
+      setTimeout(() => setFadeOut(true), T_QUOTE + QUOTE_MS + HOLD_MS),
+      setTimeout(finish, T_QUOTE + QUOTE_MS + HOLD_MS + FADE_MS),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [started]);
 
   const skip = () => {
     if (finishedRef.current) return;
@@ -184,8 +172,6 @@ export default function SplashScreen({ onDone }) {
   };
 
   if (reduceMotion || !visible) return null;
-
-  const typing = typed > 0 && typed < quote.length;
 
   return (
     <div
@@ -212,10 +198,7 @@ export default function SplashScreen({ onDone }) {
             <h1 className="sp-nm">{name}</h1>
             {roleLabel && <p className="sp-role"><i /><span>{roleLabel}</span></p>}
           </div>
-          <p className="sp-quote" aria-label={quote}>
-            <span aria-hidden="true">{quote.slice(0, typed)}</span>
-            {typing && <span className="sp-caret" aria-hidden="true" />}
-          </p>
+          <p className="sp-quote">{quote}</p>
           <div className="sp-foot">{BRAND}</div>
         </>
       )}
@@ -256,9 +239,9 @@ const SPLASH_CSS = `
   animation: sp-up .6s cubic-bezier(.22,1,.36,1) ${T_GREET + 300}ms forwards; }
 .sp-role i { width: calc(var(--sp-w) * .015); height: calc(var(--sp-w) * .015); border-radius: 50%; background: #fff; flex: none; }
 
-.sp-quote { position: absolute; left: 28px; right: 28px; bottom: 15%; margin: 0 auto; max-width: calc(var(--sp-w) * 1.05); min-height: calc(var(--sp-w) * .3); text-align: center; font-size: calc(var(--sp-w) * .05); font-weight: 500; line-height: 1.45; letter-spacing: -.01em; color: #141a2b; }
-.sp-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -2px; background: #2c5be6; animation: sp-blink .8s steps(1) infinite; }
-.sp-foot { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 500 calc(var(--sp-w) * .026)/1 "DM Sans", Inter, sans-serif; letter-spacing: .24em; color: #8a93a6; opacity: 0; animation: sp-fin .8s ease ${T_TYPE}ms forwards; }
+.sp-quote { position: absolute; left: 28px; right: 28px; bottom: 15%; margin: 0 auto; max-width: calc(var(--sp-w) * 1.05); min-height: calc(var(--sp-w) * .3); text-align: center; font-size: calc(var(--sp-w) * .05); font-weight: 500; line-height: 1.45; letter-spacing: -.01em; color: #141a2b; opacity: 0; filter: blur(10px); transform: translateY(6px);
+  animation: sp-qin ${QUOTE_MS}ms cubic-bezier(.22,1,.36,1) ${T_QUOTE}ms forwards; }
+.sp-foot { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font: 500 calc(var(--sp-w) * .026)/1 "DM Sans", Inter, sans-serif; letter-spacing: .24em; color: #8a93a6; opacity: 0; animation: sp-fin .8s ease ${T_QUOTE}ms forwards; }
 
 /* short screens (phone landscape): sizes already scale with the height, only the positions change */
 @media (max-height: 560px) {
@@ -272,5 +255,5 @@ const SPLASH_CSS = `
 @keyframes sp-draw { to { stroke-dashoffset: 0; } }
 @keyframes sp-up { to { opacity: 1; transform: none; } }
 @keyframes sp-fin { to { opacity: 1; } }
-@keyframes sp-blink { 50% { opacity: 0; } }
+@keyframes sp-qin { to { opacity: 1; filter: none; transform: none; } }
 `;
