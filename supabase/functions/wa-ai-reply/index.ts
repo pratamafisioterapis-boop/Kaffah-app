@@ -289,6 +289,23 @@ const TOOLS = [
     },
   },
   {
+    name: "notify_therapist",
+    description:
+      "Kirim titipan pesan pasien ATAU keluhan pasien setelah terapi ke terapisnya lewat template WhatsApp resmi, dan ringkasan ke admin. Pakai kind=\"titipan\" bila pasien menitip pesan/info untuk terapis (tidak hadir, telat, minta kabar ke terapis). Pakai kind=\"keluhan_pasca\" bila pasien melaporkan keluhan/reaksi SETELAH terapi di Kaffah (mis. nyeri bertambah, pegal, bengkak). therapist_id HARUS terapis yang pernah menangani pasien atau terapis pada jadwalnya (dari lookup_patient therapist_history atau get_my_appointments). summary: ringkasan 1-2 kalimat isi pesan/keluhan pasien dengan bahasamu sendiri, tanpa baris baru. Bila hasilnya ok=true: balas pasien singkat bahwa pesannya akan disampaikan ke terapis (keluhan_pasca: nanti dikabari jawabannya). Bila ok=false: panggil handoff_to_admin. JANGAN dipakai untuk red flag/darurat (nyeri dada, sesak, kelemahan mendadak): itu handoff_to_admin dan saran IGD.",
+    input_schema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["titipan", "keluhan_pasca"] },
+        therapist_id: { type: "string", description: "id terapis dari lookup_patient/get_my_appointments" },
+        patient_name: { type: "string", description: "Nama pasien yang dimaksud (nama panggilan/lengkap)" },
+        summary: { type: "string", description: "Ringkasan isi pesan/keluhan, maks ~250 karakter" },
+        schedule: { type: "string", description: "Khusus titipan: jadwal pasien terkait, mis. \"Rabu 16 Des 19.00\" (kosongkan bila tidak ada)" },
+      },
+      required: ["kind", "therapist_id", "patient_name", "summary"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "handoff_to_admin",
     description:
       "Serahkan percakapan ke admin manusia HANYA untuk kasus di daftar handoff pada aturan. Pesan pasien TIDAK akan dibalas sama sekali (admin yang membalas), jadi setelah memanggil alat ini jangan menulis balasan apa pun. Jangan dipakai untuk hal yang bisa kamu jawab dari knowledge atau alat lain.",
@@ -570,6 +587,103 @@ async function describePatients(ctx: Ctx, list: any[]) {
         .map(([id, n]) => ({ therapist_id: id, name: therapists.get(id)?.name ?? null, sessions: n })),
     };
   });
+}
+
+// ------------------------------------------------------------------ relay ke terapis
+
+const RELAY_TEMPLATES = { titipan: "titipan_pasien_ke_terapis", keluhan_pasca: "keluhan_pasien_pasca_terapi" } as const;
+// Parameter template Meta tidak boleh berisi baris baru/tab/spasi beruntun, dan harus tidak kosong.
+const relayParam = (t: unknown, max: number, fallback = "-") =>
+  (String(t ?? "").normalize("NFKC").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, max)) || fallback;
+
+/** Kirim titipan/keluhan pasien ke terapis (template Watzap) + ringkasan ke admin. Hanya klinik ini, jalur Watzap. */
+async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
+  const kind = input?.kind === "keluhan_pasca" ? "keluhan_pasca" : input?.kind === "titipan" ? "titipan" : null;
+  if (!kind) return { ok: false, error: "kind harus titipan atau keluhan_pasca. Panggil handoff_to_admin." };
+  const { data: st } = await ctx.admin.from("wa_ai_settings").select("therapist_relay_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!st?.therapist_relay_enabled) return { ok: false, error: "Fitur kirim ke terapis belum aktif. Panggil handoff_to_admin." };
+
+  const summary = relayParam(input?.summary, 300, "");
+  if (!summary) return { ok: false, error: "summary kosong. Panggil handoff_to_admin." };
+  const therapistId = String(input?.therapist_id || "");
+  const { data: th } = await ctx.admin.from("physiotherapists").select("id, name, phone, is_active")
+    .eq("id", therapistId).eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!th) return { ok: false, error: "terapis tidak ditemukan di klinik ini. Panggil handoff_to_admin." };
+
+  // Terapis harus berkaitan dengan pasien: pernah menangani (riwayat) atau ada di jadwal pasien ini.
+  const patients = await loadPatients(ctx);
+  const linked = new Set<string>();
+  for (const p of patients as any[]) for (const h of p.therapist_history || []) if (h.therapist_id) linked.add(h.therapist_id);
+  for (const a of ctx.myAppointments?.values() || []) if ((a as any).therapist_id) linked.add((a as any).therapist_id);
+  if (!linked.has(th.id)) return { ok: false, error: "terapis ini tidak tercatat menangani pasien. Panggil handoff_to_admin." };
+
+  const phone = normalizePhone(String(th.phone || ""));
+  const patientName = relayParam(input?.patient_name, 60, "pasien");
+  const patient = (patients as any[]).find((p) => [p.nickname, p.full_name].some((n: string) => n && patientName.toLowerCase().includes(String(n).toLowerCase())))
+    || (patients as any[])[0] || null;
+  const lastVisit = patient?.recent_visits?.[0]?.date ? String(patient.recent_visits[0].date) : null;
+  const tanggalTerapi = lastVisit
+    ? new Date(lastVisit + "T00:00:00+08:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Makassar" })
+    : "-";
+
+  // Batas: satu relay sejenis per percakapan per 30 menit (cegah banjir ke terapis).
+  const since = new Date(Date.now() - 30 * 60e3).toISOString();
+  const { count: recentCount } = await ctx.admin.from("wa_therapist_relays").select("id", { count: "exact", head: true })
+    .eq("conversation_id", ctx.conv.id).eq("kind", kind).neq("status", "failed").gte("created_at", since);
+  if (recentCount) return { ok: true, therapist: th.name, note: "sudah dikirim beberapa saat lalu; tidak dikirim ulang" };
+
+  const base = {
+    clinic_id: ctx.clinicId, kind, conversation_id: ctx.conv.id, patient_wa_id: ctx.conv.wa_id,
+    patient_id: patient?.id ?? null, patient_name: patientName, therapist_id: th.id, therapist_name: th.name,
+    therapist_phone: phone || null, summary, template_name: RELAY_TEMPLATES[kind],
+  };
+  // Simulasi/review/replay: hanya dicatat sebagai rencana aksi, tidak ada pesan terkirim.
+  if (ctx.mode !== "live" || ctx.review || ctx.replay) {
+    ctx.actions.push({ type: "notify_therapist", kind, therapist: th.name, summary, simulated: true });
+    return { ok: true, therapist: th.name, simulated: true };
+  }
+  if (!phone) return { ok: false, error: `${th.name} belum punya nomor WhatsApp. Panggil handoff_to_admin.` };
+
+  const { data: wa } = await ctx.admin.from("wa_settings").select("api_key, number_key, enabled")
+    .eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!wa?.api_key) return { ok: false, error: "Watzap belum dikonfigurasi. Panggil handoff_to_admin." };
+
+  const parameter = kind === "titipan"
+    ? { nama_terapis: relayParam(th.name, 40), nama_pasien: patientName, jadwal: relayParam(input?.schedule, 60), isi_pesan: relayParam(summary, 300) }
+    : { nama_terapis: relayParam(th.name, 40), nama_pasien: patientName, tanggal_terapi: tanggalTerapi, keluhan: relayParam(summary, 300) };
+  let ok = false, err = "";
+  try {
+    const res = await fetch("https://api.watzap.id/v1/waba_send_message_template", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify({
+        api_key: wa.api_key,
+        ...(wa.number_key && wa.number_key !== "ALL" ? { number_key: wa.number_key } : {}),
+        phone_no: phone, template_name: RELAY_TEMPLATES[kind], template_language: "id", parameter: [parameter],
+      }),
+    });
+    let out: any = {};
+    try { out = JSON.parse(await res.text()); } catch { /* kosong */ }
+    ok = res.ok && out?.ack === "successfully";
+    if (!ok) err = String(out?.message || `HTTP ${res.status}`).slice(0, 300);
+  } catch (e) {
+    err = String((e as Error)?.message || e).slice(0, 300);
+  }
+  const nowIso = new Date().toISOString();
+  await ctx.admin.from("wa_therapist_relays").insert({
+    ...base, status: ok ? "sent" : "failed", error: ok ? null : err, sent_at: ok ? nowIso : null, admin_notified_at: ok ? nowIso : null,
+  });
+  ctx.actions.push({ type: "notify_therapist", kind, therapist: th.name, summary, ok, ...(ok ? {} : { error: err }) });
+  if (!ok) return { ok: false, error: `pengiriman ke terapis gagal (${err}). Panggil handoff_to_admin.` };
+
+  // Ringkasan ke admin/owner (Telegram). Kegagalan di sini tidak membatalkan relay.
+  try {
+    await sendTelegram(
+      `📨 ${kind === "titipan" ? "Titipan pasien" : "Keluhan pasca terapi"} diteruskan ke ${th.name}\nPasien: ${patientName} (${ctx.conv.wa_id})\n${summary}`,
+    );
+  } catch { /* abaikan */ }
+  return { ok: true, therapist: th.name };
 }
 
 async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
@@ -1127,6 +1241,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       return { ok: true, note: "Pasien tercatat di waiting list; admin akan mengabari bila ada slot kosong." };
     }
 
+    case "notify_therapist":
+      return await notifyTherapist(ctx, input);
+
     case "handoff_to_admin": {
       const reason = String(input.reason || "").slice(0, 300) || "tanpa alasan";
       const priority = input.priority === "high" ? "high" : "normal";
@@ -1186,7 +1303,8 @@ ATURAN PENTING
 - Setelah create_booking berhasil, JANGAN menulis konfirmasi (hari, jam, terapis, alamat): sistem mengirim konfirmasi otomatis ke pasien. Bila pasien JUGA mengajukan pertanyaan lain di pesan-pesan terakhirnya (mis. durasi terapi, tarif, alamat, cara datang), WAJIB jawab pertanyaan itu saja dalam balasan akhir, tanpa mengulang konfirmasi booking. Bila tidak ada pertanyaan lain, tulis balasan akhir kosong.
 - Jadwal penuh: tawarkan jam atau hari lain terdekat. Pasien tanya "bisa hari ini?" tanpa jam: tawarkan jadwal tercepat. Ikuti permintaan terapis/gender dari pasien; jika tidak ada, sebutkan terapis yang tersedia pada hari dan jam yang diminta.
 - USAHAKAN MENJAWAB SENDIRI seperti admin Kaffah; ikuti bagian "Gaya jawaban admin asli" dan "Pertanyaan keluhan/medis" di knowledge. Pertanyaan keluhan (stroke, saraf kejepit, bell's palsy, pasca operasi, kaki lemah, ibu hamil, dll.) DIJAWAB dengan pola admin, bukan diserahkan.
-- handoff_to_admin HANYA untuk: home care (apa pun pertanyaannya), komplain/kecewa/refund, klaim reward/kode referral/diskon, permintaan kwitansi/invoice/rekam medis/surat, pertanyaan lanjutan pasien soal reaksi atau keluhan SETELAH terapi di Kaffah (mis. masih nyeri, boleh latihan atau tidak; ini BUKAN pasien pasca operasi: pasca operasi ACL/meniskus/pen/dll. adalah keluhan biasa yang kamu jawab sendiri), permintaan menelepon atau nomor pribadi terapis, barang tertinggal, ubah/batal jadwal home care, pasien keadaan darurat (nyeri dada, sesak, pingsan), atau hal yang benar-benar tidak ada di knowledge dan alat. Setelah handoff, JANGAN menulis balasan: pesan tidak dibalas sama sekali dan admin yang membalas.
+- TITIPAN & KELUHAN PASCA TERAPI KE TERAPIS: bila pasien menitipkan pesan/info untuk terapisnya, atau melaporkan keluhan/reaksi SETELAH terapi di Kaffah (kecuali red flag/darurat dan home care: itu handoff), panggil notify_therapist (kind titipan / keluhan_pasca) dengan therapist_id terapis yang menangani pasien. Setelah ok=true, balas singkat: titipan -> "baik kak, nanti kami sampaikan ke Fisio X ya"; keluhan -> "baik kak, keluhannya kami sampaikan ke Fisio X, nanti kami kabari jawabannya ya". Bila ok=false atau terapisnya tidak jelas: handoff_to_admin. Jawaban terapis diteruskan sistem, jangan dikarang.
+- handoff_to_admin HANYA untuk: home care (apa pun pertanyaannya), komplain/kecewa/refund, klaim reward/kode referral/diskon, permintaan kwitansi/invoice/rekam medis/surat, pertanyaan lanjutan pasien soal reaksi atau keluhan SETELAH terapi di Kaffah BILA notify_therapist gagal/tidak tersedia (bila tersedia, pakai notify_therapist; ini BUKAN pasien pasca operasi: pasca operasi ACL/meniskus/pen/dll. adalah keluhan biasa yang kamu jawab sendiri), permintaan menelepon atau nomor pribadi terapis, barang tertinggal, ubah/batal jadwal home care, pasien keadaan darurat (nyeri dada, sesak, pingsan), atau hal yang benar-benar tidak ada di knowledge dan alat. Setelah handoff, JANGAN menulis balasan: pesan tidak dibalas sama sekali dan admin yang membalas.
 - SARAN DOKTER: JANGAN menyarankan periksa ke dokter/IGD, dan jangan menjadikan "sudah ke dokter?" syarat terapi, untuk keluhan muskuloskeletal biasa (nyeri lutut/pinggang/leher, saraf kejepit, nyeri lama atau menjalar, penyebab belum jelas, ibu hamil, lansia jalan tidak seimbang). Langsung tangani dengan pola baku dan tawarkan jadwal. Saran dokter HANYA bila pasien menyebut red flag di knowledge (trauma baru/curiga patah, dislokasi atau patah belum ditangani, curiga kanker, gejala saraf akut, tanda infeksi/trombosis, nyeri dada/sesak). Saat red flag: katakan "setelah ada hasil pemeriksaan dokter, boleh disampaikan ke kami ya kak" (bukan "setelah ditangani").
 - Tidak memberi diagnosis, tidak menjanjikan kesembuhan, tidak menilai foto/rontgen/hasil lab.
 - Jangan mengaku manusia, tetapi JANGAN memperkenalkan diri sebagai asisten virtual atau bot kecuali pasien sungguh-sungguh menanyakannya; bila ditanya, jawab jujur bahwa kamu asisten virtual Kaffah dan admin tetap siap membantu.
@@ -2826,7 +2944,7 @@ async function addEvalCaseFromLog(admin: Admin, log: any, expected: string, sour
   }
 }
 
-const ACTION_TYPES = ["create_booking", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure"];
+const ACTION_TYPES = ["create_booking", "notify_therapist", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure"];
 
 async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | null, c: any, forceModel?: string) {
   const now = new Date();

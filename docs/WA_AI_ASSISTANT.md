@@ -221,3 +221,11 @@ Notifikasi Telegram handoff (`wa-ai-revision-notify`) yang memuat "Saran jawaban
 ### Deteksi home care hanya 2 hari terakhir
 `isHomecareChat` hanya memeriksa pesan 2 hari terakhir di transkrip. Sebelumnya satu kata "homecare" dari beberapa hari lalu membuat SEMUA pesan berikutnya
 diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des 2026, "Iya boleh kak 15.30 aja" tidak dibalas). Deploy ulang `wa-ai-reply` agar berlaku.
+
+## Relay terapis (titipan pasien & keluhan pasca terapi) — hanya Kaffah, jalur Watzap
+- Alat `notify_therapist` (di `wa-ai-reply`) mengirim template Meta `titipan_pasien_ke_terapis` / `keluhan_pasien_pasca_terapi`
+  (parameter bernama: nama_terapis, nama_pasien, jadwal|tanggal_terapi, isi_pesan|keluhan) ke `physiotherapists.phone`,
+  mencatat ke `wa_therapist_relays`, dan mengirim ringkasan ke Telegram owner. Gagal = handoff ke admin.
+- Saklar: `wa_ai_settings.therapist_relay_enabled` (bawaan MATI). Mode simulate/review hanya mencatat rencana aksi.
+- Pengaman: chat dari nomor terapis (`physiotherapists.phone`) tidak pernah dijawab AI sebagai pasien (`isTherapistPhone`).
+- Belum ada: penerusan jawaban terapis ke pasien (diolah AI) dan pengingat admin bila terapis belum membalas 3 jam.
