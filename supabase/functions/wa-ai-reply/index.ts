@@ -3058,6 +3058,7 @@ async function offerWaitingSlotViaWa(admin: Admin, st: any, it: any, text: strin
     return "dibatasi: pasien baru saja ditawari (maks 1 per 6 jam, 2 per hari)";
   }
   if (isIgnoredPhone(st, conv.wa_id)) return "nomor dikecualikan";
+  if (await isTherapistPhone(admin, conv.clinic_id, conv.wa_id)) return "nomor terapis";
   if (conv.ai_paused) return "AI dimatikan untuk chat ini";
   const { data: last } = await admin.from("wa_inbox_messages").select("created_at, channel")
     .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -3278,6 +3279,22 @@ function isIgnoredPhone(st: any, waId: string): boolean {
   return list.includes(normalizePhone(waId));
 }
 
+/**
+ * PENGAMAN: chat dari nomor TERAPIS klinik ini (physiotherapists.phone) tidak pernah dijawab AI sebagai pasien.
+ * Terapis membalas template titipan/keluhan ke nomor klinik; jawaban itu diurus alur relay terapis, bukan alur pasien.
+ * Gagal membaca data = dianggap bukan terapis (alur pasien tetap jalan seperti biasa).
+ */
+async function isTherapistPhone(admin: Admin, clinicId: string, waId: string): Promise<boolean> {
+  try {
+    const target = normalizePhone(waId);
+    if (!target) return false;
+    const { data } = await admin.from("physiotherapists").select("phone").eq("clinic_id", clinicId);
+    return (data || []).some((r: any) => r.phone && normalizePhone(String(r.phone)) === target);
+  } catch {
+    return false;
+  }
+}
+
 
 /**
  * Lama menunggu admin sebelum AI membalas (mode live), bertahap sejak balasan admin terakhir:
@@ -3340,6 +3357,7 @@ async function enqueue(admin: Admin, conversationId: string, messageId: string) 
   const { data: st } = await admin.from("wa_ai_settings").select("*").eq("clinic_id", clinicId).maybeSingle();
   if (!st?.enabled) return; // MATI: tidak melakukan apa pun, tidak mencatat apa pun.
   if (isIgnoredPhone(st, conv.wa_id)) return; // nomor admin sendiri: tanpa balasan & tanpa draf Telegram
+  if (await isTherapistPhone(admin, clinicId, conv.wa_id)) return; // nomor terapis: bukan pasien, jangan dijawab AI
   if (await channelOff(admin, st, messageId)) return; // jalur dimatikan owner: diam total
 
   // Mode review: semua pesan pasien -> draf AI ke Telegram owner, setelah jeda minimal
@@ -3496,6 +3514,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
   const { data: st } = await admin.from("wa_ai_settings").select("*").eq("clinic_id", clinicId).maybeSingle();
   if (!st?.enabled) return; // dimatikan selagi menunggu di antrean
   if (isIgnoredPhone(st, conv.wa_id)) return;
+  if (await isTherapistPhone(admin, clinicId, conv.wa_id)) return; // nomor terapis: bukan pasien
   if (await channelOff(admin, st, messageId)) return; // jalur dimatikan owner selagi menunggu di antrean
   // Jalur pesan: nomor Kimmy (Bablast) dibalas lewat Bablast; nomor resmi lewat Watzap.
   const { data: chRow } = await admin.from("wa_inbox_messages").select("channel").eq("id", messageId).maybeSingle();
