@@ -70,7 +70,7 @@ export const useTherapistToday = (therapistId) => {
         start_time, end_time, soap_completed_at,
         patients!patient_id(full_name),
         actual_patients:patients!actual_patient_id(full_name),
-        appointment:appointments!appointment_id(appointment_date, duration_minutes, status)
+        appointment:appointments!appointment_id(appointment_date, duration_minutes, status, is_homecare)
       `)
       .eq('recap_date', today)
       .eq('therapist_id', therapistId)

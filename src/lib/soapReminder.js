@@ -1,5 +1,5 @@
-import { getClinicTimezone } from '@/lib/clinicTime';
-// Pengingat SOAP untuk terapis: SOAP harus diisi sebelum slot sesi berakhir.
+import { getClinicTimezone, clinicYmd, clinicWallToDate } from '@/lib/clinicTime';
+// Pengingat SOAP untuk terapis: SOAP harus diisi sebelum slot sesi berakhir (homecare: sampai 23.59 hari kunjungan, zona klinik).
 // Slot memakai jadwal asli (appointment_date + duration_minutes), jadi sesi 13.00-14.30
 // dihitung 90 menit. Sesi 60 menit tetap dihitung 90 menit untuk batas SOAP. Hanya relevan di klinik SOAP-first (soap_completed_at terisi oleh trigger).
 
@@ -15,10 +15,23 @@ export const soapDurationMin = (durationMinutes) => {
 };
 const OPEN_STATUSES = ['confirmed', 'rescheduled'];
 
+// Homecare: batas SOAP sampai akhir hari kunjungan (23.59 zona klinik), bukan akhir slot.
+export const homecareDeadline = (startMs) => {
+  const tz = getClinicTimezone();
+  const ymd = clinicYmd(new Date(startMs), tz);
+  const [y, m, d] = ymd.split('-').map(Number);
+  const next = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return clinicWallToDate(next, '00:00', tz).getTime() - 60000;
+};
+
 export const slotOf = (appointment) => {
   if (!appointment?.appointment_date) return null;
   const start = new Date(appointment.appointment_date).getTime();
   if (Number.isNaN(start)) return null;
+  if (appointment.is_homecare) {
+    const end = homecareDeadline(start);
+    return { start, end, durationMin: Math.round((end - start) / 60000) };
+  }
   const duration = soapDurationMin(appointment.duration_minutes);
   return { start, end: start + duration * 60000, durationMin: duration };
 };
