@@ -410,7 +410,9 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                             <p className="text-sm text-slate-500">Belum diisi.</p>
                         )}
                         {!vitalsRow && sfActive && ttvRequiredFor(sfSettings, recap) && (
-                            <p className="text-xs font-medium text-amber-700">TTV bagian dari SOAP: SOAP belum dianggap selesai dan pembayaran tetap terkunci sampai TTV diisi.</p>
+                            <p className="text-xs font-medium text-amber-700">{quote?.homecare
+                                ? 'TTV bagian dari SOAP: SOAP belum dianggap selesai sampai TTV diisi. Untuk homecare, pembayaran tidak terkunci oleh SOAP/TTV.'
+                                : 'TTV bagian dari SOAP: SOAP belum dianggap selesai dan pembayaran tetap terkunci sampai TTV diisi.'}</p>
                         )}
                         {pendingVitalsEdit && (
                             <p className="text-xs font-medium text-amber-700">Pengajuan perubahan menunggu persetujuan owner{pendingVitalsEdit.requested_by_name ? ` (diajukan ${pendingVitalsEdit.requested_by_name})` : ''}.</p>

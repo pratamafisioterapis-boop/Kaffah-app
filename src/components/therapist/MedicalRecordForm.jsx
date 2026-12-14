@@ -232,7 +232,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     if (!linkedRecapId || !isValidUUID(linkedRecapId)) return;
     supabase
       .from('daily_recaps')
-      .select('diagnosis, recap_date, invoice_created_at, soap_completed_at, package_tracking_id, package_tracking:package_tracking_id(package_name), bypass_package_id, amount, amount_original, start_time, created_at, appointment:appointments!appointment_id(appointment_date)')
+      .select('diagnosis, recap_date, invoice_created_at, soap_completed_at, package_tracking_id, package_tracking:package_tracking_id(package_name), bypass_package_id, amount, amount_original, start_time, created_at, appointment:appointments!appointment_id(appointment_date, is_homecare)')
       .eq('id', linkedRecapId)
       .maybeSingle()
       .then(({ data }) => {
@@ -1082,13 +1082,22 @@ if (isCreate) {
             )}
             {sfActive && (
               <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b border-[#F2A93B]/40 bg-[#FDF0D8] text-[#7A4700] text-xs leading-relaxed space-y-1`}>
-                <p className="font-bold">🔒 SOAP diisi sebelum pasien membayar</p>
-                <p className="sm:hidden">Isi S, O, A, P dan diagnosa dengan lengkap sebelum pasien membayar.</p>
-                <details className="sm:hidden">
-                  <summary className="cursor-pointer font-semibold underline-offset-2">Aturan lengkap</summary>
-                  <p className="mt-1">Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
-                </details>
-                <p className="hidden sm:block">Isi SOAP dengan lengkap (S, O, A, P) dan pilih diagnosa. Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan akan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                {recapInfo?.appointment?.is_homecare ? (
+                  <>
+                    <p className="font-bold">🏠 SOAP homecare: isi paling lambat 23.59 hari kunjungan</p>
+                    <p>Pembayaran homecare tidak menunggu SOAP, jadi pasien bisa dibayarkan lebih dulu. Isi S, O, A, P dan diagnosa dengan lengkap sebelum pukul 23.59 (zona waktu klinik). SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-bold">🔒 SOAP diisi sebelum pasien membayar</p>
+                    <p className="sm:hidden">Isi S, O, A, P dan diagnosa dengan lengkap sebelum pasien membayar.</p>
+                    <details className="sm:hidden">
+                      <summary className="cursor-pointer font-semibold underline-offset-2">Aturan lengkap</summary>
+                      <p className="mt-1">Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                    </details>
+                    <p className="hidden sm:block">Isi SOAP dengan lengkap (S, O, A, P) dan pilih diagnosa. Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan akan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                  </>
+                )}
                 {recapInfo?.soap_completed_at && !sfLocked && (
                   <p className="text-emerald-700 font-medium">SOAP sudah tercatat selesai ({format(new Date(recapInfo.soap_completed_at), 'HH:mm')}).</p>
                 )}
