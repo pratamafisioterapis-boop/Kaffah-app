@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { UserCircle, Phone, Info, Edit } from 'lucide-react';
+import { UserCircle, Phone, Info, Edit, Users } from 'lucide-react';
+import FamilyManagerDialog from '@/components/owner/FamilyManagerDialog';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
@@ -29,6 +30,7 @@ const Section = ({ icon: Icon, title, children }) => (
 
 const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
     const { userDetails } = useAuth();
+    const [familyOpen, setFamilyOpen] = useState(false);
     if (!patient) return null;
 
     return (
@@ -79,6 +81,17 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
                             <DetailItem label="Info Tambahan" value={patient.additionalInfoLabel} />
                         </Section>
                     </div>
+
+                    <div className="md:col-span-2">
+                        <Section icon={Users} title="Keluarga">
+                            <p className="text-sm text-slate-600">
+                                Hubungkan pasien dengan keluarganya agar bisa saling didaftarkan lewat WhatsApp.
+                            </p>
+                            <Button variant="outline" onClick={() => setFamilyOpen(true)}>
+                                <Users className="w-4 h-4 mr-1.5" /> Kelola Keluarga
+                            </Button>
+                        </Section>
+                    </div>
                 </div>
 
                 {patient.id && userDetails?.clinic_id === KAFFAH_CLINIC_ID && (
@@ -94,6 +107,11 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
                     </Button>
                 </div>
             </DialogContent>
+            <FamilyManagerDialog
+                patient={patient}
+                open={familyOpen}
+                onClose={() => setFamilyOpen(false)}
+            />
         </Dialog>
     );
 };
