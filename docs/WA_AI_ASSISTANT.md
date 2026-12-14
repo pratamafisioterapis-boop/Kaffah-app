@@ -228,4 +228,10 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
   mencatat ke `wa_therapist_relays`, dan mengirim ringkasan ke Telegram owner. Gagal = handoff ke admin.
 - Saklar: `wa_ai_settings.therapist_relay_enabled` (bawaan MATI). Mode simulate/review hanya mencatat rencana aksi.
 - Pengaman: chat dari nomor terapis (`physiotherapists.phone`) tidak pernah dijawab AI sebagai pasien (`isTherapistPhone`).
-- Belum ada: penerusan jawaban terapis ke pasien (diolah AI) dan pengingat admin bila terapis belum membalas 3 jam.
+- Jawaban terapis (`handleTherapistMessage`, dipanggil dari `enqueue` untuk pesan dari nomor terapis): dicocokkan dengan satu keluhan
+  `keluhan_pasca` berstatus `sent` (48 jam terakhir), diolah AI (aturan `RELAY_REWRITE_SYSTEM`: isi medis tidak diubah, hanya bahasa),
+  LANGSUNG dikirim ke pasien lewat jalur chat pasien, dicatat `forwarded`, salinannya ke Telegram owner.
+  Tidak diteruskan (status `escalated` + Telegram) bila: lebih dari satu keluhan terbuka, jawaban tidak jelas, hasil olahan bocor/kosong,
+  jendela 24 jam pasien sudah lewat, atau kirim gagal. Balasan atas titipan tidak diteruskan ke pasien, hanya ke Telegram.
+- Pengingat (`relayReminderScan`, ikut penyapu tiap menit): keluhan belum dibalas terapis >3 jam, hanya saat jam buka (`business_hours`),
+  sekali per keluhan, lewat Telegram owner.
