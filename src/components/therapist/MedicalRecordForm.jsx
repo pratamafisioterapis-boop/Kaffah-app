@@ -308,7 +308,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   }, [latestRecord]);
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
-  const sfLocked = sfActive && !!recapInfo?.invoice_created_at;
+  // Terkunci hanya bila invoice terbit DAN SOAP sudah selesai. Homecare boleh diinvoice sebelum SOAP
+  // diisi; SOAP pertamanya tetap harus bisa diisi (tersimpan sebagai SOAP baru, bukan revisi).
+  const sfLocked = sfActive && !!recapInfo?.invoice_created_at && !!recapInfo?.soap_completed_at;
   // Pilih DOMS pada sesi lanjutan paket -> tawarkan Recovery di luar paket (kuota tidak terpotong).
   const domsSelected = isKaffahClinic && diagnosis.some((d) => (
     String(diagnosisOptions.find((o) => o.id === d || o.value === d)?.label || '').toLowerCase().startsWith('doms')
