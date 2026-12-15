@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { detectForOther, guessSender, hadirReply, inactiveHint, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -162,7 +162,9 @@ t("profil beda nama, tidak jelas: Kak dan tanya", () => {
   assert.equal(g.confident, false);
   const h = senderHint(g, [EKA], transcript);
   assert.match(h, /BELUM JELAS/);
-  assert.match(h, /Keluarganya Ibu Eka kah\? Biar kami catat di data pasien/);
+  assert.match(h, /"Mohon maaf, apakah benar ini dengan Ibu Eka\? Atau kami sedang terhubung dengan keluarga beliau\? Ini untuk pendataan di sistem kami\."/);
+  assert.match(h, /JANGAN menanyakan hubungannya/);
+  assert.doesNotMatch(h, /Keluarganya Ibu Eka kah/);
   assert.doesNotMatch(h, /dengan siapa kami berbicara/);
   assert.match(h, /"Kak" saja, TANPA nama/);
   // Template Hadir tetap memakai sapaan template (tidak menebak pengirim).
@@ -237,6 +239,17 @@ t("petunjuk pasien nonaktif: larang sebut nama dan booking", () => {
   assert.match(h, /JANGAN membuat, memindah, atau menawarkan jadwal/);
   assert.match(h, /handoff_to_admin/);
   assert.equal(inactiveHint([]), "");
+});
+
+// 19. Kalimat tanya pengirim: sapaan pasien, beberapa pasien disebut bergantian, tanpa tanya hubungan.
+t("kalimat tanya pengirim", () => {
+  const A = { id: "x1", full_name: "Ani Lestari", nickname: "Ibu Ani", gender: "Perempuan" };
+  const B = { id: "x2", full_name: "Adi Nugroho", nickname: "Bapak Adi", gender: "Laki-laki" };
+  const C = { id: "x3", full_name: "Abdul Manan", nickname: "Mas Abdul", gender: "Laki-laki" };
+  assert.equal(askWhoQuestion([C]), "Mohon maaf, apakah benar ini dengan Mas Abdul? Atau kami sedang terhubung dengan keluarga beliau? Ini untuk pendataan di sistem kami.");
+  assert.equal(askWhoQuestion([A, B]), "Mohon maaf, apakah benar ini dengan Ibu Ani atau Bapak Adi? Atau kami sedang terhubung dengan keluarganya? Ini untuk pendataan di sistem kami.");
+  assert.match(askWhoQuestion([A, B, C]), /dengan Ibu Ani, Bapak Adi, atau Mas Abdul\?/);
+  assert.doesNotMatch(askWhoQuestion([A, B]), /hubungan/);
 });
 
 console.log(`\n${n} uji lulus`);
