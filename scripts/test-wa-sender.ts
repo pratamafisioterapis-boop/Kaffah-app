@@ -153,4 +153,20 @@ t("sapaan pemilik nomor Bapak", () => {
   assert.equal(g.sapaan, "Bapak Budi");
 });
 
+// 16. Nama profil orang lain, satu pasien di nomor, tanpa petunjuk hubungan: sapa "Kak" tanpa nama dan tanya sekali.
+t("profil beda nama, tidak jelas: Kak dan tanya", () => {
+  const transcript = tr("Pasien: kak besok sore masih ada jadwal kosong?");
+  const g = guessSender({ patients: [EKA], contactName: "Rudi Hartono", transcript });
+  assert.equal(g.kind, "unknown");
+  assert.equal(g.sapaan, "");
+  assert.equal(g.confident, false);
+  const h = senderHint(g, [EKA], transcript);
+  assert.match(h, /BELUM JELAS/);
+  assert.match(h, /hubungannya dengan Ibu Eka/);
+  assert.match(h, /"Kak" saja, TANPA nama/);
+  // Template Hadir tetap memakai sapaan template (tidak menebak pengirim).
+  const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Ibu Eka, mengingatkan jadwal ... konfirmasi dengan memilih";
+  assert.equal(hadirReply(tpl, g), "Terima kasih atas konfirmasinya ya Ibu Eka 🙏");
+});
+
 console.log(`\n${n} uji lulus`);
