@@ -325,6 +325,25 @@ export function hadirReply(templateEntry: string, sender: SenderGuess): string |
 }
 
 /** Petunjuk untuk model: siapa pengirim, siapa pasien. Kosong bila tidak ada yang perlu ditegaskan. */
+/**
+ * Kalimat untuk memastikan siapa yang chat bila pengirim belum jelas. Menyebut pasien di nomor itu dengan sapaannya,
+ * tanpa menanyakan hubungan secara langsung (keluarga biasanya menyebutkannya sendiri).
+ */
+export function askWhoQuestion(patients: SenderPatient[]): string {
+  // Sapaan yang sama untuk dua pasien (mis. dua "Ibu Ani") tidak membedakan mereka: pakai nama lengkap.
+  const raw = patients.map((p) => patientCallNameOf(p)).filter(Boolean);
+  const calls = [...new Set(patients.map((p) => {
+    const c = patientCallNameOf(p);
+    return c && raw.filter((x) => x === c).length > 1 && p.full_name ? p.full_name : c;
+  }).filter(Boolean))];
+  const tail = "Ini untuk pendataan di sistem kami.";
+  if (calls.length === 0) return `Mohon maaf, boleh tahu ini dengan siapa ya? ${tail}`;
+  const who = calls.length === 1 ? calls[0]
+    : `${calls.slice(0, -1).join(", ")}${calls.length > 2 ? "," : ""} atau ${calls[calls.length - 1]}`;
+  const fam = calls.length === 1 ? "keluarga beliau" : "keluarganya";
+  return `Mohon maaf, apakah benar ini dengan ${who}? Atau kami sedang terhubung dengan ${fam}? ${tail}`;
+}
+
 export function senderHint(sender: SenderGuess, patients: SenderPatient[], transcript: string): string {
   const forOther = detectForOther(transcript);
   const lines: string[] = [];
@@ -344,9 +363,10 @@ export function senderHint(sender: SenderGuess, patients: SenderPatient[], trans
     lines.push(`PENGIRIM CHAT kemungkinan ${sender.patient.full_name} (${sender.why}). Ia sedang mendaftarkan/membicarakan ${forOther.relation === "keluarga" ? "anggota keluarga lain" : `${forOther.relation}nya`}. Sapa pengirim dengan "${sender.sapaan}"; sebut pasien yang didaftarkan sebagai orang ketiga (mis. "jadwal Bapak Faisal"), JANGAN menyapa pengirim dengan nama pasien itu.`);
   } else if (sender.kind === "unknown" && !sender.sapaan) {
     const names = patients.map((p) => p.full_name).filter(Boolean).join(", ");
-    const about = patients.length === 1 ? patientCallNameOf(patients[0]) : "pasien";
+    const ask = askWhoQuestion(patients);
     lines.push(`PENGIRIM CHAT BELUM JELAS${names ? ` (nomor ini tercatat untuk ${names})` : ""}: ${sender.why}.` +
-      ` Sapa pengirim "Kak" saja, TANPA nama, dan JANGAN menyapanya dengan nama pasien. Di awal percakapan, SEKALI saja, tanyakan dengan santai dan sopan siapa yang sedang chat dan hubungannya dengan pasien, sebutkan bahwa itu untuk dicatat di data pasien, dengan gaya admin klinik (bukan gaya call center), mis. "Oh iya Kak, maaf sebelumnya ini dengan siapa ya? Keluarganya ${about} kah? Biar kami catat di data pasien 🙏"` +
+      ` Sapa pengirim "Kak" saja, TANPA nama, dan JANGAN menyapanya dengan nama pasien. Di awal percakapan, SEKALI saja, pastikan siapa yang sedang chat dengan kalimat ini (boleh sesuaikan sedikit agar menyambung): "${ask}"` +
+      ` JANGAN menanyakan hubungannya dengan pasien secara langsung (mis. "apa hubungannya?"); biasanya keluarga menyebutkannya sendiri.` +
       ` Tetap jawab pertanyaannya di pesan yang sama. Bila riwayat sudah memuat pertanyaan itu atau pengirim sudah menyebut dirinya ("saya sendiri", "saya anaknya"), JANGAN bertanya lagi dan pakai jawabannya.`);
   } else {
     const names = patients.map((p) => p.full_name).filter(Boolean).join(", ");
