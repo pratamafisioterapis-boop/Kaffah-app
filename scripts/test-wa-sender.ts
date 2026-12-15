@@ -1,0 +1,106 @@
+// Uji sapaan pengirim vs pasien untuk agent WhatsApp (supabase/functions/_shared/wa_sender.ts).
+// Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
+// Nama di sini fiktif.
+import assert from "node:assert/strict";
+import { detectForOther, guessSender, hadirReply, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+
+const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
+const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
+const BU_SUKMA = { id: "p2", full_name: "Sukma Dewi", nickname: "Ibu Sukma", gender: "Perempuan" };
+const RINA = { id: "p3", full_name: "Rina Marlina", nickname: "Mba Rina", gender: "Perempuan" };
+const EKA = { id: "p4", full_name: "Eka Wulandari", nickname: "Ibu Eka", gender: "Perempuan" };
+let n = 0;
+const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
+
+// 1. Kasus Adi: nomor tercatat atas nama Pak Adi, yang chat istrinya (profil "Ani"), mendaftarkan suaminya.
+t("istri chat dari nomor suami: bukan Pak Adi", () => {
+  const transcript = tr("Pasien: halo kak, mau daftar terapi buat suami saya besok", "Klinik: baik kak, keluhannya apa?", "Pasien: pinggang kak");
+  const g = guessSender({ patients: [PAK_ADI], contactName: "Ani", transcript });
+  assert.equal(g.kind, "other");
+  assert.equal(g.sapaan, "Ibu Ani");
+  assert.match(senderHint(g, [PAK_ADI], transcript), /BUKAN pasien terdaftar/);
+  const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Bapak Adi, mengingatkan jadwal ... konfirmasi dengan memilih";
+  const g2 = guessSender({ patients: [PAK_ADI], contactName: "Ani", transcript, aboutName: "Adi" });
+  assert.equal(hadirReply(tpl, g2), "Terima kasih atas konfirmasinya untuk jadwal Bapak Adi ya Ibu Ani 🙏");
+});
+
+// 2. Profil WhatsApp bernama pasien (HP suami dipakai istri): profil tidak dianggap pengirim bila chat "suami saya".
+t("profil = nama suami, chat 'suami saya': tetap istri", () => {
+  const transcript = tr("Pasien: mau booking utk suami sy jam 4 sore");
+  const g = guessSender({ patients: [PAK_ADI], contactName: "Adi Santoso", transcript });
+  assert.equal(g.kind, "other");
+  assert.equal(g.sapaan, "Ibu");
+});
+
+// 3. Pemilik nomor (pasien terdaftar perempuan) mendaftarkan suami yang tamu: sapa pemilik, sebut suaminya.
+t("pemilik nomor daftar suami (tamu): sapa pemilik", () => {
+  const transcript = tr("Pasien: Dan buat suamiku am fisio adi dgn jam yg sama", "Pasien: A/n faisal");
+  const g = guessSender({ patients: [BU_SUKMA], contactName: "Sukma", transcript });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.sapaan, "Ibu Sukma");
+  const tpl = "[2026-12-11 07:00] Klinik (template otomatis): Selamat Pagi Ka Faisal, jadwal Anda ... konfirmasi dengan memilih";
+  const g2 = guessSender({ patients: [BU_SUKMA], contactName: "Sukma", transcript, aboutName: "Faisal" });
+  assert.equal(hadirReply(tpl, g2), "Terima kasih atas konfirmasinya untuk jadwal Ka Faisal ya Ibu Sukma 🙏");
+});
+
+// 4. Nomor belum terdaftar, istri mendaftarkan suami (profil "rina wati"): Hadir dibalas ke istri.
+t("nomor baru, istri daftar suami: Hadir ke istri", () => {
+  const transcript = tr("Pasien: ntar kak aku tanya suamiku dulu", "Pasien: soalnya suamiku yg mau terapi", "Pasien: budi hartono");
+  const g = guessSender({ patients: [], contactName: "rina wati", transcript, aboutName: "Budi" });
+  assert.equal(g.sapaan, "Ibu Rina");
+  const tpl = "[2026-12-07 07:00] Klinik (template otomatis): Selamat Pagi Ka Budi, ... konfirmasi dengan memilih";
+  assert.equal(hadirReply(tpl, g), "Terima kasih atas konfirmasinya untuk jadwal Ka Budi ya Ibu Rina 🙏");
+});
+
+// 5. Pasien sendiri yang chat (tanpa menyebut orang lain): tetap nickname seperti sebelumnya.
+t("pasien sendiri: nickname", () => {
+  const transcript = tr("Pasien: kak besok jam 10 masih ada?");
+  const g = guessSender({ patients: [RINA], contactName: "Rina", transcript });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.sapaan, "Mba Rina");
+  assert.equal(senderHint(g, [RINA], transcript), "");
+  const tpl = "[2026-12-07 07:00] Klinik (template otomatis): Selamat Pagi Mba Rina, ... konfirmasi dengan memilih";
+  const g2 = guessSender({ patients: [RINA], contactName: "Rina", transcript, aboutName: "Rina" });
+  assert.equal(hadirReply(tpl, g2), "Terima kasih atas konfirmasinya ya Mba Rina 🙏");
+});
+
+// 6. Profil tidak jelas ("카카", emoji) + satu pasien, tanpa sebut orang lain: pemilik nomor (perilaku lama).
+t("profil aneh, satu pasien: pemilik nomor", () => {
+  const g = guessSender({ patients: [RINA], contactName: "카카", transcript: tr("Pasien: halo kak") });
+  assert.equal(g.sapaan, "Mba Rina");
+});
+
+// 7. Nomor dipakai dua pasien, profil tidak cocok, tanpa petunjuk: tidak menebak (balasan Hadir tetap seperti template).
+t("dua pasien, tidak jelas: tidak menebak", () => {
+  const g = guessSender({ patients: [RINA, EKA], contactName: "Bunda Fasya", transcript: tr("Pasien: Hadir") });
+  assert.equal(g.kind, "unknown");
+  assert.equal(g.confident, false);
+  const tpl = "[2026-12-07 07:00] Klinik (template otomatis): Selamat Pagi Ibu Eka, ... konfirmasi dengan memilih";
+  assert.equal(hadirReply(tpl, g), "Terima kasih atas konfirmasinya ya Ibu Eka 🙏");
+});
+
+// 8. Anak mendaftarkan ibu (nomor anak = pasien terdaftar perempuan, ibu tamu): sapa anak.
+t("anak (terdaftar) daftar ibunya", () => {
+  const transcript = tr("Pasien: kak mau daftar buat mama saya, lutut sakit");
+  const g = guessSender({ patients: [RINA], contactName: "Rina M", transcript, aboutName: "Eka" });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.sapaan, "Mba Rina");
+});
+
+// 9. Kata "bu"/"ibu" sebagai sapaan ke admin bukan berarti mendaftarkan orang lain.
+t("sapaan ke admin bukan hubungan", () => {
+  assert.equal(detectForOther(tr("Pasien: baik bu, terima kasih", "Klinik: sama sama bu")), null);
+  assert.equal(detectForOther(tr("Klinik: untuk suaminya ya bu?")), null); // hanya pesan pasien yang dibaca
+  assert.equal(detectForOther(tr("Pasien: buat suamiku kak"))?.senderTitle, "Ibu");
+  assert.equal(detectForOther(tr("Pasien: istri saya yang mau terapi"))?.senderTitle, "Bapak");
+});
+
+// 10. Suami chat dari nomor istri yang terdaftar: sapa "Bapak", bukan nama istri.
+t("suami chat dari nomor istri", () => {
+  const transcript = tr("Pasien: mau jadwalkan istri saya besok sore");
+  const g = guessSender({ patients: [RINA], contactName: "Doni", transcript });
+  assert.equal(g.kind, "other");
+  assert.equal(g.sapaan, "Bapak Doni");
+});
+
+console.log(`\n${n} uji lulus`);
