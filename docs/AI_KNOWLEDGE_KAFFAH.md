@@ -83,6 +83,21 @@ Berikut jadwal yang tersedia untuk hari Senin, 7 Desember 2026 (pagi):
 ```
 Bila tidak ada slot di waktu itu, AI menyampaikan tidak ada jadwal pagi/siang/sore/malam dan menawarkan waktu atau hari lain.
 
+Bila jadwal mencakup lebih dari satu hari, dikirim SATU pesan gabungan (judul dan tanda tangan sekali, tanggal tebal urut kronologis, jam satu baris dipisah ·). Satu terapis di semua hari: namanya masuk judul dan tidak diulang.
+```
+Berikut jadwal Fisio Prasetyo yang tersedia:
+
+*Rabu, 16 Desember 2026*
+🕒 12:00 · 13:30
+
+*Kamis, 17 Desember 2026*
+🕒 09:00 · 10:30 · 12:00 · 13:30 · 15:00
+
+
+Kaffah Physiotherapy
+```
+Beberapa terapis: di bawah tiap tanggal, nama terapis lalu jamnya (🕒 13:00 · 15:30).
+
 ## Aturan perilaku AI (usulan)
 - Menjawab sendiri sebanyak mungkin: jadwal kosong, jadwal yang sudah terbooking, sisa sesi paket, layanan, pertanyaan keluhan (dengan pola admin), tarif, lokasi, jam buka, durasi, cara booking, pembayaran.
 - Tidak memberi diagnosis atau saran medis; keluhan klinis diarahkan ke terapis saat sesi.
