@@ -313,4 +313,17 @@ t("pemilik nomor = menantu: hubungan disebut menantu", () => {
   assert.equal(g.sapaan, "Kak Kiki");
   assert.match(g.why, /menantu dari Sumarni/);
 });
+t("pemilik nomor = pasien terdaftar di nomor itu: sapaan = nama panggilannya, bukan Kak", () => {
+  const khoiril = { id: "p12", full_name: "Khoiril Anwar", nickname: "Bapak Khoiril", gender: "Laki-laki", phone_owner_name: "Khoiril Anwar", phone_owner_relation: "sendiri", phone_owner_title: null };
+  const dwi = { id: "p13", full_name: "Dwi Ratnaningsih", nickname: "Ibu Dwi", gender: "Perempuan", phone_owner_name: "Khoiril", phone_owner_relation: null, phone_owner_title: null };
+  assert.ok(isOwnNumber(khoiril));
+  assert.ok(!isOwnNumber(dwi));
+  const g = guessSender({ patients: [khoiril, dwi], contactName: "Khoiril", transcript: tr("Pasien: jadwal istri saya besok") });
+  assert.equal(g.basis, "owner");
+  assert.equal(g.patient?.id, "p12");
+  assert.equal(g.sapaan, "Bapak Khoiril");
+  const alone = guessSender({ patients: [khoiril], contactName: "Khoiril", transcript: "" });
+  assert.equal(alone.basis, "self");
+  assert.equal(alone.sapaan, "Bapak Khoiril");
+});
 console.log(`\n${n} uji lulus`);

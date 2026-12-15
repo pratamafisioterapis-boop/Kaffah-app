@@ -25,9 +25,15 @@ const RELATION_LABEL: Record<string, string> = {
   cucu: "cucu", lainnya: "keluarga",
 };
 
-/** Admin memastikan nomor ini milik pasien sendiri (data pasien "Pemilik Nomor HP: Pasien sendiri"). */
+/** Admin memastikan nomor ini milik pasien sendiri (data pasien "Pemilik Nomor HP: Pasien sendiri"). Nama pemilik
+ *  yang diisi dengan nama pasien itu sendiri ("Khoiril Anwar" pada data Khoiril Anwar) juga berarti nomornya sendiri,
+ *  sehingga ia disapa dengan nama panggilannya ("Bapak Khoiril"), bukan sapaan pemilik nomor. */
 export function isOwnNumber(p: SenderPatient): boolean {
-  return String(p.phone_owner_relation || "") === "sendiri" && !String(p.phone_owner_name || "").trim();
+  const rel = String(p.phone_owner_relation || "");
+  if (rel !== "sendiri" && rel !== "") return false;
+  const owner = String(p.phone_owner_name || "").trim();
+  if (!owner) return rel === "sendiri";
+  return sameName(owner, `${p.full_name || ""} ${p.nickname || ""}`);
 }
 
 /** Nomor ini tercatat milik keluarga (bukan pasien sendiri) di data pasien? Hanya bila semua pasien yang ditandai
