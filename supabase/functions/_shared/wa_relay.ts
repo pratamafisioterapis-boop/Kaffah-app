@@ -24,6 +24,8 @@ export const CLINICAL_Q_RE = new RegExp(
     "perlu (operasi|ke dokter|rontgen|mri)",
     // Sisa sesi/kuota paket (berapa kali/sesi lagi) BUKAN pertanyaan klinis: agent menjawab dari data paket (permintaan Adi, 15 Des).
     "(sampai|berapa) lama lagi",
+    // Perkiraan kesembuhan (mis. "berapa kali lagi sampai sembuh") tetap ke terapis.
+    "(sampai|biar|supaya|agar|baru) (sembuh|pulih|normal)",
     "(sudah|udah) (membaik|ada perkembangan|sembuh)",
     "pantang(an)?|tidak boleh (apa|ngapain)|ga boleh (apa|ngapain)|gak boleh (apa|ngapain)",
   ].join("|"),
