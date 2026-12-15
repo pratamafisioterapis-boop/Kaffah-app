@@ -362,12 +362,12 @@ export function askWhoQuestion(patients: SenderPatient[]): string {
     const c = patientCallNameOf(p);
     return c && raw.filter((x) => x === c).length > 1 && p.full_name ? p.full_name : c;
   }).filter(Boolean))];
-  const tail = "Ini untuk pendataan di sistem kami.";
-  if (calls.length === 0) return `Mohon maaf, boleh tahu ini dengan siapa ya? ${tail}`;
-  const who = calls.length === 1 ? calls[0]
-    : `${calls.slice(0, -1).join(", ")}${calls.length > 2 ? "," : ""} atau ${calls[calls.length - 1]}`;
-  const fam = calls.length === 1 ? "keluarga beliau" : "keluarganya";
-  return `Mohon maaf, apakah benar ini dengan ${who}? Atau kami sedang terhubung dengan ${fam}? ${tail}`;
+  // Tanyakan siapa YANG SEDANG CHAT, bukan "apakah benar ini dengan Ibu X?" yang bisa dijawab sebagai pertanyaan
+  // soal pasiennya ("iya Ibu Farida") padahal yang chat anaknya.
+  const tail = "Ini untuk pendataan nomor HP di sistem kami.";
+  if (calls.length === 0) return `Mohon maaf Kak, boleh tahu ini dengan siapa ya? ${tail}`;
+  const who = calls.length === 1 ? `${calls[0]} langsung, atau keluarganya` : `${calls.join(", ")}, atau keluarganya`;
+  return `Mohon maaf Kak, boleh tahu yang sedang chat ini ${who}? Kalau keluarga, boleh sebut nama Kakak? ${tail}`;
 }
 
 export function senderHint(sender: SenderGuess, patients: SenderPatient[], transcript: string): string {

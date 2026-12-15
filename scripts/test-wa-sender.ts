@@ -162,7 +162,7 @@ t("profil beda nama, tidak jelas: Kak dan tanya", () => {
   assert.equal(g.confident, false);
   const h = senderHint(g, [EKA], transcript);
   assert.match(h, /BELUM JELAS/);
-  assert.match(h, /"Mohon maaf, apakah benar ini dengan Ibu Eka\? Atau kami sedang terhubung dengan keluarga beliau\? Ini untuk pendataan di sistem kami\."/);
+  assert.match(h, /"Mohon maaf Kak, boleh tahu yang sedang chat ini Ibu Eka langsung, atau keluarganya\? Kalau keluarga, boleh sebut nama Kakak\? Ini untuk pendataan nomor HP di sistem kami\."/);
   assert.match(h, /JANGAN menanyakan hubungannya/);
   assert.doesNotMatch(h, /Keluarganya Ibu Eka kah/);
   assert.doesNotMatch(h, /dengan siapa kami berbicara/);
@@ -246,13 +246,14 @@ t("kalimat tanya pengirim", () => {
   const A = { id: "x1", full_name: "Ani Lestari", nickname: "Ibu Ani", gender: "Perempuan" };
   const B = { id: "x2", full_name: "Adi Nugroho", nickname: "Bapak Adi", gender: "Laki-laki" };
   const C = { id: "x3", full_name: "Abdul Manan", nickname: "Mas Abdul", gender: "Laki-laki" };
-  assert.equal(askWhoQuestion([C]), "Mohon maaf, apakah benar ini dengan Mas Abdul? Atau kami sedang terhubung dengan keluarga beliau? Ini untuk pendataan di sistem kami.");
-  assert.equal(askWhoQuestion([A, B]), "Mohon maaf, apakah benar ini dengan Ibu Ani atau Bapak Adi? Atau kami sedang terhubung dengan keluarganya? Ini untuk pendataan di sistem kami.");
-  assert.match(askWhoQuestion([A, B, C]), /dengan Ibu Ani, Bapak Adi, atau Mas Abdul\?/);
+  assert.equal(askWhoQuestion([C]), "Mohon maaf Kak, boleh tahu yang sedang chat ini Mas Abdul langsung, atau keluarganya? Kalau keluarga, boleh sebut nama Kakak? Ini untuk pendataan nomor HP di sistem kami.");
+  assert.equal(askWhoQuestion([A, B]), "Mohon maaf Kak, boleh tahu yang sedang chat ini Ibu Ani, Bapak Adi, atau keluarganya? Kalau keluarga, boleh sebut nama Kakak? Ini untuk pendataan nomor HP di sistem kami.");
+  assert.match(askWhoQuestion([A, B, C]), /yang sedang chat ini Ibu Ani, Bapak Adi, Mas Abdul, atau keluarganya\?/);
+  assert.doesNotMatch(askWhoQuestion([C]), /apakah benar ini dengan/);
   assert.doesNotMatch(askWhoQuestion([A, B]), /hubungan/);
   // Dua pasien dengan sapaan sama: sebut nama lengkap supaya tetap bisa dibedakan.
   const A2 = { id: "x4", full_name: "Ani Rahmawati", nickname: "Ibu Ani", gender: "Perempuan" };
-  assert.match(askWhoQuestion([A, A2]), /dengan Ani Lestari atau Ani Rahmawati\? Atau kami sedang terhubung dengan keluarganya\?/);
+  assert.match(askWhoQuestion([A, A2]), /yang sedang chat ini Ani Lestari, Ani Rahmawati, atau keluarganya\?/);
 });
 
 
