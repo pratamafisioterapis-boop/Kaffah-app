@@ -29,7 +29,7 @@ const RELATION_LABEL: Record<string, string> = {
  *  yang diisi dengan nama pasien itu sendiri ("Khoiril Anwar" pada data Khoiril Anwar) juga berarti nomornya sendiri,
  *  sehingga ia disapa dengan nama panggilannya ("Bapak Khoiril"), bukan sapaan pemilik nomor. */
 export function isOwnNumber(p: SenderPatient): boolean {
-  const rel = String(p.phone_owner_relation || "");
+  const rel = String(p.phone_owner_relation || "").trim().toLowerCase();
   if (rel !== "sendiri" && rel !== "") return false;
   const owner = String(p.phone_owner_name || "").trim();
   if (!owner) return rel === "sendiri";

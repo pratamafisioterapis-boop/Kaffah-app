@@ -327,4 +327,17 @@ t("pemilik nomor = pasien terdaftar di nomor itu: sapaan = nama panggilannya, bu
   assert.equal(alone.basis, "self");
   assert.equal(alone.sapaan, "Bapak Khoiril");
 });
+t("pasien sendiri dengan nama pemilik = nama pasien, profil lain (Selvia/\"cel\"): tidak ditanya", () => {
+  const selvia = { id: "p14", full_name: "Selvia Canora Indah Putri", nickname: "Ka Selvia", gender: "Perempuan", phone_owner_name: "Selvia Canora Indah Putri", phone_owner_relation: "sendiri", phone_owner_title: null };
+  assert.ok(isOwnNumber(selvia));
+  assert.ok(isOwnNumber({ ...selvia, phone_owner_relation: " Sendiri " }));
+  const g = guessSender({ patients: [selvia], contactName: "cel", transcript: tr("Pasien: kak besok bisa jam 4?") });
+  assert.equal(g.basis, "self");
+  assert.equal(g.sapaan, "Ka Selvia");
+  const h = senderHint(g, [selvia], "") || "";
+  assert.ok(!/Mohon maaf Kak/.test(h));
+  // Bentuk yang dikirim agent setelah data pasien dimuat (phone_is_own -> relation "sendiri", tanpa nama pemilik).
+  const loaded = { ...selvia, phone_owner_name: null, phone_owner_relation: "sendiri" };
+  assert.equal(guessSender({ patients: [loaded], contactName: "cel", transcript: "" }).basis, "self");
+});
 console.log(`\n${n} uji lulus`);

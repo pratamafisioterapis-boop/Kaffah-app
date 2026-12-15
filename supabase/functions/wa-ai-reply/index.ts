@@ -15,7 +15,7 @@
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { cleanPatientName, guessSender, hadirReply, inactiveHint, matchProfileToPatients, sameName, senderHint, templateGreeting, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
+import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, sameName, senderHint, templateGreeting, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
   dueDecision,
@@ -461,8 +461,13 @@ async function loadPatients(ctx: Ctx) {
     if (ctx.replay) pq = pq.lte("created_at", ctx.now.toISOString());
     return pq;
   });
-  const ownerById = new Map<string, any>(list.filter((p: any) => p.phone_owner_name && p.phone_owner_relation !== "sendiri").map((p: any) => [p.id, p]));
-  const ownNumberIds = new Set<string>(list.filter((p: any) => !p.phone_owner_name && p.phone_owner_relation === "sendiri").map((p: any) => p.id));
+  // Nomor milik pasien sendiri: "Pasien sendiri" dengan atau tanpa nama pemilik (nama pemilik = nama pasien itu juga
+  // berarti nomornya sendiri). Aturannya sama dengan isOwnNumber di wa_sender.ts supaya data pasien dan tebakan
+  // pengirim tidak berbeda. Tanda phone_is_own hanya untuk pasien yang nomornya = nomor chat ini, bukan anggota
+  // keluarga yang punya nomor sendiri (hasil family lookup).
+  const selfMarked = new Set<string>(list.filter((p: any) => isOwnNumber(p)).map((p: any) => p.id));
+  const ownNumberIds = new Set<string>([...selfMarked].filter((id) => ctx.ownPatientIds?.has(id)));
+  const ownerById = new Map<string, any>(list.filter((p: any) => p.phone_owner_name && !selfMarked.has(p.id)).map((p: any) => [p.id, p]));
   list.forEach((p: any) => ctx.allowedPatientIds.add(p.id));
   ctx.patientsLoaded = true;
   const described = await describePatients(ctx, list);
