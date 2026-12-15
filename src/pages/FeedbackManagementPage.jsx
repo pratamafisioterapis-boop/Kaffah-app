@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { getClinicTimezone } from '@/lib/clinicTime';
 import { supabase } from '@/lib/customSupabaseClient';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
@@ -98,13 +99,12 @@ export const FeedbackManagementContent = () => {
     if (!clinicId || selectedPatient || q.length < 2) { setPatientResults([]); return undefined; }
     let cancelled = false;
     const t = setTimeout(async () => {
-      const safe = q.replace(/[,()%]/g, ' ');
-      const { data } = await supabase
+      const { data } = await searchPatientsWith(q, (orFilter) => supabase
         .from('patients')
         .select('id, full_name, phone, medical_record_number')
         .eq('clinic_id', clinicId)
-        .or(`full_name.ilike.%${safe}%,phone.ilike.%${safe}%,medical_record_number.ilike.%${safe}%`)
-        .limit(8);
+        .or(orFilter)
+        .limit(8));
       if (!cancelled) setPatientResults(data || []);
     }, 250);
     return () => { cancelled = true; clearTimeout(t); };
