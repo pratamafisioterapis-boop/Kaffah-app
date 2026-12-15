@@ -143,7 +143,8 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                 .select('changes')
                 .eq('resource_type', 'family_members')
                 .eq('changes->row->>patient_id', patientId)
-                .limit(200);
+                .order('created_at', { ascending: false })
+                .limit(1000);
             if (e0) throw e0;
             const pastIds = [...new Set((memberLogs || [])
                 .map(l => l.changes?.group_id)
