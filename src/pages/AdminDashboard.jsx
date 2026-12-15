@@ -22,6 +22,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 // Import Pages/Components
 const DailyRecap = React.lazy(lazyRetry(() => import('@/components/admin/DailyRecap'), 'DailyRecap'));
 const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'FollowUpManagementPage'));
+const PatientProgressPage = React.lazy(lazyRetry(() => import('@/pages/shared/PatientProgressPage'), 'PatientProgressPage'));
 const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
 const WaitingListPage = React.lazy(lazyRetry(() => import('@/components/admin/WaitingListPage'), 'WaitingListPage'));
 const WaInboxPage = React.lazy(lazyRetry(() => import('@/components/admin/WaInboxPage'), 'WaInboxPage'));
@@ -710,6 +711,7 @@ return (
         <Route path="/daily-recap" element={<DailyRecap />} />
         <Route path="/package-recaps" element={<OwnerPackageRecap />} />
         <Route path="/follow-up-management" element={<FollowUpManagementPage />} />
+        <Route path="/patient-progress" element={<PatientProgressPage />} />
         <Route path="/waiting-list" element={<WaitingListPage />} />
         <Route path="/lead-booking" element={<WaLeadsPage />} />
         <Route path="/inbox" element={<WaInboxPage />} />

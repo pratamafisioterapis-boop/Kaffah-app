@@ -26,6 +26,7 @@ const DatabasePatients = React.lazy(lazyRetry(() => import('@/pages/owner/Databa
 const PhysiotherapistManagementPage = React.lazy(lazyRetry(() => import('@/pages/PhysiotherapistManagementPage'), 'PhysiotherapistManagementPage'));
 const MedicalRecordsPage = React.lazy(lazyRetry(() => import('@/pages/MedicalRecordsPage'), 'MedicalRecordsPage'));
 const OwnerFollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'OwnerFollowUpManagementPage'));
+const OwnerPatientProgressPage = React.lazy(lazyRetry(() => import('@/pages/shared/PatientProgressPage'), 'OwnerPatientProgressPage'));
 const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
 const OwnerWaInboxPage = React.lazy(lazyRetry(() => import('@/components/admin/WaInboxPage'), 'OwnerWaInboxPage'));
 const OwnerWaLeadsPage = React.lazy(lazyRetry(() => import('@/components/admin/WaLeadsPage'), 'OwnerWaLeadsPage'));
@@ -591,6 +592,7 @@ const OwnerDashboard = () => {
         <Route path="/physiotherapist-management" element={<PhysiotherapistManagementPage />} />
         <Route path="/medical-records" element={<MedicalRecordsPage />} />
         <Route path="/follow-up-management" element={<OwnerFollowUpManagementPage />} />
+        <Route path="/patient-progress" element={<OwnerPatientProgressPage />} />
         <Route path="/waiting-list" element={<OwnerWaitingListPage />} />
         <Route path="/lead-booking" element={<OwnerWaLeadsPage />} />
         <Route path="/inbox" element={<OwnerWaInboxPage />} />
