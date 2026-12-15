@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { detectForOther, guessSender, hadirReply, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { detectForOther, guessSender, hadirReply, inactiveHint, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -168,6 +168,41 @@ t("profil beda nama, tidak jelas: Kak dan tanya", () => {
   // Template Hadir tetap memakai sapaan template (tidak menebak pengirim).
   const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Ibu Eka, mengingatkan jadwal ... konfirmasi dengan memilih";
   assert.equal(hadirReply(tpl, g), "Terima kasih atas konfirmasinya ya Ibu Eka 🙏");
+});
+
+// Pasien nonaktif (mis. meninggal) di nomor yang sama: namanya tidak pernah jadi sapaan.
+const ALM = { id: "p9", full_name: "Sinta Maharani", nickname: "Ibu Sinta", gender: "Perempuan" };
+t("nomor hanya milik pasien nonaktif, profil = nama almarhumah: sapa Kak tanpa nama", () => {
+  const transcript = tr("Pasien: suami saya mau terapi kak");
+  const g = guessSender({ patients: [], contactName: "Sinta Maharani", transcript, inactive: [ALM] });
+  assert.doesNotMatch(g.sapaan, /Sinta/);
+  assert.deepEqual(g.input?.inactive, [ALM]);
+});
+t("nomor dipakai pasien aktif + pasien nonaktif, profil = nama almarhumah: belum jelas, Kak", () => {
+  const transcript = tr("Pasien: halo kak mau tanya jadwal");
+  const g = guessSender({ patients: [EKA], contactName: "Sinta", transcript, inactive: [ALM] });
+  assert.equal(g.kind, "unknown");
+  assert.equal(g.sapaan, "");
+  assert.doesNotMatch(senderHint(g, [EKA], transcript), /Sinta/);
+});
+t("pemilik nomor ditandai pada pasien aktif: sapaan pemilik tetap dipakai", () => {
+  const ekaOwned = { ...EKA, phone_owner_name: "Rina Marlina", phone_owner_relation: "anak", phone_owner_title: "Mba" };
+  const g = guessSender({ patients: [ekaOwned], contactName: "", transcript: tr("Pasien: halo"), inactive: [ALM] });
+  assert.equal(g.basis, "owner");
+  assert.equal(g.sapaan, "Mba Rina");
+});
+t("dua pasien aktif, profil tidak cocok: Kak tanpa nama", () => {
+  const g = guessSender({ patients: [EKA, RINA], contactName: "Budi", transcript: tr("Pasien: halo kak") });
+  assert.equal(g.sapaan, "");
+  assert.equal(g.basis, "none");
+});
+t("petunjuk pasien nonaktif: larang sebut nama dan booking", () => {
+  const h = inactiveHint([ALM]);
+  assert.match(h, /"Sinta Maharani"/);
+  assert.match(h, /JANGAN pernah menyebut nama itu/);
+  assert.match(h, /JANGAN membuat, memindah, atau menawarkan jadwal/);
+  assert.match(h, /handoff_to_admin/);
+  assert.equal(inactiveHint([]), "");
 });
 
 console.log(`\n${n} uji lulus`);
