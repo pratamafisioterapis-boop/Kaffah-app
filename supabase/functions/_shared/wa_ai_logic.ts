@@ -116,6 +116,57 @@ export function formatScheduleMessage(
   return `${head}\n\n${body}\n\n\nKaffah Physiotherapy`;
 }
 
+/** Nama pendek terapis ("Fisio Prasetyo") dari nama lengkap bergelar; null bila tidak dikenali. */
+function shortTherapistName(full: string): string | null {
+  const n = (full || "").toLowerCase();
+  if (n.includes("nurfadilah") || /\bdila\b/.test(n)) return "Dila";
+  if (n.includes("prasetyo") || n.includes("abiyyu")) return "Prasetyo";
+  if (n.includes("annisa")) return "Annisa";
+  if (n.includes("alma")) return "Alma";
+  if (/\badi\b/.test(n)) return "Adi";
+  return null;
+}
+
+/**
+ * Pesan jadwal kosong untuk BEBERAPA hari sekaligus (satu pesan, bukan tempelan pesan per hari):
+ * judul dan tanda tangan sekali, tanggal tebal urut kronologis, jam satu baris dipisah " · ".
+ * Satu terapis di semua hari -> namanya masuk judul ("Fisio Prasetyo") dan tidak diulang per hari.
+ * Satu hari saja -> sama persis dengan formatScheduleMessage.
+ */
+export function formatMultiDayScheduleMessage(
+  days: { date: string; blocks: { name: string; times: string[]; rank?: number }[] }[],
+  period?: TimeOfDay,
+): string {
+  const ds = [...days]
+    .map((d) => ({
+      date: d.date,
+      blocks: d.blocks
+        .map((b) => ({ ...b, times: [...b.times].sort() }))
+        .filter((b) => b.times.length)
+        .sort((a, b) => a.times[0].localeCompare(b.times[0]) || (a.rank ?? 0) - (b.rank ?? 0)),
+    }))
+    .filter((d) => d.blocks.length)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (ds.length === 1) return formatScheduleMessage(ds[0].date, ds[0].blocks, period);
+
+  const names = new Set(ds.flatMap((d) => d.blocks.map((b) => b.name)));
+  const solo = names.size === 1 ? shortTherapistName([...names][0]) : null;
+  const head = `Berikut jadwal${solo ? ` Fisio ${solo}` : ""} yang tersedia${period ? ` (${period})` : ""}:`;
+  const body = ds
+    .map((d) => {
+      const [y, m, dd] = d.date.split("-").map(Number);
+      const dow = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
+      const title = `*${HARI[dow]}, ${dd} ${BULAN[m - 1]} ${y}*`;
+      const lines = d.blocks.map((b) => {
+        const times = `🕒 ${b.times.join(" · ")}`;
+        return solo ? times : `${b.name}\n${times}`;
+      });
+      return `${title}\n${lines.join("\n")}`;
+    })
+    .join("\n\n");
+  return `${head}\n\n${body}\n\n\nKaffah Physiotherapy`;
+}
+
 /** 62812… → varian penulisan yang mungkin tersimpan di tabel pasien. */
 export function phoneVariants(waId: string): string[] {
   const d = (waId || "").replace(/\D/g, "");
