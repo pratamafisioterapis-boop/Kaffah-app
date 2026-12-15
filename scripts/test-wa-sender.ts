@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { detectForOther, guessSender, hadirReply, inactiveHint, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { detectForOther, guessSender, hadirReply, inactiveHint, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -168,6 +168,40 @@ t("profil beda nama, tidak jelas: Kak dan tanya", () => {
   // Template Hadir tetap memakai sapaan template (tidak menebak pengirim).
   const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Ibu Eka, mengingatkan jadwal ... konfirmasi dengan memilih";
   assert.equal(hadirReply(tpl, g), "Terima kasih atas konfirmasinya ya Ibu Eka 🙏");
+});
+
+// 17. Satu pasien di nomor dan nama profil menunjuk pasien itu walau ejaan/potongan beda: sapa pasien, tidak bertanya.
+t("profil ejaan lama/potongan nama: pasien sendiri, tidak tanya", () => {
+  const ABDUL = { id: "p5", full_name: "Abdul Manan", nickname: "Mas Abdul", gender: "Laki-laki" };
+  const transcript = tr("Pasien: Untuk punya saya masih ada 1 kali trapi kk ya?");
+  for (const prof of ["Abdoel-M", "Abdul", "abdul manan", "ABDOEL", "Manan 🙏"]) {
+    const g = guessSender({ patients: [ABDUL], contactName: prof, transcript });
+    assert.equal(g.kind, "patient", prof);
+    assert.equal(g.sapaan, "Mas Abdul", prof);
+    assert.doesNotMatch(senderHint(g, [ABDUL], transcript), /BELUM JELAS/, prof);
+  }
+  const PRAS = { id: "p6", full_name: "Prasetyo Wibowo", nickname: "Bapak Prasetyo", gender: "Laki-laki" };
+  assert.equal(guessSender({ patients: [PRAS], contactName: "Setio", transcript }).sapaan, "Bapak Prasetyo");
+  const MA = { id: "p7", full_name: "Muhammad Abdul Ghofur", nickname: "Bapak Muhammad", gender: "Laki-laki" };
+  assert.equal(guessSender({ patients: [MA], contactName: "Abdul G", transcript }).kind, "patient");
+  const DJ = { id: "p8", full_name: "Djoko Susilo", nickname: "Bapak Djoko", gender: "Laki-laki" };
+  assert.equal(guessSender({ patients: [DJ], contactName: "Joko", transcript }).kind, "patient");
+});
+
+// 18. Tetap bertanya: nama profil orang lain, atau cocok ke dua pasien di nomor yang sama.
+t("profil tidak cocok / cocok dua pasien: tetap tanya", () => {
+  const transcript = tr("Pasien: kak besok ada jadwal?");
+  const ABDUL = { id: "p5", full_name: "Abdul Manan", nickname: "Mas Abdul", gender: "Laki-laki" };
+  assert.equal(guessSender({ patients: [ABDUL], contactName: "Siti Aminah", transcript }).kind, "unknown");
+  const A1 = { id: "a1", full_name: "Abdul Rahman", nickname: "Bapak Abdul", gender: "Laki-laki" };
+  const A2 = { id: "a2", full_name: "Abdul Aziz", nickname: "Mas Abdul", gender: "Laki-laki" };
+  assert.equal(matchProfileToPatients("Abdoel", [A1, A2]).status, "none");
+  assert.notEqual(guessSender({ patients: [A1, A2], contactName: "Abdoel", transcript }).kind, "patient");
+  assert.equal(matchProfileToPatients("Rahman", [A1, A2]).patient?.id, "a1");
+  // Potongan di tengah nama bukan kecocokan: "Anto" bukan "Santoso".
+  const S1 = { id: "s1", full_name: "Santoso Pratama", nickname: "Bapak Santoso", gender: "Laki-laki" };
+  const S2 = { id: "s2", full_name: "Rina Wati", nickname: "Ibu Rina", gender: "Perempuan" };
+  assert.notEqual(matchProfileToPatients("Anto", [S1, S2]).status, "match");
 });
 
 // Pasien nonaktif (mis. meninggal) di nomor yang sama: namanya tidak pernah jadi sapaan.
