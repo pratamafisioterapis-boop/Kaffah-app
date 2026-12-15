@@ -70,6 +70,30 @@ export function nameTokenClose(a: string, b: string): boolean {
   return diff + (a.length - i) + (b.length - j) <= 1;
 }
 
+/** Ejaan nama disamakan: ejaan lama (Abdoel -> abdul, Djoko -> joko, Tjahjo -> cahjo), y/i (Setyo/Setio),
+ *  huruf ganda (Mutiarra). Hanya untuk mencocokkan nama profil WhatsApp ke pasien. */
+export function normNameToken(w: string): string {
+  return String(w || "")
+    .toLowerCase()
+    .replace(/oe/g, "u")
+    .replace(/dj/g, "j")
+    .replace(/tj/g, "c")
+    .replace(/sj/g, "sy")
+    .replace(/ch/g, "kh")
+    .replace(/y/g, "i")
+    .replace(/(.)\1+/g, "$1");
+}
+
+/** Kata nama profil menunjuk kata nama pasien: sama/mirip, beda ejaan, atau potongan nama (min 4 huruf,
+ *  "Setio" untuk Prasetyo, "Abdul" untuk Muhammad Abdul). */
+export function profileTokenMatch(a: string, b: string): boolean {
+  if (nameTokenClose(a, b)) return true;
+  const na = normNameToken(a), nb = normNameToken(b);
+  if (nameTokenClose(na, nb)) return true;
+  const [short, long] = na.length <= nb.length ? [na, nb] : [nb, na];
+  return short.length >= 4 && long.includes(short);
+}
+
 /** Cocokkan nama profil WhatsApp ke pasien pada satu nomor. Hanya "cocok" bila TEPAT SATU pasien yang namanya (lengkap
  *  atau panggilan) mendekati salah satu kata nama profil; nol atau lebih dari satu = tidak cocok. */
 export function matchProfileToPatients(profileName: string, pts: any[]): { status: "match" | "none"; patient?: any } {
@@ -77,7 +101,7 @@ export function matchProfileToPatients(profileName: string, pts: any[]): { statu
   if (!prof.length) return { status: "none" };
   const hits = pts.filter((p: any) => {
     const toks = cleanPatientName(`${p.full_name || ""} ${p.nickname || ""}`).split(" ").filter((w) => w.length >= 3);
-    return prof.some((a) => toks.some((b) => nameTokenClose(a, b)));
+    return prof.some((a) => toks.some((b) => profileTokenMatch(a, b)));
   });
   return hits.length === 1 ? { status: "match", patient: hits[0] } : { status: "none" };
 }
