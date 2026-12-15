@@ -140,3 +140,21 @@ Klinik lain (mis. Praxis) tetap membuka wa.me dengan `message_content`. Penentu:
 `therapy_reminder` sengaja dilewati (migrasi `20261206100000_kaffah_therapy_reminder_only_scheduled.sql`) supaya hanya cron
 `send_therapy_reminder()` yang mengirimnya pada `send_time`, memakai template bertombol `reminder_terapi_konfirmasi`.
 Klinik lain masih memakai jalur lama (`pengingat_terapi`).
+
+## Balasan follow-up WA dicatat ke profil pasien (`follow_up_feedback`)
+
+Pesan follow-up "Bagaimana kondisi Anda setelah sesi fisioterapi..." dan balasan pasiennya dicatat,
+lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia hanya membaca.
+
+- Sumber pesan keluar: `follow_up_queue` (tipe `follow_up`, dikirim admin dari halaman Follow Up)
+  dan pesan keluar di `wa_inbox_messages` yang teksnya follow-up (diketik admin dari HP Watzap).
+  Keduanya digabung bila ke nomor yang sama dalam 12 jam. Pesan Bablast dari HP tidak punya isi
+  di inbox, jadi hanya tertangkap lewat `follow_up_queue`.
+- Balasan: pesan teks masuk dari nomor yang sama (9 digit terakhir, `wa_digits9`) di nomor Watzap
+  maupun Bablast, sampai 5 hari atau sampai follow-up berikutnya ke nomor itu.
+- `follow_up_feedback_collect()` (SQL) mengumpulkan; cron `follow-up-feedback` (07.00–22.00 WITA)
+  menjalankannya lalu memanggil edge function `follow-up-feedback-analyze`, yang menulis
+  membaik/sama/memburuk, skor nyeri bila disebut, ingin jadwal atau tidak, dan ringkasan.
+- Tampil di: profil pasien (mode simpel) dan Riwayat Klinis terapis ("Progres dari follow-up WA"),
+  serta halaman Follow Up tab Follow Up untuk owner/admin (ringkasan + "Masih sakit, belum ada jadwal").
+- Mengubah teks follow-up? Pastikan pola di `follow_up_feedback_is_followup_text()` masih cocok.

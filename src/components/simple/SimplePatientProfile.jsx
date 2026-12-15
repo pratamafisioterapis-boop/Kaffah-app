@@ -14,6 +14,7 @@ import { Avatar } from '@/components/simple/SimpleHome';
 import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus } from 'lucide-react';
 import { NewEpisodeDialog } from '@/components/therapist/PostopMonitor';
 import PatientPainFeedbackCard from '@/components/therapist/PatientPainFeedbackCard';
+import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import { MeasureTrendCard } from '@/components/therapist/PostopEpisodeDetail';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
@@ -163,6 +164,7 @@ const SimplePatientProfile = ({ therapist }) => {
       </section>
 
       <div className="min-w-0 space-y-3 lg:col-span-8">
+      <FollowUpProgressCard patientId={patient.id} />
       <PatientPainFeedbackCard patientId={patient.id} />
       <Tabs defaultValue="kasus" className="min-w-0 space-y-3">
         <TabsList className="grid h-auto w-full grid-cols-4 gap-1 rounded-[20px] bg-white p-1.5 shadow-sm [&>button]:h-11 [&>button]:rounded-2xl [&>button]:text-[13px] [&>button]:font-bold [&>button[data-state=active]]:bg-app-accent [&>button[data-state=active]]:text-white">

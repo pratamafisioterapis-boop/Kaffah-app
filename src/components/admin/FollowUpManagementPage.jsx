@@ -8,6 +8,7 @@ import {
   interpolateTemplate
 } from '@/lib/api';
 import FollowUpCard from '@/components/admin/FollowUpCard';
+import FollowUpFeedbackPanel from '@/components/followup/FollowUpFeedbackPanel';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -261,6 +262,11 @@ const getCount = (types) => {
 
 
         <TabsContent value={activeTab} className="mt-4 sm:mt-6">
+          {activeTab === 'follow_up' && (
+            <div className="mb-4">
+              <FollowUpFeedbackPanel />
+            </div>
+          )}
           {isLoading ? (
             <div className="flex justify-center py-20">
               <Loader2 className="w-8 h-8 animate-spin text-slate-500" />

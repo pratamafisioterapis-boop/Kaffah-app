@@ -43,6 +43,7 @@ import { format } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { todayWita, isSoapFirstActiveOn, ttvRequiredFor, reviseLockedSoap, setRecoveryOutsidePackage, requestOverride } from '@/lib/soapFirst';
+import { fetchNprsRequiredDiagnosisIds, checkNprs } from '@/lib/nprsRule';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
@@ -87,6 +88,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [onsetInfo, setOnsetInfo] = useState(null);
   const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosis, setDiagnosis] = useState([]);
+  // Diagnosa yang wajib NPRS (diatur owner). Kosong = aturan tidak berlaku.
+  const [nprsRequiredIds, setNprsRequiredIds] = useState(() => new Set());
   const [progressDialog, setProgressDialog] = useState(false);
   // SOAP-first: SOAP wajib lengkap & diagnosa maks. 2 sebelum pasien membayar; setelah invoice terbit SOAP terkunci (revisi lewat alasan).
   const { settings: sfSettings } = useSoapFirstSettings();
@@ -226,6 +229,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   useEffect(() => {
     getDiagnosisOptions().then(({ data }) => setDiagnosisOptions(data || []));
+    fetchNprsRequiredDiagnosisIds().then(setNprsRequiredIds);
   }, []);
 
   useEffect(() => {
@@ -614,6 +618,21 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    if (nprsRule.missing) {
+      if (nprsRule.where === 'lanjutan') {
+        toast({ variant: "destructive", title: "NPRS hari ini wajib diisi", description: "Diagnosa ini wajib NPRS. Pilih skala nyeri hari ini di kartu Lanjutan kilat." });
+        document.getElementById('quick-followup')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (nprsRule.where === 'postop') {
+        toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Diagnosa ini wajib NPRS. Isi pengukuran NPRS di Objective." });
+        document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        setOpenSec((prev) => ({ ...prev, objective: true }));
+        toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Diagnosa ini wajib NPRS. Tulis angkanya di Objective, contoh: NPRS : 5/10." });
+        setTimeout(() => document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      }
+      return;
+    }
+
     if (!formData.plan.trim()) {
       toast({ variant: "destructive", title: "Plan belum diisi", description: "Centang minimal satu tindakan atau tulis catatan Plan." });
       return;
@@ -906,6 +925,16 @@ if (isCreate) {
   const lastNrs = previousVas(latestRecord?.objective) ?? nrsFromSubjective(latestRecord?.subjective);
   const nrsRequired = isContinuing && !postopSelected && lastNrs !== null;
   const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
+  // Aturan wajib NPRS per diagnosa (hanya bila owner menyalakan nprs_required).
+  const nprsRule = checkNprs({
+    enabled: sfSettings?.nprs_required === true,
+    requiredIds: nprsRequiredIds,
+    diagnosis,
+    continuation,
+    objective: formData.objective,
+    postopSelected,
+    postopRows: postopSelected ? entriesToRows(postopMeasure.defs, postopMeasure.values) : [],
+  });
 
   // ── Draf otomatis ──
   const offerDraft = !!pendingDraft && !initialLoading && draftDiffers(pendingDraft, formData, diagnosis);
@@ -1167,7 +1196,7 @@ if (isCreate) {
                 subjective={formData.subjective}
                 objective={formData.objective}
                 disabled={sfLocked}
-                nrsRequired={nrsRequired}
+                nrsRequired={nrsRequired || (nprsRule.required && nprsRule.where === 'lanjutan')}
                 postop={postopSelected}
                 prevVas={lastNrs}
                 onChange={({ subjective, objective }) => setFormData((prev) => ({ ...prev, subjective, objective }))}

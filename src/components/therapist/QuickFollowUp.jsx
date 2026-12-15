@@ -104,7 +104,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
               </button>
             ))}
           </div>
-          {vas === undefined && <p className={cn('mt-1 text-xs', nrsRequired ? 'font-semibold text-rose-600' : 'text-amber-700')} role={nrsRequired ? 'alert' : undefined}>{nrsRequired ? 'Wajib diisi: kunjungan lalu sudah ada NRS.' : 'NRS hari ini belum diisi.'}</p>}
+          {vas === undefined && <p className={cn('mt-1 text-xs', nrsRequired ? 'font-semibold text-rose-600' : 'text-amber-700')} role={nrsRequired ? 'alert' : undefined}>{nrsRequired ? 'NRS hari ini wajib diisi.' : 'NRS hari ini belum diisi.'}</p>}
         </div>
 
         <div>
