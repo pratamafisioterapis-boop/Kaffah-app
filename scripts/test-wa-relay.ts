@@ -18,6 +18,10 @@ t("pertanyaan klinis terdeteksi", () => {
   assert.ok(isClinicalQuestion("hasil pemeriksaan kemarin gimana kak"));
   assert.ok(!isClinicalQuestion("besok jam 4 sore masih kosong kak?"));
   assert.ok(!isClinicalQuestion("berapa tarif per sesi kak"));
+  assert.ok(!isClinicalQuestion("sisa sesi saya berapa kak?"));
+  assert.ok(!isClinicalQuestion("saya berapa kali lagi ya kak terapinya"));
+  assert.ok(!isClinicalQuestion("paket saya tinggal berapa sesi lagi?"));
+  assert.ok(isClinicalQuestion("kira2 berapa lama lagi sembuhnya kak"));
   assert.ok(!isClinicalQuestion("alamat kliniknya dimana"));
 });
 
