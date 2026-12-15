@@ -27,7 +27,7 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const MODEL = "claude-haiku-4-5-20251001";
+const MODEL = "claude-haiku-5-5";
 const MAX_ATTEMPTS = 3;
 const QUIET_MINUTES = 15; // tunggu pasien selesai mengetik beberapa pesan sebelum dianalisis
 
@@ -71,7 +71,10 @@ Tentukan:
 - outcome: "membaik" (keluhan berkurang/enakan/sudah baik), "sama" (belum ada perubahan, masih sakit seperti sebelumnya),
   "memburuk" (nyeri bertambah, kambuh, muncul keluhan baru yang lebih berat), atau "tidak_jelas"
   (balasan hanya salam, terima kasih, atau tidak menyebut kondisi).
-  Bila pasien bilang membaik tapi masih ada nyeri sisa, tetap "membaik".
+  Bila pasien bilang membaik dan hanya tersisa nyeri ringan, tetap "membaik".
+  Bila pasien menulis "masih sakit"/"masih nyeri" tanpa menyebut ada perbaikan, pilih "sama".
+  Bila pasien sempat membaik lalu nyeri muncul lagi atau kambuh, pilih "memburuk".
+  Keinginan pasien untuk terapi lagi BUKAN tanda membaik; nilai kondisinya saja.
 - pain_score: angka 0-10 HANYA bila pasien menyebut skala nyeri secara jelas (misal "nyeri 4/10", "skala 3"). Selain itu null.
 - wants_schedule: "ya" bila pasien minta/menanyakan jadwal, slot, reservasi, atau paket lagi; "tidak" bila menolak atau bilang
   sudah tidak perlu terapi; selain itu "belum_jelas".
@@ -98,7 +101,8 @@ async function analyze(apiKey: string, row: any, patientName: string | null) {
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 300,
+      max_tokens: 400,
+      thinking: { type: "disabled" },
       system: SYSTEM_PROMPT,
       messages: [{
         role: "user",

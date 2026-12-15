@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import GoogleReviewStatus from '@/components/admin/GoogleReviewStatus';
+import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 
 const DetailItem = ({ label, value, valueClassName = "" }) => (
     <div className="flex flex-col space-y-1">
@@ -93,6 +94,12 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
                         </Section>
                     </div>
                 </div>
+
+                {patient.id && (
+                    <div className="px-6 pb-4 empty:hidden">
+                        <FollowUpProgressCard key={patient.id} patientId={patient.id} />
+                    </div>
+                )}
 
                 {patient.id && userDetails?.clinic_id === KAFFAH_CLINIC_ID && (
                     <div className="px-6 pb-4">
