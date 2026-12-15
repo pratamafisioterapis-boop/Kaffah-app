@@ -91,7 +91,7 @@ export function profileTokenMatch(a: string, b: string): boolean {
   const na = normNameToken(a), nb = normNameToken(b);
   if (nameTokenClose(na, nb)) return true;
   const [short, long] = na.length <= nb.length ? [na, nb] : [nb, na];
-  return short.length >= 4 && long.includes(short);
+  return short.length >= 4 && (long.startsWith(short) || long.endsWith(short));
 }
 
 /** Cocokkan nama profil WhatsApp ke pasien pada satu nomor. Hanya "cocok" bila TEPAT SATU pasien yang namanya (lengkap
