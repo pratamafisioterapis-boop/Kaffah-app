@@ -198,6 +198,10 @@ t("profil tidak cocok / cocok dua pasien: tetap tanya", () => {
   assert.equal(matchProfileToPatients("Abdoel", [A1, A2]).status, "none");
   assert.notEqual(guessSender({ patients: [A1, A2], contactName: "Abdoel", transcript }).kind, "patient");
   assert.equal(matchProfileToPatients("Rahman", [A1, A2]).patient?.id, "a1");
+  // Potongan di tengah nama bukan kecocokan: "Anto" bukan "Santoso".
+  const S1 = { id: "s1", full_name: "Santoso Pratama", nickname: "Bapak Santoso", gender: "Laki-laki" };
+  const S2 = { id: "s2", full_name: "Rina Wati", nickname: "Ibu Rina", gender: "Perempuan" };
+  assert.notEqual(matchProfileToPatients("Anto", [S1, S2]).status, "match");
 });
 
 console.log(`\n${n} uji lulus`);
