@@ -92,6 +92,8 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
     const [historyByGroup, setHistoryByGroup] = useState({});
     // user_id -> nama, untuk baris tanpa actor_name
     const [userNames, setUserNames] = useState({});
+    // Grup yang dulu memuat pasien ini lalu dihapus: baris log DELETE family_groups.
+    const [deletedGroups, setDeletedGroups] = useState([]);
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
@@ -108,15 +110,18 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                 .eq('patient_id', patient.id);
             if (e1) throw e1;
             const ids = [...new Set((mine || []).map(m => m.group_id))];
-            if (!ids.length) { setGroups([]); setHistoryByGroup({}); return; }
-            const { data, error: e2 } = await supabase
-                .from('family_groups')
-                .select(SELECT_GROUPS)
-                .in('id', ids)
-                .order('created_at', { ascending: true });
-            if (e2) throw e2;
-            setGroups(data || []);
-            await loadHistory(data || []);
+            let rows = [];
+            if (ids.length) {
+                const { data, error: e2 } = await supabase
+                    .from('family_groups')
+                    .select(SELECT_GROUPS)
+                    .in('id', ids)
+                    .order('created_at', { ascending: true });
+                if (e2) throw e2;
+                rows = data || [];
+            }
+            setGroups(rows);
+            await loadHistory(rows, patient.id);
         } catch (error) {
             fail(error);
         } finally {
@@ -127,9 +132,39 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
 
     // Riwayat siapa mengisi apa. Gagal memuat riwayat tidak boleh
     // mengosongkan data keluarga, jadi kesalahannya hanya dicatat di konsol.
-    const loadHistory = async (groupRows) => {
-        const ids = groupRows.map(g => g.id);
+    const loadHistory = async (groupRows, patientId) => {
+        const currentIds = groupRows.map(g => g.id);
         try {
+            // Grup lama pasien ini: dari log anggota yang pernah ditambahkan.
+            // Anggota yang ikut terhapus bersama grupnya tidak punya log hapus
+            // sendiri, jadi log "dibuat" inilah jejaknya.
+            const { data: memberLogs, error: e0 } = await supabase
+                .from('audit_logs')
+                .select('changes')
+                .eq('resource_type', 'family_members')
+                .eq('changes->row->>patient_id', patientId)
+                .order('created_at', { ascending: false })
+                .limit(1000);
+            if (e0) throw e0;
+            const pastIds = [...new Set((memberLogs || [])
+                .map(l => l.changes?.group_id)
+                .filter(gid => gid && !currentIds.includes(gid)))];
+            let deleted = [];
+            if (pastIds.length) {
+                const { data: delLogs, error: e1 } = await supabase
+                    .from('audit_logs')
+                    .select('id, user_id, action, resource_type, changes, created_at')
+                    .eq('resource_type', 'family_groups')
+                    .eq('action', 'DELETE')
+                    .in('resource_id', pastIds)
+                    .order('created_at', { ascending: false });
+                if (e1) throw e1;
+                deleted = delLogs || [];
+            }
+            setDeletedGroups(deleted);
+
+            const ids = [...currentIds, ...deleted.map(l => l.changes?.group_id).filter(Boolean)];
+            if (!ids.length) { setHistoryByGroup({}); return; }
             const { data: logs, error } = await supabase
                 .from('audit_logs')
                 .select('id, user_id, action, resource_type, changes, created_at')
@@ -160,6 +195,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
         } catch (error) {
             console.error('Gagal memuat riwayat keluarga:', error);
             setHistoryByGroup({});
+            setDeletedGroups([]);
         }
     };
 
@@ -315,6 +351,22 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                                 </div>
                             </div>
                         )}
+
+                        {deletedGroups.length > 0 && (
+                            <div className="space-y-2">
+                                <h4 className="text-xs uppercase tracking-wider text-slate-500">
+                                    Grup yang pernah dihapus
+                                </h4>
+                                {deletedGroups.map(log => (
+                                    <DeletedGroupCard
+                                        key={log.id}
+                                        log={log}
+                                        history={historyByGroup[log.changes?.group_id] || []}
+                                        userNames={userNames}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
             </DialogContent>
@@ -334,9 +386,7 @@ const GroupCard = ({
 
     const [rel, setRel] = useState({ a: '', relation: 'pasangan', b: '' });
     const [al, setAl] = useState({ target: '', word: '', speaker: 'all' });
-    const [showHistory, setShowHistory] = useState(false);
-
-    const actorOf = (log) => log.changes?.actor_name || userNames[log.user_id] || 'Sistem';
+    const actorOf = (log) => logActor(log, userNames);
     const createdLog = history.find(l => l.resource_type === 'family_groups' && l.action === 'INSERT');
     const creator = createdLog ? actorOf(createdLog) : (userNames[group.created_by] || null);
     const latest = history[0];
@@ -490,38 +540,65 @@ const GroupCard = ({
             </div>
 
             {/* Riwayat: siapa mengisi apa */}
-            <div className="space-y-2 border-t pt-3">
-                <button
-                    type="button"
-                    className="flex items-center gap-1 text-xs uppercase tracking-wider text-slate-500 hover:text-slate-700"
-                    onClick={() => setShowHistory(v => !v)}
-                    aria-expanded={showHistory}
-                >
-                    <History className="w-3.5 h-3.5" />
-                    Riwayat perubahan ({history.length})
-                    {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </button>
-                {showHistory && (
-                    history.length === 0 ? (
-                        <p className="text-sm text-slate-500">Belum ada riwayat tercatat.</p>
-                    ) : (
-                        <ul className="space-y-1.5 max-h-64 overflow-y-auto">
-                            {history.map(log => (
-                                <li key={log.id} className="text-sm">
-                                    <span className="text-xs text-slate-500 mr-2">{formatLogTime(log.created_at)}</span>
-                                    <span className="font-medium">{actorOf(log)}</span> {describeLog(log)}
-                                    {log.changes?.backfill && (
-                                        <span className="text-xs text-slate-400"> (dicatat dari log server)</span>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )
-                )}
+            <div className="border-t pt-3">
+                <HistoryList history={history} userNames={userNames} />
             </div>
         </section>
     );
 };
+
+const logActor = (log, userNames) => log.changes?.actor_name || userNames[log.user_id] || 'Sistem';
+
+// Daftar riwayat yang bisa dibuka-tutup.
+const HistoryList = ({ history, userNames }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="space-y-2">
+            <button
+                type="button"
+                className="flex items-center gap-1 text-xs uppercase tracking-wider text-slate-500 hover:text-slate-700"
+                onClick={() => setOpen(v => !v)}
+                aria-expanded={open}
+            >
+                <History className="w-3.5 h-3.5" />
+                Riwayat perubahan ({history.length})
+                {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+            {open && (
+                history.length === 0 ? (
+                    <p className="text-sm text-slate-500">Belum ada riwayat tercatat.</p>
+                ) : (
+                    <ul className="space-y-1.5 max-h-64 overflow-y-auto">
+                        {history.map(log => (
+                            <li key={log.id} className="text-sm">
+                                <span className="text-xs text-slate-500 mr-2">{formatLogTime(log.created_at)}</span>
+                                <span className="font-medium">{logActor(log, userNames)}</span> {describeLog(log)}
+                                {log.changes?.backfill && (
+                                    <span className="text-xs text-slate-400"> (dicatat dari log server)</span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )
+            )}
+        </div>
+    );
+};
+
+// Grup yang sudah dihapus: hanya baca, dari audit_logs.
+const DeletedGroupCard = ({ log, history, userNames }) => (
+    <section className="rounded-lg border border-dashed bg-slate-50 p-3 space-y-2">
+        <div>
+            <h3 className="font-medium text-slate-700 line-through decoration-slate-400">
+                {log.changes?.label || 'Grup keluarga'}
+            </h3>
+            <p className="text-xs text-slate-500">
+                Dihapus oleh {logActor(log, userNames)} · {formatLogTime(log.created_at)}
+            </p>
+        </div>
+        <HistoryList history={history} userNames={userNames} />
+    </section>
+);
 
 const MemberSelect = ({ members, value, onChange, placeholder }) => (
     <Select value={value} onValueChange={onChange}>
