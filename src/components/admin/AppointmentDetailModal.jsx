@@ -106,6 +106,9 @@ const fetchWhatsAppQueues = async () => {
 
   if (appointment?.patient_id) {
     query = query.eq('patient_id', appointment.patient_id);
+  } else if (appointment?.guest_phone && appointment?.guest_phone_is_booker) {
+    // Nomor pemesan dipakai banyak pasien: cocokkan lewat appointment-nya, bukan nomor.
+    query = query.eq('source_id', appointment.id);
   } else if (appointment?.guest_phone) {
     query = query.eq('phone_number', appointment.guest_phone);
   } else {
@@ -339,7 +342,7 @@ const handleConfirmReschedule = async () => {
                     <div className="flex items-center gap-2 font-semibold text-amber-800 mb-1"><User className="w-4 h-4" /> Guest (Online Booking)</div>
                     <div className="grid grid-cols-2 gap-2 text-amber-700">
                         <div><span className="text-amber-600 text-xs">Name:</span> {appointment.guest_name}</div>
-                        <div><span className="text-amber-600 text-xs">Phone:</span> {appointment.guest_phone || '-'}</div>
+                        <div><span className="text-amber-600 text-xs">Phone:</span> {appointment.guest_phone || '-'}{appointment.guest_phone_is_booker && appointment.guest_phone ? ' (nomor pemesan)' : ''}</div>
                     </div>
                 </div>
             )}
