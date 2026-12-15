@@ -255,7 +255,8 @@ function guessSenderInner(opts: {
   const self = pts.filter(isOwnNumber);
   if (self.length && self.every((p) => sameName(`${p.full_name || ""}`, `${self[0].full_name || ""} ${self[0].nickname || ""}`))) {
     const p = self[0];
-    const borrowed = forOther?.targetGender && genderOf(p) === forOther.targetGender;
+    const spouse = forOther?.relation === "suami" || forOther?.relation === "istri";
+    const borrowed = spouse && forOther?.targetGender && genderOf(p) === forOther.targetGender;
     if (!borrowed) {
       return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: `menurut data pasien, nomor ini nomor ${p.full_name} sendiri`, basis: "self", confident: true };
     }

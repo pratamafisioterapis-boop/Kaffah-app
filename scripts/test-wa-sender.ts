@@ -299,5 +299,11 @@ t("nomor pasien sendiri mendaftarkan suaminya: pengirim tetap dia", () => {
   assert.equal(g.kind, "patient");
   assert.match(senderHint(g, [EKA_SELF], transcript), /orang ketiga/);
 });
+t("nomor pasien sendiri (perempuan) mendaftarkan ibunya: pengirim tetap dia", () => {
+  const transcript = tr("Pasien: mau daftar ibu saya besok");
+  const g = guessSender({ patients: [EKA_SELF], contactName: "Awe", transcript });
+  assert.equal(g.basis, "self");
+  assert.equal(g.patient?.id, EKA.id);
+});
 
 console.log(`\n${n} uji lulus`);
