@@ -330,7 +330,12 @@ export function hadirReply(templateEntry: string, sender: SenderGuess): string |
  * tanpa menanyakan hubungan secara langsung (keluarga biasanya menyebutkannya sendiri).
  */
 export function askWhoQuestion(patients: SenderPatient[]): string {
-  const calls = [...new Set(patients.map((p) => patientCallNameOf(p)).filter(Boolean))];
+  // Sapaan yang sama untuk dua pasien (mis. dua "Ibu Ani") tidak membedakan mereka: pakai nama lengkap.
+  const raw = patients.map((p) => patientCallNameOf(p)).filter(Boolean);
+  const calls = [...new Set(patients.map((p) => {
+    const c = patientCallNameOf(p);
+    return c && raw.filter((x) => x === c).length > 1 && p.full_name ? p.full_name : c;
+  }).filter(Boolean))];
   const tail = "Ini untuk pendataan di sistem kami.";
   if (calls.length === 0) return `Mohon maaf, boleh tahu ini dengan siapa ya? ${tail}`;
   const who = calls.length === 1 ? calls[0]

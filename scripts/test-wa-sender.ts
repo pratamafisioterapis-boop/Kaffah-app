@@ -250,6 +250,9 @@ t("kalimat tanya pengirim", () => {
   assert.equal(askWhoQuestion([A, B]), "Mohon maaf, apakah benar ini dengan Ibu Ani atau Bapak Adi? Atau kami sedang terhubung dengan keluarganya? Ini untuk pendataan di sistem kami.");
   assert.match(askWhoQuestion([A, B, C]), /dengan Ibu Ani, Bapak Adi, atau Mas Abdul\?/);
   assert.doesNotMatch(askWhoQuestion([A, B]), /hubungan/);
+  // Dua pasien dengan sapaan sama: sebut nama lengkap supaya tetap bisa dibedakan.
+  const A2 = { id: "x4", full_name: "Ani Rahmawati", nickname: "Ibu Ani", gender: "Perempuan" };
+  assert.match(askWhoQuestion([A, A2]), /dengan Ani Lestari atau Ani Rahmawati\? Atau kami sedang terhubung dengan keluarganya\?/);
 });
 
 console.log(`\n${n} uji lulus`);
