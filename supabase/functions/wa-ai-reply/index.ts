@@ -3876,6 +3876,12 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
     return await escalate(`gagal kirim ke pasien: ${String((e as Error)?.message || e).slice(0, 80)}`, draft);
   }
   await admin.from("wa_therapist_relays").update({ status: "forwarded", forwarded_text: draft, forwarded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", target.id);
+  // Jawaban terlambat (sudah lewat 3 jam): pertanyaan sudah terjawab, lepas penyerahan ke admin yang dibuat pengingat,
+  // tapi hanya bila alasan penyerahannya masih pertanyaan ini (penyerahan lain yang lebih baru dibiarkan).
+  if (target.handed_to_admin_at && target.ref_no) {
+    await admin.from("wa_inbox_conversations").update({ ai_handoff: false })
+      .eq("id", pconv.id).eq("ai_handoff", true).like("ai_handoff_reason", `Pertanyaan klinis ${relayCode(target.ref_no)} belum dijawab%`);
+  }
   await telegramSafe(`✅ Jawaban ${target.therapist_name} diteruskan ke ${target.patient_name}\nJawaban terapis: ${text.slice(0, 400)}\nTerkirim ke pasien: ${draft}`);
 }
 
