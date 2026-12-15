@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -468,15 +469,18 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
           .filter((m) => m.label.toLowerCase().includes(q.toLowerCase()))
           .slice(0, 5);
 
-        // Match by name, no. RM, or no. HP so a receptionist can search however
-        // the patient gives their info.
-        let patientQuery = supabase
-          .from('patients')
-          .select('id, full_name, medical_record_number, phone')
-          .or(`full_name.ilike.%${q}%,medical_record_number.ilike.%${q}%,phone.ilike.%${q}%`)
-          .limit(5);
-        if (clinicId) patientQuery = patientQuery.eq('clinic_id', clinicId);
-        const { data: patientRows, error: patientError } = await patientQuery;
+        // Match by name, no. RM, or no. HP (any format: 0857-4045-5222,
+        // +62 857..., spaces) so a receptionist can search however the
+        // patient gives their info.
+        const { data: patientRows, error: patientError } = await searchPatientsWith(query, (orFilter) => {
+          let patientQuery = supabase
+            .from('patients')
+            .select('id, full_name, medical_record_number, phone')
+            .or(orFilter)
+            .limit(5);
+          if (clinicId) patientQuery = patientQuery.eq('clinic_id', clinicId);
+          return patientQuery;
+        });
         if (patientError) console.error('Patient search error:', patientError);
 
         const patientIds = (patientRows || []).map((p) => p.id);

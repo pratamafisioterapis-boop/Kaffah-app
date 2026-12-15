@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import {
@@ -126,14 +127,16 @@ const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) 
     const handle = setTimeout(async () => {
       setReferrerSearching(true);
       try {
-        let query = supabase
-          .from('patients')
-          .select('id, full_name, nickname, phone, medical_record_number')
-          .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,medical_record_number.ilike.%${q}%`)
-          .eq('status', 'aktif')
-          .limit(8);
-        if (initialData?.id) query = query.neq('id', initialData.id);
-        const { data, error } = await query;
+        const { data, error } = await searchPatientsWith(referrerQuery, (orFilter) => {
+          let query = supabase
+            .from('patients')
+            .select('id, full_name, nickname, phone, medical_record_number')
+            .or(orFilter)
+            .eq('status', 'aktif')
+            .limit(8);
+          if (initialData?.id) query = query.neq('id', initialData.id);
+          return query;
+        });
         if (!error) setReferrerResults(data || []);
       } catch (err) {
         console.error('Referrer search failed:', err);

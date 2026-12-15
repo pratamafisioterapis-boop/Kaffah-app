@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { safeSearch } from '@/lib/simpleMode';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import { Input } from '@/components/ui/input';
 import { Search, Loader2 } from 'lucide-react';
 
@@ -18,11 +19,11 @@ const PatientQuickSearch = ({ clinicId }) => {
     let alive = true;
     setLoading(true);
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('patients')
+      const { data } = await searchPatientsWith(term, (orFilter) => supabase.from('patients')
         .select('id, full_name, medical_record_number, phone')
         .eq('clinic_id', clinicId)
-        .or(`full_name.ilike.%${term}%,medical_record_number.ilike.%${term}%,phone.ilike.%${term}%`)
-        .order('full_name').limit(8);
+        .or(orFilter)
+        .order('full_name').limit(8));
       if (alive) { setResults(data || []); setLoading(false); }
     }, 250);
     return () => { alive = false; clearTimeout(t); };

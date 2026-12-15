@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast";
 import { Users, Plus, X, Search, Trash2, Link2, Phone, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import { getClinicTimezone, tzLabel } from '@/lib/clinicTime';
 
 // Hubungan yang dipilih staf. 'anak' tidak disimpan sendiri: disimpan sebagai
@@ -545,17 +546,17 @@ const PatientPicker = ({ clinicId, excludeIds, disabled, onPick }) => {
     useEffect(() => {
         const q = term.trim();
         if (q.length < 2) { setResults([]); return undefined; }
-        // Hindari karakter yang memecah sintaks filter PostgREST.
-        const safe = q.replace(/[,()%*\\]/g, ' ');
         let cancelled = false;
         const t = setTimeout(async () => {
             setSearching(true);
-            const { data } = await supabase
+            // Nama, no. RM, atau no. HP format apa pun; karakter yang memecah
+            // sintaks filter PostgREST dibuang di patientSearchOr().
+            const { data } = await searchPatientsWith(q, (orFilter) => supabase
                 .from('patients')
                 .select('id, full_name, phone, medical_record_number')
                 .eq('clinic_id', clinicId)
-                .or(`full_name.ilike.%${safe}%,phone.ilike.%${safe}%,medical_record_number.ilike.%${safe}%`)
-                .limit(8);
+                .or(orFilter)
+                .limit(8));
             if (!cancelled) {
                 setResults((data || []).filter(p => !excludeKey.split(',').includes(p.id)));
                 setSearching(false);
