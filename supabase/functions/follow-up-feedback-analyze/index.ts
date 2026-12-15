@@ -114,7 +114,7 @@ async function analyze(apiKey: string, row: any, patientName: string | null) {
   return result;
 }
 
-if (import.meta.main) Deno.serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Gunakan POST" }, 405);
 
