@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/components/ui/use-toast";
-import { Users, Plus, X, Search, Trash2, Link2, Phone } from 'lucide-react';
+import { Users, Plus, X, Search, Trash2, Link2, Phone, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getClinicTimezone, tzLabel } from '@/lib/clinicTime';
 
 // Hubungan yang dipilih staf. 'anak' tidak disimpan sendiri: disimpan sebagai
 // 'orang_tua' dengan arah dibalik (lihat saveRelation).
@@ -30,8 +31,52 @@ const relationText = (rel, fromName, toName) => {
     return `${fromName} adalah ${label} ${toName}`;
 };
 
+// Tabel yang dicatat ke audit_logs oleh trigger family_log_change (lihat
+// migrasi 20261215120000_family_audit_log.sql). changes.group_id menunjuk grup.
+const FAMILY_LOG_TABLES = ['family_groups', 'family_members', 'family_relations', 'family_aliases'];
+
+const formatLogTime = (value) => {
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return '';
+    const text = new Intl.DateTimeFormat('id-ID', {
+        timeZone: getClinicTimezone(),
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit',
+    }).format(d);
+    return `${text} ${tzLabel()}`;
+};
+
+// Kalimat riwayat, mis. "menambahkan anggota Budi".
+const describeLog = (log) => {
+    const c = log.changes || {};
+    const label = c.label || '';
+    const added = log.action === 'INSERT';
+    const removed = log.action === 'DELETE';
+    switch (log.resource_type) {
+        case 'family_groups':
+            if (added) return `membuat grup “${label}”`;
+            if (removed) return `menghapus grup “${label}”`;
+            if (c.old?.name !== c.new?.name) return `mengganti nama grup menjadi “${c.new?.name || label}”`;
+            return 'mengubah catatan grup';
+        case 'family_members':
+            if (added) return `menambahkan anggota ${label}`;
+            if (removed) return `mengeluarkan ${label} dari grup`;
+            return `mengubah anggota ${label}`;
+        case 'family_relations':
+            if (added) return `mengisi hubungan: ${label}`;
+            if (removed) return `menghapus hubungan: ${label}`;
+            return `mengubah hubungan: ${label}`;
+        case 'family_aliases':
+            if (added) return `menambahkan panggilan ${label}`;
+            if (removed) return `menghapus panggilan ${label}`;
+            return `mengubah panggilan ${label}`;
+        default:
+            return label;
+    }
+};
+
 const SELECT_GROUPS = `
-    id, name,
+    id, name, created_at, created_by,
     family_members (
         id, patient_id,
         patients ( id, full_name, phone, medical_record_number )
@@ -43,6 +88,10 @@ const SELECT_GROUPS = `
 const FamilyManagerDialog = ({ patient, open, onClose }) => {
     const { toast } = useToast();
     const [groups, setGroups] = useState([]);
+    // group_id -> baris audit_logs (terbaru dulu)
+    const [historyByGroup, setHistoryByGroup] = useState({});
+    // user_id -> nama, untuk baris tanpa actor_name
+    const [userNames, setUserNames] = useState({});
     const [loading, setLoading] = useState(false);
     const [busy, setBusy] = useState(false);
     const [newGroupName, setNewGroupName] = useState('');
@@ -59,7 +108,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                 .eq('patient_id', patient.id);
             if (e1) throw e1;
             const ids = [...new Set((mine || []).map(m => m.group_id))];
-            if (!ids.length) { setGroups([]); return; }
+            if (!ids.length) { setGroups([]); setHistoryByGroup({}); return; }
             const { data, error: e2 } = await supabase
                 .from('family_groups')
                 .select(SELECT_GROUPS)
@@ -67,6 +116,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                 .order('created_at', { ascending: true });
             if (e2) throw e2;
             setGroups(data || []);
+            await loadHistory(data || []);
         } catch (error) {
             fail(error);
         } finally {
@@ -74,6 +124,44 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [patient?.id]);
+
+    // Riwayat siapa mengisi apa. Gagal memuat riwayat tidak boleh
+    // mengosongkan data keluarga, jadi kesalahannya hanya dicatat di konsol.
+    const loadHistory = async (groupRows) => {
+        const ids = groupRows.map(g => g.id);
+        try {
+            const { data: logs, error } = await supabase
+                .from('audit_logs')
+                .select('id, user_id, action, resource_type, changes, created_at')
+                .in('resource_type', FAMILY_LOG_TABLES)
+                .in('changes->>group_id', ids)
+                .order('created_at', { ascending: false })
+                .limit(300);
+            if (error) throw error;
+            const byGroup = {};
+            (logs || []).forEach(l => {
+                const gid = l.changes?.group_id;
+                if (!gid) return;
+                (byGroup[gid] = byGroup[gid] || []).push(l);
+            });
+            setHistoryByGroup(byGroup);
+
+            const missing = [...new Set([
+                ...groupRows.map(g => g.created_by),
+                ...(logs || []).filter(l => !l.changes?.actor_name).map(l => l.user_id),
+            ].filter(Boolean))];
+            if (missing.length) {
+                const { data: users } = await supabase
+                    .from('users')
+                    .select('id, full_name')
+                    .in('id', missing);
+                setUserNames(Object.fromEntries((users || []).map(u => [u.id, u.full_name])));
+            }
+        } catch (error) {
+            console.error('Gagal memuat riwayat keluarga:', error);
+            setHistoryByGroup({});
+        }
+    };
 
     useEffect(() => {
         if (open) {
@@ -195,6 +283,8 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                             <GroupCard
                                 key={group.id}
                                 group={group}
+                                history={historyByGroup[group.id] || []}
+                                userNames={userNames}
                                 currentPatientId={patient.id}
                                 clinicId={patient.clinic_id}
                                 busy={busy}
@@ -233,7 +323,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
 };
 
 const GroupCard = ({
-    group, currentPatientId, clinicId, busy,
+    group, history, userNames, currentPatientId, clinicId, busy,
     onDelete, onAddMember, onRemoveMember,
     onSaveRelation, onRemoveRelation, onSaveAlias, onRemoveAlias,
 }) => {
@@ -244,11 +334,28 @@ const GroupCard = ({
 
     const [rel, setRel] = useState({ a: '', relation: 'pasangan', b: '' });
     const [al, setAl] = useState({ target: '', word: '', speaker: 'all' });
+    const [showHistory, setShowHistory] = useState(false);
+
+    const actorOf = (log) => log.changes?.actor_name || userNames[log.user_id] || 'Sistem';
+    const createdLog = history.find(l => l.resource_type === 'family_groups' && l.action === 'INSERT');
+    const creator = createdLog ? actorOf(createdLog) : (userNames[group.created_by] || null);
+    const latest = history[0];
+    const showLatest = latest && latest.id !== createdLog?.id;
 
     return (
         <section className="rounded-lg border p-4 space-y-5">
-            <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-slate-900">{group.name}</h3>
+            <div className="flex items-start justify-between gap-2">
+                <div>
+                    <h3 className="font-semibold text-slate-900">{group.name}</h3>
+                    <p className="text-xs text-slate-500">
+                        Dibuat oleh {creator || 'belum tercatat'} · {formatLogTime(group.created_at)}
+                    </p>
+                    {showLatest && (
+                        <p className="text-xs text-slate-500">
+                            Terakhir diubah oleh {actorOf(latest)} · {formatLogTime(latest.created_at)}
+                        </p>
+                    )}
+                </div>
                 <Button variant="ghost" size="sm" className="text-red-600" onClick={onDelete} disabled={busy}>
                     <Trash2 className="w-4 h-4 mr-1" /> Hapus grup
                 </Button>
@@ -380,6 +487,37 @@ const GroupCard = ({
                         <Plus className="w-4 h-4 mr-1" /> Tambah
                     </Button>
                 </div>
+            </div>
+
+            {/* Riwayat: siapa mengisi apa */}
+            <div className="space-y-2 border-t pt-3">
+                <button
+                    type="button"
+                    className="flex items-center gap-1 text-xs uppercase tracking-wider text-slate-500 hover:text-slate-700"
+                    onClick={() => setShowHistory(v => !v)}
+                    aria-expanded={showHistory}
+                >
+                    <History className="w-3.5 h-3.5" />
+                    Riwayat perubahan ({history.length})
+                    {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+                {showHistory && (
+                    history.length === 0 ? (
+                        <p className="text-sm text-slate-500">Belum ada riwayat tercatat.</p>
+                    ) : (
+                        <ul className="space-y-1.5 max-h-64 overflow-y-auto">
+                            {history.map(log => (
+                                <li key={log.id} className="text-sm">
+                                    <span className="text-xs text-slate-500 mr-2">{formatLogTime(log.created_at)}</span>
+                                    <span className="font-medium">{actorOf(log)}</span> {describeLog(log)}
+                                    {log.changes?.backfill && (
+                                        <span className="text-xs text-slate-400"> (dicatat dari log server)</span>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )
+                )}
             </div>
         </section>
     );
