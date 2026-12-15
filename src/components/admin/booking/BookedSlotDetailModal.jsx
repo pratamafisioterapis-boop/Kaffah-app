@@ -306,6 +306,9 @@ useEffect(() => {
     {(appointment.patient?.phone || appointment.guest_phone) && (
       <p className="text-sm text-slate-500 mt-0.5">
         {appointment.patient?.phone || appointment.guest_phone}
+        {!appointment.patient?.phone && appointment.guest_phone_is_booker && (
+          <span className="ml-1.5 text-xs text-amber-700">(nomor pemesan, bukan nomor pasien)</span>
+        )}
       </p>
     )}
   </div>
@@ -387,7 +390,7 @@ useEffect(() => {
       variant="outline"
       size="sm"
       className="w-full border-blue-200 text-blue-600 hover:bg-blue-50"
-      onClick={() => onViewHistory?.(appointment.patient?.id || appointment.patient_id, appointment.guest_name, appointment.guest_phone)}
+      onClick={() => onViewHistory?.(appointment.patient?.id || appointment.patient_id, appointment.guest_name, appointment.guest_phone_is_booker ? null : appointment.guest_phone)}
     >
       Riwayat
     </Button>

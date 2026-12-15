@@ -400,7 +400,7 @@ const TherapistCard = ({
   type="button"
   onClick={(e) => {
     e.stopPropagation();
-    onPatientClick?.(app.patient?.id || app.patient_id, app.guest_name, app.guest_phone);
+    onPatientClick?.(app.patient?.id || app.patient_id, app.guest_name, app.guest_phone_is_booker ? null : app.guest_phone);
   }}
   className="text-sm font-semibold text-slate-800 break-words sm:truncate hover:text-app-accent transition-colors text-left"
 >
