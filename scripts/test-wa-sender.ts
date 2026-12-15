@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -253,6 +253,51 @@ t("kalimat tanya pengirim", () => {
   // Dua pasien dengan sapaan sama: sebut nama lengkap supaya tetap bisa dibedakan.
   const A2 = { id: "x4", full_name: "Ani Rahmawati", nickname: "Ibu Ani", gender: "Perempuan" };
   assert.match(askWhoQuestion([A, A2]), /dengan Ani Lestari atau Ani Rahmawati\? Atau kami sedang terhubung dengan keluarganya\?/);
+});
+
+
+// Nomor dipastikan milik pasien sendiri (Pemilik Nomor HP: Pasien sendiri): nama profil lain tidak membuat agent bertanya.
+const EKA_SELF = { ...EKA, phone_owner_name: null, phone_owner_relation: "sendiri", phone_owner_title: null };
+t("nomor pasien sendiri: profil beda, tidak bertanya", () => {
+  const transcript = tr("Pasien: kak besok sore masih ada jadwal kosong?");
+  const g = guessSender({ patients: [EKA_SELF], contactName: "Rudi Hartono", transcript });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.basis, "self");
+  assert.equal(g.sapaan, "Ibu Eka");
+  assert.ok(isOwnNumber(EKA_SELF));
+  const h = senderHint(g, [EKA_SELF], transcript);
+  assert.match(h, /JANGAN menanyakan siapa yang chat/);
+  assert.doesNotMatch(h, /BELUM JELAS/);
+});
+t("nomor pasien sendiri bukan pemilik keluarga", () => {
+  assert.equal(phoneOwnerOf([EKA_SELF]), null);
+});
+t("nomor pasien sendiri + pasien lain bertanda pemilik = dia", () => {
+  const anak = { id: "p9", full_name: "Rafi", nickname: "Ka Rafi", gender: "Laki-laki", phone_owner_name: "Eka Wulandari", phone_owner_relation: "orang_tua", phone_owner_title: "Ibu" };
+  const g = guessSender({ patients: [EKA_SELF, anak], contactName: "Awe", transcript: tr("Pasien: jadwal rafi besok kak") });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.patient?.id, EKA.id);
+  assert.equal(g.basis, "owner");
+});
+t("nomor pasien sendiri + pasien lain tanpa tanda: pengirim tetap dia", () => {
+  const g = guessSender({ patients: [EKA_SELF, PAK_ADI], contactName: "Awe", transcript: tr("Pasien: mau jadwal besok") });
+  assert.equal(g.basis, "self");
+  assert.equal(g.patient?.id, EKA.id);
+});
+t("nomor pasien sendiri, data dobel pasien yang sama", () => {
+  const dup = { ...EKA_SELF, id: "p10", full_name: "Eka Wulandari S" };
+  const g = guessSender({ patients: [EKA_SELF, dup], contactName: "Atha", transcript: "" });
+  assert.equal(g.basis, "self");
+});
+t("nomor pasien sendiri tapi chat 'istri saya' dan pasien perempuan: HP dipinjam, tidak dipaksa", () => {
+  const g = guessSender({ patients: [EKA_SELF], contactName: "Budi", transcript: tr("Pasien: mau daftar terapi istri saya") });
+  assert.notEqual(g.basis, "self");
+});
+t("nomor pasien sendiri mendaftarkan suaminya: pengirim tetap dia", () => {
+  const transcript = tr("Pasien: mau daftar suami saya besok");
+  const g = guessSender({ patients: [EKA_SELF], contactName: "Eka", transcript });
+  assert.equal(g.kind, "patient");
+  assert.match(senderHint(g, [EKA_SELF], transcript), /orang ketiga/);
 });
 
 console.log(`\n${n} uji lulus`);

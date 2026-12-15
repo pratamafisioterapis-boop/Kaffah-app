@@ -39,8 +39,10 @@ import { id } from 'date-fns/locale';
 const RELIGION_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'];
 const MAX_KTP_SIZE = 5 * 1024 * 1024;
 
-// Pemilik nomor HP pasien (kosong = nomor pasien sendiri). Hubungan = pemilik nomor terhadap pasien.
-const EMPTY_PHONE_OWNER = { phone_owner_is_family: false, phone_owner_name: '', phone_owner_relation: '', phone_owner_title: 'Kak' };
+// Pemilik nomor HP pasien. phone_owner_mode: '' = belum dipastikan, 'self' = dipastikan nomor pasien sendiri
+// (disimpan phone_owner_relation = 'sendiri'), 'family' = nomor milik keluarga. Hubungan = pemilik nomor terhadap pasien.
+const EMPTY_PHONE_OWNER = { phone_owner_mode: '', phone_owner_name: '', phone_owner_relation: '', phone_owner_title: 'Kak' };
+const phoneOwnerModeOf = (p) => (p?.phone_owner_name ? 'family' : (p?.phone_owner_relation === 'sendiri' ? 'self' : ''));
 const PHONE_OWNER_RELATIONS = [
     { value: 'anak', label: 'Anak pasien' },
     { value: 'suami', label: 'Suami pasien' },
@@ -191,9 +193,9 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     additional_info_option_id: patient.additional_info_option_id || '',
                     status: patient.status || 'aktif',
                     referred_by_patient_id: patient.referred_by_patient_id || null,
-                    phone_owner_is_family: !!patient.phone_owner_name,
+                    phone_owner_mode: phoneOwnerModeOf(patient),
                     phone_owner_name: patient.phone_owner_name || '',
-                    phone_owner_relation: patient.phone_owner_relation || '',
+                    phone_owner_relation: patient.phone_owner_name ? (patient.phone_owner_relation || '') : '',
                     phone_owner_title: patient.phone_owner_title || 'Kak'
                 });
 
@@ -352,7 +354,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
 
         if (!formData.gender) newErrors.gender = "Jenis kelamin wajib dipilih";
         if (!formData.phone.trim()) newErrors.phone = "Nomor HP wajib diisi";
-        if (formData.phone_owner_is_family) {
+        if (formData.phone_owner_mode === 'family') {
             if (!formData.phone_owner_name.trim()) newErrors.phone_owner_name = "Nama pemilik nomor wajib diisi";
             if (!formData.phone_owner_relation) newErrors.phone_owner_relation = "Hubungan wajib dipilih";
         }
@@ -415,12 +417,17 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 referred_by_patient_id: formData.referred_by_patient_id || null
             };
 
-            // Pemilik nomor HP: dikirim bila nomor milik keluarga, atau bila sebelumnya pernah diisi (supaya bisa dikosongkan).
-            if (formData.phone_owner_is_family) {
+            // Pemilik nomor HP: dikirim bila dipastikan (pasien sendiri / keluarga), atau bila sebelumnya pernah diisi
+            // (supaya bisa dikosongkan lagi).
+            if (formData.phone_owner_mode === 'family') {
                 payload.phone_owner_name = formData.phone_owner_name.trim();
                 payload.phone_owner_relation = formData.phone_owner_relation;
                 payload.phone_owner_title = formData.phone_owner_title || 'Kak';
-            } else if (mode === 'edit' && patient?.phone_owner_name) {
+            } else if (formData.phone_owner_mode === 'self') {
+                payload.phone_owner_name = null;
+                payload.phone_owner_relation = 'sendiri';
+                payload.phone_owner_title = null;
+            } else if (mode === 'edit' && (patient?.phone_owner_name || patient?.phone_owner_relation)) {
                 payload.phone_owner_name = null;
                 payload.phone_owner_relation = null;
                 payload.phone_owner_title = null;
@@ -681,27 +688,30 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     <div className="space-y-3 rounded-app border border-slate-200 p-3">
                         <div className="space-y-1">
                             <Label className="text-sm font-medium text-slate-700">Pemilik Nomor HP</Label>
-                            <p className="text-xs text-slate-500">Pilih "Keluarga" bila nomor ini milik keluarga yang mendaftarkan pasien, supaya agent WhatsApp menyapa pemilik nomor, bukan pasien.</p>
+                            <p className="text-xs text-slate-500">Pilih "Pasien sendiri" bila sudah pasti nomor ini milik pasien, supaya agent WhatsApp tidak menanyakan siapa yang chat. Pilih "Keluarga" bila nomor ini milik keluarga yang mendaftarkan pasien, supaya agent menyapa pemilik nomor, bukan pasien. Tekan lagi pilihan yang aktif untuk mengosongkan (belum dipastikan).</p>
                         </div>
                         <div className="flex gap-2">
                             <Button
                                 type="button"
                                 size="sm"
-                                variant={formData.phone_owner_is_family ? 'outline' : 'default'}
-                                onClick={() => handleValueChange('phone_owner_is_family', false)}
+                                variant={formData.phone_owner_mode === 'self' ? 'default' : 'outline'}
+                                onClick={() => handleValueChange('phone_owner_mode', formData.phone_owner_mode === 'self' ? '' : 'self')}
                             >
                                 Pasien sendiri
                             </Button>
                             <Button
                                 type="button"
                                 size="sm"
-                                variant={formData.phone_owner_is_family ? 'default' : 'outline'}
-                                onClick={() => handleValueChange('phone_owner_is_family', true)}
+                                variant={formData.phone_owner_mode === 'family' ? 'default' : 'outline'}
+                                onClick={() => handleValueChange('phone_owner_mode', formData.phone_owner_mode === 'family' ? '' : 'family')}
                             >
                                 Keluarga
                             </Button>
                         </div>
-                        {formData.phone_owner_is_family && (
+                        {formData.phone_owner_mode === '' && (
+                            <p className="text-xs text-amber-600">Belum dipastikan: bila nama profil WhatsApp berbeda dengan nama pasien, agent akan bertanya sekali siapa yang chat.</p>
+                        )}
+                        {formData.phone_owner_mode === 'family' && (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div className="space-y-2">
                                     <Label htmlFor="phone_owner_name" className="text-sm font-medium text-slate-700">Nama Pemilik Nomor <span className="text-red-500">*</span></Label>
