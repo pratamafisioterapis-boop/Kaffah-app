@@ -45,9 +45,11 @@ const EMPTY_PHONE_OWNER = { phone_owner_mode: '', phone_owner_name: '', phone_ow
 const phoneOwnerModeOf = (p) => (p?.phone_owner_name ? 'family' : (p?.phone_owner_relation === 'sendiri' ? 'self' : ''));
 const PHONE_OWNER_RELATIONS = [
     { value: 'anak', label: 'Anak pasien' },
+    { value: 'menantu', label: 'Menantu pasien' },
     { value: 'suami', label: 'Suami pasien' },
     { value: 'istri', label: 'Istri pasien' },
     { value: 'orang_tua', label: 'Orang tua pasien' },
+    { value: 'mertua', label: 'Mertua pasien' },
     { value: 'saudara', label: 'Saudara pasien' },
     { value: 'cucu', label: 'Cucu pasien' },
     { value: 'lainnya', label: 'Lainnya' },

@@ -306,4 +306,11 @@ t("nomor pasien sendiri (perempuan) mendaftarkan ibunya: pengirim tetap dia", ()
   assert.equal(g.patient?.id, EKA.id);
 });
 
+t("pemilik nomor = menantu: hubungan disebut menantu", () => {
+  const mertua = { id: "p11", full_name: "Sumarni", nickname: "Ibu Sumarni", gender: "Perempuan", phone_owner_name: "Kiki", phone_owner_relation: "menantu", phone_owner_title: "Kak" };
+  const g = guessSender({ patients: [mertua], contactName: "Kiki", transcript: tr("Pasien: mau jadwal ibu besok") });
+  assert.equal(g.basis, "owner");
+  assert.equal(g.sapaan, "Kak Kiki");
+  assert.match(g.why, /menantu dari Sumarni/);
+});
 console.log(`\n${n} uji lulus`);

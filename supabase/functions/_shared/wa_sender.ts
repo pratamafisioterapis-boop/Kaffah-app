@@ -21,7 +21,8 @@ export type SenderPatient = {
 };
 
 const RELATION_LABEL: Record<string, string> = {
-  anak: "anak", suami: "suami", istri: "istri", orang_tua: "orang tua", saudara: "saudara", cucu: "cucu", lainnya: "keluarga",
+  anak: "anak", menantu: "menantu", suami: "suami", istri: "istri", orang_tua: "orang tua", mertua: "mertua", saudara: "saudara",
+  cucu: "cucu", lainnya: "keluarga",
 };
 
 /** Admin memastikan nomor ini milik pasien sendiri (data pasien "Pemilik Nomor HP: Pasien sendiri"). */
