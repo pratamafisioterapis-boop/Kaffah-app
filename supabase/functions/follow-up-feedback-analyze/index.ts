@@ -174,10 +174,12 @@ Deno.serve(async (req: Request) => {
   for (const row of rows || []) {
     try {
       const r = await analyze(apiKey, row, row.patient_id ? names.get(row.patient_id) ?? null : null);
-      results.push({ id: row.id, ...r });
       if (!dryRun) {
-        await admin.from("follow_up_feedback").update({
-          ...r,
+        const { error: upErr } = await admin.from("follow_up_feedback").update({
+          outcome: r.outcome,
+          pain_score: r.pain_score,
+          wants_schedule: r.wants_schedule,
+          ai_summary: r.summary,
           status: "dianalisis",
           ai_model: MODEL,
           ai_error: null,
@@ -186,7 +188,9 @@ Deno.serve(async (req: Request) => {
           analyzed_reply_at: row.last_reply_at,
           updated_at: new Date().toISOString(),
         }).eq("id", row.id);
+        if (upErr) throw new Error(`gagal menyimpan: ${upErr.message}`);
       }
+      results.push({ id: row.id, ...r });
     } catch (e) {
       const msg = String((e as Error)?.message || e).slice(0, 300);
       results.push({ id: row.id, error: msg });
