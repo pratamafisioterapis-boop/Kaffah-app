@@ -14,7 +14,7 @@
 
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { cleanPatientName, guessSender, hadirReply, matchProfileToPatients, senderHint, templateGreeting, type SenderGuess } from "../_shared/wa_sender.ts";
+import { cleanPatientName, guessSender, hadirReply, inactiveHint, matchProfileToPatients, sameName, senderHint, templateGreeting, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
   dueDecision,
@@ -419,6 +419,15 @@ async function patientIdsByPhone(admin: Admin, clinicId: string, waId: string): 
   return ((data || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
 }
 
+/** Pasien NONAKTIF (mis. meninggal) di nomor ini: hanya supaya agen tahu nama yang tidak boleh disebut/dibooking.
+ *  ai_patient_ids_by_phone sudah hanya mengembalikan pasien aktif. */
+async function inactivePatientsByPhone(admin: Admin, clinicId: string, waId: string): Promise<SenderPatient[]> {
+  if (!phoneVariants(waId).length) return [];
+  const { data, error } = await admin.rpc("ai_inactive_patients_by_phone", { p_clinic_id: clinicId, p_wa_id: waId });
+  if (error) { console.error("[wa-ai-reply] ai_inactive_patients_by_phone gagal", error.message); return []; }
+  return ((data || []) as any[]).map((p) => ({ id: p.id, full_name: p.full_name, nickname: p.nickname }));
+}
+
 /**
  * Anggota keluarga dari grup keluarga yang memuat nomor percakapan ini (diatur staf di aplikasi).
  * Kosong bila nomor belum masuk grup mana pun. Sesama anggota grup boleh saling didaftarkan.
@@ -444,6 +453,7 @@ async function loadPatients(ctx: Ctx) {
       .from("patients")
       .select(cols)
       .eq("clinic_id", ctx.clinicId)
+      .eq("status", "aktif")
       .in("id", pids);
     // Replay: pasien yang baru didaftarkan SESUDAH pesan asli belum ada saat itu (dulu masih tamu).
     if (ctx.replay) pq = pq.lte("created_at", ctx.now.toISOString());
@@ -499,7 +509,8 @@ async function searchPatientsByName(ctx: Ctx, rawName: string, excludeIds: strin
   if (!words.length || name.length < 3) return [];
   let q = ctx.admin.from("patients")
     .select("id, full_name, nickname, gender, birth_date")
-    .eq("clinic_id", ctx.clinicId);
+    .eq("clinic_id", ctx.clinicId)
+    .eq("status", "aktif"); // pasien nonaktif (mis. meninggal) tidak pernah disebut agen
   if (ctx.replay) q = q.lte("created_at", ctx.now.toISOString());
   for (const w of words.slice(0, 4)) {
     const safe = w.replace(/[%_]/g, "");
@@ -1521,13 +1532,13 @@ async function selectWithPhoneOwner(baseCols: string, run: (cols: string) => any
  *  (mis. istri chat dari HP-nya untuk suami yang tercatat di nomor itu). Lihat ../_shared/wa_sender.ts. */
 async function senderGuessFor(admin: any, clinicId: string, waId: string, contactName: string | null | undefined, transcript: string): Promise<SenderGuess> {
   try {
-    const pids = await patientIdsByPhone(admin, clinicId, waId);
+    const [pids, inactive] = await Promise.all([patientIdsByPhone(admin, clinicId, waId), inactivePatientsByPhone(admin, clinicId, waId)]);
     let pts: any[] = [];
     if (pids.length) {
       pts = await selectWithPhoneOwner("id, full_name, nickname, gender", (cols) =>
-        admin.from("patients").select(cols).eq("clinic_id", clinicId).in("id", pids).limit(10));
+        admin.from("patients").select(cols).eq("clinic_id", clinicId).eq("status", "aktif").in("id", pids).limit(10));
     }
-    return guessSender({ patients: pts, contactName, transcript });
+    return guessSender({ patients: pts, contactName, transcript, inactive });
   } catch (e) {
     console.error("[wa-ai-reply] pengirim gagal ditebak", e);
     return { kind: "unknown", sapaan: "", why: "gagal dibaca", basis: "none", confident: false };
@@ -1628,6 +1639,9 @@ async function reviewRequestReply(clinicId: string, transcript: string, lastBody
 
 /** Coba balas pesan penutup dengan model murah tanpa alat. handled=false -> lanjut ke agen penuh. */
 async function lightReply(transcript: string, lastBody: string, msgType: string, sender: SenderGuess | null = null, clinicId = "", admin: any = null, waId = ""): Promise<{ handled: boolean; reply: string }> {
+  // Nomor ini juga milik pasien nonaktif (mis. meninggal): riwayat chat bisa memuat namanya, jadi jangan pakai
+  // balasan cepat; agen penuh yang membalas dengan petunjuk agar nama itu tidak disebut.
+  if (sender?.input?.inactive?.length) return { handled: false, reply: "" };
   // Sapaan untuk PENGIRIM chat (pemilik HP), bukan untuk pasien yang sedang dibicarakan/didaftarkan.
   let callName = sender?.confident ? sender.sapaan : "";
   // Bukti kuat (nama profil cocok / hubungan di chat): pengirim sudah jelas, sapaan tidak diganti nama orang di pesan klinik.
@@ -2011,6 +2025,9 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
   // alat satu per satu (tiap putaran alat = satu panggilan API lagi).
   const preloaded: string[] = [];
   try {
+    const inactive = ctx.replay ? [] : await inactivePatientsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id);
+    const ih = inactiveHint(inactive);
+    if (ih) preloaded.push(ih);
     if (known) {
       const pts = await loadPatients(ctx);
       if (pts.length) {
@@ -2023,22 +2040,26 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
         id: p.patient_id, full_name: p.full_name, nickname: p.nickname, gender: p.gender,
         phone_owner_name: p.phone_owner?.name ?? null, phone_owner_relation: p.phone_owner?.relation ?? null, phone_owner_title: p.phone_owner?.title ?? null,
       }));
-      const sg = guessSender({ patients: ownPts, contactName: ctx.conv.contact_name, transcript });
+      const sg = guessSender({ patients: ownPts, contactName: ctx.conv.contact_name, transcript, inactive });
       const sh = senderHint(sg, ownPts, transcript);
       if (sh) preloaded.push(sh);
       // Satu nomor banyak pasien: nama profil WhatsApp dipakai SEBAGAI PETUNJUK bila pasien menjawab tanpa nama.
       // Nomor yang ditandai milik keluarga: petunjuk pemilik nomor di atas sudah menjelaskan siapa "saya".
       if (pts.length > 1 && sg.basis !== "owner") {
         const m = matchProfileToPatients(String(ctx.conv.contact_name || ""), pts);
+        // Nama profil = nama pasien nonaktif: jangan diulang di petunjuk.
+        const profileLabel = inactive.some((x) => sameName(String(ctx.conv.contact_name || ""), `${x.full_name || ""} ${x.nickname || ""}`))
+          ? "(nama pasien nonaktif)"
+          : (ctx.conv.contact_name || "(tidak ada)");
         preloaded.push(
           m.status === "match"
             ? `PETUNJUK IDENTITAS (nama profil WhatsApp "${ctx.conv.contact_name}" mendekati tepat satu pasien: ${m.patient.full_name}, patient_id ${m.patient.id}): bila pasien belum menyebut nama dan menjawab "saya"/"untuk saya", anggap pasiennya ${m.patient.full_name} dan lanjutkan booking dengan patient_id itu. Bila pasien menyebut nama lain, nama yang disebut pasien yang dipakai.`
-            : `PETUNJUK IDENTITAS: nama profil WhatsApp "${ctx.conv.contact_name || "(tidak ada)"}" TIDAK mendekati tepat satu pun pasien pada nomor ini. Bila pasien menjawab tanpa menyebut nama ("saya", "untuk saya"), JANGAN menebak dan JANGAN membalas: panggil handoff_to_admin (diam). Bila pasien menyebut nama, pakai nama itu.`,
+            : `PETUNJUK IDENTITAS: nama profil WhatsApp "${profileLabel}" TIDAK mendekati tepat satu pun pasien pada nomor ini. Bila pasien menjawab tanpa menyebut nama ("saya", "untuk saya"), JANGAN menebak dan JANGAN membalas: panggil handoff_to_admin (diam). Bila pasien menyebut nama, pakai nama itu.`,
         );
       }
     }
     if (!known) {
-      const sg = guessSender({ patients: [], contactName: ctx.conv.contact_name, transcript });
+      const sg = guessSender({ patients: [], contactName: ctx.conv.contact_name, transcript, inactive });
       if (sg.kind === "other") preloaded.push(senderHint(sg, [], transcript));
     }
     // Pasien menanyakan riwayat/terapis yang pernah menangani, tetapi nomor ini tidak terdaftar atau belum punya riwayat
