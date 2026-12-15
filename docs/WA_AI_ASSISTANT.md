@@ -107,6 +107,14 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
 - AI memakai alat `add_to_waiting_list` bila slot yang diinginkan penuh/tidak cocok dan pasien tidak memilih alternatif, lalu membalas "Baik {sapaan}, apabila ada pasien yang cancel {kondisi} maka akan kami infokan secepatnya 🙏". Di mode review hanya tampil sebagai rencana di Telegram. Permintaan sama dari nomor yang sama diperbarui, bukan digandakan. Kolom `party_size` (berdua dst.): pemindai hanya menawarkan jam yang punya slot kosong cukup (terapis berbeda). Setelah tawaran, AI wajib menjawab semua pertanyaan pasien dulu.
 - Halaman admin/owner **Waiting List** (menu Clinic Management): daftar menunggu / sudah dikabari / selesai, badge "Ada slot cocok" (dicek otomatis dari slot kosong terapis, sesuai jam & jenis kelamin terapis), tombol "Kabari via WA" (membuka WhatsApp dengan pesan siap kirim dan menandai sudah dikabari), tandai sudah booking/batal, dan tambah manual.
+- **Pengirim bukan pasien**: yang chat adalah pemilik HP, belum tentu pasien yang tercatat di nomor itu atau yang
+- **Pemilik nomor HP (data pasien).** Di form pasien, "Pemilik Nomor HP: Keluarga" mencatat nama, hubungan, dan sapaan pemilik nomor bila nomor pasien sebenarnya milik keluarga yang mendaftarkan (kolom `patients.phone_owner_*`). Agent lalu menyapa pemilik nomor (mis. "Kak Dewi") dan menyebut pasien sebagai orang ketiga ("untuk Ibu Ani"). Tanda ini mengalahkan tebakan dari nama profil/riwayat chat. Migrasi `20261215140000_patient_phone_owner.sql` harus dipasang sebelum aplikasi web dipakai mengisi kolom ini.
+  dibooking (mis. Bu Ani chat dari HP-nya mendaftarkan suaminya Pak Adi, nomornya tercatat atas nama Pak Adi). Sapaan
+  selalu untuk pengirim; pasien disebut sebagai orang ketiga ("jadwal Bapak Adi ya Bu"). Tebakan pengirim ada di
+  `_shared/wa_sender.ts` (nama profil WhatsApp cocok tepat satu pasien > satu-satunya pasien di nomor, kecuali chat
+  menyebut "suami/istri/ibu saya" dan pasien itu justru yang didaftarkan, dilihat dari nama/jenis kelamin > sapaan
+  netral). Dipakai untuk balasan baku ("sama sama ...", "Hadir": "Terima kasih atas konfirmasinya untuk jadwal Ka Faisal
+  ya Ibu Sukma 🙏") dan sebagai baris PENGIRIM CHAT di konteks AI. Uji: `node --experimental-strip-types scripts/test-wa-sender.ts`.
 - Sapaan pasien yang belum terdaftar mengikuti sapaan yang dipakai admin di riwayat ("ka", "kak", ...). Pesan beruntun dijawab sebagai satu kesimpulan setelah jeda.
 
 ## Badge konfirmasi reminder terapi

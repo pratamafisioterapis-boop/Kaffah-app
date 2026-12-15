@@ -1,0 +1,323 @@
+/**
+ * Siapa yang sedang chat (pengirim) vs pasien yang dibicarakan/didaftarkan.
+ *
+ * Satu nomor WhatsApp sering dipakai sekeluarga: Bu Ani chat dari HP-nya untuk mendaftarkan suaminya (Pak Adi), dan
+ * nomor itu bisa saja tercatat sebagai nomor Pak Adi di data pasien. Yang mengetik di WhatsApp tetap pemilik HP, jadi
+ * sapaan balasan harus untuk pengirim, sedangkan pasien disebut sebagai orang ketiga ("jadwal Bapak Adi").
+ *
+ * Fungsi di sini murni (tanpa Deno/Supabase) supaya bisa diuji dengan Node.
+ */
+
+export type SenderPatient = {
+  id?: string;
+  full_name?: string | null;
+  nickname?: string | null;
+  gender?: string | null;
+  /** Pemilik nomor HP bila bukan pasien sendiri (data pasien "Pemilik nomor: keluarga"). Kosong = nomor pasien sendiri. */
+  phone_owner_name?: string | null;
+  phone_owner_relation?: string | null;
+  phone_owner_title?: string | null;
+};
+
+const RELATION_LABEL: Record<string, string> = {
+  anak: "anak", suami: "suami", istri: "istri", orang_tua: "orang tua", saudara: "saudara", cucu: "cucu", lainnya: "keluarga",
+};
+
+/** Nomor ini tercatat milik keluarga (bukan pasien sendiri) di data pasien? Hanya bila semua pasien yang ditandai
+ *  menyebut pemilik yang sama dan tiap pasien lain di nomor ini adalah pemilik itu sendiri. */
+export function phoneOwnerOf(pts: SenderPatient[]): { name: string; relation: string; title: string; patients: SenderPatient[]; ownerPatient?: SenderPatient } | null {
+  const marked = pts.filter((p) => String(p.phone_owner_name || "").trim());
+  if (!marked.length) return null;
+  const name = String(marked[0].phone_owner_name).trim();
+  if (!marked.every((p) => sameName(String(p.phone_owner_name), name))) return null;
+  const unmarked = pts.filter((p) => !marked.includes(p));
+  const ownerPatient = unmarked.find((p) => sameName(name, `${p.full_name || ""} ${p.nickname || ""}`));
+  if (unmarked.some((p) => p !== ownerPatient)) return null;
+  const title = String(marked[0].phone_owner_title || "").trim() || "Kak";
+  const relation = RELATION_LABEL[String(marked[0].phone_owner_relation || "")] || "keluarga";
+  return { name, relation, title, patients: marked, ownerPatient };
+}
+
+function ownerCallName(o: { name: string; title: string }): string {
+  // Lewati sapaan dan gelar/nama depan umum ("Muhammad Rafi" -> "Rafi", "dr. Devi" -> "Devi").
+  const words = o.name.replace(/[.,]/g, " ").split(/\s+/).filter(Boolean);
+  const first = words.find((w) => !/^(ibu|bu|bapak|pak|kak|ka|mas|mba|mbak|dr|drg|hj|h|ir|muhammad|mohammad|muhamad|moh|muh|mhd|m)$/i.test(w)) || words[0] || o.name;
+  return `${o.title} ${first[0].toUpperCase()}${first.slice(1)}`;
+}
+
+/** Buang sapaan dan tanda baca dari nama yang ditulis pasien ("Ibu Vita Lewu" -> "vita lewu"). */
+export function cleanPatientName(raw: string): string {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !["ibu", "bu", "pak", "bapak", "kak", "ka", "kaka", "mba", "mbak", "mas", "bang", "sdr", "sdri", "tn", "ny", "nyonya", "tuan", "an"].includes(w))
+    .join(" ")
+    .trim();
+}
+
+export function nameTokenClose(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) return true;
+  if (a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  // beda satu huruf (Rizal/Rizall, Rani/Ranny tidak masuk: min 5 huruf)
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1;
+}
+
+/** Cocokkan nama profil WhatsApp ke pasien pada satu nomor. Hanya "cocok" bila TEPAT SATU pasien yang namanya (lengkap
+ *  atau panggilan) mendekati salah satu kata nama profil; nol atau lebih dari satu = tidak cocok. */
+export function matchProfileToPatients(profileName: string, pts: any[]): { status: "match" | "none"; patient?: any } {
+  const prof = cleanPatientName(profileName).split(" ").filter((w) => w.length >= 3);
+  if (!prof.length) return { status: "none" };
+  const hits = pts.filter((p: any) => {
+    const toks = cleanPatientName(`${p.full_name || ""} ${p.nickname || ""}`).split(" ").filter((w) => w.length >= 3);
+    return prof.some((a) => toks.some((b) => nameTokenClose(a, b)));
+  });
+  return hits.length === 1 ? { status: "match", patient: hits[0] } : { status: "none" };
+}
+
+/** Dua nama menunjuk orang yang sama (salah satu kata nama, min 3 huruf, mendekati). */
+export function sameName(a: string, b: string): boolean {
+  const ta = cleanPatientName(a).split(" ").filter((w) => w.length >= 3);
+  const tb = cleanPatientName(b).split(" ").filter((w) => w.length >= 3);
+  return ta.some((x) => tb.some((y) => nameTokenClose(x, y)));
+}
+
+function genderOf(p: SenderPatient | undefined): "L" | "P" | null {
+  const g = String(p?.gender || "").toLowerCase();
+  if (/^(laki|male|l$|pria)/.test(g)) return "L";
+  if (/^(perempuan|female|p$|wanita)/.test(g)) return "P";
+  return null;
+}
+
+/** Isi pesan dari pasien saja (baris "Pasien:"), digabung, huruf kecil. Pesan klinik diabaikan. */
+export function patientText(transcript: string): string {
+  return String(transcript || "")
+    .split(/\n(?=\[\d{4}-\d{2}-\d{2} )/)
+    .filter((e) => /^\[[^\]]*\] Pasien:/.test(e))
+    .map((e) => e.replace(/^\[[^\]]*\] Pasien:\s*/, "").replace(/\(membalas pesan: "[^"]*"\)\s*/, ""))
+    .join("\n")
+    .toLowerCase();
+}
+
+export type ForOther = {
+  relation: string;
+  /** Sapaan pengirim yang tersirat dari hubungannya: "suami saya" -> pengirim istri -> "Ibu". */
+  senderTitle: "Ibu" | "Bapak" | null;
+  /** Jenis kelamin pasien yang didaftarkan bila tersirat (suami -> L, istri -> P). */
+  targetGender: "L" | "P" | null;
+};
+
+const MY = "(?:ku\\b|\\s+(?:saya|sy|aku|gue|gw)\\b)";
+const ME = "saya|sy|aku|gue|gw|ini";
+const RELATIONS: { re: RegExp; relation: string; senderTitle: ForOther["senderTitle"]; targetGender: ForOther["targetGender"] }[] = [
+  // Pengirim memperkenalkan diri sebagai suami/istri pasien ("saya suami dari Rina", "ini istrinya pak Adi"):
+  // pengirimnya suami -> "Bapak", pasiennya istri (dan sebaliknya). Dicek sebelum "suami saya".
+  { re: new RegExp(`\\b(?:${ME})\\s+suami(?:nya)?\\b|\\bsuami(?:nya)?\\s+dari\\b`), relation: "istri", senderTitle: "Bapak", targetGender: "P" },
+  { re: new RegExp(`\\b(?:${ME})\\s+istri(?:nya)?\\b|\\bistri(?:nya)?\\s+dari\\b`), relation: "suami", senderTitle: "Ibu", targetGender: "L" },
+  { re: /\bsuami(?:ku|nya|\s+(?:saya|sy|aku))?\b/, relation: "suami", senderTitle: "Ibu", targetGender: "L" },
+  { re: /\bistri(?:ku|nya|\s+(?:saya|sy|aku))?\b/, relation: "istri", senderTitle: "Bapak", targetGender: "P" },
+  { re: new RegExp(`\\b(?:ibu|mama|mamah|mami|bunda|emak|mak)${MY}`), relation: "ibu", senderTitle: null, targetGender: "P" },
+  { re: new RegExp(`\\b(?:bapak|bpk|papa|papah|ayah|abah|bapa)${MY}`), relation: "bapak", senderTitle: null, targetGender: "L" },
+  { re: new RegExp(`\\b(?:anak|putra|putri|adik|adek|adikku|kakak|nenek|kakek|mertua|tante|om|paman|bibi|keponakan|ponakan|sepupu|cucu|teman|temen|kawan|saudara|ortu|orang tua)${MY}`), relation: "keluarga", senderTitle: null, targetGender: null },
+  { re: /\b(?:buat|untuk|utk|bwt)\s+(?:mama|mamah|mami|ibu|bunda|papa|papah|ayah|bapak|anak|adik|nenek|kakek|mertua|suami|istri|ortu|orang tua)\b/, relation: "keluarga", senderTitle: null, targetGender: null },
+];
+
+/** Pengirim mendaftarkan/membicarakan orang lain ("suamiku yg mau terapi", "buat mama saya")? */
+export function detectForOther(transcript: string): ForOther | null {
+  const t = patientText(transcript);
+  if (!t) return null;
+  // Urutan RELATIONS = prioritas: suami/istri memberi petunjuk sapaan pengirim, jadi dicek lebih dulu.
+  for (const r of RELATIONS) if (r.re.test(t)) return { relation: r.relation, senderTitle: r.senderTitle, targetGender: r.targetGender };
+  return null;
+}
+
+const CALL_WORD = /^(bunda|mama|mamah|mami|papa|papah|ayah|abah|umi|abi|ibu|bu|bapak|pak|kak|ka|mas|mba|mbak|dek|adek|oma|opa|nenek|kakek|admin|official|shop|store|olshop)$/;
+
+/** Kata pertama nama profil WhatsApp bila tampak seperti nama orang ("sayu hani" -> "Sayu"); selain itu kosong. */
+export function profileFirstName(contactName: string): string {
+  const raw = String(contactName || "").trim();
+  if (!raw || /[0-9@_#~()|]/.test(raw) || !/^[A-Za-z][A-Za-z.'\s-]*$/.test(raw)) return "";
+  const first = raw.split(/\s+/)[0].replace(/[.'-]/g, "");
+  if (first.length < 3 || first.length > 12 || CALL_WORD.test(first.toLowerCase())) return "";
+  return first[0].toUpperCase() + first.slice(1).toLowerCase();
+}
+
+/** Sapaan untuk pasien terdaftar: nickname (sering sudah bersapaan, "Ibu Sukmawati"), atau kata pertama nama lengkap. */
+export function patientCallNameOf(p: SenderPatient): string {
+  const nick = String(p.nickname || "").trim();
+  return nick || String(p.full_name || "").trim().split(/\s+/)[0] || "";
+}
+
+export type SenderGuess = {
+  /** patient = pengirim adalah pasien terdaftar ini; other = orang lain yang belum terdaftar; unknown = tidak bisa dipastikan. */
+  kind: "patient" | "other" | "unknown";
+  patient?: SenderPatient;
+  /** Sapaan untuk pengirim; kosong = pakai sapaan netral dari riwayat (kak/bu/pak). */
+  sapaan: string;
+  why: string;
+  /** Dasar tebakan. profile = nama profil cocok tepat satu pasien; relation = dari hubungan yang disebut di chat
+   *  ("suamiku") dan/atau jenis kelamin pasien; owner = data pasien menandai pemilik nomor (paling kuat); single = satu-satunya pasien di nomor (bukti lemah); none = tidak pasti. */
+  basis: "owner" | "profile" | "relation" | "single" | "none";
+  /** Boleh dipakai untuk balasan baku (tanpa model). Profil cocok pada nomor yang dipakai banyak pasien = petunjuk saja. */
+  confident: boolean;
+  /** Data yang dipakai menebak, supaya bisa ditebak ulang dengan aboutName (mis. nama pada template pengingat). */
+  input?: { patients: SenderPatient[]; contactName?: string | null; transcript?: string };
+};
+
+/**
+ * Tebak siapa pengirim chat.
+ * - patients: pasien terdaftar pada nomor ini (nomor HP pasien = nomor chat).
+ * - aboutName: orang yang sedang dibicarakan pesan terakhir (mis. nama pada template pengingat "Selamat Pagi Ka Faisal").
+ * Urutan bukti: nama profil WhatsApp cocok tepat satu pasien > satu-satunya pasien di nomor (kecuali chat jelas
+ * mendaftarkan orang lain dan pasien itu justru orang yang didaftarkan) > tidak pasti (sapaan netral).
+ */
+export function guessSender(opts: {
+  patients: SenderPatient[];
+  contactName?: string | null;
+  transcript?: string;
+  aboutName?: string;
+}): SenderGuess {
+  const g = guessSenderInner(opts);
+  g.input = { patients: opts.patients || [], contactName: opts.contactName, transcript: opts.transcript };
+  return g;
+}
+
+function guessSenderInner(opts: {
+  patients: SenderPatient[];
+  contactName?: string | null;
+  transcript?: string;
+  aboutName?: string;
+}): SenderGuess {
+  const pts = opts.patients || [];
+  const contact = String(opts.contactName || "");
+  const aboutName = String(opts.aboutName || "").trim();
+  const forOther = detectForOther(opts.transcript || "");
+
+  // Data pasien menandai pemilik nomor (mis. nomor Ibu Ani milik anaknya, Dewi): yang chat dianggap pemilik nomor.
+  const owner = phoneOwnerOf(pts);
+  if (owner) {
+    const names = owner.patients.map((p) => p.full_name).filter(Boolean).join(", ");
+    return {
+      kind: owner.ownerPatient ? "patient" : "other",
+      patient: owner.ownerPatient,
+      sapaan: owner.ownerPatient ? patientCallNameOf(owner.ownerPatient) : ownerCallName(owner),
+      why: `menurut data pasien, nomor ini milik ${owner.name} (${owner.relation} dari ${names})`,
+      basis: "owner",
+      confident: true,
+    };
+  }
+
+  const neutral = (why: string, kind: SenderGuess["kind"] = "unknown", basis: SenderGuess["basis"] = "none"): SenderGuess => {
+    // Nama profil dipakai hanya bila tampak nama orang, bukan nama pasien lain di nomor ini, dan bukan orang yang
+    // sedang dibicarakan; sapaannya hanya bila tersirat dari hubungan ("suamiku" -> Ibu).
+    const first = profileFirstName(contact);
+    const firstOk = first && !pts.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) && !(aboutName && sameName(first, aboutName));
+    const title = forOther?.senderTitle || "";
+    const sapaan = title && firstOk ? `${title} ${first}` : title;
+    return { kind, sapaan, why, basis: title || kind === "other" ? "relation" : basis, confident: !!title || kind === "other" };
+  };
+
+  const m = matchProfileToPatients(contact, pts);
+  if (m.status === "match") {
+    const p = m.patient as SenderPatient;
+    // Nama profil = nama pasien yang justru sedang didaftarkan sebagai "suami/istri/ibu..." -> profil itu milik pasien,
+    // bukan orang yang mengetik. Contoh: profil "Adi" di HP yang dipakai istrinya, chat "daftar suami saya".
+    const isTarget = forOther && (
+      (forOther.targetGender && genderOf(p) === forOther.targetGender && (!aboutName || sameName(aboutName, `${p.full_name} ${p.nickname || ""}`)))
+    );
+    if (!isTarget) return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: "nama profil WhatsApp cocok dengan pasien ini", basis: "profile", confident: pts.length === 1 };
+  }
+
+  if (pts.length === 1) {
+    const p = pts[0];
+    const pName = `${p.full_name || ""} ${p.nickname || ""}`;
+    if (!forOther) {
+      // Nama profil WhatsApp berupa nama orang yang berbeda dari pasien: belum jelas siapa yang chat (bisa keluarga).
+      // Sapa "Kak" tanpa nama dan tanyakan sekali siapa yang chat (lihat senderHint). Profil kosong/simbol = tidak ada
+      // bukti lain, anggap pasien sendiri seperti sebelumnya.
+      if (m.status === "none" && profileFirstName(contact)) {
+        return { kind: "unknown", patient: p, sapaan: "", why: `nama profil WhatsApp "${contact}" berbeda dengan pasien terdaftar ${p.full_name}`, basis: "none", confident: false };
+      }
+      // Template/pesan klinik terakhir menyebut orang lain (tamu yang didaftarkan dari nomor ini): pengirim tetap pemilik nomor.
+      return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: "satu-satunya pasien terdaftar di nomor ini", basis: "single", confident: true };
+    }
+    // Chat mendaftarkan orang lain. Pasien terdaftar = orang yang didaftarkan (bukan pengirim) bila namanya sama dengan
+    // yang dibicarakan, atau jenis kelaminnya cocok dengan hubungan (suami -> laki-laki).
+    const aboutIsP = aboutName ? sameName(aboutName, pName) : false;
+    const g = genderOf(p);
+    if (aboutIsP || (!aboutName && forOther.targetGender && g === forOther.targetGender)) {
+      return neutral(`pasien terdaftar di nomor ini (${p.full_name}) tampaknya orang yang didaftarkan (${forOther.relation}), bukan pengirim`, "other");
+    }
+    if (aboutName && !aboutIsP) {
+      return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: "pemilik nomor mendaftarkan orang lain", basis: "relation", confident: true };
+    }
+    if (forOther.targetGender && g && g !== forOther.targetGender) {
+      return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: "pemilik nomor mendaftarkan orang lain", basis: "relation", confident: true };
+    }
+    return neutral("chat mendaftarkan orang lain dan belum jelas siapa pengirimnya");
+  }
+
+  if (!pts.length) return neutral(forOther ? "nomor belum terdaftar; pengirim mendaftarkan orang lain" : "nomor belum terdaftar", forOther ? "other" : "unknown");
+  return neutral("beberapa pasien memakai nomor ini dan nama profil tidak menunjuk satu pun");
+}
+
+/** Nama orang yang disapa template pengingat terakhir ("Selamat Pagi Ka Faisal" -> {title:"Ka", name:"Faisal"}). */
+export function templateGreeting(entry: string): { full: string; title: string; name: string } | null {
+  const g = String(entry || "").match(/Selamat\s+\p{L}+\s+((Ibu|Bapak|Bu|Pak|Kak|Ka|Mas|Mbak|Mba)(?:\s+(\p{Lu}[\p{L}]+))?)/u);
+  if (!g) return null;
+  return { full: g[1], title: g[2], name: g[3] || "" };
+}
+
+/**
+ * Balasan "Hadir" atas template pengingat. Template menyapa PASIEN; yang menekan tombol bisa pemilik HP yang
+ * mendaftarkannya. Bila pengirim jelas orang lain, sapa pengirim dan sebut pasiennya.
+ */
+export function hadirReply(templateEntry: string, sender: SenderGuess): string | null {
+  const g = templateGreeting(templateEntry);
+  if (!g) return null;
+  const patientIsSender = sender.kind === "patient" && sender.patient && g.name &&
+    sameName(g.name, `${sender.patient.full_name || ""} ${sender.patient.nickname || ""}`);
+  if (!g.name || patientIsSender) return `Terima kasih atas konfirmasinya ya ${g.full} 🙏`;
+  if (!sender.confident || (sender.kind === "unknown" && !sender.sapaan)) return `Terima kasih atas konfirmasinya ya ${g.full} 🙏`;
+  const to = sender.sapaan || "kak";
+  return `Terima kasih atas konfirmasinya untuk jadwal ${g.full} ya ${to} 🙏`;
+}
+
+/** Petunjuk untuk model: siapa pengirim, siapa pasien. Kosong bila tidak ada yang perlu ditegaskan. */
+export function senderHint(sender: SenderGuess, patients: SenderPatient[], transcript: string): string {
+  const forOther = detectForOther(transcript);
+  const lines: string[] = [];
+  if (sender.basis === "owner") {
+    const owner = phoneOwnerOf(patients);
+    const p = owner?.patients[0];
+    const pCall = p ? patientCallNameOf(p) : "pasien";
+    lines.push(`PENGIRIM CHAT: ${sender.why}. Nomor ini BUKAN nomor pasien sendiri, jadi yang chat adalah ${owner?.name || "pemilik nomor"}.` +
+      ` Sapa pengirim dengan "${sender.sapaan}", JANGAN dengan nama pasien. Sebut pasien sebagai orang ketiga (mis. "untuk ${pCall}", "jadwal ${pCall}").` +
+      (sender.patient ? ` Pemilik nomor juga pasien terdaftar (${sender.patient.full_name}); "untuk saya" berarti ${sender.patient.full_name}.`
+        : ` Pemilik nomor bukan pasien terdaftar; bila ia minta jadwal "untuk saya", itu pasien baru (booking tamu atas namanya).`) +
+      ` Bila isi chat jelas menunjukkan yang mengetik orang lain (mis. pasien sendiri menyebut dirinya), ikuti isi chat.`);
+    return lines.join("\n");
+  }
+  if (sender.kind === "patient" && sender.patient) {
+    if (!forOther) return "";
+    lines.push(`PENGIRIM CHAT kemungkinan ${sender.patient.full_name} (${sender.why}). Ia sedang mendaftarkan/membicarakan ${forOther.relation === "keluarga" ? "anggota keluarga lain" : `${forOther.relation}nya`}. Sapa pengirim dengan "${sender.sapaan}"; sebut pasien yang didaftarkan sebagai orang ketiga (mis. "jadwal Bapak Faisal"), JANGAN menyapa pengirim dengan nama pasien itu.`);
+  } else if (sender.kind === "unknown" && !sender.sapaan) {
+    const names = patients.map((p) => p.full_name).filter(Boolean).join(", ");
+    const about = patients.length === 1 ? patientCallNameOf(patients[0]) : "pasien";
+    lines.push(`PENGIRIM CHAT BELUM JELAS${names ? ` (nomor ini tercatat untuk ${names})` : ""}: ${sender.why}.` +
+      ` Sapa pengirim "Kak" saja, TANPA nama, dan JANGAN menyapanya dengan nama pasien. Di awal percakapan, SEKALI saja, tanyakan dengan sopan siapa yang sedang chat dan hubungannya dengan pasien, mis. "Mohon maaf Kak, boleh tahu dengan siapa kami berbicara dan hubungannya dengan ${about}?"` +
+      ` Tetap jawab pertanyaannya di pesan yang sama. Bila riwayat sudah memuat pertanyaan itu atau pengirim sudah menyebut dirinya ("saya sendiri", "saya anaknya"), JANGAN bertanya lagi dan pakai jawabannya.`);
+  } else {
+    const names = patients.map((p) => p.full_name).filter(Boolean).join(", ");
+    lines.push(`PENGIRIM CHAT ${sender.kind === "other" ? "BUKAN" : "belum tentu"} pasien terdaftar di nomor ini${names ? ` (${names})` : ""}: ${sender.why}.` +
+      ` Sapa pengirim dengan "${sender.sapaan || "kak (atau sapaan yang dipakai klinik di riwayat)"}", JANGAN dengan nama pasien. Pasien yang dibooking disebut sebagai orang ketiga (mis. "jadwal Bapak Adi", "untuk suaminya").`);
+  }
+  return lines.join("\n");
+}
