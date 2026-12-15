@@ -192,7 +192,7 @@ export type SenderGuess = {
   /** Boleh dipakai untuk balasan baku (tanpa model). Profil cocok pada nomor yang dipakai banyak pasien = petunjuk saja. */
   confident: boolean;
   /** Data yang dipakai menebak, supaya bisa ditebak ulang dengan aboutName (mis. nama pada template pengingat). */
-  input?: { patients: SenderPatient[]; contactName?: string | null; transcript?: string };
+  input?: { patients: SenderPatient[]; contactName?: string | null; transcript?: string; inactive?: SenderPatient[] };
 };
 
 /**
@@ -207,9 +207,11 @@ export function guessSender(opts: {
   contactName?: string | null;
   transcript?: string;
   aboutName?: string;
+  /** Pasien NONAKTIF (mis. meninggal) yang nomornya sama: namanya tidak pernah dipakai sebagai sapaan. */
+  inactive?: SenderPatient[];
 }): SenderGuess {
   const g = guessSenderInner(opts);
-  g.input = { patients: opts.patients || [], contactName: opts.contactName, transcript: opts.transcript };
+  g.input = { patients: opts.patients || [], contactName: opts.contactName, transcript: opts.transcript, inactive: opts.inactive || [] };
   return g;
 }
 
@@ -218,8 +220,11 @@ function guessSenderInner(opts: {
   contactName?: string | null;
   transcript?: string;
   aboutName?: string;
+  /** Pasien NONAKTIF (mis. meninggal) yang nomornya sama: namanya tidak pernah dipakai sebagai sapaan. */
+  inactive?: SenderPatient[];
 }): SenderGuess {
   const pts = opts.patients || [];
+  const inactive = opts.inactive || [];
   const contact = String(opts.contactName || "");
   const aboutName = String(opts.aboutName || "").trim();
   const forOther = detectForOther(opts.transcript || "");
@@ -242,7 +247,8 @@ function guessSenderInner(opts: {
     // Nama profil dipakai hanya bila tampak nama orang, bukan nama pasien lain di nomor ini, dan bukan orang yang
     // sedang dibicarakan; sapaannya hanya bila tersirat dari hubungan ("suamiku" -> Ibu).
     const first = profileFirstName(contact);
-    const firstOk = first && !pts.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) && !(aboutName && sameName(first, aboutName));
+    const firstOk = first && !pts.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) &&
+      !inactive.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) && !(aboutName && sameName(first, aboutName));
     const title = forOther?.senderTitle || "";
     const sapaan = title && firstOk ? `${title} ${first}` : title;
     return { kind, sapaan, why, basis: title || kind === "other" ? "relation" : basis, confident: !!title || kind === "other" };
@@ -267,7 +273,11 @@ function guessSenderInner(opts: {
       // Sapa "Kak" tanpa nama dan tanyakan sekali siapa yang chat (lihat senderHint). Profil kosong/simbol = tidak ada
       // bukti lain, anggap pasien sendiri seperti sebelumnya.
       if (m.status === "none" && profileFirstName(contact)) {
-        return { kind: "unknown", patient: p, sapaan: "", why: `nama profil WhatsApp "${contact}" berbeda dengan pasien terdaftar ${p.full_name}`, basis: "none", confident: false };
+        const profileInactive = inactive.some((x) => sameName(profileFirstName(contact), `${x.full_name || ""} ${x.nickname || ""}`));
+        const why = profileInactive
+          ? `nama profil WhatsApp berbeda dengan pasien terdaftar ${p.full_name}`
+          : `nama profil WhatsApp "${contact}" berbeda dengan pasien terdaftar ${p.full_name}`;
+        return { kind: "unknown", patient: p, sapaan: "", why, basis: "none", confident: false };
       }
       // Template/pesan klinik terakhir menyebut orang lain (tamu yang didaftarkan dari nomor ini): pengirim tetap pemilik nomor.
       return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: "satu-satunya pasien terdaftar di nomor ini", basis: "single", confident: true };
@@ -344,4 +354,17 @@ export function senderHint(sender: SenderGuess, patients: SenderPatient[], trans
       ` Sapa pengirim dengan "${sender.sapaan || "kak (atau sapaan yang dipakai klinik di riwayat)"}", JANGAN dengan nama pasien. Pasien yang dibooking disebut sebagai orang ketiga (mis. "jadwal Bapak Adi", "untuk suaminya").`);
   }
   return lines.join("\n");
+}
+
+/**
+ * Pasien nonaktif (mis. sudah meninggal) yang nomornya sama dengan nomor chat. Agen tidak boleh menyebut namanya,
+ * menyapa pengirim dengan nama itu, atau membuat/mengubah jadwal untuknya. Kosong bila tidak ada.
+ */
+export function inactiveHint(inactive: SenderPatient[]): string {
+  const names = [...new Set(inactive.flatMap((p) => [p.full_name, p.nickname]).map((x) => String(x || "").trim()).filter(Boolean))];
+  if (!names.length) return "";
+  return `PASIEN NONAKTIF DI NOMOR INI (data pasiennya sudah dinonaktifkan klinik, bisa karena sudah meninggal): ${names.map((n) => `"${n}"`).join(", ")}.` +
+    ` JANGAN pernah menyebut nama itu, JANGAN menyapa pengirim dengan nama itu (walau muncul di riwayat chat atau nama profil WhatsApp), dan JANGAN membuat, memindah, atau menawarkan jadwal untuknya.` +
+    ` Bila pengirim belum jelas siapa, sapa "Kak" saja tanpa nama. JANGAN menanyakan hubungan pengirim dengan pasien itu.` +
+    ` Bila pengirim menanyakan atau membicarakan pasien itu (mis. mengabarkan beliau sudah meninggal, atau menanyakan datanya), JANGAN membalas sendiri: panggil handoff_to_admin supaya admin yang membalas.`;
 }
