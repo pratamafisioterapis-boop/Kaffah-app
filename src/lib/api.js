@@ -5741,6 +5741,30 @@ export const startGoogleDriveOAuth = async () => {
   }, 'startGoogleDriveOAuth');
 };
 
+// ---------- Google Kontak (sinkron kontak pasien, khusus klinik Kaffah) ----------
+const invokeGoogleContacts = async (fn, body, label) => safeQuery(async () => {
+  const { data, error } = await supabase.functions.invoke(fn, { method: 'POST', body });
+  if (error) return { error };
+  if (data?.error) return { error: { message: data.error } };
+  return { data, success: true, error: null };
+}, label);
+
+export const getGoogleContactsStatus = () =>
+  invokeGoogleContacts('google-contacts-oauth-start', { action: 'status' }, 'getGoogleContactsStatus');
+
+export const startGoogleContactsOAuth = () =>
+  invokeGoogleContacts('google-contacts-oauth-start', { action: 'start' }, 'startGoogleContactsOAuth');
+
+export const setGoogleContactsEnabled = (enabled) =>
+  invokeGoogleContacts('google-contacts-oauth-start', { action: 'set_enabled', enabled }, 'setGoogleContactsEnabled');
+
+export const disconnectGoogleContacts = () =>
+  invokeGoogleContacts('google-contacts-oauth-start', { action: 'disconnect' }, 'disconnectGoogleContacts');
+
+// action: 'preview' (tanpa menulis ke Google) atau 'sync_patient'
+export const syncPatientGoogleContact = (patientId, action = 'preview') =>
+  invokeGoogleContacts('google-contacts-sync', { action, patient_id: patientId }, 'syncPatientGoogleContact');
+
 export const uploadFileToClinicDrive = async ({ file, label }) => {
   return safeQuery(async () => {
     const formData = new FormData();

@@ -22,11 +22,13 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `register-clinic` | token undangan Clinara |
 | `manage-clinic-domain`, `clinara-cs` | JWT pengguna diperiksa di kode |
 | `google-drive-oauth-callback` | `state` sekali pakai |
+| `google-contacts-oauth-callback` | `state` sekali pakai (khusus klinik Kaffah) |
+| `google-contacts-sync` | token cron / service role (trigger & cron antrean); jalur uji: JWT owner Kaffah |
 | `generate-birthday-messages`, `generate-therapy-reminder`, `generate-package-expiry-alerts`, `generate-follow-up-post-therapy`, `cleanup-expired-follow-ups` | **belum ada autentikasi** — dipanggil penjadwal eksternal; lihat catatan di bawah |
 
 **Dengan JWT (`verify_jwt = true`)**: `admin-create-user`, `admin-reset-password`, `impersonate-user`, `portal-exercise-video`,
 `soap-clinical-advice`, `soap-assessment-advice`, `pemilih-*`, `wa-watzap-send`, `wa-watzap-status`, `wa-cloud`,
-`therapist-drive-upload`, `clinic-media-drive-upload`, `google-drive-oauth-start`, `upload-exercise-illustration`,
+`therapist-drive-upload`, `clinic-media-drive-upload`, `google-drive-oauth-start`, `google-contacts-oauth-start`, `upload-exercise-illustration`,
 `ingest-journal-document`, `process-booking-whatsapp-now`, `whatsapp-scheduler`.
 
 **Email notifikasi booking untuk terapis Kaffah:** `send-push-notification` selalu mengirim email (selain push, walau sudah punya
