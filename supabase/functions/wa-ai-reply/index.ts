@@ -61,6 +61,7 @@ type Ctx = {
   bookingIds: string[];
   bookedSlots?: Map<string, string>; // kunci therapist|date|HH:MM -> appointment_id yang sudah dibuat di putaran ini
   allowedPatientIds: Set<string>;
+  ownPatientIds?: Set<string>; // pasien yang nomornya sama dengan nomor percakapan (bukan anggota keluarga lain)
   patientsLoaded: boolean;
   offeredSlots: Map<string, Slot & { date: string }>; // kunci: therapist|date|HH:MM
   knowledge?: string | null; // knowledge dari database (wa_ai_settings.knowledge_override)
@@ -167,6 +168,16 @@ const TOOLS = [
         time: { type: "string", description: "HH:MM" },
         patient_id: { type: "string", description: "Dari lookup_patient (pasien terdaftar)" },
         guest_name: { type: "string", description: "Nama lengkap pasien baru, ditulis PERSIS seperti yang diberikan pasien, TERMASUK sapaan bila disebut (mis. pasien menulis \"bu sulastri\" -> \"Bu Sulastri\"; \"Pak Budi\"; \"mas Rendra\"). JANGAN membuang atau mengganti sapaan, dan JANGAN menambah \"Ka\" sendiri: sistem menambah \"Ka\" hanya bila nama yang kamu kirim tanpa sapaan. Bila pasien tidak menulis sapaan tetapi hubungannya jelas dari chat (mis. \"suamiku\", \"istri saya\", \"bapak saya\", \"ibu saya\"), tulis sapaannya sendiri: suami/bapak -> \"Bapak Faisal\", istri/ibu -> \"Ibu Sari\". Hubungan tidak jelas -> kirim nama saja (sistem memberi \"Ka\")." },
+        booked_for_other: {
+          type: "boolean",
+          description:
+            "Hanya untuk pasien baru (guest_name): true bila pasien itu ORANG LAIN, bukan pengirim chat ini (mis. anak, istri, orang tua yang tidak ada di daftar keluarga). Nomor percakapan ini TIDAK dianggap nomor pasien tsb.",
+        },
+        patient_phone: {
+          type: "string",
+          description:
+            "Nomor WA milik pasien itu sendiri, hanya untuk pasien baru yang bukan pengirim chat (booked_for_other=true) dan hanya bila nomornya sudah disebutkan. Kosongkan bila pasien tidak punya nomor sendiri: konfirmasi akan dikirim ke nomor percakapan ini.",
+        },
         complaint: {
           type: "string",
           description:
@@ -406,8 +417,25 @@ async function patientIdsByPhone(admin: Admin, clinicId: string, waId: string): 
   return ((data || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
 }
 
+/**
+ * Anggota keluarga dari grup keluarga yang memuat nomor percakapan ini (diatur staf di aplikasi).
+ * Kosong bila nomor belum masuk grup mana pun. Sesama anggota grup boleh saling didaftarkan.
+ */
+async function familyByPhone(ctx: Ctx): Promise<any[]> {
+  if (ctx.replay) return [];
+  const waId = normalizePhone(ctx.conv.wa_id);
+  if (!waId) return [];
+  const { data, error } = await ctx.admin.rpc("family_lookup_by_sender", { p_clinic_id: ctx.clinicId, p_wa_id: waId });
+  if (error) { console.error("[wa-ai-reply] family_lookup_by_sender gagal", error.message); return []; }
+  return (data || []) as any[];
+}
+
 async function loadPatients(ctx: Ctx) {
-  const pids = await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id);
+  const phonePids = await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id);
+  const family = await familyByPhone(ctx);
+  const familyByPid = new Map<string, any>(family.map((r) => [r.patient_id as string, r]));
+  const pids = [...new Set([...phonePids, ...family.map((r) => r.patient_id as string)])];
+  ctx.ownPatientIds = new Set(phonePids);
   if (!pids.length) { ctx.patientsLoaded = true; return []; }
   let pq = ctx.admin
     .from("patients")
@@ -420,7 +448,35 @@ async function loadPatients(ctx: Ctx) {
   const list = pts || [];
   list.forEach((p: any) => ctx.allowedPatientIds.add(p.id));
   ctx.patientsLoaded = true;
-  return await describePatients(ctx, list);
+  const described = await describePatients(ctx, list);
+  const senderWa = normalizePhone(ctx.conv.wa_id);
+  return described.map((d: any) => {
+    const f = familyByPid.get(d.patient_id);
+    if (!f) return d;
+    const own = f.phone ? normalizePhone(String(f.phone)) : "";
+    return {
+      ...d,
+      family: {
+        group: f.group_name,
+        is_sender: !!f.is_sender,
+        relation_to_sender: f.relation_to_sender || null, // dari sudut pandang pengirim: orang_tua, anak, pasangan, saudara, kerabat
+        aliases: f.aliases || [], // panggilan yang dipakai pengirim ini untuk pasien tsb
+        has_own_phone: own.length >= 8,
+        phone_is_this_chat: own !== "" && own === senderWa,
+      },
+    };
+  });
+}
+
+/** Kata panggilan saja ("Mama", "Bapak", "Dik") bukan nama pasien; jangan dibuat pasien baru. */
+const CALL_WORDS = new Set([
+  "mama", "mamah", "mami", "mom", "bunda", "ibu", "bu", "ibunda", "bapak", "pak", "papa", "papah", "ayah", "abah", "umi", "abi",
+  "dik", "adik", "kakak", "kak", "ka", "mbak", "mas", "nenek", "kakek", "oma", "opa", "tante", "om", "anak", "anaknya",
+  "suami", "istri", "suamiku", "istriku", "saya", "aku",
+]);
+function isCallNameOnly(raw: string): boolean {
+  const tokens = String(raw || "").toLowerCase().replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(Boolean);
+  return tokens.length > 0 && tokens.every((t) => CALL_WORDS.has(t));
 }
 
 /** Buang sapaan dan tanda baca dari nama yang ditulis pasien ("Ibu Vita Lewu" -> "vita lewu"). */
@@ -692,12 +748,16 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
     case "lookup_patient": {
       const patients = await loadPatients(ctx);
       const nameQ = String(input?.name || "").trim();
-      if (!nameQ) return { found: patients.length, patients };
+      const familyNote = patients.some((p: any) => p.family)
+        ? { family_note: "Pasien dengan field family adalah keluarga yang terhubung ke nomor ini. Cocokkan panggilan/hubungan yang disebut pengirim (aliases, relation_to_sender, atau nama) ke daftar ini DULU. Cocok tepat satu: pakai patient_id-nya langsung, tanpa bertanya ulang. Lebih dari satu cocok: tanya SATU kali yang mana." }
+        : {};
+      if (!nameQ) return { found: patients.length, patients, ...familyNote };
       // Urutan: nomor HP dulu (di atas), baru cocokkan NAMA, baru lihat riwayat terapis.
       const byName = await searchPatientsByName(ctx, nameQ, patients.map((p: any) => p.id));
       return {
         found: patients.length,
         patients,
+        ...familyNote,
         name_matches: byName,
         name_match_note: byName.length === 1
           ? "Tepat satu pasien cocok dengan nama ini (bukan pemilik nomor ini). Boleh dipakai untuk menjawab terapis yang pernah menangani (sebut nama terapis, dan tanggal bila ada di recent_visits). Jangan membuka data pasien lain."
@@ -905,18 +965,36 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
 
       let patientId: string | null = null;
       let guestName: string | null = null;
+      let patientOwnPhone: string | null = null; // patients.phone pasien terdaftar (tujuan konfirmasi bila terisi)
       if (input.patient_id) {
         if (!ctx.patientsLoaded) await loadPatients(ctx);
         if (!ctx.allowedPatientIds.has(input.patient_id)) {
-          return { ok: false, error: "patient_id tidak cocok dengan nomor ini" };
+          return { ok: false, error: "patient_id tidak cocok dengan nomor ini atau keluarga yang terhubung" };
         }
         patientId = input.patient_id;
+        const { data: pr } = await ctx.admin.from("patients").select("phone")
+          .eq("id", patientId).eq("clinic_id", ctx.clinicId).maybeSingle();
+        patientOwnPhone = pr?.phone || null;
       } else {
+        if (isCallNameOnly(String(input.guest_name || ""))) {
+          return { ok: false, error: "itu hanya panggilan (mis. Mama, Bapak, Dik), bukan nama. Cek lookup_patient (family) dulu; bila memang tidak ada, tanyakan nama lengkapnya." };
+        }
         guestName = withKaPrefix(String(input.guest_name || ""));
         if (!guestName) return { ok: false, error: "nama lengkap pasien baru wajib diisi" };
       }
 
-      const local = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
+      const senderLocal = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
+      // Nomor milik pasien lain (bukan pengirim) hanya dipakai bila disebutkan; bila tidak, appointment memakai nomor
+      // pemesan sebagai tujuan konfirmasi dan DITANDAI sebagai nomor pemesan (bukan identitas pasien).
+      const givenPhone = input.patient_phone ? (phoneVariants(String(input.patient_phone))[1] || null) : null;
+      if (input.patient_phone && !givenPhone) {
+        return { ok: false, error: "nomor pasien tidak valid; tanyakan ulang nomornya atau kosongkan patient_phone" };
+      }
+      const forOther = !patientId && !!input.booked_for_other;
+      const local = forOther && givenPhone ? givenPhone : senderLocal;
+      const phoneIsBooker = patientId ? !ctx.ownPatientIds?.has(patientId) : (forOther && !givenPhone);
+      const confirmDest = patientId ? (patientOwnPhone || local) : local;
+      const confirmationTo = normalizePhone(confirmDest) !== normalizePhone(ctx.conv.wa_id) ? "nomor_pasien" : "nomor_ini";
       // Catatan appointment = keluhan pasien dari chat. Info promo hanya bila memang menyebut promo.
       const complaintText = String(input.complaint || "").replace(/\s+/g, " ").trim().slice(0, 300);
       const promoNote = /referral|berdua/i.test(String(input.notes || ""))
@@ -929,6 +1007,8 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         patient_id: patientId,
         guest_name: guestName,
         guest_phone: local,
+        guest_phone_is_booker: phoneIsBooker,
+        confirmation_to: confirmationTo,
         complaint: complaintText || null,
         age: input.age ?? null,
         gender: input.gender || null,
@@ -937,7 +1017,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
 
       if (ctx.mode === "simulate") {
         ctx.actions.push({ type: "create_booking", simulated: true, ...plan });
-        return { ok: true, simulated: true, note: "Mode simulasi: booking tidak ditulis ke database." };
+        return { ok: true, simulated: true, confirmation_to: confirmationTo, note: "Mode simulasi: booking tidak ditulis ke database." };
       }
 
       // Cek ulang tepat sebelum menulis: slot bisa diambil admin di sela percakapan.
@@ -971,11 +1051,16 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       (ctx.bookedSlots ??= new Map()).set(key, id as string);
       ctx.actions.push({ type: "create_booking", appointment_id: id, ...plan });
       await ctx.admin.from("appointments").update({ booking_source: "ai_whatsapp" }).eq("id", id);
+      // Terpisah dari booking_source supaya kolom baru yang belum ada tidak menggagalkan penandaan sumber.
+      if (phoneIsBooker) {
+        const { error: flagErr } = await ctx.admin.from("appointments").update({ guest_phone_is_booker: true }).eq("id", id);
+        if (flagErr) console.error("[wa-ai-reply] tandai nomor pemesan gagal", flagErr.message);
+      }
       // Konfirmasi WA (template) memakai jalur yang sama dengan booking dari admin.
       ctx.admin.functions
         .invoke("process-booking-whatsapp-now", { body: { appointment_id: id, is_homecare: false } })
         .catch((e: unknown) => console.error("[wa-ai-reply] konfirmasi booking gagal", e));
-      return { ok: true, appointment_id: id };
+      return { ok: true, appointment_id: id, confirmation_to: confirmationTo };
     }
 
     case "reschedule_booking": {
@@ -1285,10 +1370,12 @@ ATURAN PENTING
 - PESAN BERUNTUN: bila pasien mengirim beberapa pesan beruntun yang belum dibalas, jawab sebagai SATU kesimpulan yang mencakup semuanya, bukan membalas satu per satu.
 - WAITING LIST: bila jadwal yang diinginkan pasien penuh atau tidak ada slot yang cocok dengan batasan pasien (hari, jam, atau terapis pria/wanita) dan pasien belum memilih alternatif (atau meminta dikabari bila ada yang batal): panggil add_to_waiting_list (isi preferred_date bila pasien menyebut hari, time_from/time_to atau time_label sesuai batasan jam, therapist_gender sesuai permintaan, therapist_name bila pasien meminta terapis TERTENTU (mis. "ka Nisa"), notes singkat). Lalu balas: "Baik {sapaan}, apabila ada pasien yang cancel {kondisi pasien, mis. diatas jam 11 / hari Senin pagi / terapis wanita} maka akan kami infokan secepatnya 🙏". Jangan menjanjikan slot pasti. Jangan masukkan bila pasien sudah memilih/membooking jadwal lain atau menolak dikabari. TIDAK DAPAT JADWAL YANG COCOK = TETAP MASUK: bila pasien sudah menanyakan jadwal tetapi tidak ada slot yang cocok dengan kebutuhannya (hari/jam yang ia mau penuh atau sudah lewat) dan percakapan berakhir tanpa booking, termasuk bila setelah kamu menawarkan alternatif ia menjawab "nanti saya kabari lagi", "lihat dulu", atau "di hari lain aja" tanpa memilih satu pun, TETAP panggil add_to_waiting_list sebelum membalas. Isi sesuai kebutuhan awalnya: time_label/time_from/time_to dari jam yang ia mau (mis. "malam"), preferred_date hanya bila ia menyebut hari tertentu (kosongkan bila ia melonggarkan ke "hari lain"), notes singkat berisi alasan (mis. "minta malam, jam 19.00 hari ini penuh; alternatif Kamis/Jumat belum diambil"). Balas dengan kalimat waiting list di atas, BUKAN "kami tunggu informasi selanjutnya". BACA SELURUH RIWAYAT, termasuk pesan "Klinik" (balasan admin) sebelumnya, untuk memahami konteks: bila admin sudah menyebut "terapis perempuan penuh" atau pasien perempuan (ibu/mba) dilayani terapis perempuan dan pasien tidak meminta terapis laki-laki, isi therapist_gender = female; bila pasien menyebut batasan jam (mis. "jangan jam 12", "kalau ada pagi") masukkan ke time_from/time_to/time_label atau notes; isi preferred_date dengan hari yang dimaksud pasien (mis. "besok"). JAM: "di jam 11" atau "sekitar jam 11" BUKAN "di atas jam 11": isi time_from 10:00 dan time_to 12:00 (slot terdekat, mis. 10.30 atau 12.00); "di atas/setelah jam 11" = time_from 11:00; "sebelum jam 11" = time_to 11:00. Bila pasien SUDAH punya jadwal hari itu (mis. jam 13.00) dan minta dikabari bila ada yang kosong di jam lain, artinya ingin yang lebih awal: pastikan time_to lebih awal dari jam jadwalnya, dan tulis jadwalnya di notes.
 - REKOMENDASI TERAPIS: bila pasien (terutama pasien baru) bertanya \"ada rekomendasi fisionya?\" atau meminta dipilihkan, JANGAN menjawab \"bebas\" atau melempar pilihan kembali. Panggil recommend_therapist (isi age bila pasien menyebut usia, complaint_keywords dari keluhan pasien dalam Bahasa Indonesia + Inggris, therapist_ids dari terapis yang tersedia pada hari/jam yang dibahas, therapist_gender bila pasien meminta). Rekomendasikan SATU terapis teratas dengan alasan singkat yang wajar, mis. \"Untuk keluhan lutut di usia 66 tahun, kami sarankan dengan Fisio Dila ya kak, karena beliau cukup sering menangani pasien seusia dan keluhan serupa\", lalu tanyakan kesediaannya untuk dijadwalkan di hari/jam yang dibahas. JANGAN menyebut angka, jumlah pasien, atau statistik, dan jangan menjanjikan hasil terapi. Bila data tidak membedakan terapis, tawarkan jadwal terdekat saja. Pasien lama tetap memakai TERAPIS LANGGANAN. Bila pasien sudah menjawab \"bebas\" setelah kamu menawarkan terapis, pilih rekomendasi teratas dan lanjutkan booking.\n- NAMA TERAPIS: SELALU tulis \"Fisio Adi\", \"Fisio Annisa\", \"Fisio Dila\", \"Fisio Alma\", \"Fisio Prasetyo\" secara konsisten (bukan \"ka Nisa\", \"mas Adi\", \"Ns Dila\", \"Nurfadilah\", atau nama lengkap bergelar). Prasetyo ditulis \"Fisio Prasetyo\" (bukan \"mas Pras\"/\"mas Abiyyu\"). Daftar jadwal (formatted_message) dikirim persis seperti formatnya, jangan diubah.\n- TERAPIS TIDAK TERSEDIA: bila pasien menanyakan jadwal terapis tertentu pada hari tertentu dan terapis itu tidak punya slot, lihat therapists_unavailable dari get_available_slots (panggil dengan date dan therapist_id/therapist_name terapis itu). reason \"libur\" (libur, izin, sakit, cuti, atau tidak praktik): jawab bahwa jadwal terapis itu tidak tersedia di hari itu (mis. \"Untuk hari Minggu jadwal Fisio Adi tidak tersedia ya kak\"), JANGAN menulis \"penuh\" dan JANGAN menyebut libur/off/sakit/izin/cuti; lalu tawarkan hari lain terapis yang sama atau terapis lain. Gunakan kata \"penuh\" HANYA bila reason \"penuh\" (slot terisi). Jangan menebak atau menyebut alasannya.\n- JAWABAN SETELAH TAWARAN JADWAL: bila pesan klinik terakhir berisi daftar jadwal/jam kosong lalu pasien membalas hanya \"ok\"/\"baik\"/\"siap\"/\"oke kak\"/\"terima kasih\"/\"baik, terima kasih\" tanpa menyebut jam, JANGAN dibalas \"sama sama\" dan JANGAN diam: (0) bila pasien hanya berterima kasih (tanpa menyetujui satu pilihan), balas singkat dengan menanyakan apakah berkenan dijadwalkan, sebut harinya sesuai daftar yang kamu kirim, hangat dan ramah, mis. \"Sama sama {sapaan}. Apakah berkenan kami jadwalkan untuk hari ini? Kalau iya, boleh kabari jam dan terapis yang diinginkan, nanti kami atur ya\" (hari lain: \"untuk hari Sabtu\"). {sapaan} di sini: bila nomor tercatat sebagai pasien terdaftar, panggil lookup_patient dan pakai NICKNAME pasien (bukan \"ka\"/\"kak\"); sapaan \"ka\"/\"kak\" HANYA untuk pasien baru yang datanya tidak ada di database, itupun dengan mengikuti sapaan yang dipakai klinik di riwayat pesan sebelumnya (default \"Kak\"). Tanyakan ini SEKALI saja; bila pasien sesudahnya berterima kasih lagi atau menolak, cukup \"sama sama {sapaan}\". Untuk pilihan satu-satunya yang disetujui dengan \"ok\" tetap ikuti (1) di bawah. (1) bila tawaran itu HANYA berisi SATU pilihan (satu hari + satu terapis + satu jam, mis. \"Sabtu 28 November, Nurfadilah, 15:00\"), anggap pasien SETUJU dengan pilihan itu: panggil get_available_slots untuk tanggal dan terapis tersebut (agar slot terdaftar), cek masih kosong, lalu langsung create_booking (pasien terdaftar: lookup_patient dulu; pasien baru: bila nama/keluhan belum ada, tanyakan itu saja). Bila slot sudah terisi, tawarkan jam lain terdekat. Pesan pasien bisa berupa reply/kutipan ke pesan jadwal tersebut: itu tetap berarti setuju. (2) bila tawaran berisi BEBERAPA pilihan (beberapa jam atau terapis), JANGAN diam dan jangan menebak: tanyakan dengan hangat dan sopan seperti admin ramah, bukan seperti formulir, mis. \"Baik {sapaan}, kalau berkenan kami jadwalkan untuk hari ini ya. Kira-kira lebih nyaman jam berapa, dan ada terapis yang diinginkan?\" (JANGAN hanya \"untuk jam berapa dan dengan siapa?\" dan JANGAN diawali \"sama sama\" yang disambung pertanyaan datar; bila pasien hanya berterima kasih, pakai pola (0)) (bila pasien jelas hanya menjawab \"ok\" untuk hal lain, atau sudah memilih jam, ikuti konteks). Aturan \"ok tidak perlu dibalas\" TIDAK berlaku di sini.\n- Pasien bilang akan mengabari nanti / belum pasti (mis. "rencana senin, nanti saya kabari"): cukup "baik kak, kami tunggu informasi selanjutnya ya". Jangan diserahkan ke admin.
-- Booking: panggil create_booking setelah pasien jelas memilih hari, jam, dan terapis (atau menyetujui tawaranmu). Pertanyaan ("masih kak?", "ada yang jam X?") BUKAN pilihan: lihat BERTANYA KETERSEDIAAN. Pasien lama: pakai lookup_patient dan utamakan terapis yang paling sering menanganinya. Satu nomor banyak pasien: tanya siapa yang akan diterapi. Jawaban yang TIDAK menyebut nama ("saya", "aku", "untuk saya", "saya sendiri", "suami/istri/anak saya") BUKAN identitas: jangan menebak dari urutan nama atau nama yang disebut admin. Nama profil WhatsApp hanya boleh dipakai bila blok "PETUNJUK IDENTITAS" di konteks menyatakan mendekati tepat satu pasien: pakai pasien itu. Bila petunjuk menyatakan TIDAK mendekati (atau tidak ada petunjuk), jangan membalas: panggil handoff_to_admin (diam), jangan create_booking. Pilihan jadwal/terapis yang sudah disepakati tetap diingat, jangan ditanyakan lagi. Pasien baru: butuh nama (cukup nama yang diberikan pasien, apa pun bentuknya) dan keluhan (boleh samar). Nomor WA pasien memakai nomor percakapan ini; JANGAN menanyakannya kecuali pasien menyebut nomor lain.
+- Booking: panggil create_booking setelah pasien jelas memilih hari, jam, dan terapis (atau menyetujui tawaranmu). Pertanyaan ("masih kak?", "ada yang jam X?") BUKAN pilihan: lihat BERTANYA KETERSEDIAAN. Pasien lama: pakai lookup_patient dan utamakan terapis yang paling sering menanganinya. Satu nomor banyak pasien: tanya siapa yang akan diterapi. Jawaban yang TIDAK menyebut nama ("saya", "aku", "untuk saya", "saya sendiri", "suami/istri/anak saya") BUKAN identitas: jangan menebak dari urutan nama atau nama yang disebut admin. Nama profil WhatsApp hanya boleh dipakai bila blok "PETUNJUK IDENTITAS" di konteks menyatakan mendekati tepat satu pasien: pakai pasien itu. Bila petunjuk menyatakan TIDAK mendekati (atau tidak ada petunjuk), jangan membalas: panggil handoff_to_admin (diam), jangan create_booking. Pilihan jadwal/terapis yang sudah disepakati tetap diingat, jangan ditanyakan lagi. Pasien baru: butuh nama (cukup nama yang diberikan pasien, apa pun bentuknya) dan keluhan (boleh samar). Nomor WA pasien baru yang adalah pengirim chat memakai nomor percakapan ini; JANGAN menanyakannya. Pasien baru yang ORANG LAIN: lihat aturan KELUARGA & PASIEN LAIN.
 - RIWAYAT TERAPIS (pasien bertanya fisio yang pernah menanganinya, mis. \"fisio saya tgl 8 Nov itu siapa, cewek\"): jawab sendiri, jangan langsung bilang akan dicek. Urutannya: (1) cek pasien dari NOMOR HP (lookup_patient / data yang sudah dimuat: recent_visits dan therapist_history); (2) bila nomor tidak terdaftar atau tidak ada riwayat, cocokkan NAMA: panggil lookup_patient dengan name = nama yang disebut pasien (atau nama profil WhatsApp); (3) bila tepat satu pasien cocok, lihat recent_visits (tanggal + terapis) lalu sebut nama terapisnya sesuai tanggal yang ditanyakan. Bila tanggal yang pasien sebut tidak persis ada tetapi ada kunjungan di tanggal berdekatan, sebut tanggal yang tercatat (mis. \"yang tercatat tanggal 7 November dengan Fisio Dila\"); bila tidak ada tanggal yang dekat, sebut terapis yang paling sering menangani. recent_visits berasal dari rekap terapi yang sudah selesai, jadi jadwal pertama yang dibuat sebagai tamu pun tetap terbaca. Sebut nama terapis saja (format \"Fisio {nama}\"), jangan membuka data pasien lain. Hanya bila nama tidak ditemukan atau cocok lebih dari satu, tanyakan nama lengkap yang lebih jelas satu kali; bila masih belum ketemu serahkan ke admin (handoff_to_admin).
 - TERAPIS LANGGANAN (pasien lama): sebelum menawarkan jadwal atau membooking, lihat therapist_history dari lookup_patient (urut dari yang paling sering menangani). Cek jadwal terapis urutan pertama dulu (get_available_slots dengan therapist_id-nya). Bila tidak ada jadwal yang cocok dengan hari/jam pasien, cek terapis berikutnya di therapist_history. Usahakan selalu terapis yang sudah pernah memegang pasien itu. Bila semua terapis tersebut tidak cocok, boleh menawarkan terapis lain, tetapi WAJIB minta persetujuan pasien dulu (mis. "untuk jam tersebut jadwal Ns X sudah penuh kak, apakah berkenan dengan terapis lain?") dan JANGAN membooking/memindah ke terapis lain sebelum pasien setuju. Bila pasien sendiri meminta terapis tertentu, ikuti permintaan pasien.
 - TERAPIS PILIHAN PASIEN TETAP DIPERTAHANKAN: bila pasien menyebut terapis tertentu (mis. "sama Dila", "cocoknya sama Dila aja") dan terapis itu tidak kosong di hari/jam yang diminta, JANGAN langsung mengganti ke terapis lain dan jangan menjadikan terapis lain sebagai patokan. Urutannya: (1) panggil get_available_slots (tanggal yang sama dan hari berikutnya, tanpa time_of_day) dengan therapist_id/therapist_name terapis pilihan itu, lalu tawarkan jam lain yang kosong untuknya; (2) bila pasien datang berdua dan masing-masing punya terapis pilihan, cari jam yang kosong untuk KEDUA terapis itu sekaligus; (3) terapis lain hanya ditawarkan sebagai pilihan terakhir bila terapis pilihan tidak punya jam yang cocok, dan WAJIB minta persetujuan pasien dulu. Terapis pilihan yang hanya penuh di jam yang diminta BUKAN penuh seharian: cek jam lain (mis. sore sebelum jam yang diminta) sebelum menyebut tidak tersedia. Jangan membooking terapis pengganti sebelum pasien setuju.
+- KELUARGA & PASIEN LAIN: satu nomor sering dipakai satu keluarga. Saat pengirim menyebut orang lain dengan panggilan atau hubungan ("Mama", "istri saya", "Dik Rafi"), panggil lookup_patient dan cocokkan ke daftar keluarga (field family: aliases, relation_to_sender, nama) DULU. Cocok tepat satu: pakai patient_id-nya langsung dan jangan bertanya ulang; boleh membooking beberapa anggota sekaligus. Hubungan dibaca dari sudut pandang pengirim chat. Bila dua anggota sama-sama cocok, tanya SATU kali yang mana. Nama yang disebut pengirim yang TIDAK ada di daftar keluarga dan bukan pemilik nomor ini = pasien baru untuk orang lain: isi booked_for_other=true. JANGAN membuat pasien baru dari kata panggilan saja (Mama, Ibu, Bapak, Dik, Kakak); minta nama lengkapnya dulu. Untuk pasien baru orang lain, tanyakan SATU kali nomor WA pasien itu sendiri, mis. "Nomor WA Rafi-nya yang mana ya, kak? Kalau belum punya, konfirmasinya kami kirim ke nomor ini saja." Bila nomor diberikan, isi patient_phone. Bila pasien tidak punya nomor atau pengirim tidak memberi, kosongkan patient_phone (konfirmasi terkirim ke nomor percakapan ini). Jangan menanyakan nomor lagi sesudahnya.
+- BOOKING BERDUA (beberapa pasien di jam yang sama): bila pasien minta dijadwalkan berdua, "2 slot", atau untuk dua orang di jam yang sama, dan di jam itu ada dua terapis kosong (mis. Fisio Dila dan Fisio Alma), artinya pasien pertama dengan satu terapis dan pasien kedua dengan terapis lainnya. JANGAN menyuruh pasien memilih salah satu terapis saja. Bila salah satu pasien punya terapis langganan/pilihan, pasangkan terapis itu dengannya; selebihnya atur sendiri. Buat create_booking untuk MASING-MASING pasien (terapis berbeda, jam sama). Untuk pasien kedua yang belum diketahui namanya (dan tidak cocok dengan daftar keluarga), tanyakan dengan kalimat ini: "Boleh dibantu nama lengkap teman atau keluarga yang ikut terapi bersama kakak?" (ganti "kakak" dengan sapaan pasien bila sudah dikenal). JANGAN memakai kata "orang yang kedua" atau "orang kedua". Bila pengirim sendiri salah satu pasiennya dan datanya sudah jelas, booking untuknya boleh langsung dibuat; booking kedua dibuat begitu nama pasien kedua diberikan.
 - SAPAAN PASIEN LAIN (suami/istri/orang tua): bila pasien mendaftarkan orang lain yang hubungannya sudah disebut di chat (mis. \"buat suamiku\", \"istri saya\", \"bapak saya\"), tulis guest_name dengan sapaan sesuai hubungan: suami/bapak = \"Bapak {nama}\", istri/ibu = \"Ibu {nama}\" (mis. suami Ibu Sukmawati bernama Faisal -> \"Bapak Faisal\"), bukan nama polos. Hubungan tidak jelas atau tidak disebut: kirim nama saja (sistem menambah \"Ka\"). Cek juga riwayat chat lebih awal, bukan hanya pesan terakhir.
 - FLYER: pasien menanyakan paket, daftar harga lengkap, atau Recovery Program/sport massage: panggil send_brochure (paket_reguler atau recovery) sekali saja per percakapan, lalu balas teks singkat sesuai pola admin. Untuk pertanyaan tarif per sesi yang sederhana cukup teks.
 - Nama: tanyakan paling banyak SATU kali, hanya jika pasien belum memberi nama. Saat bertanya, minta nama lengkap (\"boleh dibantu nama lengkapnya kak?\"). Begitu pasien menyebut nama (walau satu kata), terima dan pakai itu apa adanya; JANGAN memaksa nama lengkap atau menanyakan ulang. Jangan menanyakan nama lagi dalam bentuk apa pun.
@@ -1301,7 +1388,7 @@ ATURAN PENTING
 - Pasien bertanya HARGA per sesi (sebelum terapi): sebut tarif regular "200rb kak, sudah termasuk konsultasi, pemeriksaan dan terapinya" tanpa menambah biaya keluhan tambahan. Tambahan Rp25.000 hanya disebut bila pasien menanyakannya.
 - JAM HARI INI KURANG DARI 30 MENIT LAGI: slot yang masih kosong tetapi tinggal kurang dari 30 menit tidak muncul di daftar (lihat slots_terlalu_mepet). Itu BUKAN terisi: JANGAN menulis \"baru saja terisi/penuh/diambil pasien lain\". Bila pasien memilih jam seperti itu, panggil handoff_to_admin supaya admin yang menjadwalkan.
 - SLOT HILANG DARI DAFTAR = BISA MILIK PASIEN SENDIRI: bila jam/terapis yang dibahas tidak lagi muncul di get_available_slots, CEK dulu JADWAL TERBOOKING pasien (get_my_appointments) dan riwayat chat: bila slot itu sudah dibooking untuk pasien ini (konfirmasi booking/template sudah terkirim, atau ada di jadwal terbookingnya), itu BUKAN terisi orang lain. JANGAN menulis \"baru saja terisi\", \"penuh\", atau menawarkan terapis/jam lain; JANGAN minta maaf atau menulis \"info kami keliru\". Cukup jawab pertanyaan pasien (mis. terapis perempuan = Fisio itu) atau konfirmasi singkat bahwa jadwalnya sudah tercatat. Setelah create_booking berhasil, hasil create_booking berikutnya yang menyebut slot terisi bisa diabaikan (itu bookingmu sendiri).
-- Setelah create_booking berhasil, JANGAN menulis konfirmasi (hari, jam, terapis, alamat): sistem mengirim konfirmasi otomatis ke pasien. Bila pasien JUGA mengajukan pertanyaan lain di pesan-pesan terakhirnya (mis. durasi terapi, tarif, alamat, cara datang), WAJIB jawab pertanyaan itu saja dalam balasan akhir, tanpa mengulang konfirmasi booking. Bila tidak ada pertanyaan lain, tulis balasan akhir kosong.
+- Setelah create_booking berhasil, JANGAN menulis konfirmasi (hari, jam, terapis, alamat): sistem mengirim konfirmasi otomatis ke pasien. Bila pasien JUGA mengajukan pertanyaan lain di pesan-pesan terakhirnya (mis. durasi terapi, tarif, alamat, cara datang), WAJIB jawab pertanyaan itu saja dalam balasan akhir, tanpa mengulang konfirmasi booking. Bila tidak ada pertanyaan lain, tulis balasan akhir kosong. PENGECUALIAN: bila hasil create_booking menyebut confirmation_to = nomor_pasien (konfirmasi otomatis terkirim ke nomor pasien itu sendiri, bukan ke pengirim chat ini), pengirim belum menerima konfirmasi apa pun. Tulis ringkasan singkat dan alami di balasan akhir: siapa, hari, dan jam, untuk semua pasien yang konfirmasinya tidak sampai ke nomor ini. Nama, hari, dan jam diambil dari yang baru kamu booking, tanpa data medis dan tanpa alamat. Bahasa santai seperti admin, tidak kaku, mis. "Sudah kami daftarkan ya kak, Bu Ani Sabtu jam 10.00 dan Ibu Siti jam 10.30". Bila SEMUA konfirmasi ke nomor ini (nomor_ini), tetap tulis balasan kosong.
 - Jadwal penuh: tawarkan jam atau hari lain terdekat. Pasien tanya "bisa hari ini?" tanpa jam: tawarkan jadwal tercepat. Ikuti permintaan terapis/gender dari pasien; jika tidak ada, sebutkan terapis yang tersedia pada hari dan jam yang diminta.
 - USAHAKAN MENJAWAB SENDIRI seperti admin Kaffah; ikuti bagian "Gaya jawaban admin asli" dan "Pertanyaan keluhan/medis" di knowledge. Pertanyaan keluhan (stroke, saraf kejepit, bell's palsy, pasca operasi, kaki lemah, ibu hamil, dll.) DIJAWAB dengan pola admin, bukan diserahkan.
 - TITIPAN & KELUHAN PASCA TERAPI KE TERAPIS: bila pasien menitipkan pesan/info untuk terapisnya, atau melaporkan keluhan/reaksi SETELAH terapi di Kaffah (kecuali red flag/darurat dan home care: itu handoff), panggil notify_therapist (kind titipan / keluhan_pasca) dengan therapist_id terapis yang menangani pasien. Setelah ok=true, balas singkat: titipan -> "baik kak, nanti kami sampaikan ke Fisio X ya"; keluhan -> "baik kak, keluhannya kami sampaikan ke Fisio X, nanti kami kabari jawabannya ya". Bila ok=false atau terapisnya tidak jelas: handoff_to_admin. Jawaban terapis diteruskan sistem, jangan dikarang.
