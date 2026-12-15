@@ -57,6 +57,9 @@ kwitansi, pertanyaan pasca-terapi, ubah/batal jadwal, darurat, lampiran), AI tid
 ke pasien; chat hanya ditandai "Diserahkan ke admin". Pesan yang tidak perlu dibalas ("ok", "siap",
 emoji) juga dilewati tanpa balasan dan tanpa serah-terima.
 
+Cek "admin sudah membalas" (Watzap): pesan otomatis sistem (konfirmasi booking, kuesioner, kwitansi, dll., regex `SYSTEM_MESSAGE_RE`) tidak dihitung sebagai balasan admin. Dulu konfirmasi booking yang terkirim tepat setelah pasien membalas membuat pertanyaan pasien berikutnya dilewati (`admin_sudah_membalas_via_watzap`) tanpa jawaban.
+Pasien yang sama 1 sesi atau 2 sesi berurutan: aturannya ada di knowledge (`AI_KNOWLEDGE_KAFFAH.md`, bagian keluhan banyak).
+
 ## Antarmuka di aplikasi
 Pengaturan WhatsApp -> tab **Asisten AI**: tombol aktif/mati, mode (simulasi/live), kapan AI membalas, jam operasional,
 nomor uji, kontrol per percakapan (diserahkan ke admin / dijeda / cari chat untuk dijeda), dan riwayat balasan AI.
