@@ -162,7 +162,8 @@ t("profil beda nama, tidak jelas: Kak dan tanya", () => {
   assert.equal(g.confident, false);
   const h = senderHint(g, [EKA], transcript);
   assert.match(h, /BELUM JELAS/);
-  assert.match(h, /hubungannya dengan Ibu Eka/);
+  assert.match(h, /Keluarganya Ibu Eka kah\? Biar kami catat di data pasien/);
+  assert.doesNotMatch(h, /dengan siapa kami berbicara/);
   assert.match(h, /"Kak" saja, TANPA nama/);
   // Template Hadir tetap memakai sapaan template (tidak menebak pengirim).
   const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Ibu Eka, mengingatkan jadwal ... konfirmasi dengan memilih";
