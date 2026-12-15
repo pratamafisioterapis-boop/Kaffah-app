@@ -14,6 +14,7 @@ import {
   Search, Loader2, ChevronLeft, ChevronRight, User, MoreHorizontal, Smartphone, History
 } from 'lucide-react';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
+import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { cn } from "@/lib/utils";
 
@@ -372,6 +373,11 @@ const formatTanggal = (date) => {
                             <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>Tutup</Button>
                         </div>
                         <div className="p-5">
+                            {selectedPatient?.id && (
+                                <div className="mb-4">
+                                    <FollowUpProgressCard key={selectedPatient.id} patientId={selectedPatient.id} showEmpty />
+                                </div>
+                            )}
                             {loadingHistory ? (
                                 <div className="flex justify-center py-8"><Loader2 className="animate-spin text-indigo-500" /></div>
                             ) : historyData.length === 0 ? (

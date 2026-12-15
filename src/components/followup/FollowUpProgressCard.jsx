@@ -12,20 +12,28 @@ const dmy = (iso) => {
 };
 
 // Catatan progres dari balasan pasien atas follow-up WA, untuk profil pasien (terapis/admin).
-// Tidak tampil bila belum ada balasan yang dicatat.
-const FollowUpProgressCard = ({ patientId, compact = false }) => {
+// Tidak tampil bila belum ada balasan yang dicatat, kecuali showEmpty (tampil satu baris keterangan).
+const FollowUpProgressCard = ({ patientId, compact = false, showEmpty = false }) => {
   const [rows, setRows] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let alive = true;
     if (!patientId) return undefined;
     fetchFollowUpFeedback({ days: 365, patientId }).then((list) => {
-      if (alive) setRows(list.filter((r) => r.first_reply_at));
+      if (alive) { setRows(list.filter((r) => r.first_reply_at)); setLoaded(true); }
     });
     return () => { alive = false; };
   }, [patientId]);
 
-  if (!rows.length) return null;
+  if (!rows.length) {
+    if (!showEmpty || !loaded) return null;
+    return (
+      <div className="rounded-app border border-dashed border-app-border px-3 py-2 text-sm text-slate-500">
+        <span className="font-medium text-slate-700">Progres dari follow-up WA:</span> belum ada balasan pasien yang tercatat.
+      </div>
+    );
+  }
   const latest = rows[0];
   const attention = latest.needs_attention;
 

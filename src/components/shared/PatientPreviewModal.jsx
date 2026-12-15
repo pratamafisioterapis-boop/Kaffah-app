@@ -96,8 +96,8 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
                 </div>
 
                 {patient.id && (
-                    <div className="px-6 pb-4 empty:hidden">
-                        <FollowUpProgressCard key={patient.id} patientId={patient.id} />
+                    <div className="px-6 pb-4">
+                        <FollowUpProgressCard key={patient.id} patientId={patient.id} showEmpty />
                     </div>
                 )}
 
