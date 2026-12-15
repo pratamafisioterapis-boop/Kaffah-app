@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { detectForOther, guessSender, hadirReply, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { detectForOther, guessSender, hadirReply, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -93,6 +93,11 @@ t("sapaan ke admin bukan hubungan", () => {
   assert.equal(detectForOther(tr("Klinik: untuk suaminya ya bu?")), null); // hanya pesan pasien yang dibaca
   assert.equal(detectForOther(tr("Pasien: buat suamiku kak"))?.senderTitle, "Ibu");
   assert.equal(detectForOther(tr("Pasien: istri saya yang mau terapi"))?.senderTitle, "Bapak");
+  // Pengirim memperkenalkan diri sebagai suami/istri pasien: sapaannya kebalikan dari "suami saya".
+  assert.deepEqual(detectForOther(tr("Pasien: saya suami dari Rina, mau atur jadwal")), { relation: "istri", senderTitle: "Bapak", targetGender: "P" });
+  assert.deepEqual(detectForOther(tr("Pasien: ini istrinya pak Adi kak")), { relation: "suami", senderTitle: "Ibu", targetGender: "L" });
+  assert.equal(detectForOther(tr("Pasien: saya istri dari Adi"))?.senderTitle, "Ibu");
+  assert.equal(detectForOther(tr("Pasien: suami saya mau terapi"))?.senderTitle, "Ibu");
 });
 
 // 10. Suami chat dari nomor istri yang terdaftar: sapa "Bapak", bukan nama istri.
@@ -101,6 +106,51 @@ t("suami chat dari nomor istri", () => {
   const g = guessSender({ patients: [RINA], contactName: "Doni", transcript });
   assert.equal(g.kind, "other");
   assert.equal(g.sapaan, "Bapak Doni");
+});
+
+// 11. Pasien lama dicatat dengan nomor anaknya (data pasien: pemilik nomor Dewi, anak): sapa Dewi, sebut Ibu Ani.
+const BU_ANI_DEWI = { id: "p5", full_name: "Ani Rahayu", nickname: "Ibu Ani", gender: "Perempuan", phone_owner_name: "Dewi", phone_owner_relation: "anak", phone_owner_title: "Kak" };
+t("pemilik nomor = anak (bukan pasien): sapa Kak Dewi", () => {
+  const transcript = tr("Pasien: kak mau jadwal ibu besok sore bisa?");
+  const g = guessSender({ patients: [BU_ANI_DEWI], contactName: "Ani Rahayu", transcript });
+  assert.equal(g.kind, "other");
+  assert.equal(g.basis, "owner");
+  assert.equal(g.sapaan, "Kak Dewi");
+  assert.match(senderHint(g, [BU_ANI_DEWI], transcript), /Kak Dewi/);
+  assert.match(senderHint(g, [BU_ANI_DEWI], transcript), /untuk Ibu Ani/);
+  const tpl = "[2026-12-16 07:00] Klinik (template otomatis): Selamat Pagi Ibu Ani, mengingatkan jadwal ... konfirmasi dengan memilih";
+  assert.equal(hadirReply(tpl, guessSender({ patients: [BU_ANI_DEWI], contactName: "", transcript, aboutName: "Ani" })),
+    "Terima kasih atas konfirmasinya untuk jadwal Ibu Ani ya Kak Dewi 🙏");
+});
+
+// 12. Tanpa tanda pemilik nomor, perilaku lama: satu pasien di nomor = pengirimnya.
+t("tanpa pemilik nomor: tetap pasien sendiri", () => {
+  const g = guessSender({ patients: [{ ...BU_ANI_DEWI, phone_owner_name: null }], contactName: "", transcript: tr("Pasien: mau jadwal besok") });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.sapaan, "Ibu Ani");
+});
+
+// 13. Pemilik nomor juga pasien terdaftar di nomor yang sama (Dewi pernah terapi): pengirim = Dewi (pasien).
+t("pemilik nomor juga pasien di nomor itu", () => {
+  const DEWI = { id: "p6", full_name: "Dewi Lestari", nickname: "Kak Dewi", gender: "Perempuan" };
+  const g = guessSender({ patients: [BU_ANI_DEWI, DEWI], contactName: "", transcript: tr("Pasien: jadwal ibu saya kak") });
+  assert.equal(g.kind, "patient");
+  assert.equal(g.patient?.id, "p6");
+  assert.equal(g.sapaan, "Kak Dewi");
+});
+
+// 14. Nomor dipakai pasien lain yang bukan pemiliknya: tanda pemilik tidak dipakai (data tidak konsisten).
+t("pemilik nomor tidak konsisten: abaikan", () => {
+  assert.equal(phoneOwnerOf([BU_ANI_DEWI, RINA]), null);
+  assert.equal(phoneOwnerOf([BU_ANI_DEWI, { ...RINA, phone_owner_name: "Budi" }]), null);
+  const bapak = { id: "p7", full_name: "Joko", gender: "Laki-laki", phone_owner_name: "Dewi Lestari", phone_owner_relation: "anak", phone_owner_title: "Kak" };
+  assert.equal(phoneOwnerOf([BU_ANI_DEWI, bapak])?.patients.length, 2);
+});
+
+// 15. Sapaan pilihan admin dipakai: suami pemilik nomor -> "Bapak Budi".
+t("sapaan pemilik nomor Bapak", () => {
+  const g = guessSender({ patients: [{ ...RINA, phone_owner_name: "Budi Santoso", phone_owner_relation: "suami", phone_owner_title: "Bapak" }], contactName: "Rina", transcript: "" });
+  assert.equal(g.sapaan, "Bapak Budi");
 });
 
 console.log(`\n${n} uji lulus`);

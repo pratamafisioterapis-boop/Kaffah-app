@@ -39,6 +39,19 @@ import { id } from 'date-fns/locale';
 const RELIGION_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'];
 const MAX_KTP_SIZE = 5 * 1024 * 1024;
 
+// Pemilik nomor HP pasien (kosong = nomor pasien sendiri). Hubungan = pemilik nomor terhadap pasien.
+const EMPTY_PHONE_OWNER = { phone_owner_is_family: false, phone_owner_name: '', phone_owner_relation: '', phone_owner_title: 'Kak' };
+const PHONE_OWNER_RELATIONS = [
+    { value: 'anak', label: 'Anak pasien' },
+    { value: 'suami', label: 'Suami pasien' },
+    { value: 'istri', label: 'Istri pasien' },
+    { value: 'orang_tua', label: 'Orang tua pasien' },
+    { value: 'saudara', label: 'Saudara pasien' },
+    { value: 'cucu', label: 'Cucu pasien' },
+    { value: 'lainnya', label: 'Lainnya' },
+];
+const PHONE_OWNER_DEFAULT_TITLE = { anak: 'Kak', saudara: 'Kak', cucu: 'Kak', suami: 'Bapak', istri: 'Ibu' };
+
 const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess, prefill = null }) => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
@@ -62,7 +75,8 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         religion: '',
         additional_info_option_id: '',
         status: 'aktif',
-        referred_by_patient_id: null
+        referred_by_patient_id: null,
+        ...EMPTY_PHONE_OWNER
     });
 
     // KTP: file baru yang dipilih, path KTP tersimpan, dan URL preview-nya
@@ -176,7 +190,11 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     religion: patient.religion || '',
                     additional_info_option_id: patient.additional_info_option_id || '',
                     status: patient.status || 'aktif',
-                    referred_by_patient_id: patient.referred_by_patient_id || null
+                    referred_by_patient_id: patient.referred_by_patient_id || null,
+                    phone_owner_is_family: !!patient.phone_owner_name,
+                    phone_owner_name: patient.phone_owner_name || '',
+                    phone_owner_relation: patient.phone_owner_relation || '',
+                    phone_owner_title: patient.phone_owner_title || 'Kak'
                 });
 
                 if (patient.referred_by_patient_id) {
@@ -205,7 +223,8 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     religion: '',
                     additional_info_option_id: '',
                     status: 'aktif',
-                    referred_by_patient_id: null
+                    referred_by_patient_id: null,
+                    ...EMPTY_PHONE_OWNER
                 });
                 setSelectedReferrer(null);
                 setReferrerQuery('');
@@ -333,6 +352,10 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
 
         if (!formData.gender) newErrors.gender = "Jenis kelamin wajib dipilih";
         if (!formData.phone.trim()) newErrors.phone = "Nomor HP wajib diisi";
+        if (formData.phone_owner_is_family) {
+            if (!formData.phone_owner_name.trim()) newErrors.phone_owner_name = "Nama pemilik nomor wajib diisi";
+            if (!formData.phone_owner_relation) newErrors.phone_owner_relation = "Hubungan wajib dipilih";
+        }
 
         if (mode === 'add') {
             if (fetchingRM) {
@@ -391,6 +414,17 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 nickname_custom: true,
                 referred_by_patient_id: formData.referred_by_patient_id || null
             };
+
+            // Pemilik nomor HP: dikirim bila nomor milik keluarga, atau bila sebelumnya pernah diisi (supaya bisa dikosongkan).
+            if (formData.phone_owner_is_family) {
+                payload.phone_owner_name = formData.phone_owner_name.trim();
+                payload.phone_owner_relation = formData.phone_owner_relation;
+                payload.phone_owner_title = formData.phone_owner_title || 'Kak';
+            } else if (mode === 'edit' && patient?.phone_owner_name) {
+                payload.phone_owner_name = null;
+                payload.phone_owner_relation = null;
+                payload.phone_owner_title = null;
+            }
 
             // Kolom KTP hanya dikirim bila berubah, supaya data lama tidak tertimpa
             const originalKtpPath = mode === 'edit' ? (patient?.ktp_photo_path || null) : null;
@@ -641,6 +675,85 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                                 placeholder="16 digit NIK"
                             />
                         </div>
+                    </div>
+
+                    {/* Row 4b: Pemilik nomor HP (nomor milik keluarga yang mendaftarkan, bukan pasien sendiri) */}
+                    <div className="space-y-3 rounded-app border border-slate-200 p-3">
+                        <div className="space-y-1">
+                            <Label className="text-sm font-medium text-slate-700">Pemilik Nomor HP</Label>
+                            <p className="text-xs text-slate-500">Pilih "Keluarga" bila nomor ini milik keluarga yang mendaftarkan pasien, supaya agent WhatsApp menyapa pemilik nomor, bukan pasien.</p>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={formData.phone_owner_is_family ? 'outline' : 'default'}
+                                onClick={() => handleValueChange('phone_owner_is_family', false)}
+                            >
+                                Pasien sendiri
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={formData.phone_owner_is_family ? 'default' : 'outline'}
+                                onClick={() => handleValueChange('phone_owner_is_family', true)}
+                            >
+                                Keluarga
+                            </Button>
+                        </div>
+                        {formData.phone_owner_is_family && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="space-y-2">
+                                    <Label htmlFor="phone_owner_name" className="text-sm font-medium text-slate-700">Nama Pemilik Nomor <span className="text-red-500">*</span></Label>
+                                    <Input
+                                        id="phone_owner_name"
+                                        name="phone_owner_name"
+                                        value={formData.phone_owner_name}
+                                        onChange={handleInputChange}
+                                        placeholder="mis. Dewi"
+                                        className={cn(errors.phone_owner_name ? "border-red-500 focus:ring-red-200" : "")}
+                                    />
+                                    {errors.phone_owner_name && <span className="text-xs text-red-500 font-medium">{errors.phone_owner_name}</span>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-slate-700">Hubungan dengan Pasien <span className="text-red-500">*</span></Label>
+                                    <Select
+                                        value={formData.phone_owner_relation}
+                                        onValueChange={(val) => {
+                                            handleValueChange('phone_owner_relation', val);
+                                            const title = PHONE_OWNER_DEFAULT_TITLE[val];
+                                            if (title) handleValueChange('phone_owner_title', title);
+                                        }}
+                                    >
+                                        <SelectTrigger className={cn("border-slate-300", errors.phone_owner_relation ? "border-red-500" : "")}>
+                                            <SelectValue placeholder="Pilih hubungan..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {PHONE_OWNER_RELATIONS.map(r => (
+                                                <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.phone_owner_relation && <span className="text-xs text-red-500 font-medium">{errors.phone_owner_relation}</span>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-slate-700">Sapaan di WhatsApp</Label>
+                                    <Select
+                                        value={formData.phone_owner_title}
+                                        onValueChange={(val) => handleValueChange('phone_owner_title', val)}
+                                    >
+                                        <SelectTrigger className="border-slate-300">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {['Kak', 'Ibu', 'Bapak'].map(t => (
+                                                <SelectItem key={t} value={t}>{t}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Row 5: Info Tambahan */}
