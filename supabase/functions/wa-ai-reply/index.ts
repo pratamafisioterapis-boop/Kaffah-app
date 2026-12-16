@@ -95,7 +95,7 @@ const STROKE_ALLOWED_TEXT = "Fisio Annisa, Fisio Dila, atau Fisio Prasetyo";
 // massage, dan pre-post operasi butuh sesi panjang: jam 14.30 dilewati (tidak ditawarkan, tidak dibooking).
 const SHORT_SLOT_TIME = "14:30";
 const LONG_SESSION_KINDS = ["dua_keluhan", "recovery", "spot_massage", "post_operasi"];
-const LONG_SESSION_RE = /(dua|2|tiga|3)\s*keluhan|recovery|massage|pijat|post[\s-]?op|pre[\s-]?post|operasi/i;
+const LONG_SESSION_RE = /\b(dua|2|tiga|3)\s*keluhan|recovery|\b(sport|spot)\s*massage|\b(post|pasca|paska|setelah|habis)[\s-]*op(erasi)?\b|pre[\s-]?post/i;
 const LONG_RECAP_TYPE_RE = /dua keluhan|tiga keluhan|recovery/i;
 const LONG_RECAP_SERVICE_RE = /pre-post operative|recovery/i;
 
@@ -106,6 +106,8 @@ async function isLongSessionPatient(ctx: Ctx, patientId: string | null | undefin
   if (cache.has(patientId)) return cache.get(patientId)!;
   const { data } = await ctx.admin.from("daily_recaps").select("patient_type, service_type")
     .eq("clinic_id", ctx.clinicId).eq("patient_id", patientId)
+    // Rekap placeholder (dibuat saat booking dikonfirmasi, belum diisi terapis) dilewati.
+    .not("patient_type", "is", null).not("patient_type", "in", "(registered,guest)")
     .order("recap_date", { ascending: false }).limit(1).maybeSingle();
   const long = !!data && (LONG_RECAP_TYPE_RE.test(String(data.patient_type || "")) || LONG_RECAP_SERVICE_RE.test(String(data.service_type || "")));
   cache.set(patientId, long);
@@ -246,6 +248,7 @@ const TOOLS = [
         therapist_id: { type: "string", description: "Terapis slot baru" },
         date: { type: "string", description: "YYYY-MM-DD" },
         time: { type: "string", description: "HH:MM" },
+        session_kind: { type: "string", enum: ["biasa", "dua_keluhan", "recovery", "spot_massage", "post_operasi"], description: "Jenis sesi bila diketahui dari chat." },
       },
       required: ["appointment_id", "therapist_id", "date", "time"],
       additionalProperties: false,
@@ -930,7 +933,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const ids = fwd ? [fwd.patient_id] : [...ctx.allowedPatientIds];
       const variants = phoneVariants(ctx.conv.wa_id);
       const startToday = witaTimestamp(witaParts(ctx.now).date, "00:00");
-      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, is_homecare, created_at, patients(full_name, nickname)";
+      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, guest_complaint, notes, is_homecare, created_at, patients(full_name, nickname)";
       const [byPatient, byGuest] = await Promise.all([
         ids.length
           ? ctx.admin.from("appointments").select(cols).eq("clinic_id", ctx.clinicId).in("patient_id", ids)
@@ -1264,7 +1267,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       if (await strokeBlocksTherapist(ctx, input.therapist_id, "")) {
         return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
       }
-      if (time === SHORT_SLOT_TIME && await isLongSessionPatient(ctx, appt.patient_id)) {
+      if (time === SHORT_SLOT_TIME
+        && (isLongSessionText(input.session_kind, `${appt.guest_complaint || ""} ${appt.notes || ""}`)
+          || await isLongSessionPatient(ctx, appt.patient_id))) {
         return { ok: false, error: LONG_SESSION_ERROR };
       }
       const old = witaParts(new Date(appt.appointment_date));
