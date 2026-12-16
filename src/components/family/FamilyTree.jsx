@@ -1,12 +1,25 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Package, Stethoscope, CalendarDays, Wallet, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { GENERATION_STEP, relationLabel, relationOf } from '@/lib/familyRelations';
 import {
-  Avatar, Card, Chip, KindBadge, STATUS, StatusPill, agoLabel, dateLabel, num, rupiah,
+  Avatar, Card, Chip, KindBadge, STATUS, StatusPill, agoLabel, dateLabel, num, rupiah, scrollIntoViewOnMobile,
 } from './familyUi';
+
+// Lebar kotak pohon, supaya pohon kecil diperkecil pas layar HP.
+const useWidth = () => {
+  const [el, setEl] = useState(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, width];
+};
 
 const NW = 150; // lebar kartu anggota
 const NH = 96;
@@ -140,7 +153,7 @@ const MemberDetail = ({ member, fam, onClose }) => {
       initial={{ opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 24 }}
-      className="rounded-[20px] border border-app-border bg-white p-5 shadow-lg"
+      className="rounded-[20px] border border-app-border bg-white p-4 shadow-lg sm:p-5"
     >
       <div className="mb-4 flex items-start gap-3">
         <Avatar member={member} size={48} />
@@ -192,9 +205,16 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
   useEffect(() => { setPicked(null); }, [fam?.id]);
   const tree = useMemo(() => (fam ? layoutTree(fam) : null), [fam]);
   const member = fam?.members.find((m) => m.memberId === picked);
+  const heroRef = useRef(null);
+  const detailRef = useRef(null);
+  const [boxRef, boxWidth] = useWidth();
+  const scale = tree && boxWidth ? Math.min(1, Math.max(0.7, boxWidth / tree.width)) : 1;
+  const scrolls = tree && boxWidth && tree.width * scale > boxWidth + 1;
+  const choose = (id) => { onSelect(id); scrollIntoViewOnMobile(heroRef.current); };
+  const pick = (id) => { setPicked(id); scrollIntoViewOnMobile(detailRef.current); };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[300px,1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px,1fr] [&>*]:min-w-0">
       <Card className="p-4">
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
@@ -206,12 +226,12 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
           ))}
           <Chip active={onlyLinked} onClick={() => setOnlyLinked((v) => !v)}>Ada silsilah</Chip>
         </div>
-        <div className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
+        <div className="max-h-[300px] space-y-1 overflow-y-auto pr-1 lg:max-h-[560px]">
           {list.map((f) => (
             <button
               type="button"
               key={f.id}
-              onClick={() => onSelect(f.id)}
+              onClick={() => choose(f.id)}
               className={cn(
                 'flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-all hover:translate-x-0.5',
                 fam?.id === f.id ? 'bg-app-accent text-white shadow-md shadow-app-accent/25' : 'hover:bg-app-soft',
@@ -231,25 +251,27 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
       </Card>
 
       {fam && tree && (
-        <div className="space-y-4">
-          <Card className="relative overflow-hidden bg-gradient-to-br from-app-ink via-app-accent to-app-accent-bright p-6 text-white">
+        <div ref={heroRef} className="min-w-0 scroll-mt-4 space-y-4">
+          <Card className="relative overflow-hidden bg-gradient-to-br from-app-ink via-app-accent to-app-accent-bright p-5 text-white sm:p-6">
             <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
             <div className="relative flex flex-wrap items-end justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <div className="mb-1 flex items-center gap-2"><KindBadge kind={fam.kind} /></div>
-                <h2 className="text-2xl font-extrabold tracking-tight">{fam.name}</h2>
+                <h2 className="break-words text-xl font-extrabold tracking-tight sm:text-2xl">{fam.name}</h2>
                 <p className="text-sm text-white/80">{fam.size} anggota, {fam.active} masih terapi, terakhir datang {dateLabel(fam.last)}</p>
               </div>
               <div className="flex gap-6">
-                <div><div className="text-2xl font-extrabold">{num(fam.visits)}</div><div className="text-[11px] text-white/75">sesi</div></div>
-                <div><div className="text-2xl font-extrabold">{rupiah(fam.spend)}</div><div className="text-[11px] text-white/75">pembayaran</div></div>
+                <div><div className="text-xl font-extrabold sm:text-2xl">{num(fam.visits)}</div><div className="text-[11px] text-white/75">sesi</div></div>
+                <div><div className="text-xl font-extrabold sm:text-2xl">{rupiah(fam.spend)}</div><div className="text-[11px] text-white/75">pembayaran</div></div>
               </div>
             </div>
           </Card>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr,300px]">
-            <Card className="overflow-x-auto p-3">
-              <div className="relative mx-auto" style={{ width: tree.width, height: tree.height }}>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr,300px] [&>*]:min-w-0">
+            <Card className="p-2 sm:p-3">
+              <div ref={boxRef} className="overflow-x-auto">
+              <div className="relative mx-auto" style={{ width: tree.width * scale, height: tree.height * scale }}>
+              <div className="absolute left-0 top-0 origin-top-left" style={{ width: tree.width, height: tree.height, transform: scale < 1 ? `scale(${scale})` : undefined }}>
                 <svg className="absolute inset-0" width={tree.width} height={tree.height}>
                   {tree.lines.map((l, i) => (
                     <motion.path
@@ -286,7 +308,7 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ type: 'spring', stiffness: 260, damping: 20, delay: i * 0.06 }}
                       whileHover={{ y: -3 }}
-                      onClick={() => setPicked(m.memberId)}
+                      onClick={() => pick(m.memberId)}
                       className={cn(
                         'absolute flex flex-col items-center rounded-2xl border bg-white px-2 py-2.5 text-center shadow-sm transition-shadow hover:shadow-lg',
                         picked === m.memberId ? 'border-app-accent ring-2 ring-app-accent/30' : 'border-app-border',
@@ -301,10 +323,14 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
                   );
                 })}
               </div>
+              </div>
+              </div>
+              {scrolls && <p className="mt-2 px-2 text-[11px] text-app-muted lg:hidden">Geser ke samping untuk melihat semua anggota.</p>}
               {tree.loose.length > 0 && (
                 <p className="mt-2 px-2 text-[11px] text-app-muted">Kartu bergaris putus belum punya hubungan. Isi di tab Kelola.</p>
               )}
             </Card>
+            <div ref={detailRef} className="scroll-mt-4">
             <AnimatePresence mode="wait">
               {member ? (
                 <MemberDetail key={member.memberId} member={member} fam={fam} onClose={() => setPicked(null)} />
@@ -314,6 +340,7 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
                 </motion.div>
               )}
             </AnimatePresence>
+            </div>
           </div>
         </div>
       )}

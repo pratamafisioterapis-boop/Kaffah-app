@@ -2,6 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
+// Di layar kecil, gulir ke panel yang baru dipilih supaya tidak perlu mencari ke bawah.
+export const scrollIntoViewOnMobile = (el) => {
+  if (!el || typeof window === 'undefined' || window.innerWidth >= 1024) return;
+  requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+};
+
 // Bagian bersama menu Keluarga Pasien. Warna aksen dari token tema klinik
 // (app-*), warna status tetap (hijau, kuning, abu).
 
@@ -52,24 +58,26 @@ export const CountUp = ({ value, format = num, duration = 1100 }) => {
   return <>{format(Math.round(shown))}</>;
 };
 
-export const Card = ({ className, children, delay = 0, ...rest }) => (
+export const Card = React.forwardRef(({ className, children, delay = 0, ...rest }, ref) => (
   <motion.section
+    ref={ref}
     initial={{ opacity: 0, y: 14 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1], delay }}
     className={cn(
-      'rounded-[20px] border border-app-border bg-white p-5 shadow-[0_1px_2px_rgba(16,47,82,0.04),0_18px_40px_-28px_rgba(16,47,82,0.28)]',
+      'min-w-0 rounded-[20px] border border-app-border bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(16,47,82,0.04),0_18px_40px_-28px_rgba(16,47,82,0.28)]',
       className,
     )}
     {...rest}
   >
     {children}
   </motion.section>
-);
+));
+Card.displayName = 'FamilyCard';
 
 export const CardTitle = ({ children, hint, right }) => (
   <div className="mb-4 flex items-start justify-between gap-3">
-    <div>
+    <div className="min-w-0">
       <h3 className="text-[15px] font-bold text-app-ink">{children}</h3>
       {hint && <p className="mt-0.5 text-xs text-app-muted">{hint}</p>}
     </div>

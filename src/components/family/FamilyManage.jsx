@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   GitBranch, Sparkles, UserPlus, Search, Pencil, Trash2, Loader2, Check, X, Users, Phone, Share2, AlertTriangle, Plus,
@@ -15,7 +15,9 @@ import {
   addMember, createGroup, dismissSuggestion, linkPatients, removeMember, saveAutoRules, searchPatients,
   setRelation, updateGroup,
 } from '@/lib/familyData';
-import { Avatar, Card, CardTitle, Chip, KindBadge, num } from './familyUi';
+import {
+  Avatar, Card, CardTitle, Chip, KindBadge, num, scrollIntoViewOnMobile,
+} from './familyUi';
 
 const TABS = [
   { key: 'silsilah', label: 'Ubah silsilah', icon: GitBranch },
@@ -47,6 +49,7 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
   const [rename, setRename] = useState(null);
+  const editorRef = useRef(null);
 
   useEffect(() => { if (focusId) setGroupId(focusId); }, [focusId]);
 
@@ -88,7 +91,7 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
   }, `${m.short} sekarang ${relationLabel(draft).toLowerCase()} dari ${head.short}`);
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[300px,1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px,1fr] [&>*]:min-w-0">
       <Card className="p-4">
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
@@ -101,12 +104,12 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
             </Chip>
           ))}
         </div>
-        <div className="max-h-[560px] space-y-1 overflow-y-auto pr-1">
+        <div className="max-h-[300px] space-y-1 overflow-y-auto pr-1 lg:max-h-[560px]">
           {list.map((f) => (
             <button
               type="button"
               key={f.id}
-              onClick={() => setGroupId(f.id)}
+              onClick={() => { setGroupId(f.id); scrollIntoViewOnMobile(editorRef.current); }}
               className={cn('flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-sm transition-colors',
                 fam?.id === f.id ? 'bg-app-soft font-semibold text-app-ink ring-1 ring-app-accent/40' : 'hover:bg-app-soft/60')}
             >
@@ -118,7 +121,7 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
       </Card>
 
       {fam && (
-        <Card>
+        <Card ref={editorRef} className="scroll-mt-4">
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               {rename !== null ? (
@@ -174,7 +177,7 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
                     </div>
                     {!isHead && (
                       <Button size="sm" variant={editing === m.memberId ? 'default' : 'outline'} onClick={() => { setEditing(editing === m.memberId ? null : m.memberId); setDraft(rel); }}>
-                        <Pencil className="h-3.5 w-3.5" /><span className="ml-1">Ubah</span>
+                        <Pencil className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Ubah</span>
                       </Button>
                     )}
                     <Button
@@ -322,18 +325,18 @@ const SaranTab = ({ families, suggestions, rules, clinicId, schemaReady, reload,
             transition={{ delay: i * 0.05 }}
             whileHover={{ y: -2 }}
             onClick={() => { setSource(x.key); setShown(20); }}
-            className={cn('rounded-[18px] border p-4 text-left transition-colors',
+            className={cn('min-w-0 rounded-[18px] border p-3 text-left transition-colors sm:p-4',
               source === x.key ? 'border-app-accent bg-app-accent text-white shadow-lg shadow-app-accent/25' : 'border-app-border bg-white hover:bg-app-soft/60')}
           >
             <x.icon className={cn('mb-2 h-5 w-5', source === x.key ? 'text-white' : 'text-app-accent')} />
-            <div className="text-2xl font-extrabold">{num(counts[x.key])}</div>
+            <div className="text-xl font-extrabold sm:text-2xl">{num(counts[x.key])}</div>
             <div className="text-xs font-semibold">{x.label}</div>
             <div className={cn('text-[11px]', source === x.key ? 'text-white/80' : 'text-app-muted')}>{x.hint}</div>
           </motion.button>
         ))}
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr,340px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr,340px] [&>*]:min-w-0">
         <div className="space-y-3">
           {source === 'double' ? (
             doubles.length === 0 ? <Card><p className="text-sm text-app-muted">Tidak ada pasien yang tercatat di dua grup.</p></Card> : doubles.map((d) => (
@@ -500,9 +503,9 @@ const ManualTab = ({ families, clinicId, schemaReady, reload, onSaved }) => {
   };
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1fr,320px]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr,320px] [&>*]:min-w-0">
       <Card>
-        <div className="mb-5 flex gap-2">
+        <div className="mb-5 flex flex-wrap gap-2">
           <Chip active={mode === 'anggota'} onClick={() => setMode('anggota')}>Tambah anggota</Chip>
           <Chip active={mode === 'grup'} onClick={() => setMode('grup')}>Buat keluarga baru</Chip>
         </div>
@@ -571,7 +574,7 @@ const ManualTab = ({ families, clinicId, schemaReady, reload, onSaved }) => {
             {schemaReady && (
               <div>
                 <div className="mb-1.5 text-xs font-semibold text-app-muted">Jenis</div>
-                <div className="flex gap-1.5">{GROUP_KINDS.map((k) => <Chip key={k.value} active={newKind === k.value} onClick={() => setNewKind(k.value)}>{k.label}</Chip>)}</div>
+                <div className="flex flex-wrap gap-1.5">{GROUP_KINDS.map((k) => <Chip key={k.value} active={newKind === k.value} onClick={() => setNewKind(k.value)}>{k.label}</Chip>)}</div>
               </div>
             )}
             <div>
@@ -610,13 +613,13 @@ const FamilyManage = (props) => {
   const open = (id) => { setFocusId(id); setTab('silsilah'); };
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
         {TABS.map((t) => (
           <button
             type="button"
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={cn('flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold transition-all',
+            className={cn('flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-3 py-2 text-sm font-semibold transition-all sm:px-4',
               tab === t.key ? 'bg-app-ink text-white shadow-md' : 'bg-white text-app-ink ring-1 ring-app-border hover:bg-app-soft')}
           >
             <t.icon className="h-4 w-4" />{t.label}
