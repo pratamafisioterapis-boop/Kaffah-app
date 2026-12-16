@@ -47,6 +47,7 @@ import LandingPageManager from '@/components/owner/LandingPageManager';
 import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager';
 import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
 import GoogleDriveSettings from '@/components/owner/GoogleDriveSettings';
+import GoogleContactsSettings from '@/components/owner/GoogleContactsSettings';
 import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
@@ -1279,6 +1280,7 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="google_drive" className="space-y-6">
             <GoogleDriveSettings />
+            {isKaffahClinic && <GoogleContactsSettings />}
             <TherapistDriveUploadsManager />
           </TabsContent>
           <TabsContent value="google_sheets" className="space-y-6">
