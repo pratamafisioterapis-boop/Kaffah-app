@@ -18,11 +18,15 @@ import {
   Pencil, MoreHorizontal, LogOut, UserPlus, Bot, Smartphone,
 } from 'lucide-react';
 
-// Dua nomor WhatsApp resmi klinik. Kunci sama dengan wa_inbox_messages.channel.
+// Dua nomor WhatsApp resmi klinik + DM Instagram. Kunci sama dengan wa_inbox_messages.channel.
 const CHANNELS = {
   waba: { label: 'Watzap', short: 'WZ', cls: 'bg-neutral-900/10 text-neutral-800' },
   bablast: { label: 'Bablast', short: 'BB', cls: 'bg-orange-500/15 text-orange-700' },
+  instagram: { label: 'Instagram', short: 'IG', cls: 'bg-pink-500/15 text-pink-700' },
 };
+const channelOf = (ch) => CHANNELS[ch] || { label: ch || '-', short: '?', cls: 'bg-slate-200 text-slate-700' };
+// Percakapan Instagram memakai wa_id "ig:<ID>" (bukan nomor HP).
+const contactIdOf = (t) => (String(t?.wa_id || '').startsWith('ig:') ? 'DM Instagram' : `+${t?.wa_id}`);
 
 const initialsOf = (name) => {
   const parts = String(name || '').replace(/^\+/, '').trim().split(/\s+/).filter(Boolean);
@@ -393,7 +397,7 @@ const WaInboxPage = () => {
     await fetchThreads();
   };
 
-  const nameOf = (t) => t.display_name || t.patient_name || t.contact_name || `+${t.wa_id}`;
+  const nameOf = (t) => t.display_name || t.patient_name || t.contact_name || contactIdOf(t);
   const left = active?.window_open ? hoursLeft(active.window_closes_at) : null;
   const canReply = !!active && active.window_open && !!left;
 
@@ -444,7 +448,7 @@ const WaInboxPage = () => {
           />
         </div>
         <div className="flex p-0.5 rounded-xl bg-slate-900/[0.06]">
-          {[['all', 'Semua'], ['waba', 'Watzap'], ['bablast', 'Bablast']].map(([v, l]) => (
+          {[['all', 'Semua'], ['waba', 'Watzap'], ['bablast', 'Bablast'], ['instagram', 'IG']].map(([v, l]) => (
             <button
               key={v}
               type="button"
@@ -502,7 +506,7 @@ const WaInboxPage = () => {
                   <span className={`text-[14px] truncate flex-1 ${unread ? 'text-slate-800' : 'text-slate-500'}`}>
                     {String(t.last_preview || '').startsWith('(balasan admin dari HP') ? 'Dibalas admin' : (t.last_preview || '📎 Lampiran')}
                   </span>
-                  <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${CHANNELS[t.channel].cls}`}>{CHANNELS[t.channel].short}</span>
+                  <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${channelOf(t.channel).cls}`}>{channelOf(t.channel).short}</span>
                   {unread && (
                     <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
                   )}
@@ -538,7 +542,7 @@ const WaInboxPage = () => {
                 <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-orange-600" />
               </span>
               <span className="block text-[12px] text-slate-500 truncate">
-                +{active.wa_id} • {CHANNELS[active.channel].label}
+                {contactIdOf(active)} • {channelOf(active.channel).label}
                 {canReply ? ` • sisa ${left}` : ' • jendela 24 jam tertutup'}
               </span>
               {(active.staff_role || !active.is_registered || active.lead_status) && (
@@ -595,8 +599,9 @@ const WaInboxPage = () => {
           <div className={`px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.6rem)] ${GLASS} rounded-none ring-0 border-t border-white/50`}>
             {!canReply && (
               <p className="text-xs text-amber-800 bg-amber-100/70 rounded-xl p-2.5 mb-2">
-                Jendela 24 jam di nomor {CHANNELS[active.channel].label} sudah tertutup. WhatsApp hanya mengizinkan template
-                yang disetujui Meta; balasan baru bisa dikirim setelah pasien menulis lagi di nomor ini.
+                {active.channel === 'instagram'
+                  ? 'Jendela 24 jam DM Instagram sudah tertutup. Balasan baru bisa dikirim setelah pasien menulis lagi di Instagram.'
+                  : `Jendela 24 jam di nomor ${channelOf(active.channel).label} sudah tertutup. WhatsApp hanya mengizinkan template yang disetujui Meta; balasan baru bisa dikirim setelah pasien menulis lagi di nomor ini.`}
               </p>
             )}
             <div className="flex gap-2 items-end">
@@ -607,7 +612,7 @@ const WaInboxPage = () => {
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKeyDown}
                 disabled={!canReply || sending}
-                placeholder={canReply ? `Pesan lewat ${CHANNELS[active.channel].label}` : 'Tidak bisa membalas'}
+                placeholder={canReply ? `Pesan lewat ${channelOf(active.channel).label}` : 'Tidak bisa membalas'}
                 className="flex-1 resize-none rounded-[22px] bg-white/80 ring-1 ring-white/70 px-4 py-2 text-[16px] leading-6 outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 max-h-[132px]"
               />
               <button
@@ -650,7 +655,7 @@ const WaInboxPage = () => {
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') saveRename(); }}
-            placeholder={active?.patient_name || active?.contact_name || (active ? `+${active.wa_id}` : '')}
+            placeholder={active?.patient_name || active?.contact_name || (active ? contactIdOf(active) : '')}
           />
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => setRenameOpen(false)}>Batal</Button>

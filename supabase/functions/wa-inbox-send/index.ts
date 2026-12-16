@@ -5,6 +5,7 @@
 //   bablast → Bablast https://api.bablast.id/waba/send (secret BABLAST_WABA_API_KEY)
 // Teks bebas hanya boleh dalam 24 jam sejak pesan terakhir pasien DI NOMOR ITU (aturan Meta).
 // Jendela dihitung per nomor: pasien yang chat ke Bablast tidak membuka jendela Watzap, dan sebaliknya.
+//   instagram → DM Instagram (percakapan wa_id "ig:<IGSID>"), lewat Instagram API (token di ig_accounts).
 // Pesan keluar dicatat dengan sent_by + channel, sehingga AI (wa-ai-reply) melihatnya sebagai balasan admin.
 
 import {
@@ -15,6 +16,7 @@ import {
   normalizePhone,
   windowOpen,
 } from "../_shared/wa.ts";
+import { igSendAndRecord, isIgConv } from "../_shared/instagram.ts";
 
 const STAFF = ["owner", "admin", "super_admin"];
 
@@ -32,11 +34,11 @@ Deno.serve(async (req) => {
 
     const p = await req.json().catch(() => ({}));
     const body = String(p.body || "").trim();
-    const channel = String(p.channel || "");
+    let channel = String(p.channel || "");
     const conversationId = String(p.conversation_id || "");
     if (!body) return json({ success: false, error: "Isi pesan kosong" }, 400);
     if (body.length > 4096) return json({ success: false, error: "Pesan terlalu panjang (maks 4096 karakter)" }, 400);
-    if (channel !== "waba" && channel !== "bablast") {
+    if (channel !== "waba" && channel !== "bablast" && channel !== "instagram") {
       return json({ success: false, error: "Nomor pengirim tidak valid" }, 400);
     }
 
@@ -45,6 +47,9 @@ Deno.serve(async (req) => {
       .select("id, clinic_id, wa_id")
       .eq("id", conversationId).eq("clinic_id", caller.clinicId).maybeSingle();
     if (!conv) return json({ success: false, error: "Percakapan tidak ditemukan" }, 404);
+    // Percakapan Instagram selalu dibalas lewat DM Instagram, apa pun pilihan nomor di layar.
+    if (isIgConv(conv)) channel = "instagram";
+    else if (channel === "instagram") return json({ success: false, error: "Percakapan ini bukan DM Instagram" }, 400);
 
     // Jendela 24 jam per nomor.
     const { data: lastIn } = await admin.from("wa_inbox_messages")
@@ -54,8 +59,17 @@ Deno.serve(async (req) => {
     if (!windowOpen(lastIn?.created_at)) {
       return json({
         success: false,
-        error: "Di luar jendela 24 jam sejak pesan terakhir pasien di nomor ini. WhatsApp hanya mengizinkan template yang disetujui Meta.",
+        error: channel === "instagram"
+          ? "Di luar jendela 24 jam sejak pesan terakhir pasien di DM Instagram. Instagram tidak mengizinkan balasan setelah 24 jam."
+          : "Di luar jendela 24 jam sejak pesan terakhir pasien di nomor ini. WhatsApp hanya mengizinkan template yang disetujui Meta.",
       }, 409);
+    }
+
+    if (channel === "instagram") {
+      if (body.length > 1000 * 4) return json({ success: false, error: "Pesan terlalu panjang untuk DM Instagram" }, 400);
+      const r = await igSendAndRecord(admin, caller.clinicId, conv, { text: body }, caller.userId);
+      if (!r.ok) return json({ success: false, error: `Instagram menolak: ${r.error}` }, 502);
+      return json({ success: true, data: { wa_message_id: r.messageIds[0] ?? null, conversation_id: conv.id, channel } });
     }
 
     const to = normalizePhone(conv.wa_id);
