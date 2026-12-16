@@ -1129,7 +1129,17 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const forOther = !patientId && !!input.booked_for_other;
       const local = forOther && givenPhone ? givenPhone : senderLocal;
       const phoneIsBooker = patientId ? !ctx.ownPatientIds?.has(patientId) : (forOther && !givenPhone);
-      const confirmDest = patientId ? (patientOwnPhone || local) : local;
+      // Tujuan template booking mengikuti aturan DB yang sama dengan trigger (booking_confirmation_phone):
+      // pasien anak / nomornya milik orang lain -> ke pemesan (nomor ini); pasien dewasa bernomor sendiri -> ke pasien.
+      let confirmDest = patientId ? (patientOwnPhone || local) : local;
+      if (patientId) {
+        const { data: dest, error: destErr } = await ctx.admin.rpc("booking_confirmation_phone", {
+          p_patient_id: patientId,
+          p_booker_phone: local,
+        });
+        if (destErr) console.error("[wa-ai-reply] booking_confirmation_phone gagal", destErr.message);
+        else if (typeof dest === "string" && dest) confirmDest = dest;
+      }
       const confirmationTo = normalizePhone(confirmDest) !== normalizePhone(ctx.conv.wa_id) ? "nomor_pasien" : "nomor_ini";
       // Catatan appointment = keluhan pasien dari chat. Info promo hanya bila memang menyebut promo.
       const complaintText = String(input.complaint || "").replace(/\s+/g, " ").trim().slice(0, 300);
