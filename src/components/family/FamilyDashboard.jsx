@@ -9,14 +9,14 @@ import {
 } from './familyUi';
 
 const Kpi = ({ icon: Icon, label, value, format, sub, delay }) => (
-  <Card delay={delay} className="relative overflow-hidden p-4">
+  <Card delay={delay} className="relative overflow-hidden p-3.5 sm:p-4">
     <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-app-soft" />
-    <div className="relative flex items-center gap-3">
-      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-app-accent text-white shadow-md shadow-app-accent/25">
+    <div className="relative flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center sm:h-10 sm:w-10 justify-center rounded-2xl bg-app-accent text-white shadow-md shadow-app-accent/25">
         <Icon className="h-5 w-5" />
       </span>
-      <div className="min-w-0">
-        <div className="text-2xl font-extrabold tracking-tight text-app-ink"><CountUp value={value} format={format} /></div>
+      <div className="min-w-0 max-w-full">
+        <div className="break-words text-lg font-extrabold leading-tight sm:text-2xl tracking-tight text-app-ink"><CountUp value={value} format={format} /></div>
         <div className="text-xs font-medium text-app-muted">{label}</div>
       </div>
     </div>
@@ -108,10 +108,10 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
         <Kpi icon={Wallet} label="Total pembayaran" value={totals.spend} format={rupiah} delay={0.15} sub="Termasuk pembelian paket" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2" delay={0.15}>
           <CardTitle hint="12 bulan terakhir, satu sesi = satu anggota datang di satu hari">Sesi anggota keluarga per bulan</CardTitle>
-          <div className="h-64">
+          <div className="h-56 sm:h-64">
             {chart.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chart} margin={{ left: -18, right: 8, top: 8 }}>
@@ -164,7 +164,7 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2" delay={0.25}>
           <CardTitle hint="Diurutkan dari jumlah sesi semua anggota">10 keluarga paling setia</CardTitle>
           <div className="overflow-x-auto">
@@ -224,7 +224,7 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
         {comeBack.length === 0 ? (
           <p className="text-sm text-app-muted">Belum ada.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
             {comeBack.map(({ fam, away }, i) => (
               <motion.button
                 type="button"

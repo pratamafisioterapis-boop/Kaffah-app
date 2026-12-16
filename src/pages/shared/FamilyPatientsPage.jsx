@@ -16,18 +16,21 @@ import FamilyManage from '@/components/family/FamilyManage';
 // Menu "Keluarga Pasien" (Clinic Management, owner dan admin Kaffah).
 // Dasbor, pohon keluarga, dan pengelolaan grup (silsilah, saran otomatis, tambah manual).
 // Tidak ada pesan yang dikirim ke pasien dari halaman ini.
+// Tab Dasbor hanya untuk owner (permintaan owner, 16 Des 2026); admin melihat Pohon dan Kelola.
 
 const TABS = [
-  { key: 'dasbor', label: 'Dasbor', icon: LayoutDashboard },
-  { key: 'pohon', label: 'Pohon keluarga', icon: Network },
-  { key: 'kelola', label: 'Kelola', icon: Settings2 },
+  { key: 'dasbor', label: 'Dasbor', short: 'Dasbor', icon: LayoutDashboard, ownerOnly: true },
+  { key: 'pohon', label: 'Pohon keluarga', short: 'Pohon', icon: Network },
+  { key: 'kelola', label: 'Kelola', short: 'Kelola', icon: Settings2 },
 ];
 
 const FamilyPatientsPage = () => {
   const { userDetails } = useAuth();
   const clinicId = userDetails?.clinic_id;
+  const isOwner = ['owner', 'super_admin'].includes(userDetails?.role);
+  const tabs = TABS.filter((t) => !t.ownerOnly || isOwner);
   const { toast } = useToast();
-  const [tab, setTab] = useState('dasbor');
+  const [tab, setTab] = useState(isOwner ? 'dasbor' : 'pohon');
   const [data, setData] = useState(null);
   const [monthly, setMonthly] = useState([]);
   const [suggestions, setSuggestions] = useState(undefined);
@@ -42,7 +45,7 @@ const FamilyPatientsPage = () => {
     try {
       const [fam, mon, sug, rl] = await Promise.all([
         fetchFamilyData(clinicId),
-        fetchMonthlyVisits(clinicId),
+        isOwner ? fetchMonthlyVisits(clinicId) : Promise.resolve([]),
         fetchSuggestions(clinicId),
         fetchAutoRules(clinicId),
       ]);
@@ -54,9 +57,10 @@ const FamilyPatientsPage = () => {
       setError(e.message || 'Gagal memuat data keluarga');
       toast({ variant: 'destructive', title: 'Gagal memuat', description: e.message });
     }
-  }, [clinicId, toast]);
+  }, [clinicId, isOwner, toast]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (!isOwner && tab === 'dasbor') setTab('pohon'); }, [isOwner, tab]);
 
   const families = useMemo(() => (data ? buildFamilies(data.groups, data.stats) : []), [data]);
 
@@ -72,26 +76,27 @@ const FamilyPatientsPage = () => {
         wide
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-2xl bg-white p-1 ring-1 ring-app-border">
-          {TABS.map((t) => (
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 rounded-2xl bg-white p-1 ring-1 ring-app-border sm:flex-none">
+          {tabs.map((t) => (
             <button
               type="button"
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={cn('relative flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors',
+              className={cn('relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm',
                 tab === t.key ? 'text-white' : 'text-app-ink hover:text-app-accent')}
             >
               {tab === t.key && (
                 <motion.span layoutId="famTab" className="absolute inset-0 rounded-xl bg-app-accent shadow-md shadow-app-accent/30" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />
               )}
-              <t.icon className="relative h-4 w-4" />
-              <span className="relative">{t.label}</span>
+              <t.icon className="relative h-4 w-4 shrink-0" />
+              <span className="relative sm:hidden">{t.short}</span>
+              <span className="relative hidden sm:inline">{t.label}</span>
             </button>
           ))}
         </div>
-        <Button size="sm" variant="outline" onClick={() => load()} disabled={!data && !error}>
-          <RefreshCw className="h-4 w-4" /><span className="ml-1">Muat ulang</span>
+        <Button size="sm" variant="outline" className="shrink-0" onClick={() => load()} disabled={!data && !error} aria-label="Muat ulang">
+          <RefreshCw className="h-4 w-4" /><span className="ml-1 hidden sm:inline">Muat ulang</span>
         </Button>
       </div>
 
@@ -109,7 +114,7 @@ const FamilyPatientsPage = () => {
 
       {data && (
         <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-          {tab === 'dasbor' && <FamilyDashboard families={families} monthly={monthly} onOpenFamily={openTree} />}
+          {tab === 'dasbor' && isOwner && <FamilyDashboard families={families} monthly={monthly} onOpenFamily={openTree} />}
           {tab === 'pohon' && <FamilyTree families={families} selectedId={treeId} onSelect={setTreeId} />}
           {tab === 'kelola' && (
             <FamilyManage
