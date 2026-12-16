@@ -468,7 +468,11 @@ async function loadPatients(ctx: Ctx) {
   const selfMarked = new Set<string>(list.filter((p: any) => isOwnNumber(p)).map((p: any) => p.id));
   const ownNumberIds = new Set<string>([...selfMarked].filter((id) => ctx.ownPatientIds?.has(id)));
   const ownerById = new Map<string, any>(list.filter((p: any) => p.phone_owner_name && !selfMarked.has(p.id)).map((p: any) => [p.id, p]));
-  const ownerPatientOf = (o: any) => list.find((p: any) => ownNumberIds.has(p.id) && sameName(String(o.phone_owner_name || ""), `${p.full_name || ""} ${p.nickname || ""}`));
+  // Hanya bila tepat satu pasien di nomor ini cocok dengan nama pemilik; dua kecocokan = tidak pasti, pakai sapaan admin.
+  const ownerPatientOf = (o: any) => {
+    const hits = list.filter((p: any) => ownNumberIds.has(p.id) && sameName(String(o.phone_owner_name || ""), `${p.full_name || ""} ${p.nickname || ""}`));
+    return hits.length === 1 ? hits[0] : undefined;
+  };
   list.forEach((p: any) => ctx.allowedPatientIds.add(p.id));
   ctx.patientsLoaded = true;
   const described = await describePatients(ctx, list);
