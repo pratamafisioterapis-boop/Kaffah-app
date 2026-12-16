@@ -375,11 +375,21 @@ export function senderHint(sender: SenderGuess, patients: SenderPatient[], trans
   const lines: string[] = [];
   if (sender.basis === "owner") {
     const owner = phoneOwnerOf(patients);
-    const p = owner?.patients[0];
-    const pCall = p ? patientCallNameOf(p) : "pasien";
-    lines.push(`PENGIRIM CHAT: ${sender.why}. Nomor ini BUKAN nomor pasien sendiri, jadi yang chat adalah ${owner?.name || "pemilik nomor"}.` +
-      ` Sapa pengirim dengan "${sender.sapaan}", JANGAN dengan nama pasien. Sebut pasien sebagai orang ketiga (mis. "untuk ${pCall}", "jadwal ${pCall}").` +
-      (sender.patient ? ` Pemilik nomor juga pasien terdaftar (${sender.patient.full_name}); "untuk saya" berarti ${sender.patient.full_name}.`
+    const fam = owner?.patients || [];
+    const famCalls = fam.map((p) => patientCallNameOf(p)).filter(Boolean);
+    const ownerName = owner?.name || "pemilik nomor";
+    // Hanya satu pasien keluarga dan pemilik bukan pasien: pasien yang dibicarakan pasti orang itu. Selain itu jangan
+    // memberi contoh nama pasien tertentu, karena agent bisa menganggap contoh itu sebagai pasien yang dibooking.
+    const onlyOne = fam.length === 1 && !sender.patient;
+    const who = sender.patient
+      ? `Nomor ini milik ${ownerName} sendiri (pasien terdaftar), dan juga dipakai untuk mendaftarkan keluarganya (${famCalls.join(", ")}). Yang chat adalah ${ownerName}.`
+      : `Nomor ini BUKAN nomor pasien sendiri, jadi yang chat adalah ${ownerName}.`;
+    const target = onlyOne
+      ? ` Sebut pasien sebagai orang ketiga (mis. "untuk ${famCalls[0]}", "jadwal ${famCalls[0]}").`
+      : ` Sebut pasien yang dibicarakan sebagai orang ketiga dengan sapaannya. Bila chat belum menyebut jadwalnya untuk siapa (${sender.patient ? `${sender.sapaan} sendiri, ` : ""}${famCalls.join(", ")}), tanyakan dulu untuk siapa sebelum menawarkan atau membuat jadwal; JANGAN menebak pasiennya dan JANGAN menyebut nama pasien yang tidak dibicarakan di chat.`;
+    lines.push(`PENGIRIM CHAT: ${sender.why}. ${who}` +
+      ` Sapa pengirim dengan "${sender.sapaan}"${sender.patient ? ` (bukan "kak")` : ""}, JANGAN dengan nama pasien lain.${target}` +
+      (sender.patient ? ` "Untuk saya" berarti ${sender.patient.full_name}.`
         : ` Pemilik nomor bukan pasien terdaftar; bila ia minta jadwal "untuk saya", itu pasien baru (booking tamu atas namanya).`) +
       ` Bila isi chat jelas menunjukkan yang mengetik orang lain (mis. pasien sendiri menyebut dirinya), ikuti isi chat.`);
     return lines.join("\n");
