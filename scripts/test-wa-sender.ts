@@ -340,4 +340,24 @@ t("pasien sendiri dengan nama pemilik = nama pasien, profil lain (Selvia/\"cel\"
   const loaded = { ...selvia, phone_owner_name: null, phone_owner_relation: "sendiri" };
   assert.equal(guessSender({ patients: [loaded], contactName: "cel", transcript: "" }).basis, "self");
 });
+t("pemilik nomor juga pasien dengan beberapa keluarga (Mas Sakti): sapa Mas Sakti, tanya untuk siapa, tanpa contoh nama keluarga", () => {
+  const own = (o: any) => ({ phone_owner_name: "Sakti Bagaskara", phone_owner_relation: "lainnya", phone_owner_title: "Kak", ...o });
+  const sakti = { id: "s1", full_name: "Sakti Bagaskara", nickname: "Mas Sakti", gender: "Laki-laki", phone_owner_name: null, phone_owner_relation: "sendiri", phone_owner_title: null };
+  const pts = [sakti, own({ id: "s2", full_name: "Mukhtar Dg Talle", nickname: "Bapak Mukhtar", gender: "Laki-laki" }), own({ id: "s3", full_name: "Endang Susiyani", nickname: "Bu Endang", gender: "Perempuan" })];
+  const g = guessSender({ patients: pts, contactName: "Sakti Bagaskara", transcript: tr("Pasien: Jam 15.30 masih kosong ya ?") });
+  assert.equal(g.basis, "owner");
+  assert.equal(g.sapaan, "Mas Sakti");
+  const h = senderHint(g, pts, "");
+  assert.match(h, /Sapa pengirim dengan "Mas Sakti" \(bukan "kak"\)/);
+  assert.match(h, /tanyakan dulu untuk siapa/);
+  assert.ok(!/BUKAN nomor pasien sendiri/.test(h));
+  assert.ok(!/mis\. "untuk Bapak Mukhtar"/.test(h));
+});
+t("pemilik nomor bukan pasien, satu pasien keluarga: contoh nama pasien tetap dipakai", () => {
+  const ani = { id: "a1", full_name: "Ani Lestari", nickname: "Ibu Ani", gender: "Perempuan", phone_owner_name: "Dewi", phone_owner_relation: "anak", phone_owner_title: "Kak" };
+  const g = guessSender({ patients: [ani], contactName: "Dewi", transcript: "" });
+  const h = senderHint(g, [ani], "");
+  assert.match(h, /BUKAN nomor pasien sendiri/);
+  assert.match(h, /mis\. "untuk Ibu Ani"/);
+});
 console.log(`\n${n} uji lulus`);
