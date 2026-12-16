@@ -71,6 +71,7 @@ type Ctx = {
   myAppointments?: Map<string, any>; // jadwal milik nomor ini (dari get_my_appointments)
   corrections?: string; // koreksi owner dari Telegram (contoh jawaban yang benar)
   review?: boolean; // mode review (draf Telegram): waiting list tetap disimpan, aksi lain hanya simulasi
+  longSessionCache?: Map<string, boolean>; // patient_id -> pasien sesi panjang (dua keluhan/recovery/post operasi)
   strokeRestricted?: boolean; // pasien nomor ini punya diagnosis stroke/hemiparesis di SOAP -> Fisio Adi & Alma tidak boleh
   // Replay log lama (hanya uji model): jadwal kosong diganti grid sintetis karena slot masa lalu sudah tidak ada.
   replay?: boolean;
@@ -89,6 +90,35 @@ const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
 const STROKE_RE = /stroke|hemipar|hemipleg|post[\s-]?stroke/i;
 const STROKE_EXCLUDED_FIRST_NAMES = new Set(["adi", "alma"]);
 const STROKE_ALLOWED_TEXT = "Fisio Annisa, Fisio Dila, atau Fisio Prasetyo";
+
+// Slot 14.30 terapis shift siang hanya 60 menit (sebelum pasien 15.30). Pasien dua/tiga keluhan, recovery/sport
+// massage, dan pre-post operasi butuh sesi panjang: jam 14.30 dilewati (tidak ditawarkan, tidak dibooking).
+const SHORT_SLOT_TIME = "14:30";
+const LONG_SESSION_KINDS = ["dua_keluhan", "recovery", "spot_massage", "post_operasi"];
+const LONG_SESSION_RE = /(dua|2|tiga|3)\s*keluhan|recovery|massage|pijat|post[\s-]?op|pre[\s-]?post|operasi/i;
+const LONG_RECAP_TYPE_RE = /dua keluhan|tiga keluhan|recovery/i;
+const LONG_RECAP_SERVICE_RE = /pre-post operative|recovery/i;
+
+/** True bila pasien terdaftar ini sesi panjang menurut rekap kunjungan terakhirnya (tipe pasien / layanan). */
+async function isLongSessionPatient(ctx: Ctx, patientId: string | null | undefined): Promise<boolean> {
+  if (!patientId) return false;
+  const cache = (ctx.longSessionCache ??= new Map());
+  if (cache.has(patientId)) return cache.get(patientId)!;
+  const { data } = await ctx.admin.from("daily_recaps").select("patient_type, service_type")
+    .eq("clinic_id", ctx.clinicId).eq("patient_id", patientId)
+    .order("recap_date", { ascending: false }).limit(1).maybeSingle();
+  const long = !!data && (LONG_RECAP_TYPE_RE.test(String(data.patient_type || "")) || LONG_RECAP_SERVICE_RE.test(String(data.service_type || "")));
+  cache.set(patientId, long);
+  return long;
+}
+
+/** Sesi panjang dari jenis yang ditulis AI atau kata-kata keluhan pasien baru. */
+function isLongSessionText(kind: unknown, complaint: unknown): boolean {
+  return LONG_SESSION_KINDS.includes(String(kind || "")) || LONG_SESSION_RE.test(String(complaint || ""));
+}
+
+const LONG_SESSION_ERROR =
+  "jam 14.30 hanya untuk sesi satu keluhan biasa; pasien dua keluhan, recovery/sport massage, dan post operasi tidak boleh di jam ini. Tawarkan jam lain dari get_available_slots (panggil ulang dengan patient_id atau session_kind agar 14.30 tidak muncul).";
 const isStrokeExcludedTherapist = (name: unknown) =>
   STROKE_EXCLUDED_FIRST_NAMES.has(String(name ?? "").trim().toLowerCase().split(/[\s,.]+/)[0]);
 
@@ -142,6 +172,8 @@ const TOOLS = [
         therapist_name: { type: "string", description: "Sebagian nama terapis, opsional" },
         therapist_gender: { type: "string", enum: ["female", "male"], description: "Opsional" },
         time_of_day: { type: "string", enum: ["pagi", "siang", "sore", "malam"], description: "Opsional. Hanya tampilkan jam pada waktu itu: pagi 05:00-11:59, siang 12:00-14:59, sore 15:00-17:59, malam 18:00 ke atas." },
+        patient_id: { type: "string", description: "Pasien terdaftar yang akan dijadwalkan (dari lookup_patient/get_my_appointments), bila sudah diketahui. Dipakai untuk melewati jam yang tidak cocok untuk pasien itu." },
+        session_kind: { type: "string", enum: ["biasa", "dua_keluhan", "recovery", "spot_massage", "post_operasi"], description: "Jenis sesi bila diketahui dari chat (mis. pasien baru menyebut dua keluhan, recovery/sport massage, atau pasca operasi)." },
       },
       additionalProperties: false,
     },
@@ -192,6 +224,7 @@ const TOOLS = [
         },
         age: { type: "integer" },
         gender: { type: "string", enum: ["female", "male"] },
+        session_kind: { type: "string", enum: ["biasa", "dua_keluhan", "recovery", "spot_massage", "post_operasi"], description: "Jenis sesi bila diketahui dari chat." },
         notes: {
           type: "string",
           description:
@@ -983,6 +1016,11 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const gender = input.therapist_gender as string | undefined;
       const today = witaParts(ctx.now).date;
       const period: TimeOfDay | undefined = TIME_OF_DAY.includes(input.time_of_day) ? input.time_of_day : undefined;
+      // Pasien sesi panjang: jam 14.30 dilewati, walaupun kosong.
+      const slotPatient = input.patient_id
+        || ctx.forwarded?.patient_id
+        || (ctx.ownPatientIds?.size === 1 ? [...ctx.ownPatientIds][0] : null);
+      const skipShort = isLongSessionText(input.session_kind, "") || await isLongSessionPatient(ctx, slotPatient);
       const dates: string[] = [];
       if (input.date) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || input.date < today) {
@@ -999,7 +1037,8 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const tooSoon: { date: string; therapist: string; time: string }[] = [];
       for (const date of dates) {
         const raw = await rawSlotsForDate(ctx, date);
-        const openAll = openFutureSlots(raw, date, ctx.now);
+        const openAll = openFutureSlots(raw, date, ctx.now)
+          .filter((s) => !(skipShort && s.slot_start.slice(0, 5) === SHORT_SLOT_TIME));
         const open = openAll.filter((s) => !period || timeOfDayOf(s.slot_start) === period);
         for (const s of tooSoonSlots(raw, date, ctx.now)) {
           const t = therapists.get(s.therapist_id);
@@ -1119,6 +1158,11 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         if (!guestName) return { ok: false, error: "nama lengkap pasien baru wajib diisi" };
       }
 
+      if (time === SHORT_SLOT_TIME
+        && (isLongSessionText(input.session_kind, input.complaint) || await isLongSessionPatient(ctx, patientId))) {
+        return { ok: false, error: LONG_SESSION_ERROR };
+      }
+
       const senderLocal = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id; // format 08…
       // Nomor milik pasien lain (bukan pengirim) hanya dipakai bila disebutkan; bila tidak, appointment memakai nomor
       // pemesan sebagai tujuan konfirmasi dan DITANDAI sebagai nomor pemesan (bukan identitas pasien).
@@ -1219,6 +1263,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       }
       if (await strokeBlocksTherapist(ctx, input.therapist_id, "")) {
         return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
+      }
+      if (time === SHORT_SLOT_TIME && await isLongSessionPatient(ctx, appt.patient_id)) {
+        return { ok: false, error: LONG_SESSION_ERROR };
       }
       const old = witaParts(new Date(appt.appointment_date));
       const plan = {
@@ -1568,6 +1615,7 @@ ATURAN PENTING
 - JAM HARI INI KURANG DARI 30 MENIT LAGI: slot yang masih kosong tetapi tinggal kurang dari 30 menit tidak muncul di daftar (lihat slots_terlalu_mepet). Itu BUKAN terisi: JANGAN menulis \"baru saja terisi/penuh/diambil pasien lain\". Bila pasien memilih jam seperti itu, panggil handoff_to_admin supaya admin yang menjadwalkan.
 - SLOT HILANG DARI DAFTAR = BISA MILIK PASIEN SENDIRI: bila jam/terapis yang dibahas tidak lagi muncul di get_available_slots, CEK dulu JADWAL TERBOOKING pasien (get_my_appointments) dan riwayat chat: bila slot itu sudah dibooking untuk pasien ini (konfirmasi booking/template sudah terkirim, atau ada di jadwal terbookingnya), itu BUKAN terisi orang lain. JANGAN menulis \"baru saja terisi\", \"penuh\", atau menawarkan terapis/jam lain; JANGAN minta maaf atau menulis \"info kami keliru\". Cukup jawab pertanyaan pasien (mis. terapis perempuan = Fisio itu) atau konfirmasi singkat bahwa jadwalnya sudah tercatat. Setelah create_booking berhasil, hasil create_booking berikutnya yang menyebut slot terisi bisa diabaikan (itu bookingmu sendiri).
 - Setelah create_booking berhasil, JANGAN menulis konfirmasi (hari, jam, terapis, alamat): sistem mengirim konfirmasi otomatis ke pasien. Bila pasien JUGA mengajukan pertanyaan lain di pesan-pesan terakhirnya (mis. durasi terapi, tarif, alamat, cara datang), WAJIB jawab pertanyaan itu saja dalam balasan akhir, tanpa mengulang konfirmasi booking. Bila tidak ada pertanyaan lain, tulis balasan akhir kosong. PENGECUALIAN: bila hasil create_booking menyebut confirmation_to = nomor_pasien (konfirmasi otomatis terkirim ke nomor pasien itu sendiri, bukan ke pengirim chat ini), pengirim belum menerima konfirmasi apa pun. Tulis ringkasan singkat dan alami di balasan akhir: siapa, hari, dan jam, untuk semua pasien yang konfirmasinya tidak sampai ke nomor ini. Nama, hari, dan jam diambil dari yang baru kamu booking, tanpa data medis dan tanpa alamat. Bahasa santai seperti admin, tidak kaku, mis. "Sudah kami daftarkan ya kak, Bu Ani Sabtu jam 10.00 dan Ibu Siti jam 10.30". Bila SEMUA konfirmasi ke nomor ini (nomor_ini), tetap tulis balasan kosong.
+- JAM 14.30 KHUSUS SATU KELUHAN: jam 14.30 hanya untuk sesi satu keluhan biasa. Pasien dua/tiga keluhan, recovery/sport massage/spot massage, dan pasien post operasi (pre-post operasi) TIDAK boleh dijadwalkan jam 14.30 dan jam 14.30 JANGAN ditawarkan walau kosong. Saat memanggil get_available_slots, isi patient_id bila pasiennya sudah diketahui, dan isi session_kind bila pasien baru menyebut dua keluhan/recovery/massage/pasca operasi; sistem lalu melewati jam 14.30. Bila create_booking/reschedule_booking menolak jam 14.30, tawarkan jam lain tanpa menyebut aturan internal.
 - Jadwal penuh: tawarkan jam atau hari lain terdekat. Pasien tanya "bisa hari ini?" tanpa jam: tawarkan jadwal tercepat. Ikuti permintaan terapis/gender dari pasien; jika tidak ada, sebutkan terapis yang tersedia pada hari dan jam yang diminta.
 - USAHAKAN MENJAWAB SENDIRI seperti admin Kaffah; ikuti bagian "Gaya jawaban admin asli" dan "Pertanyaan keluhan/medis" di knowledge. Pertanyaan keluhan (stroke, saraf kejepit, bell's palsy, pasca operasi, kaki lemah, ibu hamil, dll.) DIJAWAB dengan pola admin, bukan diserahkan.
 - TITIPAN & KELUHAN PASCA TERAPI KE TERAPIS: bila pasien menitipkan pesan/info untuk terapisnya, atau melaporkan keluhan/reaksi SETELAH terapi di Kaffah (kecuali red flag/darurat dan home care: itu handoff), panggil notify_therapist (kind titipan / keluhan_pasca) dengan therapist_id terapis yang menangani pasien. Setelah ok=true, balas singkat: titipan -> "baik kak, nanti kami sampaikan ke Fisio X ya"; keluhan -> "baik kak, keluhannya kami sampaikan ke Fisio X, nanti kami kabari jawabannya ya". Bila ok=false atau terapisnya tidak jelas: handoff_to_admin. Jawaban terapis diteruskan sistem, jangan dikarang.
