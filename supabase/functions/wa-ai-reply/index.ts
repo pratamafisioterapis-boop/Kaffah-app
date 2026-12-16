@@ -12,6 +12,7 @@
 // Deploy dengan verify_jwt = false (autentikasi lewat bearer service role di bawah).
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
+import { igLabel, isIgConv, igSendAndRecord } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
@@ -80,7 +81,21 @@ type Ctx = {
   // Pasien dikenali dari pesan klinik yang DITERUSKAN pengirim (pengingat/konfirmasi), padahal nomor chat ini belum
   // terdaftar. undefined = belum dicek, null = tidak ada.
   forwarded?: ForwardedIdentity | null;
+  // Jalur chat: "instagram" = DM Instagram (tanpa nomor HP; alat jadwal pribadi/booking tidak tersedia).
+  channel?: Channel;
 };
+type Channel = "waba" | "bablast" | "instagram";
+/** Jalur dari kolom channel pesan inbox. */
+function chanOf(v: string | null | undefined): Channel {
+  return v === "bablast" ? "bablast" : v === "instagram" ? "instagram" : "waba";
+}
+
+// DM Instagram tidak membawa nomor HP: identitas pasien & booking (yang bergantung pada nomor) tidak dipakai.
+// AI menjawab info (harga, layanan, lokasi, jam, jadwal kosong) dan mengarahkan booking ke WhatsApp klinik.
+const IG_ALLOWED_TOOLS = new Set(["get_available_slots", "calculate_price", "recommend_therapist", "send_brochure", "handoff_to_admin"]);
+function toolsFor(ctx: Ctx) {
+  return ctx.channel === "instagram" ? TOOLS.filter((t: any) => IG_ALLOWED_TOOLS.has(t.name)) : TOOLS;
+}
 type ForwardedIdentity = { patient_id: string; patient_name: string; registered_phone: string; appointment_id: string | null };
 
 const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
@@ -903,6 +918,9 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
 }
 
 async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
+  if (ctx.channel === "instagram" && !IG_ALLOWED_TOOLS.has(name)) {
+    return { ok: false, error: "alat ini tidak tersedia di DM Instagram (tidak ada nomor HP). Arahkan pasien lanjut lewat WhatsApp klinik." };
+  }
   switch (name) {
     case "lookup_patient": {
       const patients = await loadPatients(ctx);
@@ -1574,6 +1592,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
 function contextHeader(ctx: Ctx, hint: string): string {
   const n = witaParts(ctx.now);
   const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][n.dow];
+  if (ctx.channel === "instagram") {
+    return `Sekarang: ${hari}, ${n.date} pukul ${n.time} WITA.\nChat ini DM INSTAGRAM (bukan WhatsApp), tanpa nomor HP. Akun Instagram pengirim: ${ctx.conv.contact_name || "(tidak diketahui)"}.\n${hint}`;
+  }
   return `Sekarang: ${hari}, ${n.date} pukul ${n.time} WITA.\nNomor pasien: ${ctx.conv.wa_id}. Nama profil WhatsApp: ${ctx.conv.contact_name || "(tidak ada)"}.\n${hint}`;
 }
 
@@ -1671,7 +1692,7 @@ function recordUsage(model: string, usage: any) {
 
 let useLongCache = true; // turun ke false bila API menolak cache 1 jam
 
-async function callClaude(system: string, messages: any[], model: string = MODEL, maxTokens = 4096) {
+async function callClaude(system: string, messages: any[], model: string = MODEL, maxTokens = 4096, tools: any[] = TOOLS) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("ANTHROPIC_API_KEY belum diset");
   // cache_control pada blok system men-cache alat + system prompt (dibaca ulang dengan harga ~10%).
@@ -1690,7 +1711,7 @@ async function callClaude(system: string, messages: any[], model: string = MODEL
         model,
         max_tokens: maxTokens,
         system: [{ type: "text", text: system, cache_control: long ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" } }],
-        tools: TOOLS,
+        tools,
         messages,
       }),
     });
@@ -2038,15 +2059,15 @@ function sanitizeAgentReply(txt: string): string {
 async function runAgent(ctx: Ctx, transcript: string, hint: string, model: string = MODEL): Promise<string> {
   const messages: any[] = [{
     role: "user",
-    content: `${contextHeader(ctx, hint)}\n\nPercakapan WhatsApp terbaru (pesan terakhir dari pasien, balas pesan itu):\n\n${transcript}`,
+    content: `${contextHeader(ctx, hint)}\n\nPercakapan ${ctx.channel === "instagram" ? "DM Instagram" : "WhatsApp"} terbaru (pesan terakhir dari pasien, balas pesan itu):\n\n${transcript}`,
   }];
   const system = systemPrompt(ctx);
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    let out = await callClaude(system, messages, model);
+    let out = await callClaude(system, messages, model, 4096, toolsFor(ctx));
     // Jawaban terpotong (batas token): jangan pernah dikirim ke pasien. Ulangi sekali dengan batas jauh lebih besar.
     if (out.stop_reason === "max_tokens") {
       console.error("[wa-ai-reply] jawaban terpotong (max_tokens), diulang dengan batas lebih besar", JSON.stringify(out.usage || {}));
-      out = await callClaude(system, messages, model, 16000);
+      out = await callClaude(system, messages, model, 16000, toolsFor(ctx));
       if (out.stop_reason === "max_tokens") throw new Error("jawaban model terpotong (max_tokens), tidak dikirim");
     }
     messages.push({ role: "assistant", content: out.content });
@@ -2108,7 +2129,14 @@ async function sendTextBablast(admin: Admin, clinicId: string, conv: any, body: 
     .update({ last_message_at: now, last_preview: body.slice(0, 120) }).eq("id", conv.id);
 }
 
-async function sendText(admin: Admin, clinicId: string, conv: any, body: string, channel: "waba" | "bablast" = "waba") {
+async function sendText(admin: Admin, clinicId: string, conv: any, body: string, channel: Channel = "waba") {
+  // Pengaman: percakapan Instagram tidak pernah dikirim lewat WhatsApp (dan sebaliknya).
+  if (channel === "instagram" || isIgConv(conv)) {
+    if (!isIgConv(conv)) throw new Error("jalur instagram untuk percakapan WhatsApp");
+    const r = await igSendAndRecord(admin, clinicId, conv, { text: body }, null);
+    if (!r.ok) throw new Error(`Instagram menolak: ${r.error}`);
+    return;
+  }
   if (channel === "bablast") return await sendTextBablast(admin, clinicId, conv, body);
   const { data: wa } = await admin.from("wa_settings")
     .select("api_key, number_key, enabled, inbox_enabled")
@@ -2143,7 +2171,13 @@ async function sendText(admin: Admin, clinicId: string, conv: any, body: string,
     .update({ last_message_at: now, last_preview: body.slice(0, 120) }).eq("id", conv.id);
 }
 
-async function sendImage(admin: Admin, clinicId: string, conv: any, url: string, title: string, channel: "waba" | "bablast" = "waba") {
+async function sendImage(admin: Admin, clinicId: string, conv: any, url: string, title: string, channel: Channel = "waba") {
+  if (channel === "instagram" || isIgConv(conv)) {
+    if (!isIgConv(conv)) throw new Error("jalur instagram untuk percakapan WhatsApp");
+    const r = await igSendAndRecord(admin, clinicId, conv, { image: url, title }, null);
+    if (!r.ok) throw new Error(`Instagram menolak gambar: ${r.error}`);
+    return;
+  }
   // API sesi Bablast hanya terdokumentasi untuk teks: flyer dikirim sebagai judul + tautan.
   if (channel === "bablast") return await sendTextBablast(admin, clinicId, conv, `${title}\n${url}`);
   const { data: wa } = await admin.from("wa_settings")
@@ -2664,7 +2698,7 @@ async function alertIfUnfinished(admin: Admin, conv: any, transcript: string, la
   const chat = await groupChatFor(admin, "booking_followup", "TELEGRAM_BOOKING_ALERT_CHAT_ID");
   await sendTelegram([
     "⚠️ Booking mungkin belum selesai",
-    `Pasien: ${conv.contact_name || "-"} (${conv.wa_id})`,
+    `Pasien: ${isIgConv(conv) ? igLabel(conv) : `${conv.contact_name || "-"} (${conv.wa_id})`}`,
     `Alasan: ${why}`,
     "",
     "Percakapan terakhir:",
@@ -2705,15 +2739,19 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
       admin, clinicId, conv, mode: "simulate", review: true, now: new Date(), actions: [], handoff: null,
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: kst?.knowledge_override ?? null,
+      channel: chanOf(msg.channel),
     };
+    const reviewIg = ctx.channel === "instagram";
 
     // Dikenali sebagai pasien lama atau baru (hanya untuk label di Telegram dan petunjuk AI).
-    const pids = await patientIdsByPhone(admin, clinicId, conv.wa_id);
+    const pids = reviewIg ? [] : await patientIdsByPhone(admin, clinicId, conv.wa_id);
     const { data: known } = pids.length
       ? await admin.from("patients").select("full_name, nickname")
         .eq("clinic_id", clinicId).in("id", pids).limit(3)
       : { data: [] };
-    const label = (known || []).length
+    const label = reviewIg
+      ? "DM Instagram"
+      : (known || []).length
       ? `pasien lama: ${(known || []).map((p: any) => p.nickname || p.full_name).join(" / ")}`
       : "nomor baru / belum terdaftar";
 
@@ -2728,8 +2766,8 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         .select("direction, body, msg_type, created_at, reply_to_wa_message_id").eq("conversation_id", conversationId).neq("status", "failed") // pesan keluar yang gagal terkirim tidak sampai ke pasien: jangan dianggap terkirim
         .lte("created_at", msg.created_at).order("created_at", { ascending: false }).limit(20);
       for (const h of hist || []) h.body = nk(h.body);
-      const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, Date.parse(msg.created_at));
-      const hint = (known || []).length
+      const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, Date.parse(msg.created_at), !reviewIg);
+      const hint = reviewIg ? await igHint(admin, clinicId) : (known || []).length
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
       if (isHomecareChat(transcript, String(msg.body || ""))) {
@@ -2758,7 +2796,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
     const t = witaParts(new Date(msg.created_at));
     const lines = [
       `📩 Pesan pasien (${t.time} WITA)`,
-      `Dari: ${conv.contact_name || "-"} (+${conv.wa_id}), ${label}${msg.channel === "bablast" ? " · 📱 lewat nomor Kimmy (Bablast)" : ""}`,
+      `Dari: ${isIgConv(conv) ? igLabel(conv) : `${conv.contact_name || "-"} (+${conv.wa_id})`}, ${label}${msg.channel === "bablast" ? " · 📱 lewat nomor Kimmy (Bablast)" : msg.channel === "instagram" ? " · 📷 balas lewat DM Instagram klinik" : ""}`,
       "",
       msg.body && msg.body.trim() ? msg.body : `[${msg.msg_type}]`,
       "",
@@ -3571,8 +3609,8 @@ async function offerWaitingSlotViaWa(admin: Admin, st: any, it: any, text: strin
   const { data: last } = await admin.from("wa_inbox_messages").select("created_at, channel")
     .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (!last || Date.now() - Date.parse(last.created_at) > 23.5 * 3600e3) return "jendela 24 jam sudah lewat";
-  const channel: "waba" | "bablast" = last.channel === "bablast" ? "bablast" : "waba";
-  if (channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false) return "jalur AI dimatikan";
+  const channel = chanOf(last.channel);
+  if (channel === "instagram" ? st.ai_instagram_enabled !== true : channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false) return "jalur AI dimatikan";
   await sendText(admin, conv.clinic_id, conv, text, channel);
   return "terkirim";
 }
@@ -3593,7 +3631,7 @@ async function waitingListScan(admin: Admin) {
 
   const { data: items } = await admin.from("waiting_list").select("*").eq("status", "waiting").limit(60);
   const { data: st } = await admin.from("wa_ai_settings")
-    .select("clinic_id, enabled, mode, ignored_phones, ai_watzap_enabled, ai_bablast_enabled").limit(1).maybeSingle();
+    .select("clinic_id, enabled, mode, ignored_phones, ai_watzap_enabled, ai_bablast_enabled, ai_instagram_enabled").limit(1).maybeSingle();
   const byClinic = new Map<string, any[]>();
   if (st?.clinic_id) byClinic.set(st.clinic_id, []);
   for (const it of items || []) byClinic.set(it.clinic_id, [...(byClinic.get(it.clinic_id) || []), it]);
@@ -3852,6 +3890,8 @@ async function liveWaitSeconds(admin: Admin, conv: any, st: any): Promise<number
  */
 async function channelOff(admin: Admin, st: any, messageId: string): Promise<boolean> {
   const { data } = await admin.from("wa_inbox_messages").select("channel").eq("id", messageId).maybeSingle();
+  // Instagram: mati kecuali owner menyalakannya (bawaan mati).
+  if (data?.channel === "instagram") return st.ai_instagram_enabled !== true;
   return data?.channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false;
 }
 
@@ -4086,7 +4126,7 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
   }
 
   try {
-    await sendText(admin, clinicId, pconv, draft, lastIn?.channel === "bablast" ? "bablast" : "waba");
+    await sendText(admin, clinicId, pconv, draft, chanOf(lastIn?.channel));
   } catch (e) {
     return await escalate(`gagal kirim ke pasien: ${String((e as Error)?.message || e).slice(0, 80)}`, draft);
   }
@@ -4212,6 +4252,24 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
+/** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik. */
+async function igHint(admin: Admin, clinicId: string): Promise<string> {
+  let wa = "";
+  try {
+    const { data: acc } = await admin.from("ig_accounts").select("wa_contact").eq("clinic_id", clinicId).maybeSingle();
+    wa = String(acc?.wa_contact || "").trim();
+    if (!wa) {
+      const { data: c } = await admin.from("clinics").select("phone").eq("id", clinicId).maybeSingle();
+      wa = String(c?.phone || "").trim();
+    }
+  } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
+  const waText = wa ? `WhatsApp ${wa} (wa.me/${normalizePhone(wa)})` : "WhatsApp klinik";
+  return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
+    "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
+    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ajak lanjut lewat ${waText} dengan ramah, sebutkan nomornya sekali, tanpa memaksa. ` +
+    "Jangan pernah mengaku sudah membooking atau mencatat jadwal dari DM Instagram. Bila ragu atau pasien keberatan pindah ke WhatsApp, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
+}
+
 async function handleInbound(admin: Admin, conversationId: string, messageId: string) {
   const { data: conv } = await admin.from("wa_inbox_conversations")
     .select("*").eq("id", conversationId).maybeSingle();
@@ -4225,8 +4283,11 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
   if (await channelOff(admin, st, messageId)) return; // jalur dimatikan owner selagi menunggu di antrean
   // Jalur pesan: nomor Kimmy (Bablast) dibalas lewat Bablast; nomor resmi lewat Watzap.
   const { data: chRow } = await admin.from("wa_inbox_messages").select("channel").eq("id", messageId).maybeSingle();
-  const viaBablast = chRow?.channel === "bablast";
-  const channel: "waba" | "bablast" = viaBablast ? "bablast" : "waba";
+  const channel = chanOf(chRow?.channel);
+  const viaBablast = channel === "bablast";
+  const viaIg = channel === "instagram";
+  // Pengaman: DM Instagram hanya untuk percakapan "ig:..." dan sebaliknya.
+  if (viaIg !== isIgConv(conv)) return;
   // Bila isi balasan admin tidak terbaca (hanya placeholder dari event status), AI buta konteks
   // di percakapan yang sudah ditangani admin. Bila admin membalas dalam 48 jam terakhir, AI hanya
   // menyusun draf ke Telegram (tidak membalas langsung); bila admin sudah membalas pesan ini, diam.
@@ -4293,6 +4354,13 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     // Balasan admin (HP/dashboard) masuk lewat webhook outgoing_message dengan isinya, jadi riwayat utuh.
     // Jendela 24 jam Meta tertutup (teks bebas tidak boleh) atau kunci Bablast tidak ada -> lepas klaim
     // lalu draf ke Telegram, supaya pesan tidak terlewat.
+    if (viaIg && mode === "live") {
+      const igWindowOpen = !!conv.last_inbound_at && Date.now() - Date.parse(conv.last_inbound_at) < 23 * 3600e3;
+      if (!igWindowOpen) {
+        await admin.from("wa_ai_logs").delete().eq("id", log.id);
+        return await reviewToTelegram(admin, conversationId, messageId);
+      }
+    }
     if (viaBablast && mode === "live") {
       const wabaWindowOpen = !!conv.last_inbound_at && Date.now() - Date.parse(conv.last_inbound_at) < 23 * 3600e3;
       if (!wabaWindowOpen || !Deno.env.get("BABLAST_WABA_API_KEY")) {
@@ -4304,7 +4372,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     // Admin sering membalas lewat dasbor/ponsel Watzap: tanyakan langsung ke Watzap.
     let watzapVariant = "";
     // Jalur Bablast tidak ada di riwayat Watzap: hanya cek balasan keluar yang tercatat di inbox (di atas).
-    if (!viaBablast) try {
+    if (!viaBablast && !viaIg) try {
       const chk = await lastMessageFromClinic(admin, clinicId, conv.wa_id);
       watzapVariant = chk.variant;
       await backfillAdminMessages(admin, clinicId, conv, chk.items);
@@ -4319,6 +4387,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       admin, clinicId, conv, mode, now: new Date(), actions: [], handoff: null,
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: st.knowledge_override ?? null,
+      channel,
     };
 
     // Lampiran (foto/rontgen/voice) tidak dibaca AI: diam-diam serahkan ke admin.
@@ -4332,17 +4401,18 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         .select("direction, body, msg_type, created_at, reply_to_wa_message_id").eq("conversation_id", conversationId).neq("status", "failed") // pesan keluar yang gagal terkirim tidak sampai ke pasien: jangan dianggap terkirim
         .order("created_at", { ascending: false }).limit(20);
       for (const h of hist || []) h.body = nk(h.body);
-      const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, undefined, !viaBablast);
+      const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, undefined, !viaBablast && !viaIg);
       transcriptForAlert = transcript;
 
-      const knownIds = await patientIdsByPhone(admin, clinicId, conv.wa_id);
+      const knownIds = viaIg ? [] : await patientIdsByPhone(admin, clinicId, conv.wa_id);
       const known = knownIds.length;
       const lanjutChat = msg.msg_type === "button" && /lanjut chat/i.test(String(msg.body || ""));
-      const hint = (lanjutChat
+      let hint = (lanjutChat
         ? "Pasien menekan tombol \"Lanjut chat\" . Pesan sebelumnya ada di riwayat: JAWAB pertanyaan terakhir pasien yang belum terjawab, jangan minta pasien mengulang. Bila tidak ada pertanyaan, sapa singkat dan tanyakan keperluannya. "
         : "") + (known
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).");
+      if (viaIg) hint = await igHint(admin, clinicId);
 
       if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);
@@ -4437,7 +4507,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         const { data: newestIn } = await admin.from("wa_inbox_messages")
           .select("id").eq("conversation_id", conversationId).eq("direction", "in")
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
-        const staffFirst = !viaBablast
+        const staffFirst = !viaBablast && !viaIg
           ? await staffRepliedSince(admin, clinicId, conversationId, conv.wa_id, msg.created_at)
           : false;
         // Admin membooking nomor ini selagi AI menyusun jawaban: info slot AI sudah usang (slot itu justru milik pasien ini).

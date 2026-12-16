@@ -8,9 +8,11 @@ import { getCachedClinicId } from '@/lib/api';
 const CHANNELS = [
   { key: 'ai_watzap_enabled', label: 'Watzap', hint: 'Nomor resmi' },
   { key: 'ai_bablast_enabled', label: 'Bablast', hint: 'Nomor Kimmy' },
+  // Instagram bawaan MATI (null/false = mati), dua jalur WhatsApp bawaan hidup.
+  { key: 'ai_instagram_enabled', label: 'Instagram', hint: 'DM Instagram', defaultOff: true },
 ];
 
-// Dua saklar AI per jalur. Mati = AI tidak membalas dan tidak mengirim draf ke Telegram.
+// Saklar AI per jalur. Mati = AI tidak membalas dan tidak mengirim draf ke Telegram.
 export default function AiChannelToggles() {
   const { toast } = useToast();
   const [clinicId, setClinicId] = useState(null);
@@ -24,11 +26,19 @@ export default function AiChannelToggles() {
       const cid = await getCachedClinicId(s?.session?.user?.id);
       if (!alive || !cid) return;
       setClinicId(cid);
-      const { data } = await supabase
+      let { data, error } = await supabase
         .from('wa_ai_settings')
-        .select('enabled, ai_watzap_enabled, ai_bablast_enabled')
+        .select('enabled, ai_watzap_enabled, ai_bablast_enabled, ai_instagram_enabled')
         .eq('clinic_id', cid)
         .maybeSingle();
+      if (error) {
+        // Kolom Instagram belum ada di database: tampilkan dua saklar WhatsApp saja.
+        ({ data } = await supabase
+          .from('wa_ai_settings')
+          .select('enabled, ai_watzap_enabled, ai_bablast_enabled')
+          .eq('clinic_id', cid)
+          .maybeSingle());
+      }
       if (alive && data) setValues(data);
     })();
     return () => { alive = false; };
@@ -59,11 +69,13 @@ export default function AiChannelToggles() {
     <div className="rounded-app-lg border border-app-border bg-white p-3 shadow-sm">
       <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-800">
         <Bot className="h-4 w-4 text-app-accent" aria-hidden="true" />
-        AI Agent WhatsApp
+        AI Agent WhatsApp & Instagram
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        {CHANNELS.map(({ key, label, hint }) => {
-          const on = values[key] !== false;
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {CHANNELS.map(({ key, label, hint, defaultOff }) => {
+          // Kolom Instagram belum ada (migrasi belum dipasang): saklarnya tidak ditampilkan.
+          if (defaultOff && !(key in values)) return null;
+          const on = defaultOff ? values[key] === true : values[key] !== false;
           return (
             <label
               key={key}
@@ -87,7 +99,7 @@ export default function AiChannelToggles() {
       </div>
       {values.enabled === false && (
         <p className="mt-2 text-xs text-amber-700">
-          Saklar utama AI sedang mati di Pengaturan, jadi kedua jalur tidak membalas walaupun toggle ini aktif.
+          Saklar utama AI sedang mati di Pengaturan, jadi semua jalur tidak membalas walaupun toggle ini aktif.
         </p>
       )}
     </div>
