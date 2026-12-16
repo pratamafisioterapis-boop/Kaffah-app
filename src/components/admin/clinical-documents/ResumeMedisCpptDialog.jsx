@@ -204,7 +204,8 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
       `*Salam Sehat,*\n${clinicName}`;
 
     const { data: wa } = await getWaApiSettings();
-    if (wa?.enabled && wa?.api_key) {
+    // Resume medis tetap dikirim otomatis walau WaAuto mati (WaAuto hanya untuk template booking).
+    if (wa?.api_key) {
       const { data: res, error } = await supabase.rpc('send_invoice_whatsapp', {
         p_phone: phone, p_message: caption, p_file_base64: fileUrl, p_filename: `${fileName}.pdf`,
       });
