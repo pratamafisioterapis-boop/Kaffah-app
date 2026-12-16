@@ -18,7 +18,21 @@ export type SenderPatient = {
   phone_owner_name?: string | null;
   phone_owner_relation?: string | null;
   phone_owner_title?: string | null;
+  /** Usia (tahun) atau tanggal lahir, untuk mengenali pasien anak-anak. */
+  age?: number | null;
+  birth_date?: string | null;
 };
+
+/** Pasien anak (di bawah 13 tahun): nomor WhatsApp-nya hampir pasti milik orang tua/keluarga, jadi ia bukan pengirim
+ *  chat walau data lama menandai nomor itu "sendiri" tanpa dipastikan admin. */
+export function isChildPatient(p: SenderPatient, now: number = Date.now()): boolean {
+  let age = typeof p.age === "number" ? p.age : null;
+  if (age === null && p.birth_date) {
+    const t = Date.parse(String(p.birth_date).slice(0, 10));
+    if (!Number.isNaN(t)) age = Math.floor((now - t) / 31557600000);
+  }
+  return age !== null && age >= 0 && age < 13;
+}
 
 const RELATION_LABEL: Record<string, string> = {
   anak: "anak", menantu: "menantu", suami: "suami", istri: "istri", orang_tua: "orang tua", mertua: "mertua", saudara: "saudara",
@@ -267,6 +281,22 @@ function guessSenderInner(opts: {
     if (!borrowed) {
       return { kind: "patient", patient: p, sapaan: patientCallNameOf(p), why: `menurut data pasien, nomor ini nomor ${p.full_name} sendiri`, basis: "self", confident: true };
     }
+  }
+
+  // Semua pasien di nomor ini anak-anak dan nomornya tidak ditandai milik keluarga: yang chat orang tua/keluarganya.
+  // Sapa dengan nama profil WhatsApp bila tampak nama orang (bukan nama anaknya), dan jangan tanya siapa yang chat.
+  if (pts.length && pts.every((p) => isChildPatient(p))) {
+    const first = profileFirstName(contact);
+    const firstOk = first && !pts.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) &&
+      !inactive.some((p) => sameName(first, `${p.full_name || ""} ${p.nickname || ""}`)) && !(aboutName && sameName(first, aboutName));
+    const kids = pts.map((p) => p.full_name).filter(Boolean).join(", ");
+    return {
+      kind: "other",
+      sapaan: firstOk ? `${forOther?.senderTitle || "Kak"} ${first[0].toUpperCase()}${first.slice(1)}` : (forOther?.senderTitle || ""),
+      why: `pasien di nomor ini masih anak-anak (${kids}), jadi yang chat orang tua atau keluarganya`,
+      basis: "relation",
+      confident: true,
+    };
   }
 
   const neutral = (why: string, kind: SenderGuess["kind"] = "unknown", basis: SenderGuess["basis"] = "none"): SenderGuess => {

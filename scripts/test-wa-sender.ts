@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -359,5 +359,29 @@ t("pemilik nomor bukan pasien, satu pasien keluarga: contoh nama pasien tetap di
   const h = senderHint(g, [ani], "");
   assert.match(h, /BUKAN nomor pasien sendiri/);
   assert.match(h, /mis\. "untuk Ibu Ani"/);
+});
+t("pasien anak tanpa pemilik nomor (Adik Keenan): yang chat orang tuanya, sapa nama profil, tidak ditanya", () => {
+  const keenan = { id: "k1", full_name: "Muhammad Keenan Baheen Pangestu", nickname: "Adik Keenan", gender: "Laki-laki", birth_date: "2022-08-24", phone_owner_name: null, phone_owner_relation: null, phone_owner_title: null };
+  assert.ok(isChildPatient(keenan, Date.parse("2026-12-16")));
+  assert.ok(!isChildPatient({ ...keenan, birth_date: "1990-01-01" }));
+  assert.ok(isChildPatient({ id: "k9", full_name: "Anak", age: 4 }));
+  const g = guessSender({ patients: [keenan], contactName: "ayudina", transcript: tr("Pasien: baik terima kasih") });
+  assert.equal(g.kind, "other");
+  assert.equal(g.sapaan, "Kak Ayudina");
+  const h = senderHint(g, [keenan], "");
+  assert.match(h, /BUKAN pasien terdaftar/);
+  assert.match(h, /"Kak Ayudina"/);
+  assert.ok(!/BELUM JELAS/.test(h));
+  // Profil kosong: tetap bukan anaknya, sapaan netral.
+  const g2 = guessSender({ patients: [keenan], contactName: "", transcript: "" });
+  assert.equal(g2.kind, "other");
+  assert.equal(g2.sapaan, "");
+  // Profil = nama anaknya: tidak dipakai sebagai sapaan.
+  assert.equal(guessSender({ patients: [keenan], contactName: "Keenan", transcript: "" }).sapaan, "");
+  // Admin memastikan nomor milik orang tua (Ayudina): tetap dari data pemilik.
+  const owned = { ...keenan, phone_owner_name: "Ayudina", phone_owner_relation: "orang_tua" };
+  assert.equal(guessSender({ patients: [owned], contactName: "ayudina", transcript: "" }).basis, "owner");
+  // Admin memastikan nomor milik anak sendiri: dihormati.
+  assert.equal(guessSender({ patients: [{ ...keenan, phone_owner_relation: "sendiri" }], contactName: "x", transcript: "" }).basis, "self");
 });
 console.log(`\n${n} uji lulus`);
