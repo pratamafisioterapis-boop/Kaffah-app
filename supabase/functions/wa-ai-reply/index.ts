@@ -1596,7 +1596,7 @@ async function senderGuessFor(admin: any, clinicId: string, waId: string, contac
     const [pids, inactive] = await Promise.all([patientIdsByPhone(admin, clinicId, waId), inactivePatientsByPhone(admin, clinicId, waId)]);
     let pts: any[] = [];
     if (pids.length) {
-      pts = await selectWithPhoneOwner("id, full_name, nickname, gender", (cols) =>
+      pts = await selectWithPhoneOwner("id, full_name, nickname, gender, birth_date", (cols) =>
         admin.from("patients").select(cols).eq("clinic_id", clinicId).eq("status", "aktif").in("id", pids).limit(10));
     }
     return guessSender({ patients: pts, contactName, transcript, inactive });
@@ -2099,7 +2099,7 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
       // yang nomornya dicatat sama. Hanya pasien yang nomor HP-nya = nomor chat yang dihitung (bukan anggota keluarga lain).
       const own = (pts as any[]).filter((p) => ctx.ownPatientIds?.has(p.patient_id));
       const ownPts = own.map((p) => ({
-        id: p.patient_id, full_name: p.full_name, nickname: p.nickname, gender: p.gender,
+        id: p.patient_id, full_name: p.full_name, nickname: p.nickname, gender: p.gender, age: p.age ?? null,
         phone_owner_name: p.phone_owner?.name ?? null, phone_owner_relation: p.phone_owner?.relation ?? (p.phone_is_own ? "sendiri" : null), phone_owner_title: p.phone_owner?.title ?? null,
       }));
       const sg = guessSender({ patients: ownPts, contactName: ctx.conv.contact_name, transcript, inactive });
