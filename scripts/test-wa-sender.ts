@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, parseForwardedReminder, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -398,5 +398,15 @@ t("pasien belum disebut pengirim: tanya dulu", () => {
   assert.equal(unnamedPatientHint(pts, tr("Pasien: jadwalkan pak karim jam 14.30")), "");
   assert.equal(unnamedPatientHint(pts, tr("Pasien: untuk saya ya jam 14.30")), "");
   assert.equal(unnamedPatientHint([pts[0]], transcript), "");
+});
+
+// Pengingat klinik yang diteruskan pasien dari nomor lain (kasus Ibu Harni): nama + jam + tanggal terbaca.
+t("pengingat diteruskan: nama, jam, tanggal", () => {
+  const rem = "Selamat Pagi Ibu Sari\n\nKami dari Kaffah Physiotherapy ingin mengingatkan bahwa sesi fisioterapi Anda akan berlangsung hari ini pukul 13:00.\n\nDatang tepat waktu sangat membantu kami. Apabila keterlambatan lebih dari 15 menit, sesi terapi tetap berjalan.\nSalam sehat,\nKaffah Physiotherapy";
+  assert.deepEqual(parseForwardedReminder(rem, "2026-12-16"), { name: "Ibu Sari", time: "13:00", dates: ["2026-12-16"] });
+  const book = "Terima kasih sudah melakukan booking jadwal fisioterapi di Kaffah Physiotherapy.Jadwal Ibu Sari sudah tercatat untuk Sabtu, 12 Dec 2026 dipukul 13:30 .\nSalam sehat, Kaffah Physiotherapy";
+  assert.deepEqual(parseForwardedReminder(book, "2026-12-10"), { name: "Ibu Sari", time: "13:30", dates: ["2026-12-12"] });
+  assert.equal(parseForwardedReminder("Bisa reschedule jadwal jam 13:00?", "2026-12-16"), null);
+  assert.equal(parseForwardedReminder("Selamat pagi kak, saya ingin mengingatkan bahwa sesi saya pukul 10.00", "2026-12-16"), null);
 });
 console.log(`\n${n} uji lulus`);

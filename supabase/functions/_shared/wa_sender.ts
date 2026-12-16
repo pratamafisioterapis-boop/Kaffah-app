@@ -491,3 +491,38 @@ export function unnamedPatientHint(patients: HintPatient[], transcript: string):
     ` Nama pasien yang hanya muncul di pesan klinik sebelumnya (balasan klinik/AI di riwayat) BELUM pasti, walau pengirim tidak membantah: JANGAN mengulang nama itu dan JANGAN membuat atau memindah jadwal dulu.` +
     ` Tanyakan singkat jadwalnya untuk siapa, sambil tetap menjawab pertanyaan jam/terapis.${suggest}`;
 }
+
+/**
+ * Pesan klinik yang diteruskan pasien (pengingat terapi pagi, konfirmasi booking, konfirmasi perubahan jadwal).
+ * Pasien kadang chat dari nomor lain (mis. nomor terdaftar milik anaknya) lalu meneruskan pengingat ke admin.
+ * Dari teks itu sistem bisa tahu pasiennya: nama sapaan + jam (+ tanggal bila disebut).
+ * msgDate: tanggal pesan diteruskan (YYYY-MM-DD, WITA). dates = tanggal kandidat jadwal (terdekat dulu).
+ */
+export type ForwardedReminder = { name: string; time: string; dates: string[] };
+const MONTHS: Record<string, number> = {
+  jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mar: 3, maret: 3, march: 3, apr: 4, april: 4,
+  mei: 5, may: 5, jun: 6, juni: 6, june: 6, jul: 7, juli: 7, july: 7, agu: 8, agt: 8, aug: 8, agustus: 8, august: 8,
+  sep: 9, sept: 9, september: 9, okt: 10, oct: 10, oktober: 10, october: 10, nov: 11, november: 11,
+  des: 12, dec: 12, desember: 12, december: 12,
+};
+const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+export function parseForwardedReminder(body: string, msgDate: string): ForwardedReminder | null {
+  const text = String(body || "").normalize("NFKC").replace(/\s+/g, " ");
+  if (!/kaffah/i.test(text)) return null;
+  if (!/ingin mengingatkan bahwa sesi|terima kasih sudah melakukan booking|permintaan perubahan jadwal/i.test(text)) return null;
+  const nm = text.match(/\bJadwal\s+([^.,!?]+?)\s+(?:sudah\s+)?(?:tercatat|berubah|dipindah)/) ||
+    text.match(/Selamat\s+(?:pagi|siang|sore|malam)\s+([^.,!?]+?)(?=\s+Kami\b|[,.!?]|$)/i);
+  const tm = text.match(/(?:di)?pukul\s+(\d{1,2})[:.](\d{2})/i);
+  if (!nm || !tm) return null;
+  const name = nm[1].trim().slice(0, 60);
+  if (cleanPatientName(name).length < 3) return null;
+  const time = `${tm[1].padStart(2, "0")}:${tm[2]}`;
+  const dm = text.match(/(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{4})/);
+  let dates: string[];
+  if (dm && MONTHS[dm[2].toLowerCase()]) {
+    dates = [`${dm[3]}-${String(MONTHS[dm[2].toLowerCase()]).padStart(2, "0")}-${dm[1].padStart(2, "0")}`];
+  } else if (/hari ini/i.test(text)) dates = [msgDate];
+  else if (/\bbesok\b/i.test(text)) dates = [addDays(msgDate, 1)];
+  else dates = [msgDate, addDays(msgDate, 1), addDays(msgDate, 2)];
+  return { name, time, dates };
+}
