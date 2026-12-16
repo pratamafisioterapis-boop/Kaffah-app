@@ -95,7 +95,7 @@ const STROKE_ALLOWED_TEXT = "Fisio Annisa, Fisio Dila, atau Fisio Prasetyo";
 // massage, dan pre-post operasi butuh sesi panjang: jam 14.30 dilewati (tidak ditawarkan, tidak dibooking).
 const SHORT_SLOT_TIME = "14:30";
 const LONG_SESSION_KINDS = ["dua_keluhan", "recovery", "spot_massage", "post_operasi"];
-const LONG_SESSION_RE = /(dua|2|tiga|3)\s*keluhan|recovery|massage|pijat|post[\s-]?op|pre[\s-]?post|operasi/i;
+const LONG_SESSION_RE = /\b(dua|2|tiga|3)\s*keluhan|recovery|\b(sport|spot)\s*massage|\b(post|pasca|paska|setelah|habis)[\s-]*op(erasi)?\b|pre[\s-]?post/i;
 const LONG_RECAP_TYPE_RE = /dua keluhan|tiga keluhan|recovery/i;
 const LONG_RECAP_SERVICE_RE = /pre-post operative|recovery/i;
 
