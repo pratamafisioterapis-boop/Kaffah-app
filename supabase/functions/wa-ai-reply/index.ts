@@ -3668,12 +3668,14 @@ async function enqueue(admin: Admin, conversationId: string, messageId: string) 
 
   const { data: st } = await admin.from("wa_ai_settings").select("*").eq("clinic_id", clinicId).maybeSingle();
   if (!st?.enabled) return; // MATI: tidak melakukan apa pun, tidak mencatat apa pun.
-  if (isIgnoredPhone(st, conv.wa_id)) return; // nomor admin sendiri: tanpa balasan & tanpa draf Telegram
+  // Nomor terapis dicek SEBELUM daftar nomor dikecualikan: nomor terapis biasanya juga ada di daftar itu
+  // (agar AI tidak membalasnya sebagai pasien), tetapi jawabannya atas pertanyaan/keluhan pasien tetap harus diteruskan.
   if (await isTherapistPhone(admin, clinicId, conv.wa_id)) {
     // nomor terapis: bukan pasien, jangan dijawab AI. Jawaban atas keluhan pasien diolah dan diteruskan.
     await handleTherapistMessage(admin, clinicId, conv, messageId).catch((e) => console.error("[wa-ai-reply] relay terapis gagal", e));
     return;
   }
+  if (isIgnoredPhone(st, conv.wa_id)) return; // nomor admin sendiri: tanpa balasan & tanpa draf Telegram
   if (await channelOff(admin, st, messageId)) return; // jalur dimatikan owner: diam total
 
   // Mode review: semua pesan pasien -> draf AI ke Telegram owner, setelah jeda minimal
