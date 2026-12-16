@@ -11,26 +11,13 @@ import { Users, Plus, X, Search, Trash2, Link2, Phone, History, ChevronDown, Che
 import { supabase } from '@/lib/customSupabaseClient';
 import { searchPatientsWith } from '@/lib/patientSearch';
 import { getClinicTimezone, tzLabel } from '@/lib/clinicTime';
+import { RELATION_CHOICES, relationSentence, toStored } from '@/lib/familyRelations';
 
-// Hubungan yang dipilih staf. 'anak' tidak disimpan sendiri: disimpan sebagai
-// 'orang_tua' dengan arah dibalik (lihat saveRelation).
-const RELATION_OPTIONS = [
-    { value: 'pasangan', label: 'pasangan' },
-    { value: 'orang_tua', label: 'orang tua' },
-    { value: 'anak', label: 'anak' },
-    { value: 'saudara', label: 'saudara' },
-    { value: 'kerabat', label: 'kerabat' },
-];
+// Hubungan yang dipilih staf. Hubungan kebalikan (anak, cucu, keponakan,
+// menantu) disimpan dengan arah dibalik (lihat toStored di familyRelations).
+const RELATION_OPTIONS = RELATION_CHOICES.map(r => ({ value: r.value, label: r.label.toLowerCase() }));
 
-const relationText = (rel, fromName, toName) => {
-    const label = {
-        pasangan: 'pasangan dari',
-        orang_tua: 'orang tua dari',
-        saudara: 'saudara dari',
-        kerabat: 'kerabat dari',
-    }[rel.relation] || rel.relation;
-    return `${fromName} adalah ${label} ${toName}`;
-};
+const relationText = (rel, fromName, toName) => relationSentence(rel, fromName, toName);
 
 // Tabel yang dicatat ke audit_logs oleh trigger family_log_change (lihat
 // migrasi 20261215120000_family_audit_log.sql). changes.group_id menunjuk grup.
@@ -58,6 +45,7 @@ const describeLog = (log) => {
             if (added) return `membuat grup “${label}”`;
             if (removed) return `menghapus grup “${label}”`;
             if (c.old?.name !== c.new?.name) return `mengganti nama grup menjadi “${c.new?.name || label}”`;
+            if (c.old?.kind !== c.new?.kind) return `mengganti jenis grup menjadi ${c.new?.kind || ''}`;
             return 'mengubah catatan grup';
         case 'family_members':
             if (added) return `menambahkan anggota ${label}`;
@@ -225,13 +213,13 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
     const saveRelation = (group, aId, relation, bId) => run(async () => {
         if (!aId || !bId || aId === bId) throw new Error('Pilih dua anggota yang berbeda');
         // "A adalah anak dari B" == "B adalah orang tua dari A"
-        const swap = relation === 'anak';
+        const [stored, swap] = toStored(relation);
         const { error } = await supabase.from('family_relations').insert({
             clinic_id: patient.clinic_id,
             group_id: group.id,
             from_member_id: swap ? bId : aId,
             to_member_id: swap ? aId : bId,
-            relation: swap ? 'orang_tua' : relation,
+            relation: stored,
         });
         if (error) throw error;
     });
