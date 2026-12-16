@@ -10,8 +10,11 @@
 --   * process_booking_whatsapp_auto() membiarkan antrean booking tetap 'pending'
 --     saat WaAuto mati, lalu antrean itu ikut terkirim saat booking berikutnya
 --     masuk atau saat cron pagi, padahal jadwalnya bisa sudah lewat.
---   * Pengingat terapi (send_therapy_reminder) dan semua jalur kwitansi
---     (invoice_wa_*) ikut berhenti karena mensyaratkan wa_settings.enabled.
+--   * Pengingat terapi (send_therapy_reminder), semua jalur kwitansi
+--     (invoice_wa_*), laporan harian owner (send_daily_report_whatsapp) dan
+--     antrean WA booking ke terapis (send_booking_appointment_therapist_queue,
+--     sejak Okt 2026 tidak diisi lagi; notifikasi booking terapis lewat push)
+--     ikut berhenti karena mensyaratkan wa_settings.enabled.
 --
 -- Sekarang syarat jalur non-booking adalah API key WatZap terisi, bukan saklar
 -- WaAuto. Klinik lain belum punya API key, jadi tidak ada pengiriman baru untuk
@@ -34,7 +37,9 @@ BEGIN
     SELECT p.oid, p.oid::regprocedure AS sig,
            CASE
              WHEN p.proname = 'process_booking_whatsapp_auto' THEN 'booking'
-             WHEN p.proname = 'send_therapy_reminder'         THEN 'reminder'
+             WHEN p.proname IN ('send_therapy_reminder',
+                                'send_booking_appointment_therapist_queue') THEN 'reminder'
+             WHEN p.proname = 'send_daily_report_whatsapp'    THEN 'daily'
              ELSE 'invoice'
            END AS kind
     FROM pg_proc p
@@ -44,6 +49,8 @@ BEGIN
       AND p.proname IN (
         'process_booking_whatsapp_auto',
         'send_therapy_reminder',
+        'send_booking_appointment_therapist_queue',
+        'send_daily_report_whatsapp',
         'invoice_wa_send',
         'invoice_wa_send_file',
         'invoice_wa_start_check',
@@ -64,6 +71,9 @@ BEGIN
     ELSIF r.kind = 'reminder' THEN
       v_old := 'AND ws.enabled = true';
       v_rep := 'AND COALESCE(ws.api_key, '''') <> ''''';
+    ELSIF r.kind = 'daily' THEN
+      v_old := 'WHERE ws.enabled = true';
+      v_rep := 'WHERE COALESCE(ws.api_key, '''') <> ''''';
     ELSE
       v_old := ' AND s.enabled LIMIT 1';
       v_rep := ' AND COALESCE(s.api_key, '''') <> '''' LIMIT 1';
