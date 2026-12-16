@@ -486,7 +486,7 @@ async function loadPatients(ctx: Ctx) {
       family: {
         group: f.group_name,
         is_sender: !!f.is_sender,
-        relation_to_sender: f.relation_to_sender || null, // dari sudut pandang pengirim: orang_tua, anak, pasangan, saudara, kerabat
+        relation_to_sender: f.relation_to_sender || null, // dari sudut pandang pengirim: orang_tua, anak, pasangan, saudara, kerabat, kakek_nenek, cucu, paman_bibi, keponakan, mertua, menantu, sepupu, ipar (hanya grup berjenis keluarga)
         aliases: f.aliases || [], // panggilan yang dipakai pengirim ini untuk pasien tsb
         has_own_phone: own.length >= 8,
         phone_is_this_chat: own !== "" && own === senderWa,
