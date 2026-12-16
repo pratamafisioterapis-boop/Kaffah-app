@@ -302,7 +302,7 @@ action_by: user?.id,
               duration_minutes: formData.duration,
               patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
               guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
-              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,
+              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : (formData.booker_phone?.trim() || null),
               notes: formData.notes,
               status: 'confirmed'
           });
