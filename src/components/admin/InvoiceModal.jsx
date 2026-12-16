@@ -153,7 +153,8 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
   // ── Cek apakah klinik ini sudah punya API Key WA (untuk kirim otomatis) ───
   const fetchWaAvailability = async () => {
     const { data: waSettings } = await getWaApiSettings();
-    setWaAutoAvailable(!!(waSettings?.enabled && waSettings?.api_key));
+    // Kirim Otomatis kwitansi tidak ikut saklar WaAuto (WaAuto hanya untuk template booking).
+    setWaAutoAvailable(!!waSettings?.api_key);
   };
 
   // ── Fetch Invoice Settings ────────────────────────────────────────────────
