@@ -461,3 +461,33 @@ export function inactiveHint(inactive: SenderPatient[]): string {
     ` Bila pengirim belum jelas siapa, sapa "Kak" saja tanpa nama. JANGAN menanyakan hubungan pengirim dengan pasien itu.` +
     ` Bila pengirim menanyakan atau membicarakan pasien itu (mis. mengabarkan beliau sudah meninggal, atau menanyakan datanya), JANGAN membalas sendiri: panggil handoff_to_admin supaya admin yang membalas.`;
 }
+
+/**
+ * Satu nomor punya beberapa pasien, tetapi pengirim belum pernah menyebut jadwalnya untuk siapa (kasus Mas Sakti:
+ * agent menyebut "Bapak Mukhtar", lalu terus mengulang nama itu dari balasannya sendiri karena pengirim tidak membantah).
+ * Hanya pesan PENGIRIM yang dihitung; nama di pesan klinik bukan konfirmasi.
+ * patients: pasien di nomor ini; last_visit = tanggal terapi terakhir (YYYY-MM-DD) bila ada; is_sender = pasien ini
+ * pengirimnya sendiri (pemilik nomor yang juga pasien).
+ */
+export type HintPatient = { full_name?: string | null; nickname?: string | null; last_visit?: string | null; is_sender?: boolean; sapaan?: string | null };
+export function unnamedPatientHint(patients: HintPatient[], transcript: string): string {
+  if (patients.length < 2) return "";
+  const said = patientText(transcript);
+  if (!said.trim()) return "";
+  if (/\b(untuk|buat|utk)\s+(saya|sy|aku)\b|\b(saya|sy|aku)\s+sendiri\b/.test(said)) return "";
+  const named = patients.some((p) =>
+    cleanPatientName(`${p.full_name || ""} ${p.nickname || ""}`).split(" ").filter((w) => w.length >= 3)
+      .some((w) => new RegExp(`\\b${w}\\b`).test(said))
+  );
+  if (named) return "";
+  const recent = patients.filter((p) => p.last_visit).sort((a, b) => String(b.last_visit).localeCompare(String(a.last_visit)))[0];
+  const label = (p: HintPatient) => String(p.nickname || p.full_name || "").trim();
+  const suggest = recent
+    ? recent.is_sender
+      ? ` Sebut dulu pasien yang terakhir terapi (${label(recent)}, ${recent.last_visit}), mis. "untuk ${recent.sapaan || label(recent)} sendiri seperti biasa, atau untuk keluarga?"`
+      : ` Sebut dulu pasien yang terakhir terapi (${label(recent)}, ${recent.last_visit}), mis. "untuk ${label(recent)} seperti biasa?"`
+    : "";
+  return `PASIEN BELUM DISEBUT PENGIRIM: nomor ini punya ${patients.length} pasien (${patients.map(label).join(", ")}) dan pengirim BELUM menyebut jadwalnya untuk siapa.` +
+    ` Nama pasien yang hanya muncul di pesan klinik sebelumnya (balasan klinik/AI di riwayat) BELUM pasti, walau pengirim tidak membantah: JANGAN mengulang nama itu dan JANGAN membuat atau memindah jadwal dulu.` +
+    ` Tanyakan singkat jadwalnya untuk siapa, sambil tetap menjawab pertanyaan jam/terapis.${suggest}`;
+}

@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -383,5 +383,20 @@ t("pasien anak tanpa pemilik nomor (Adik Keenan): yang chat orang tuanya, sapa n
   assert.equal(guessSender({ patients: [owned], contactName: "ayudina", transcript: "" }).basis, "owner");
   // Admin memastikan nomor milik anak sendiri: dihormati.
   assert.equal(guessSender({ patients: [{ ...keenan, phone_owner_relation: "sendiri" }], contactName: "x", transcript: "" }).basis, "self");
+});
+
+// Kasus Mas Sakti: nomor punya beberapa pasien, pengirim belum menyebut untuk siapa; nama dari balasan klinik tidak dihitung.
+t("pasien belum disebut pengirim: tanya dulu", () => {
+  const pts = [
+    { full_name: "Budi Santoso", nickname: null, last_visit: "2026-12-12", is_sender: true, sapaan: "Mas Budi" },
+    { full_name: "Karim Dg Tola", nickname: null, last_visit: null },
+  ];
+  const transcript = tr("Pasien: Jam 15.30 masih kosong ya ?", "Klinik: Masih ada kak. Berkenan kami jadwalkan untuk Bapak Karim?", "Pasien: Kalau jam 14.30");
+  const h = unnamedPatientHint(pts, transcript);
+  assert.match(h, /BELUM menyebut/);
+  assert.match(h, /untuk Mas Budi sendiri seperti biasa/);
+  assert.equal(unnamedPatientHint(pts, tr("Pasien: jadwalkan pak karim jam 14.30")), "");
+  assert.equal(unnamedPatientHint(pts, tr("Pasien: untuk saya ya jam 14.30")), "");
+  assert.equal(unnamedPatientHint([pts[0]], transcript), "");
 });
 console.log(`\n${n} uji lulus`);
