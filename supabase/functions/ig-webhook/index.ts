@@ -17,6 +17,7 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
 const MAX_BODY = 256 * 1024;
 const ECHO_WAIT_MS = 5000;
+const ECHO_DEDUP_MS = 3 * 60 * 1000;
 
 function admin() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -81,6 +82,16 @@ async function handleEvent(db: any, clinicId: string, accountId: string, m: any)
     await new Promise((r) => setTimeout(r, ECHO_WAIT_MS));
     const { data: known } = await db.from("wa_inbox_messages").select("id").eq("wa_message_id", mid).maybeSingle();
     if (known) return;
+    // Pada Unified Login, ID pesan di respons kirim dan di event echo bisa berbeda penulisannya
+    // (awalan base64 lain), jadi cek ID saja meloloskan duplikat. Cadangan: kiriman aplikasi (AI/admin
+    // dari dasbor, origin null) ke percakapan yang sama dengan isi identik dalam 3 menit terakhir.
+    if (type === "text" || type === "button") {
+      const since = new Date(Date.parse(ts) - ECHO_DEDUP_MS).toISOString();
+      const { data: sameApp } = await db.from("wa_inbox_messages").select("id")
+        .eq("conversation_id", conv.id).eq("direction", "out").eq("channel", "instagram")
+        .is("origin", null).eq("body", body).gte("created_at", since).limit(1);
+      if (sameApp?.length) return;
+    }
     const { error } = await db.from("wa_inbox_messages").insert({
       clinic_id: clinicId, conversation_id: conv.id, direction: "out", wa_message_id: mid,
       msg_type: type === "unsupported" ? "text" : type, body, status: "sent", status_at: ts,
