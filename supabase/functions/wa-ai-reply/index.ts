@@ -1870,6 +1870,12 @@ ${ctx.corrections}` : ""}`;
 // ------------------------------------------------------------------ Claude
 
 const FAST_MODEL = Deno.env.get("WA_AI_FAST_MODEL") || "claude-haiku-5-5"; // balasan baku & penilai uji
+// Klinik selain Kaffah memakai model ini untuk semua balasan AI. Bisa diganti lewat secret WA_AI_OTHER_CLINIC_MODEL.
+const OTHER_CLINIC_MODEL = Deno.env.get("WA_AI_OTHER_CLINIC_MODEL") || "claude-haiku-4-5";
+/** Model untuk satu panggilan: klinik Kaffah memakai model yang diminta, klinik lain memakai OTHER_CLINIC_MODEL. */
+function modelFor(clinicId: string | null | undefined, model: string): string {
+  return clinicId && clinicId !== KAFFAH_CLINIC_ID ? OTHER_CLINIC_MODEL : model;
+}
 
 /** Catat pemakaian token per hari dan model (tampil di /status). Tidak boleh mengganggu alur utama. */
 function recordUsage(model: string, usage: any) {
@@ -2091,7 +2097,7 @@ async function reviewRequestReply(clinicId: string, transcript: string, lastBody
   if (afterFollowUp.length > 2) return null;
   if (admin && waId && await reviewAlreadyHandled(admin, clinicId, waId)) return null;
   try {
-    const { text } = await claudeTextMeta(REVIEW_CLASSIFY_SYSTEM, `${transcript.slice(-1800)}\n\nBalasan terakhir pasien: ${lastBody.slice(0, 400)}`, 20, FAST_MODEL);
+    const { text } = await claudeTextMeta(REVIEW_CLASSIFY_SYSTEM, `${transcript.slice(-1800)}\n\nBalasan terakhir pasien: ${lastBody.slice(0, 400)}`, 20, modelFor(clinicId, FAST_MODEL));
     return text.includes("[[POSITIF]]") ? kaffahReviewText(callName) : null;
   } catch (e) {
     console.error("[wa-ai-reply] klasifikasi balasan follow-up gagal, pakai alur biasa", e);
@@ -2147,7 +2153,7 @@ async function lightReply(transcript: string, lastBody: string, msgType: string,
         ? `Pengirim chat ini pasien terdaftar, panggil dengan nickname: ${callName} (JANGAN pakai "ka"/"kak").\n`
         : `Pengirim chat ini BUKAN pasien yang didaftarkan; sapa pengirim dengan "${callName}", jangan dengan nama pasien.\n`)
       : (sender && sender.kind !== "patient" && sender.confident ? "Pengirim chat ini BUKAN pasien yang didaftarkan; sapa pengirim dengan sapaan netral (kak), jangan dengan nama pasien.\n" : "");
-    const { text, stop } = await claudeTextMeta(LIGHT_SYSTEM, nameHint + transcript.slice(-2500), 120, FAST_MODEL);
+    const { text, stop } = await claudeTextMeta(LIGHT_SYSTEM, nameHint + transcript.slice(-2500), 120, modelFor(clinicId, FAST_MODEL));
     const txt = text.trim();
     if (!txt || txt.includes("[[AGEN]]")) return { handled: false, reply: "" };
     if (txt.includes("[[KOSONG]]")) return { handled: true, reply: "" };
@@ -2259,11 +2265,11 @@ async function runAgent(ctx: Ctx, transcript: string, hint: string, model: strin
   }];
   const system = systemPrompt(ctx);
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    let out = await callClaude(system, messages, model, 4096, toolsFor(ctx));
+    let out = await callClaude(system, messages, modelFor(ctx.clinicId, model), 4096, toolsFor(ctx));
     // Jawaban terpotong (batas token): jangan pernah dikirim ke pasien. Ulangi sekali dengan batas jauh lebih besar.
     if (out.stop_reason === "max_tokens") {
       console.error("[wa-ai-reply] jawaban terpotong (max_tokens), diulang dengan batas lebih besar", JSON.stringify(out.usage || {}));
-      out = await callClaude(system, messages, model, 16000, toolsFor(ctx));
+      out = await callClaude(system, messages, modelFor(ctx.clinicId, model), 16000, toolsFor(ctx));
       if (out.stop_reason === "max_tokens") throw new Error("jawaban model terpotong (max_tokens), tidak dikirim");
     }
     messages.push({ role: "assistant", content: out.content });
@@ -3036,7 +3042,7 @@ async function alertIfUnfinished(admin: Admin, conv: any, transcript: string, la
         UNFINISHED_SYSTEM,
         `${transcript.slice(-1800)}\n\nBalasan AI giliran ini: ${replied.slice(0, 400) || "(kosong)"}`,
         10,
-        FAST_MODEL,
+        modelFor(ctx.clinicId, FAST_MODEL),
       );
       unfinished = /BELUM/i.test(text);
     }
