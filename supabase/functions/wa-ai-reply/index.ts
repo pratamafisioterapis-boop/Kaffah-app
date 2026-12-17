@@ -16,6 +16,7 @@ import { igLabel, isIgConv, igSendAndRecord } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
+import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -45,8 +46,9 @@ const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu leb
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
 const MAX_BOOKINGS_PER_RUN = 3;
 const DEFAULT_MIN_DELAY_SECONDS = 120; // jeda minimal sebelum AI menjawab (bisa diubah owner lewat Telegram)
-// Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa.
-const isTextLike = (t: string) => t === "text" || t === "button";
+// Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa. Kartu kontak yang dibagikan
+// ("share kontak") juga: webhook sudah mengubahnya menjadi teks "👤 Kontak dibagikan: Nama, 08…" (lihat _shared/wa_contact.ts).
+const isTextLike = (t: string) => t === "text" || t === "button" || t === "contacts";
 // Serah-terima ke admin dilakukan DIAM-DIAM: pesan pasien tidak dibalas AI sama sekali, admin yang
 // membalas. Teks ini hanya muncul di log/Telegram, tidak pernah dikirim ke pasien.
 const SILENT_HANDOFF_NOTE = "(tidak dibalas AI; diserahkan ke admin)";
@@ -66,6 +68,10 @@ type Ctx = {
   bookedSlots?: Map<string, string>; // kunci therapist|date|HH:MM -> appointment_id yang sudah dibuat di putaran ini
   allowedPatientIds: Set<string>;
   ownPatientIds?: Set<string>; // pasien yang nomornya sama dengan nomor percakapan (bukan anggota keluarga lain)
+  // Kartu kontak yang dibagikan pengirim di chat ini: nomornya (format 08…) dan pasien terdaftar bernomor itu.
+  // Terpisah dari allowedPatientIds supaya jadwal/paket pasien itu TIDAK ikut terbuka ke pengirim; hanya boleh dibooking.
+  sharedContactPhones?: Set<string>;
+  contactPatientIds?: Set<string>;
   patientsLoaded: boolean;
   offeredSlots: Map<string, Slot & { date: string }>; // kunci: therapist|date|HH:MM
   knowledge?: string | null; // knowledge dari database (wa_ai_settings.knowledge_override)
@@ -299,6 +305,20 @@ const TOOLS = [
         appointment_id: { type: "string" },
         patient_id: { type: "string", description: "ID pasien terdaftar dari lookup_patient bila pasien yang dimaksud ada di sana; kosongkan bila tidak." },
         new_name: { type: "string", description: "Nama pasien yang benar PERSIS seperti yang diberikan pasien, termasuk sapaan bila disebut (mis. \"Ramli\", \"Bu Sulastri\"). Wajib bila patient_id kosong. Sistem menambah \"Ka\" hanya bila tanpa sapaan." },
+      },
+      required: ["appointment_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "attach_contact_phone",
+    description:
+      "Pasangkan nomor dari KARTU KONTAK yang dibagikan pengirim ke jadwal TAMU yang sudah dibuat untuk orang itu, ketika kartu baru dikirim SESUDAH booking dibuat (jadwal masih memakai nomor pengirim). Setelah ini pengingat dikirim ke nomor pasien itu, dan pengirim tetap tercatat sebagai pemesan. appointment_id harus dari get_my_appointments dan harus jadwal tamu (registered=false). contact_phone harus nomor yang ada di kartu kontak chat ini. Jangan dipakai untuk mengganti nomor pasien terdaftar atau home care.",
+    input_schema: {
+      type: "object",
+      properties: {
+        appointment_id: { type: "string" },
+        contact_phone: { type: "string", description: "Nomor dari kartu kontak (format 08…). Boleh dikosongkan bila hanya ada satu kartu kontak di chat." },
       },
       required: ["appointment_id"],
       additionalProperties: false,
@@ -951,7 +971,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       const ids = fwd ? [fwd.patient_id] : [...ctx.allowedPatientIds];
       const variants = phoneVariants(ctx.conv.wa_id);
       const startToday = witaTimestamp(witaParts(ctx.now).date, "00:00");
-      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, guest_complaint, notes, is_homecare, created_at, patients(full_name, nickname)";
+      const cols = "id, patient_id, therapist_id, appointment_date, duration_minutes, status, guest_name, guest_phone, guest_complaint, notes, is_homecare, created_at, patients(full_name, nickname)";
       const [byPatient, byGuest] = await Promise.all([
         ids.length
           ? ctx.admin.from("appointments").select(cols).eq("clinic_id", ctx.clinicId).in("patient_id", ids)
@@ -1164,8 +1184,9 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       let patientOwnPhone: string | null = null; // patients.phone pasien terdaftar (tujuan konfirmasi bila terisi)
       if (input.patient_id) {
         if (!ctx.patientsLoaded) await loadPatients(ctx);
-        if (!ctx.allowedPatientIds.has(input.patient_id)) {
-          return { ok: false, error: "patient_id tidak cocok dengan nomor ini atau keluarga yang terhubung" };
+        // Pasien terdaftar yang nomornya dikirim pengirim lewat kartu kontak juga boleh dibooking (pengirim = pemesan).
+        if (!ctx.allowedPatientIds.has(input.patient_id) && !ctx.contactPatientIds?.has(input.patient_id)) {
+          return { ok: false, error: "patient_id tidak cocok dengan nomor ini, keluarga yang terhubung, atau kartu kontak yang dibagikan" };
         }
         patientId = input.patient_id;
         const { data: pr } = await ctx.admin.from("patients").select("phone")
@@ -1191,9 +1212,20 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       if (input.patient_phone && !givenPhone) {
         return { ok: false, error: "nomor pasien tidak valid; tanyakan ulang nomornya atau kosongkan patient_phone" };
       }
+      // Nomor di kartu kontak sudah tercatat sebagai pasien terdaftar: pakai patient_id, jangan dijadikan tamu lagi.
+      if (!input.patient_id && givenPhone && ctx.sharedContactPhones?.has(givenPhone) && ctx.contactPatientIds?.size) {
+        const owners = await patientIdsByPhone(ctx.admin, ctx.clinicId, givenPhone);
+        const reg = owners.filter((id) => ctx.contactPatientIds!.has(id));
+        if (reg.length) {
+          return { ok: false, error: `nomor ${givenPhone} dari kartu kontak sudah terdaftar sebagai pasien (patient_id ${reg.join(", ")}; lihat KONTAK DIBAGIKAN PENGIRIM). Bila orang yang didaftarkan sama, panggil ulang dengan patient_id itu; bila orang lain di nomor yang sama, tanyakan dulu ke pengirim.` };
+        }
+      }
       const forOther = !patientId && !!input.booked_for_other;
       const local = forOther && givenPhone ? givenPhone : senderLocal;
       const phoneIsBooker = patientId ? !ctx.ownPatientIds?.has(patientId) : (forOther && !givenPhone);
+      // Nomor pemesan dicatat terpisah bila yang diterapi orang lain, supaya admin tahu siapa yang mendaftarkan dan
+      // pemesan tetap bisa mengurus jadwal itu lewat chat walau guest_phone berisi nomor pasien sendiri.
+      const bookerPhone = (forOther || phoneIsBooker) ? senderLocal : null;
       // Tujuan template booking mengikuti aturan DB yang sama dengan trigger (booking_confirmation_phone):
       // pasien anak / nomornya milik orang lain -> ke pemesan (nomor ini); pasien dewasa bernomor sendiri -> ke pasien.
       let confirmDest = patientId ? (patientOwnPhone || local) : local;
@@ -1219,6 +1251,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         guest_name: guestName,
         guest_phone: local,
         guest_phone_is_booker: phoneIsBooker,
+        booker_phone: bookerPhone,
         confirmation_to: confirmationTo,
         complaint: complaintText || null,
         age: input.age ?? null,
@@ -1266,6 +1299,10 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       if (phoneIsBooker) {
         const { error: flagErr } = await ctx.admin.from("appointments").update({ guest_phone_is_booker: true }).eq("id", id);
         if (flagErr) console.error("[wa-ai-reply] tandai nomor pemesan gagal", flagErr.message);
+      }
+      if (bookerPhone) {
+        const { error: bkErr } = await ctx.admin.from("appointments").update({ booker_phone: bookerPhone }).eq("id", id);
+        if (bkErr) console.error("[wa-ai-reply] simpan nomor pemesan gagal", bkErr.message);
       }
       // Konfirmasi WA (template) memakai jalur yang sama dengan booking dari admin.
       ctx.admin.functions
@@ -1428,6 +1465,45 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       appt.guest_name = newName;
       ctx.actions.push({ type: "rename_booking_patient", ...plan });
       return { ok: true, new_name: newName, patient_id: newPatientId, note: "Jadwal sudah dipindah/diganti namanya. Balas singkat bahwa jadwal dicatat atas nama baru." };
+    }
+
+    case "attach_contact_phone": {
+      const appt = ctx.myAppointments?.get(String(input.appointment_id));
+      if (!appt) return { ok: false, error: "jadwal ini tidak ditemukan untuk nomor ini; panggil get_my_appointments dulu" };
+      if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
+      if (appt.patient_id) return { ok: false, error: "jadwal ini milik pasien terdaftar; nomor pasien terdaftar tidak diubah lewat chat. Serahkan ke admin bila perlu." };
+      const contacts = [...(ctx.sharedContactPhones || [])];
+      if (!contacts.length) return { ok: false, error: "tidak ada kartu kontak bernomor di chat ini" };
+      let phone = input.contact_phone ? localPhone(contactPhone(String(input.contact_phone))) : "";
+      if (!phone) {
+        if (contacts.length > 1) return { ok: false, error: `ada beberapa kartu kontak (${contacts.join(", ")}); isi contact_phone sesuai orang yang didaftarkan` };
+        phone = contacts[0];
+      }
+      if (!ctx.sharedContactPhones!.has(phone)) return { ok: false, error: "nomor itu bukan dari kartu kontak di chat ini" };
+      const senderLocal = phoneVariants(ctx.conv.wa_id)[1] || ctx.conv.wa_id;
+      if (normalizePhone(phone) === normalizePhone(ctx.conv.wa_id)) return { ok: true, unchanged: true, note: "Nomor kartu sama dengan nomor chat ini; tidak ada yang diubah." };
+      if (appt.guest_phone && normalizePhone(appt.guest_phone) === normalizePhone(phone)) {
+        return { ok: true, unchanged: true, note: "Nomor ini sudah tercatat di jadwal tersebut." };
+      }
+      // Hanya jadwal yang masih memakai nomor pengirim (booking untuk orang itu dibuat sebelum kartu dikirim).
+      if (appt.guest_phone && normalizePhone(appt.guest_phone) !== normalizePhone(ctx.conv.wa_id)) {
+        return { ok: false, error: "jadwal ini sudah memakai nomor lain, bukan nomor pengirim; jangan diubah. Serahkan ke admin bila perlu." };
+      }
+      const w = witaParts(new Date(appt.appointment_date));
+      const plan = { appointment_id: appt.id, at: `${w.date} ${w.time}`, patient: appt.guest_name || null, guest_phone: phone, booker_phone: senderLocal };
+      if (ctx.mode === "simulate") {
+        ctx.actions.push({ type: "attach_contact_phone", simulated: true, ...plan });
+        return { ok: true, simulated: true, note: "Mode simulasi: jadwal tidak diubah." };
+      }
+      const { error } = await ctx.admin.from("appointments")
+        .update({ guest_phone: phone, guest_phone_is_booker: false })
+        .eq("id", appt.id).eq("clinic_id", ctx.clinicId).is("patient_id", null);
+      if (error) return { ok: false, error: `gagal menyimpan nomor: ${error.message}. Serahkan ke admin.` };
+      const { error: bkErr } = await ctx.admin.from("appointments").update({ booker_phone: senderLocal }).eq("id", appt.id);
+      if (bkErr) console.error("[wa-ai-reply] simpan nomor pemesan gagal", bkErr.message);
+      appt.guest_phone = phone;
+      ctx.actions.push({ type: "attach_contact_phone", ...plan });
+      return { ok: true, note: "Nomor dari kartu kontak sudah dicatat di jadwal itu; pengingat terapi berikutnya dikirim ke nomor tersebut. Balas singkat ke pengirim, mis. \"Baik kak, nomor Coach Mila sudah kami catat ya 🙏\" (pakai nama orangnya). Konfirmasi booking yang sudah terkirim tidak dikirim ulang." };
     }
 
     case "hold_reminder": {
@@ -1632,6 +1708,7 @@ ATURAN PENTING
 - Keluhan: boleh samar ("sakit", "pegal"); catat apa adanya, JANGAN ditanya ulang atau didetailkan. Saat create_booking, isi complaint dengan keluhan yang disebut pasien di chat WhatsApp, ditulis singkat dengan kata-kata pasien (mis. "nyeri lutut", "sakit"). Itu akan tampil sebagai Catatan appointment, jadi jangan menulis komentar tentang nama, nomor, atau proses booking di sana. Bila pasien tidak menyebut keluhan sama sekali, kosongkan complaint.
 - RESCHEDULE (pasien minta pindah/undur/majukan jadwal yang sudah terbooking): kamu yang menangani sampai selesai. Panggil get_my_appointments untuk tahu jadwalnya (bila ada beberapa, pastikan yang mana). Tanyakan hari/jam pengganti bila belum disebut, cek dengan get_available_slots (utamakan terapis yang sama), tawarkan slot, lalu setelah pasien memilih panggil reschedule_booking. Setelah berhasil, JANGAN menulis konfirmasi: sistem mengirim konfirmasi perubahan jadwal otomatis; tulis balasan akhir kosong. Pasien belum tahu kapan bisanya: "baik kak, kabari kami ya kalau sudah ada waktunya". JANGAN menyebut bahwa jadwal lama \"tetap tercatat\"/\"masih ada\" sampai pasien menentukan jam baru: bagi pasien yang sudah bilang reschedule itu tidak perlu dan membingungkan (hold_reminder tetap dipanggil diam-diam, tanpa disebut di balasan). Bila pasien sudah menyebut harinya tetapi belum jamnya, cukup minta jam yang diinginkan, mis. \"Baik bu, untuk hari Rabu silakan kabari jam yang diinginkan ya bu 🙏\".
 - JADWAL DARI PESAN DITERUSKAN: pengirim kadang chat dari nomor yang belum terdaftar lalu meneruskan pesan klinik (pengingat terapi pagi "Selamat Pagi Ibu X ... pukul 13:00", atau konfirmasi booking/perubahan jadwal). Bila get_my_appointments berisi forwarded_identity, sistem sudah mengenali pasiennya dari pesan itu: tangani reschedule/cancel seperti biasa dengan jadwal di appointments, JANGAN handoff hanya karena nomor ini tidak terdaftar, dan jangan menanyakan ulang identitasnya. Setelah reschedule_booking berhasil, balasan WAJIB ditulis (konfirmasi sistem pergi ke nomor terdaftar, bukan ke nomor ini): konfirmasi singkat jadwal barunya, lalu tanyakan izin memakai nomor ini untuk pengingat, mis. "Baik Bu, jadwal Ibu Harni sudah kami pindahkan ke Jumat, 18 Desember jam 14.30 dengan Fisio Alma ya 🙏 Oh iya Bu, di sistem kami nomor Ibu Harni tercatat dengan nomor berakhiran 4019, jadi pengingat terapi selama ini terkirim ke nomor itu. Apakah nomor ini boleh kami pakai untuk pengingat terapi dan info lainnya?" (4 digit dari forwarded_identity.registered_phone_tail; jangan menulis nomor lengkap). Bila forwarded_identity tidak ada dan jadwal tidak ditemukan, JANGAN menawarkan atau menjanjikan jadwal ulang: tanyakan nama lengkap pasien atau serahkan ke admin.
+- KARTU KONTAK DIBAGIKAN (pasien lama mendaftarkan orang lain lewat "share kontak"; di chat tampil sebagai "👤 Kontak dibagikan: Nama, 08…"): nama dan nomor orang itu sudah ada di kartu, JANGAN tanya nomornya lagi. Ikuti petunjuk KONTAK DIBAGIKAN PENGIRIM bila ada (terdaftar atau belum, patient_id atau booked_for_other + patient_phone). Pengirim adalah pemesan; aturan biasa tetap berlaku (konfirmasi jam dulu dengan "bisa, berkenan kami jadwalkan?", slot 14.30, keluhan). Nama kartu bisa julukan (mis. "Coach Mila"): untuk guest_name pakai nama yang disebut pengirim; bila tidak ada, tanyakan nama lengkapnya. Bila booking orang itu sudah dibuat sebelum kartu dikirim, panggil attach_contact_phone, jangan booking ulang.
 - NOMOR PENGINGAT: bila klinik sudah menanyakan apakah nomor ini boleh dipakai untuk pengingat dan pengirim setuju ("boleh", "iya", "pakai nomor ini saja"), panggil set_reminder_phone lalu balas singkat, mis. "Baik Bu, nomor ini sudah kami catat untuk pengingat terapi ya 🙏". Bila pengirim menolak atau ingin tetap di nomor lama, jangan panggil alat itu; balas singkat bahwa pengingat tetap dikirim ke nomor yang terdaftar.
 - CANCEL (pasien minta batal): panggil get_my_appointments, pastikan jadwal yang dimaksud. Sarankan dulu untuk dijadwalkan ulang di waktu lain ("apakah mau kami jadwalkan ulang di hari lain kak?"). Bila pasien memilih waktu baru: proses sebagai reschedule. Bila pasien tetap batal atau belum tahu waktunya: panggil cancel_booking, lalu balas singkat bahwa jadwalnya sudah dibatalkan dan sarankan booking lagi di waktu lain bila sudah ada waktu luang (mis. "baik kak, jadwalnya sudah kami batalkan ya. Kalau sudah ada waktu luang bisa langsung booking lagi di hari lain kak"). Bila pasien batal karena sakit, tambahkan doa singkat "semoga lekas membaik".
 - GANTI NAMA PADA JADWAL (pasien minta nama/pasien pada booking diganti, mis. salah daftar atau jadwal dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"): kamu yang menangani. Panggil get_my_appointments (pastikan jadwal yang dimaksud; bila beberapa, tanyakan) dan lookup_patient. Bila nama yang benar cocok dengan pasien terdaftar di nomor ini, panggil rename_booking_patient dengan patient_id-nya; bila tidak (pasien baru/tamu), panggil dengan new_name persis dari pasien. Berlaku untuk jadwal tamu maupun jadwal pasien terdaftar. Bila hasilnya galat (rekap sudah terisi, invoice, paket, home care) atau nama tidak jelas: handoff_to_admin, jangan membalas. Setelah berhasil balas singkat, mis. \"Baik kak, jadwal jam 15.00 sudah kami catat atas nama Ramli ya. Kami tunggu kedatangannya\". Pesan \"Hadir\" yang digabung dengan permintaan ganti nama tetap diproses (ganti nama dulu, lalu balas). Kamu tidak bisa memastikan nama baru itu pasien lama di nomor lain; catat sebagai nama yang diberikan pasien.
@@ -2284,6 +2361,38 @@ async function buildTranscript(
 }
 
 /**
+ * Kartu kontak yang dibagikan pengirim (mis. pasien lama mendaftarkan orang baru dengan "share kontak"): cocokkan
+ * nomornya dengan pasien terdaftar, simpan ke ctx untuk create_booking/attach_contact_phone, dan kembalikan petunjuk.
+ */
+async function sharedContactsContext(ctx: Ctx, transcript: string): Promise<string> {
+  if (ctx.channel === "instagram") return "";
+  const contacts = sharedContactsFromTranscript(transcript).slice(-3);
+  if (!contacts.length) return "";
+  const matches: ContactMatch[] = [];
+  ctx.sharedContactPhones ??= new Set();
+  ctx.contactPatientIds ??= new Set();
+  for (const c of contacts) {
+    const phone = c.phones[0];
+    let patients: ContactMatch["patients"] = [];
+    if (phone) {
+      ctx.sharedContactPhones.add(localPhone(phone));
+      const ids = ctx.replay ? [] : await patientIdsByPhone(ctx.admin, ctx.clinicId, phone);
+      if (ids.length) {
+        const { data } = await ctx.admin.from("patients").select("id, full_name, nickname, birth_date")
+          .eq("clinic_id", ctx.clinicId).eq("status", "aktif").in("id", ids).limit(5);
+        patients = (data || []).map((p: any) => ({
+          id: p.id, full_name: p.full_name, nickname: p.nickname,
+          age: p.birth_date ? Math.floor((ctx.now.getTime() - Date.parse(p.birth_date)) / (365.25 * 864e5)) : null,
+        }));
+        for (const p of patients) ctx.contactPatientIds.add(p.id);
+      }
+    }
+    matches.push({ contact: c, patients });
+  }
+  return sharedContactHint(matches, normalizePhone(ctx.conv.wa_id));
+}
+
+/**
  * Petunjuk tambahan untuk AI: terapis yang pernah menangani pasien lama (urut terbanyak) dan
  * koreksi owner terbaru dari Telegram (disimpan ke ctx.corrections).
  */
@@ -2354,6 +2463,8 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
       const sg = guessSender({ patients: [], contactName: ctx.conv.contact_name, transcript, inactive });
       if (sg.kind === "other") preloaded.push(senderHint(sg, [], transcript));
     }
+    const ch = await sharedContactsContext(ctx, transcript);
+    if (ch) preloaded.push(ch);
     // Pasien menanyakan riwayat/terapis yang pernah menangani, tetapi nomor ini tidak terdaftar atau belum punya riwayat
     // (pasien sering memakai nomor lain): cocokkan NAMA profil WhatsApp ke data pasien, lalu muat riwayat terapisnya.
     if (/fisio|terapis|riwayat|sebelumnya|kemarin|pernah|\btgl\b|tanggal/i.test(patientText) && ctx.conv.contact_name) {
@@ -2814,6 +2925,9 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
     }
     for (const r of ctx.actions.filter((a) => a.type === "rename_booking_patient")) {
       lines.push("", `✏️ Rencana ganti pasien/nama jadwal (belum diubah): ${r.at} · ${r.from_name || "-"} → ${r.to_name}${r.to_patient_id ? " (pasien terdaftar)" : ""}`);
+    }
+    for (const r of ctx.actions.filter((a) => a.type === "attach_contact_phone")) {
+      lines.push("", `📇 Rencana catat nomor dari kartu kontak (belum diubah): ${r.at} · ${r.patient || "-"} → ${r.guest_phone} (pemesan ${r.booker_phone})`);
     }
     for (const w of ctx.actions.filter((a) => a.type === "waiting_list")) {
       const when = w.preferred_date || "tanggal bebas";
@@ -3372,7 +3486,7 @@ async function addEvalCaseFromLog(admin: Admin, log: any, expected: string, sour
   }
 }
 
-const ACTION_TYPES = ["create_booking", "notify_therapist", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure", "ganti_nomor_pengingat"];
+const ACTION_TYPES = ["create_booking", "notify_therapist", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure", "ganti_nomor_pengingat", "attach_contact_phone"];
 
 async function runEvalCase(admin: Admin, clinicId: string, knowledge: string | null, c: any, forceModel?: string) {
   const now = new Date();

@@ -2,6 +2,7 @@
 // dan wa-watzap-webhook (Watzap). Keduanya menerima bentuk data Meta yang sama:
 // { contacts: [...], messages: [...], statuses: [...] }.
 
+import { describeSharedContacts, parseSharedContacts } from "./wa_contact.ts";
 import {
   adminClient,
   ensureConversation,
@@ -58,7 +59,9 @@ export function describe(msg: any): { body: string; mediaId?: string; mime?: str
     case "reaction":
       return { body: `Reaksi ${msg.reaction?.emoji ?? ""}` };
     case "contacts":
-      return { body: "👤 Kontak dibagikan" };
+      // Nama + nomor ikut disimpan (bukan hanya "Kontak dibagikan"): pasien lama sering mendaftarkan orang baru
+      // dengan share kontak, dan agent WA membaca nomornya dari teks ini.
+      return { body: describeSharedContacts(parseSharedContacts(msg.contacts)) };
     default:
       return { body: `[pesan ${msg.type} tidak didukung]` };
   }

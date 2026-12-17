@@ -418,6 +418,9 @@ useEffect(() => {
         )}
       </p>
     )}
+    {appointment.booker_phone && appointment.booker_phone !== (appointment.patient?.phone || appointment.guest_phone) && (
+      <p className="text-xs text-amber-700 mt-0.5">Dipesan oleh {appointment.booker_phone}</p>
+    )}
   </div>
 </div>
         <div className="flex items-start gap-3">

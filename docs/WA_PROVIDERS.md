@@ -47,6 +47,11 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
     (`fromBablast()`), event `incoming_message` / `outgoing_message` / status.
   - Bablast hanya meneruskan status pesan keluar tanpa isi untuk balasan admin dari HP
     (dicatat sebagai "balasan admin dari HP/dashboard Bablast").
+  - Kartu kontak ("share kontak") dari pasien: Watzap `type: "contacts"` (format Meta), Bablast
+    `message_type: "contacts"` dengan isi di `metadata.message.contacts` (cadangan `metadata.contacts`).
+    Keduanya disimpan sebagai `msg_type = 'contacts'` dengan teks `👤 Kontak dibagikan: Nama, 08…` (satu baris
+    per kontak, `_shared/wa_contact.ts`) dan diteruskan ke wa-ai-reply seperti teks. Pesan Bablast jenis lain
+    (gambar, suara, dokumen) masih dilewati webhook.
 - `supabase/functions/watzap-webhook/` — webhook lama (status pesan), jangan dihapus tanpa cek.
 - `supabase/functions/_shared/inbox.ts`, tabel `wa_inbox_conversations`, `wa_inbox_messages`
   (kolom `channel`), `wa_watzap_raw` (payload mentah, berguna untuk debug), `wa_watzap_config` (token webhook).
