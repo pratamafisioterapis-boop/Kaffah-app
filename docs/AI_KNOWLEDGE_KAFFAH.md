@@ -1,6 +1,6 @@
 # Knowledge Kaffah Physiotherapy untuk AI Balasan WhatsApp
 
-Status: terverifikasi pemilik (kecuali bagian yang bertanda menunggu). AI default MATI dan berjalan dalam mode simulasi.
+Status: terverifikasi pemilik (kecuali bagian yang bertanda menunggu). AI aktif dan membalas pasien WhatsApp.
 Sumber: kaffahphysio.id (dibaca 2026-11-20) dan data terapis di aplikasi.
 
 ## Identitas
@@ -130,8 +130,8 @@ Deteksi dari nomor WhatsApp pengirim:
 - Jadwal penuh: tawarkan jam lain atau hari lain yang bisa dipilih pasien, lalu langsung jadwalkan.
 - Home care: tidak diproses AI, diserahkan ke admin.
 
-## Mode uji
-- Tahap uji memakai mode simulasi: AI menampilkan booking yang akan dibuat tanpa menulis ke database. Tidak ada pesan terkirim ke pasien. Aktivasi hanya atas persetujuan pemilik.
+## Mode operasi
+- AI aktif: membalas pasien dan membuat booking langsung di aplikasi. Jangan menyebut mode ini kepada pasien. Perubahan mode hanya atas persetujuan pemilik.
 
 ## Kasus yang diserahkan ke admin (diam, tanpa balasan AI)
 Serahkan HANYA bila benar-benar perlu; jangan semua dialihkan. Saat diserahkan, AI tidak mengirim pesan apa pun, admin yang membalas.
