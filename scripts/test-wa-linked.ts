@@ -90,4 +90,9 @@ t("teman/rekan/kolega: terbaca teman, anggota grup teman ikut dicek", () => {
   assert.match(h2, /Ibu Rina atau Mba Dewi/);
 });
 
+t("beberapa sebutan: yang terakhir dipakai", () => {
+  assert.equal(mentionedRelation(tr("Pasien: kemarin kakak saya sudah terapi", "Pasien: sekarang mau daftarin adik saya"))?.relation, "adik");
+  assert.equal(mentionedRelation(tr("Pasien: buat ibu saya", "Pasien: sama suami juga"))?.relation, "suami");
+});
+
 console.log(`${n} uji lolos`);
