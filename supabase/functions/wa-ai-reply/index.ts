@@ -17,7 +17,7 @@ import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts"
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
-import { linkedByName, linkedPatientHint, type LinkedPatient } from "../_shared/wa_linked.ts";
+import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -76,6 +76,8 @@ type Ctx = {
   // Pasien lama yang terhubung lewat data rujukan dengan pasien di nomor ini (nomornya sendiri). Ikut contactPatientIds:
   // boleh dibooking dengan pengirim sebagai pemesan, tetapi jadwal/paketnya tidak dibuka.
   linkedPatients?: LinkedPatient[];
+  /** Hubungan yang disebut pengirim ("kakak saya") + pasien pengirim; dicatat ke data keluarga setelah booking pasien terhubung. */
+  linkedMention?: { relation: string; senderId: string; senderAge: number | null; senderGender: string | null };
   patientsLoaded: boolean;
   offeredSlots: Map<string, Slot & { date: string }>; // kunci: therapist|date|HH:MM
   knowledge?: string | null; // knowledge dari database (wa_ai_settings.knowledge_override)
@@ -594,6 +596,30 @@ async function loadPatients(ctx: Ctx) {
  * tercatat sebagai rujukan Bu Endang. Dimasukkan ke contactPatientIds (boleh dibooking, pengirim = pemesan) dan
  * TIDAK ke allowedPatientIds, supaya jadwal/paket mereka tidak terbuka ke pengirim.
  */
+/**
+ * Setelah booking LIVE untuk pasien lama yang terhubung lewat rujukan, simpan hubungan yang disebut pengirim
+ * ("kakak saya") ke grup keluarga lewat RPC family_link_from_chat. Kode biasa, tanpa panggilan AI tambahan.
+ * Hanya bila hubungannya spesifik dan cocok dengan umur/jenis kelamin di database. Nama/panggilan tidak diubah.
+ */
+const SPECIFIC_RELATIONS = new Set(["kakak", "adik", "ibu", "bapak", "anak", "suami", "istri", "nenek", "kakek"]);
+async function saveStatedRelation(ctx: Ctx, patientId: string | null) {
+  const m = ctx.linkedMention;
+  if (!m || !patientId || ctx.mode !== "live" || !SPECIFIC_RELATIONS.has(m.relation)) return;
+  const p = (ctx.linkedPatients || []).find((x) => x.id === patientId);
+  if (!p || !fitsRelation(m.relation, p, m.senderAge, m.senderGender)) return;
+  const { data, error } = await ctx.admin.rpc("family_link_from_chat", {
+    p_clinic_id: ctx.clinicId,
+    p_sender_patient_id: m.senderId,
+    p_other_patient_id: patientId,
+    p_relation: m.relation,
+  });
+  if (error) {
+    console.error("family_link_from_chat", error.message);
+    return;
+  }
+  ctx.actions.push({ type: "family_link", patient_id: patientId, sender_patient_id: m.senderId, relation: m.relation, result: data });
+}
+
 async function loadLinkedPatients(ctx: Ctx): Promise<LinkedPatient[]> {
   if (ctx.linkedPatients) return ctx.linkedPatients;
   ctx.linkedPatients = [];
@@ -1354,6 +1380,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       ctx.bookingIds.push(id as string);
       (ctx.bookedSlots ??= new Map()).set(key, id as string);
       ctx.actions.push({ type: "create_booking", appointment_id: id, ...plan });
+      await saveStatedRelation(ctx, patientId);
       await ctx.admin.from("appointments").update({ booking_source: "ai_whatsapp" }).eq("id", id);
       // Terpisah dari booking_source supaya kolom baru yang belum ada tidak menggagalkan penandaan sumber.
       if (phoneIsBooker) {
@@ -2512,7 +2539,13 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
         senderAge: senderPt?.age ?? null,
         senderGender: senderPt?.gender ?? null,
       });
-      if (lh) preloaded.push(lh);
+      if (lh) {
+        preloaded.push(lh);
+        const rel = mentionedRelation(transcript)?.relation;
+        if (rel && senderPt?.patient_id) {
+          ctx.linkedMention = { relation: rel, senderId: senderPt.patient_id, senderAge: senderPt.age ?? null, senderGender: senderPt.gender ?? null };
+        }
+      }
       // Satu nomor banyak pasien: nama profil WhatsApp dipakai SEBAGAI PETUNJUK bila pasien menjawab tanpa nama.
       // Nomor yang ditandai milik keluarga: petunjuk pemilik nomor di atas sudah menjelaskan siapa "saya".
       if (pts.length > 1 && sg.basis !== "owner" && sg.basis !== "self") {
