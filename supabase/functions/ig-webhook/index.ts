@@ -1,6 +1,7 @@
 // Webhook DM Instagram (Instagram API with Instagram Login) → inbox aplikasi → asisten AI.
 //
 // GET  : verifikasi Meta (hub.mode=subscribe, hub.verify_token = secret IG_VERIFY_TOKEN, balas hub.challenge).
+//        ?setup=<IG_VERIFY_TOKEN> : sambungkan akun klinik ke webhook messages & laporkan statusnya (JSON).
 // POST : event "messages" ditandatangani Meta (X-Hub-Signature-256 dengan IG_APP_SECRET). Tanda tangan
 //        salah = ditolak. Pesan pasien dicatat di wa_inbox_* (channel instagram, wa_id "ig:<IGSID>"),
 //        lalu wa-ai-reply diberi tahu, persis seperti pesan WhatsApp dari Watzap.
@@ -10,7 +11,7 @@
 // Deploy dengan verify_jwt = false (Meta tidak membawa JWT Supabase).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { describeIg, IG_PREFIX, igClinicId, igProfile, igToken, validSignature } from "../_shared/instagram.ts";
+import { describeIg, IG_PREFIX, igClinicId, igProfile, igSetup, igToken, validSignature } from "../_shared/instagram.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -135,6 +136,14 @@ async function process(payload: any) {
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
+  if (req.method === "GET" && url.searchParams.has("setup")) {
+    const want = Deno.env.get("IG_VERIFY_TOKEN");
+    if (!want || url.searchParams.get("setup") !== want) return new Response("Forbidden", { status: 403 });
+    const out = await igSetup(admin(), igClinicId()).catch((e) => ({ ok: false, pesan: String(e?.message || e) }));
+    return new Response(JSON.stringify(out, null, 2), {
+      status: 200, headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
+  }
   if (req.method === "GET") {
     const ok = url.searchParams.get("hub.mode") === "subscribe" &&
       !!Deno.env.get("IG_VERIFY_TOKEN") &&
