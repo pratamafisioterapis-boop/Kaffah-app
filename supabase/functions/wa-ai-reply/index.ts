@@ -2658,6 +2658,9 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
 
 // ------------------------------------------------------------------ cek balasan admin (Watzap)
 
+/** Pesan otomatis sistem (template/konfirmasi/kwitansi): bukan ketikan admin. */
+const SYSTEM_MESSAGE_RE = /kuesioner kepuasan|permintaan perubahan jadwal|terima kasih sudah melakukan booking|ingin mengingatkan bahwa sesi|kwitansi terapi|terima kasih atas konfirmasinya ya|laporan harian klinik|mengingatkan jadwal terapi homecare/i;
+
 /**
  * Apakah pesan terakhir di percakapan ini berasal dari klinik (admin atau AI)? Admin sering
  * membalas dari dasbor/ponsel Watzap, yang tidak masuk webhook, jadi harus bertanya ke Watzap.
@@ -2669,7 +2672,11 @@ async function lastMessageFromClinic(
   waId: string,
 ): Promise<{ fromClinic: boolean; variant: string; items: any[] }> {
   const { items, variant } = await watzapHistory(admin, clinicId, waId);
-  const newest = items.reduce((a: any, b: any) => {
+  // Pesan otomatis sistem (mis. konfirmasi booking yang terkirim tepat setelah pasien membalas) tidak
+  // dihitung sebagai balasan admin; kalau dihitung, pertanyaan pasien sesudahnya tidak pernah dijawab.
+  const human = items.filter((i: any) => !(i.is_from_me === true && SYSTEM_MESSAGE_RE.test(String(i.message || ""))));
+  const pool = human.length ? human : items;
+  const newest = pool.reduce((a: any, b: any) => {
     const ta = String(a.timestamp || ""), tb = String(b.timestamp || "");
     return tb > ta || (tb === ta && Number(b.message_id) > Number(a.message_id)) ? b : a;
   });
@@ -2699,7 +2706,7 @@ async function backfillAdminMessages(admin: Admin, clinicId: string, conv: any, 
       }))
       // Pesan sistem (template/kuesioner/konfirmasi jadwal/kwitansi) bukan ketikan admin: sudah tampil lewat jalur otomatis.
       .filter((c) => Number.isFinite(c.t) && c.t >= since &&
-        !/kuesioner kepuasan|permintaan perubahan jadwal|terima kasih sudah melakukan booking|ingin mengingatkan bahwa sesi|kwitansi terapi|terima kasih atas konfirmasinya ya|laporan harian klinik|mengingatkan jadwal terapi homecare/i.test(c.text));
+        !SYSTEM_MESSAGE_RE.test(c.text));
     if (!cand.length) return 0;
     const { data: existing } = await admin.from("wa_inbox_messages")
       .select("wa_message_id, body").eq("conversation_id", conv.id).eq("direction", "out")
