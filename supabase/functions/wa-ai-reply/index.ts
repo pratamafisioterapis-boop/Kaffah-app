@@ -4525,7 +4525,7 @@ async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: st
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
   const link = wa ? igWaLink(wa, clinicName, conv?.contact_name) : "";
   const ajak = link
-    ? `ajak lanjut lewat WhatsApp klinik dengan ramah dan sertakan tautan ini PERSIS apa adanya, satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim): ${link}`
+    ? `ajak lanjut lewat WhatsApp klinik dengan ramah, dengan kalimat inti "Silakan klik link WA di bawah ini, pesan akan dilanjutkan oleh admin WA klinik kami" (boleh disesuaikan sedikit agar luwes, maknanya tetap; jangan menjanjikan AI yang mencatat jadwal), lalu sertakan tautan ini PERSIS apa adanya, satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim ke admin WhatsApp klinik): ${link}`
     : "ajak lanjut lewat WhatsApp klinik dengan ramah";
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
