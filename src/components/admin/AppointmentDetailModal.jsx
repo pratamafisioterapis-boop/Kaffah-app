@@ -343,6 +343,9 @@ const handleConfirmReschedule = async () => {
                     <div className="grid grid-cols-2 gap-2 text-amber-700">
                         <div><span className="text-amber-600 text-xs">Name:</span> {appointment.guest_name}</div>
                         <div><span className="text-amber-600 text-xs">Phone:</span> {appointment.guest_phone || '-'}{appointment.guest_phone_is_booker && appointment.guest_phone ? ' (nomor pemesan)' : ''}</div>
+                        {appointment.booker_phone && appointment.booker_phone !== appointment.guest_phone && (
+                          <div className="col-span-2"><span className="text-amber-600 text-xs">Dipesan oleh:</span> {appointment.booker_phone}</div>
+                        )}
                     </div>
                 </div>
             )}

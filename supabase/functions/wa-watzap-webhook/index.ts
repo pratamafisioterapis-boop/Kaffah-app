@@ -24,8 +24,9 @@ async function notifyAi(admin: any, waMessageId: string) {
       .select("id, conversation_id, direction, msg_type").eq("wa_message_id", waMessageId).maybeSingle();
     if (!m || m.direction !== "in") return;
     // Gambar, dokumen, voice note, stiker, dll. dilewati: AI tidak membaca dan tidak membalasnya
-    // (hanya teks dan tombol template yang diproses; admin menangani lampiran).
-    if (m.msg_type !== "text" && m.msg_type !== "button") return;
+    // (hanya teks, tombol template, dan kartu kontak yang diproses; admin menangani lampiran).
+    // Kartu kontak ikut diproses: isinya (nama + nomor) sudah tersimpan sebagai teks, dipakai untuk mendaftarkan orang baru.
+    if (m.msg_type !== "text" && m.msg_type !== "button" && m.msg_type !== "contacts") return;
     const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-reply`, {
       method: "POST",
       headers: {
@@ -251,13 +252,20 @@ async function recordOutgoing(admin: any, clinicId: string, d: any) {
  * Payload Bablast (nomor WA Web):
  *   { event:"incoming_message", sender_code, data:{ message_id, from:"62..@s.whatsapp.net",
  *     from_phone, from_name, message_type, content, media_url, timestamp(ISO), channel:"unofficial" } }
- * Event lain (message_delivered, dst.) diabaikan. Hanya teks; media belum didukung.
+ * Event lain (message_delivered, dst.) diabaikan. Hanya teks dan kartu kontak; media belum didukung.
  * Mengembalikan { msg, contacts } atau null (diabaikan / tak dikenali).
  */
 function fromBablast(p: any): { msg: any; contacts: any[] } | null {
   const d = p?.data;
   if (!d || typeof d !== "object") return null;
-  if (d.message_type !== "text" || typeof d.content !== "string" || !d.content) return null;
+  // Kartu kontak (share kontak): pesan Meta aslinya ada di metadata.message.contacts; bentuk ringkas Bablast di
+  // metadata.contacts. Diteruskan sebagai pesan "contacts" supaya nama + nomornya tersimpan di inbox.
+  const sharedContacts = d.message_type === "contacts"
+    ? (Array.isArray(d.metadata?.message?.contacts) ? d.metadata.message.contacts
+      : Array.isArray(d.metadata?.contacts) ? d.metadata.contacts : null)
+    : null;
+  if (d.message_type === "contacts" && !sharedContacts) return null;
+  if (!sharedContacts && (d.message_type !== "text" || typeof d.content !== "string" || !d.content)) return null;
   if (/@g\.us|@broadcast|status@/.test(String(d.from ?? ""))) return null;
   const from = String(d.from_phone ?? d.from ?? "").replace(/@.*$/, "").replace(/\D/g, "");
   if (from.length < 8) return null;
@@ -270,8 +278,7 @@ function fromBablast(p: any): { msg: any; contacts: any[] } | null {
     msg: {
       id: String(d.message_id ?? `bablast-${from}-${Date.now()}`),
       from,
-      type: "text",
-      text: { body: d.content },
+      ...(sharedContacts ? { type: "contacts", contacts: sharedContacts } : { type: "text", text: { body: d.content } }),
       ...(quotedId ? { context: { id: String(quotedId) } } : {}),
       timestamp: Number.isFinite(ms) ? String(Math.floor(ms / 1000)) : undefined,
     },

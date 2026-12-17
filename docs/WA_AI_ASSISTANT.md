@@ -124,6 +124,19 @@ Kartu reminder di Follow Up Management menampilkan **Hadir** (tombol Hadir atau 
 oleh `record_reminder_text_reply` (dipanggil `wa-watzap-webhook`); kata penolak/ragu (tidak, batal, reschedule, telat, maaf, ...) tidak dihitung hadir,
 dan Reschedule/Cancel dari tombol tidak ditimpa. Satu nomor untuk beberapa pasien: semua reminder hari itu di nomor tersebut ikut ditandai.
 
+## Kartu kontak yang dibagikan ("share kontak")
+Pasien lama kadang mendaftarkan orang baru dengan membagikan kontak WhatsApp, bukan mengetik nomornya. Webhook menyimpan kartu itu
+sebagai teks `👤 Kontak dibagikan: Nama, 08…` (`_shared/wa_contact.ts`), lalu wa-ai-reply membacanya dari transkrip:
+- Nomor kartu dicocokkan ke pasien terdaftar (`ai_patient_ids_by_phone`). Terdaftar: boleh dibooking dengan `patient_id` itu (disimpan di
+  `ctx.contactPatientIds`, TIDAK ikut `allowedPatientIds`, jadi jadwal/paket pasien itu tidak terbuka ke pengirim). Belum terdaftar:
+  `create_booking` dengan `booked_for_other=true` + `patient_phone` dari kartu.
+- Pengirim = pemesan: nomornya disimpan di `appointments.booker_phone` (migrasi `20261217100000_appointments_booker_phone.sql`), tampil
+  "Dipesan oleh" di detail jadwal, dan `ai_guest_appointment_ids` juga mencocokkan `booker_phone` supaya pemesan tetap bisa mengurus jadwal itu.
+- Kartu dikirim SESUDAH booking dibuat (jadwal tamu masih memakai nomor pengirim): alat `attach_contact_phone` memindahkan `guest_phone` ke
+  nomor kartu (pengingat berikutnya ke pasien) tanpa booking ulang dan tanpa mengirim ulang konfirmasi.
+- Nama di kartu bisa julukan ("Coach Mila"): `guest_name` memakai nama yang disebut pengirim di chat.
+Uji: `node --experimental-strip-types scripts/test-wa-contact.ts`.
+
 ## Nomor yang diabaikan AI
 Kolom `wa_ai_settings.ignored_phones` (text[], migrasi `20261121130000_wa_ai_ignored_phones.sql`) berisi nomor yang tidak ditanggapi AI sama sekali:
 tidak ada balasan dan tidak ada draf ke Telegram (mis. nomor admin sendiri: 6282159018652, 6287872290608). Format bebas (08…/62…/+62…), dinormalkan saat dibandingkan.
