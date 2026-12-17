@@ -77,4 +77,17 @@ t("nama pasien baru yang ternyata pasien terhubung", () => {
   assert.deepEqual(linkedByName("Budi Hartono", [KAKAK, ADIK]), []);
 });
 
+t("teman/rekan/kolega: terbaca teman, anggota grup teman ikut dicek", () => {
+  assert.equal(mentionedRelation(tr("Pasien: mau daftarin teman saya"))?.relation, "teman");
+  assert.equal(mentionedRelation(tr("Pasien: sama rekan kerja saya"))?.relation, "teman");
+  assert.equal(mentionedRelation(tr("Pasien: berdua sama kolega"))?.relation, "teman");
+  const TEMAN: LinkedPatient = { id: "t1", full_name: "Rina Wati", nickname: "Ibu Rina", gender: "Perempuan", age: 45, link: "grup_teman", via: "Teman Erna" };
+  const h = linkedPatientHint({ linked: [TEMAN], transcript: tr("Pasien: mau daftarin teman saya"), senderAge: 53 });
+  assert.match(h, /TEPAT SATU pasien terhubung cocok: Rina Wati/);
+  assert.match(h, /Untuk Ibu Rina ya/);
+  assert.match(h, /satu grup teman\/kolega \(Teman Erna\)/);
+  const h2 = linkedPatientHint({ linked: [TEMAN, ADIK], transcript: tr("Pasien: sama teman saya"), senderAge: 53 });
+  assert.match(h2, /Ibu Rina atau Mba Dewi/);
+});
+
 console.log(`${n} uji lolos`);

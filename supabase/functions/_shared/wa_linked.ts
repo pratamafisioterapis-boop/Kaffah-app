@@ -15,8 +15,11 @@ export type LinkedPatient = {
   nickname?: string | null;
   gender?: string | null;
   age?: number | null;
-  /** dirujuk_pengirim = pasien ini dirujuk oleh pasien di nomor chat; merujuk_pengirim = pasien ini yang merujuk. */
-  link: "dirujuk_pengirim" | "merujuk_pengirim";
+  /**
+   * dirujuk_pengirim = pasien ini dirujuk oleh pasien di nomor chat; merujuk_pengirim = pasien ini yang merujuk;
+   * grup_teman = satu grup teman/kolega dengan pasien di nomor chat (via = nama grup).
+   */
+  link: "dirujuk_pengirim" | "merujuk_pengirim" | "grup_teman";
   /** Nama pasien di nomor chat yang terhubung (biasanya pengirim sendiri). */
   via?: string | null;
 };
@@ -39,7 +42,7 @@ const WORDS: { re: string; relation: string }[] = [
   { re: "nenek|oma", relation: "nenek" },
   { re: "kakek|opa", relation: "kakek" },
   { re: "mertua|ipar|sepupu|keponakan|ponakan|tante|om|paman|bibi|saudara|sodara|keluarga|ortu", relation: "keluarga" },
-  { re: "teman|temen|kawan|sahabat", relation: "teman" },
+  { re: "teman|temen|kawan|sahabat|rekan|kolega|kolegaku", relation: "teman" },
 ];
 
 /**
@@ -116,7 +119,9 @@ export function linkedPatientHint(opts: {
     sapaan: linkedCallName(p),
     age: p.age ?? null,
     gender: p.gender ?? null,
-    hubungan_data: p.link === "dirujuk_pengirim" ? `dirujuk oleh ${p.via || "pengirim"}` : `merujuk ${p.via || "pengirim"}`,
+    hubungan_data: p.link === "dirujuk_pengirim" ? `dirujuk oleh ${p.via || "pengirim"}`
+      : p.link === "merujuk_pengirim" ? `merujuk ${p.via || "pengirim"}`
+      : `satu grup teman/kolega${p.via ? ` (${p.via})` : ""}`,
     cocok_dengan_sebutan: fits.includes(p),
   }));
   const rel = m.relation;
@@ -135,7 +140,7 @@ export function linkedPatientHint(opts: {
       `(minta nama lengkap dan keluhan), KECUALI nama yang lalu disebut pengirim cocok dengan pasien di daftar ini: pakai patient_id-nya.`;
   }
   return [
-    `PASIEN LAMA TERHUBUNG DENGAN PENGIRIM lewat data rujukan (nomor HP-nya sendiri, bukan nomor chat ini): ${JSON.stringify(rows)}`,
+    `PASIEN LAMA TERHUBUNG DENGAN PENGIRIM lewat data rujukan atau grup teman/kolega (nomor HP-nya sendiri, bukan nomor chat ini): ${JSON.stringify(rows)}`,
     how,
     `Sapaan pasien terhubung = field "sapaan" PERSIS seperti tercatat (mis. "${rows[0].sapaan}"). JANGAN membentuk sapaan dari kata hubungan ` +
       `("Kak ..." karena dia kakak pengirim) dan jangan mengganti nama panggilannya. Hubungan di data hanya rujukan, jadi kata "${rel}" berasal dari pengirim. ` +

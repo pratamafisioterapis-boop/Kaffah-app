@@ -653,6 +653,24 @@ async function loadLinkedPatients(ctx: Ctx): Promise<LinkedPatient[]> {
       const via = ((ownRows || []) as any[]).find((o) => o.referred_by_patient_id === r.id)?.id || null;
       add(r, "merujuk_pengirim", via);
     }
+    // Teman/kolega: anggota grup teman/kolega yang juga memuat pasien di nomor chat (mis. "Teman Endang Wahyuni").
+    const { data: myGroups } = await ctx.admin.from("family_members")
+      .select("group_id, family_groups!inner(name, kind)").eq("clinic_id", ctx.clinicId).in("patient_id", own)
+      .neq("family_groups.kind", "keluarga");
+    const groupName = new Map<string, string>(((myGroups || []) as any[]).map((g) => [g.group_id, String(g.family_groups?.name || "")]));
+    if (groupName.size) {
+      const { data: mates } = await ctx.admin.from("family_members").select("group_id, patient_id")
+        .in("group_id", [...groupName.keys()]).limit(30);
+      const mateGroup = new Map<string, string>();
+      for (const m of (mates || []) as any[]) if (!own.includes(m.patient_id)) mateGroup.set(m.patient_id, m.group_id);
+      const ids = [...mateGroup.keys()].filter((id) => !seen.has(id)).slice(0, 10);
+      const { data: rows } = ids.length ? await base().in("id", ids) : { data: [] as any[] };
+      for (const r of (rows || []) as any[]) {
+        if (!r?.id || seen.has(r.id) || ctx.allowedPatientIds.has(r.id)) continue;
+        seen.add(r.id);
+        out.push({ id: r.id, full_name: r.full_name, nickname: r.nickname, gender: r.gender, age: ageOf(r.birth_date), link: "grup_teman", via: groupName.get(mateGroup.get(r.id)!) || null });
+      }
+    }
     ctx.contactPatientIds ??= new Set();
     for (const p of out) ctx.contactPatientIds.add(p.id);
     ctx.linkedPatients = out;
