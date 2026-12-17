@@ -12,7 +12,7 @@ yang dipengaruhi.
 | Sebutan di kode/UI | "Watzap", "nomor resmi", `waba` | "Bablast", "nomor Kimmy", `bablast` |
 | Peran utama | Jalur UTAMA: semua pesan otomatis (reminder, invoice, follow-up, feedback, ulang tahun, dokumen klinis) + inbox + AI | Jalur TAMBAHAN: pasien yang chat ke nomor ini dibalas AI / admin. Tidak dipakai untuk pesan otomatis terjadwal |
 | API | `https://api.watzap.id/v1/...` | `https://api.bablast.id/waba/send` |
-| Kredensial | Tabel `wa_settings` (`api_key`, `number_key`), diisi di Pengaturan → WhatsApp | Secret Edge Function `BABLAST_WABA_API_KEY` (BUKAN di database; kunci lama di `system_settings` sudah dihapus) |
+| Kredensial | Tabel `wa_settings` (`api_key`, `number_key`), diisi di Pengaturan → WhatsApp | Tabel `wa_settings.bablast_api_key` per klinik, diisi di Pengaturan → WhatsApp (kolom "Bablast API Key"). Secret `BABLAST_WABA_API_KEY` hanya cadangan untuk klinik Kaffah |
 | Pesan masuk | Webhook `wa-watzap-webhook?token=...` (bungkus format Meta `data.root_value`) | Webhook yang SAMA (`wa-watzap-webhook`), dikenali dari field `sender_code` |
 | Template WABA | Ya (`waba_send_message_template`) | Tidak dipakai dari kode ini |
 | Balas bebas | Hanya dalam 24 jam sejak pasien terakhir chat | Sama; hanya teks (gambar/flyer dikirim sebagai judul + tautan) |
@@ -24,6 +24,9 @@ yang dipengaruhi.
 Satu percakapan pasien membawa penanda jalur: `wa_inbox_messages.channel`
 (`'waba'` = Watzap, `'bablast'` = Bablast). Balasan AI **otomatis memakai jalur yang
 sama dengan pesan masuk terakhir pasien**.
+
+## Multi-klinik
+Setiap klinik punya baris sendiri di `wa_settings` (kredensial WABA) dan `wa_ai_settings` (nama klinik, gaya, knowledge, jam). Aturan operasional yang masih khas Kaffah (jam 14.30 khusus satu keluhan, tarif 200rb, nama terapis, brosur, ajakan review Google) hanya aktif untuk `KAFFAH_CLINIC_ID` di `wa-ai-reply`.
 
 ## Mau ubah apa → buka file mana
 
@@ -56,7 +59,7 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
 - `supabase/functions/_shared/inbox.ts`, tabel `wa_inbox_conversations`, `wa_inbox_messages`
   (kolom `channel`), `wa_watzap_raw` (payload mentah, berguna untuk debug), `wa_watzap_config` (token webhook).
 - Balas manual dari aplikasi: `supabase/functions/wa-inbox-send/` — kedua nomor. Menerima `{conversation_id, channel, body}`, mengirim lewat
-  nomor tempat pasien menghubungi (Watzap `waba_send_message` atau Bablast `/waba/send` dengan secret `BABLAST_WABA_API_KEY`), dan menghitung
+  nomor tempat pasien menghubungi (Watzap `waba_send_message` atau Bablast `/waba/send` dengan `wa_settings.bablast_api_key` klinik), dan menghitung
   jendela 24 jam PER NOMOR (pesan masuk terakhir pada `channel` yang sama). Dipakai halaman Inbox WhatsApp dan Lead Belum Booking.
   `wa-watzap-send` (hanya Watzap, jendela per percakapan) tidak lagi dipakai UI baru.
 - UI: `src/components/admin/WaInboxPage.jsx` (`/admin/inbox`, `/owner/inbox`, hanya Kaffah) membaca RPC `wa_inbox_threads`
@@ -92,7 +95,8 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
   → `getWaApiSettings` / `upsertWaApiSettings` di `src/lib/api.js` → tabel `wa_settings`
   (`api_provider` selalu `'watzap'`; `number_key = 'ALL'` artinya belum memilih nomor,
   dan pengiriman inbox/AI akan ditolak).
-- Secret Bablast: Supabase → Edge Functions → Secrets → `BABLAST_WABA_API_KEY`.
+- Kunci Bablast per klinik: kolom "Bablast API Key" di Pengaturan → WhatsApp (`wa_settings.bablast_api_key`). Fungsi `bablastKey()` di `wa-ai-reply` dan `wa-inbox-send` membacanya; secret `BABLAST_WABA_API_KEY` dipakai hanya bila kolom kosong **dan** klinik itu Kaffah (`KAFFAH_CLINIC_ID`), supaya klinik lain tidak pernah keluar lewat nomor Kaffah.
+- Nama klinik dan gaya jawaban AI per klinik: `wa_ai_settings.clinic_name` dan `ai_style` (tab Asisten AI). Knowledge per klinik: `wa_ai_settings.knowledge_override`.
 - Secret lain: `WATZAP_WEBHOOK_TOKEN` (lihat `supabase/functions/README.md`).
 
 ## Jebakan / hal yang membingungkan

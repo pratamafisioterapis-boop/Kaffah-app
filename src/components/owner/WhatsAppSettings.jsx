@@ -30,6 +30,8 @@ const WaApiKeySection = () => {
     const [phoneNumber, setPhoneNumber] = useState('');
     const [enabled, setEnabled] = useState(true);
     const [hasKey, setHasKey] = useState(false);
+    const [bablastKey, setBablastKey] = useState('');
+    const [hasBablastKey, setHasBablastKey] = useState(false);
 
     useEffect(() => {
         fetchSettings();
@@ -44,18 +46,27 @@ const WaApiKeySection = () => {
             setPhoneNumber(data.phone_number || '');
             setEnabled(data.enabled ?? true);
             setHasKey(!!data.api_key);
+            setHasBablastKey(!!data.bablast_api_key);
         }
         setLoading(false);
     };
 
     const handleSave = async () => {
         setSaving(true);
-        const { error } = await upsertWaApiSettings({ apiKey: apiKey.trim(), numberKey: numberKey.trim() || 'ALL', phoneNumber: phoneNumber.trim(), enabled });
+        const newBablast = bablastKey.trim();
+        const { error } = await upsertWaApiSettings({
+            apiKey: apiKey.trim(),
+            numberKey: numberKey.trim() || 'ALL',
+            phoneNumber: phoneNumber.trim(),
+            enabled,
+            bablastApiKey: newBablast ? newBablast : undefined,
+        });
         if (error) {
             toast({ variant: "destructive", title: "Gagal Menyimpan", description: error.message });
         } else {
             toast({ title: "API Key Tersimpan", description: "Konfigurasi Watzap klinik berhasil disimpan." });
             setHasKey(!!apiKey.trim());
+            if (newBablast) { setHasBablastKey(true); setBablastKey(''); }
         }
         setSaving(false);
     };
@@ -124,6 +135,18 @@ const WaApiKeySection = () => {
                             onChange={(e) => setPhoneNumber(e.target.value)}
                             placeholder="Contoh: 08123456789"
                         />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                        <Label className="text-xs text-slate-600">Bablast API Key (nomor WABA kedua, opsional)</Label>
+                        <Input
+                            type="password"
+                            value={bablastKey}
+                            onChange={(e) => setBablastKey(e.target.value)}
+                            placeholder={hasBablastKey ? 'Sudah tersimpan. Isi hanya untuk mengganti kunci' : 'Kosongkan jika klinik tidak memakai nomor Bablast'}
+                        />
+                        <p className="text-xs text-slate-500">
+                            Dipakai untuk chat yang masuk ke nomor Bablast klinik ini. Kunci disimpan per klinik dan tidak pernah ditampilkan kembali.
+                        </p>
                     </div>
                     <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                         <div className="flex items-center gap-2">

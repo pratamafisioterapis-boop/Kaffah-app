@@ -5626,7 +5626,7 @@ export const getWaApiSettings = async () => {
 
     const { data, error } = await supabase
       .from('wa_settings')
-      .select('id, clinic_id, enabled, api_provider, api_key, number_key, phone_number')
+      .select('id, clinic_id, enabled, api_provider, api_key, number_key, phone_number, bablast_api_key')
       .eq('clinic_id', clinicId)
       .maybeSingle();
 
@@ -5640,7 +5640,7 @@ export const getWaApiSettings = async () => {
   }, 'getWaApiSettings', { retry: true });
 };
 
-export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enabled }) => {
+export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enabled, bablastApiKey }) => {
   return safeQuery(async () => {
     const clinicId = await getCurrentClinicId();
     if (!clinicId) return { error: { message: 'Klinik tidak ditemukan.' } };
@@ -5652,6 +5652,8 @@ export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enab
       number_key: numberKey,
       phone_number: phoneNumber,
       enabled: enabled !== undefined ? enabled : true,
+      // undefined = biarkan kunci Bablast yang sudah tersimpan; string kosong = hapus.
+      ...(bablastApiKey !== undefined ? { bablast_api_key: bablastApiKey || null } : {}),
       updated_at: new Date().toISOString(),
     };
 

@@ -2,7 +2,7 @@
 //
 // POST { conversation_id, channel: 'waba' | 'bablast', body } dengan JWT staf klinik (owner/admin).
 //   waba    → Watzap waba_send_message (api_key/number_key dari wa_settings)
-//   bablast → Bablast https://api.bablast.id/waba/send (secret BABLAST_WABA_API_KEY)
+//   bablast → Bablast https://api.bablast.id/waba/send (wa_settings.bablast_api_key per klinik)
 // Teks bebas hanya boleh dalam 24 jam sejak pesan terakhir pasien DI NOMOR ITU (aturan Meta).
 // Jendela dihitung per nomor: pasien yang chat ke Bablast tidak membuka jendela Watzap, dan sebaliknya.
 //   instagram → DM Instagram (percakapan wa_id "ig:<IGSID>"), lewat Instagram API (token di ig_accounts).
@@ -17,6 +17,8 @@ import {
   windowOpen,
 } from "../_shared/wa.ts";
 import { igSendAndRecord, isIgConv } from "../_shared/instagram.ts";
+
+const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
 
 const STAFF = ["owner", "admin", "super_admin"];
 
@@ -97,8 +99,12 @@ Deno.serve(async (req) => {
       wamid = out?.wamid ?? null;
       reason = String(out?.message || `HTTP ${res.status}`);
     } else {
-      const key = Deno.env.get("BABLAST_WABA_API_KEY");
-      if (!key) return json({ success: false, error: "Nomor Bablast belum dikonfigurasi di server." }, 412);
+      // Kunci Bablast per klinik (wa_settings.bablast_api_key). Secret lama hanya untuk klinik Kaffah.
+      const { data: bw } = await admin.from("wa_settings").select("bablast_api_key")
+        .eq("clinic_id", caller.clinicId).maybeSingle();
+      const key = String(bw?.bablast_api_key || "").trim() ||
+        (caller.clinicId === KAFFAH_CLINIC_ID ? (Deno.env.get("BABLAST_WABA_API_KEY") || "") : "");
+      if (!key) return json({ success: false, error: "Nomor Bablast belum dikonfigurasi untuk klinik ini." }, 412);
       const res = await fetch("https://api.bablast.id/waba/send", {
         method: "POST",
         signal: AbortSignal.timeout(30000),

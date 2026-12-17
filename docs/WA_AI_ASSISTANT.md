@@ -1,8 +1,20 @@
 # Asisten AI balasan WhatsApp (Kaffah)
 
 Status: sudah ditulis, BELUM di-deploy, AI MATI secara default.
-Knowledge: `docs/AI_KNOWLEDGE_KAFFAH.md` (sumber tunggal). Setelah mengubahnya jalankan
-`node tools/sync-ai-knowledge.js` lalu deploy ulang `wa-ai-reply`.
+Knowledge klinik Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md` (salinan di database). Klinik lain mengisi knowledge-nya di aplikasi (lihat "Profil per klinik" di bawah).
+
+## Profil per klinik (multi-klinik)
+Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
+- **Nama klinik** (`wa_ai_settings.clinic_name`): dipakai dalam prompt ("Kamu adalah asisten virtual admin WhatsApp {nama}"). Kosong = "klinik".
+- **Gaya jawaban** (`ai_style`): sapaan, nada, panjang, emoji, dan penutup. Disisipkan sebagai "GAYA JAWABAN KLINIK INI" sebelum knowledge dan menang atas gaya bawaan bila bertentangan.
+- **Knowledge klinik** (`knowledge_override`): satu-satunya sumber fakta klinik. Kosong = AI tidak menjawab soal tarif/jadwal/kebijakan dan menyerahkan ke admin. Knowledge bawaan Kaffah (`_shared/wa_ai_knowledge.ts`) HANYA dipakai untuk `KAFFAH_CLINIC_ID`, tidak pernah untuk klinik lain.
+- **Bablast API Key** (`wa_settings.bablast_api_key`), di Pengaturan → WhatsApp di samping Watzap.
+
+Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
+
+Migrasi: `20261217210000_clinic_ai_profile.sql` (kolom baru + nama klinik Kaffah). Setelahnya deploy `wa-ai-reply` dan `wa-inbox-send`.
+
+Sumber knowledge Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md`. Bila diubah, jalankan `node tools/sync-ai-knowledge.js` lalu jalankan SQL-nya; ini hanya untuk Kaffah.
 
 ## Alur
 Pesan pasien -> `wa-watzap-webhook` -> inbox -> `wa-ai-reply` (mendaftarkan ke antrean `wa_ai_queue`).

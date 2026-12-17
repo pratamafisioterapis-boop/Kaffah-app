@@ -76,6 +76,9 @@ const WhatsAppAiAssistant = () => {
     hours: r.business_hours || {},
     testPhones: (r.test_phones || []).join('\n'),
     ignoredPhones: (r.ignored_phones || []).join('\n'),
+    clinicName: r.clinic_name || '',
+    aiStyle: r.ai_style || '',
+    knowledge: r.knowledge_override || '',
   });
 
   const fetchLogs = useCallback(async (cid) => {
@@ -153,6 +156,9 @@ const WhatsAppAiAssistant = () => {
       business_hours: form.hours,
       test_phones: phones,
       ignored_phones: ignored,
+      clinic_name: form.clinicName.trim() || null,
+      ai_style: form.aiStyle.trim() || null,
+      knowledge_override: form.knowledge.trim() || null,
       updated_at: new Date().toISOString(),
     };
     const { data, error } = await supabase
@@ -410,6 +416,48 @@ const WhatsAppAiAssistant = () => {
             />
             <p className="text-xs text-slate-500">
               AI tidak pernah membalas dan tidak membuat draf untuk nomor-nomor ini (mis. nomor admin sendiri).
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ai-clinic-name">Nama klinik (dipakai AI dalam balasan)</Label>
+            <Input
+              id="ai-clinic-name"
+              placeholder="Mis. Kaffah Physiotherapy"
+              value={form.clinicName}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, clinicName: e.target.value }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ai-style">Gaya jawaban klinik</Label>
+            <Textarea
+              id="ai-style"
+              rows={5}
+              placeholder="Mis. Sapa pasien dengan Kak atau nama panggilannya. Bahasa santai tetapi sopan, maksimal 4 baris, emoji paling banyak satu per pesan."
+              value={form.aiStyle}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, aiStyle: e.target.value }))}
+            />
+            <p className="text-xs text-slate-500">
+              Mengatur sapaan, nada, panjang jawaban, emoji, dan penutup. Berlaku untuk semua balasan AI klinik ini.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ai-knowledge">Knowledge klinik</Label>
+            <Textarea
+              id="ai-knowledge"
+              rows={16}
+              className="font-mono text-xs"
+              placeholder="Alamat, jam buka, tarif, layanan, terapis, kebijakan, dan contoh jawaban admin klinik ini."
+              value={form.knowledge}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, knowledge: e.target.value }))}
+            />
+            <p className="text-xs text-slate-500">
+              Satu-satunya sumber fakta AI tentang klinik ini. Kosong = AI tidak menjawab soal tarif, jadwal, atau kebijakan dan menyerahkannya ke admin. Perubahan berlaku untuk balasan berikutnya dan memicu uji regresi otomatis (hasil ke Telegram owner).
             </p>
           </div>
 
