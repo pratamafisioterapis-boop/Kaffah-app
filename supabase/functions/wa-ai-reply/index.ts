@@ -2998,7 +2998,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         .lte("created_at", msg.created_at).order("created_at", { ascending: false }).limit(20);
       for (const h of hist || []) h.body = nk(h.body);
       const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, Date.parse(msg.created_at), !reviewIg);
-      const hint = reviewIg ? await igHint(admin, clinicId) : (known || []).length
+      const hint = reviewIg ? await igHint(admin, clinicId, conv) : (known || []).length
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
       if (isHomecareChat(transcript, String(msg.body || ""))) {
@@ -4486,21 +4486,40 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
-/** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik. */
-async function igHint(admin: Admin, clinicId: string): Promise<string> {
+/**
+ * Tautan wa.me ke WhatsApp klinik dengan pesan pembuka siap kirim: salam sesuai jam (pagi/siang/sore/malam),
+ * nama + akun Instagram pengirim, lalu keperluan jadwal. Dibuat di kode (bukan oleh AI) agar encoding-nya pasti benar.
+ */
+function igWaLink(wa: string, clinicName: string, contactName: string | null | undefined): string {
+  const jam = witaParts(new Date()).minutes / 60;
+  const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+  // contact_name berbentuk "@username (Nama)", "@username", atau "Nama".
+  const raw = String(contactName || "").trim();
+  const username = raw.match(/@([A-Za-z0-9._]+)/)?.[1] || "";
+  const nama = (raw.match(/\(([^)]+)\)/)?.[1] || (username ? "" : raw)).trim();
+  const siapa = nama && username ? `${nama} (Instagram @${username})` : username ? `pengguna Instagram @${username}` : nama;
+  const teks = `${salam}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}.`;
+  return `https://wa.me/${normalizePhone(wa)}?text=${encodeURIComponent(teks)}`;
+}
+
+/** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
+async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: string | null }): Promise<string> {
   let wa = "";
+  let clinicName = "";
   try {
     const { data: acc } = await admin.from("ig_accounts").select("wa_contact").eq("clinic_id", clinicId).maybeSingle();
     wa = String(acc?.wa_contact || "").trim();
-    if (!wa) {
-      const { data: c } = await admin.from("clinics").select("phone").eq("id", clinicId).maybeSingle();
-      wa = String(c?.phone || "").trim();
-    }
+    const { data: c } = await admin.from("clinics").select("name, phone").eq("id", clinicId).maybeSingle();
+    clinicName = String(c?.name || "").trim();
+    if (!wa) wa = String(c?.phone || "").trim();
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
-  const waText = wa ? `WhatsApp ${wa} (wa.me/${normalizePhone(wa)})` : "WhatsApp klinik";
+  const link = wa ? igWaLink(wa, clinicName, conv?.contact_name) : "";
+  const ajak = link
+    ? `ajak lanjut lewat WhatsApp klinik dengan ramah dan sertakan tautan ini PERSIS apa adanya, satu baris sendiri, tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim): ${link}`
+    : "ajak lanjut lewat WhatsApp klinik dengan ramah";
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
-    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ajak lanjut lewat ${waText} dengan ramah, sebutkan nomornya sekali, tanpa memaksa. ` +
+    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ${ajak}. Sebut tautan sekali saja, tanpa memaksa. ` +
     "Jangan pernah mengaku sudah membooking atau mencatat jadwal dari DM Instagram. Bila ragu atau pasien keberatan pindah ke WhatsApp, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
 }
 
@@ -4646,7 +4665,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         : "") + (known
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).");
-      if (viaIg) hint = await igHint(admin, clinicId);
+      if (viaIg) hint = await igHint(admin, clinicId, conv);
 
       if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);
