@@ -17,6 +17,7 @@ import WhatsAppAiChats from './WhatsAppAiChats';
 import AiStyleEditor, { EMPTY_STYLE } from './AiStyleEditor';
 import AiExamplesManager from './AiExamplesManager';
 import AiHandoverEditor, { toHandoverForm } from './AiHandoverEditor';
+import AiLearnedReplies from './AiLearnedReplies';
 import { Bot, Loader2, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -85,6 +86,7 @@ const WhatsAppAiAssistant = () => {
     styleCfg: { ...EMPTY_STYLE, ...(r.ai_style_config || {}) },
     knowledge: r.knowledge_override || '',
     handover: toHandoverForm(r),
+    adaptive: { enabled: !!r.adaptive_enabled, windowDays: Math.round(r.adaptive_window_days ?? 30) },
   });
 
   const fetchLogs = useCallback(async (cid) => {
@@ -180,6 +182,8 @@ const WhatsAppAiAssistant = () => {
       handover_phrase: form.handover.phrase.trim() || null,
       handover_triggers: form.handover.triggers,
       handover_custom: form.handover.custom.trim() || null,
+      adaptive_enabled: form.adaptive.enabled,
+      adaptive_window_days: Math.min(365, Math.max(1, Math.round(Number(form.adaptive.windowDays) || 30))),
       updated_at: new Date().toISOString(),
     };
     const { data, error } = await supabase
@@ -488,6 +492,36 @@ const WhatsAppAiAssistant = () => {
               disabled={!canEdit}
               onChange={(v) => setForm((f) => ({ ...f, handover: v }))}
             />
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <Label className="text-base">Belajar dari balasan admin</Label>
+              <p className="text-xs text-slate-500">Saat aktif, AI mencatat balasan yang dikirim admin lewat inbox, lalu memakai balasan dalam rentang waktu di bawah sebagai contoh gaya menjawab. Knowledge klinik tetap diutamakan.</p>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.adaptive.enabled}
+                disabled={!canEdit}
+                onChange={(e) => setForm((f) => ({ ...f, adaptive: { ...f.adaptive, enabled: e.target.checked } }))}
+              />
+              Aktifkan belajar dari balasan admin
+            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <span>Pakai balasan admin dari</span>
+              <Input
+                type="number"
+                min={1}
+                max={365}
+                className="w-24"
+                value={form.adaptive.windowDays}
+                disabled={!canEdit || !form.adaptive.enabled}
+                onChange={(e) => setForm((f) => ({ ...f, adaptive: { ...f.adaptive, windowDays: e.target.value } }))}
+              />
+              <span>hari terakhir</span>
+            </div>
+            <AiLearnedReplies clinicId={clinicId} canEdit={canEdit} />
           </div>
 
           <div className="space-y-2">

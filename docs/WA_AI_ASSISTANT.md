@@ -292,3 +292,14 @@ Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi
 - `handover_custom`: pemicu tambahan bebas dari klinik, satu per baris. Ikut masuk ke aturan handoff di prompt.
 
 Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di `supabase/functions/wa-ai-reply/index.ts` dan `HANDOVER_PRESET_OPTIONS` di `src/components/owner/AiHandoverEditor.jsx`.
+
+## Belajar dari balasan admin (adaptive knowledge)
+
+Diatur di tab AI, bagian "Belajar dari balasan admin". Migrasi `20261217250000_adaptive_ai_knowledge.sql`.
+
+- `wa_ai_settings.adaptive_enabled` (default mati): saat aktif, setiap balasan teks yang dikirim admin lewat inbox (`wa-inbox-send`) dicatat ke `wa_ai_learned_replies` bersama pesan teks pasien terakhir di percakapan itu.
+- Pencatatan dilewati bila pesan pasien lebih dari 48 jam lalu, pesannya kurang dari 4 karakter, atau balasan/pesan berisi nomor telepon (8 digit atau lebih).
+- `wa_ai_settings.adaptive_window_days` (default 30, 1–365): AI hanya memakai balasan admin yang dibuat dalam jangka waktu ini. Maksimal 25 balasan terbaru ikut masuk ke prompt, di bawah contoh manual.
+- Prompt memberi aturan untuk mempelajari gaya dan cara menjawab, tidak menyalin fakta pasien (nama, jam, harga), dan mengikuti knowledge bila bertentangan.
+- Balasan AI tidak pernah dicatat. Admin bisa menonaktifkan atau menghapus contoh di daftar "Balasan admin yang dipelajari AI".
+- Balasan yang dikirim admin langsung dari aplikasi Watzap/Bablast (di luar inbox) belum tercatat.

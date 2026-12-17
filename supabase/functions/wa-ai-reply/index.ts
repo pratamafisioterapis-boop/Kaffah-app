@@ -2411,7 +2411,36 @@ async function clinicProfile(admin: Admin, clinicId: string) {
 const EXAMPLE_LIMIT = 80;
 
 /** Contoh percakapan aktif klinik, dirangkai menjadi blok prompt. Koreksi paling dulu, lalu yang diinginkan dan dihindari. */
+/**
+ * Contoh untuk prompt: contoh manual klinik + balasan admin hasil belajar (adaptive knowledge).
+ * Balasan admin hanya dipakai bila klinik mengaktifkannya, dan hanya yang dibuat dalam adaptive_window_days hari terakhir.
+ */
 async function examplesBlock(admin: Admin, clinicId: string): Promise<string | null> {
+  const manual = await manualExamplesBlock(admin, clinicId);
+  const learned = await learnedRepliesBlock(admin, clinicId);
+  const parts = [manual, learned].filter(Boolean) as string[];
+  return parts.length ? parts.join("\n\n") : null;
+}
+
+const LEARNED_LIMIT = 25;
+
+async function learnedRepliesBlock(admin: Admin, clinicId: string): Promise<string | null> {
+  const { data: st } = await admin.from("wa_ai_settings")
+    .select("adaptive_enabled, adaptive_window_days").eq("clinic_id", clinicId).maybeSingle();
+  if (!st?.adaptive_enabled) return null;
+  const days = Math.min(365, Math.max(1, Number(st.adaptive_window_days) || 30));
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data, error } = await admin.from("wa_ai_learned_replies")
+    .select("patient_message, admin_reply, created_at")
+    .eq("clinic_id", clinicId).eq("active", true).gte("created_at", since)
+    .order("created_at", { ascending: false }).limit(LEARNED_LIMIT);
+  if (error || !data?.length) return null;
+  const cut = (v: unknown) => String(v ?? "").trim().slice(0, 400);
+  return "BALASAN ADMIN KLINIK BARU-BARU INI (pelajari gaya dan cara menjawabnya. JANGAN menyalin fakta spesifik pasien seperti nama, jam, atau harga ke pasien lain. Bila bertentangan dengan knowledge klinik, ikuti knowledge):\n" +
+    (data as any[]).map((r) => `Pasien: ${cut(r.patient_message)}\nAdmin: ${cut(r.admin_reply)}`).join("\n\n");
+}
+
+async function manualExamplesBlock(admin: Admin, clinicId: string): Promise<string | null> {
   const { data, error } = await admin.from("wa_ai_examples")
     .select("kind, patient_message, ai_reply, ideal_reply, note, created_at")
     .eq("clinic_id", clinicId).eq("active", true)
