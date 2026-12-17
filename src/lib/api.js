@@ -5713,7 +5713,7 @@ export const upsertGoogleDriveSettings = async ({ folderId, folderName }) => {
     const { data, error } = await supabase
       .from('google_drive_settings')
       .upsert(payload, { onConflict: 'clinic_id' })
-      .select()
+      .select('id, clinic_id, folder_id, folder_name, updated_at')
       .maybeSingle();
 
     if (error) return { error };
