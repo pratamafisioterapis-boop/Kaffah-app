@@ -12,7 +12,7 @@
 // Deploy dengan verify_jwt = false (autentikasi lewat bearer service role di bawah).
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
-import { igLabel, isIgConv, igSendAndRecord } from "../_shared/instagram.ts";
+import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igSendAndRecord, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
@@ -45,11 +45,8 @@ const MODEL = Deno.env.get("WA_AI_MODEL") || "claude-sonnet-5-5";
 const MAX_TURNS = 8;
 const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu lebih lama: admin sering menanggapi sendiri (reaksi emoji dari HP tidak terbaca sistem)
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
-// DM Instagram dibalas lebih cepat dari WhatsApp tetapi tetap wajar untuk manusia (ditambah waktu AI menyusun
-// balasan dan sedikit acak). WhatsApp tidak terpengaruh. Pesan pertama WA_AI_IG_DELAY_SECONDS (bawaan 20 detik),
-// berikutnya 15 detik; batas bawah 15 detik agar pesan beruntun tetap dijawab satu kali.
-const IG_MIN_DELAY_SECONDS = 15;
-const IG_FIRST_DELAY_SECONDS = Math.max(IG_MIN_DELAY_SECONDS, Number(Deno.env.get("WA_AI_IG_DELAY_SECONDS") || 20));
+// DM Instagram dibalas lebih cepat dari WhatsApp (nilai & alasannya di _shared/instagram.ts; WA_AI_IG_DELAY_SECONDS mengubah jeda pertama).
+const IG_FIRST_DELAY_SECONDS = igFirstDelaySeconds(Deno.env.get("WA_AI_IG_DELAY_SECONDS"));
 const MAX_BOOKINGS_PER_RUN = 3;
 const DEFAULT_MIN_DELAY_SECONDS = 120; // jeda minimal sebelum AI menjawab (bisa diubah owner lewat Telegram)
 // Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa. Kartu kontak yang dibagikan
@@ -4494,24 +4491,6 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
-/**
- * Tautan wa.me ke WhatsApp klinik dengan pesan pembuka siap kirim: salam sesuai jam (pagi/siang/sore/malam),
- * nama + akun Instagram pengirim, lalu keperluan jadwal. Dibuat di kode (bukan oleh AI) agar encoding-nya pasti benar.
- */
-function igWaLink(wa: string, clinicName: string, contactName: string | null | undefined): string {
-  const jam = witaParts(new Date()).minutes / 60;
-  const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
-  // contact_name berbentuk "@username (Nama)", "@username", atau "Nama".
-  const raw = String(contactName || "").trim();
-  const username = raw.match(/@([A-Za-z0-9._]+)/)?.[1] || "";
-  const nama = (raw.match(/\(([^)]+)\)/)?.[1] || (username ? "" : raw)).trim();
-  const siapa = nama && username ? `${nama} (Instagram @${username})` : username ? `pengguna Instagram @${username}` : nama;
-  const teks = `${salam}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}`;
-  // Tanpa tanda baca di ujung dan kurung ikut di-encode: pengurai tautan Instagram bisa memutus URL di sana.
-  const enc = encodeURIComponent(teks).replace(/[()!'*.]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
-  return `https://wa.me/${normalizePhone(wa)}?text=${enc}`;
-}
-
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
 async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: string | null }): Promise<string> {
   let wa = "";
@@ -4523,10 +4502,8 @@ async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: st
     clinicName = String(c?.name || "").trim();
     if (!wa) wa = String(c?.phone || "").trim();
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
-  const link = wa ? igWaLink(wa, clinicName, conv?.contact_name) : "";
-  const ajak = link
-    ? `ajak lanjut lewat WhatsApp klinik dengan ramah, dengan kalimat inti "Silakan klik link WA di bawah ini, pesan akan dilanjutkan oleh admin WA klinik kami" (boleh disesuaikan sedikit agar luwes, maknanya tetap; jangan menjanjikan AI yang mencatat jadwal), lalu sertakan tautan ini PERSIS apa adanya, satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim ke admin WhatsApp klinik): ${link}`
-    : "ajak lanjut lewat WhatsApp klinik dengan ramah";
+  const link = wa ? igWaLink(wa, clinicName, conv?.contact_name, witaParts(new Date()).minutes) : "";
+  const ajak = igHandoffInstruction(link);
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
     `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ${ajak}. Sebut tautan sekali saja, tanpa memaksa. ` +
