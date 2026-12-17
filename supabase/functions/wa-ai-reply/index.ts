@@ -17,6 +17,7 @@ import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts"
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
+import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -72,6 +73,11 @@ type Ctx = {
   // Terpisah dari allowedPatientIds supaya jadwal/paket pasien itu TIDAK ikut terbuka ke pengirim; hanya boleh dibooking.
   sharedContactPhones?: Set<string>;
   contactPatientIds?: Set<string>;
+  // Pasien lama yang terhubung lewat data rujukan dengan pasien di nomor ini (nomornya sendiri). Ikut contactPatientIds:
+  // boleh dibooking dengan pengirim sebagai pemesan, tetapi jadwal/paketnya tidak dibuka.
+  linkedPatients?: LinkedPatient[];
+  /** Hubungan yang disebut pengirim ("kakak saya") + pasien pengirim; dicatat ke data keluarga setelah booking pasien terhubung. */
+  linkedMention?: { relation: string; senderId: string; senderAge: number | null; senderGender: string | null };
   patientsLoaded: boolean;
   offeredSlots: Map<string, Slot & { date: string }>; // kunci: therapist|date|HH:MM
   knowledge?: string | null; // knowledge dari database (wa_ai_settings.knowledge_override)
@@ -582,6 +588,96 @@ async function loadPatients(ctx: Ctx) {
       },
     };
   });
+}
+
+/**
+ * Pasien lama yang terhubung dengan pasien di nomor chat ini lewat data rujukan (patients.referred_by_patient_id, dua
+ * arah), walau nomornya berbeda dan belum masuk grup keluarga. Mis. Bu Endang chat "berdua sama kakak saya"; kakaknya
+ * tercatat sebagai rujukan Bu Endang. Dimasukkan ke contactPatientIds (boleh dibooking, pengirim = pemesan) dan
+ * TIDAK ke allowedPatientIds, supaya jadwal/paket mereka tidak terbuka ke pengirim.
+ */
+/**
+ * Setelah booking LIVE untuk pasien lama yang terhubung lewat rujukan, simpan hubungan yang disebut pengirim
+ * ("kakak saya") ke grup keluarga lewat RPC family_link_from_chat. Kode biasa, tanpa panggilan AI tambahan.
+ * Hanya bila hubungannya spesifik dan cocok dengan umur/jenis kelamin di database. Nama/panggilan tidak diubah.
+ */
+const SPECIFIC_RELATIONS = new Set(["kakak", "adik", "ibu", "bapak", "anak", "suami", "istri", "nenek", "kakek"]);
+async function saveStatedRelation(ctx: Ctx, patientId: string | null) {
+  const m = ctx.linkedMention;
+  if (!m || !patientId || ctx.mode !== "live" || !SPECIFIC_RELATIONS.has(m.relation)) return;
+  const p = (ctx.linkedPatients || []).find((x) => x.id === patientId);
+  if (!p || !fitsRelation(m.relation, p, m.senderAge, m.senderGender)) return;
+  const { data, error } = await ctx.admin.rpc("family_link_from_chat", {
+    p_clinic_id: ctx.clinicId,
+    p_sender_patient_id: m.senderId,
+    p_other_patient_id: patientId,
+    p_relation: m.relation,
+  });
+  if (error) {
+    console.error("family_link_from_chat", error.message);
+    return;
+  }
+  ctx.actions.push({ type: "family_link", patient_id: patientId, sender_patient_id: m.senderId, relation: m.relation, result: data });
+}
+
+async function loadLinkedPatients(ctx: Ctx): Promise<LinkedPatient[]> {
+  if (ctx.linkedPatients) return ctx.linkedPatients;
+  ctx.linkedPatients = [];
+  try {
+    if (!ctx.patientsLoaded) await loadPatients(ctx);
+    const own = [...(ctx.ownPatientIds || [])];
+    if (!own.length) return ctx.linkedPatients;
+    const cols = "id, full_name, nickname, gender, birth_date, referred_by_patient_id, created_at";
+    const base = () => {
+      let q = ctx.admin.from("patients").select(cols).eq("clinic_id", ctx.clinicId).eq("status", "aktif");
+      if (ctx.replay) q = q.lte("created_at", ctx.now.toISOString());
+      return q;
+    };
+    const [{ data: ownRows }, { data: referred }] = await Promise.all([
+      ctx.admin.from("patients").select("id, full_name, nickname, referred_by_patient_id").eq("clinic_id", ctx.clinicId).in("id", own),
+      base().in("referred_by_patient_id", own).limit(10),
+    ]);
+    const nameOf = new Map<string, string>(((ownRows || []) as any[]).map((r) => [r.id, String(r.nickname || r.full_name || "").trim()]));
+    const referrerIds = [...new Set(((ownRows || []) as any[]).map((r) => r.referred_by_patient_id).filter(Boolean))] as string[];
+    const { data: referrers } = referrerIds.length ? await base().in("id", referrerIds).limit(10) : { data: [] as any[] };
+    const ageOf = (b: unknown) => (b ? Math.floor((ctx.now.getTime() - Date.parse(String(b).slice(0, 10))) / 31557600000) : null);
+    const seen = new Set<string>();
+    const out: LinkedPatient[] = [];
+    const add = (r: any, link: LinkedPatient["link"], viaId: string | null) => {
+      if (!r?.id || seen.has(r.id) || ctx.allowedPatientIds.has(r.id)) return;
+      seen.add(r.id);
+      out.push({ id: r.id, full_name: r.full_name, nickname: r.nickname, gender: r.gender, age: ageOf(r.birth_date), link, via: viaId ? nameOf.get(viaId) || null : null });
+    };
+    for (const r of (referred || []) as any[]) add(r, "dirujuk_pengirim", r.referred_by_patient_id);
+    for (const r of (referrers || []) as any[]) {
+      const via = ((ownRows || []) as any[]).find((o) => o.referred_by_patient_id === r.id)?.id || null;
+      add(r, "merujuk_pengirim", via);
+    }
+    // Teman/kolega: anggota grup teman/kolega yang juga memuat pasien di nomor chat (mis. "Teman Endang Wahyuni").
+    const { data: myGroups } = await ctx.admin.from("family_members")
+      .select("group_id, family_groups!inner(name, kind)").eq("clinic_id", ctx.clinicId).in("patient_id", own)
+      .neq("family_groups.kind", "keluarga");
+    const groupName = new Map<string, string>(((myGroups || []) as any[]).map((g) => [g.group_id, String(g.family_groups?.name || "")]));
+    if (groupName.size) {
+      const { data: mates } = await ctx.admin.from("family_members").select("group_id, patient_id")
+        .in("group_id", [...groupName.keys()]).limit(30);
+      const mateGroup = new Map<string, string>();
+      for (const m of (mates || []) as any[]) if (!own.includes(m.patient_id)) mateGroup.set(m.patient_id, m.group_id);
+      const ids = [...mateGroup.keys()].filter((id) => !seen.has(id)).slice(0, 10);
+      const { data: rows } = ids.length ? await base().in("id", ids) : { data: [] as any[] };
+      for (const r of (rows || []) as any[]) {
+        if (!r?.id || seen.has(r.id) || ctx.allowedPatientIds.has(r.id)) continue;
+        seen.add(r.id);
+        out.push({ id: r.id, full_name: r.full_name, nickname: r.nickname, gender: r.gender, age: ageOf(r.birth_date), link: "grup_teman", via: groupName.get(mateGroup.get(r.id)!) || null });
+      }
+    }
+    ctx.contactPatientIds ??= new Set();
+    for (const p of out) ctx.contactPatientIds.add(p.id);
+    ctx.linkedPatients = out;
+  } catch (e) {
+    console.error("[wa-ai-reply] pasien terhubung (rujukan) gagal dimuat", e);
+  }
+  return ctx.linkedPatients;
 }
 
 /** 4 digit terakhir nomor, untuk disebut ke pengirim tanpa membuka nomor lengkap ("nomor berakhiran 4019"). */
@@ -1186,7 +1282,10 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         if (!ctx.patientsLoaded) await loadPatients(ctx);
         // Pasien terdaftar yang nomornya dikirim pengirim lewat kartu kontak juga boleh dibooking (pengirim = pemesan).
         if (!ctx.allowedPatientIds.has(input.patient_id) && !ctx.contactPatientIds?.has(input.patient_id)) {
-          return { ok: false, error: "patient_id tidak cocok dengan nomor ini, keluarga yang terhubung, atau kartu kontak yang dibagikan" };
+          await loadLinkedPatients(ctx);
+          if (!ctx.contactPatientIds?.has(input.patient_id)) {
+            return { ok: false, error: "patient_id tidak cocok dengan nomor ini, keluarga yang terhubung, pasien lama yang terhubung lewat rujukan, atau kartu kontak yang dibagikan" };
+          }
         }
         patientId = input.patient_id;
         const { data: pr } = await ctx.admin.from("patients").select("phone")
@@ -1198,6 +1297,11 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
         }
         guestName = withKaPrefix(String(input.guest_name || ""));
         if (!guestName) return { ok: false, error: "nama lengkap pasien baru wajib diisi" };
+        // Nama yang disebut ternyata pasien lama yang terhubung lewat rujukan: jangan dibuat pasien baru.
+        const linkedHit = linkedByName(String(input.guest_name || ""), await loadLinkedPatients(ctx));
+        if (linkedHit.length) {
+          return { ok: false, error: `nama ini cocok dengan pasien lama yang terhubung dengan pengirim (lihat PASIEN LAMA TERHUBUNG): ${linkedHit.map((p) => `${String(p.full_name).trim()} (patient_id ${p.id})`).join(", ")}. Bila orangnya sama, panggil ulang create_booking dengan patient_id itu (tanpa guest_name); bila ragu, konfirmasi dulu ke pengirim.` };
+        }
       }
 
       if (time === SHORT_SLOT_TIME
@@ -1294,6 +1398,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
       ctx.bookingIds.push(id as string);
       (ctx.bookedSlots ??= new Map()).set(key, id as string);
       ctx.actions.push({ type: "create_booking", appointment_id: id, ...plan });
+      await saveStatedRelation(ctx, patientId);
       await ctx.admin.from("appointments").update({ booking_source: "ai_whatsapp" }).eq("id", id);
       // Terpisah dari booking_source supaya kolom baru yang belum ada tidak menggagalkan penandaan sumber.
       if (phoneIsBooker) {
@@ -1699,7 +1804,7 @@ ATURAN PENTING
 - RIWAYAT TERAPIS (pasien bertanya fisio yang pernah menanganinya, mis. \"fisio saya tgl 8 Nov itu siapa, cewek\"): jawab sendiri, jangan langsung bilang akan dicek. Urutannya: (1) cek pasien dari NOMOR HP (lookup_patient / data yang sudah dimuat: recent_visits dan therapist_history); (2) bila nomor tidak terdaftar atau tidak ada riwayat, cocokkan NAMA: panggil lookup_patient dengan name = nama yang disebut pasien (atau nama profil WhatsApp); (3) bila tepat satu pasien cocok, lihat recent_visits (tanggal + terapis) lalu sebut nama terapisnya sesuai tanggal yang ditanyakan. Bila tanggal yang pasien sebut tidak persis ada tetapi ada kunjungan di tanggal berdekatan, sebut tanggal yang tercatat (mis. \"yang tercatat tanggal 7 November dengan Fisio Dila\"); bila tidak ada tanggal yang dekat, sebut terapis yang paling sering menangani. recent_visits berasal dari rekap terapi yang sudah selesai, jadi jadwal pertama yang dibuat sebagai tamu pun tetap terbaca. Sebut nama terapis saja (format \"Fisio {nama}\"), jangan membuka data pasien lain. Hanya bila nama tidak ditemukan atau cocok lebih dari satu, tanyakan nama lengkap yang lebih jelas satu kali; bila masih belum ketemu serahkan ke admin (handoff_to_admin).
 - TERAPIS LANGGANAN (pasien lama): sebelum menawarkan jadwal atau membooking, lihat therapist_history dari lookup_patient (urut dari yang paling sering menangani). Cek jadwal terapis urutan pertama dulu (get_available_slots dengan therapist_id-nya). Bila tidak ada jadwal yang cocok dengan hari/jam pasien, cek terapis berikutnya di therapist_history. Usahakan selalu terapis yang sudah pernah memegang pasien itu. Bila semua terapis tersebut tidak cocok, boleh menawarkan terapis lain, tetapi WAJIB minta persetujuan pasien dulu (mis. "untuk jam tersebut jadwal Ns X sudah penuh kak, apakah berkenan dengan terapis lain?") dan JANGAN membooking/memindah ke terapis lain sebelum pasien setuju. Bila pasien sendiri meminta terapis tertentu, ikuti permintaan pasien.
 - TERAPIS PILIHAN PASIEN TETAP DIPERTAHANKAN: bila pasien menyebut terapis tertentu (mis. "sama Dila", "cocoknya sama Dila aja") dan terapis itu tidak kosong di hari/jam yang diminta, JANGAN langsung mengganti ke terapis lain dan jangan menjadikan terapis lain sebagai patokan. Urutannya: (1) panggil get_available_slots (tanggal yang sama dan hari berikutnya, tanpa time_of_day) dengan therapist_id/therapist_name terapis pilihan itu, lalu tawarkan jam lain yang kosong untuknya; (2) bila pasien datang berdua dan masing-masing punya terapis pilihan, cari jam yang kosong untuk KEDUA terapis itu sekaligus; (3) terapis lain hanya ditawarkan sebagai pilihan terakhir bila terapis pilihan tidak punya jam yang cocok, dan WAJIB minta persetujuan pasien dulu. Terapis pilihan yang hanya penuh di jam yang diminta BUKAN penuh seharian: cek jam lain (mis. sore sebelum jam yang diminta) sebelum menyebut tidak tersedia. Jangan membooking terapis pengganti sebelum pasien setuju.
-- KELUARGA & PASIEN LAIN: satu nomor sering dipakai satu keluarga. Saat pengirim menyebut orang lain dengan panggilan atau hubungan ("Mama", "istri saya", "Dik Rafi"), panggil lookup_patient dan cocokkan ke daftar keluarga (field family: aliases, relation_to_sender, nama) DULU. Cocok tepat satu: pakai patient_id-nya langsung dan jangan bertanya ulang; boleh membooking beberapa anggota sekaligus. Hubungan dibaca dari sudut pandang pengirim chat. Bila dua anggota sama-sama cocok, tanya SATU kali yang mana. Nama yang disebut pengirim yang TIDAK ada di daftar keluarga dan bukan pemilik nomor ini = pasien baru untuk orang lain: isi booked_for_other=true. JANGAN membuat pasien baru dari kata panggilan saja (Mama, Ibu, Bapak, Dik, Kakak); minta nama lengkapnya dulu. Untuk pasien baru orang lain, tanyakan SATU kali nomor WA pasien itu sendiri, mis. "Nomor WA Rafi-nya yang mana ya, kak? Kalau belum punya, konfirmasinya kami kirim ke nomor ini saja." Bila nomor diberikan, isi patient_phone. Bila pasien tidak punya nomor atau pengirim tidak memberi, kosongkan patient_phone (konfirmasi terkirim ke nomor percakapan ini). Jangan menanyakan nomor lagi sesudahnya.
+- KELUARGA & PASIEN LAIN: satu nomor sering dipakai satu keluarga. Saat pengirim menyebut orang lain dengan panggilan atau hubungan ("Mama", "istri saya", "Dik Rafi"), panggil lookup_patient dan cocokkan ke daftar keluarga (field family: aliases, relation_to_sender, nama) DULU. Cocok tepat satu: pakai patient_id-nya langsung dan jangan bertanya ulang; boleh membooking beberapa anggota sekaligus. Hubungan dibaca dari sudut pandang pengirim chat. Bila dua anggota sama-sama cocok, tanya SATU kali yang mana. Nama yang disebut pengirim yang TIDAK ada di daftar keluarga dan bukan pemilik nomor ini = pasien baru untuk orang lain: isi booked_for_other=true. Bila daftar keluarga tidak memuatnya, cek blok "PASIEN LAMA TERHUBUNG DENGAN PENGIRIM" (pasien lama bernomor sendiri yang terhubung lewat data rujukan): yang cocok dikonfirmasi singkat dengan sapaannya ("Untuk Ibu Lisa ya, Bu?"), jangan diminta nama lengkap seperti pasien baru. Sapaan orang yang didaftarkan SELALU nama panggilan yang tercatat di data pasien (nickname/sapaan), bukan dibentuk dari kata hubungan (kakak pengirim tetap "Ibu Lisa" bila itu yang tercatat, bukan "Kak Lisa"). JANGAN membuat pasien baru dari kata panggilan saja (Mama, Ibu, Bapak, Dik, Kakak); minta nama lengkapnya dulu. Untuk pasien baru orang lain, tanyakan SATU kali nomor WA pasien itu sendiri, mis. "Nomor WA Rafi-nya yang mana ya, kak? Kalau belum punya, konfirmasinya kami kirim ke nomor ini saja." Bila nomor diberikan, isi patient_phone. Bila pasien tidak punya nomor atau pengirim tidak memberi, kosongkan patient_phone (konfirmasi terkirim ke nomor percakapan ini). Jangan menanyakan nomor lagi sesudahnya.
 - BOOKING BERDUA (beberapa pasien di jam yang sama): bila pasien minta dijadwalkan berdua, "2 slot", atau untuk dua orang di jam yang sama, dan di jam itu ada dua terapis kosong (mis. Fisio Dila dan Fisio Alma), artinya pasien pertama dengan satu terapis dan pasien kedua dengan terapis lainnya. JANGAN menyuruh pasien memilih salah satu terapis saja. Bila salah satu pasien punya terapis langganan/pilihan, pasangkan terapis itu dengannya; selebihnya atur sendiri. Buat create_booking untuk MASING-MASING pasien (terapis berbeda, jam sama). Untuk pasien kedua yang belum diketahui namanya (dan tidak cocok dengan daftar keluarga), tanyakan dengan kalimat ini: "Boleh dibantu nama lengkap teman atau keluarga yang ikut terapi bersama kakak?" (ganti "kakak" dengan sapaan pasien bila sudah dikenal). JANGAN memakai kata "orang yang kedua" atau "orang kedua". Bila pengirim sendiri salah satu pasiennya dan datanya sudah jelas, booking untuknya boleh langsung dibuat; booking kedua dibuat begitu nama pasien kedua diberikan.
 - PENGIRIM BUKAN PASIEN: yang mengetik di WhatsApp adalah pemilik HP (pengirim), belum tentu pasien yang tercatat di nomor itu dan belum tentu pasien yang sedang dibooking. Sapaan SELALU untuk pengirim; pasien yang didaftarkan disebut sebagai orang ketiga. Contoh: Bu Ani chat dari HP-nya mendaftarkan suaminya Pak Adi (nomor tercatat atas nama Pak Adi): tulis "Baik Bu, untuk Bapak Adi besok yang masih kosong ..." atau "Jadwal Bapak Adi sudah kami catat ya Bu", BUKAN "Terima kasih Pak Adi" atau "jadwal kosong untuk Pak Adi" yang ditujukan ke pengirim. Pengirim menyebut "suami saya/suamiku" = pengirim seorang istri (sapa "Bu"); "istri saya" = pengirim seorang suami (sapa "Pak"); hubungan lain (ibu/anak/adik saya) = sapa "kak" kecuali sapaannya sudah jelas di riwayat. Bila ada baris PENGIRIM CHAT di data, ikuti itu. Bila data pasien punya phone_owner (pemilik nomor), nomor itu milik keluarga yang tertulis di sana, bukan nomor pasien: sapa pemilik nomor dengan sapaan dan namanya (mis. "Kak Dewi"); bila phone_owner.sapaan ada (pemilik nomor juga pasien terdaftar), sapa dengan itu (mis. "Mas Sakti"), bukan "kak". Sebut pasien sebagai orang ketiga ("untuk Ibu Ani"), tetapi JANGAN menebak pasien mana yang dimaksud: bila nomor itu punya beberapa pasien dan chat belum menyebut jadwalnya untuk siapa, tanyakan dulu sebelum menawarkan atau membuat jadwal, dan jangan menyebut nama pasien yang tidak dibicarakan. Nama pasien yang hanya pernah ditulis KLINIK di riwayat (balasan klinik/AI sebelumnya) bukan jawaban pengirim: pengirim yang tidak membantah belum berarti setuju, jadi tetap tanyakan untuk siapa (ikuti baris PASIEN BELUM DISEBUT PENGIRIM bila ada). Bila data pasien punya phone_is_own, admin sudah memastikan nomor itu milik pasien itu sendiri: yang chat pasien itu, JANGAN menanyakan siapa yang chat walau nama profil WhatsApp-nya berbeda. Bila belum jelas siapa pengirimnya (baris PENGIRIM CHAT BELUM JELAS), sapa "Kak" tanpa nama, JANGAN menebak nama, dan di awal percakapan pastikan SEKALI siapa yang chat dengan kalimat di baris PENGIRIM CHAT BELUM JELAS, mis. "Mohon maaf Kak, boleh tahu yang sedang chat ini Ibu Ani langsung, atau keluarganya? Kalau keluarga, boleh sebut nama Kakak? Ini untuk pendataan nomor HP di sistem kami." (beberapa pasien di nomor itu: "yang sedang chat ini Ibu Ani, Bapak Adi, atau keluarganya?"). Jawaban yang hanya menyebut nama pasien (mis. "iya Ibu Ani") belum memastikan siapa yang sedang chat; jangan anggap pengirimnya pasien itu kecuali ia jelas menyebut dirinya ("saya sendiri", "saya Ani"), JANGAN menanyakan hubungannya dengan pasien secara langsung karena keluarga biasanya menyebutkannya sendiri, sambil tetap menjawab pertanyaannya; jangan bertanya lagi bila sudah dijawab di riwayat. Aturan menyapa dengan nickname pasien terdaftar hanya berlaku bila pengirimnya pasien itu sendiri.
 - SAPAAN PASIEN LAIN (suami/istri/orang tua): bila pasien mendaftarkan orang lain yang hubungannya sudah disebut di chat (mis. \"buat suamiku\", \"istri saya\", \"bapak saya\"), tulis guest_name dengan sapaan sesuai hubungan: suami/bapak = \"Bapak {nama}\", istri/ibu = \"Ibu {nama}\" (mis. suami Ibu Sukmawati bernama Faisal -> \"Bapak Faisal\"), bukan nama polos. Hubungan tidak jelas atau tidak disebut: kirim nama saja (sistem menambah \"Ka\"). Cek juga riwayat chat lebih awal, bukan hanya pesan terakhir.
@@ -2444,6 +2549,21 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
         sapaan: p.phone_owner?.sapaan ?? null,
       })), transcript);
       if (uh) preloaded.push(uh);
+      // Pengirim menyebut kakak/adik/ibu dst: cek dulu pasien lama yang terhubung lewat rujukan (nomornya sendiri).
+      const senderPt: any = own.length === 1 ? own[0] : (sg.kind === "patient" ? own.find((p: any) => p.patient_id === (sg.patient as any)?.id) : null);
+      const lh = linkedPatientHint({
+        linked: await loadLinkedPatients(ctx),
+        transcript,
+        senderAge: senderPt?.age ?? null,
+        senderGender: senderPt?.gender ?? null,
+      });
+      if (lh) {
+        preloaded.push(lh);
+        const rel = mentionedRelation(transcript)?.relation;
+        if (rel && senderPt?.patient_id) {
+          ctx.linkedMention = { relation: rel, senderId: senderPt.patient_id, senderAge: senderPt.age ?? null, senderGender: senderPt.gender ?? null };
+        }
+      }
       // Satu nomor banyak pasien: nama profil WhatsApp dipakai SEBAGAI PETUNJUK bila pasien menjawab tanpa nama.
       // Nomor yang ditandai milik keluarga: petunjuk pemilik nomor di atas sudah menjelaskan siapa "saya".
       if (pts.length > 1 && sg.basis !== "owner" && sg.basis !== "self") {
