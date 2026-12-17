@@ -69,14 +69,11 @@ const OwnerBookingCalendar = () => {
 
   const loadWaSettings = async () => {
     if (!userDetails?.clinic_id) return;
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('id, enabled, api_key')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
     if (data) setIsWatzapEnabled(data.enabled);
     // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
-    setHasWaApiKey(!!data?.api_key?.trim());
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
 
@@ -421,7 +418,7 @@ const OwnerBookingCalendar = () => {
                     ...(newValue && { last_enabled_at: new Date().toISOString() })
                   })
                   .eq('id', current.id)
-                  .select()
+                  .select('id, enabled')
                   .single();
               } else {
                 result = await supabase
@@ -431,7 +428,7 @@ const OwnerBookingCalendar = () => {
                     enabled: true,
                     last_enabled_at: new Date().toISOString()
                   })
-                  .select()
+                  .select('id, enabled')
                   .single();
               }
 

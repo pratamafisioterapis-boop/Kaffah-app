@@ -5619,16 +5619,14 @@ const getCurrentClinicId = async () => {
   return userRow?.clinic_id || null;
 };
 
+// Status pengaturan WA klinik TANPA kunci rahasia. Kunci hanya diwakili boolean
+// (has_api_key, has_bablast_key) dan, untuk owner, 4 karakter terakhir (api_key_hint).
 export const getWaApiSettings = async () => {
   return safeQuery(async () => {
     const clinicId = await getCurrentClinicId();
     if (!clinicId) return { data: null };
 
-    const { data, error } = await supabase
-      .from('wa_settings')
-      .select('id, clinic_id, enabled, api_provider, api_key, number_key, phone_number, bablast_api_key')
-      .eq('clinic_id', clinicId)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc('wa_settings_status');
 
     if (error) return { error };
 
@@ -5640,6 +5638,8 @@ export const getWaApiSettings = async () => {
   }, 'getWaApiSettings', { retry: true });
 };
 
+// apiKey / bablastApiKey: kosong atau undefined = biarkan kunci yang sudah tersimpan.
+// Kunci tidak pernah dibaca balik ke browser, jadi ganti kunci = isi lalu simpan.
 export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enabled, bablastApiKey }) => {
   return safeQuery(async () => {
     const clinicId = await getCurrentClinicId();
@@ -5648,10 +5648,10 @@ export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enab
     const payload = {
       clinic_id: clinicId,
       api_provider: 'watzap',
-      api_key: apiKey,
       number_key: numberKey,
       phone_number: phoneNumber,
       enabled: enabled !== undefined ? enabled : true,
+      ...(apiKey ? { api_key: apiKey } : {}),
       // undefined = biarkan kunci Bablast yang sudah tersimpan; string kosong = hapus.
       ...(bablastApiKey !== undefined ? { bablast_api_key: bablastApiKey || null } : {}),
       updated_at: new Date().toISOString(),
@@ -5660,7 +5660,7 @@ export const upsertWaApiSettings = async ({ apiKey, numberKey, phoneNumber, enab
     const { data, error } = await supabase
       .from('wa_settings')
       .upsert(payload, { onConflict: 'clinic_id' })
-      .select()
+      .select('id, clinic_id, enabled, api_provider, number_key, phone_number, inbox_enabled')
       .maybeSingle();
 
     if (error) return { error };
