@@ -83,6 +83,7 @@ type Ctx = {
   knowledge?: string | null; // knowledge dari database (wa_ai_settings.knowledge_override)
   clinicName?: string | null; // nama klinik untuk balasan (wa_ai_settings.clinic_name)
   aiStyle?: string | null; // gaya jawaban klinik (wa_ai_settings.ai_style)
+  examples?: string | null; // contoh percakapan klinik (tabel wa_ai_examples), sudah dirangkai untuk prompt
   myAppointments?: Map<string, any>; // jadwal milik nomor ini (dari get_my_appointments)
   corrections?: string; // koreksi owner dari Telegram (contoh jawaban yang benar)
   review?: boolean; // mode review (draf Telegram): waiting list tetap disimpan, aksi lain hanya simulasi
@@ -1858,7 +1859,9 @@ ${ctx.aiStyle?.trim() ? `GAYA JAWABAN KLINIK INI (wajib diikuti: sapaan, nada, p
 ${ctx.aiStyle.trim()}
 
 ` : ""}KNOWLEDGE KLINIK
-${ctx.knowledge?.trim() || (kaffahOnly ? KAFFAH_KNOWLEDGE : "(Knowledge klinik ini belum diisi di pengaturan. Jangan menjawab soal tarif, jadwal, lokasi, atau kebijakan; serahkan ke admin dengan handoff_to_admin.)")}${ctx.corrections ? `
+${ctx.knowledge?.trim() || (kaffahOnly ? KAFFAH_KNOWLEDGE : "(Knowledge klinik ini belum diisi di pengaturan. Jangan menjawab soal tarif, jadwal, lokasi, atau kebijakan; serahkan ke admin dengan handoff_to_admin.)")}${ctx.examples ? `
+
+${ctx.examples}` : ""}${ctx.corrections ? `
 
 ARAHAN DARI OWNER (koreksi jawaban atau aturan perilaku; selalu prioritaskan di atas knowledge dan aturan lain bila bertentangan, ikuti isi dan gayanya)
 ${ctx.corrections}` : ""}`;
@@ -2349,7 +2352,37 @@ function profFields(p: any) {
 async function clinicProfile(admin: Admin, clinicId: string) {
   const { data } = await admin.from("wa_ai_settings")
     .select("knowledge_override, clinic_name, ai_style, ai_style_config").eq("clinic_id", clinicId).maybeSingle();
-  return profFields(data);
+  return { ...profFields(data), examples: await examplesBlock(admin, clinicId) };
+}
+
+const EXAMPLE_LIMIT = 80;
+
+/** Contoh percakapan aktif klinik, dirangkai menjadi blok prompt. Koreksi paling dulu, lalu yang diinginkan dan dihindari. */
+async function examplesBlock(admin: Admin, clinicId: string): Promise<string | null> {
+  const { data, error } = await admin.from("wa_ai_examples")
+    .select("kind, patient_message, ai_reply, ideal_reply, note, created_at")
+    .eq("clinic_id", clinicId).eq("active", true)
+    .order("created_at", { ascending: false }).limit(EXAMPLE_LIMIT);
+  if (error || !data?.length) return null;
+  const cut = (v: unknown) => String(v ?? "").trim().slice(0, 400);
+  const rows = data as any[];
+  const koreksi = rows.filter((r) => r.kind === "koreksi");
+  const ok = rows.filter((r) => r.kind === "diinginkan");
+  const bad = rows.filter((r) => r.kind === "dihindari");
+  const parts: string[] = [];
+  if (koreksi.length) parts.push(
+    "KOREKSI DARI KLINIK (AI pernah menjawab salah di situasi ini. Jangan mengulangi kesalahannya; ikuti jawaban yang benar):\n" +
+    koreksi.map((r) => `Pasien: ${cut(r.patient_message)}\nAI salah: ${cut(r.ai_reply)}\nYang benar: ${cut(r.ideal_reply)}` +
+      (r.note ? `\nCatatan: ${cut(r.note)}` : "")).join("\n\n"));
+  if (ok.length) parts.push(
+    "CONTOH BALASAN YANG DIINGINKAN KLINIK (tiru gaya, panjang, dan cara menjawabnya):\n" +
+    ok.map((r) => `Pasien: ${cut(r.patient_message)}\nKlinik: ${cut(r.ideal_reply)}` +
+      (r.note ? `\nCatatan: ${cut(r.note)}` : "")).join("\n\n"));
+  if (bad.length) parts.push(
+    "BALASAN YANG TIDAK DIINGINKAN KLINIK (JANGAN ditiru):\n" +
+    bad.map((r) => `Pasien: ${cut(r.patient_message)}\nBalasan yang tidak diinginkan: ${cut(r.ai_reply)}` +
+      (r.note ? `\nAlasan: ${cut(r.note)}` : "")).join("\n\n"));
+  return parts.length ? parts.join("\n\n") : null;
 }
 
 /**
@@ -3699,6 +3732,7 @@ async function runEvalCase(admin: Admin, clinicId: string, prof: any, c: any, fo
   const ctx: Ctx = {
     admin, clinicId, conv, mode: "simulate", now, actions: [], handoff: null,
     bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(), ...profFields(prof),
+    examples: await examplesBlock(admin, clinicId),
   };
   const knownIds = await patientIdsByPhone(admin, clinicId, conv.wa_id);
   const { count: known } = knownIds.length
@@ -3741,6 +3775,7 @@ async function runReplayLog(admin: Admin, clinicId: string, prof: any, log: any,
   const ctx: Ctx = {
     admin, clinicId, conv, mode: "simulate", now: at, actions: [], handoff: null,
     bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(), ...profFields(prof),
+    examples: await examplesBlock(admin, clinicId),
     replay: true,
     replayFrom: orig.map((a: any) => String(a.start).slice(0, 10)).sort()[0],
     replayExtra: orig.map((a: any) => ({ therapist_id: String(a.therapist_id), date: String(a.start).slice(0, 10), hhmm: String(a.start).slice(11, 16) })),
@@ -4707,6 +4742,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: st.knowledge_override ?? null,
       ...profFields(st),
+      examples: await examplesBlock(admin, clinicId),
       channel,
     };
 

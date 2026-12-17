@@ -15,6 +15,7 @@ import { confirmAction } from '@/lib/confirmAction';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import WhatsAppAiChats from './WhatsAppAiChats';
 import AiStyleEditor, { EMPTY_STYLE } from './AiStyleEditor';
+import AiExamplesManager from './AiExamplesManager';
 import { Bot, Loader2, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -65,6 +66,7 @@ const WhatsAppAiAssistant = () => {
   const [form, setForm] = useState(null);
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(false);
+  const [examplePrefill, setExamplePrefill] = useState(null);
 
   const toForm = (r) => ({
     enabled: !!r.enabled,
@@ -88,7 +90,7 @@ const WhatsAppAiAssistant = () => {
     setLogsLoading(true);
     const { data } = await supabase
       .from('wa_ai_logs')
-      .select('id, created_at, mode, outcome, skip_reason, reply_text, handoff_reason, handoff_priority, error_message')
+      .select('id, created_at, mode, outcome, skip_reason, reply_text, handoff_reason, handoff_priority, error_message, inbound_message_id')
       .eq('clinic_id', cid)
       .order('created_at', { ascending: false })
       .limit(30);
@@ -115,6 +117,16 @@ const WhatsAppAiAssistant = () => {
   }, [fetchLogs]);
 
   const dirty = useMemo(() => !!row && !!form && JSON.stringify(toForm(row)) !== JSON.stringify(form), [row, form]);
+
+  // Koreksi balasan AI yang sudah terkirim: ambil pesan pasien asli, lalu isi formulir contoh.
+  const correctLog = async (l) => {
+    let patient = '';
+    if (l.inbound_message_id) {
+      const { data } = await supabase.from('wa_inbox_messages').select('body').eq('id', l.inbound_message_id).maybeSingle();
+      patient = data?.body || '';
+    }
+    setExamplePrefill({ patient_message: patient, ai_reply: l.reply_text || '', source_log_id: l.id });
+  };
 
   const setHour = (key, idx, value) => {
     setForm((f) => {
@@ -489,6 +501,13 @@ const WhatsAppAiAssistant = () => {
 
       <WhatsAppAiChats />
 
+      <AiExamplesManager
+        clinicId={clinicId}
+        canEdit={canEdit}
+        prefill={examplePrefill}
+        onPrefillConsumed={() => setExamplePrefill(null)}
+      />
+
       <Card>
         <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -537,6 +556,12 @@ const WhatsAppAiAssistant = () => {
                       )}
                       {l.skip_reason && l.error_message && (
                         <div className="text-xs text-slate-500 mt-1">{l.skip_reason}: {l.error_message}</div>
+                      )}
+                      {canEdit && l.reply_text && (l.outcome === 'replied' || l.outcome === 'simulated') && (
+                        <button type="button" onClick={() => correctLog(l)}
+                          className="mt-1 text-xs font-semibold text-indigo-600 hover:underline">
+                          Koreksi balasan ini
+                        </button>
                       )}
                     </TableCell>
                   </TableRow>
