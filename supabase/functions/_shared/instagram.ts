@@ -11,6 +11,7 @@
 //                     ("Instagram app secret", atau kunci rahasia aplikasi Meta untuk Unified Login).
 //   IG_VERIFY_TOKEN   teks bebas yang sama dengan "Verify token" di pengaturan webhook Meta.
 //   IG_CLINIC_ID      opsional; klinik pemilik akun Instagram (bawaan: Kaffah).
+//   IG_USERNAME       opsional; username akun klinik bila token Unified Login memegang lebih dari satu akun.
 //
 // Percakapan Instagram disimpan di wa_inbox_conversations dengan wa_id = "ig:<IGSID>" dan pesannya
 // di wa_inbox_messages dengan channel = "instagram".
@@ -78,8 +79,16 @@ export async function validSignature(raw: string, header: string | null): Promis
 export async function igToken(admin: any, clinicId: string): Promise<string | null> {
   const { data: row } = await admin.from("ig_accounts")
     .select("access_token, token_refreshed_at").eq("clinic_id", clinicId).maybeSingle();
-  const token = row?.access_token || Deno.env.get("IG_ACCESS_TOKEN") || null;
+  const seed = Deno.env.get("IG_ACCESS_TOKEN") || null;
+  // Token tersimpan dipakai, kecuali secret IG_ACCESS_TOKEN sudah diganti ke jenis aplikasi lain
+  // (mis. pindah dari Instagram Login ke Unified Login): token baru dari secret yang menang.
+  const stored = row?.access_token || null;
+  const token = stored && !(seed && isUnifiedToken(seed) !== isUnifiedToken(stored)) ? stored : seed;
   if (!token) return null;
+  if (token !== stored && row) {
+    await admin.from("ig_accounts").update({ access_token: token, token_refreshed_at: null, updated_at: new Date().toISOString() })
+      .eq("clinic_id", clinicId);
+  }
   const last = row?.token_refreshed_at ? Date.parse(row.token_refreshed_at) : 0;
   // Token Unified Login tidak diperbarui lewat ig_refresh_token.
   if (!isUnifiedToken(token) && Date.now() - last > REFRESH_EVERY_MS) {
@@ -129,7 +138,20 @@ export async function igLookupAccount(token: string): Promise<{ id: string; user
     const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) return { id: "", username: "", error: String(out?.error?.message || `HTTP ${res.status}`).slice(0, 300) };
-    const acc = Array.isArray(out?.data) ? out.data[0] || {} : out;
+    let acc = out;
+    if (Array.isArray(out?.data)) {
+      // Lebih dari satu akun Instagram di token ini: pilih sesuai secret IG_USERNAME, jangan menebak.
+      const want = String(Deno.env.get("IG_USERNAME") || "").replace(/^@/, "").toLowerCase();
+      const list = out.data as any[];
+      acc = list.length === 1 ? list[0] : list.find((a) => want && String(a?.username || "").toLowerCase() === want);
+      if (!acc) {
+        const names = list.map((a) => `@${a?.username || a?.id}`).join(", ");
+        return {
+          id: "", username: "",
+          error: list.length ? `Token ini punya beberapa akun Instagram (${names}); isi secret IG_USERNAME dengan akun klinik` : "Token ini belum punya akun Instagram",
+        };
+      }
+    }
     const id = String(acc?.user_id || acc?.id || "");
     return { id, username: String(acc?.username || ""), error: id ? "" : "Meta tidak mengembalikan akun Instagram untuk token ini" };
   } catch (e) {
