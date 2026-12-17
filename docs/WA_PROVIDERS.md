@@ -92,9 +92,16 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 
 ### D. Pengaturan & kredensial
 - UI isi API key Watzap: `src/components/owner/WhatsAppSettings.jsx` (`WaApiKeySection`)
-  → `getWaApiSettings` / `upsertWaApiSettings` di `src/lib/api.js` → tabel `wa_settings`
+  → `upsertWaApiSettings` di `src/lib/api.js` → tabel `wa_settings`
   (`api_provider` selalu `'watzap'`; `number_key = 'ALL'` artinya belum memilih nomor,
   dan pengiriman inbox/AI akan ditolak).
+- **Kunci tidak pernah dibaca klien.** Role `anon`/`authenticated` tidak punya SELECT pada
+  `wa_settings.api_key` dan `bablast_api_key` (migrasi `20261218100000_wa_settings_hide_api_keys.sql`).
+  Status untuk UI diambil lewat RPC `wa_settings_status()` (`has_api_key`, `has_bablast_key`,
+  `api_key_hint` 4 karakter terakhir untuk owner). Kolom input kunci selalu kosong; kosong saat
+  simpan = kunci lama tetap. Jangan menambah `select('*')` / `api_key` ke kode klien.
+- Pengiriman Watzap dari browser (follow-up manual) lewat edge function `wa-send-watzap-text`
+  (JWT staf, kunci dibaca service role). Jangan memanggil `api.watzap.id` langsung dari `src/`.
 - Kunci Bablast per klinik: kolom "Bablast API Key" di Pengaturan → WhatsApp (`wa_settings.bablast_api_key`). Fungsi `bablastKey()` di `wa-ai-reply` dan `wa-inbox-send` membacanya; secret `BABLAST_WABA_API_KEY` dipakai hanya bila kolom kosong **dan** klinik itu Kaffah (`KAFFAH_CLINIC_ID`), supaya klinik lain tidak pernah keluar lewat nomor Kaffah.
 - Nama klinik dan gaya jawaban AI per klinik: `wa_ai_settings.clinic_name` dan `ai_style` (tab Asisten AI). Knowledge per klinik: `wa_ai_settings.knowledge_override`.
 - Secret lain: `WATZAP_WEBHOOK_TOKEN` (lihat `supabase/functions/README.md`).

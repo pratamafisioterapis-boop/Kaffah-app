@@ -154,7 +154,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
   const fetchWaAvailability = async () => {
     const { data: waSettings } = await getWaApiSettings();
     // Kirim Otomatis kwitansi tidak ikut saklar WaAuto (WaAuto hanya untuk template booking).
-    setWaAutoAvailable(!!waSettings?.api_key);
+    setWaAutoAvailable(!!waSettings?.has_api_key);
   };
 
   // ── Fetch Invoice Settings ────────────────────────────────────────────────

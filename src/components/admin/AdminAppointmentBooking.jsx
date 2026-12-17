@@ -559,7 +559,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         })
       })
       .eq('id', current.id)
-      .select()
+      .select('id, enabled')
       .single();
   } else {
     // belum ada row untuk klinik ini -> buat baru
@@ -570,7 +570,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         enabled: true,
         last_enabled_at: new Date().toISOString()
       })
-      .select()
+      .select('id, enabled')
       .single();
   }
 

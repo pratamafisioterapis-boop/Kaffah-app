@@ -13,7 +13,7 @@ export const sendWhatsAppMessage = async (phoneNumber, message) => {
     console.log(`[WhatsAppService] Sending to ${phoneNumber}: ${message}`);
     
     // Check if settings allow sending
-    const { data: settings } = await supabase.from('wa_settings').select('*').single();
+    const { data: settings } = await supabase.from('wa_settings').select('enabled').single();
     if (!settings?.enabled) {
         console.warn("[WhatsAppService] WhatsApp integration is disabled in settings.");
         return { success: false, error: "Integration disabled" };
