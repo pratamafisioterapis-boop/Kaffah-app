@@ -1,16 +1,33 @@
-// DM Instagram (Instagram API with Instagram Login) untuk inbox + asisten AI.
+// DM Instagram untuk inbox + asisten AI. Mendukung dua jenis aplikasi Meta:
+//   - "Instagram API with Instagram Login" (token IGAA..., host graph.instagram.com, diperbarui tiap 60 hari)
+//   - "Instagram API with Unified Login" (aplikasi baru sejak 2026; token EAA..., host graph.facebook.com,
+//     kirim DM ke /{ig-user-id}/messages, tidak memakai ig_refresh_token).
+// Jenisnya dikenali dari awalan token.
 //
 // Secret edge function:
 //   IG_ACCESS_TOKEN   token akun Instagram klinik (dibuat owner di Meta App Dashboard). Hanya dipakai
-//                     sebagai bibit: setelah pertama dipakai, token disimpan & diperbarui di ig_accounts.
-//   IG_APP_SECRET     "Instagram app secret" (untuk memeriksa tanda tangan webhook X-Hub-Signature-256).
+//                     sebagai bibit: setelah pertama dipakai, token disimpan di ig_accounts.
+//   IG_APP_SECRET     kunci rahasia aplikasi untuk memeriksa tanda tangan webhook X-Hub-Signature-256
+//                     ("Instagram app secret", atau kunci rahasia aplikasi Meta untuk Unified Login).
 //   IG_VERIFY_TOKEN   teks bebas yang sama dengan "Verify token" di pengaturan webhook Meta.
 //   IG_CLINIC_ID      opsional; klinik pemilik akun Instagram (bawaan: Kaffah).
+//   IG_USERNAME       opsional; username akun klinik bila token Unified Login memegang lebih dari satu akun.
 //
 // Percakapan Instagram disimpan di wa_inbox_conversations dengan wa_id = "ig:<IGSID>" dan pesannya
 // di wa_inbox_messages dengan channel = "instagram".
 
 export const IG_GRAPH = "https://graph.instagram.com/v25.0";
+export const FB_GRAPH = "https://graph.facebook.com/v25.0";
+
+/** Token aplikasi Unified Login (token sistem bisnis Meta, awalan EAA). */
+export function isUnifiedToken(token: string): boolean {
+  return /^EAA/.test(token);
+}
+
+/** Host Graph API yang cocok untuk token ini. */
+export function graphFor(token: string): string {
+  return isUnifiedToken(token) ? FB_GRAPH : IG_GRAPH;
+}
 export const IG_PREFIX = "ig:";
 export const DEFAULT_IG_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a"; // Kaffah
 const REFRESH_EVERY_MS = 7 * 24 * 3600e3;
@@ -62,10 +79,19 @@ export async function validSignature(raw: string, header: string | null): Promis
 export async function igToken(admin: any, clinicId: string): Promise<string | null> {
   const { data: row } = await admin.from("ig_accounts")
     .select("access_token, token_refreshed_at").eq("clinic_id", clinicId).maybeSingle();
-  const token = row?.access_token || Deno.env.get("IG_ACCESS_TOKEN") || null;
+  const seed = Deno.env.get("IG_ACCESS_TOKEN") || null;
+  // Token tersimpan dipakai, kecuali secret IG_ACCESS_TOKEN sudah diganti ke jenis aplikasi lain
+  // (mis. pindah dari Instagram Login ke Unified Login): token baru dari secret yang menang.
+  const stored = row?.access_token || null;
+  const token = stored && !(seed && isUnifiedToken(seed) !== isUnifiedToken(stored)) ? stored : seed;
   if (!token) return null;
+  if (token !== stored && row) {
+    await admin.from("ig_accounts").update({ access_token: token, token_refreshed_at: null, updated_at: new Date().toISOString() })
+      .eq("clinic_id", clinicId);
+  }
   const last = row?.token_refreshed_at ? Date.parse(row.token_refreshed_at) : 0;
-  if (Date.now() - last > REFRESH_EVERY_MS) {
+  // Token Unified Login tidak diperbarui lewat ig_refresh_token.
+  if (!isUnifiedToken(token) && Date.now() - last > REFRESH_EVERY_MS) {
     try {
       const u = new URL("https://graph.instagram.com/refresh_access_token");
       u.searchParams.set("grant_type", "ig_refresh_token");
@@ -92,7 +118,7 @@ export async function igToken(admin: any, clinicId: string): Promise<string | nu
 /** Profil pengirim DM (nama + username). Kosong bila Meta menolak. */
 export async function igProfile(token: string, igsid: string): Promise<{ name: string; username: string }> {
   try {
-    const u = new URL(`${IG_GRAPH}/${encodeURIComponent(igsid)}`);
+    const u = new URL(`${graphFor(token)}/${encodeURIComponent(igsid)}`);
     u.searchParams.set("fields", "name,username");
     const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
     const out = await res.json().catch(() => ({}));
@@ -100,6 +126,80 @@ export async function igProfile(token: string, igsid: string): Promise<{ name: s
   } catch {
     return { name: "", username: "" };
   }
+}
+
+/** Cari akun Instagram milik token langsung dari Meta: { id, username }. */
+export async function igLookupAccount(token: string): Promise<{ id: string; username: string; error: string }> {
+  try {
+    const u = isUnifiedToken(token)
+      ? new URL(`${FB_GRAPH}/me/assigned_instagram_accounts`)
+      : new URL(`${IG_GRAPH}/me`);
+    u.searchParams.set("fields", isUnifiedToken(token) ? "id,username" : "user_id,username");
+    const res = await fetch(u, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) return { id: "", username: "", error: String(out?.error?.message || `HTTP ${res.status}`).slice(0, 300) };
+    let acc = out;
+    if (Array.isArray(out?.data)) {
+      // Lebih dari satu akun Instagram di token ini: pilih sesuai secret IG_USERNAME, jangan menebak.
+      const want = String(Deno.env.get("IG_USERNAME") || "").replace(/^@/, "").toLowerCase();
+      const list = out.data as any[];
+      acc = list.length === 1 ? list[0] : list.find((a) => want && String(a?.username || "").toLowerCase() === want);
+      if (!acc) {
+        const names = list.map((a) => `@${a?.username || a?.id}`).join(", ");
+        return {
+          id: "", username: "",
+          error: list.length ? `Token ini punya beberapa akun Instagram (${names}); isi secret IG_USERNAME dengan akun klinik` : "Token ini belum punya akun Instagram",
+        };
+      }
+    }
+    const id = String(acc?.user_id || acc?.id || "");
+    return { id, username: String(acc?.username || ""), error: id ? "" : "Meta tidak mengembalikan akun Instagram untuk token ini" };
+  } catch (e) {
+    return { id: "", username: "", error: String((e as Error)?.message || e).slice(0, 300) };
+  }
+}
+
+/** ID akun Instagram klinik: dari ig_accounts, atau dicari ke Meta lalu disimpan. */
+export async function igAccountId(admin: any, clinicId: string, token: string): Promise<string> {
+  const { data: row } = await admin.from("ig_accounts").select("ig_user_id").eq("clinic_id", clinicId).maybeSingle();
+  if (row?.ig_user_id) return String(row.ig_user_id);
+  const acc = await igLookupAccount(token);
+  if (!acc.id) {
+    console.error("[instagram] ID akun tidak ditemukan", acc.error);
+    return "";
+  }
+  await admin.from("ig_accounts").upsert({
+    clinic_id: clinicId, ig_user_id: acc.id, username: acc.username || null, updated_at: new Date().toISOString(),
+  }, { onConflict: "clinic_id" });
+  return acc.id;
+}
+
+/**
+ * Sambungkan akun klinik ke webhook "messages" (subscribed_apps) dan catat ID + username-nya.
+ * Dipanggil dari tautan penyiapan ig-webhook. Aman diulang.
+ */
+export async function igSetup(admin: any, clinicId: string): Promise<Record<string, unknown>> {
+  const token = await igToken(admin, clinicId);
+  if (!token) return { ok: false, langkah: "token", pesan: "IG_ACCESS_TOKEN belum diisi di Supabase" };
+  const mode = isUnifiedToken(token) ? "unified_login" : "instagram_login";
+  const acc = await igLookupAccount(token);
+  if (!acc.id) return { ok: false, mode, langkah: "akun", pesan: acc.error };
+  await admin.from("ig_accounts").upsert({
+    clinic_id: clinicId, ig_user_id: acc.id, username: acc.username || null, updated_at: new Date().toISOString(),
+  }, { onConflict: "clinic_id" });
+  const target = isUnifiedToken(token) ? acc.id : "me";
+  const u = new URL(`${graphFor(token)}/${encodeURIComponent(target)}/subscribed_apps`);
+  u.searchParams.set("subscribed_fields", "messages");
+  const res = await fetch(u, { method: "POST", headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
+  const out = await res.json().catch(() => ({}));
+  const subscribed = res.ok && out?.success !== false;
+  return {
+    ok: subscribed,
+    mode,
+    akun: acc.username ? `@${acc.username}` : acc.id,
+    webhook_messages: subscribed ? "tersambung" : String(out?.error?.message || `HTTP ${res.status}`).slice(0, 300),
+    kunci_rahasia_terisi: !!(Deno.env.get("IG_APP_SECRET") || Deno.env.get("META_APP_SECRET")),
+  };
 }
 
 /** Pecah teks panjang menjadi beberapa DM (batas byte Meta), utamakan batas paragraf lalu kalimat. */
@@ -131,13 +231,17 @@ export async function igSend(
   token: string,
   igsid: string,
   message: { text: string } | { image: string },
+  accountId = "",
 ): Promise<IgSendResult> {
+  // Unified Login wajib menyebut ID akun Instagram klinik; Instagram Login cukup "me".
+  const sender = isUnifiedToken(token) ? accountId : "me";
+  if (!sender) return { ok: false, messageIds: [], error: "ID akun Instagram klinik belum diketahui" };
   const payloads = "text" in message
     ? splitIgText(message.text).map((t) => ({ text: t }))
     : [{ attachment: { type: "image", payload: { url: message.image } } }];
   const ids: string[] = [];
   for (const m of payloads) {
-    const res = await fetch(`${IG_GRAPH}/me/messages`, {
+    const res = await fetch(`${graphFor(token)}/${encodeURIComponent(sender)}/messages`, {
       method: "POST",
       signal: AbortSignal.timeout(30000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -164,11 +268,12 @@ export async function igSendAndRecord(
   sentBy: string | null,
 ): Promise<IgSendResult> {
   const token = await igToken(admin, clinicId);
+  const accountId = token && isUnifiedToken(token) ? await igAccountId(admin, clinicId, token) : "";
   const now = new Date().toISOString();
   const body = "text" in message ? message.text : `[gambar] ${message.title || ""}`.trim();
   const msgType = "text" in message ? "text" : "image";
   const r: IgSendResult = token
-    ? await igSend(token, igsidOf(conv), "text" in message ? { text: message.text } : { image: message.image })
+    ? await igSend(token, igsidOf(conv), "text" in message ? { text: message.text } : { image: message.image }, accountId)
     : { ok: false, messageIds: [], error: "Token Instagram belum diatur (IG_ACCESS_TOKEN)" };
   const row = {
     clinic_id: clinicId,
