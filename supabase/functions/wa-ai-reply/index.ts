@@ -1871,7 +1871,7 @@ ${ctx.corrections}` : ""}`;
 
 const FAST_MODEL = Deno.env.get("WA_AI_FAST_MODEL") || "claude-haiku-5-5"; // balasan baku & penilai uji
 // Klinik selain Kaffah memakai model ini untuk semua balasan AI. Bisa diganti lewat secret WA_AI_OTHER_CLINIC_MODEL.
-const OTHER_CLINIC_MODEL = Deno.env.get("WA_AI_OTHER_CLINIC_MODEL") || "claude-haiku-4-5";
+const OTHER_CLINIC_MODEL = Deno.env.get("WA_AI_OTHER_CLINIC_MODEL") || "claude-haiku-5-5";
 /** Model untuk satu panggilan: klinik Kaffah memakai model yang diminta, klinik lain memakai OTHER_CLINIC_MODEL. */
 function modelFor(clinicId: string | null | undefined, model: string): string {
   return clinicId && clinicId !== KAFFAH_CLINIC_ID ? OTHER_CLINIC_MODEL : model;

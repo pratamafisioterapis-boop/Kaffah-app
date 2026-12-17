@@ -4,7 +4,7 @@ Status: sudah ditulis, BELUM di-deploy, AI MATI secara default.
 Knowledge klinik Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md` (salinan di database). Klinik lain mengisi knowledge-nya di aplikasi (lihat "Profil per klinik" di bawah).
 
 ## Profil per klinik (multi-klinik)
-- **Model per klinik:** klinik Kaffah memakai `WA_AI_MODEL` / `WA_AI_FAST_MODEL` seperti biasa. Klinik lain selalu memakai `OTHER_CLINIC_MODEL` (`claude-haiku-4-5`), bisa diganti lewat secret `WA_AI_OTHER_CLINIC_MODEL`. Diterapkan di `modelFor()` pada `runAgent` dan pada panggilan ringan (balasan singkat, klasifikasi review, cek giliran belum selesai). Relay terapis dan parser perintah Telegram tetap memakai model bawaan, karena keduanya bukan milik klinik tertentu.
+- **Model per klinik:** klinik Kaffah memakai `WA_AI_MODEL` / `WA_AI_FAST_MODEL` seperti biasa. Klinik lain selalu memakai `OTHER_CLINIC_MODEL` (`claude-haiku-5-5`), bisa diganti lewat secret `WA_AI_OTHER_CLINIC_MODEL`. Diterapkan di `modelFor()` pada `runAgent` dan pada panggilan ringan (balasan singkat, klasifikasi review, cek giliran belum selesai). Relay terapis dan parser perintah Telegram tetap memakai model bawaan, karena keduanya bukan milik klinik tertentu.
 Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
 - **Nama klinik** (`wa_ai_settings.clinic_name`): dipakai dalam prompt ("Kamu adalah asisten virtual admin WhatsApp {nama}"). Kosong = "klinik".
 - **Gaya jawaban** (`ai_style`): sapaan, nada, panjang, emoji, dan penutup. Disisipkan sebagai "GAYA JAWABAN KLINIK INI" sebelum knowledge dan menang atas gaya bawaan bila bertentangan.
