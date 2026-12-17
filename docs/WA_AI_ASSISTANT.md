@@ -7,6 +7,7 @@ Knowledge klinik Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md` (salinan di database). Kl
 Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
 - **Nama klinik** (`wa_ai_settings.clinic_name`): dipakai dalam prompt ("Kamu adalah asisten virtual admin WhatsApp {nama}"). Kosong = "klinik".
 - **Gaya jawaban** (`ai_style`): sapaan, nada, panjang, emoji, dan penutup. Disisipkan sebagai "GAYA JAWABAN KLINIK INI" sebelum knowledge dan menang atas gaya bawaan bila bertentangan.
+- **Format balasan** (`ai_style_config`, JSON): sapaan, nada, panjang maksimal, emoji, penutup, kata terlarang, kalimat khas per situasi (salam, jadwal penuh, tarif, lokasi), dan contoh percakapan (maks. 8). Diubah menjadi aturan prompt oleh `compileStyle()`; di aplikasi diisi lewat `AiStyleEditor.jsx`.
 - **Knowledge klinik** (`knowledge_override`): satu-satunya sumber fakta klinik. Kosong = AI tidak menjawab soal tarif/jadwal/kebijakan dan menyerahkan ke admin. Knowledge bawaan Kaffah (`_shared/wa_ai_knowledge.ts`) HANYA dipakai untuk `KAFFAH_CLINIC_ID`, tidak pernah untuk klinik lain.
 - **Bablast API Key** (`wa_settings.bablast_api_key`), di Pengaturan → WhatsApp di samping Watzap.
 

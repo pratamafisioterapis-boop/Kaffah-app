@@ -14,6 +14,7 @@ import { getCachedClinicId } from '@/lib/api';
 import { confirmAction } from '@/lib/confirmAction';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import WhatsAppAiChats from './WhatsAppAiChats';
+import AiStyleEditor, { EMPTY_STYLE } from './AiStyleEditor';
 import { Bot, Loader2, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -78,6 +79,7 @@ const WhatsAppAiAssistant = () => {
     ignoredPhones: (r.ignored_phones || []).join('\n'),
     clinicName: r.clinic_name || '',
     aiStyle: r.ai_style || '',
+    styleCfg: { ...EMPTY_STYLE, ...(r.ai_style_config || {}) },
     knowledge: r.knowledge_override || '',
   });
 
@@ -158,6 +160,7 @@ const WhatsAppAiAssistant = () => {
       ignored_phones: ignored,
       clinic_name: form.clinicName.trim() || null,
       ai_style: form.aiStyle.trim() || null,
+      ai_style_config: form.styleCfg,
       knowledge_override: form.knowledge.trim() || null,
       updated_at: new Date().toISOString(),
     };
@@ -430,8 +433,20 @@ const WhatsAppAiAssistant = () => {
             />
           </div>
 
+          <div className="space-y-3">
+            <div>
+              <Label className="text-base">Format balasan klinik</Label>
+              <p className="text-xs text-slate-500">Isi sesuai cara klinik Anda membalas pasien. Semua balasan AI mengikuti pengaturan ini.</p>
+            </div>
+            <AiStyleEditor
+              value={form.styleCfg}
+              disabled={!canEdit}
+              onChange={(v) => setForm((f) => ({ ...f, styleCfg: v }))}
+            />
+          </div>
+
           <div className="space-y-2">
-            <Label htmlFor="ai-style">Gaya jawaban klinik</Label>
+            <Label htmlFor="ai-style">Catatan gaya tambahan (opsional)</Label>
             <Textarea
               id="ai-style"
               rows={5}
@@ -441,7 +456,7 @@ const WhatsAppAiAssistant = () => {
               onChange={(e) => setForm((f) => ({ ...f, aiStyle: e.target.value }))}
             />
             <p className="text-xs text-slate-500">
-              Mengatur sapaan, nada, panjang jawaban, emoji, dan penutup. Berlaku untuk semua balasan AI klinik ini.
+              Untuk aturan yang tidak tercakup di atas. Diutamakan setelah format di atas.
             </p>
           </div>
 

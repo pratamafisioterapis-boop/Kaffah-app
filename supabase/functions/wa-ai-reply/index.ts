@@ -2290,18 +2290,65 @@ async function runAgent(ctx: Ctx, transcript: string, hint: string, model: strin
 
 // ------------------------------------------------------------------ profil & kunci per klinik
 
-/** Dari baris wa_ai_settings ke field Ctx (knowledge, nama klinik, gaya). */
+/**
+ * Format balasan dari wa_ai_settings.ai_style_config (diisi owner di tab Asisten AI) menjadi aturan prompt.
+ * Isi tiap kolom dibatasi panjangnya; kosong = tidak ada aturan.
+ */
+function compileStyle(c: any): string {
+  if (!c || typeof c !== "object") return "";
+  const txt = (v: unknown, max = 500) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const NADA: Record<string, string> = {
+    santai_sopan: "santai tapi sopan", formal: "formal dan sopan",
+    hangat: "hangat seperti keluarga", singkat: "singkat dan langsung ke inti",
+  };
+  const EMO: Record<string, string> = {
+    tidak: "jangan memakai emoji", jarang: "emoji paling banyak satu per balasan, tidak di setiap balasan",
+    sedang: "emoji boleh 1-2 per balasan",
+  };
+  const lines: string[] = [];
+  const sapaan = txt(c.sapaan, 40);
+  if (sapaan) lines.push(`- Sapaan default pasien: "${sapaan}" (bila nama panggilan pasien belum diketahui).`);
+  if (c.nada && NADA[c.nada]) lines.push(`- Nada: ${NADA[c.nada]}.`);
+  const baris = Math.round(Number(c.maks_baris));
+  if (baris >= 1) lines.push(`- Panjang: maksimal ${Math.min(10, baris)} baris per balasan.`);
+  if (c.emoji && EMO[c.emoji]) lines.push(`- Emoji: ${EMO[c.emoji]}.`);
+  const penutup = txt(c.penutup);
+  if (penutup) lines.push(`- Penutup khas klinik: "${penutup}" (pakai bila pas, jangan dipaksakan di setiap balasan).`);
+  const larangan = txt(c.larangan);
+  if (larangan) lines.push(`- Jangan memakai kata atau frasa berikut: ${larangan}.`);
+  const t = (c.templates && typeof c.templates === "object") ? c.templates : {};
+  const SITUASI: [string, string][] = [
+    ["salam", "Saat pasien menyapa"], ["jadwal_penuh", "Saat jadwal yang diminta penuh"],
+    ["tarif", "Saat pasien bertanya tarif"], ["lokasi", "Saat pasien bertanya lokasi atau jam buka"],
+  ];
+  for (const [k, label] of SITUASI) {
+    const v = txt(t[k]);
+    if (v) lines.push(`- ${label}, klinik biasanya menulis kira-kira: "${v}"`);
+  }
+  let out = lines.join("\n");
+  const contoh = (Array.isArray(c.contoh) ? c.contoh : [])
+    .map((e: any) => ({ tanya: String(e?.tanya ?? "").trim().slice(0, 500), jawab: String(e?.jawab ?? "").trim().slice(0, 500) }))
+    .filter((e: any) => e.tanya && e.jawab).slice(0, 8);
+  if (contoh.length) {
+    out += "\n\nCONTOH BALASAN KLINIK (tiru gaya, panjang, dan formatnya; jangan salin faktanya bila tidak sesuai):\n" +
+      contoh.map((e: any) => `Pasien: ${e.tanya}\nKlinik: ${e.jawab}`).join("\n\n");
+  }
+  return out;
+}
+
+/** Dari baris wa_ai_settings ke field Ctx (knowledge, nama klinik, gaya = format terstruktur + catatan bebas). */
 function profFields(p: any) {
+  const style = [compileStyle(p?.ai_style_config), String(p?.ai_style ?? "").trim()].filter(Boolean).join("\n\n");
   return {
     knowledge: p?.knowledge_override ?? null,
     clinicName: p?.clinic_name ?? null,
-    aiStyle: p?.ai_style ?? null,
+    aiStyle: style || null,
   };
 }
 
 async function clinicProfile(admin: Admin, clinicId: string) {
   const { data } = await admin.from("wa_ai_settings")
-    .select("knowledge_override, clinic_name, ai_style").eq("clinic_id", clinicId).maybeSingle();
+    .select("knowledge_override, clinic_name, ai_style, ai_style_config").eq("clinic_id", clinicId).maybeSingle();
   return profFields(data);
 }
 
@@ -3779,7 +3826,7 @@ async function finalizeEvalRun(admin: Admin, run: any) {
 
 /** Dipanggil penyapu tiap menit: mulai uji otomatis bila pengetahuan berubah, kerjakan beberapa soal, selesaikan jalan yang tuntas. */
 async function evalTick(admin: Admin) {
-  const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, enabled, knowledge_override, clinic_name, ai_style").limit(1).maybeSingle();
+  const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, enabled, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
   if (!st?.enabled) return;
   await admin.from("wa_ai_eval_results").update({ status: "pending", updated_at: new Date().toISOString() })
     .eq("status", "processing").lt("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
@@ -4659,8 +4706,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       admin, clinicId, conv, mode, now: new Date(), actions: [], handoff: null,
       bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
       knowledge: st.knowledge_override ?? null,
-      clinicName: st.clinic_name ?? null,
-      aiStyle: st.ai_style ?? null,
+      ...profFields(st),
       channel,
     };
 
@@ -4885,7 +4931,7 @@ Deno.serve(async (req) => {
   if (p.model_compare) {
     const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
     if (models.length < 2) return json({ error: "models: minimal 2 nama model" }, 400);
-    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style").limit(1).maybeSingle();
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
     if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
     const kinds = (Array.isArray(p.kinds) ? p.kinds : ["booking"]).map((k: unknown) => String(k));
     const offset = Math.max(0, Number(p.offset) || 0);
@@ -4912,7 +4958,7 @@ Deno.serve(async (req) => {
   if (p.replay_logs) {
     const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
     if (!models.length) return json({ error: "models: minimal 1 nama model" }, 400);
-    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style").limit(1).maybeSingle();
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
     if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
     const total = Math.min(300, Math.max(1, Number(p.total) || 100));
     const offset = Math.max(0, Number(p.offset) || 0);
