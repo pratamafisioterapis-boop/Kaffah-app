@@ -45,6 +45,11 @@ const MODEL = Deno.env.get("WA_AI_MODEL") || "claude-sonnet-5-5";
 const MAX_TURNS = 8;
 const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu lebih lama: admin sering menanggapi sendiri (reaksi emoji dari HP tidak terbaca sistem)
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
+// DM Instagram dibalas lebih cepat dari WhatsApp tetapi tetap wajar untuk manusia (ditambah waktu AI menyusun
+// balasan dan sedikit acak). WhatsApp tidak terpengaruh. Pesan pertama WA_AI_IG_DELAY_SECONDS (bawaan 20 detik),
+// berikutnya 15 detik; batas bawah 15 detik agar pesan beruntun tetap dijawab satu kali.
+const IG_MIN_DELAY_SECONDS = 15;
+const IG_FIRST_DELAY_SECONDS = Math.max(IG_MIN_DELAY_SECONDS, Number(Deno.env.get("WA_AI_IG_DELAY_SECONDS") || 20));
 const MAX_BOOKINGS_PER_RUN = 3;
 const DEFAULT_MIN_DELAY_SECONDS = 120; // jeda minimal sebelum AI menjawab (bisa diubah owner lewat Telegram)
 // Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa. Kartu kontak yang dibagikan
@@ -4084,6 +4089,8 @@ async function isTherapistPhone(admin: Admin, clinicId: string, waId: string): P
  * karena tiap pesan baru menghitung ulang dari waktunya sendiri.
  */
 async function liveWaitSeconds(admin: Admin, conv: any, st: any): Promise<number> {
+  // Instagram: jeda tetap pendek (tanpa tahapan Watzap, percakapannya tidak ada di riwayat Watzap).
+  if (isIgConv(conv)) return IG_FIRST_DELAY_SECONDS;
   const s1 = Math.max(MIN_DELAY_SECONDS, Number(st.delay_seconds ?? 120));
   const s2 = Math.max(MIN_DELAY_SECONDS, Number(st.delay2_seconds ?? 60));
   const s3 = Math.max(MIN_DELAY_SECONDS, Number(st.delay3_seconds ?? 30));
@@ -4199,9 +4206,10 @@ async function enqueue(admin: Admin, conversationId: string, messageId: string) 
   // Tombol "Lanjut chat" (pengalihan dari nomor Kimmy): pasien sudah menunggu sejak pertanyaan awal,
   // jadi dijawab langsung tanpa jeda tunggu pesan beruntun.
   const isLanjutChat = msg.msg_type === "button" && /lanjut chat/i.test(String(msg.body || ""));
+  const floor = isIgConv(conv) ? IG_MIN_DELAY_SECONDS : MIN_DELAY_SECONDS;
   const delay = isLanjutChat
     ? 2
-    : Math.max(MIN_DELAY_SECONDS, isTester ? stepWait : isAck ? Math.max(stepWait, ACK_DELAY_SECONDS) : stepWait);
+    : Math.max(floor, isTester ? stepWait : isAck ? Math.max(stepWait, ACK_DELAY_SECONDS) : stepWait);
   const { data: row, error } = await admin.from("wa_ai_queue").insert({
     clinic_id: clinicId, conversation_id: conversationId, message_id: messageId,
     due_at: new Date(now.getTime() + delay * 1000).toISOString(),
@@ -4498,8 +4506,10 @@ function igWaLink(wa: string, clinicName: string, contactName: string | null | u
   const username = raw.match(/@([A-Za-z0-9._]+)/)?.[1] || "";
   const nama = (raw.match(/\(([^)]+)\)/)?.[1] || (username ? "" : raw)).trim();
   const siapa = nama && username ? `${nama} (Instagram @${username})` : username ? `pengguna Instagram @${username}` : nama;
-  const teks = `${salam}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}.`;
-  return `https://wa.me/${normalizePhone(wa)}?text=${encodeURIComponent(teks)}`;
+  const teks = `${salam}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}`;
+  // Tanpa tanda baca di ujung dan kurung ikut di-encode: pengurai tautan Instagram bisa memutus URL di sana.
+  const enc = encodeURIComponent(teks).replace(/[()!'*.]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `https://wa.me/${normalizePhone(wa)}?text=${enc}`;
 }
 
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
@@ -4515,7 +4525,7 @@ async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: st
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
   const link = wa ? igWaLink(wa, clinicName, conv?.contact_name) : "";
   const ajak = link
-    ? `ajak lanjut lewat WhatsApp klinik dengan ramah dan sertakan tautan ini PERSIS apa adanya, satu baris sendiri, tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim): ${link}`
+    ? `ajak lanjut lewat WhatsApp klinik dengan ramah dan sertakan tautan ini PERSIS apa adanya, satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim): ${link}`
     : "ajak lanjut lewat WhatsApp klinik dengan ramah";
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
