@@ -252,6 +252,9 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
   (parameter bernama: nama_terapis, nama_pasien, jadwal|tanggal_terapi, isi_pesan|keluhan) ke `physiotherapists.phone`,
   mencatat ke `wa_therapist_relays`, dan mengirim ringkasan ke Telegram owner. Gagal = handoff ke admin.
 - Saklar: `wa_ai_settings.therapist_relay_enabled` (bawaan MATI). Mode simulate/review hanya mencatat rencana aksi.
+- Pasien ditentukan dari nomor pengirim. Bila nomor tidak terdaftar (atau tidak cocok dengan data pasien), nama pasien yang disebut
+  pengirim dicocokkan (`searchPatientsByName`); hanya bila TEPAT SATU pasien cocok, pasien itu dipakai untuk memilih terapis
+  (riwayat terapinya harus memuat terapis tersebut). Nol atau lebih dari satu cocok = handoff ke admin, tidak menebak.
 - Pengaman: chat dari nomor terapis (`physiotherapists.phone`) tidak pernah dijawab AI sebagai pasien (`isTherapistPhone`).
 - Jawaban terapis (`handleTherapistMessage`, dipanggil dari `enqueue` untuk pesan dari nomor terapis): dicocokkan dengan satu keluhan
   `keluhan_pasca` berstatus `sent` (48 jam terakhir), diolah AI (aturan `RELAY_REWRITE_SYSTEM`: isi medis tidak diubah, hanya bahasa),

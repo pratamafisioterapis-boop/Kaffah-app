@@ -920,12 +920,18 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
 
   const patients = await loadPatients(ctx);
   const patientName = relayParam(input?.patient_name, 60, "pasien");
-  const patient = (patients as any[]).find((p) => [p.nickname, p.full_name].some((n: string) => n && patientName.toLowerCase().includes(String(n).toLowerCase())))
+  let patient: any = (patients as any[]).find((p) => [p.nickname, p.full_name].some((n: string) => n && patientName.toLowerCase().includes(String(n).toLowerCase())))
     || ((patients as any[]).length === 1 ? (patients as any[])[0] : null);
+  // Nomor pengirim belum terdaftar (atau tidak cocok dengan data pasien): cocokkan NAMA pasien yang disebut.
+  // Hanya bila tepat satu pasien yang cocok, supaya terapis yang dituju tidak salah pasien.
+  if (!patient && input?.patient_name) {
+    const byName = await searchPatientsByName(ctx, patientName);
+    if (byName.length === 1) patient = byName[0];
+  }
 
   // Terapis harus berkaitan dengan pasien: pernah menangani (riwayat) atau ada di jadwal pasien ini.
   const linked = new Set<string>();
-  for (const p of patients as any[]) for (const h of p.therapist_history || []) if (h.therapist_id) linked.add(h.therapist_id);
+  for (const p of [...(patients as any[]), ...(patient ? [patient] : [])]) for (const h of p.therapist_history || []) if (h.therapist_id) linked.add(h.therapist_id);
   for (const a of ctx.myAppointments?.values() || []) if ((a as any).therapist_id) linked.add((a as any).therapist_id);
 
   // Terapis: pertanyaan klinis -> terapis kunjungan terakhir pasien (yang paling tahu kondisinya);
