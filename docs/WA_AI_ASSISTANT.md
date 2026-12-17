@@ -297,9 +297,9 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 
 Diatur di tab AI, bagian "Belajar dari balasan admin". Migrasi `20261217250000_adaptive_ai_knowledge.sql`.
 
-- `wa_ai_settings.adaptive_enabled` (default mati): saat aktif, setiap balasan teks yang dikirim admin lewat inbox (`wa-inbox-send`) dicatat ke `wa_ai_learned_replies` bersama pesan teks pasien terakhir di percakapan itu.
+- `wa_ai_settings.adaptive_enabled` (default mati): saat aktif, trigger `wa_learn_from_admin_reply_trg` pada `wa_inbox_messages` mencatat setiap balasan teks admin ke `wa_ai_learned_replies` bersama pesan teks pasien terakhir di percakapan itu. Sumbernya: balasan dari inbox (`sent_by` terisi), balasan dari HP admin Bablast (`origin = 'admin_device'`, real-time), dan balasan dari HP admin Watzap yang disalin saat riwayat percakapan disinkronkan (`wa-watzap-pull` atau sinkron di `wa-ai-reply`). Balasan AI tidak tercatat karena tidak punya `sent_by` maupun `origin`.
 - Pencatatan dilewati bila pesan pasien lebih dari 48 jam lalu, pesannya kurang dari 4 karakter, atau balasan/pesan berisi nomor telepon (8 digit atau lebih).
 - `wa_ai_settings.adaptive_window_days` (default 30, 1–365): AI hanya memakai balasan admin yang dibuat dalam jangka waktu ini. Maksimal 25 balasan terbaru ikut masuk ke prompt, di bawah contoh manual.
 - Prompt memberi aturan untuk mempelajari gaya dan cara menjawab, tidak menyalin fakta pasien (nama, jam, harga), dan mengikuti knowledge bila bertentangan.
 - Balasan AI tidak pernah dicatat. Admin bisa menonaktifkan atau menghapus contoh di daftar "Balasan admin yang dipelajari AI".
-- Balasan yang dikirim admin langsung dari aplikasi Watzap/Bablast (di luar inbox) belum tercatat.
+- Balasan Watzap yang dikirim dari HP admin baru tercatat setelah riwayat percakapannya disinkronkan (saat percakapan dibuka atau AI menjawab). Balasan Bablast tercatat langsung.

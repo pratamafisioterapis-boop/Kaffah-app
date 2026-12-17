@@ -52,12 +52,12 @@ export default function AiLearnedReplies({ clinicId, canEdit }) {
         <div className="flex items-center justify-between">
           <div>
             <h4 className="font-semibold text-slate-800">Balasan admin yang dipelajari AI</h4>
-            <p className="text-xs text-slate-500">Dicatat dari balasan yang dikirim admin lewat inbox. Menampilkan {LIMIT} terbaru.</p>
+            <p className="text-xs text-slate-500">Dicatat dari balasan admin, baik dari inbox maupun dari HP admin. Menampilkan {LIMIT} terbaru.</p>
           </div>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>Muat ulang</Button>
         </div>
         {rows.length === 0 && !loading && (
-          <p className="text-sm text-slate-500">Belum ada balasan yang dipelajari. Aktifkan "Belajar dari balasan admin" di atas, lalu balasan admin akan tercatat di sini.</p>
+          <p className="text-sm text-slate-500">Belum ada balasan yang dipelajari. Aktifkan "Belajar dari balasan admin" di atas. Balasan admin yang dikirim setelah itu akan tercatat di sini.</p>
         )}
         <div className="space-y-2 max-h-[420px] overflow-y-auto">
           {rows.map((r) => (

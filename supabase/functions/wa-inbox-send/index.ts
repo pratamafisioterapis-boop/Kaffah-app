@@ -22,38 +22,6 @@ const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
 
 const STAFF = ["owner", "admin", "super_admin"];
 
-/**
- * Adaptive knowledge: simpan pasangan pesan pasien terakhir + balasan admin ini (hanya bila klinik
- * mengaktifkan wa_ai_settings.adaptive_enabled). Balasan dengan nomor telepon atau pesan pasien yang
- * sudah lebih dari 48 jam lalu dilewati.
- */
-async function learnFromStaffReply(admin: any, a: {
-  clinicId: string; convId: string; channel: string; body: string; replyId: string | null; userId: string;
-}) {
-  if (!a.replyId) return;
-  const { data: st } = await admin.from("wa_ai_settings").select("adaptive_enabled").eq("clinic_id", a.clinicId).maybeSingle();
-  if (!st?.adaptive_enabled) return;
-  const { data: inbound } = await admin.from("wa_inbox_messages")
-    .select("body, created_at")
-    .eq("conversation_id", a.convId).eq("direction", "in").eq("msg_type", "text")
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const patient = String(inbound?.body || "").trim();
-  const reply = a.body.trim();
-  if (!inbound || patient.length < 4 || reply.length < 3) return;
-  if (Date.now() - Date.parse(inbound.created_at) > 48 * 3600 * 1000) return;
-  if (/\d{8,}/.test(patient) || /\d{8,}/.test(reply)) return;
-  const { error } = await admin.from("wa_ai_learned_replies").insert({
-    clinic_id: a.clinicId,
-    conversation_id: a.convId,
-    reply_message_id: a.replyId,
-    channel: a.channel,
-    patient_message: patient.slice(0, 400),
-    admin_reply: reply.slice(0, 600),
-    admin_user_id: a.userId,
-  });
-  if (error) console.error("[wa-inbox-send] simpan balasan belajar gagal", error.message);
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -174,26 +142,18 @@ Deno.serve(async (req) => {
       }, 502);
     }
 
-    const [inserted] = await Promise.all([
+    await Promise.all([
       admin.from("wa_inbox_messages").insert({
         ...row,
         wa_message_id: wamid,
         status: "sent",
         status_at: now,
-      }).select("id").maybeSingle(),
+      }),
       admin.from("wa_inbox_conversations").update({
         last_message_at: now,
         last_preview: body.slice(0, 120),
       }).eq("id", conv.id),
     ]);
-    try {
-      await learnFromStaffReply(admin, {
-        clinicId: caller.clinicId, convId: conv.id, channel, body,
-        replyId: inserted?.data?.id ?? null, userId: caller.userId,
-      });
-    } catch (e) {
-      console.error("[wa-inbox-send] belajar dari balasan admin gagal", e);
-    }
 
     return json({ success: true, data: { wa_message_id: wamid, conversation_id: conv.id, channel } });
   } catch (e) {

@@ -497,7 +497,7 @@ const WhatsAppAiAssistant = () => {
           <div className="space-y-3">
             <div>
               <Label className="text-base">Belajar dari balasan admin</Label>
-              <p className="text-xs text-slate-500">Saat aktif, AI mencatat balasan yang dikirim admin lewat inbox, lalu memakai balasan dalam rentang waktu di bawah sebagai contoh gaya menjawab. Knowledge klinik tetap diutamakan.</p>
+              <p className="text-xs text-slate-500">Saat aktif, AI mencatat balasan yang dikirim admin, baik dari inbox maupun langsung dari HP admin, lalu memakai balasan dalam rentang waktu di bawah sebagai contoh gaya menjawab. Knowledge klinik tetap diutamakan.</p>
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input
