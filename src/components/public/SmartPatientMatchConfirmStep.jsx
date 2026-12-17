@@ -55,7 +55,6 @@ const SmartPatientMatchConfirmStep = ({ candidate, onBack, onConfirm, onReject }
 
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1">
             <p className="font-bold text-[#1e3a8a]">{candidate.full_name}</p>
-            <p className="text-sm text-slate-500">No. RM: {candidate.medical_record_number || '-'}</p>
             {candidate.phone && <p className="text-sm text-slate-500">WhatsApp: {candidate.phone}</p>}
           </div>
 
