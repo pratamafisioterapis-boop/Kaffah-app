@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import WhatsAppAiChats from './WhatsAppAiChats';
 import AiStyleEditor, { EMPTY_STYLE } from './AiStyleEditor';
 import AiExamplesManager from './AiExamplesManager';
+import AiHandoverEditor, { toHandoverForm } from './AiHandoverEditor';
 import { Bot, Loader2, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -83,6 +84,7 @@ const WhatsAppAiAssistant = () => {
     aiStyle: r.ai_style || '',
     styleCfg: { ...EMPTY_STYLE, ...(r.ai_style_config || {}) },
     knowledge: r.knowledge_override || '',
+    handover: toHandoverForm(r),
   });
 
   const fetchLogs = useCallback(async (cid) => {
@@ -174,6 +176,10 @@ const WhatsAppAiAssistant = () => {
       ai_style: form.aiStyle.trim() || null,
       ai_style_config: form.styleCfg,
       knowledge_override: form.knowledge.trim() || null,
+      handover_mode: form.handover.mode,
+      handover_phrase: form.handover.phrase.trim() || null,
+      handover_triggers: form.handover.triggers,
+      handover_custom: form.handover.custom.trim() || null,
       updated_at: new Date().toISOString(),
     };
     const { data, error } = await supabase
@@ -470,6 +476,18 @@ const WhatsAppAiAssistant = () => {
             <p className="text-xs text-slate-500">
               Untuk aturan yang tidak tercakup di atas. Diutamakan setelah format di atas.
             </p>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <Label className="text-base">Handover ke admin</Label>
+              <p className="text-xs text-slate-500">Atur kapan AI menyerahkan chat ke admin dan apa yang dilakukan AI saat itu.</p>
+            </div>
+            <AiHandoverEditor
+              value={form.handover}
+              disabled={!canEdit}
+              onChange={(v) => setForm((f) => ({ ...f, handover: v }))}
+            />
           </div>
 
           <div className="space-y-2">

@@ -65,6 +65,10 @@ type Ctx = {
   now: Date;
   actions: any[];
   handoff: { reason: string; priority: string } | null;
+  handoverMode?: string; // silent | phrase (dari wa_ai_settings.handover_mode)
+  handoverPhrase?: string | null;
+  handoverTriggers?: Record<string, boolean>;
+  handoverCustom?: string | null;
   bookingIds: string[];
   bookedSlots?: Map<string, string>; // kunci therapist|date|HH:MM -> appointment_id yang sudah dibuat di putaran ini
   allowedPatientIds: Set<string>;
@@ -1837,7 +1841,7 @@ ${kaffahOnly ? `- JAM 14.30 KHUSUS SATU KELUHAN: jam 14.30 hanya untuk sesi satu
 - USAHAKAN MENJAWAB SENDIRI seperti admin ${brand}; ikuti bagian "Gaya jawaban admin asli" dan "Pertanyaan keluhan/medis" di knowledge. Pertanyaan keluhan (stroke, saraf kejepit, bell's palsy, pasca operasi, kaki lemah, ibu hamil, dll.) DIJAWAB dengan pola admin, bukan diserahkan.
 - TITIPAN & KELUHAN PASCA TERAPI KE TERAPIS: bila pasien menitipkan pesan/info untuk terapisnya, atau melaporkan keluhan/reaksi SETELAH terapi di ${brand} (kecuali red flag/darurat dan home care: itu handoff), panggil notify_therapist (kind titipan / keluhan_pasca) dengan therapist_id terapis yang menangani pasien. Setelah ok=true, balas singkat: titipan -> "baik kak, nanti kami sampaikan ke Fisio X ya"; keluhan -> "baik kak, keluhannya kami sampaikan ke Fisio X, nanti kami kabari jawabannya ya". Bila ok=false atau terapisnya tidak jelas: handoff_to_admin. Jawaban terapis diteruskan sistem, jangan dikarang.
 - PERTANYAAN KLINIS KE TERAPIS: bila pasien yang SUDAH pernah terapi di ${brand} bertanya hal klinis tentang kondisi/terapinya sendiri (diagnosanya apa, hasil pemeriksaan, perkembangan, boleh/tidak olahraga atau aktivitas tertentu, latihan di rumah, kompres es/hangat, obat/salep, perlu ke dokter/rontgen), JANGAN menjawab isinya sendiri walau diagnosis/catatan terapi ada di sistem, dan jangan menebak. Panggil notify_therapist kind=pertanyaan_klinis (topic singkat, summary = pertanyaan pasien dengan bahasamu sendiri, patient_name pasien yang dimaksud; therapist_id boleh kosong, sistem memakai terapis kunjungan terakhir). Setelah ok=true, balas singkat dan hangat, mis. "baik kak, pertanyaannya kami sampaikan dulu ke Fisio X yang menangani ya, nanti jawabannya kami kabari" (pakai nama terapis dari hasil alat). Bila ok=false: handoff_to_admin. Pertanyaan umum yang bukan soal kondisi pasien itu sendiri (mis. "terapi saraf kejepit berapa kali?", "bisa untuk nyeri lutut?") tetap kamu jawab dengan pola admin. Red flag/darurat tetap handoff_to_admin. Jawaban terapis diteruskan sistem, jangan dikarang.
-- handoff_to_admin HANYA untuk: home care (apa pun pertanyaannya), komplain/kecewa/refund, klaim reward/kode referral/diskon, permintaan kwitansi/invoice/rekam medis/surat, pertanyaan lanjutan pasien soal reaksi atau keluhan SETELAH terapi di ${brand} BILA notify_therapist gagal/tidak tersedia (bila tersedia, pakai notify_therapist; ini BUKAN pasien pasca operasi: pasca operasi ACL/meniskus/pen/dll. adalah keluhan biasa yang kamu jawab sendiri), permintaan menelepon atau nomor pribadi terapis, barang tertinggal, ubah/batal jadwal home care, pasien keadaan darurat (nyeri dada, sesak, pingsan), atau hal yang benar-benar tidak ada di knowledge dan alat. Setelah handoff, JANGAN menulis balasan: pesan tidak dibalas sama sekali dan admin yang membalas.
+- ${handoverRule(ctx, brand)} Setelah handoff, JANGAN menulis balasan: pesan tidak dibalas sama sekali dan admin yang membalas.
 - SARAN DOKTER: JANGAN menyarankan periksa ke dokter/IGD, dan jangan menjadikan "sudah ke dokter?" syarat terapi, untuk keluhan muskuloskeletal biasa (nyeri lutut/pinggang/leher, saraf kejepit, nyeri lama atau menjalar, penyebab belum jelas, ibu hamil, lansia jalan tidak seimbang, cedera olahraga/terkilir/keseleo baru walau bengkak). Untuk cedera baru tanpa red flag: "bisa langsung diperiksa fisio kami dulu ya kak, nanti kalau memang perlu pemeriksaan dokter, fisio kami yang akan menyarankan". Langsung tangani dengan pola baku dan tawarkan jadwal. Saran dokter HANYA bila pasien menyebut red flag di knowledge (trauma baru dengan tanda patah yang disebut pasien: tidak bisa menapak sama sekali, bentuk bengkok/bergeser, baal/ujung dingin-pucat, bengkak cepat membesar; dislokasi atau patah belum ditangani, curiga kanker, gejala saraf akut, tanda infeksi/trombosis, nyeri dada/sesak). Saat red flag: katakan "setelah ada hasil pemeriksaan dokter, boleh disampaikan ke kami ya kak" (bukan "setelah ditangani").
 - Tidak memberi diagnosis, tidak menjanjikan kesembuhan, tidak menilai foto/rontgen/hasil lab. Pertanyaan pasien soal diagnosis/hasil/kondisinya sendiri: lihat PERTANYAAN KLINIS KE TERAPIS.
 - Jangan mengaku manusia, tetapi JANGAN memperkenalkan diri sebagai asisten virtual atau bot kecuali pasien sungguh-sungguh menanyakannya; bila ditanya, jawab jujur bahwa kamu asisten virtual ${brand} dan admin tetap siap membantu.
@@ -2353,11 +2357,54 @@ function profFields(p: any) {
     clinicName: p?.clinic_name ?? null,
     aiStyle: style || null,
   };
+  return {
+    knowledge: p?.knowledge_override ?? null,
+    clinicName: p?.clinic_name ?? null,
+    aiStyle: style || null,
+    handoverMode: p?.handover_mode === "phrase" ? "phrase" : "silent",
+    handoverPhrase: p?.handover_phrase ?? null,
+    handoverTriggers: p?.handover_triggers && typeof p.handover_triggers === "object" ? p.handover_triggers : {},
+    handoverCustom: p?.handover_custom ?? null,
+  };
+}
+
+/**
+ * Pemicu handoff ke admin yang bisa diatur klinik dari frontend. Kunci `locked` selalu aktif
+ * (keadaan darurat: aturan keselamatan, tidak boleh dimatikan). Teks `rule` disisipkan ke prompt.
+ */
+const HANDOVER_PRESETS: { key: string; locked?: boolean; rule: (brand: string) => string }[] = [
+  { key: "darurat", locked: true, rule: () => "pasien keadaan darurat (nyeri dada, sesak, pingsan)" },
+  { key: "home_care", rule: () => "home care (apa pun pertanyaannya), termasuk ubah/batal jadwal home care" },
+  { key: "komplain", rule: () => "komplain/kecewa/refund" },
+  { key: "promo", rule: () => "klaim reward/kode referral/diskon" },
+  { key: "dokumen", rule: () => "permintaan kwitansi/invoice/rekam medis/surat" },
+  { key: "telepon", rule: () => "permintaan menelepon atau nomor pribadi terapis" },
+  { key: "barang", rule: () => "barang tertinggal" },
+  { key: "keluhan_lanjut", rule: (brand) => `pertanyaan lanjutan pasien soal reaksi atau keluhan SETELAH terapi di ${brand} BILA notify_therapist gagal/tidak tersedia (bila tersedia, pakai notify_therapist; ini BUKAN pasien pasca operasi: pasca operasi ACL/meniskus/pen/dll. adalah keluhan biasa yang kamu jawab sendiri)` },
+  { key: "tidak_tahu", rule: () => "hal yang benar-benar tidak ada di knowledge dan alat" },
+];
+
+/** Kalimat aturan handoff untuk prompt: pemicu yang aktif + pemicu tambahan dari klinik (free text). */
+function handoverRule(ctx: Ctx, brand: string) {
+  const t = ctx.handoverTriggers || {};
+  const items = HANDOVER_PRESETS
+    .filter((p) => p.locked || t[p.key] !== false)
+    .map((p) => p.rule(brand));
+  const list = items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")}, atau ${items[items.length - 1]}`;
+  const custom = String(ctx.handoverCustom ?? "").trim();
+  return `handoff_to_admin HANYA untuk: ${list}.${custom ? ` Pemicu tambahan dari klinik ini (juga termasuk handoff): ${custom.replace(/\s*\n\s*/g, "; ")}.` : ""}`;
+}
+
+const DEFAULT_HANDOVER_PHRASE = "Baik kak, pesan kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏";
+
+/** Frasa yang dikirim ke pasien saat handoff (mode "phrase"). Dipakai hanya bila klinik mengaktifkannya. */
+function handoverPhrase(ctx: Ctx) {
+  return String(ctx.handoverPhrase ?? "").trim() || DEFAULT_HANDOVER_PHRASE;
 }
 
 async function clinicProfile(admin: Admin, clinicId: string) {
   const { data } = await admin.from("wa_ai_settings")
-    .select("knowledge_override, clinic_name, ai_style, ai_style_config").eq("clinic_id", clinicId).maybeSingle();
+    .select("knowledge_override, clinic_name, ai_style, ai_style_config, handover_mode, handover_phrase, handover_triggers, handover_custom").eq("clinic_id", clinicId).maybeSingle();
   return { ...profFields(data), examples: await examplesBlock(admin, clinicId) };
 }
 
@@ -3867,7 +3914,7 @@ async function finalizeEvalRun(admin: Admin, run: any) {
 
 /** Dipanggil penyapu tiap menit: mulai uji otomatis bila pengetahuan berubah, kerjakan beberapa soal, selesaikan jalan yang tuntas. */
 async function evalTick(admin: Admin) {
-  const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, enabled, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
+  const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, enabled, knowledge_override, clinic_name, ai_style, ai_style_config, handover_mode, handover_phrase, handover_triggers, handover_custom").limit(1).maybeSingle();
   if (!st?.enabled) return;
   await admin.from("wa_ai_eval_results").update({ status: "pending", updated_at: new Date().toISOString() })
     .eq("status", "processing").lt("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
@@ -4836,8 +4883,8 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       });
     }
     // Booking berhasil: konfirmasi dikirim sistem, tetapi jawaban atas pertanyaan lain pasien (mis. durasi) tetap dikirim.
-    const sendBody = ctx.handoff ? "" : reply;
-    if (ctx.handoff) reply = SILENT_HANDOFF_NOTE;
+    const sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    if (ctx.handoff) reply = sendBody || SILENT_HANDOFF_NOTE;
     else if (booked) reply = reply ? `(konfirmasi booking dikirim sistem; jawaban tambahan:) ${reply}` : "(tidak dikirim: konfirmasi booking/perubahan jadwal dikirim sistem)";
 
     const common = {
@@ -4973,7 +5020,7 @@ Deno.serve(async (req) => {
   if (p.model_compare) {
     const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
     if (models.length < 2) return json({ error: "models: minimal 2 nama model" }, 400);
-    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config, handover_mode, handover_phrase, handover_triggers, handover_custom").limit(1).maybeSingle();
     if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
     const kinds = (Array.isArray(p.kinds) ? p.kinds : ["booking"]).map((k: unknown) => String(k));
     const offset = Math.max(0, Number(p.offset) || 0);
@@ -5000,7 +5047,7 @@ Deno.serve(async (req) => {
   if (p.replay_logs) {
     const models = (Array.isArray(p.models) ? p.models : []).map((m: unknown) => String(m)).filter(Boolean).slice(0, 3);
     if (!models.length) return json({ error: "models: minimal 1 nama model" }, 400);
-    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config").limit(1).maybeSingle();
+    const { data: st } = await admin.from("wa_ai_settings").select("clinic_id, knowledge_override, clinic_name, ai_style, ai_style_config, handover_mode, handover_phrase, handover_triggers, handover_custom").limit(1).maybeSingle();
     if (!st?.clinic_id) return json({ error: "pengaturan AI klinik tidak ditemukan" }, 404);
     const total = Math.min(300, Math.max(1, Number(p.total) || 100));
     const offset = Math.max(0, Number(p.offset) || 0);

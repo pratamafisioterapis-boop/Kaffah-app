@@ -280,3 +280,15 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
   jendela 24 jam pasien sudah lewat, atau kirim gagal. Balasan atas titipan tidak diteruskan ke pasien, hanya ke Telegram.
 - Pengingat (`relayReminderScan`, ikut penyapu tiap menit): keluhan belum dibalas terapis >3 jam, hanya saat jam buka (`business_hours`),
   sekali per keluhan, lewat Telegram owner.
+
+## Handover ke admin (per klinik)
+
+Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi `20261217240000_ai_handover_config.sql`):
+
+- `handover_mode`: `silent` (default, perilaku lama) atau `phrase`.
+  - `silent`: AI tidak membalas pasien; chat ditandai `ai_handoff` dan admin mengambil alih.
+  - `phrase`: AI mengirim `handover_phrase` (atau kalimat standar bila kosong) ke pasien, lalu chat ditandai `ai_handoff` untuk admin.
+- `handover_triggers`: pemicu preset yang diaktifkan atau dimatikan (`{"komplain": false}`). Kunci yang tidak ada dianggap aktif. Pemicu "Keadaan darurat" selalu aktif.
+- `handover_custom`: pemicu tambahan bebas dari klinik, satu per baris. Ikut masuk ke aturan handoff di prompt.
+
+Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di `supabase/functions/wa-ai-reply/index.ts` dan `HANDOVER_PRESET_OPTIONS` di `src/components/owner/AiHandoverEditor.jsx`.
