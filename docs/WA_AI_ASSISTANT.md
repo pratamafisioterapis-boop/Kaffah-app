@@ -1,8 +1,28 @@
 # Asisten AI balasan WhatsApp (Kaffah)
 
 Status: sudah ditulis, BELUM di-deploy, AI MATI secara default.
-Knowledge: `docs/AI_KNOWLEDGE_KAFFAH.md` (sumber tunggal). Setelah mengubahnya jalankan
-`node tools/sync-ai-knowledge.js` lalu deploy ulang `wa-ai-reply`.
+Knowledge klinik Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md` (salinan di database). Klinik lain mengisi knowledge-nya di aplikasi (lihat "Profil per klinik" di bawah).
+
+## Profil per klinik (multi-klinik)
+- **Model per klinik:** klinik Kaffah memakai `WA_AI_MODEL` / `WA_AI_FAST_MODEL` seperti biasa. Klinik lain selalu memakai `OTHER_CLINIC_MODEL` (`claude-haiku-5-5`), bisa diganti lewat secret `WA_AI_OTHER_CLINIC_MODEL`. Diterapkan di `modelFor()` pada `runAgent` dan pada panggilan ringan (balasan singkat, klasifikasi review, cek giliran belum selesai). Relay terapis dan parser perintah Telegram tetap memakai model bawaan, karena keduanya bukan milik klinik tertentu.
+Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
+- **Nama klinik** (`wa_ai_settings.clinic_name`): dipakai dalam prompt ("Kamu adalah asisten virtual admin WhatsApp {nama}"). Kosong = "klinik".
+- **Gaya jawaban** (`ai_style`): sapaan, nada, panjang, emoji, dan penutup. Disisipkan sebagai "GAYA JAWABAN KLINIK INI" sebelum knowledge dan menang atas gaya bawaan bila bertentangan.
+- **Format balasan** (`ai_style_config`, JSON): sapaan, nada, panjang maksimal, emoji, penutup, kata terlarang, kalimat khas per situasi (salam, jadwal penuh, tarif, lokasi), dan contoh percakapan (maks. 8). Diubah menjadi aturan prompt oleh `compileStyle()`; di aplikasi diisi lewat `AiStyleEditor.jsx`.
+- **Contoh percakapan** (tabel `wa_ai_examples`, kartu "Contoh percakapan AI"): tiga jenis per klinik.
+  - `diinginkan`: pesan pasien + balasan klinik yang ingin ditiru.
+  - `dihindari`: pesan pasien + balasan yang tidak boleh ditiru.
+  - `koreksi`: pesan pasien + balasan AI yang salah + balasan yang benar. Dibuat dari tombol "Koreksi balasan ini" di riwayat balasan AI (`source_log_id` menunjuk ke log itu). Koreksi tidak menarik pesan yang sudah terkirim.
+  - Impor: tempel chat dengan baris `Pasien:` dan `Klinik:`; pasangan berurutan dibaca otomatis.
+  - Dirangkai `examplesBlock()` di `wa-ai-reply` (maks. 80 contoh aktif, koreksi paling dulu) dan disisipkan ke prompt sebelum arahan owner. Nonaktifkan contoh tanpa menghapus lewat tombol "Nonaktifkan".
+- **Knowledge klinik** (`knowledge_override`): satu-satunya sumber fakta klinik. Kosong = AI tidak menjawab soal tarif/jadwal/kebijakan dan menyerahkan ke admin. Knowledge bawaan Kaffah (`_shared/wa_ai_knowledge.ts`) HANYA dipakai untuk `KAFFAH_CLINIC_ID`, tidak pernah untuk klinik lain.
+- **Bablast API Key** (`wa_settings.bablast_api_key`), di Pengaturan → WhatsApp di samping Watzap.
+
+Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
+
+Migrasi: `20261217210000_clinic_ai_profile.sql` (kolom baru + nama klinik Kaffah). Setelahnya deploy `wa-ai-reply` dan `wa-inbox-send`.
+
+Sumber knowledge Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md`. Bila diubah, jalankan `node tools/sync-ai-knowledge.js` lalu jalankan SQL-nya; ini hanya untuk Kaffah.
 
 ## Alur
 Pesan pasien -> `wa-watzap-webhook` -> inbox -> `wa-ai-reply` (mendaftarkan ke antrean `wa_ai_queue`).
@@ -260,3 +280,15 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
   jendela 24 jam pasien sudah lewat, atau kirim gagal. Balasan atas titipan tidak diteruskan ke pasien, hanya ke Telegram.
 - Pengingat (`relayReminderScan`, ikut penyapu tiap menit): keluhan belum dibalas terapis >3 jam, hanya saat jam buka (`business_hours`),
   sekali per keluhan, lewat Telegram owner.
+
+## Handover ke admin (per klinik)
+
+Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi `20261217240000_ai_handover_config.sql`):
+
+- `handover_mode`: `silent` (default, perilaku lama) atau `phrase`.
+  - `silent`: AI tidak membalas pasien; chat ditandai `ai_handoff` dan admin mengambil alih.
+  - `phrase`: AI mengirim `handover_phrase` (atau kalimat standar bila kosong) ke pasien, lalu chat ditandai `ai_handoff` untuk admin.
+- `handover_triggers`: pemicu preset yang diaktifkan atau dimatikan (`{"komplain": false}`). Kunci yang tidak ada dianggap aktif. Pemicu "Keadaan darurat" selalu aktif.
+- `handover_custom`: pemicu tambahan bebas dari klinik, satu per baris. Ikut masuk ke aturan handoff di prompt.
+
+Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di `supabase/functions/wa-ai-reply/index.ts` dan `HANDOVER_PRESET_OPTIONS` di `src/components/owner/AiHandoverEditor.jsx`.

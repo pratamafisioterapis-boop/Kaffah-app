@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/customSupabaseClient';
-import { Loader2, Save, MessageCircle, Clock, History, Info, KeyRound, ShieldCheck, ShieldAlert, Eye, EyeOff, Bot } from 'lucide-react';
+import { Loader2, Save, MessageCircle, Clock, History, Info, KeyRound, ShieldCheck, ShieldAlert, Bot } from 'lucide-react';
 import { getWaApiSettings, upsertWaApiSettings, getCachedClinicId } from '@/lib/api';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 
@@ -24,12 +24,16 @@ const WaApiKeySection = () => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [showKey, setShowKey] = useState(false);
+    // Kunci tidak pernah dikirim balik dari server: kolom input selalu kosong, dan
+    // hanya status (sudah/belum, 4 karakter terakhir) yang ditampilkan.
     const [apiKey, setApiKey] = useState('');
     const [numberKey, setNumberKey] = useState('');
     const [phoneNumber, setPhoneNumber] = useState('');
     const [enabled, setEnabled] = useState(true);
     const [hasKey, setHasKey] = useState(false);
+    const [keyHint, setKeyHint] = useState(null);
+    const [bablastKey, setBablastKey] = useState('');
+    const [hasBablastKey, setHasBablastKey] = useState(false);
 
     useEffect(() => {
         fetchSettings();
@@ -39,23 +43,35 @@ const WaApiKeySection = () => {
         setLoading(true);
         const { data } = await getWaApiSettings();
         if (data) {
-            setApiKey(data.api_key || '');
             setNumberKey(data.number_key || '');
             setPhoneNumber(data.phone_number || '');
             setEnabled(data.enabled ?? true);
-            setHasKey(!!data.api_key);
+            setHasKey(!!data.has_api_key);
+            setKeyHint(data.api_key_hint || null);
+            setHasBablastKey(!!data.has_bablast_key);
         }
         setLoading(false);
     };
 
     const handleSave = async () => {
         setSaving(true);
-        const { error } = await upsertWaApiSettings({ apiKey: apiKey.trim(), numberKey: numberKey.trim() || 'ALL', phoneNumber: phoneNumber.trim(), enabled });
+        const newKey = apiKey.trim();
+        const newBablast = bablastKey.trim();
+        const { error } = await upsertWaApiSettings({
+            // Kosong = jangan ubah kunci yang sudah tersimpan.
+            apiKey: newKey || undefined,
+            numberKey: numberKey.trim() || 'ALL',
+            phoneNumber: phoneNumber.trim(),
+            enabled,
+            bablastApiKey: newBablast ? newBablast : undefined,
+        });
         if (error) {
             toast({ variant: "destructive", title: "Gagal Menyimpan", description: error.message });
         } else {
             toast({ title: "API Key Tersimpan", description: "Konfigurasi Watzap klinik berhasil disimpan." });
-            setHasKey(!!apiKey.trim());
+            setApiKey('');
+            setBablastKey('');
+            await fetchSettings();
         }
         setSaving(false);
     };
@@ -89,22 +105,18 @@ const WaApiKeySection = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                         <Label className="text-xs text-slate-600">Watzap API Key</Label>
-                        <div className="relative">
-                            <Input
-                                type={showKey ? 'text' : 'password'}
-                                value={apiKey}
-                                onChange={(e) => setApiKey(e.target.value)}
-                                placeholder="Masukkan API Key dari dashboard Watzap"
-                                className="pr-9"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowKey(v => !v)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
-                            >
-                                {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                        </div>
+                        <Input
+                            type="password"
+                            autoComplete="new-password"
+                            value={apiKey}
+                            onChange={(e) => setApiKey(e.target.value)}
+                            placeholder={hasKey
+                                ? `Sudah tersimpan${keyHint ? ` (${keyHint})` : ''}. Isi hanya untuk mengganti kunci`
+                                : 'Masukkan API Key dari dashboard Watzap'}
+                        />
+                        <p className="text-xs text-slate-500">
+                            Kunci disimpan di server dan tidak pernah ditampilkan kembali ke browser.
+                        </p>
                     </div>
                     <div className="space-y-1.5">
                         <Label className="text-xs text-slate-600">Watzap Number Key</Label>
@@ -124,6 +136,18 @@ const WaApiKeySection = () => {
                             onChange={(e) => setPhoneNumber(e.target.value)}
                             placeholder="Contoh: 08123456789"
                         />
+                    </div>
+                    <div className="space-y-1.5 md:col-span-2">
+                        <Label className="text-xs text-slate-600">Bablast API Key (nomor WABA kedua, opsional)</Label>
+                        <Input
+                            type="password"
+                            value={bablastKey}
+                            onChange={(e) => setBablastKey(e.target.value)}
+                            placeholder={hasBablastKey ? 'Sudah tersimpan. Isi hanya untuk mengganti kunci' : 'Kosongkan jika klinik tidak memakai nomor Bablast'}
+                        />
+                        <p className="text-xs text-slate-500">
+                            Dipakai untuk chat yang masuk ke nomor Bablast klinik ini. Kunci disimpan per klinik dan tidak pernah ditampilkan kembali.
+                        </p>
                     </div>
                     <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                         <div className="flex items-center gap-2">

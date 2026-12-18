@@ -120,33 +120,13 @@ const sendViaWatzap = async (phone, message) => {
     }
   }
 
-  const { data: wa } = await supabase
-    .from('wa_settings')
-    .select('api_key, number_key')
-    .single();
-
-  if (!wa?.api_key || !wa?.number_key) {
-    console.warn('[Watzap] api_key / number_key tidak ditemukan di wa_settings');
-    return { success: false };
-  }
-
-  let normalized = phone.replace(/\D/g, '');
-  if (normalized.startsWith('0')) normalized = '62' + normalized.slice(1);
-  else if (!normalized.startsWith('62')) normalized = '62' + normalized;
-
-  const res = await fetch('https://api.watzap.id/v1/waba_send_message', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      api_key: wa.api_key,
-      number_key: wa.number_key,
-      phone_no: normalized,
-      message,
-    }),
+  // Kunci Watzap dibaca dan dipakai di server (edge function wa-send-watzap-text);
+  // browser tidak lagi memegang api_key.
+  const { data, error } = await supabase.functions.invoke('wa-send-watzap-text', {
+    body: { to: phone, message },
   });
-
-  const result = await res.json();
-  return result;
+  if (error) return { success: false, error: error.message, message: error.message };
+  return data || { success: false, error: 'Tidak ada respons dari server WhatsApp.' };
 };
 
 // ─── Therapy Reminder Homecare ────────────────────────────────────────────────
