@@ -60,3 +60,29 @@ Deno.test("keputusan polling status container", () => {
   assertEquals(pollDecision("ERROR"), "fail");
   assertEquals(pollDecision("EXPIRED"), "fail");
 });
+
+import { nextStatus } from "./ig_publish.ts";
+
+Deno.test("draft hanya bisa disetujui atau ditolak", () => {
+  assertEquals(nextStatus("draft", "approve"), "approved");
+  assertEquals(nextStatus("draft", "reject"), "rejected");
+  assertEquals(nextStatus("draft", "cancel"), null);
+});
+
+Deno.test("approved bisa dibatalkan kembali ke draft, tidak bisa langsung terbit", () => {
+  assertEquals(nextStatus("approved", "cancel"), "draft");
+  assertEquals(nextStatus("approved", "approve"), null);
+});
+
+Deno.test("status publishing, published, dan rejected tidak bisa diubah admin", () => {
+  for (const s of ["publishing", "published", "rejected"]) {
+    for (const a of ["submit", "approve", "reject", "cancel", "resubmit"] as const) {
+      assertEquals(nextStatus(s, a), null, `${s} + ${a}`);
+    }
+  }
+});
+
+Deno.test("failed bisa dikirim ulang ke draft untuk disetujui lagi", () => {
+  assertEquals(nextStatus("failed", "resubmit"), "draft");
+  assertEquals(nextStatus("failed", "approve"), null);
+});

@@ -5,7 +5,7 @@ karena izin `instagram_content_publish` belum disetujui Meta (lihat `docs/IG_APP
 
 ## Alur
 1. Konten masuk tabel `ig_publish_queue` dengan status `draft`.
-2. Admin klinik menyetujui → status `approved` (layar persetujuan belum dibuat).
+2. Admin klinik menyetujui di dasbor (tab Instagram di Pengaturan WhatsApp, fungsi `ig-publish-admin`) → status `approved`.
 3. `ig-publish` (dipanggil terjadwal) mengambil baris `approved` yang sudah waktunya, mengklaimnya
    menjadi `publishing`, lalu: buat container → tunggu `FINISHED` → `media_publish`.
 4. Hasil: `published` (dengan `ig_media_id`) atau `failed` (dengan `last_error`).

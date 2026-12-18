@@ -106,3 +106,17 @@ async function finish(admin: any, id: string, status: "failed", error: string) {
   await admin.from("ig_publish_queue").update({ status, last_error: error, updated_at: new Date().toISOString() }).eq("id", id);
   return { ok: false, error };
 }
+
+export type IgQueueAction = "submit" | "approve" | "reject" | "cancel" | "resubmit";
+
+// Transisi status yang diizinkan. Tidak ada jalur langsung dari draft ke published:
+// konten harus disetujui dulu, lalu diterbitkan oleh penerbit terjadwal.
+const TRANSITIONS: Record<string, Partial<Record<IgQueueAction, string>>> = {
+  draft: { approve: "approved", reject: "rejected" },
+  approved: { cancel: "draft", reject: "rejected" },
+  failed: { resubmit: "draft" },
+};
+
+export function nextStatus(current: string, action: IgQueueAction): string | null {
+  return TRANSITIONS[current]?.[action] ?? null;
+}
