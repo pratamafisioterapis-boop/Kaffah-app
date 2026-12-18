@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getCachedClinicId } from '@/lib/api';
 
 // Antrean publikasi Instagram. Konten dibuat sebagai draft, disetujui admin, lalu diterbitkan
 // oleh fungsi ig-publish (terjadwal). Aturan transisi ada di supabase/functions/_shared/ig_publish.ts.
@@ -43,6 +44,45 @@ export default function IgPublishQueue() {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadName, setUploadName] = useState('');
+
+  // Unggah file dari perangkat ke bucket ig-media (publik), lalu isi URL-nya.
+  // Jenis disarankan dari format file: video → REELS, gambar → FEED.
+  const onPickFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+    if (!isVideo && !isImage) {
+      toast({ variant: 'destructive', title: 'Format tidak didukung', description: 'Pilih foto (JPG/PNG) atau video (MP4/MOV).' });
+      return;
+    }
+    setUploading(true);
+    setUploadName(file.name);
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const clinicId = await getCachedClinicId(auth?.user?.id);
+      if (!clinicId) throw new Error('Klinik tidak ditemukan untuk akun ini');
+      const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, '_');
+      const path = `${clinicId}/${Date.now()}-${safe}`;
+      const { error: upErr } = await supabase.storage.from('ig-media').upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from('ig-media').getPublicUrl(path);
+      setForm((f) => ({
+        ...f,
+        media_url: pub.publicUrl,
+        media_type: isVideo ? 'REELS' : 'FEED',
+      }));
+      toast({ title: 'File terunggah', description: 'URL media sudah terisi. Periksa jenis media lalu simpan sebagai draft.' });
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'Gagal mengunggah', description: err.message });
+      setUploadName('');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,6 +153,12 @@ export default function IgPublishQueue() {
             <Label className="text-sm">Jadwal terbit (opsional)</Label>
             <Input type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })} />
           </div>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-sm">File dari perangkat (foto atau video)</Label>
+          <Input type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" disabled={uploading} onChange={onPickFile} />
+          {uploading && <p className="text-xs text-slate-500">Mengunggah {uploadName}...</p>}
+          {!uploading && uploadName && <p className="text-xs text-green-700">Terunggah: {uploadName}</p>}
         </div>
         <div className="space-y-1">
           <Label className="text-sm">URL media (https, publik)</Label>
