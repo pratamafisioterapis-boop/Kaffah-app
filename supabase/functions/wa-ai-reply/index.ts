@@ -2716,8 +2716,10 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
       const sg = guessSender({ patients: ownPts, contactName: ctx.conv.contact_name, transcript, inactive });
       // Pasien yang terakhir terapi dari nomor ini (semua pasien di nomor ini, termasuk keluarga): bila itu pengirimnya
       // sendiri, jadwal dianggap untuknya dan agent tidak menanyakan "sendiri atau keluarga" (kasus Mas Rifqi).
-      const latestPt: any = [...(pts as any[])].filter((p) => p.recent_visits?.[0]?.date)
-        .sort((a, b) => String(b.recent_visits[0].date).localeCompare(String(a.recent_visits[0].date)))[0];
+      // Hanya bila tanggal terakhirnya UNIK: dua pasien terapi di hari yang sama = tidak pasti, tetap ditanya.
+      const withVisit = (pts as any[]).filter((p) => p.recent_visits?.[0]?.date)
+        .sort((a, b) => String(b.recent_visits[0].date).localeCompare(String(a.recent_visits[0].date)));
+      const latestPt: any = withVisit.length && withVisit[1]?.recent_visits[0].date !== withVisit[0].recent_visits[0].date ? withVisit[0] : null;
       const senderIsLatest = !!latestPt && (latestPt.phone_is_own ||
         (sg.kind === "patient" && (sg.patient as any)?.id === latestPt.patient_id));
       const sh = senderHint(sg, ownPts, transcript, { senderIsLatest });

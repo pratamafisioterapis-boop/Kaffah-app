@@ -490,12 +490,15 @@ export function unnamedPatientHint(patients: HintPatient[], transcript: string):
       .some((w) => new RegExp(`\\b${w}\\b`).test(said))
   );
   if (named) return "";
-  const recent = patients.filter((p) => p.last_visit).sort((a, b) => String(b.last_visit).localeCompare(String(a.last_visit)))[0];
+  const byVisit = patients.filter((p) => p.last_visit).sort((a, b) => String(b.last_visit).localeCompare(String(a.last_visit)));
+  const recent = byVisit[0];
+  // Dua pasien terakhir terapi di tanggal yang sama: belum pasti siapa, jadi tidak dianggap pengirim.
+  const uniqueLatest = !!recent && byVisit[1]?.last_visit !== recent.last_visit;
   const label = (p: HintPatient) => String(p.nickname || p.full_name || "").trim();
   // Kasus Mas Rifqi: yang terakhir terapi dari nomor ini adalah pengirimnya sendiri (pemilik nomor). Jadwal dianggap
   // untuk dia; tidak perlu ditanya "sendiri atau keluarga" berulang kali. Hanya bila pesan TERBARU pengirim menyebut
   // orang lain/hubungan keluarga ("buat anak saya"), baru ditanyakan untuk siapa.
-  if (recent?.is_sender && !detectForOther(recentSenderText(transcript))) {
+  if (uniqueLatest && recent.is_sender && !detectForOther(recentSenderText(transcript))) {
     const call = recent.sapaan || label(recent);
     const others = patients.filter((p) => p !== recent).map(label).filter(Boolean);
     return `PASIEN DEFAULT: yang terakhir terapi dari nomor ini adalah pengirim sendiri (${label(recent)}, ${recent.last_visit}), pemilik nomor yang sedang chat.` +

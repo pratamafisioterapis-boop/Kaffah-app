@@ -406,6 +406,9 @@ t("pasien belum disebut pengirim: tanya dulu, kecuali pengirim yang terakhir ter
   const ho = unnamedPatientHint(other, transcript);
   assert.match(ho, /BELUM menyebut/);
   assert.match(ho, /untuk Karim Dg Tola seperti biasa/);
+  // Terapi terakhir di tanggal yang sama: tidak dianggap pengirim, tetap ditanya.
+  const tie = [{ ...pts[0] }, { ...pts[1], last_visit: "2026-12-12" }];
+  assert.match(unnamedPatientHint(tie, transcript), /BELUM menyebut/);
   assert.equal(unnamedPatientHint(pts, tr("Pasien: jadwalkan pak karim jam 14.30")), "");
   assert.equal(unnamedPatientHint(pts, tr("Pasien: untuk saya ya jam 14.30")), "");
   assert.equal(unnamedPatientHint([pts[0]], transcript), "");
