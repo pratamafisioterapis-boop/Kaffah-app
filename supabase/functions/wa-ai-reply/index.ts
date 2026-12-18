@@ -12,7 +12,7 @@
 // Deploy dengan verify_jwt = false (autentikasi lewat bearer service role di bawah).
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
-import { igLabel, isIgConv, igSendAndRecord } from "../_shared/instagram.ts";
+import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igSendAndRecord, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
@@ -45,6 +45,8 @@ const MODEL = Deno.env.get("WA_AI_MODEL") || "claude-sonnet-5-5";
 const MAX_TURNS = 8;
 const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu lebih lama: admin sering menanggapi sendiri (reaksi emoji dari HP tidak terbaca sistem)
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
+// DM Instagram dibalas lebih cepat dari WhatsApp (nilai & alasannya di _shared/instagram.ts; WA_AI_IG_DELAY_SECONDS mengubah jeda pertama).
+const IG_FIRST_DELAY_SECONDS = igFirstDelaySeconds(Deno.env.get("WA_AI_IG_DELAY_SECONDS"));
 const MAX_BOOKINGS_PER_RUN = 3;
 const DEFAULT_MIN_DELAY_SECONDS = 120; // jeda minimal sebelum AI menjawab (bisa diubah owner lewat Telegram)
 // Pesan tombol (mis. "Hadir", "Reschedule" dari template) diperlakukan seperti teks biasa. Kartu kontak yang dibagikan
@@ -3169,7 +3171,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         .lte("created_at", msg.created_at).order("created_at", { ascending: false }).limit(20);
       for (const h of hist || []) h.body = nk(h.body);
       const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, Date.parse(msg.created_at), !reviewIg);
-      const hint = reviewIg ? await igHint(admin, clinicId) : (known || []).length
+      const hint = reviewIg ? await igHint(admin, clinicId, conv) : (known || []).length
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
       if (isHomecareChat(transcript, String(msg.body || ""))) {
@@ -4257,6 +4259,8 @@ async function isTherapistPhone(admin: Admin, clinicId: string, waId: string): P
  * karena tiap pesan baru menghitung ulang dari waktunya sendiri.
  */
 async function liveWaitSeconds(admin: Admin, conv: any, st: any): Promise<number> {
+  // Instagram: jeda tetap pendek (tanpa tahapan Watzap, percakapannya tidak ada di riwayat Watzap).
+  if (isIgConv(conv)) return IG_FIRST_DELAY_SECONDS;
   const s1 = Math.max(MIN_DELAY_SECONDS, Number(st.delay_seconds ?? 120));
   const s2 = Math.max(MIN_DELAY_SECONDS, Number(st.delay2_seconds ?? 60));
   const s3 = Math.max(MIN_DELAY_SECONDS, Number(st.delay3_seconds ?? 30));
@@ -4372,9 +4376,10 @@ async function enqueue(admin: Admin, conversationId: string, messageId: string) 
   // Tombol "Lanjut chat" (pengalihan dari nomor Kimmy): pasien sudah menunggu sejak pertanyaan awal,
   // jadi dijawab langsung tanpa jeda tunggu pesan beruntun.
   const isLanjutChat = msg.msg_type === "button" && /lanjut chat/i.test(String(msg.body || ""));
+  const floor = isIgConv(conv) ? IG_MIN_DELAY_SECONDS : MIN_DELAY_SECONDS;
   const delay = isLanjutChat
     ? 2
-    : Math.max(MIN_DELAY_SECONDS, isTester ? stepWait : isAck ? Math.max(stepWait, ACK_DELAY_SECONDS) : stepWait);
+    : Math.max(floor, isTester ? stepWait : isAck ? Math.max(stepWait, ACK_DELAY_SECONDS) : stepWait);
   const { data: row, error } = await admin.from("wa_ai_queue").insert({
     clinic_id: clinicId, conversation_id: conversationId, message_id: messageId,
     due_at: new Date(now.getTime() + delay * 1000).toISOString(),
@@ -4659,21 +4664,22 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
-/** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik. */
-async function igHint(admin: Admin, clinicId: string): Promise<string> {
+/** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
+async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: string | null }): Promise<string> {
   let wa = "";
+  let clinicName = "";
   try {
     const { data: acc } = await admin.from("ig_accounts").select("wa_contact").eq("clinic_id", clinicId).maybeSingle();
     wa = String(acc?.wa_contact || "").trim();
-    if (!wa) {
-      const { data: c } = await admin.from("clinics").select("phone").eq("id", clinicId).maybeSingle();
-      wa = String(c?.phone || "").trim();
-    }
+    const { data: c } = await admin.from("clinics").select("name, phone").eq("id", clinicId).maybeSingle();
+    clinicName = String(c?.name || "").trim();
+    if (!wa) wa = String(c?.phone || "").trim();
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
-  const waText = wa ? `WhatsApp ${wa} (wa.me/${normalizePhone(wa)})` : "WhatsApp klinik";
+  const link = wa ? igWaLink(wa, clinicName, conv?.contact_name, witaParts(new Date()).minutes) : "";
+  const ajak = igHandoffInstruction(link);
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
-    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ajak lanjut lewat ${waText} dengan ramah, sebutkan nomornya sekali, tanpa memaksa. ` +
+    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ${ajak}. Sebut tautan sekali saja, tanpa memaksa. ` +
     "Jangan pernah mengaku sudah membooking atau mencatat jadwal dari DM Instagram. Bila ragu atau pasien keberatan pindah ke WhatsApp, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
 }
 
@@ -4821,7 +4827,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         : "") + (known
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).");
-      if (viaIg) hint = await igHint(admin, clinicId);
+      if (viaIg) hint = await igHint(admin, clinicId, conv);
 
       if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);

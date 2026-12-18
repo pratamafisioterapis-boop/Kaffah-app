@@ -328,3 +328,58 @@ export function describeIg(m: any): { type: string; body: string } {
   if (msg.reply_to?.story) return { type: "text", body: String(msg.text || "(membalas story)") };
   return { type: "unsupported", body: "[pesan Instagram tidak didukung]" };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Teks balasan & jeda DM Instagram yang sudah disepakati dengan owner. Sengaja fungsi murni di sini
+// (bukan di wa-ai-reply) agar bisa dikunci dengan tes: mengubah kata-katanya harus lewat perubahan tes.
+// ---------------------------------------------------------------------------------------------
+
+/** Kalimat inti saat pasien Instagram diarahkan ke WhatsApp klinik (disepakati owner). */
+export const IG_HANDOFF_SENTENCE = "Silakan klik link WA di bawah ini, pesan akan dilanjutkan oleh admin WA klinik kami";
+
+/** Jeda balas DM Instagram (detik): lebih cepat dari WhatsApp tetapi masih wajar untuk manusia. WhatsApp tidak memakainya. */
+export const IG_MIN_DELAY_SECONDS = 15;
+export const IG_DEFAULT_FIRST_DELAY_SECONDS = 20;
+export function igFirstDelaySeconds(envValue: string | undefined | null): number {
+  const n = Number(envValue);
+  return Math.max(IG_MIN_DELAY_SECONDS, Number.isFinite(n) && n > 0 ? n : IG_DEFAULT_FIRST_DELAY_SECONDS);
+}
+
+/** Salam sesuai jam dinding klinik: pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya. */
+export function salamUntukJam(minutesOfDay: number): string {
+  const jam = minutesOfDay / 60;
+  return jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+}
+
+function waDigits(raw: string): string {
+  let p = String(raw || "").replace(/\D/g, "");
+  if (p.startsWith("0")) p = "62" + p.slice(1);
+  else if (p.startsWith("8")) p = "62" + p;
+  return p;
+}
+
+/**
+ * Tautan wa.me ke WhatsApp klinik dengan pesan pembuka siap kirim: salam sesuai jam, nama + akun Instagram
+ * pengirim, lalu keperluan jadwal. contactName berbentuk "@username (Nama)", "@username", atau "Nama".
+ * Tanpa tanda baca di ujung dan ( ) ! ' * . ikut di-encode: pengurai tautan Instagram bisa memutus URL di sana.
+ */
+export function igWaLink(wa: string, clinicName: string, contactName: string | null | undefined, minutesOfDay: number): string {
+  const raw = String(contactName || "").trim();
+  const username = raw.match(/@([A-Za-z0-9._]+)/)?.[1] || "";
+  const nama = (raw.match(/\(([^)]+)\)/)?.[1] || (username ? "" : raw)).trim();
+  const siapa = nama && username ? `${nama} (Instagram @${username})` : username ? `pengguna Instagram @${username}` : nama;
+  const teks = `${salamUntukJam(minutesOfDay)}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. ` +
+    `Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}`;
+  const enc = encodeURIComponent(teks).replace(/[()!'*.]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `https://wa.me/${waDigits(wa)}?text=${enc}`;
+}
+
+/** Arahan ke AI untuk mengajak pasien Instagram lanjut ke WhatsApp klinik. Tanpa tautan = ajakan biasa. */
+export function igHandoffInstruction(link: string): string {
+  return link
+    ? `ajak lanjut lewat WhatsApp klinik dengan ramah, dengan kalimat inti "${IG_HANDOFF_SENTENCE}" ` +
+      "(boleh disesuaikan sedikit agar luwes, maknanya tetap; jangan menjanjikan AI yang mencatat jadwal), lalu sertakan tautan ini PERSIS apa adanya, " +
+      "satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, " +
+      `tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim ke admin WhatsApp klinik): ${link}`
+    : "ajak lanjut lewat WhatsApp klinik dengan ramah";
+}
