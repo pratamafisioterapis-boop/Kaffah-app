@@ -272,7 +272,7 @@ const WhatsAppAiAssistant = () => {
             </div>
           )}
 
-          <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-3 lg:[&>*:first-child]:col-span-3">
+          <div className="space-y-5">
             <div className="space-y-2 md:col-span-2">
               <Label>Mode kerja</Label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -297,6 +297,7 @@ const WhatsAppAiAssistant = () => {
               </div>
             </div>
 
+            <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="ai-mode">Kapan AI membalas</Label>
               <select
@@ -314,7 +315,24 @@ const WhatsAppAiAssistant = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ai-delay">Tunggu admin (detik) sejak pesan pasien terakhir</Label>
+              <Label htmlFor="ai-closed-delay">Jeda saat jam tutup (menit, 0 = langsung)</Label>
+              <Input
+                id="ai-closed-delay"
+                type="number"
+                min={0}
+                max={60}
+                value={form.closedDelayMinutes}
+                disabled={!canEdit || form.ai_mode === 'silent_only'}
+                onChange={(e) => setForm((f) => ({ ...f, closedDelayMinutes: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-app-sm border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+            <div className="text-sm font-semibold text-slate-800">Waktu tunggu admin (detik)</div>
+            <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="ai-delay">Sejak pesan pasien terakhir</Label>
               <Input
                 id="ai-delay"
                 type="number"
@@ -329,7 +347,7 @@ const WhatsAppAiAssistant = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ai-delay2">Tunggu admin (detik) setelah AI membalas sekali</Label>
+              <Label htmlFor="ai-delay2">Setelah AI membalas sekali</Label>
               <Input
                 id="ai-delay2"
                 type="number"
@@ -343,7 +361,7 @@ const WhatsAppAiAssistant = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ai-delay3">Tunggu admin (detik) setelah AI membalas dua kali atau lebih</Label>
+              <Label htmlFor="ai-delay3">Setelah AI membalas dua kali atau lebih</Label>
               <Input
                 id="ai-delay3"
                 type="number"
@@ -356,19 +374,8 @@ const WhatsAppAiAssistant = () => {
               />
               <p className="text-xs text-slate-500">Balasan admin mengulang hitungan dari tahap pertama. Minimal 30 detik.</p>
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ai-closed-delay">Jeda saat jam tutup (menit, 0 = langsung)</Label>
-              <Input
-                id="ai-closed-delay"
-                type="number"
-                min={0}
-                max={60}
-                value={form.closedDelayMinutes}
-                disabled={!canEdit || form.ai_mode === 'silent_only'}
-                onChange={(e) => setForm((f) => ({ ...f, closedDelayMinutes: e.target.value }))}
-              />
             </div>
+          </div>
           </div>
 
           <div className="space-y-2">
