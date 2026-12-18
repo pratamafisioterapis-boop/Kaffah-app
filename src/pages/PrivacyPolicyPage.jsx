@@ -69,6 +69,7 @@ const SECTIONS = [
     title: '8. Retensi Data',
     body: [
       'Data rekam medis dan administrasi disimpan selama diperlukan untuk pelayanan dan sesuai ketentuan peraturan yang berlaku. Anda dapat meminta penghapusan atau koreksi data sejauh tidak bertentangan dengan kewajiban penyimpanan rekam medis.',
+      'Percakapan Direct Message Instagram disimpan paling lama 12 bulan setelah pesan terakhir dalam percakapan itu, lalu dihapus otomatis dari sistem kami.',
     ],
   },
   {
