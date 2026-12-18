@@ -52,13 +52,22 @@ const WORDS: { re: string; relation: string }[] = [
 export function mentionedRelation(transcript: string): Mention | null {
   const t = patientText(transcript);
   if (!t) return null;
+  // Sebutan TERAKHIR yang dipakai: "kakak saya" kemarin lalu "adik saya" hari ini = adik.
+  let best: { at: number; relation: string } | null = null;
   for (const w of WORDS) {
-    const own = new RegExp(`\\b(?:${w.re})${MINE}`);
-    const withWord = new RegExp(`\\b${WITH}\\s+(?:${w.re})\\b`);
-    const forWord = new RegExp(`\\b(?:buat|untuk|utk|bwt|daftar(?:in|kan)?)\\s+(?:${w.re})\\b`);
-    if (own.test(t) || withWord.test(t) || forWord.test(t)) return { relation: w.relation };
+    const res = [
+      new RegExp(`\\b(?:${w.re})${MINE}`, "g"),
+      new RegExp(`\\b${WITH}\\s+(?:${w.re})\\b`, "g"),
+      new RegExp(`\\b(?:buat|untuk|utk|bwt|daftar(?:in|kan)?)\\s+(?:${w.re})\\b`, "g"),
+    ];
+    for (const re of res) {
+      for (const m of t.matchAll(re)) {
+        const at = (m.index ?? 0) + m[0].length;
+        if (!best || at > best.at) best = { at, relation: w.relation };
+      }
+    }
   }
-  return null;
+  return best ? { relation: best.relation } : null;
 }
 
 function genderOf(g: unknown): "L" | "P" | null {
