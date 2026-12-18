@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
-import { getOperationalOptionsByCategory, getEducationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
+import { getOperationalOptionsByCategory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { generateSoapPatientPDF } from '@/lib/soapPatientPdf';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
@@ -80,8 +80,9 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
 
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: exercises }, logo] = await Promise.all([
+      const [{ data: education }, { data: caseExplanation }, { data: exercises }, logo] = await Promise.all([
         getEducationForDiagnoses(diagnoses),
+        getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         loadLogo(),
       ]);
@@ -94,6 +95,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         record: rec,
         exercises: exercises || {},
         education: education || {},
+        caseExplanation: caseExplanation || {},
         logo,
       });
 
@@ -148,22 +150,22 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
     return hostname === 'localhost' || hostname === '127.0.0.1' ? fileUrl : `${origin}/r/${shortId}`;
   };
 
+  // Langsung ke WhatsApp pasien (wa.me/<nomor>) berisi pesan + tautan unduh laporan.
+  // Tab dibuka lebih dulu secara sinkron agar tidak diblokir popup-blocker setelah proses unggah.
   const share = async () => {
-    const file = new File([pdf.blob], pdf.fileName, { type: 'application/pdf' });
-    try {
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Laporan Terapi', text: message });
-        return;
-      }
-    } catch (err) {
-      if (err?.name === 'AbortError') return; // dibatalkan pengguna
+    if (!pdf.phone) {
+      toast({ variant: 'destructive', title: 'Nomor HP pasien kosong', description: 'Lengkapi nomor HP pasien, atau unduh PDF lalu kirim manual.' });
+      return;
     }
-    // Peramban tanpa berbagi file: unggah PDF dan kirim tautan https lewat WhatsApp pasien.
+    const tab = window.open('', '_blank');
     try {
       const shareUrl = await uploadForLink();
       const text = `${message}\n\nUnduh laporan terapi:\n${shareUrl}`;
-      window.open(`https://wa.me/${pdf.phone || ''}?text=${encodeURIComponent(text)}`, '_blank');
+      const waUrl = `https://wa.me/${pdf.phone}?text=${encodeURIComponent(text)}`;
+      if (tab) tab.location.href = waUrl;
+      else window.location.href = waUrl;
     } catch (err) {
+      tab?.close();
       console.error('[SoapPatientPdf] share', err);
       download();
       toast({ variant: 'destructive', title: 'Gagal membuat tautan', description: 'PDF diunduh. Kirim file secara manual lewat WhatsApp.' });

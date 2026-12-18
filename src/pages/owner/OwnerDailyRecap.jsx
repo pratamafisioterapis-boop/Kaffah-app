@@ -1,6 +1,7 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { sortRecapsByStatus } from '@/lib/dailyRecapHelpers';
+import { sortRecapsByStatus, sortRecapsKaffah, packageSessionLabel } from '@/lib/dailyRecapHelpers';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { motion } from 'framer-motion';
 import { 
   Calendar, Search, Loader2, Plus, RefreshCcw, X, Play, Square, AlertTriangle, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, BarChart3, CreditCard, ChevronDown
@@ -10,9 +11,10 @@ import { useToast } from '@/components/ui/use-toast';
 import { 
   setDailyRecapStartTime,
   setDailyRecapEndTime,
-  getAllRecapOptions
+  getAllRecapOptions,
+  attachPackageSessionNumbers
 } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, buildRecapOptionsMap, resolveRecapServiceLabel } from '@/lib/utils';
 import { 
   formatDateIndonesian, 
   formatTime, 
@@ -30,6 +32,7 @@ import InvoiceStatusButton from '@/components/admin/InvoiceStatusButton';
 import InvoiceModal from '@/components/admin/InvoiceModal';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import PaidOnNote from '@/components/shared/PaidOnNote';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const getTherapistName = (recap) => {
     if (recap.therapist_name && recap.therapist_name !== '-') {
@@ -70,6 +73,8 @@ const OwnerDailyRecap = () => {
 
   const { toast } = useToast();
   const isMounted = useRef(true);
+  const { userDetails } = useAuth();
+  const isKaffah = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
   const { lastSyncTime } = useAppointmentState(); 
   
   // Data States
@@ -158,10 +163,7 @@ const OwnerDailyRecap = () => {
     const fetchOptions = async () => {
       const { data, error } = await getAllRecapOptions();
       if (data && !error) {
-        const mapping = {};
-        data.forEach(opt => {
-          mapping[opt.id] = opt.label;
-        });
+        const mapping = buildRecapOptionsMap(data);
         setOptionsMap(mapping);
       }
     };
@@ -202,7 +204,8 @@ const OwnerDailyRecap = () => {
                 *,
                 patients:patients!daily_recap_patient_id_fkey(id, full_name, medical_record_number, phone),
                 actual_patients:patients!daily_recap_actual_patient_id_fkey(id, full_name, medical_record_number, phone),
-                therapist:physiotherapists!daily_recaps_therapist_id_fkey(id, name)
+                therapist:physiotherapists!daily_recaps_therapist_id_fkey(id, name),
+                appointment:appointments!appointment_id(appointment_date)
             `, { count: 'exact' })
             .gte('recap_date', queryDateRange.start)
             .lte('recap_date', queryDateRange.end);
@@ -236,6 +239,7 @@ const OwnerDailyRecap = () => {
       if (error) throw error;
 
       if (isMounted.current) {
+          await attachPackageSessionNumbers(data);
           const formatted = data.map(r => ({
               ...r,
               date: r.recap_date,
@@ -243,7 +247,8 @@ const OwnerDailyRecap = () => {
           package_type: r.package_type
 }));
           
-          setRecaps(sortConfig.key ? (formatted || []) : sortRecapsByStatus(formatted || []));
+          const defaultSort = userDetails?.clinic_id === KAFFAH_CLINIC_ID ? sortRecapsKaffah : sortRecapsByStatus;
+          setRecaps(sortConfig.key ? (formatted || []) : defaultSort(formatted || []));
           setTotalRecords(count || 0);
           setTotalPages(Math.ceil((count || 0) / limit) || 1);
       }
@@ -253,7 +258,7 @@ const OwnerDailyRecap = () => {
     } finally { 
         if (isMounted.current) setLoadingRecaps(false); 
     }
-  }, [queryDateRange, currentPage, limit, debouncedSearch, sortConfig, selectedPaymentMethod]);
+  }, [queryDateRange, currentPage, limit, debouncedSearch, sortConfig, selectedPaymentMethod, userDetails?.clinic_id]);
 
   const fetchTotalAmount = useCallback(async () => {
     if (!queryDateRange.start || !queryDateRange.end) return;
@@ -385,7 +390,7 @@ const OwnerDailyRecap = () => {
       <div className="flex flex-col gap-2 bg-white p-2.5 sm:p-3 rounded-[20px] border border-slate-100 shadow-sm">
         <div className="hidden"><h1 className="text-2xl font-bold text-slate-900">Rekap Harian (Owner)</h1></div>
         <div className="grid grid-cols-4 gap-1.5">
-            <button type="button" onClick={() => { const now = new Date(); const today = new Date(now.getTime() + (8 * 60 * 60 * 1000)).toISOString().split('T')[0]; setActiveFilter('today'); setDateRange({ start: today, end: today }); setDateRangeDisplay({ start: displayDateID(today), end: displayDateID(today) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'today' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
+            <button type="button" onClick={() => { const now = new Date(); const today = clinicShifted(now).toISOString().split('T')[0]; setActiveFilter('today'); setDateRange({ start: today, end: today }); setDateRangeDisplay({ start: displayDateID(today), end: displayDateID(today) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'today' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Hari Ini</span>
             </button>
@@ -393,7 +398,7 @@ const OwnerDailyRecap = () => {
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Minggu Ini</span>
             </button>
-            <button type="button" onClick={() => { const now = new Date(); const base = new Date(now.getTime() + (8 * 60 * 60 * 1000)); const formatLocal = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const start = formatLocal(new Date(base.getFullYear(), base.getMonth(), 1)); const end = formatLocal(new Date(base.getFullYear(), base.getMonth()+1, 0)); setActiveFilter('month'); setDateRange({ start, end }); setDateRangeDisplay({ start: displayDateID(start), end: displayDateID(end) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'month' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
+            <button type="button" onClick={() => { const now = new Date(); const base = clinicShifted(now); const formatLocal = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const start = formatLocal(new Date(base.getFullYear(), base.getMonth(), 1)); const end = formatLocal(new Date(base.getFullYear(), base.getMonth()+1, 0)); setActiveFilter('month'); setDateRange({ start, end }); setDateRangeDisplay({ start: displayDateID(start), end: displayDateID(end) }); }} className={`flex flex-col items-center justify-center gap-0.5 h-[46px] sm:h-[52px] rounded-app border transition-[color,background-color,border-color,box-shadow,transform,opacity] px-1 ${activeFilter === 'month' ? 'bg-app-accent border-app-accent text-white shadow-sm shadow-app-accent/25' : 'bg-[#EEF5FC] border-[#DCE8F5] text-[#0F2A4A] hover:bg-[#E3EFFB]'}`}>
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
               <span className="text-xs font-semibold leading-tight text-center">Bulan Ini</span>
             </button>
@@ -454,7 +459,7 @@ const OwnerDailyRecap = () => {
             </div>
           ) : (
             recaps.map((recap) => {
-              const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+              const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
               const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
               const packageLabel = recap.package_type || '-';
 
@@ -473,10 +478,12 @@ const OwnerDailyRecap = () => {
                   <div className="flex flex-wrap gap-1">{renderDiagnoses(recap.diagnosis)}</div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
+                    {!isKaffah && (
                     <div>
                       <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Layanan</p>
                       <Badge variant="outline" className="font-normal text-xs">{serviceLabel}</Badge>
                     </div>
+                    )}
                     <div>
                       <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Tipe Pasien</p>
                       <Badge variant="outline" className="text-xs font-normal">{patientTypeLabel}</Badge>
@@ -484,6 +491,7 @@ const OwnerDailyRecap = () => {
                     <div>
                       <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Paket</p>
                       <p className="font-medium text-app-accent">{packageLabel}</p>
+                      {packageSessionLabel(recap) && <p className="text-xs font-medium text-violet-700">{packageSessionLabel(recap)}</p>}
                     </div>
                     <div>
                       <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Terapis</p>
@@ -549,7 +557,7 @@ const OwnerDailyRecap = () => {
                 <th className="px-4 py-3 text-center">Tanggal</th>
                 <th className="px-4 py-3 text-center">Nama Pasien</th>
                 <th className="px-4 py-3 text-center">Diagnosa</th>
-                <th className="px-4 py-3 text-center">Layanan</th>
+                {!isKaffah && <th className="px-4 py-3 text-center">Layanan</th>}
                 <th className="px-4 py-3 text-center">Tipe Pasien</th>
                 <th className="px-4 py-3 text-center">Paket</th>
                 <th className="px-4 py-3 text-center">Terapis</th>
@@ -560,7 +568,7 @@ const OwnerDailyRecap = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loadingRecaps ? ( <tr><td colSpan={11} className="p-8 text-center"><Loader2 className="mx-auto animate-spin text-app-accent-bright" /></td></tr> ) : recaps.length === 0 ? ( <tr><td colSpan={11} className="p-8 text-center text-slate-500">
+              {loadingRecaps ? ( <tr><td colSpan={isKaffah ? 10 : 11} className="p-8 text-center"><Loader2 className="mx-auto animate-spin text-app-accent-bright" /></td></tr> ) : recaps.length === 0 ? ( <tr><td colSpan={isKaffah ? 10 : 11} className="p-8 text-center text-slate-500">
                   <div className="flex flex-col items-center justify-center py-6">
                        <Search className="w-8 h-8 text-slate-300 mb-2" />
                        <p>Tidak ada data rekap harian.</p>
@@ -568,7 +576,7 @@ const OwnerDailyRecap = () => {
               </td></tr> ) : (
                 recaps.map((recap, index) => {
                    // Map single fields using optionsMap
-                   const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+                   const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
                    const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
                    const packageLabel = recap.package_type || '-';
 
@@ -586,12 +594,12 @@ const OwnerDailyRecap = () => {
                             {renderPatientName(recap)}
                         </td>
 
-                        <td className="px-4 py-3 text-center max-w-[200px] whitespace-normal">{renderDiagnoses(recap.diagnosis)}</td>
-                        <td className="px-4 py-3 text-center"><Badge variant="outline" className="font-normal text-xs">{serviceLabel}</Badge></td>
+                        <td className={cn("px-4 py-3 text-center whitespace-normal", isKaffah ? "max-w-[280px] min-w-[180px]" : "max-w-[200px]")}>{renderDiagnoses(recap.diagnosis)}</td>
+                        {!isKaffah && <td className="px-4 py-3 text-center"><Badge variant="outline" className="font-normal text-xs">{serviceLabel}</Badge></td>}
                         <td className="px-4 py-3 text-center">
                           <Badge variant="outline" className="text-xs font-normal">{patientTypeLabel}</Badge>
                         </td>
-                        <td className="px-4 py-3 text-center font-medium text-app-accent">{packageLabel}</td>
+                        <td className="px-4 py-3 text-center font-medium text-app-accent">{packageLabel}{packageSessionLabel(recap) && <div className="mt-0.5 text-xs font-medium text-violet-700">{packageSessionLabel(recap)}</div>}</td>
                         
                         <td className="px-4 py-3 text-center">
                             {recap.display_therapist_name}

@@ -60,7 +60,7 @@ const CLINARA_APEX = "clinara.id";
 const SUBDOMAIN_RE = /^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?$/;
 const RESERVED_SUBDOMAINS = new Set([
   "www", "app", "api", "admin", "super-admin", "mail", "ftp", "clinara",
-  "kaffahphysio", "staging", "preview", "dev", "localhost", "assets", "cdn",
+  "kaffahphysio", "staging", "preview", "dev", "localhost", "assets", "cdn", "inbox",
 ]);
 
 const vercelConfigured = () => Boolean(VERCEL_API_TOKEN && VERCEL_PROJECT_ID);

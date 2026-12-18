@@ -17,6 +17,7 @@ import KonversiDokterProtectedRoute from '@/components/KonversiDokterProtectedRo
 import PemilihRelawanProtectedRoute from '@/components/PemilihRelawanProtectedRoute';
 import PemilihDpcProtectedRoute from '@/components/PemilihDpcProtectedRoute';
 import { lazyRetry } from '@/lib/lazyRetry';
+import { usePostopTherapistAccess } from '@/hooks/usePostopTherapistAccess';
 import { loadSplashFonts } from '@/lib/loadFont';
 // Halaman publik untuk pasien (tautan WhatsApp, browser apa pun): diimpor statis agar tidak
 // bergantung pada pengambilan chunk lazy yang bisa gagal di browser tertentu.
@@ -27,7 +28,8 @@ import { isStaleChunkError, reloadForStaleChunk, hardRefresh, consumeSkipSplash 
 // found after sitting idle), which should drop the user back where they were
 // rather than replay the launch splash.
 const SKIPS_SPLASH_THIS_LOAD = consumeSkipSplash();
-import { PUBLIC_DOMAIN, APP_DOMAIN, isAppOnlyPath, staysOnAppDomain, isOnAppDomain, isOnPublicDomain, isTenantHost } from '@/lib/domainRouting';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import { PUBLIC_DOMAIN, APP_DOMAIN, isAppOnlyPath, staysOnAppDomain, isOnAppDomain, isOnInboxDomain, isOnPublicDomain, isTenantHost } from '@/lib/domainRouting';
 // DashboardLayout (framer-motion + topbar) hanya dipakai setelah login: lazy supaya
 // pengunjung halaman publik tidak mengunduhnya di bundle awal.
 const DashboardLayout = React.lazy(lazyRetry(() => import('@/components/DashboardLayout'), 'DashboardLayout'));
@@ -49,6 +51,7 @@ const TeamPage = React.lazy(lazyRetry(() => import('@/pages/TeamPage'), 'TeamPag
 const LocationPage = React.lazy(lazyRetry(() => import('@/pages/LocationPage'), 'LocationPage'));
 const FaqPage = React.lazy(lazyRetry(() => import('@/pages/FaqPage'), 'FaqPage'));
 const PrivacyPolicyPage = React.lazy(lazyRetry(() => import('@/pages/PrivacyPolicyPage'), 'PrivacyPolicyPage'));
+const SyaratLayananPage = React.lazy(lazyRetry(() => import('@/pages/SyaratLayananPage'), 'SyaratLayananPage'));
 const ServicesIndexPage = React.lazy(lazyRetry(() => import('@/pages/layanan/ServicesIndexPage'), 'ServicesIndexPage'));
 const ServiceDetailPage = React.lazy(lazyRetry(() => import('@/pages/layanan/ServiceDetailPage'), 'ServiceDetailPage'));
 const BlogIndexPage = React.lazy(lazyRetry(() => import('@/pages/artikel/BlogIndexPage'), 'BlogIndexPage'));
@@ -61,6 +64,7 @@ const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/pages/admin/
 const ClinaraPatientsOwner = React.lazy(lazyRetry(() => import('@/pages/owner/ClinaraPatients'), 'ClinaraPatientsOwner'));
 const ClinaraPatientsAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/ClinaraPatients'), 'ClinaraPatientsAdmin'));
 const PatientPortalPage = React.lazy(lazyRetry(() => import('@/pages/portal/PatientPortalPage'), 'PatientPortalPage'));
+const PortalDesignPreviewPage = React.lazy(lazyRetry(() => import('@/pages/portal/design-preview/DesignPreviewPage'), 'PortalDesignPreviewPage'));
 const PatientFeedbackPage = React.lazy(lazyRetry(() => import('@/pages/PatientFeedbackPage'), 'PatientFeedbackPage'));
 const FeedbackManagementOwner = React.lazy(lazyRetry(() => import('@/pages/owner/FeedbackManagement'), 'FeedbackManagementOwner'));
 const FeedbackManagementAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/FeedbackManagement'), 'FeedbackManagementAdmin'));
@@ -84,17 +88,27 @@ const PemilihDpcApp = React.lazy(lazyRetry(() => import('@/pages/dpc/PemilihDpcA
 // apart. Runs on first load and on every client-side route change.
 const DomainGuard = () => {
   const location = useLocation();
+  const { userDetails, loading: authLoading } = useAuth();
+  const isKaffahUser = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const { hostname, search, hash } = window.location;
 
     if (isOnAppDomain(hostname) && !staysOnAppDomain(location.pathname)) {
-      window.location.replace(`https://${PUBLIC_DOMAIN}${location.pathname}${search}${hash}`);
+      // Halaman marketing Kaffah (/booking, /pricing, dst.) hanya boleh ke kaffahphysio.id
+      // untuk pengguna klinik Kaffah. Selain itu (klinik lain / belum login) kembali ke
+      // beranda Clinara, tidak pernah ke domain Kaffah.
+      if (authLoading) return;
+      if (isKaffahUser) {
+        window.location.replace(`https://${PUBLIC_DOMAIN}${location.pathname}${search}${hash}`);
+      } else {
+        window.location.replace(`https://${APP_DOMAIN}/`);
+      }
     } else if (isOnPublicDomain(hostname) && isAppOnlyPath(location.pathname)) {
       window.location.replace(`https://${APP_DOMAIN}${location.pathname}${search}${hash}`);
     }
-  }, [location.pathname]);
+  }, [location.pathname, authLoading, isKaffahUser]);
 
   return null;
 };
@@ -117,6 +131,8 @@ const isStandaloneDisplay = () => {
 };
 
 const HomeRoute = () => {
+  // inbox.clinara.id hanya untuk aplikasi Inbox Kaffah: tidak ada beranda marketing.
+  if (isOnInboxDomain()) return <Navigate to="/inbox" replace />;
   if (isOnAppDomain()) {
     if (isStandaloneDisplay()) return <Navigate to="/login" replace />;
     return <ClinaraLandingPage />;
@@ -265,6 +281,8 @@ const AppSplashGate = () => {
       // installed PWA -- they're one-off pages opened by someone outside
       // the clinic, not a login into the app.
       if (window.location.pathname.startsWith('/feedback/')) return false;
+      // Portal pasien (Clinara) di PWA: langsung ke isi, tanpa splash klinik.
+      if (window.location.pathname.startsWith('/p/')) return false;
       return window.matchMedia('(display-mode: standalone)').matches ||
              window.navigator.standalone === true;
     } catch {
@@ -313,6 +331,45 @@ const AppSplashGate = () => {
   return <SplashScreen onDone={() => setShowSplash(false)} />;
 };
 
+// Klinik sport medicine: owner/admin yang punya profil terapis diarahkan ke dashboard terapis.
+// Super admin yang sedang impersonasi dikecualikan supaya tetap bisa melihat tampilan owner/admin.
+const PostopRoleRedirect = () => {
+  const { pathname } = useLocation();
+  const { isImpersonating } = useAuth();
+  const { allowed } = usePostopTherapistAccess();
+  const inStaffArea = (pathname === '/owner' || pathname.startsWith('/owner/') || pathname === '/admin' || pathname.startsWith('/admin/'))
+    && !pathname.startsWith('/admin/as-therapist');
+  if (allowed && !isImpersonating && inStaffArea) return <Navigate to="/therapist" replace />;
+  return null;
+};
+
+// Titik masuk aplikasi "Inbox Kaffah" (start_url manifest-inbox.json): arahkan ke inbox sesuai peran.
+const InboxStartRoute = () => {
+  const { userDetails } = useAuth();
+  const base = userDetails?.role === 'admin' ? '/admin' : '/owner';
+  return <Navigate to={`${base}/inbox`} replace />;
+};
+
+// Di inbox.clinara.id, setelah login pengguna tidak berhenti di dashboard: langsung ke Inbox WhatsApp.
+const InboxHostRedirect = () => {
+  const { pathname } = useLocation();
+  const { userDetails } = useAuth();
+  if (!isOnInboxDomain()) return null;
+  const role = userDetails?.role;
+  if (role === 'admin' && (pathname === '/admin' || pathname === '/admin/')) return <Navigate to="/admin/inbox" replace />;
+  if (role === 'owner' && (pathname === '/owner' || pathname === '/owner/')) return <Navigate to="/owner/inbox" replace />;
+  return null;
+};
+
+// /therapist terbuka untuk terapis; owner/admin hanya bila klinik pasca operasi dan punya profil terapis.
+const TherapistRoute = ({ children }) => {
+  const { userDetails } = useAuth();
+  const { loading, allowed } = usePostopTherapistAccess();
+  if (loading) return <LoadingFallback />;
+  const roles = allowed ? ['therapist', 'physiotherapist', userDetails?.role] : ['therapist', 'physiotherapist'];
+  return <ProtectedRoute allowedRoles={roles}>{children}</ProtectedRoute>;
+};
+
 function App() {
   useEffect(() => {
     // App mounted successfully — clear the stale-chunk reload guards so a
@@ -335,6 +392,7 @@ function App() {
           <Routes>
             <Route path="/booking" element={<ClinicBookingPage />} />
             <Route path="/p/:token" element={<PatientPortalPage />} />
+            <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
             <Route path="*" element={<ClinicTenantSitePage />} />
           </Routes>
         </Suspense>
@@ -391,6 +449,8 @@ function App() {
             <DomainGuard />
             <AppSplashGate />
             <ImpersonationBanner />
+            <PostopRoleRedirect />
+            <InboxHostRedirect />
             {/* <PWAInstallPrompt /> */}
             <Suspense fallback={<LoadingFallback />}>
               <Routes>
@@ -410,6 +470,7 @@ function App() {
                 <Route path="/lokasi" element={<LocationPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/kebijakan-privasi" element={<PrivacyPolicyPage />} />
+                <Route path="/syarat-layanan" element={<SyaratLayananPage />} />
                 <Route path="/layanan" element={<ServicesIndexPage />} />
                 <Route path="/layanan/:slug" element={<ServiceDetailPage />} />
                 <Route path="/artikel" element={<BlogIndexPage />} />
@@ -417,8 +478,17 @@ function App() {
                 <Route path="/i/:recapId" element={<InvoiceViewPage />} />
                 <Route path="/feedback/:token" element={<PatientFeedbackPage />} />
                 <Route path="/p/:token" element={<PatientPortalPage />} />
+                <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
                 
                 {/* Protected Routes */}
+                <Route
+                  path="/inbox"
+                  element={
+                    <ProtectedRoute allowedRoles={['owner', 'admin', 'super_admin']}>
+                      <InboxStartRoute />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
   path="/admin/appointment-booking"
   element={<Navigate to="/admin/appointments" replace />}
@@ -542,9 +612,9 @@ function App() {
                 <Route
                   path="/therapist/*"
                   element={
-                    <ProtectedRoute allowedRoles={['therapist', 'physiotherapist']}>
+                    <TherapistRoute>
                       <TherapistDashboard />
-                    </ProtectedRoute>
+                    </TherapistRoute>
                   }
                 />
 

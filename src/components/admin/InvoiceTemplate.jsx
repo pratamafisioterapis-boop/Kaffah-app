@@ -19,13 +19,15 @@ const InvoiceTemplate = forwardRef(({ data }, ref) => {
     }).format(value || 0);
   };
 const { lines: goodsLines, total: goodsTotal } = getGoodsLines(data);
+const goodsOnly = !!data?.package_tracking_id && !(Number(data?.amount_original || data?.amount) > 0) && goodsLines.length > 0;
 const therapistName = data?.therapist_name ?? '-';
-  const payment = (data?.payment_method || '').toLowerCase();
+  const useGoodsMethod = !!data?.package_tracking_id && !(Number(data?.amount_original || data?.amount) > 0) && !!data?.goods_payment_method;
+  const payment = ((useGoodsMethod ? data.goods_payment_method : data?.payment_method) || '').toLowerCase();
 
   // Split payment (mis. QRIS + Cash untuk 1 tagihan): tampilkan nominal per
   // metode di sebelah kotak yang dicentang. Recap tanpa split tetap pakai
   // satu payment_method seperti sebelumnya (tanpa nominal tambahan).
-  const paymentSplits = Array.isArray(data?.payment_splits) ? data.payment_splits : [];
+  const paymentSplits = useGoodsMethod ? [] : (Array.isArray(data?.payment_splits) ? data.payment_splits : []);
   const splitAmountByMethod = {};
   paymentSplits.forEach(s => {
     const key = (s.payment_method || '').toLowerCase();
@@ -93,7 +95,7 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
           boxShadow: '0 10px 25px rgba(0,0,0,0.15)',
           marginBottom: '30px'
         }}>
-          <img src={data?.clinic?.logo_url || '/clinara-logo.png'} alt="logo" style={{ width: '85px' }} loading="lazy" decoding="async" />
+          {data?.clinic?.logo_url && <img src={data.clinic.logo_url} alt="logo" style={{ width: '85px' }} loading="lazy" decoding="async" />}
         </div>
 
         <div style={{ textAlign: 'center', color: '#fff', padding: '0 18px' }}>
@@ -220,7 +222,7 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
           </thead>
 
           <tbody>
-            <tr>
+            {!goodsOnly && (<tr>
               <td style={tdCenter}>
   {
     data?.tiered_line ? data.tiered_line.code :
@@ -237,7 +239,7 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
   {data?.tiered_line ? data.tiered_line.session : (data?.package_type || data?.service_type || '-')}
 </td>
               <td style={tdCenter}>{formatCurrency(data?.amount_original || data?.amount)}</td>
-            </tr>
+            </tr>)}
 
             {goodsLines.map((g, i) => (
               <tr key={`goods-${i}`}>
@@ -399,12 +401,12 @@ const checked = (val) => (paymentSplits.length > 0 ? val in splitAmountByMethod 
   alignItems: 'center',
   justifyContent: 'center'
 }}>
-  <img 
-    src={data?.clinic?.logo_url || "/clinara-logo.png"}
+  {data?.clinic?.logo_url && <img 
+    src={data.clinic.logo_url}
     style={{ 
       width: '110px',
       opacity: 0.25
-    }} loading="lazy" decoding="async" />
+    }} loading="lazy" decoding="async" />}
 </div>
   {showPatientSignature ? (
   <div style={{ 

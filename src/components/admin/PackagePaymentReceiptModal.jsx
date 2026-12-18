@@ -11,11 +11,12 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getRenewalTerms } from '@/lib/packageRenewalTerms';
 import InvoiceTemplateKwitansi from './InvoiceTemplateKwitansi';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const BASE_WIDTH = 794;
 const BASE_HEIGHT = Math.round((794 * 297) / 210);
 
-const wita = (value) => new Date(new Date(value).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 
 // Kwitansi pembayaran perpanjangan paket: memakai template kwitansi klinik, tetapi datanya
 // dari package_payments (bukan rekap kunjungan).

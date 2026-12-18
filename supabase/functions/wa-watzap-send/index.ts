@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
       .select("api_key, number_key, enabled, inbox_enabled")
       .eq("clinic_id", caller.clinicId).maybeSingle();
     lap("settings");
-    if (!wa?.inbox_enabled || !wa.enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
+    if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
       return json({ success: false, error: "Inbox WhatsApp belum diaktifkan untuk klinik ini." }, 412);
     }
 

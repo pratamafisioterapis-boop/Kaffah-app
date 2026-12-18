@@ -1,10 +1,14 @@
 import ExerciseIllustrationViewer from '@/components/portal/ExerciseIllustrationViewer';
+import ExerciseTimer from '@/components/portal/ExerciseTimer';
+import InstallApp from '@/components/portal/InstallApp';
+import { isStandalone, setPortalManifest, requestPersistentStorage } from '@/lib/portalPwa';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock } from 'lucide-react';
+import { Home, TrendingUp, PlayCircle, ClipboardList, MessageCircle, Send, Check, Play, CalendarPlus, CalendarCheck, ChevronLeft, Activity, Ban, AlertTriangle, Flame, Snowflake, Lock, Timer } from 'lucide-react';
+import { isHoldExercise } from '@/lib/exerciseTimer';
 import { formatOnsetAgo } from '@/lib/onsetHelpers';
-import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft } from '@/lib/patientPortal';
+import { portalApi, loadSession, saveSession, clearSession, loadDraft, saveDraft, rememberPortal } from '@/lib/patientPortal';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './portal.css';
 
@@ -94,7 +98,7 @@ const REASONS = {
   expired: 'Tautan ini sudah kedaluwarsa. Minta tautan baru ke klinik Anda.',
 };
 
-const Gate = ({ branding, onVerify, notice }) => {
+const Gate = ({ branding, onVerify, notice, install }) => {
   const [v, setV] = useState({ d: '', m: '', y: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -130,6 +134,7 @@ const Gate = ({ branding, onVerify, notice }) => {
         ))}
       </ul>
       {notice && <p className="notice">{notice}</p>}
+      {install}
       <form className="panel" onSubmit={submit} autoComplete="off">
         <b className="gate-label">Masukkan tanggal lahir Anda</b>
         <div className="dob">
@@ -224,7 +229,7 @@ const GoalsCard = ({ goals }) => {
   );
 };
 
-const HomeTab = ({ home, goals, go, onLogout }) => {
+const HomeTab = ({ home, goals, go, onLogout, install, canBook }) => {
   const na = home.next_appointment;
   const pct = home.program_total ? Math.round((home.program_done_today / home.program_total) * 100) : 0;
   const left = home.program_total - home.program_done_today;
@@ -236,7 +241,7 @@ const HomeTab = ({ home, goals, go, onLogout }) => {
           <div className="row">
             <div className="avatar">{initials(home.first_name)}</div>
             <div className="sp"><b className="clinic-name">{home.clinic?.name}</b>
-              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+              <div className="top-date">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div></div>
             {home.sessions_done > 0 ? <span className="pill warm num">Sesi ke-{home.sessions_done}</span> : null}
           </div>
           <div>
@@ -260,15 +265,15 @@ const HomeTab = ({ home, goals, go, onLogout }) => {
                   <div className="muted small">{[na.therapist && shortName(na.therapist), daysUntil(na.appointment_date)].filter(Boolean).join(' · ')}</div>
                 </div>
               </div>
-              <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>
+              {canBook && <button className="btn ghost" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Atur jadwal lain</button>}
             </section>
-          ) : (
+          ) : canBook ? (
             <section className="card">
               <h3>Belum ada jadwal sesi</h3>
               <p className="muted" style={{ margin: '6px 0 16px' }}>Pilih hari dan jam terapi berikutnya.</p>
               <button className="btn" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Booking jadwal</button>
             </section>
-          )}
+          ) : null}
           {home.program_total > 0 && (
             <section className="card">
               <div className="row" style={{ alignItems: 'baseline' }}>
@@ -304,6 +309,7 @@ const HomeTab = ({ home, goals, go, onLogout }) => {
         {home.latest_education && (
           <EduCard text={home.latest_education} />
         )}
+        {install}
         <div className="powered">Didukung Clinara · {home.clinic?.name}</div>
         <button className="btn ghost logout" onClick={onLogout}>Keluar dari perangkat ini</button>
       </div>
@@ -472,7 +478,91 @@ const SessionLog = ({ entries }) => {
   );
 };
 
-const ProgressTab = ({ data, goals, complaint }) => {
+const LATERALITY_ID = { left: 'kiri', right: 'kanan', bilateral: 'kedua sisi' };
+const fmtVal = (n) => (n == null ? '-' : Number(Number(n).toFixed(1)).toString());
+
+// Garis kecil tren satu pengukuran (sisi operasi). Dua titik atau lebih.
+const Spark = ({ values }) => {
+  if (values.length < 2) return null;
+  const W = 120, H = 34, min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+  const xy = values.map((v, i) => [4 + (i * (W - 8)) / (values.length - 1), H - 5 - ((v - min) * (H - 10)) / span]);
+  const last = xy[xy.length - 1];
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} width="120" height="34" aria-hidden="true">
+      <path className="l" d={xy.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ')} />
+      <circle className="pl" cx={last[0]} cy={last[1]} r="3.5" />
+    </svg>
+  );
+};
+
+// Ringkasan pemulihan pasca operasi dari terapis: minggu sejak operasi, fase, batasan, dan tren pengukuran.
+// Nama prosedur untuk pasien: tanpa keterangan teknis "(kombinasi)".
+const procLabel = (n) => String(n || '').replace(/\s*\(kombinasi\)/i, '').trim();
+
+const PostopRecovery = ({ data }) => {
+  const days = Math.floor((Date.now() - new Date(`${data.surgery_date}T00:00:00`).getTime()) / 86400000);
+  const weeks = Math.max(0, Math.floor(days / 7));
+  const side = LATERALITY_ID[data.laterality];
+  const cons = data.episode_type === 'conservative';
+  const measures = (data.measures || []).filter((m) => (m.points || []).length > 0);
+  const ph = data.phase_info;
+  return (
+    <section className="card">
+      <h3 style={{ marginBottom: 2 }}>{cons ? 'Pemulihan cedera' : 'Pemulihan pasca operasi'}</h3>
+      <p className="muted" style={{ margin: '0 0 12px' }}>
+        {procLabel(data.procedure_name)}{side ? ` (${side})` : ''}, {cons ? 'cedera' : 'operasi'} {fmtDate(data.surgery_date, { day: 'numeric', month: 'long', year: 'numeric' })}
+      </p>
+      <div className="rec-hero">
+        <div>
+          <div className="rec-num">{days < 0 ? (cons ? 'Belum cedera' : 'Belum operasi') : weeks < 1 ? `${Math.max(days, 0)} hari` : `Minggu ke-${weeks}`}</div>
+          <div className="rec-sub">{days < 0 ? '' : `sejak ${cons ? 'cedera' : 'operasi'}`}</div>
+          {ph?.no ? (
+            <div className="rec-phase">Fase ke-{ph.no}{ph.total ? ` dari ${ph.total}` : ''}{ph.label || data.phase_label ? ` · ${ph.label || data.phase_label}` : ''}</div>
+          ) : data.phase_label ? <div className="rec-phase">{data.phase_label}</div> : null}
+        </div>
+      </div>
+      {data.restrictions && (
+        <div className="pp-note">
+          <b>Batasan dari dokter/terapis</b>
+          <p style={{ margin: '4px 0 0', whiteSpace: 'pre-line' }}>{data.restrictions}</p>
+        </div>
+      )}
+      {measures.length > 0 && (
+        <ul className="ms-list">
+          {measures.map((m) => {
+            const pts = m.points;
+            const first = pts[0], last = pts[pts.length - 1];
+            const delta = pts.length > 1 && first.op != null && last.op != null ? last.op - first.op : null;
+            const good = delta == null || delta === 0 || m.higher_is_better == null ? null : (delta > 0) === m.higher_is_better;
+            const unit = m.unit ? ` ${m.unit}` : '';
+            return (
+              <li key={m.code}>
+                <div className="sp">
+                  <b>{m.name}</b>
+                  <div className="muted small">
+                    {m.bilateral && last.contra != null
+                      ? `Sisi operasi ${fmtVal(last.op)}${unit} · sisi sehat ${fmtVal(last.contra)}${unit}`
+                      : `${fmtVal(last.op)}${unit}`}
+                    {` · ${fmtDate(last.d)}`}
+                  </div>
+                  {delta != null && delta !== 0 && (
+                    <span className={`pill${good === true ? ' ok' : good === false ? ' warm' : ''}`}>
+                      {delta > 0 ? '+' : ''}{fmtVal(delta)}{unit} sejak {fmtDate(first.d)}
+                    </span>
+                  )}
+                </div>
+                <Spark values={pts.map((p) => p.op).filter((v) => v != null)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {measures.length === 0 && <p className="muted" style={{ margin: '12px 0 0' }}>Hasil pengukuran akan tampil di sini setelah terapis mencatatnya.</p>}
+    </section>
+  );
+};
+
+const ProgressTab = ({ data, goals, complaint, postop }) => {
   const entries = data.entries || [];
   const vasPts = entries.filter((e) => e.vas != null);
   const first = vasPts[0], last = vasPts[vasPts.length - 1];
@@ -484,7 +574,8 @@ const ProgressTab = ({ data, goals, complaint }) => {
     : entries.length ? `mulai terapi ${fmtDate(entries[0].date, { day: 'numeric', month: 'long' })}` : '';
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Perjalanan Anda" sub={[ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      <PageHead title="Perjalanan Anda" sub={postop ? undefined : [ep?.label || complaint, since].filter(Boolean).join(', ')} />
+      {postop && <PostopRecovery data={postop} />}
       <div className="pair">
         <div className="stack">
           <PhaseTimeline goals={goals} />
@@ -581,23 +672,36 @@ const RING = 2 * Math.PI * 34;
 const ProgramTab = ({ session, items, therapist, onToggle }) => {
   const [openId, setOpenId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [timerFor, setTimerFor] = useState(null);
   const [urls, loadUrl, posters, images] = useVideoUrls(session, items);
   const doneCount = items.filter((i) => i.done_today).length;
   const left = items.length - doneCount;
   const pct = items.length ? doneCount / items.length : 0;
-  const toggle = async (e) => {
+  const [fbFor, setFbFor] = useState(null);
+  const [fbPain, setFbPain] = useState(null);
+  const [fbNote, setFbNote] = useState('');
+  const commit = async (e, fb = null) => {
     setBusyId(e.exercise_id);
-    await onToggle(e.exercise_id, !e.done_today);
+    await onToggle(e.exercise_id, !e.done_today, null, fb);
     setBusyId(null);
+  };
+  // Mencentang selesai membuka lembar feedback nyeri (opsional); membatalkan centang langsung disimpan.
+  const toggle = (e) => {
+    if (e.done_today) { commit(e); return; }
+    setFbPain(null); setFbNote(''); setFbFor(e);
+  };
+  const submitFb = async (withFb) => {
+    const e = fbFor; setFbFor(null);
+    await commit(e, withFb ? { pain: fbPain, note: fbNote.trim() } : null);
   };
 
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
-      <PageHead title="Program rumah" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
+      <PageHead title="Program latihan" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
       {items.length === 0 && <div className="card muted">Terapis belum memberi latihan. Latihan akan tampil di sini setelah sesi berikutnya.</div>}
       {items.length > 0 && (
         <section className="card row ring-card">
-          <svg className="ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
+          <svg className="pp-ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
             <circle className="bg" cx="42" cy="42" r="34" />
             <circle className="fg" cx="42" cy="42" r="34" style={{ strokeDasharray: RING, strokeDashoffset: RING * (1 - pct) }} />
             <text x="42" y="48" textAnchor="middle">{doneCount}/{items.length}</text>
@@ -634,6 +738,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
                   {!e.has_video && e.has_illustration && (
                     <ExerciseIllustrationViewer key={e.exercise_id} title={e.title} images={images[e.exercise_id]} />
                   )}
+                  {isHoldExercise(e.exercise_type, e.dose, e.timer) && <button className="ex-timer" onClick={() => setTimerFor(e)}><Timer size={20} />Mulai timer</button>}
                   {e.how_to && (steps ? <ol className="steps">{steps.map((x, i) => <li key={i}>{x}</li>)}</ol> : <p>{e.how_to}</p>)}
                   {e.progression && <><div className="k ok">Jika sudah terasa ringan</div><p>{e.progression}</p></>}
                   {e.caution && <><div className="k warm">Perhatian</div><p>{e.caution}</p></>}
@@ -643,6 +748,32 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
           );
         })}
       </div>
+      {fbFor && (
+        <div className="fb-sheet" role="dialog" aria-modal="true" aria-label={`Feedback ${fbFor.title}`} onClick={() => submitFb(false)}>
+          <div className="fb-card" onClick={(ev) => ev.stopPropagation()}>
+            <b>{fbFor.title}</b>
+            <div className="fb-h">Bagaimana rasa nyerinya? <em>(opsional)</em></div>
+            <div className="fb-nrs" role="group" aria-label="Skala nyeri 0 sampai 10">
+              {Array.from({ length: 11 }, (_, n) => (
+                <button key={n} type="button" className={fbPain === n ? 'on' : ''} aria-pressed={fbPain === n}
+                  onClick={() => setFbPain(fbPain === n ? null : n)}>{n}</button>
+              ))}
+            </div>
+            <div className="fb-l"><span>Tidak nyeri</span><span>Nyeri hebat</span></div>
+            <textarea value={fbNote} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional)" onChange={(ev) => setFbNote(ev.target.value)} />
+            <button className="ex-timer" onClick={() => submitFb(true)}>Simpan &amp; tandai selesai</button>
+            <button className="fb-skip" onClick={() => submitFb(false)}>Lewati</button>
+          </div>
+        </div>
+      )}
+      {timerFor && (
+        <ExerciseTimer title={timerFor.title} dose={timerFor.dose} timerCfg={timerFor.timer}
+          hasVideo={!!timerFor.has_video} videoUrl={urls[timerFor.exercise_id]} poster={posters[timerFor.exercise_id]}
+          images={images[timerFor.exercise_id]}
+          onVideoError={() => loadUrl(timerFor.exercise_id, true)}
+          done={items.find((i) => i.exercise_id === timerFor.exercise_id)?.done_today}
+          onClose={() => setTimerFor(null)} onDone={(secs, fb) => onToggle(timerFor.exercise_id, true, secs, fb)} />
+      )}
     </div>
   );
 };
@@ -919,6 +1050,30 @@ const ChatTab = ({ token, session, therapist, clinicName, onUnauthorized }) => {
 // ---------------------------------------------------------------- Page
 const PatientPortalPage = () => {
   useEffect(() => { loadFontStylesheet('portal-fonts', PORTAL_FONTS); }, []);
+  // Tinggi layar yang benar-benar terlihat. Samsung Internet dan beberapa browser lain salah menghitung 100dvh saat bilah
+  // alamat bergeser, sehingga bagian atas terpotong dan menu bawah naik. Ikuti visualViewport dan kunci scroll dokumen.
+  useEffect(() => {
+    const root = document.documentElement;
+    const fit = () => {
+      const vv = window.visualViewport;
+      const hgt = Math.round(vv?.height || window.innerHeight);
+      root.style.setProperty('--pp-h', `${hgt}px`);
+      if (window.scrollY) window.scrollTo(0, 0);
+    };
+    fit();
+    const vv = window.visualViewport;
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    vv?.addEventListener('resize', fit);
+    root.classList.add('pp-lock');
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('orientationchange', fit);
+      vv?.removeEventListener('resize', fit);
+      root.classList.remove('pp-lock');
+      root.style.removeProperty('--pp-h');
+    };
+  }, []);
   const { token } = useParams();
   const [phase, setPhase] = useState('loading'); // loading | retry | blocked | gate | app
   const [branding, setBranding] = useState(null);
@@ -929,6 +1084,8 @@ const PatientPortalPage = () => {
   const [home, setHome] = useState(null);
   const [progress, setProgress] = useState(null);
   const [goals, setGoals] = useState([]);
+  const [postop, setPostop] = useState(null);
+  const [features, setFeatures] = useState(null); // null = belum diketahui; booking disembunyikan sampai klinik terbukti memakainya
   const [program, setProgram] = useState([]);
   const [history, setHistory] = useState([]);
   const [toast, setToast] = useState('');
@@ -957,7 +1114,22 @@ const PatientPortalPage = () => {
         if (b.status === 'invalid') { setBlockedReason('invalid'); setPhase('blocked'); return; }
         setBranding(b);
         if (b.status !== 'active') { setBlockedReason(b.status); setPhase('blocked'); return; }
-        const saved = loadSession(token);
+        let saved = loadSession(token);
+        // Aplikasi terpasang dibuka pertama kali dengan kode serah-terima (?h=): tukar jadi sesi tanpa tanggal lahir.
+        const qs = new URLSearchParams(window.location.search);
+        const code = qs.get('h');
+        if (code || qs.has('src')) {
+          qs.delete('h'); qs.delete('src');
+          const rest = qs.toString();
+          window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+        }
+        if (!saved && code) {
+          try {
+            const r = await portalApi.redeemHandoff(token, code);
+            if (r?.ok && r.session) { saveSession(token, r.session); saved = r.session; requestPersistentStorage(); }
+          } catch { /* lanjut ke layar tanggal lahir */ }
+          if (!alive) return;
+        }
         if (!saved) { setPhase('gate'); return; }
         try {
           const h = await portalApi.home(saved);
@@ -974,11 +1146,24 @@ const PatientPortalPage = () => {
     return () => { alive = false; };
   }, [token, attempt]);
 
+  // Manifest aplikasi mengikuti tautan ini; saat sesi aktif dan belum terpasang, sertakan kode serah-terima
+  // supaya aplikasi di layar utama (yang penyimpanannya terpisah di iPhone) langsung masuk tanpa tanggal lahir.
+  useEffect(() => {
+    if (!branding) return undefined;
+    let alive = true;
+    const base = { token, name: branding.clinic_name, color: branding.brand_color };
+    setPortalManifest(base);
+    if (phase === 'app' && session && !isStandalone()) {
+      portalApi.issueHandoff(session).then((code) => { if (alive && code) setPortalManifest({ ...base, handoff: code }); }).catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [branding, token, phase, session]);
+
   const verify = async (dob) => {
     try {
       const res = await portalApi.verify(token, dob);
       if (res.ok) {
-        saveSession(token, res.session); setSession(res.session); setNotice('');
+        saveSession(token, res.session); setSession(res.session); setNotice(''); requestPersistentStorage();
         await refreshHome(res.session); setPhase('app');
       }
       return res;
@@ -991,11 +1176,15 @@ const PatientPortalPage = () => {
     const guard = (e) => { if (e.sessionInvalid) backToGate('Akses Anda dinonaktifkan atau tautan diganti. Hubungi klinik.'); };
     if (tab === 'prog' || tab === 'home') portalApi.goals(session).then(setGoals).catch(guard);
     if (tab === 'prog') portalApi.progress(session).then(setProgress).catch(guard);
+    // Opsional: gagal/belum tersedia tidak boleh merusak tab Progres.
+    if (tab === 'prog') Promise.all([portalApi.postop(session), portalApi.phase(session).catch(() => null)]).then(([p, ph]) => setPostop(p ? { ...p, phase_info: ph } : p)).catch((e) => { setPostop(null); guard(e); });
     if (tab === 'lat') portalApi.program(session).then(setProgram).catch(guard);
     if (tab === 'fb') portalApi.listFeedback(session).then(setHistory).catch(guard);
     if (tab === 'home') refreshHome(session);
+    rememberPortal(token);
+    if (!features) portalApi.features(session).then(setFeatures).catch(guard);
     return undefined;
-  }, [tab, phase, session, backToGate, refreshHome]);
+  }, [tab, phase, session, backToGate, refreshHome, features, token]);
   useEffect(() => {
     if (phase !== 'app' || !session) return undefined;
     const t = setInterval(() => refreshHome(session), 30000);
@@ -1007,9 +1196,9 @@ const PatientPortalPage = () => {
     try { await portalApi.logout(session); } catch { /* tetap keluar di perangkat ini */ }
     backToGate('Anda sudah keluar dari perangkat ini.');
   };
-  const toggleExercise = async (exerciseId, done) => {
+  const toggleExercise = async (exerciseId, done, durationSeconds = null, feedback = null) => {
     try {
-      await portalApi.logExercise(session, exerciseId, done);
+      await portalApi.logExercise(session, exerciseId, done, durationSeconds, feedback);
     } catch (e) { if (e.sessionInvalid) backToGate('Sesi Anda berakhir.'); else flash('Gagal menyimpan. Coba lagi.'); return; }
     // Sudah tersimpan di server: tampilkan langsung, lalu segarkan daftar dari server.
     setProgram((p) => p.map((i) => (i.exercise_id === exerciseId ? { ...i, done_today: done } : i)));
@@ -1052,17 +1241,17 @@ const PatientPortalPage = () => {
       </div>
     );
   }
-  if (phase === 'gate') return <div className="pp">{head}<div className="pp-col"><Gate branding={branding} onVerify={verify} notice={notice} /></div></div>;
+  if (phase === 'gate') return <div className="pp">{head}<div className="pp-col"><Gate branding={branding} onVerify={verify} notice={notice} install={<InstallApp clinicName={branding?.clinic_name} />} /></div></div>;
 
   return (
     <div className="pp">{head}
       <div className="pp-col">
         <div className={`pp-body${tab === 'chat' ? ' chatting' : ''}`}>
-          {tab === 'home' && home && <HomeTab home={home} goals={goals} go={setTab} onLogout={logout} />}
-          {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
+          {tab === 'home' && home && <HomeTab home={home} goals={goals} canBook={features?.booking_enabled === true} go={setTab} onLogout={logout} install={<InstallApp clinicName={branding?.clinic_name} />} />}
+          {tab === 'prog' && (progress ? <ProgressTab data={progress} goals={goals} complaint={home?.complaint} postop={postop} /> : <div className="pp-pad" style={{ paddingTop: TOP_PAD }}><p className="muted">Memuat...</p></div>)}
           {tab === 'lat' && <ProgramTab key={session} session={session} items={program} therapist={home?.therapist} onToggle={toggleExercise} />}
           {tab === 'fb' && <FeedbackTab token={token} history={history} onSubmit={submitFeedback} />}
-          {tab === 'book' && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
+          {tab === 'book' && features?.booking_enabled === true && <BookingTab token={token} session={session} onBack={() => setTab('home')} onBooked={() => { refreshHome(session); setTab('home'); }} onUnauthorized={onUnauthorizedBook} />}
           {tab === 'chat' && <ChatTab token={token} session={session} therapist={home?.therapist} clinicName={home?.clinic?.name} onUnauthorized={() => backToGate('Sesi Anda berakhir.')} />}
         </div>
         <nav className="nav" role="tablist" aria-label="Menu">

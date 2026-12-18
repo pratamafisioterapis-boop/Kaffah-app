@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  LayoutDashboard, Building2, Eye, Users, CreditCard, BookOpen, ShieldCheck, LogOut, MoreHorizontal, X, PlayCircle, Link2,
+  LayoutDashboard, Building2, Eye, Users, CreditCard, BookOpen, ShieldCheck, LogOut, MoreHorizontal, X, PlayCircle, Link2, MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import SuperAdminAccountSwitcher from '@/components/superadmin/SuperAdminAccountSwitcher';
 
 // Menu super admin. `tab` = tampil di bar bawah (mobile); sisanya masuk "Lainnya".
 const NAV = [
@@ -18,6 +19,8 @@ const NAV = [
   { group: 'Akses & Tagihan' },
   { label: 'Manajemen User', short: 'User', path: '/super-admin/users', icon: Users, tab: true },
   { label: 'Langganan', short: 'Langganan', path: '/super-admin/subscriptions', icon: CreditCard, tab: true },
+  { group: 'Layanan' },
+  { label: 'Tiket CS Klinik', short: 'Tiket CS', path: '/super-admin/cs-tickets', icon: MessageSquare },
   { group: 'Clinara Pasien' },
   { label: 'Video Latihan', short: 'Video', path: '/super-admin/exercise-videos', icon: PlayCircle },
   { group: 'Asisten AI' },
@@ -111,6 +114,7 @@ const SuperAdminLayout = ({ children, userName = 'Super Admin' }) => {
             <span className="max-[699px]:hidden">Super Admin / </span>
             <span className="font-semibold text-app-ink">{current.label}</span>
           </p>
+          <SuperAdminAccountSwitcher />
         </header>
 
         <main className="flex-1 min-w-0 px-4 py-5 pb-28 min-[700px]:px-6 min-[700px]:py-6 min-[700px]:pb-10 min-[1100px]:px-8 min-[1100px]:py-7">

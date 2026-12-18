@@ -26,10 +26,10 @@ export default function ExerciseIllustrationViewer({ title, images }) {
             decoding="async" style={{ display: 'block', width: '100%', maxHeight: '65vh', objectFit: 'contain' }}
             onLoad={() => setLoadedUrl(image.url)} onError={() => setFailedUrl(image.url)} />}
       </div>
-      {images.length > 1 && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 }}>
-        <button type="button" className="btn ghost" disabled={index === 0} onClick={() => move(-1)}>Sebelumnya</button>
-        <span aria-live="polite">{index + 1} / {images.length}</span>
-        <button type="button" className="btn ghost" disabled={index === images.length - 1} onClick={() => move(1)}>Berikutnya</button>
+      {images.length > 1 && <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+        <button type="button" className="btn ghost" style={{ flex: 1, minWidth: 0 }} disabled={index === 0} onClick={() => move(-1)}>Sebelumnya</button>
+        <span aria-live="polite" style={{ flex: "none", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", fontWeight: 600, opacity: .85 }}>{index + 1} / {images.length}</span>
+        <button type="button" className="btn ghost" style={{ flex: 1, minWidth: 0 }} disabled={index === images.length - 1} onClick={() => move(1)}>Berikutnya</button>
       </div>}
     </div>
   );

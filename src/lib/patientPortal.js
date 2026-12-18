@@ -1,5 +1,14 @@
-import { supabase } from '@/lib/customSupabaseClient';
+import { createClient } from '@supabase/supabase-js';
+import { supabase, supabaseUrl, supabaseAnonKey } from '@/lib/customSupabaseClient';
+
+// Klien khusus pasien: selalu berperan anon, tanpa sesi. Fungsi portal untuk pasien hanya diberi izin ke anon;
+// bila browser yang sama masih menyimpan login staf (mis. terapis menguji portal), klien utama mengirim peran
+// authenticated dan ditolak "permission denied". Fungsi kelola tautan (staf) tetap memakai klien utama.
+const portalClient = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'portal-anon' },
+});
 import { APP_DOMAIN, PUBLIC_DOMAIN } from '@/lib/domainRouting';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 // Portal pasien Clinara. Sisi staf memakai sesi login biasa; sisi pasien tidak
 // login dan memanggil fungsi portal_* dengan token sesi dari portal_verify.
@@ -9,13 +18,15 @@ import { APP_DOMAIN, PUBLIC_DOMAIN } from '@/lib/domainRouting';
 
 // Tautan pasien dibuat di domain klinik sendiri (bukan clinara.id): pasien yang membuka tautan di HP
 // yang punya aplikasi Clinara terpasang akan melihat splash Clinara. Urutan: custom domain terverifikasi,
-// subdomain klinik (xxx.clinara.id), lalu domain publik utama (Kaffah). Di dev/preview memakai origin.
+// subdomain klinik (xxx.clinara.id). Domain publik Kaffah HANYA untuk klinik Kaffah; klinik lain tanpa
+// domain sendiri memakai domain aplikasi (clinara.id), tidak pernah kaffahphysio.id. Di dev/preview memakai origin.
 export const portalBaseUrl = (clinic) => {
   const { hostname, origin } = window.location;
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.vercel.app')) return origin;
   if (clinic?.custom_domain && clinic.custom_domain_status === 'verified') return `https://${clinic.custom_domain}`;
   if (clinic?.subdomain) return `https://${clinic.subdomain}.${APP_DOMAIN}`;
-  return `https://${PUBLIC_DOMAIN}`;
+  if (clinic?.id === KAFFAH_CLINIC_ID) return `https://${PUBLIC_DOMAIN}`;
+  return `https://${APP_DOMAIN}`;
 };
 
 export const buildPortalUrl = (token, clinic) => `${portalBaseUrl(clinic)}/p/${token}`;
@@ -139,7 +150,29 @@ export const clearSession = (token) => {
   try {
     const ls = window.localStorage;
     Object.keys(ls).filter((k) => k === sessionKey(token) || k.startsWith(`${sessionKey(token)}:`)).forEach((k) => ls.removeItem(k));
+    if (ls.getItem(LAST_KEY) === token) ls.removeItem(LAST_KEY);
   } catch { /* abaikan */ }
+};
+
+// Tautan portal yang terakhir dibuka di perangkat ini. Aplikasi Clinara umum (start_url /login) yang dibuka di HP pasien
+// tanpa login staf memakainya untuk langsung masuk ke portal, bukan ke halaman login.
+const LAST_KEY = 'clinara-portal-last';
+const LAST_TS_KEY = 'clinara-portal-last-ts';
+const STAFF_TS_KEY = 'clinara-staff-ts';
+export const rememberPortal = (token) => {
+  try { window.localStorage.setItem(LAST_KEY, token); window.localStorage.setItem(LAST_TS_KEY, String(Date.now())); } catch { /* abaikan */ }
+};
+// Tandai bahwa perangkat ini dipakai staf (login/dashboard), supaya perangkat staf tidak dilempar ke portal pasien.
+export const markStaffUse = () => { try { window.localStorage.setItem(STAFF_TS_KEY, String(Date.now())); } catch { /* abaikan */ } };
+// Token portal terakhir bila portal dibuka lebih baru daripada pemakaian staf terakhir; selain itu null.
+export const lastPortalToken = () => {
+  try {
+    const ls = window.localStorage;
+    const t = ls.getItem(LAST_KEY);
+    if (!t || !loadSession(t)) return null;
+    if (Number(ls.getItem(LAST_TS_KEY) || 0) <= Number(ls.getItem(STAFF_TS_KEY) || 0)) return null;
+    return t;
+  } catch { return null; }
 };
 
 // Isian yang belum terkirim (form keluhan, chat, catatan booking) dan tab aktif disimpan di perangkat
@@ -159,7 +192,7 @@ export const saveDraft = (token, name, value) => {
 };
 
 const call = async (fn, args) => {
-  const { data, error } = await supabase.rpc(fn, args);
+  const { data, error } = await portalClient.rpc(fn, args);
   if (error) {
     const err = new Error(error.message);
     // 28000 = sesi tidak valid (dinonaktifkan admin atau tautan diganti)
@@ -173,15 +206,29 @@ export const portalApi = {
   branding: (token) => call('portal_get_branding', { p_token: token }),
   verify: (token, birthDate) => call('portal_verify', { p_token: token, p_birth_date: birthDate }),
   logout: (session) => call('portal_logout', { p_session: session }),
+  // Serah-terima sesi ke aplikasi terpasang (PWA): kode sekali pakai dari sesi yang sedang aktif.
+  issueHandoff: (session) => call('portal_issue_handoff', { p_session: session }),
+  redeemHandoff: (token, code) => call('portal_redeem_handoff', { p_token: token, p_code: code }),
   home: (session) => call('portal_get_home', { p_session: session }),
+  // Fitur yang aktif untuk klinik ini, mis. { booking_enabled }.
+  features: (session) => call('portal_get_features', { p_session: session }),
   progress: (session) => call('portal_get_progress', { p_session: session }),
   goals: (session) => call('portal_get_goals', { p_session: session }),
+  // Pemulihan pasca operasi (null bila pasien tidak punya episode aktif).
+  postop: (session) => call('portal_get_postop', { p_session: session }),
+  // Fase pemulihan berjalan: { no, total, label } atau null.
+  phase: (session) => call('portal_get_phase', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
-  logExercise: (session, exerciseId, done) =>
-    call('portal_log_exercise', { p_session: session, p_exercise_id: exerciseId, p_done: done }),
+  logExercise: (session, exerciseId, done, durationSeconds = null, feedback = null) =>
+    call('portal_log_exercise', {
+      p_session: session, p_exercise_id: exerciseId, p_done: done,
+      ...(durationSeconds != null ? { p_duration: Math.round(durationSeconds) } : {}),
+      ...(feedback?.pain != null ? { p_pain: feedback.pain } : {}),
+      ...(feedback?.note ? { p_note: feedback.note } : {}),
+    }),
   // Tautan putar bertanda tangan dari Edge Function (cek sesi, fitur klinik, dan program pasien di server).
   videoUrl: async (session, exerciseId) => {
-    const { data, error } = await supabase.functions.invoke('portal-exercise-video', {
+    const { data, error } = await portalClient.functions.invoke('portal-exercise-video', {
       body: { session, exercise_id: exerciseId },
     });
     if (error || !data?.url) throw new Error('Video belum bisa diputar. Coba lagi nanti.');
@@ -192,7 +239,7 @@ export const portalApi = {
     const items = {};
     const ids = [...new Set(exerciseIds)];
     for (let offset = 0; offset < ids.length; offset += 50) {
-      const { data, error } = await supabase.functions.invoke('portal-exercise-video', {
+      const { data, error } = await portalClient.functions.invoke('portal-exercise-video', {
         body: { session, exercise_ids: ids.slice(offset, offset + 50) },
       });
       if (error || !data?.items) throw new Error('Media latihan belum bisa dimuat. Coba lagi nanti.');
@@ -213,7 +260,7 @@ export const portalApi = {
       p_session: session, p_therapist_id: therapistId, p_date: date, p_time: time, p_note: note || null,
     });
     // Notifikasi WhatsApp ke klinik, sama seperti booking online lainnya. Gagal kirim tidak membatalkan booking.
-    supabase.functions
+    portalClient.functions
       .invoke('process-booking-whatsapp-now', { body: { appointment_id: res.appointment_id, is_homecare: false, disable_whatsapp: false } })
       .catch(() => {});
     return res;

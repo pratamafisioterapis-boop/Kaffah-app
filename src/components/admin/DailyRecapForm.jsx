@@ -896,7 +896,7 @@ allowCreate={true}
 </div>
 </div>
 
-<div className="grid grid-cols-2 items-end gap-3 md:gap-4">
+<div className="grid grid-cols-2 items-start gap-3 md:gap-4">
 <div className="space-y-2 min-w-0">
 <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
 <Input

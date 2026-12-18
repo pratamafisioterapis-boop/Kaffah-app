@@ -53,3 +53,28 @@
 @media (prefers-reduced-motion: reduce) {
   .tv2-live, .tv2-blink, .tv2-nudge { animation: none; }
 }
+
+/* Mode sport medicine ("Satu Tangan"): palet Biru Laut = palet dasar .tv2, jadi hanya font dan sudut yang berbeda. */
+.tv2.tv2-sport {
+  --app-font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --app-radius: 1.25rem;
+}
+.tv2.tv2-sport h1, .tv2.tv2-sport h2, .tv2.tv2-sport h3, .tv2.tv2-sport h4, .tv2.tv2-sport .tv2-display {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Dialog mode sport medicine (dirender di portal, di luar .tv2): bidang isian besar, tombol besar. */
+.dlg-sport { border-color: #DCE7EE; background: #fff; }
+.dlg-sport h2 { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; color: #10242F; }
+.dlg-sport label { font-weight: 700; font-size: 13px; color: #10242F; }
+.dlg-sport input:not([type='checkbox']):not([type='radio']), .dlg-sport [role='combobox'] {
+  min-height: 44px; border-radius: 14px; border-color: #DCE7EE; background: #fff;
+}
+.dlg-sport textarea { border-radius: 14px; border-color: #DCE7EE; }
+.dlg-foot { gap: 0.5rem; }
+.dlg-foot > button { min-height: 48px; border-radius: 16px; font-weight: 800; }
+@media (min-width: 640px) { .dlg-foot > button { padding-left: 1.5rem; padding-right: 1.5rem; } .dlg-foot { gap: 0.5rem; } }
+
+/* Saat dialog terbuka, menu bawah di HP disembunyikan supaya tidak menutupi tombol Simpan/Batal di dasar dialog. */
+body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) nav[aria-label="Menu utama"] { display: none; }

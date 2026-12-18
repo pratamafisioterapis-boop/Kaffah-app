@@ -1,7 +1,7 @@
 // Pembantu checklist Plan SOAP. Pilihan modalitas/manual therapy (tabel plan_options)
 // dan exercise per diagnosa (diagnosis_exercise_plans, plan_exercises) diambil dari database.
 
-export const PHASE_TITLES = ['Fase 1 - Awal', 'Fase 2 - Menengah', 'Fase 3 - Lanjut'];
+export const PHASE_TITLES = ['Fase 1 - Awal', 'Fase 2 - Menengah', 'Fase 3 - Lanjut', 'Fase 4 - Kembali ke olahraga'];
 
 // Pilihan yang harus selalu tersedia walau belum ada di database.
 export const REQUIRED_MANUAL_OPTIONS = ['Dry needling'];
@@ -11,13 +11,13 @@ export const NEBULIZER_OPTION = 'Nebulizer';
 
 // Gabungkan latihan beberapa diagnosa per fase (tanpa duplikat, urutan terjaga).
 export const mergePlanPhases = (diagnosisLabels, byDiagnosis) => {
-  const phases = [[], [], []];
+  const phases = [[], [], [], []];
   const cautions = [];
   const unknown = [];
   diagnosisLabels.forEach((label) => {
     const entry = byDiagnosis[String(label).trim().toLowerCase()];
     if (!entry) { unknown.push(label); return; }
-    entry.f.forEach((ids, i) => ids.forEach((id) => { if (!phases[i].includes(id)) phases[i].push(id); }));
+    entry.f.forEach((ids, i) => (ids || []).forEach((id) => { if (!phases[i].includes(id)) phases[i].push(id); }));
     if (entry.c && !cautions.some((c) => c.text === entry.c)) cautions.push({ label, text: entry.c });
   });
   return { phases, cautions, unknown };

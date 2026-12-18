@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { colorForLabel } from './TherapistTodayPatientHistory';
+import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import { formatOnsetDuration, classifyOnsetPhase } from '@/lib/onsetHelpers';
 
 const SOAP_FIELDS = [
@@ -191,6 +192,7 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
         {/* Timeline */}
         <div className="flex-1 min-h-0 overflow-y-auto bg-slate-50">
           <div className="px-4 py-3 space-y-2">
+            {isOpen && <FollowUpProgressCard patientId={patient.id} compact />}
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="animate-spin w-6 h-6 text-app-accent" /></div>
             ) : visits.length === 0 ? (

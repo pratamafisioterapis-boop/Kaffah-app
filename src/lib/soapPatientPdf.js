@@ -502,11 +502,12 @@ const planItemRow = (L, name, dose, lay) => {
  *   record: { subjective, objective, assessment, plan, plan_data, education },
  *   exercises: { [id]: { n, h, d, p, c } },   // dari plan_exercises
  *   education: { [kunci diagnosa]: { name, what, cause, recovery, do, avoid, red } },
+ *   caseExplanation: { [kunci diagnosa]: { overview, mechanism, causes, risks, refs } },  // hanya yang sudah direview
  *   logo: dataURL PNG (opsional)
  * }
  */
 export const generateSoapPatientPDF = (data) => {
-  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, education = {}, logo } = data;
+  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, education = {}, caseExplanation = {}, logo } = data;
   const doc = new jsPDF('p', 'mm', 'a4');
   const patientName = clean(patient?.full_name || 'Pasien');
   const dateLabel = formatVisitDate(visitDate);
@@ -564,10 +565,10 @@ export const generateSoapPatientPDF = (data) => {
     L.y = top + h + 3;
   }
 
-  return finalizeDoc({ doc, L, record, exercises, eduList, diagnoses, logo, patientName, visitDate });
+  return finalizeDoc({ doc, L, record, exercises, eduList, education, caseExplanation, diagnoses, logo, patientName, visitDate });
 };
 
-const finalizeDoc = ({ doc, L, record, exercises, eduList, diagnoses, logo, patientName, visitDate }) => {
+const finalizeDoc = ({ doc, L, record, exercises, eduList, education = {}, caseExplanation = {}, diagnoses, logo, patientName, visitDate }) => {
   // ── Keluhan (Subjective) ──
   const subjective = parseClinicalText(record.subjective);
   if (subjective.length) {
@@ -580,6 +581,21 @@ const finalizeDoc = ({ doc, L, record, exercises, eduList, diagnoses, logo, pati
   if (objective.length) {
     L.section('Hasil Pemeriksaan', 'Objective - temuan terapis saat memeriksa Anda');
     renderBlocks(L, objective, { explainTests: true });
+  }
+
+  // ── Penjelasan kasus (definisi, penyebab, faktor risiko) ──
+  const caseEntries = Object.entries(caseExplanation || {}).filter(([, c]) => c && c.overview);
+  if (caseEntries.length) {
+    L.section('Penjelasan Kasus Anda', 'Apa yang terjadi, penyebab, dan faktor risikonya');
+    caseEntries.forEach(([key, c]) => {
+      L.subheading(education[key]?.name || key);
+      L.para(c.overview);
+      if (c.mechanism) L.para(c.mechanism);
+      if ((c.causes || []).length) { L.subheading('Penyebab'); c.causes.forEach((t) => L.bullet(t)); }
+      if ((c.risks || []).length) { L.subheading('Faktor risiko'); c.risks.forEach((t) => L.bullet(t)); }
+      const pmids = (c.refs || []).map((r) => r.pmid).filter(Boolean);
+      if (pmids.length) L.para(`Rujukan ilmiah (PubMed): ${pmids.join(', ')}`);
+    });
   }
 
   // ── Tindakan (Plan) ──

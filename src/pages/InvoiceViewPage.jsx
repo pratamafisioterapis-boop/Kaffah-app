@@ -27,6 +27,7 @@ const InvoiceViewPage = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [invoiceUrl, setInvoiceUrl] = useState(null);
   const [clinicName, setClinicName] = useState('');
+  const [clinicLogo, setClinicLogo] = useState('');
   const [view, setView] = useState('choose'); // choose | preview
   const [preview, setPreview] = useState('idle'); // idle | loading | ready | failed
   const [downloading, setDownloading] = useState(false);
@@ -59,6 +60,7 @@ const InvoiceViewPage = () => {
 
       setInvoiceUrl(data.invoice_url);
       setClinicName(data.clinic_name || '');
+      setClinicLogo(data.clinic_logo_url || '');
       setStatus('ready');
     };
 
@@ -156,7 +158,7 @@ const InvoiceViewPage = () => {
       const href = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = href;
-      a.download = 'Kwitansi-Kaffah-Physiotherapy.pdf';
+      a.download = `Kwitansi-${(clinicName || 'Terapi').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -213,21 +215,21 @@ const InvoiceViewPage = () => {
 
   return (
     <main
-      className={`fixed inset-0 bg-[#0a3d70] text-white flex flex-col overflow-hidden touch-none select-none overscroll-none [-webkit-tap-highlight-color:transparent] ${introPlayed.current ? '' : 'kw-intro'}`}
+      className={`fixed inset-0 bg-[#0a3d70] text-white flex flex-col overflow-y-auto touch-pan-y select-none overscroll-none [-webkit-tap-highlight-color:transparent] ${introPlayed.current ? '' : 'kw-intro'}`}
       style={baseSize}
     >
       <style>{INTRO_CSS}</style>
-      <section className="flex-1 flex flex-col items-center justify-center gap-[0.9em] px-[1.5em] pt-[2em] pb-[1em] text-center">
+      <section className="flex-1 flex flex-col items-center justify-center gap-[0.9em] px-[1.5em] pt-[2em] pb-[1em] text-center min-h-0">
         <div className="kw-badge grid aspect-square w-[48%] max-w-[13em] place-items-center rounded-full bg-white ring-[0.6em] ring-white/10">
-          <img src="/kaffah-logo.png" alt="Kaffah Physiotherapy" className="w-[66%] h-auto" />
+          {clinicLogo && <img src={clinicLogo} alt={clinicName} className="w-[66%] h-auto max-h-[66%] object-contain" />}
         </div>
         <p className="kw-eyebrow mt-[0.5em] text-[0.78em] font-medium uppercase tracking-[0.16em] text-[#9fd5f3]">
-          {clinicName || 'Kaffah Physiotherapy'}
+          {clinicName}
         </p>
         <h1 className="kw-title text-[2.1em] font-bold leading-tight tracking-tight">Kwitansi terapi</h1>
       </section>
 
-      <section className="kw-sheet rounded-t-[1.7em] bg-white px-[1em] pt-[1.5em] pb-[max(1.5em,env(safe-area-inset-bottom))] text-slate-800">
+      <section className="kw-sheet shrink-0 rounded-t-[1.7em] bg-white px-[1em] pt-[1.5em] pb-[max(1.5em,env(safe-area-inset-bottom))] text-slate-800">
         <div className="mx-auto w-full max-w-[30em]">
           {status === 'loading' && (
             <div className="flex items-center justify-center gap-[0.75em] py-[2em] text-slate-600" role="status">

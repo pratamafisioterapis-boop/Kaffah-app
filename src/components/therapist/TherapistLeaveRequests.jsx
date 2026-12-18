@@ -524,7 +524,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
             {replacementOptional ? 'Jadwal pengganti (opsional)' : 'Ganti jam kerjanya kapan?'}
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            {isOrg ? 'Dapat dikosongkan bila kegiatan merupakan penugasan klinik. Isi bila kegiatan bersifat pribadi. ' : isEvent ? 'Dapat dikosongkan; peninjau menentukan apakah event ini perlu jadwal pengganti. ' : 'Wajib diisi. '}Setelah disetujui, jam ini otomatis terbuka untuk booking pasien. Ketuk tanggal di bawah; bila jam bulan ini belum cukup, lanjut ke bulan berikutnya dengan tombol panah. Hari <b className="text-emerald-700">Libur</b> adalah libur mingguan Anda. Tanggal abu-abu sudah terisi cuti, sakit, atau izin lain.
+            {isOrg ? 'Dapat dikosongkan bila kegiatan merupakan penugasan klinik. Isi bila kegiatan bersifat pribadi. ' : isEvent ? 'Dapat dikosongkan; peninjau menentukan apakah event ini perlu jadwal pengganti. ' : form.leaveType === 'annual' ? 'Cuti tidak wajib diganti; boleh dikosongkan. ' : 'Wajib diisi. '}Setelah disetujui, jam ini otomatis terbuka untuk booking pasien. Ketuk tanggal di bawah; bila jam bulan ini belum cukup, lanjut ke bulan berikutnya dengan tombol panah. Hari <b className="text-emerald-700">Libur</b> adalah libur mingguan Anda. Tanggal abu-abu sudah terisi cuti, sakit, atau izin lain.
           </p>
         </div>
 
@@ -807,7 +807,7 @@ const TherapistLeaveRequests = ({ therapist }) => {
   }
 
   const mine = (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-3">
         <LeaveForm therapist={therapist} schedules={schedules} blockedDates={blockedDates} offDates={offDates} requests={requests} onSubmitted={load} />
       </div>

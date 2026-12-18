@@ -34,6 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 
 const MIN_DURATION = 60; // 🔥 Minimum 60 menit
+const DEFAULT_DURATION = 90; // durasi standar sesi klinik (sama dengan slot reguler)
 
 const ManualBookingForm = ({ therapist, date, onClose, onSuccess, leaveStatus = 'aktif' }) => {
   const { toast } = useToast();
@@ -137,11 +138,11 @@ const [extendDate, setExtendDate] = useState('');
     });
 
     // Booking manual selalu boleh — dengan atau tanpa overlap slot
-    // Jika overlap slot aktif → durasi 90 menit, jika tidak → tetap 60 menit
+    // Durasi default selalu 90 menit (DEFAULT_DURATION), dengan atau tanpa overlap slot
     setMatchedSlot({
       slot_start: formData.start_time,
       slot_end: formData.start_time,
-      calculated_duration: overlappedSlots.length > 0 ? 90 : 60,
+      calculated_duration: DEFAULT_DURATION,
       overlappedSlots,
       is_manual_outside_slot: overlappedSlots.length === 0
     });
@@ -222,7 +223,7 @@ if (pkg) {
       setMatchedSlot({
         slot_start: formData.start_time,
         slot_end: formData.start_time,
-        calculated_duration: 60,
+        calculated_duration: DEFAULT_DURATION,
         is_manual_outside_slot: true
       });
     }
@@ -247,7 +248,7 @@ if (pkg) {
           end_date: formData.recurringEndDate,
           weekday: date.getDay(),
           time: formData.start_time + ":00",
-          duration_minutes: matchedSlot.calculated_duration || 60
+          duration_minutes: matchedSlot.calculated_duration || DEFAULT_DURATION
         });
 
         if (error) throw error;
@@ -293,7 +294,7 @@ console.log({
         therapistId: therapist.id,
         clinicId: therapist.clinic_id,
         appointmentDate: appointmentDate,
-        durationMinutes: matchedSlot ? matchedSlot.calculated_duration || 60 : 60,
+        durationMinutes: matchedSlot ? matchedSlot.calculated_duration || DEFAULT_DURATION : DEFAULT_DURATION,
         status: 'confirmed',
         notes: formData.notes,
         p_is_homecare: isHomecare,
@@ -334,7 +335,7 @@ const handleConfirmRecurring = async () => {
         end_date: formData.recurringEndDate,
         weekday: date.getDay(),
         time: formData.start_time + ":00",
-        duration_minutes: matchedSlot.calculated_duration || 60,
+        duration_minutes: matchedSlot.calculated_duration || DEFAULT_DURATION,
         patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
         guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
         guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,

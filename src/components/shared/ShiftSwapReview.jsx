@@ -102,7 +102,7 @@ const ShiftSwapReview = ({ onChanged, className = '' }) => {
           <p className="text-sm font-medium">Tidak ada pengajuan tukar shift yang menunggu</p>
         </div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {pending.map((r) => {
             const own = r.requested_by === user?.id;
             return (
@@ -149,7 +149,7 @@ const ShiftSwapReview = ({ onChanged, className = '' }) => {
             Riwayat tukar shift ({history.length})
           </button>
           {showHistory && (
-            <div className="grid gap-3 lg:grid-cols-2 mt-3">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 mt-3">
               {history.map((r) => (
                 <ShiftSwapCard
                   key={r.id}

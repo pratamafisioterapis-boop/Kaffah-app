@@ -1,10 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
-import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, MonitorSmartphone, FileSpreadsheet, Plus, KeyRound, Eye, EyeOff, Search, ChevronDown } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Loader2, FileSpreadsheet, Plus, KeyRound, Eye, EyeOff, Search, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -12,6 +9,9 @@ import { Switch } from '@/components/ui/switch';
 import { PageHead, Panel, Pill, EmptyState, Spinner, Initials, RowAction, SHEET_DIALOG } from '@/components/superadmin/ui';
 import { cn } from '@/lib/utils';
 import { validatePassword } from '@/lib/passwordPolicy';
+
+// <select> native: ratusan dropdown Radix per baris membuat halaman ini berat.
+const NATIVE_SELECT = 'w-full min-h-11 px-3 rounded-md border border-input bg-background text-sm truncate focus:outline-none focus:ring-2 focus:ring-app-accent/25';
 
 const ROLES = ['owner', 'admin', 'therapist', 'physiotherapist', 'super_admin'];
 
@@ -33,18 +33,8 @@ const categoryMeta = (key) => CATEGORIES.find((c) => c.key === key);
 
 const emptyKonversiDokterForm = { full_name: '', email: '', password: '' };
 
-const ROLE_HOME_PATH = {
-  super_admin: '/super-admin',
-  owner: '/owner',
-  admin: '/admin',
-  therapist: '/therapist',
-  physiotherapist: '/therapist',
-};
-
 const SuperAdminUsers = () => {
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const { impersonateUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [clinics, setClinics] = useState([]);
   const [konversiDokterAdminIds, setKonversiDokterAdminIds] = useState(new Set());
@@ -53,7 +43,6 @@ const SuperAdminUsers = () => {
   const [groupBy, setGroupBy] = useState('clinic'); // 'clinic' | 'cat'
   const [openGroups, setOpenGroups] = useState({});
   const [loading, setLoading] = useState(true);
-  const [remotingId, setRemotingId] = useState(null);
   const [togglingKonversiId, setTogglingKonversiId] = useState(null);
   const [createKonversiOpen, setCreateKonversiOpen] = useState(false);
   const [createKonversiForm, setCreateKonversiForm] = useState(emptyKonversiDokterForm);
@@ -66,7 +55,7 @@ const SuperAdminUsers = () => {
   const fetchData = async () => {
     setLoading(true);
     const [usersRes, clinicsRes, konversiDokterAdminsRes, pemilihAdminsRes, pemilihDpcRes] = await Promise.all([
-      supabase.from('users').select('*').order('created_at', { ascending: false }),
+      supabase.from('users').select('id, full_name, email, role, clinic_id, is_active, created_at').order('created_at', { ascending: false }),
       supabase.from('clinics').select('id, name'),
       supabase.from('konversi_dokter_admins').select('user_id'),
       supabase.from('pemilih_admins').select('user_id'),
@@ -96,7 +85,8 @@ const SuperAdminUsers = () => {
     return 'non_klinik';
   };
 
-  const clinicName = (id) => clinics.find(c => c.id === id)?.name || '-';
+  const clinicNameById = useMemo(() => new Map(clinics.map((c) => [c.id, c.name])), [clinics]);
+  const clinicName = (id) => clinicNameById.get(id) || '-';
 
   const handleChangeRole = async (userId, newRole) => {
     const { error } = await supabase.from('users').update({ role: newRole }).eq('id', userId);
@@ -108,26 +98,6 @@ const SuperAdminUsers = () => {
     const { error } = await supabase.from('users').update({ clinic_id: newClinicId || null }).eq('id', userId);
     if (error) toast({ variant: 'destructive', title: 'Gagal ubah klinik', description: error.message });
     else { toast({ title: 'Klinik user diperbarui' }); fetchData(); }
-  };
-
-  const handleRemoteLogin = async (u) => {
-    if (u.role === 'super_admin') {
-      toast({ variant: 'destructive', title: 'Tidak diizinkan', description: 'Tidak bisa remote ke sesama super admin.' });
-      return;
-    }
-    if (!u.is_active) {
-      toast({ variant: 'destructive', title: 'Tidak diizinkan', description: 'Akun nonaktif tidak bisa diremote.' });
-      return;
-    }
-    setRemotingId(u.id);
-    const { error, target } = await impersonateUser(u.id);
-    setRemotingId(null);
-    if (error) {
-      toast({ variant: 'destructive', title: 'Gagal remote ke akun', description: error.message });
-      return;
-    }
-    toast({ title: `Berhasil remote sebagai ${u.full_name || u.email}` });
-    navigate(ROLE_HOME_PATH[target?.role || u.role] || '/', { replace: true });
   };
 
   const handleToggleActive = async (user) => {
@@ -286,7 +256,7 @@ const SuperAdminUsers = () => {
       const m = staff.filter((u) => u.clinic_id === c.id);
       if (m.length) groups.push({ key: `c:${c.id}`, title: c.name, members: m, kind: 'clinic' });
     });
-    const orphans = staff.filter((u) => !u.clinic_id || !clinics.some((c) => c.id === u.clinic_id));
+    const orphans = staff.filter((u) => !u.clinic_id || !clinicNameById.has(u.clinic_id));
     if (orphans.length) groups.push({ key: 'c:none', title: 'Tanpa klinik', members: orphans, kind: 'clinic' });
     SPECIAL.forEach((k) => {
       const m = visibleUsers.filter((u) => categoryOf(u) === k);
@@ -332,20 +302,26 @@ const SuperAdminUsers = () => {
         </div>
         <div className="min-w-0">
           <FieldLabel>Role</FieldLabel>
-          <Select value={u.role} onValueChange={(val) => handleChangeRole(u.id, val)}>
-            <SelectTrigger className="w-full min-h-11" aria-label={`Role ${u.full_name || u.email}`}><SelectValue /></SelectTrigger>
-            <SelectContent>{ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
-          </Select>
+          <select
+            value={u.role}
+            onChange={(e) => handleChangeRole(u.id, e.target.value)}
+            aria-label={`Role ${u.full_name || u.email}`}
+            className={NATIVE_SELECT}
+          >
+            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
         </div>
         <div className="min-w-0">
           <FieldLabel>Klinik</FieldLabel>
-          <Select value={u.clinic_id || 'none'} onValueChange={(val) => handleChangeClinic(u.id, val === 'none' ? null : val)}>
-            <SelectTrigger className="w-full min-h-11 [&>span]:truncate [&>span]:text-left" aria-label={`Klinik ${u.full_name || u.email}`}><SelectValue placeholder="Tanpa klinik" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Tanpa klinik</SelectItem>
-              {clinics.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <select
+            value={u.clinic_id || 'none'}
+            onChange={(e) => handleChangeClinic(u.id, e.target.value === 'none' ? null : e.target.value)}
+            aria-label={`Klinik ${u.full_name || u.email}`}
+            className={NATIVE_SELECT}
+          >
+            <option value="none">Tanpa klinik</option>
+            {clinics.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
         </div>
         <label className="flex items-center gap-2.5 min-h-11 cursor-pointer">
           <Switch checked={!!u.is_active} onCheckedChange={() => handleToggleActive(u)} aria-label={`Akun aktif ${u.full_name || u.email}`} />
@@ -358,13 +334,6 @@ const SuperAdminUsers = () => {
           <span className="min-[1180px]:hidden text-[13px] text-app-muted">{hasKonversi ? 'Konversi Dokter diizinkan' : 'Konversi Dokter tidak'}</span>
         </label>
         <div className="col-span-2 min-[1180px]:col-auto flex flex-wrap gap-2 min-[1180px]:justify-end min-[1180px]:gap-0.5">
-          <RowAction
-            icon={remotingId === u.id ? Loader2 : MonitorSmartphone}
-            label="Remote login"
-            title="Login sebagai user ini tanpa password"
-            disabled={u.role === 'super_admin' || !u.is_active || remotingId === u.id}
-            onClick={() => handleRemoteLogin(u)}
-          />
           <RowAction icon={KeyRound} label="Ganti password" title="Ganti password user ini" onClick={() => setResetPasswordUser(u)} />
         </div>
       </div>
@@ -419,7 +388,7 @@ const SuperAdminUsers = () => {
                 type="password"
                 value={createKonversiForm.password}
                 onChange={(e) => setCreateKonversiForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Minimal 6 karakter"
+                placeholder="Minimal 8 karakter"
               />
             </div>
           </div>
@@ -463,7 +432,7 @@ const SuperAdminUsers = () => {
                   type={showNewPassword ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   className="pr-10"
                 />
                 <button

@@ -52,6 +52,7 @@ const SlotBookingForm = ({ slot, therapist, date, onClose, onSuccess, leaveStatu
     patient_id: '',
     guest_name: '',
     guest_phone: '',
+    booker_phone: '',
     notes: '',
     duration: slot?.duration_minutes || 60,
     isRecurring: false,
@@ -69,7 +70,7 @@ const SlotBookingForm = ({ slot, therapist, date, onClose, onSuccess, leaveStatu
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [resultData, setResultData] = useState(null);
   const [showResultModal, setShowResultModal] = useState(false);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
 
   const isLeave = ['cuti', 'sakit', 'non_active', 'terkunci'].includes(leaveStatus);
   const isSoapLocked = leaveStatus === 'terkunci';
@@ -90,7 +91,7 @@ useEffect(() => {
       .single();
 
     if (data) {
-      setIsBablastEnabled(data.enabled);
+      setIsWatzapEnabled(data.enabled);
     }
   };
 
@@ -244,14 +245,16 @@ setPackageInfo(pkg);
   p_notes: formData.notes,
   p_patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
   p_guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
-  p_guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,
+  // Pasien terdaftar: guest_phone = No. WA pemesan (opsional). Bila pasiennya anak atau nomornya milik orang lain,
+  // template booking dikirim ke nomor pemesan ini (lihat booking_confirmation_phone di DB).
+  p_guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : (formData.booker_phone?.trim() || null),
   p_service_id: null,
   p_is_homecare: formData.is_homecare,
   p_is_manual: false,
 action_by: user?.id,
   action_by_name: userDetails?.full_name,
   action_by_role: userDetails?.role,
-  p_disable_whatsapp: !isBablastEnabled
+  p_disable_whatsapp: !isWatzapEnabled
 });
 
       if (!result || result.error) throw result?.error || new Error("Gagal menyimpan jadwal");
@@ -299,7 +302,7 @@ action_by: user?.id,
               duration_minutes: formData.duration,
               patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
               guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
-              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,
+              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : (formData.booker_phone?.trim() || null),
               notes: formData.notes,
               status: 'confirmed'
           });
@@ -426,6 +429,18 @@ action_by: user?.id,
               )) : <div className="p-3 text-xs text-slate-500">Pasien tidak ditemukan.</div>}
             </div>
           )}
+          <div className="space-y-1 mt-3">
+            <Label>No. WA pemesan (opsional)</Label>
+            <Input
+              value={formData.booker_phone}
+              onChange={e => setFormData(prev => ({ ...prev, booker_phone: e.target.value }))}
+              placeholder="Isi bila yang memesan bukan pasien, mis. orang tua"
+              inputMode="tel"
+              disabled={isLeave || loading}
+              className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
+            />
+            <p className="text-xs text-slate-500">Pasien anak atau yang tidak memegang HP sendiri: konfirmasi booking dikirim ke nomor ini.</p>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">

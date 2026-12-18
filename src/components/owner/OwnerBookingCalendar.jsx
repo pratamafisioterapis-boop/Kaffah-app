@@ -37,7 +37,7 @@ const OwnerBookingCalendar = () => {
   const { toast } = useToast();
   const [date, setDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
   const [hasWaApiKey, setHasWaApiKey] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
@@ -69,14 +69,11 @@ const OwnerBookingCalendar = () => {
 
   const loadWaSettings = async () => {
     if (!userDetails?.clinic_id) return;
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('id, enabled, api_key')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
-    if (data) setIsBablastEnabled(data.enabled);
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
+    if (data) setIsWatzapEnabled(data.enabled);
     // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
-    setHasWaApiKey(!!data?.api_key?.trim());
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
 
@@ -421,7 +418,7 @@ const OwnerBookingCalendar = () => {
                     ...(newValue && { last_enabled_at: new Date().toISOString() })
                   })
                   .eq('id', current.id)
-                  .select()
+                  .select('id, enabled')
                   .single();
               } else {
                 result = await supabase
@@ -431,13 +428,13 @@ const OwnerBookingCalendar = () => {
                     enabled: true,
                     last_enabled_at: new Date().toISOString()
                   })
-                  .select()
+                  .select('id, enabled')
                   .single();
               }
 
               const { data, error } = result;
               if (!error && data) {
-                setIsBablastEnabled(data.enabled);
+                setIsWatzapEnabled(data.enabled);
                 toast({
                   title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif',
                   description: data.enabled ? 'WhatsApp otomatis diaktifkan' : 'WhatsApp otomatis dimatikan'
@@ -445,12 +442,12 @@ const OwnerBookingCalendar = () => {
               }
             }}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 shrink-0 ${
-              isBablastEnabled ? 'bg-app-accent' : 'bg-gray-300'
+              isWatzapEnabled ? 'bg-app-accent' : 'bg-gray-300'
             }`}
           >
             <span
               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
-                isBablastEnabled ? 'translate-x-6' : 'translate-x-1'
+                isWatzapEnabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
           </button>

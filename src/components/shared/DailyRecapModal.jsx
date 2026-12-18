@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import PackageInfoCard from './PackageInfoCard';
 import RecapInvoiceItems, { itemsNetTotal } from './RecapInvoiceItems';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import RecapRefundPanel from '@/components/admin/RecapRefundPanel';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import ExtendPackageModal from './ExtendPackageModal';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -45,6 +46,7 @@ import {
     parseDateFromDisplay,
     displayDateID as formatDateDisplay
 } from '@/lib/dateFormatHelpers';
+import { clinicShifted, getClinicTimezone } from '@/lib/clinicTime';
 
 const useDebounce = (value, delay) => {
     const [debouncedValue, setDebouncedValue] = useState(value);
@@ -282,6 +284,7 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
         return () => { cancelled = true; };
     }, [isOpen, mode, initialData?.id]);
 
+
     // ── SOAP-first (khusus klinik yang mengaktifkannya, mis. Kaffah) ──
     // Server (trigger database) yang menentukan tipe pasien, nominal, dan kunci pembayaran.
     // Form ini hanya menampilkan hasilnya dan menyediakan jalur pengajuan pengecualian.
@@ -376,6 +379,18 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
         if (!recapMeta) return;
         setFormData(prev => ({ ...prev, special_type: recapMeta.special_type || '', free_reason: recapMeta.free_reason || '' }));
     }, [recapMeta]);
+
+    // Tanggal bayar (WITA, yyyy-mm-dd). Server mengisi invoice_created_at = now() saat invoice
+    // terbit, jadi sesi yang diinput terlambat tercatat dibayar hari input. Admin bisa
+    // mengoreksinya ke tanggal bayar sebenarnya (set_recap_paid_date).
+    const witaYmdOf = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: getClinicTimezone() });
+    const todayWitaYmd = witaYmdOf(new Date());
+    const [paidOn, setPaidOn] = useState('');
+    useEffect(() => {
+        if (!isOpen) return;
+        setPaidOn(recapMeta?.invoice_created_at ? witaYmdOf(recapMeta.invoice_created_at) : todayWitaYmd);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, recapMeta?.invoice_created_at]);
 
     const initializeForm = () => {
         try {
@@ -1184,7 +1199,7 @@ setFormData({
             if (pkg) {
                 // Determine expired status locally (pakai tanggal kalender WITA,
                 // bukan UTC mentah - supaya konsisten dgn filter tanggal lain)
-                const today = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().split('T')[0];
+                const today = clinicShifted().toISOString().split('T')[0];
                 const endDate = pkg.extended_until || pkg.end_date;
                 const isActuallyExpired = pkg.status === 'expired' || (endDate && endDate < today && pkg.sessions_used < pkg.total_sessions);
 
@@ -1347,6 +1362,8 @@ setFormData({
     const methodNeedsProof = (value) => /debit|transfer|\btf\b/i.test(methodLabel(value));
     // Sesi paket (terkunci Rp 0 / metode 'Package'): barang dibayar dengan metode sendiri.
     const goodsUsesOwnMethod = !isKwitansi && (isPackageSessionLocked || formData.payment_method === 'Package');
+    // Kolom pembayaran sesi paket terkunci (Rp 0).
+    const payLocked = isPackageSessionLocked;
     const goodsMethodOptions = paymentMethodOptions.filter(o => methodLabel(o.value).trim().toLowerCase() !== 'package');
     const PROOF_MAX_BYTES = 5 * 1024 * 1024;
     const pickProof = (file, apply) => {
@@ -1404,9 +1421,15 @@ setFormData({
     // SOAP-first: nominal berasal dari server (daftar harga), dikurangi diskon bila ada.
     const needsDiscountRefCode = formData.discount_type !== 'none' && /meranti\s*trail\s*run/i.test(formData.discount_label || '');
     const sfIsPayment = !!formData.payment_method && formData.payment_method !== 'Package';
-    const sfBaseAmount = quote?.active && quote.total != null ? Number(quote.total) : null;
+    // Promo pelajar gugur bila ada diskon/reward dipilih: pakai harga normal (regular_total) dari server.
+    const sfDiscountChosen = !!(formData.referral_reward_id || formData.birthday_reward_year || formData.welcome_reward_used || (formData.discount_type !== 'none' && formData.discount_label));
+    const sfBaseAmount = quote?.active && quote.total != null
+        ? Number(quote.student_promo && sfDiscountChosen && quote.regular_total != null ? quote.regular_total : quote.total)
+        : null;
     const sfFinalAmount = (() => {
         if (!sfEdit) return null;
+        // Sesi lanjutan paket memakai kuota: nominal terapi tetap Rp 0 (bukan harga daftar).
+        if (isPackageSessionLocked || formData.payment_method === 'Package') return 0;
         if (quote?.invoice_locked) return Number(initialData?.amount ?? formData.amount ?? 0);
         if (formData.special_type === 'free') return 0;
         if (sfBaseAmount == null) return null;
@@ -1439,6 +1462,8 @@ setFormData({
     const splitTotal = paymentSplits.reduce((sum, row) => sum + (parseFloat(row.amount) || 0), 0);
     const splitRemaining = effectiveAmount - splitTotal;
 
+    const packageRequired = !!formData.payment_method || effectiveAmount > 0 || paymentSplits.some(r => parseFloat(r.amount) > 0);
+
     const handleSubmit = async () => {
         const newErrors = {};
 
@@ -1451,7 +1476,9 @@ setFormData({
         if (!formData.therapist_id) {
             newErrors.therapist_id = "Terapis wajib diisi";
         }
-        if (!formData.package_type_id) {
+        // Jenis paket baru wajib saat pembayaran dicatat. Pasien yang masih dalam proses terapi
+        // (belum bayar) boleh disimpan tanpa paket agar recap tetap tertaut ke database pasien.
+        if (packageRequired && !formData.package_type_id) {
             newErrors.package_type = "Jenis paket wajib diisi";
         }
         if (needsDiscountRefCode && !(formData.discount_referral_code || '').trim()) {
@@ -1476,7 +1503,6 @@ setFormData({
             toast({ variant: "destructive", title: "Pembayaran belum bisa disimpan", description: quote.error });
             return;
         }
-
         // Tips mengikuti metode pembayaran nominal terapi, jadi metode wajib ada
         // (dan bukan 'Package', yang bukan pembayaran riil).
         if (parseFloat(formData.tips_amount) < 0) {
@@ -1692,6 +1718,17 @@ setFormData({
                     await supabase.from('daily_recaps').update({ cashier_id: userDetails.id }).eq('id', recapId).is('cashier_id', null);
                 }
             }
+            // Koreksi tanggal bayar bila admin memilih tanggal selain yang tercatat.
+            {
+                const recapIdForPaid = mode === 'add' ? result.data?.recap_id : initialData?.id;
+                const prevPaid = recapMeta?.invoice_created_at ? witaYmdOf(recapMeta.invoice_created_at) : todayWitaYmd;
+                if (recapIdForPaid && paidOn && paidOn !== prevPaid && payload.payment_method !== 'Package' && payload.special_type !== 'free') {
+                    const { error: paidErr } = await supabase.rpc('set_recap_paid_date', { p_recap_id: recapIdForPaid, p_paid_date: paidOn });
+                    if (paidErr) {
+                        toast({ variant: "destructive", title: "Tanggal bayar belum diubah", description: paidErr.message });
+                    }
+                }
+            }
             toast({ title: "Berhasil", description: `Data berhasil ${mode === 'add' ? 'disimpan' : 'diperbarui'}.` });
             if (sfEdit) { loadRecapMeta(); refreshQuote(); }
             if (onSuccess) onSuccess();
@@ -1860,7 +1897,7 @@ setFormData({
     const fPackageType = (
         <>
                                 <div className="space-y-1">
-                                    <Label>Jenis Paket <span className="text-red-500">*</span></Label>
+                                    <Label>Jenis Paket {packageRequired ? <span className="text-red-500">*</span> : <span className="text-slate-400 font-normal">(isi saat pasien membayar)</span>}</Label>
                                     <SearchableSelect
                                         key={(formData.package_type_id || '') + packageOptions.length}
                                         options={packageOptions}
@@ -1945,11 +1982,14 @@ setFormData({
 
     const fPayment = (
         <>
-                                <div className="grid grid-cols-2 items-end gap-3 sm:gap-4">
+                                <div className="grid grid-cols-2 items-start gap-3 sm:gap-4">
                                     <div className="space-y-1 min-w-0">
                                         <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
                                         <Input type="number" value={sfEdit && sfFinalAmount != null ? sfFinalAmount : (formData.amount ?? '')} onChange={e => handleChange('amount', e.target.value)} placeholder="0" disabled={sfActive || isPackageSessionLocked || (isKwitansi && invoiceItems.length > 0)}/>
                                         {sfEdit && sfFinalAmount == null && quote?.error && <p className="text-[11px] text-red-600">{quote.error}</p>}
+                                        {sfEdit && quote?.student_promo && !sfDiscountChosen && (
+                                            <p className="text-[11px] text-emerald-700">Promo pelajar otomatis (usia {quote.student_age} tahun, sesi tunggal).</p>
+                                        )}
                                         {sfEdit && quote?.nebulizer_base_applied && (
                                             <p className="text-[11px] text-slate-500">Memakai harga dasar nebulizer (diagnosa tunggal + tindakan nebulizer).</p>
                                         )}
@@ -1965,22 +2005,34 @@ setFormData({
                                     </div>
                                     <div className="space-y-1 min-w-0">
                                         <Label className="block whitespace-nowrap">Metode Pembayaran{parseFloat(formData.amount) > 0 && !useSplitPayment && formData.special_type !== 'free' && <span className="text-red-500"> *</span>}</Label>
-                                        <SearchableSelect options={paymentMethodOptions} value={formData.payment_method} onChange={v => handleChange('payment_method', v)} onSearch={setPaymentMethodSearch} placeholder="Cari metode..." isLoading={loadingPaymentMethods} disabled={isPackageSessionLocked || useSplitPayment} />
+                                        <SearchableSelect options={paymentMethodOptions} value={formData.payment_method} onChange={v => handleChange('payment_method', v)} onSearch={setPaymentMethodSearch} placeholder="Cari metode..." isLoading={loadingPaymentMethods} disabled={payLocked || useSplitPayment} />
                                         {errors.payment_method && <p className="text-xs text-red-500">{errors.payment_method}</p>}
                                     </div>
                                 </div>
-                                {!useSplitPayment && !isPackageSessionLocked && formData.special_type !== 'free' && methodNeedsProof(formData.payment_method) && renderProofPicker({
+                                {!useSplitPayment && !payLocked && formData.special_type !== 'free' && methodNeedsProof(formData.payment_method) && renderProofPicker({
                                     file: proofFile,
                                     savedPath: savedProofPath,
                                     onFile: setProofFile,
                                     error: errors.payment_proof
                                 })}
-                                {isPackageSessionLocked && (
+                                {!payLocked && formData.special_type !== 'free' && (formData.payment_method || useSplitPayment) && (
+                                    <div className="space-y-1">
+                                        <Label className="block">Tanggal Bayar</Label>
+                                        <Input
+                                            type="date"
+                                            value={paidOn}
+                                            max={todayWitaYmd}
+                                            onChange={e => setPaidOn(e.target.value)}
+                                        />
+                                        <p className="text-[11px] text-slate-500">Ubah bila pasien membayar di hari terapi tetapi data baru diinput belakangan.</p>
+                                    </div>
+                                )}
+                                {payLocked && (
                                     <p className="text-xs text-slate-500 -mt-1">
                                         Sesi ini memakai kuota paket (Rp 0) sehingga nominal &amp; metode pembayaran dikunci. Kalau pasien batal memakai paket, ajukan “Lepas dari paket” ke owner lewat Detail recap > Pengajuan Perubahan.
                                     </p>
                                 )}
-                                {!isPackageSessionLocked && (
+                                {!payLocked && (
                                     <div className="flex items-center gap-2">
                                         <Checkbox
                                             id="use-split-payment"
@@ -2050,7 +2102,7 @@ setFormData({
                                         value={formData.tips_amount ?? ''}
                                         onChange={e => handleChange('tips_amount', e.target.value)}
                                         placeholder="0"
-                                        disabled={isPackageSessionLocked}
+                                        disabled={payLocked}
                                     />
                                     <p className="text-[11px] text-slate-500">
                                         Opsional, isi manual. Tidak tercantum di invoice/kwitansi, tetap tercatat sebagai pemasukan dan otomatis masuk payroll terapis. Metode pembayaran tips mengikuti metode pembayaran terapi{useSplitPayment ? ' (pada split: metode dengan nominal terbesar)' : ''}.
@@ -2081,6 +2133,12 @@ setFormData({
                                     })()}
                                     {discountBlockedByPackage && (
                                         <p className="text-xs text-amber-700">Paket dengan lebih dari 1 sesi tidak boleh mendapat diskon.</p>
+                                    )}
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && !sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar sedang dipakai. Bila diskon/reward di bawah diterapkan, promo pelajar gugur dan yang berlaku harga normal dikurangi diskon tersebut.</p>
+                                    )}
+                                    {sfEdit && quote?.student_promo && !quote?.invoice_locked && sfDiscountChosen && (
+                                        <p className="text-xs text-amber-700">Promo pelajar tidak dipakai karena diskon dipilih (tidak bisa digabung).</p>
                                     )}
                                     {/* Diskon tersedia otomatis (ultah & referral) */}
                                     {!discountBlockedByPackage && (birthdayStatus || welcomeStatus || activeRewards.length > 0 || sfSettings) && (
@@ -2210,7 +2268,7 @@ setFormData({
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Jenis Diskon</Label>
-                                        <SearchableSelect disabled={discountBlockedByPackage || !!formData.referral_reward_id || !!formData.birthday_reward_year || !!formData.welcome_reward_used} options={discountTypeOptions.filter(o => !o.is_referral_reward && !(sfSettings && /^(birthday reward|referral welcome reward)$/i.test((o.label || '').trim())))} value={formData.discount_label} onChange={v => {
+                                        <SearchableSelect disabled={discountBlockedByPackage || !!formData.referral_reward_id || !!formData.birthday_reward_year || !!formData.welcome_reward_used} options={discountTypeOptions.filter(o => !o.is_referral_reward && !(sfSettings && /^(birthday reward|referral welcome reward|student reward)$/i.test((o.label || '').trim())))} value={formData.discount_label} onChange={v => {
                                             // Dihapus (tombol X): reset seluruh diskon
                                             if (!v) {
                                                 setFormData(prev => ({ ...prev, discount_label: '', discount_type: 'none', discount_value: 0 }));
@@ -2379,7 +2437,7 @@ setFormData({
                             <>
                                 {freeOverride?.status === 'rejected' && <p className="text-xs font-semibold text-red-600">Pengajuan sebelumnya ditolak{freeOverride.decision_note ? `: ${freeOverride.decision_note}` : ''}.</p>}
                                 <Button type="button" size="sm" className="h-8 text-xs" disabled={(formData.free_reason || '').trim().length < 5}
-                                    onClick={() => openOverride({ kind: 'free_patient', payload: {}, description: `Ajukan pasien Free dengan alasan "${(formData.free_reason || '').trim()}". Berlaku setelah disetujui owner.` })}>
+                                    onClick={() => openOverride({ kind: 'free_patient', payload: { free_reason: (formData.free_reason || '').trim() }, description: `Ajukan pasien Free dengan alasan "${(formData.free_reason || '').trim()}". Berlaku setelah disetujui owner.` })}>
                                     Ajukan persetujuan owner
                                 </Button>
                                 {(formData.free_reason || '').trim().length < 5 && <p className="text-[11px] text-amber-700">Isi alasan Free (minimal 5 karakter) untuk mengajukan.</p>}
@@ -2432,9 +2490,28 @@ setFormData({
                                 <h3 className="text-sm font-bold text-slate-800 border-b pb-2">Item Invoice (Katalog Harga)</h3>
                                 <RecapInvoiceItems clinicId={userDetails?.clinic_id} items={invoiceItems} onChange={setInvoiceItems} savedItems={savedInvoiceItems} />
                             </div>
+                            {mode === 'edit' && savedGoodsItems.length > 0 && (
+                                <div className="space-y-2 bg-slate-50 p-3 rounded-app-sm border">
+                                    <h3 className="text-sm font-bold text-slate-800">Barang Dijual (tersimpan)</h3>
+                                    <ul className="text-sm text-slate-700 space-y-0.5">
+                                        {savedGoodsItems.map((g, i) => (
+                                            <li key={i} className="flex justify-between gap-2">
+                                                <span>{g.name} × {g.qty}</span>
+                                                <span>Rp {Math.round((Number(g.qty) || 0) * (Number(g.price) || 0) - (Number(g.discount) || 0)).toLocaleString('id-ID')}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="flex justify-between text-sm font-semibold text-slate-900">
+                                        <span>Total barang{methodLabel(goodsPaymentMethod) ? ` · ${methodLabel(goodsPaymentMethod)}` : ''}</span>
+                                        <span>Rp {Math.round(itemsNetTotal(savedGoodsItems)).toLocaleString('id-ID')}</span>
+                                    </p>
+                                    <p className="text-[11px] text-slate-500">Tercatat terpisah dari nominal terapi dan tetap tersimpan saat rekap ini disimpan.</p>
+                                </div>
+                            )}
                             <div className="space-y-3">
                                 <h3 className="text-sm font-bold text-slate-800 border-b pb-2">Pembayaran</h3>
                                 {fPayment}
+                                {mode === 'edit' && initialData?.id && <RecapRefundPanel recapId={initialData.id} />}
                             </div>
                         </div>
                     </div>
@@ -2467,6 +2544,7 @@ setFormData({
                                 <h3 className="text-sm font-bold text-slate-800 border-b pb-2">Pembayaran</h3>
                                 {fPayment}
                                 {fDiscount}
+                                {mode === 'edit' && initialData?.id && <RecapRefundPanel recapId={initialData.id} />}
                             </div>
                         </div>
                     </div>

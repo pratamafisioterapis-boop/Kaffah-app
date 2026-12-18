@@ -17,9 +17,15 @@ const AdminAccountingReport = ({ data, dateRange }) => {
     total_income = 0, 
     total_expenses = 0, 
     expenses_breakdown = [], 
-    income_breakdown = [] 
+    income_breakdown: manualIncomeBreakdown = [],
+    recap_income_breakdown = []
   } = data;
-  
+
+  // Pemasukan laporan = pemasukan manual admin + (Praxis) Daily Recap & pembayaran paket.
+  const income_breakdown = [
+    ...(Array.isArray(manualIncomeBreakdown) ? manualIncomeBreakdown : []),
+    ...(Array.isArray(recap_income_breakdown) ? recap_income_breakdown : [])
+  ];
 
   const exportPDF = () => {
     try {
@@ -68,17 +74,37 @@ const AdminAccountingReport = ({ data, dateRange }) => {
       // Income Table
       doc.text('Income Detail', 14, doc.lastAutoTable.finalY + 15);
       
-      const incomeRows = Array.isArray(income_breakdown) ? income_breakdown.map(i => [
-        i.date && isValid(new Date(i.date)) ? format(new Date(i.date), 'dd/MM/yyyy') : '-',
-        i.category || '-',
-        i.description || '-',
-        parseFloat(i.amount || 0).toLocaleString('id-ID')
-      ]) : [];
+      const rp = (n) => parseFloat(n || 0).toLocaleString('id-ID');
+      const sortedIncome = Array.isArray(income_breakdown)
+        ? [...income_breakdown].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+        : [];
+      // Kolom: Tanggal | Nama Pasien | Item (nama x qty - nominal) | Total.
+      // Pemasukan manual admin tidak punya pasien/item: pakai kategori & deskripsi.
+      const incomeRows = sortedIncome.map(i => {
+        const hasItems = Array.isArray(i.items) && i.items.length > 0;
+        const itemsText = hasItems
+          ? i.items.map(it => `${it.name}${it.qty > 1 ? ` x${it.qty}` : ''} - ${rp(it.amount)}`).join('\n')
+          : [i.category, i.description].filter(Boolean).join(': ') || '-';
+        const bankText = i.bank_label && i.bank_label !== '-'
+          ? i.bank_label
+          : (i.bank_accounts?.bank_name || '-');
+        return [
+          i.date && isValid(new Date(i.date)) ? format(new Date(i.date), 'dd/MM/yyyy') : '-',
+          i.patient_name || '-',
+          itemsText,
+          i.payment_label || i.payment_method || '-',
+          bankText,
+          rp(i.amount)
+        ];
+      });
 
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY + 20,
-        head: [['Date', 'Source', 'Description', 'Amount']],
-        body: incomeRows.length > 0 ? incomeRows : [['-', '-', 'No Data', '0']],
+        head: [['Tanggal', 'Nama Pasien', 'Item', 'Metode', 'Bank', 'Nominal (Rp)']],
+        body: incomeRows.length > 0 ? incomeRows : [['-', '-', 'No Data', '-', '-', '0']],
+        columnStyles: { 5: { halign: 'right' } },
+        styles: { fontSize: 8 },
+        foot: incomeRows.length > 0 ? [['', '', '', '', 'Total Income', rp(total_income)]] : undefined,
       });
 
       doc.save('admin-accounting-report.pdf');

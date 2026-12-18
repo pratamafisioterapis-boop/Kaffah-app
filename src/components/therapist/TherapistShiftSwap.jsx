@@ -150,7 +150,7 @@ const TherapistShiftSwap = ({ therapist }) => {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-5">
         <section className="rounded-app border border-slate-200 bg-white shadow-sm p-4 sm:p-5 space-y-4">
           <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -176,7 +176,7 @@ const TherapistShiftSwap = ({ therapist }) => {
 
           <div className="space-y-2">
             <Label>Pilih shift tujuan</Label>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {shiftOptions.map((opt) => {
                 const selected = target?.start === opt.start && target?.end === opt.end;
                 const same = sameAsCurrent(opt);

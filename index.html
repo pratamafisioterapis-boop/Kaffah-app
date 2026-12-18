@@ -131,6 +131,38 @@
     </script>
   </head>
   <body>
+    <script>
+      // Portal pasien (/p/<token>): manifest per tautan supaya aplikasi terpasang dibuka di tautan itu,
+      // dan simpan event pemasangan sebelum aplikasi React siap.
+      (function () {
+        var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
+        if (!m) return;
+        var link = document.querySelector('link[rel="manifest"]');
+        if (link) link.href = '/api/portal-manifest?t=' + m[1];
+        window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__clinaraBip = e; });
+      })();
+    </script>
+    <script>
+      // Inbox WhatsApp (/inbox, /admin/inbox, /owner/inbox): manifest, ikon, dan nama sendiri supaya
+      // bisa dipasang sebagai aplikasi terpisah dari aplikasi Kaffah (id manifest berbeda).
+      // Logika yang sama juga dijalankan saat halaman inbox dibuka lewat navigasi di dalam aplikasi
+      // (src/lib/inboxPwa.js).
+      (function () {
+        // Di inbox.clinara.id (origin sendiri) identitas inbox berlaku untuk SEMUA halaman, termasuk login.
+        var onInboxHost = location.hostname === 'inbox.clinara.id';
+        if (!onInboxHost && !/^\/(admin\/|owner\/)?inbox\/?$/.test(location.pathname)) return;
+        var set = function (sel, prop, v) { var el = document.querySelector(sel); if (el) el[prop] = v; };
+        if (onInboxHost) {
+          document.title = 'Inbox Kaffah';
+          var icons = document.querySelectorAll('link[rel="icon"]');
+          for (var i = 0; i < icons.length; i++) icons[i].href = '/inbox-icon-192.png';
+        }
+        set('link[rel="manifest"]', 'href', '/manifest-inbox.json');
+        set('link[rel="apple-touch-icon"]', 'href', '/inbox-apple-touch-180.png');
+        set('meta[name="apple-mobile-web-app-title"]', 'content', 'Inbox Kaffah');
+        set('meta[name="theme-color"]', 'content', '#0b63e5');
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     

@@ -6,7 +6,7 @@ import {
   Package, MessageCircle, Clock, Gift, CalendarCheck, UserCog,
   Check, ClipboardPaste, BookOpen, Image as ImageIcon,
   FileText, Upload, X, Tag, FolderTree, Building, HardDrive, FileSpreadsheet,
-  ChevronRight, Globe, LayoutTemplate, Bell, MapPin, Wand2
+  ChevronRight, Mail, Globe, LayoutTemplate, Bell, MapPin, Wand2, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -37,16 +37,22 @@ import MediaAssetManager from '@/components/owner/MediaAssetManager';
 import MediaAssetGallery from '@/components/owner/MediaAssetGallery';
 import WhatsAppSettings from '@/components/owner/WhatsAppSettings';
 import DiagnosisServiceManager from '@/components/owner/DiagnosisServiceManager';
+import CaseExplanationReviewManager from '@/components/owner/CaseExplanationReviewManager';
 import SubjectiveTemplateManager from '@/components/owner/SubjectiveTemplateManager';
 import AccountClinicManager from '@/components/owner/AccountClinicManager';
 import DomainSettingsManager from '@/components/owner/DomainSettingsManager';
 import ClinicOperatingHoursSettings from '@/components/owner/ClinicOperatingHoursSettings';
+import ClinicTimezoneSettings from '@/components/owner/ClinicTimezoneSettings';
 import LandingPageManager from '@/components/owner/LandingPageManager';
 import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager';
+import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
 import GoogleDriveSettings from '@/components/owner/GoogleDriveSettings';
+import GoogleContactsSettings from '@/components/owner/GoogleContactsSettings';
 import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
+import FeedbackQuestionnaireSettings from '@/components/owner/FeedbackQuestionnaireSettings';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useTherapistLeaveRequestEnabled } from '@/hooks/useTherapistLeaveRequests';
@@ -1081,10 +1087,11 @@ const SETTINGS_TAB_GROUPS = [
     label: 'Akun & Tim',
     items: [
       { value: 'account_clinic', icon: UserCog, label: 'Akun & Klinik' },
-      { value: 'operating_hours', icon: Clock, label: 'Jam Buka Klinik' },
+      { value: 'operating_hours', icon: Clock, label: 'Jam & Zona Waktu' },
       { value: 'domain', icon: Globe, label: 'Domain Klinik' },
       { value: 'landing_page', icon: LayoutTemplate, label: 'Landing Page' },
       { value: 'notifications', icon: Bell, label: 'Notifikasi' },
+      { value: 'therapist_email', icon: Mail, label: 'Email Terapis' },
     ],
   },
   {
@@ -1106,12 +1113,14 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'google_drive', icon: HardDrive, label: 'Google Drive' },
       { value: 'google_sheets', icon: FileSpreadsheet, label: 'Backup Google Sheets' },
       { value: 'google_review', icon: MapPin, label: 'Google Review' },
+      { value: 'feedback_questionnaire', icon: ClipboardList, label: 'Kuesioner Feedback' },
     ],
   },
   {
     label: 'Data Master',
     items: [
       { value: 'diagnosis_service', icon: FolderTree, label: 'Diagnosa & Layanan' },
+      { value: 'case_explanation_review', icon: ClipboardList, label: 'Review Penjelasan Kasus' },
       { value: 'subjective_template', icon: Wand2, label: 'Template SOAP' },
       { value: 'source', icon: null, label: 'Referensi' },
       { value: 'type', icon: null, label: 'Tipe Pasien' },
@@ -1162,14 +1171,18 @@ const SettingsPage = () => {
     return () => { active = false; };
   }, [userDetails?.clinic_id]);
 
-  // Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu.
+  // Kartu Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu
+  // (tab Jam & Zona Waktu tetap tampil karena memuat pengaturan zona waktu).
   const { enabled: leaveEnabled, loaded: leaveLoaded } = useTherapistLeaveRequestEnabled();
   const { settings: soapFirstSettings, loaded: soapFirstLoaded } = useSoapFirstSettings();
+  const isKaffahClinic = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
   const hiddenTabs = useMemo(() => {
-    const base = leaveLoaded && !leaveEnabled ? [...disabledFeatures, 'operating_hours'] : disabledFeatures;
+    const base0 = disabledFeatures;
+    // Tab Kuesioner Feedback terpisah hanya untuk Kaffah (klinik lain: tergabung di tab Google Review).
+    const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
     // Tab SOAP & Harga hanya untuk klinik yang memakai alur SOAP sebelum pembayaran.
     return soapFirstLoaded && !soapFirstSettings ? [...base, 'soap_first'] : (soapFirstLoaded ? base : [...base, 'soap_first']);
-  }, [disabledFeatures, leaveLoaded, leaveEnabled, soapFirstLoaded, soapFirstSettings]);
+  }, [disabledFeatures, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
 
   const visibleTabGroups = useMemo(() => (
     SETTINGS_TAB_GROUPS
@@ -1238,7 +1251,10 @@ const SettingsPage = () => {
             <AccountClinicManager hideOwnerIdentity={disabledFeatures.includes('owner_identity')} />
           </TabsContent>
           <TabsContent value="operating_hours">
-            <ClinicOperatingHoursSettings />
+            <div className="space-y-6">
+              <ClinicTimezoneSettings />
+              {(!leaveLoaded || leaveEnabled) && <ClinicOperatingHoursSettings />}
+            </div>
           </TabsContent>
           <TabsContent value="domain">
             <DomainSettingsManager />
@@ -1253,6 +1269,9 @@ const SettingsPage = () => {
               <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.owner} />
             </div>
           </TabsContent>
+          <TabsContent value="therapist_email">
+            <TherapistEmailNotifSettings />
+          </TabsContent>
           <TabsContent value="bank_accounts">
             <OwnerBankAccountManager />
           </TabsContent>
@@ -1261,13 +1280,19 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="google_drive" className="space-y-6">
             <GoogleDriveSettings />
+            {isKaffahClinic && <GoogleContactsSettings />}
             <TherapistDriveUploadsManager />
           </TabsContent>
           <TabsContent value="google_sheets" className="space-y-6">
             <GoogleSheetsSettings />
           </TabsContent>
-          <TabsContent value="google_review">
+          <TabsContent value="google_review" className="space-y-6">
             <GoogleReviewSettings />
+            {!isKaffahClinic && <FeedbackQuestionnaireSettings />}
+          </TabsContent>
+          <TabsContent value="feedback_questionnaire" className="space-y-6">
+            <FeedbackQuestionnaireSettings />
+            <FeedbackQuestionnaireSettings homecare />
           </TabsContent>
           <TabsContent value="accounting_cats">
             <AccountingCategoryManager />
@@ -1278,6 +1303,9 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="diagnosis_service">
             <DiagnosisServiceManager />
+          </TabsContent>
+          <TabsContent value="case_explanation_review">
+            <CaseExplanationReviewManager />
           </TabsContent>
           <TabsContent value="subjective_template">
             <SubjectiveTemplateManager />

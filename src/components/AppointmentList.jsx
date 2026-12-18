@@ -26,6 +26,7 @@ import { toast } from '@/components/ui/use-toast';
 import { formatTimeIndonesia } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) => {
   const [filterText, setFilterText] = useState('');
@@ -52,14 +53,14 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         if (aptError) throw aptError;
 
         const startTime = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Makassar',
+          timeZone: getClinicTimezone(),
           hour: '2-digit',
           minute: '2-digit',
           hour12: false
         }).format(new Date(apt.appointment_date)); // HH:mm (WITA)
 
         const slotDate = new Intl.DateTimeFormat('en-CA', {
-          timeZone: 'Asia/Makassar',
+          timeZone: getClinicTimezone(),
           year: 'numeric', month: '2-digit', day: '2-digit'
         }).format(new Date(apt.appointment_date)); // yyyy-MM-dd (WITA)
 

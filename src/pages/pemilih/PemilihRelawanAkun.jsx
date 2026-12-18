@@ -82,8 +82,8 @@ const PemilihRelawanAkun = () => {
   };
 
   const handleResetPassword = async () => {
-    if (!resetPassword.trim() || resetPassword.length < 6) {
-      toast({ title: 'Password minimal 6 karakter', variant: 'destructive' });
+    if (!resetPassword.trim() || resetPassword.length < 8) {
+      toast({ title: 'Password minimal 8 karakter', variant: 'destructive' });
       return;
     }
     setResetSaving(true);
@@ -131,7 +131,7 @@ const PemilihRelawanAkun = () => {
             <input
               style={{ ...inputStyle, width: '100%', paddingRight: 34 }}
               type={showPassword ? 'text' : 'password'}
-              placeholder="Password (min. 6 karakter)"
+              placeholder="Password (min. 8 karakter)"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
@@ -222,7 +222,7 @@ const PemilihRelawanAkun = () => {
             <input
               className="p-input"
               type="text"
-              placeholder="Password baru (min. 6 karakter)"
+              placeholder="Password baru (min. 8 karakter)"
               value={resetPassword}
               onChange={(e) => setResetPassword(e.target.value)}
               autoFocus

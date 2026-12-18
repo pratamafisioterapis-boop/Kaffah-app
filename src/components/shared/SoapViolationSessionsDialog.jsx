@@ -4,13 +4,14 @@ import { id as idLocale } from 'date-fns/locale';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { INCENTIVE_REASON_LABELS } from '@/lib/soapFirst';
+import { getClinicTimezone, tzLabel } from '@/lib/clinicTime';
 
 const fmtDate = (v) => {
   try { return format(new Date(`${String(v).slice(0, 10)}T00:00:00`), 'EEE, dd MMM yyyy', { locale: idLocale }); } catch { return v || '-'; }
 };
 const fmtClock = (v) => {
   if (!v) return '-';
-  try { return `${new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' })} WITA`; } catch { return '-'; }
+  try { return `${new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() })} ${tzLabel()}`; } catch { return '-'; }
 };
 
 /** Daftar sesi yang melanggar aturan SOAP: tanggal, jam, pasien, dan diagnosa. */

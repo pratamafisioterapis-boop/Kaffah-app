@@ -11,6 +11,8 @@ import {
 import { getOwnerIncome, getOwnerExpenditures, getAdminIncome, getAdminExpenses, getPatientIncomeFromPackages, getBepFinancials, getCachedClinicId } from '@/lib/api';
 import { supabase } from '@/lib/customSupabaseClient';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import useMonthlyFinance from '@/hooks/useMonthlyFinance';
 import BreakEvenPointWidget from '@/components/owner/BreakEvenPointWidget';
 import ProfitMarginTrendWidget from '@/components/owner/ProfitMarginTrendWidget';
@@ -62,6 +64,8 @@ const KpiTile = ({ tone, icon, title, value, series, inverse, className }) => {
 };
 
 const RevenueOverview = ({ dateRange }) => {
+  const { userDetails } = useAuth();
+  const hidePackageVsNonPackage = userDetails?.clinic_id === PRAXIS_CLINIC_ID;
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -114,7 +118,7 @@ const RevenueOverview = ({ dateRange }) => {
           .lte('revenue_date', dateRange.endDate)
           .is('package_tracking_id', null),
         supabase.from('daily_recaps')
-          .select('therapist_name, patient_type, payment_method, package_tracking_id, amount, tips_amount, goods_amount, goods_payment_method, payment_splits:daily_recap_payment_splits(payment_method, amount), package_tracking!inner(nominal, total_sessions)')
+          .select('therapist_name, patient_type, payment_method, package_tracking_id, amount, tips_amount, goods_amount, goods_payment_method, payment_splits:daily_recap_payment_splits(payment_method, amount), package_tracking!fk_daily_recaps_package_tracking!inner(nominal, total_sessions)')
           .eq('clinic_id', clinicId)
           .gte('recap_date', dateRange.startDate)
           .lte('recap_date', dateRange.endDate)
@@ -213,13 +217,19 @@ const RevenueOverview = ({ dateRange }) => {
   const therapistTotal = therapistRevenue.reduce((s, t) => s + t.revenue, 0);
 
   // ── Pemasukan Paket vs Non-Paket (sesuai date range) ──
-  // Pemasukan paket dihitung dari pembayaran yang benar-benar masuk (amount di
-  // daily_recaps), bukan diamortisasi per sesi.
+  // Sesi paket biasanya ber-amount 0 (bayar di awal), jadi pemasukan paket
+  // diakui per sesi: nominal paket / total sesi — sama dengan widget revenue
+  // per terapis & total pemasukan, supaya angkanya konsisten.
   const packageVsNonPackage = useMemo(() => {
     const nonPaketRecaps = (data.nonPkgRecaps || []).filter(r => (Number(r.amount) || 0) > 0);
-    const paketRecaps = (data.pkgRecaps || []).filter(r => (Number(r.amount) || 0) > 0);
+    const paketValue = r => {
+      const pt = r.package_tracking;
+      const perSession = pt && Number(pt.total_sessions) > 0 ? Number(pt.nominal) / Number(pt.total_sessions) : 0;
+      return perSession || Number(r.amount) || 0;
+    };
+    const paketRecaps = (data.pkgRecaps || []).filter(r => paketValue(r) > 0);
     const nonPaket = nonPaketRecaps.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-    const paket = paketRecaps.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const paket = paketRecaps.reduce((s, r) => s + paketValue(r), 0);
     const total = nonPaket + paket;
     return {
       nonPaket: Math.round(nonPaket),
@@ -489,14 +499,15 @@ const RevenueOverview = ({ dateRange }) => {
           )}
         </FinanceTile>
 
-        {/* Paket vs non-paket */}
+        {/* Paket vs non-paket (disembunyikan di Praxis) */}
+        {!hidePackageVsNonPackage && (
         <FinanceTile tone="vio" icon={Package} title="Paket vs Non-Paket" className="col-span-2 md:col-span-2 lg:col-span-2">
           {packageVsNonPackage.total === 0 ? (
             <TileEmpty>Belum ada pemasukan pada periode ini.</TileEmpty>
           ) : (
             <>
               <div className="flex h-8 gap-0.5 rounded-xl overflow-hidden bg-slate-100">
-                {[['paket', packageVsNonPackage.paket, '#7c3aed'], ['non', packageVsNonPackage.nonPaket, '#2563eb']].map(([k, v, c]) => (
+                {[['paket', packageVsNonPackage.paket, '#7c3aed'], ['non', packageVsNonPackage.nonPaket, '#2563eb']].filter(([, v]) => v > 0).map(([k, v, c]) => (
                   <button
                     key={k}
                     type="button"
@@ -528,6 +539,7 @@ const RevenueOverview = ({ dateRange }) => {
             </>
           )}
         </FinanceTile>
+        )}
 
         <PromoDiscountWidget key={`promo-${refreshKey}`} dateRange={dateRange} className="col-span-2 md:col-span-2 lg:col-span-2" />
       </div>

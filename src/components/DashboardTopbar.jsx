@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -370,7 +371,8 @@ async function loadDetailData(type, id) {
   return null;
 }
 
-const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, variant = 'default' }) => {
+// minimal: tanpa kolom cari dan lonceng aktivitas (mode sport medicine); hanya pengalih akun yang tersisa bila ada.
+const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, variant = 'default', minimal = false }) => {
   const topbarLocation = useLocation();
   // Admin accounts (incl. an owner viewing as admin) may only hop into a
   // therapist's SOAP page — never to the owner or another admin account.
@@ -467,15 +469,18 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
           .filter((m) => m.label.toLowerCase().includes(q.toLowerCase()))
           .slice(0, 5);
 
-        // Match by name, no. RM, or no. HP so a receptionist can search however
-        // the patient gives their info.
-        let patientQuery = supabase
-          .from('patients')
-          .select('id, full_name, medical_record_number, phone')
-          .or(`full_name.ilike.%${q}%,medical_record_number.ilike.%${q}%,phone.ilike.%${q}%`)
-          .limit(5);
-        if (clinicId) patientQuery = patientQuery.eq('clinic_id', clinicId);
-        const { data: patientRows, error: patientError } = await patientQuery;
+        // Match by name, no. RM, or no. HP (any format: 0857-4045-5222,
+        // +62 857..., spaces) so a receptionist can search however the
+        // patient gives their info.
+        const { data: patientRows, error: patientError } = await searchPatientsWith(query, (orFilter) => {
+          let patientQuery = supabase
+            .from('patients')
+            .select('id, full_name, medical_record_number, phone')
+            .or(orFilter)
+            .limit(5);
+          if (clinicId) patientQuery = patientQuery.eq('clinic_id', clinicId);
+          return patientQuery;
+        });
         if (patientError) console.error('Patient search error:', patientError);
 
         const patientIds = (patientRows || []).map((p) => p.id);
@@ -741,6 +746,8 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
   const hasResults = results.patients.length || results.appointments.length
     || results.packages.length || results.medicalRecords.length || results.menu.length;
 
+  if (minimal && !showOwnerSwitcher && !(showAdminTherapistSwitcher && !isLightLoadModeEnabled())) return null;
+
   return (
     <>
     <div className={cn(
@@ -756,6 +763,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
         <div className="absolute -top-6 right-16 w-14 h-14 rounded-full bg-app-accent-bright/10 blur-xl" />
       </div>
       <div className="relative flex items-center gap-2 sm:gap-3">
+        {!minimal && (
         <div className="relative flex-1 min-w-0 max-w-md" ref={searchRef}>
           <div
             className={cn(
@@ -937,6 +945,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
             </div>
           )}
         </div>
+        )}
 
         {showOwnerSwitcher && (
           <OwnerAccountSwitcher clinicId={ownerOrigin?.origin_clinic_id || clinicId} />
@@ -946,6 +955,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
           <AdminTherapistSwitcher clinicId={clinicId} />
         )}
 
+        {!minimal && (
         <div className="relative flex-shrink-0" ref={bellRef}>
           <button
             onClick={() => {
@@ -1020,6 +1030,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
             </div>
           )}
         </div>
+        )}
 
       </div>
     </div>

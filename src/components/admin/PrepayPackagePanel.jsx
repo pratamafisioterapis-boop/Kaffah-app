@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
-const wita = (value) => new Date(new Date(value).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 const fmtDate = (ymd) => {
   if (!ymd) return '-';
   const d = new Date(`${ymd}T00:00:00`);

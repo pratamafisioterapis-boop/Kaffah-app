@@ -5,6 +5,7 @@ import { AlertCircle, RefreshCw, LayoutGrid } from 'lucide-react';
 import FinanceTile, { TileLoading } from '@/components/owner/finance/FinanceTile';
 import { Ring } from '@/components/owner/finance/charts';
 import { getCachedClinicId } from '@/lib/api';
+import { clinicToday } from '@/lib/clinicTime';
 
 const SlotUtilizationChart = ({ className }) => {
   const [data, setData] = useState([]);
@@ -16,11 +17,8 @@ const SlotUtilizationChart = ({ className }) => {
   setError(null);
 
   try {
-    // Gunakan timezone Asia/Makassar (WITA) agar sesuai dengan server
-    const now = new Date();
-    const offset = 8; // WITA = UTC+8
-    const wita = new Date(now.getTime() + (offset * 60 * 60 * 1000));
-    const today = wita.toISOString().split('T')[0];
+    // Tanggal hari ini menurut zona waktu klinik (clinics.timezone)
+    const today = clinicToday();
 
     const { data: sessionData } = await supabase.auth.getSession();
     const userId = sessionData?.session?.user?.id;

@@ -1,3 +1,4 @@
+import { getClinicTimezone } from '@/lib/clinicTime';
 // "Mode Beban Ringan" — a per-admin-account, display-only view filter.
 //
 // When an admin switches it on (Setup Akun), every read that admin makes of
@@ -48,7 +49,7 @@ export const subscribeLightLoadMode = (fn) => {
 
 // Today in the clinic's timezone (WIB), as YYYY-MM-DD.
 const todayStr = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone() }).format(new Date());
 
 // Small stable string hash (FNV-1a) -> unsigned 32-bit int.
 const hash = (str) => {

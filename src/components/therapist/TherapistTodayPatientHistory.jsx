@@ -4,8 +4,9 @@ import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setD
 import { formatTime } from '@/lib/dateFormatHelpers';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, History, ChevronRight, CalendarCheck, Clock, Play, Square } from 'lucide-react';
+import { Loader2, History, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
+import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
 
 const TYPE_COLOR_PALETTE = [
   'bg-app-soft text-app-accent-hover border-app-accent/25',
@@ -65,6 +66,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
   const [recaps, setRecaps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const [exercisePatient, setExercisePatient] = useState(null);
   // patientId -> { lastVisitDate, fallbackDiagnosis }
   const [enrichment, setEnrichment] = useState({});
   const [actionLoadingId, setActionLoadingId] = useState(null);
@@ -303,6 +305,17 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                   )}
                 </div>
               )}
+              {p.patientId && (
+                <div className="px-2 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setExercisePatient({ id: p.patientId, name: p.name })}
+                    className="h-8 w-full text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                  >
+                    <Dumbbell className="w-3 h-3 mr-1.5" />Latihan
+                  </button>
+                </div>
+              )}
               </div>
             );
           })}
@@ -314,6 +327,8 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
           <History className="w-3 h-3" /> Ketuk pasien untuk lihat riwayat diagnosa &amp; SOAP lengkap
         </div>
       )}
+
+      <ClinicExerciseSessionDialog open={!!exercisePatient} onClose={() => setExercisePatient(null)} patient={exercisePatient} />
 
       <PatientClinicalHistoryDrawer
         isOpen={!!selectedPatient}

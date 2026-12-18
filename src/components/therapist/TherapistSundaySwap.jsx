@@ -151,7 +151,7 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
             <span className="text-xs font-bold bg-red-500 text-white rounded-full px-2 py-0.5">{incoming.length}</span>
           </h3>
           <p className="text-xs text-slate-500 -mt-1">Rekan Anda meminta Anda menggantikan jadwal masuknya di hari Minggu. Anda wajib menyetujui sebelum diteruskan ke owner.</p>
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {incoming.map((r) => (
               <SundaySwapCard
                 key={r.id}
@@ -199,7 +199,7 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3 space-y-5">
           <section className="rounded-app border border-slate-200 bg-white shadow-sm p-4 sm:p-5 space-y-4">
             <h3 className="font-bold text-slate-800 flex items-center gap-2">
@@ -222,7 +222,7 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
                 ) : candidates.length === 0 ? (
                   <p className="text-xs text-slate-500">Tidak ada terapis yang libur di tanggal ini.</p>
                 ) : (
-                  <div className="grid sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {candidates.map((c) => {
                       const selected = substitute?.id === c.id;
                       return (

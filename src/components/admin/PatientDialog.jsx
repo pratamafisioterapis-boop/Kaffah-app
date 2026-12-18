@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import {
@@ -25,13 +26,16 @@ import { Loader2, PackageX, CalendarClock, AlertCircle, Trash2, CheckCircle, XCi
 import { useToast } from "@/components/ui/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { PRAXIS_CLINIC_ID, KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import GoogleReviewStatus from '@/components/admin/GoogleReviewStatus';
 
 const RELIGION_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'];
 const MAX_KTP_SIZE = 5 * 1024 * 1024;
 
 const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, userDetails } = useAuth();
+  const hideReferral = userDetails?.clinic_id === PRAXIS_CLINIC_ID;
   
   // Helper to safely format date for HTML input
   const safeDate = (dateVal) => {
@@ -123,14 +127,16 @@ const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) 
     const handle = setTimeout(async () => {
       setReferrerSearching(true);
       try {
-        let query = supabase
-          .from('patients')
-          .select('id, full_name, nickname, phone, medical_record_number')
-          .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,medical_record_number.ilike.%${q}%`)
-          .eq('status', 'aktif')
-          .limit(8);
-        if (initialData?.id) query = query.neq('id', initialData.id);
-        const { data, error } = await query;
+        const { data, error } = await searchPatientsWith(referrerQuery, (orFilter) => {
+          let query = supabase
+            .from('patients')
+            .select('id, full_name, nickname, phone, medical_record_number')
+            .or(orFilter)
+            .eq('status', 'aktif')
+            .limit(8);
+          if (initialData?.id) query = query.neq('id', initialData.id);
+          return query;
+        });
         if (!error) setReferrerResults(data || []);
       } catch (err) {
         console.error('Referrer search failed:', err);
@@ -554,6 +560,13 @@ const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) 
                       </div>
                     </div>
 
+                    {/* Status Google Review (Kaffah, pasien yang sudah tersimpan) */}
+                    {initialData?.id && userDetails?.clinic_id === KAFFAH_CLINIC_ID && (
+                      <div className="md:col-span-2">
+                        <GoogleReviewStatus patientId={initialData.id} />
+                      </div>
+                    )}
+
                     {/* Medical Record Number */}
                     <div className="space-y-1">
                       <Label htmlFor="medical_record_number">No. Rekam Medis (Auto)</Label>
@@ -680,6 +693,7 @@ const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) 
                       </div>
                   </div>
 
+                  {!hideReferral && (
                   {/* Referral (Direferensikan oleh Pasien) */}
                   <div className="space-y-1">
                     <Label className="flex items-center gap-1">
@@ -755,6 +769,7 @@ const PatientDialog = ({ open, onOpenChange, onSubmit, initialData, onDelete }) 
                       Jika pasien ini direferensikan oleh pasien lama, cari & pilih nama pasien tersebut agar reward WhatsApp otomatis terkirim ke pasien lama saat terapi pertama pasien ini selesai.
                     </p>
                   </div>
+                  )}
 
                   {/* Pekerjaan & Agama */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

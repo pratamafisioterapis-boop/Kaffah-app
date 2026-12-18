@@ -6,12 +6,18 @@ import PortalInboxCard from './PortalInboxCard';
 import TherapistTargetRing from './TherapistTargetRing';
 import TherapistWeeklyBars from './TherapistWeeklyBars';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
+import { useSimpleMode } from '@/hooks/useSimpleMode';
+import { usePostopOverview } from '@/hooks/usePostopOverview';
+import SimpleHome from '@/components/simple/SimpleHome';
+import { useNavigate } from 'react-router-dom';
+import { todayWita } from '@/lib/soapFirst';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
 import SoapViolationCard from './SoapViolationCard';
 import AvailableSlotsWidget from './AvailableSlotsWidget';
 import TherapistMetrics from './TherapistMetrics';
 import TherapistPerformanceWidget from './TherapistPerformanceWidget';
 import MonthlyReportWidget from './MonthlyReportWidget';
+import PreviousPeriodTipsWidget from './PreviousPeriodTipsWidget';
 import TherapistTodayPatientHistory from './TherapistTodayPatientHistory';
 import TherapistPatientTypeDistribution from './TherapistPatientTypeDistribution';
 import { Loader2, RefreshCcw } from 'lucide-react';
@@ -24,6 +30,9 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   const [error, setError] = useState(null);
   const [todayRecapsCount, setTodayRecapsCount] = useState(0);
   const portalEnabled = usePortalEnabled();
+  const { simple: simpleMode } = useSimpleMode();
+  const navigate = useNavigate();
+  const overview = usePostopOverview(simpleMode ? therapistProfile?.clinic_id : null, todayWita());
 
   const loadData = async () => {
     if (!user?.id) return;
@@ -103,6 +112,18 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   // Susunan desktop (12 kolom): Pasien Hari Ini memanjang dua baris di kiri; kanan terdiri dari dua baris
   // kartu yang sejajar. Tanpa Clinara pasien, Target melebar mengisi baris pertama.
   const cell = 'min-w-0 [&>*]:h-full empty:hidden';
+  // Klinik pasca operasi / sport medicine: beranda hanya pasien hari ini + chat Clinara.
+  // Target, distribusi tipe pasien, performa, laporan bulanan tidak relevan di sana.
+  if (simpleMode) {
+    return (
+      <>
+        <SimpleHome therapist={therapistProfile} today={today} overview={overview} todayStr={todayWita()} />
+        {portalEnabled && (
+          <div className="mx-auto mt-2 w-full max-w-2xl lg:max-w-6xl"><PortalInboxCard therapistId={therapistProfile.id} /></div>
+        )}
+      </>
+    );
+  }
   return (
     <div className="space-y-4 animate-in fade-in duration-200 ease-out">
       <TherapistHero therapistName={therapistProfile.name} today={today} />
@@ -127,6 +148,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
           <TherapistWeeklyBars therapist={therapistProfile} />
         </div>
       </div>
+      <PreviousPeriodTipsWidget therapist={therapistProfile} />
       <TherapistPerformanceWidget therapist={therapistProfile} userId={user.id} />
       <MonthlyReportWidget therapistId={therapistProfile.id} therapistUserId={therapistProfile.user_id} />
       <TherapistMetrics therapist={therapistProfile} userId={user.id} />

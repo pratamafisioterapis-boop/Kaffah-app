@@ -58,6 +58,8 @@ const SoapFirstSettingsPanel = () => {
         nebulizer_base_price: Math.max(Number(form.nebulizer_base_price) || 0, 0),
         nebulizer_mask_price: Math.max(Number(form.nebulizer_mask_price) || 0, 0),
         nebulizer_drug_price: Math.max(Number(form.nebulizer_drug_price) || 0, 0),
+        // Kolom ini ada setelah migrasi NPRS; sebelum itu tidak ikut dikirim.
+        ...('nprs_required' in form ? { nprs_required: !!form.nprs_required } : {}),
         updated_at: new Date().toISOString(),
         updated_by: userDetails?.id || null,
       }).eq('clinic_id', clinicId);
@@ -123,6 +125,17 @@ const SoapFirstSettingsPanel = () => {
             <input type="checkbox" checked={!!form.enabled} onChange={(e) => setF('enabled', e.target.checked)} />
             Aktifkan aturan SOAP sebelum pembayaran
           </label>
+          {'nprs_required' in form && (
+            <label className="flex items-start gap-2 text-sm font-medium">
+              <input type="checkbox" className="mt-1" checked={!!form.nprs_required} onChange={(e) => setF('nprs_required', e.target.checked)} />
+              <span>
+                Wajibkan NPRS untuk diagnosa yang ditandai
+                <span className="block text-xs font-normal text-slate-500">
+                  SOAP tidak bisa disimpan sebelum skala nyeri diisi: di Objective pada sesi pertama, dan NPRS hari ini pada sesi lanjutan diagnosa yang sama.
+                </span>
+              </span>
+            </label>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Berlaku untuk rekap mulai tanggal</Label>

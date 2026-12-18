@@ -139,7 +139,7 @@ const OnboardingChecklist = () => {
         { count: packageTypeCount },
         { count: bankAccountCount },
       ] = await Promise.all([
-        supabase.from('clinics').select('logo_url, stamp_url, address, phone').eq('id', clinicId).single(),
+        supabase.from('clinics').select('logo_url, stamp_url, address, phone, postop_enabled').eq('id', clinicId).single(),
         supabase.from('users').select('avatar_url').eq('id', userId).single(),
         supabase.from('physiotherapists').select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId),
         supabase.from('therapist_schedules').select('id', { count: 'exact', head: true }).eq('clinic_id', clinicId).eq('is_active', true),
@@ -150,6 +150,13 @@ const OnboardingChecklist = () => {
       ]);
 
       if (!active) return;
+
+      // Klinik pemantauan pasca operasi (mode sederhana) tidak memakai langkah setup klinik penuh.
+      if (clinic?.postop_enabled) {
+        setStatus({ __done: true });
+        setLoading(false);
+        return;
+      }
 
       const next = {
         splash_photo: !!authUser?.avatar_url,

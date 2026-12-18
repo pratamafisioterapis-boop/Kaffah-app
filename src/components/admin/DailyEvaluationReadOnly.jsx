@@ -51,7 +51,7 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
       // Filter via inner join ke patients.clinic_id di database. Sebelumnya memakai
       // getPatients() yang dibatasi 50 pasien aktif teratas, sehingga evaluasi harian
       // untuk klinik dengan banyak pasien (mis. >50) hanya menampilkan sebagian kecil data.
-      const { data, error } = await supabase.from('medical_records').select(`*, patient:patients!inner(id, full_name, medical_record_number, clinic_id), therapist:users!created_by(full_name)`).eq('patient.clinic_id', userRow.clinic_id).order('created_at', { ascending: false });
+      const { data, error } = await supabase.from('medical_records').select(`*, patient:patients!inner(id, full_name, medical_record_number, birth_date, gender, phone, clinic_id), recap:daily_recaps!daily_recap_id(recap_date, admission_number, status), therapist:users!created_by(full_name)`).eq('patient.clinic_id', userRow.clinic_id).order('created_at', { ascending: false });
       if (error) throw error;
       const grouped = {};
       (await fillTherapistNames(supabase, data)).forEach(record => {

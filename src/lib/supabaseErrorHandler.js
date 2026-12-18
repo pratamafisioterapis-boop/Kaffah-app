@@ -24,9 +24,11 @@ export const handleSupabaseError = (error, context = 'Unknown Context') => {
   const isAuthError = 
     errorCode === '401' || 
     errorCode === 'PGRST301' || 
-    errorCode === 'PGRST116' || 
     errorMessage.toLowerCase().includes('jwt') ||
     errorMessage.toLowerCase().includes('unauthorized');
+
+  // PGRST116 = query tidak mengembalikan baris (mis. update ditolak RLS), bukan sesi habis.
+  const isNoRowsError = errorCode === 'PGRST116';
 
   const isCorsError = errorMessage.toLowerCase().includes('cors') || errorMessage.toLowerCase().includes('access-control');
 
@@ -47,6 +49,8 @@ export const handleSupabaseError = (error, context = 'Unknown Context') => {
     userMessage = 'Masalah koneksi internet. Silakan periksa koneksi Anda.';
   } else if (isCorsError) {
     userMessage = 'Terjadi kesalahan akses (CORS). Silakan coba lagi.';
+  } else if (isNoRowsError) {
+    userMessage = 'Data tidak ditemukan atau Anda tidak punya izin mengubahnya.';
   } else if (isAuthError) {
     userMessage = 'Sesi Anda telah berakhir. Silakan login kembali.';
   }

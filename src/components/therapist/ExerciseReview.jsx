@@ -208,11 +208,11 @@ const ExerciseReview = ({ therapist }) => {
                 <label htmlFor="rv-dose" className={LABEL}>Dosis</label>
                 <Input id="rv-dose" value={form.dose} onChange={setField('dose')} />
               </div>
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => { setActiveId(null); setVideoUrl(null); }} disabled={saving}>
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex items-center gap-2 border-t border-app-border bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-4">
+                <Button type="button" variant="outline" className="h-12 shrink-0 rounded-[16px] px-4 font-bold" onClick={() => { setActiveId(null); setVideoUrl(null); }} disabled={saving}>
                   Batal
                 </Button>
-                <Button type="submit" disabled={saving || form.name.trim().length < 3 || !form.grp.trim()}>
+                <Button type="submit" className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold" disabled={saving || form.name.trim().length < 3 || !form.grp.trim()}>
                   {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />} {activeReview ? 'Simpan perubahan' : 'Simpan & tandai direview'}
                 </Button>
               </div>

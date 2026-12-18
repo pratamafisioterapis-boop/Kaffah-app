@@ -11,11 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import SearchableSelect from '@/components/ui/searchable-select';
 import RecapInvoiceItems, { itemsNetTotal } from '@/components/shared/RecapInvoiceItems';
 import AlkesInvoiceModal from './AlkesInvoiceModal';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const PAYMENT_METHODS = ['Cash', 'Qris', 'Transfer', 'Debit', 'Credit'];
 
 const todayWITA = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 
