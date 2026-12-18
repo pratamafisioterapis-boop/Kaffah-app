@@ -16,6 +16,7 @@ import WhatsAppMessagePreview from './WhatsAppMessagePreview';
 import WhatsAppScheduleConfig from './WhatsAppScheduleConfig';
 import WhatsAppLogs from './WhatsAppLogs';
 import WhatsAppAiAssistant from './WhatsAppAiAssistant';
+import IgPublishQueue from './IgPublishQueue';
 
 import WhatsAppCloudPanel from '@/components/owner/WhatsAppCloudPanel';
 import { WA_CLOUD_ENABLED } from '@/lib/waCloud';
@@ -615,6 +616,9 @@ const WhatsAppSettings = ({ hideApiKey = false }) => {
                     <TabsTrigger value="ai" className="data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 px-3 sm:px-4 py-2 rounded-app-sm gap-2 shrink-0">
                         <Bot className="w-3 h-3" /> Asisten AI
                     </TabsTrigger>
+                    <TabsTrigger value="instagram" className="data-[state=active]:bg-pink-50 data-[state=active]:text-pink-700 px-3 sm:px-4 py-2 rounded-app-sm gap-2 shrink-0">
+                        Instagram
+                    </TabsTrigger>
                     <TabsTrigger value="logs" className="data-[state=active]:bg-slate-100 px-3 sm:px-4 py-2 rounded-app-sm gap-2 shrink-0">
                         <History className="w-3 h-3" /> Riwayat
                     </TabsTrigger>
@@ -628,6 +632,10 @@ const WhatsAppSettings = ({ hideApiKey = false }) => {
 
                 <TabsContent value="ai">
                     <WhatsAppAiAssistant />
+                </TabsContent>
+
+                <TabsContent value="instagram">
+                    <IgPublishQueue />
                 </TabsContent>
 
                 <TabsContent value="logs">
