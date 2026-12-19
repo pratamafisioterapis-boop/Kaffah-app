@@ -57,6 +57,7 @@ export function validateDraft(
   minChars: number = DRAFT_MIN_CHARS,
 ): { ok: true } | { ok: false; reason: string } {
   if (text.includes("!")) return { ok: false, reason: "masih ada tanda seru" };
+  if (!endsCleanly(text)) return { ok: false, reason: "kalimat belum selesai" };
   if (text.length < minChars) return { ok: false, reason: "terlalu pendek" };
   if (text.length > DRAFT_MAX_CHARS) return { ok: false, reason: "terlalu panjang" };
   if (/https?:\/\/|www\./i.test(text)) return { ok: false, reason: "memuat tautan" };
@@ -67,6 +68,11 @@ export function validateDraft(
     return { ok: false, reason: `pembuka "${key}" sudah sering dipakai` };
   }
   return { ok: true };
+}
+
+/** Draf harus berakhir dengan tanda baca. Draf yang berhenti di tengah kalimat dianggap terpotong. */
+export function endsCleanly(text: string | null | undefined): boolean {
+  return /[.?]$/.test(String(text ?? "").trim());
 }
 
 /** Pembuka yang sebaiknya dihindari, diambil dari draf terbaru (maks 15). */

@@ -26,6 +26,7 @@ import {
   buildSystemPrompt,
   buildUserPrompt,
   minCharsFor,
+  endsCleanly,
   mentionsReviewerName,
   sanitizeReply,
   starToNumber,
@@ -171,7 +172,7 @@ async function callClaude(system: string, user: string): Promise<string> {
     headers: { "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: REPLY_MODEL,
-      max_tokens: 400,
+      max_tokens: 700,
       temperature: 1,
       system,
       messages: [{ role: "user", content: user }],
@@ -386,7 +387,9 @@ async function reissueNamed(sb: ReturnType<typeof db>, clinicId: string): Promis
     .eq("draft_status", "pending")
     .not("telegram_message_id", "is", null)
     .limit(200);
-  const named = (data ?? []).filter((r: Row) => mentionsReviewerName(String(r.draft_reply ?? ""), r.reviewer_name));
+  const named = (data ?? []).filter(
+    (r: Row) => mentionsReviewerName(String(r.draft_reply ?? ""), r.reviewer_name) || !endsCleanly(String(r.draft_reply ?? "")),
+  );
   if (named.length === 0) return 0;
   const recent = await recentDrafts(sb, clinicId);
   const chatId = await approvalChatId(sb);
@@ -430,8 +433,8 @@ async function notifyPending(sb: ReturnType<typeof db>, clinicId: string): Promi
   let sent = 0;
   const chatId = await approvalChatId(sb);
   for (const row of data ?? []) {
-    // Draf yang masih memuat nama penulis dibuat ulang dulu, jangan dikirim.
-    if (mentionsReviewerName(String(row.draft_reply ?? ""), row.reviewer_name)) {
+    // Draf yang masih memuat nama penulis atau terpotong dibuat ulang dulu, jangan dikirim.
+    if (mentionsReviewerName(String(row.draft_reply ?? ""), row.reviewer_name) || !endsCleanly(String(row.draft_reply ?? ""))) {
       const fresh = await makeDraft(row, await recentDrafts(sb, clinicId));
       if (!("text" in fresh)) continue;
       row.draft_reply = fresh.text;
