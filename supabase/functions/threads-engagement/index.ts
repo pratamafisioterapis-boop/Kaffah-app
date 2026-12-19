@@ -152,13 +152,21 @@ async function notifiedToday(sb: Row): Promise<number> {
 }
 
 // ---------- Telegram: kirim draf ----------
+// Tujuan draf: grup yang didaftarkan lewati /grup_threads (route threads_engagement); cadangan chat pribadi owner.
+async function draftChatId(sb: Row): Promise<string> {
+  const { data } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "threads_engagement").maybeSingle();
+  const group = String(data?.chat_id ?? "").trim();
+  return group || CHAT_ID;
+}
+
 async function notify(sb: Row, row: Row, text: string) {
-  const out = await tg("sendMessage", {
-    chat_id: CHAT_ID,
-    text,
-    reply_markup: keyboard(row.short_key),
-    disable_web_page_preview: true,
-  });
+  const payload = { text, reply_markup: keyboard(row.short_key), disable_web_page_preview: true };
+  const target = await draftChatId(sb);
+  let out = await tg("sendMessage", { chat_id: target, ...payload });
+  if (!out.ok && target !== CHAT_ID) {
+    // Grup tidak bisa dijangkau (mis. bot dikeluarkan): kirim ke chat pribadi owner.
+    out = await tg("sendMessage", { chat_id: CHAT_ID, ...payload });
+  }
   if (!out.ok) return false;
   await sb.from("threads_engagement_items").update({
     tg_message_id: out.result?.message_id ?? null, status: "sent", notified_at: new Date().toISOString(),
@@ -303,6 +311,8 @@ async function handleCallback(sb: Row, cb: Row) {
   if (!m) return answer("Tombol tidak dikenal");
   const [, action, key] = m;
   const msgId = cb.message?.message_id;
+  // Edit selalu di chat tempat pesan draf berada (grup atau chat pribadi owner).
+  const chatId = cb.message?.chat?.id ?? CHAT_ID;
   const original = String(cb.message?.text ?? "");
 
   const { data: row } = await sb.from("threads_engagement_items").select("*").eq("short_key", key).maybeSingle();
@@ -312,7 +322,7 @@ async function handleCallback(sb: Row, cb: Row) {
     const { data: upd } = await sb.from("threads_engagement_items").update({ status: "skipped", updated_at: new Date().toISOString() })
       .eq("id", row.id).in("status", ["sent", "pending"]).select("id").maybeSingle();
     if (!upd) return answer("Sudah diproses");
-    await tg("editMessageText", { chat_id: CHAT_ID, message_id: msgId, text: `${original}\n\n⏭ Dilewati`, reply_markup: { inline_keyboard: [] }, disable_web_page_preview: true });
+    await tg("editMessageText", { chat_id: chatId, message_id: msgId, text: `${original}\n\n⏭ Dilewati`, reply_markup: { inline_keyboard: [] }, disable_web_page_preview: true });
     return answer("Dilewati");
   }
 
@@ -322,7 +332,7 @@ async function handleCallback(sb: Row, cb: Row) {
     const out = await makeDraft(row.keyword, row.post_text, recent);
     if (!("text" in out)) return answer(`Gagal membuat draf: ${out.error}`);
     await sb.from("threads_engagement_items").update({ draft_text: out.text, draft_model: DRAFT_MODEL, draft_error: null, updated_at: new Date().toISOString() }).eq("id", row.id);
-    await tg("editMessageText", { chat_id: CHAT_ID, message_id: msgId, text: approvalText(viewOf(row, out.text)), reply_markup: keyboard(key), disable_web_page_preview: true });
+    await tg("editMessageText", { chat_id: chatId, message_id: msgId, text: approvalText(viewOf(row, out.text)), reply_markup: keyboard(key), disable_web_page_preview: true });
     return answer("Draf baru dibuat");
   }
 
@@ -342,7 +352,7 @@ async function handleCallback(sb: Row, cb: Row) {
     const replyId = await publishReply(creds as ThreadsCreds, row.threads_post_id, row.draft_text);
     const now = new Date().toISOString();
     await sb.from("threads_engagement_items").update({ status: "posted", posted_at: now, reply_id: replyId, post_error: null, updated_at: now }).eq("id", row.id);
-    await tg("editMessageText", { chat_id: CHAT_ID, message_id: msgId, text: `${original}\n\n✅ Tayang di Threads`, reply_markup: { inline_keyboard: [] }, disable_web_page_preview: true });
+    await tg("editMessageText", { chat_id: chatId, message_id: msgId, text: `${original}\n\n✅ Tayang di Threads`, reply_markup: { inline_keyboard: [] }, disable_web_page_preview: true });
     return answer("Balasan tayang di Threads");
   } catch (e) {
     const msg = (e as Error)?.message || String(e);
