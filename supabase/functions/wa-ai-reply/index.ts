@@ -12,7 +12,7 @@
 // Deploy dengan verify_jwt = false (autentikasi lewat bearer service role di bawah).
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
-import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igSendAndRecord, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv } from "../_shared/instagram.ts";
+import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igSendAndRecord, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv, shortenWaLink } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
@@ -4665,7 +4665,7 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
 }
 
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
-async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: string | null }): Promise<string> {
+async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | null; contact_name?: string | null }): Promise<string> {
   let wa = "";
   let clinicName = "";
   try {
@@ -4675,7 +4675,11 @@ async function igHint(admin: Admin, clinicId: string, conv?: { contact_name?: st
     clinicName = String(c?.name || "").trim();
     if (!wa) wa = String(c?.phone || "").trim();
   } catch { /* tanpa nomor: tetap arahkan ke WhatsApp klinik */ }
-  const link = wa ? igWaLink(wa, clinicName, conv?.contact_name, witaParts(new Date()).minutes) : "";
+  const longLink = wa ? igWaLink(wa, clinicName, conv?.contact_name, witaParts(new Date()).minutes) : "";
+  // Di DM cukup link pendek kaffahphysio.id/wa/<kode>; pesan pembuka lengkapnya tetap sama (disimpan di wa_short_links).
+  const link = longLink
+    ? await shortenWaLink(admin, { clinicId, conversationId: conv?.id ?? null, longUrl: longLink, base: Deno.env.get("SHORT_LINK_BASE") })
+    : "";
   const ajak = igHandoffInstruction(link);
   return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
     "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +

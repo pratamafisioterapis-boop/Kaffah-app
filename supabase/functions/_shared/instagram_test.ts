@@ -13,6 +13,9 @@ import {
   igWaLink,
   isUnifiedToken,
   salamUntukJam,
+  shortenWaLink,
+  shortWaCode,
+  shortWaUrl,
   splitIgText,
   validSignature,
 } from "./instagram.ts";
@@ -146,4 +149,63 @@ Deno.test("igSendAndRecord: gagal kirim dicatat failed, tanpa token tidak memang
   assertEquals(inserted.length, 1);
   assertEquals(inserted[0].row.status, "failed");
   assertEquals(inserted[0].row.channel, "instagram");
+});
+
+// ---- Link WA pendek (/wa/<kode>) ----
+
+Deno.test("kode link pendek: 8 karakter, alfabet aman, acak", () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 500; i++) {
+    const c = shortWaCode();
+    assert(/^[A-HJ-NP-Za-km-z2-9]{8}$/.test(c), c);
+    seen.add(c);
+  }
+  assertEquals(seen.size, 500);
+});
+
+Deno.test("url link pendek memakai domain klinik", () => {
+  assertEquals(shortWaUrl(null, "Ab3dEf7h"), "https://kaffahphysio.id/wa/Ab3dEf7h");
+  assertEquals(shortWaUrl("https://contoh.id/", "Ab3dEf7h"), "https://contoh.id/wa/Ab3dEf7h");
+});
+
+function fakeDb(opts: { existing?: string; failInsert?: boolean } = {}) {
+  const inserted: any[] = [];
+  const db = {
+    inserted,
+    from: (_t: string) => ({
+      select: () => {
+        const q: any = { eq: () => q, limit: () => q, maybeSingle: async () => ({ data: opts.existing ? { code: opts.existing } : null }) };
+        return q;
+      },
+      insert: async (row: any) => {
+        if (opts.failInsert) return { error: { code: "42P01" } };
+        inserted.push(row);
+        return { error: null };
+      },
+    }),
+  };
+  return db;
+}
+
+Deno.test("shortenWaLink: simpan teks lengkap, kembalikan link pendek", async () => {
+  const long = igWaLink(WA, KLINIK, "@adiptm (Adi Pratama)", jam(21));
+  const db = fakeDb();
+  const short = await shortenWaLink(db, { clinicId: "c1", conversationId: "v1", longUrl: long });
+  assert(/^https:\/\/kaffahphysio\.id\/wa\/[A-Za-z0-9]{8}$/.test(short), short);
+  assertEquals(db.inserted.length, 1);
+  assertEquals(db.inserted[0].target_url, long);
+  assertEquals(db.inserted[0].conversation_id, "v1");
+});
+
+Deno.test("shortenWaLink: percakapan + teks sama memakai kode lama", async () => {
+  const long = igWaLink(WA, KLINIK, "Budi", jam(9));
+  const db = fakeDb({ existing: "OldCode99" });
+  assertEquals(await shortenWaLink(db, { clinicId: "c1", conversationId: "v1", longUrl: long }), "https://kaffahphysio.id/wa/OldCode99");
+  assertEquals(db.inserted.length, 0);
+});
+
+Deno.test("shortenWaLink: gagal simpan tetap kirim tautan panjang", async () => {
+  const long = igWaLink(WA, KLINIK, "Budi", jam(9));
+  assertEquals(await shortenWaLink(fakeDb({ failInsert: true }), { clinicId: "c1", conversationId: null, longUrl: long }), long);
+  assertEquals(await shortenWaLink(fakeDb(), { clinicId: "c1", longUrl: "https://contoh.id/x" }), "https://contoh.id/x");
 });
