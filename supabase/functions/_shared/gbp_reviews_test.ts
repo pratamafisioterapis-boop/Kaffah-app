@@ -2,6 +2,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   approvalMessage,
   avoidOpenings,
+  minCharsFor,
   openingKey,
   sanitizeReply,
   starToNumber,
@@ -48,4 +49,13 @@ Deno.test("approvalMessage tidak memakai tanda seru dan menandai ulasan rendah",
   const msg = approvalMessage({ reviewer: "Budi", stars: 2, when: "12 Des 2026", comment: "Lama", draft: long("Mohon maaf.") });
   assert(msg.startsWith("⚠️ ULASAN RENDAH"));
   assert(msg.includes("(2/5)"));
+});
+
+Deno.test("minCharsFor melonggarkan batas untuk ulasan tanpa teks atau sangat pendek", () => {
+  assertEquals(minCharsFor(null), 60);
+  assertEquals(minCharsFor("Bagus"), 60);
+  assertEquals(minCharsFor("Terapisnya ramah dan sabar menjelaskan gerakan latihan di rumah."), 120);
+  const short = "Terima kasih sudah berkunjung, Kak. Kami senang bisa membantu.";
+  assertEquals(validateDraft(short, [], minCharsFor("Bagus")).ok, true);
+  assertEquals(validateDraft(short, [], minCharsFor("Terapisnya ramah dan sabar menjelaskan gerakan latihan di rumah.")).ok, false);
 });

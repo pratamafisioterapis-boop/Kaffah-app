@@ -70,8 +70,8 @@ const GoogleBusinessSettings = () => {
       toast({ variant: 'destructive', title: 'Sinkron Gagal', description: error?.message || 'Sinkron ulasan belum berhasil.' });
     } else {
       toast({
-        title: 'Sinkron selesai',
-        description: `Ulasan ditarik: ${data.fetched ?? 0}. Draf balasan baru: ${data.drafted ?? 0}. Balasan tidak dikirim sebelum disetujui.`,
+        title: 'Tarik ulasan selesai',
+        description: `Ulasan ditarik: ${data.fetched ?? 0}. Draf untuk ${data.drafts_queued ?? 0} ulasan dibuat di latar. Tekan lagi beberapa menit kemudian bila masih ada yang belum berdraf. Balasan tidak dikirim sebelum disetujui.`,
       });
     }
     fetchStatus();

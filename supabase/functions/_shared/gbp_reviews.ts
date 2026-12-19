@@ -39,15 +39,25 @@ export function normalizeForCompare(text: string): string {
 }
 
 export const DRAFT_MIN_CHARS = 120;
+export const DRAFT_MIN_CHARS_SHORT = 60;
 export const DRAFT_MAX_CHARS = 700;
+
+/** Ulasan tanpa teks atau sangat pendek cukup dibalas singkat. */
+export function minCharsFor(comment: string | null | undefined): number {
+  return String(comment ?? "").trim().length < 40 ? DRAFT_MIN_CHARS_SHORT : DRAFT_MIN_CHARS;
+}
 
 /**
  * Periksa draf setelah sanitizeReply. `recent` berisi draf terakhir yang sudah dibuat klinik.
- * Mengembalikan alasan penolakan (kosong bila lolos).
+ * Mengembalikan alasan penolakan (kosong bila lolos). `minChars` dari minCharsFor(komentar).
  */
-export function validateDraft(text: string, recent: string[]): { ok: true } | { ok: false; reason: string } {
+export function validateDraft(
+  text: string,
+  recent: string[],
+  minChars: number = DRAFT_MIN_CHARS,
+): { ok: true } | { ok: false; reason: string } {
   if (text.includes("!")) return { ok: false, reason: "masih ada tanda seru" };
-  if (text.length < DRAFT_MIN_CHARS) return { ok: false, reason: "terlalu pendek" };
+  if (text.length < minChars) return { ok: false, reason: "terlalu pendek" };
   if (text.length > DRAFT_MAX_CHARS) return { ok: false, reason: "terlalu panjang" };
   if (/https?:\/\/|www\./i.test(text)) return { ok: false, reason: "memuat tautan" };
   const norm = normalizeForCompare(text);
@@ -76,6 +86,7 @@ export function buildSystemPrompt(clinicName: string): string {
     "- Bahasa Indonesia yang hangat, sopan, dan natural. Sebut klinik dengan kata \"kami\".",
     "- Dilarang memakai tanda seru (!) sama sekali. Gunakan titik atau koma.",
     "- 2 sampai 4 kalimat, sekitar 150 sampai 450 karakter. Tanpa poin-poin, tanpa emoji, tanpa tautan.",
+    "- Bila ulasan tanpa teks atau hanya beberapa kata, cukup 1 sampai 2 kalimat yang hangat dan singkat.",
     "- Tulis seolah manusia yang membalas sendiri: jangan memakai kalimat template yang sama dari ulasan lain.",
     "- Tanggapi hal spesifik dari isi ulasan bila ada (misalnya tentang terapis, suasana, atau hasil latihan).",
     "- Jangan menyebut diagnosis, data medis, jadwal, atau nama pasien lain. Jangan memastikan bahwa penulis adalah pasien.",
