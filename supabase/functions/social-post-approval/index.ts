@@ -109,6 +109,9 @@ export function renderDraft(row: Row): string {
       lines.push("");
     });
     if (row.notes) lines.push(`Catatan: ${row.notes}`);
+    if (row.threads_ready === false && ["pending", "sent", "approved"].includes(row.status)) {
+      lines.push("⚠️ Akun Threads belum tersambung ke aplikasi, jadi draf yang disetujui belum bisa diposting otomatis.");
+    }
   }
   lines.push("");
   const media = (row.media ?? []) as { type: string }[];
@@ -163,6 +166,7 @@ function keyboard(row: Row) {
 
 // Kirim (atau kirim ulang) pesan draf ke owner. Lampiran foto dikirim dulu sebagai pratinjau.
 async function sendDraft(sb: ReturnType<typeof db>, row: Row, opts: { previewMedia?: boolean } = {}) {
+  row = await withReady(sb, row);
   const media = (row.media ?? []) as { url: string; type: string }[];
   if (opts.previewMedia && media.length) {
     const group = media.slice(0, 10).map((m) => ({ type: m.type === "video" ? "video" : "photo", media: m.url }));
@@ -193,6 +197,7 @@ async function sendDraft(sb: ReturnType<typeof db>, row: Row, opts: { previewMed
 
 async function refreshMessage(row: Row) {
   if (!row.tg_message_id) return;
+  row = await withReady(db(), row);
   await tg("editMessageText", {
     chat_id: CHAT_ID,
     message_id: row.tg_message_id,
@@ -205,6 +210,17 @@ async function refreshMessage(row: Row) {
 async function load(sb: ReturnType<typeof db>, id: string): Promise<Row | null> {
   const { data } = await sb.from("social_posts").select("*").eq("id", id).maybeSingle();
   return data;
+}
+
+// Apakah token Threads tersedia (untuk peringatan di pesan draf Threads).
+let threadsReadyCache: boolean | null = null;
+async function withReady(sb: ReturnType<typeof db>, row: Row): Promise<Row> {
+  if (row?.platform !== "threads") return row;
+  if (threadsReadyCache === null) {
+    const { data } = await sb.from("threads_accounts").select("access_token").eq("clinic_id", row.clinic_id).maybeSingle();
+    threadsReadyCache = !!(data?.access_token || Deno.env.get("THREADS_ACCESS_TOKEN"));
+  }
+  return { ...row, threads_ready: threadsReadyCache };
 }
 
 // ---------- tombol ----------
@@ -477,6 +493,14 @@ async function threadsCreds(sb: ReturnType<typeof db>, clinicId: string): Promis
   let token = String(data?.access_token ?? "") || (Deno.env.get("THREADS_ACCESS_TOKEN") ?? "");
   const uid = String(data?.threads_user_id ?? "") || (Deno.env.get("THREADS_USER_ID") ?? "me");
   if (!token) return null;
+  if (!data?.access_token) {
+    // Token dari secret dipindah ke tabel supaya bisa diperbarui otomatis sebelum habis (60 hari).
+    await sb.from("threads_accounts").upsert({
+      clinic_id: clinicId, access_token: token, threads_user_id: uid === "me" ? null : uid,
+      token_refreshed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }, { onConflict: "clinic_id" });
+    return { token, uid };
+  }
   // Token panjang Threads berlaku 60 hari; perbarui bila sudah lebih dari 30 hari.
   if (data?.access_token && (!data.token_refreshed_at || Date.now() - new Date(data.token_refreshed_at).getTime() > 30 * 86400000)) {
     try {
@@ -670,6 +694,17 @@ Deno.serve(async (req) => {
       const cb = { id: "0", from: { id: Number(CHAT_ID) || CHAT_ID }, message: { chat: { id: Number(CHAT_ID) || CHAT_ID }, message_id: row.tg_message_id }, data: `sp:a:${row.id}` };
       // Samakan tipe id dengan cara Telegram mengirim (angka) tanpa mengubah perbandingan string.
       return json(await handleCallback(sb, cb));
+    }
+    if (action === "simulate_media") {
+      // Uji jalur lampiran: kirim satu foto contoh ke owner, lalu proses seolah owner membalas draf dengan foto itu.
+      // Hanya untuk baris dry_run. Body: { action, id, image_url }
+      const row = await load(sb, String(body?.id ?? ""));
+      if (!row?.dry_run || !row.tg_message_id) return json({ error: "hanya untuk draf uji (dry_run) yang sudah dikirim" }, 400);
+      const sent = await tg("sendPhoto", { chat_id: CHAT_ID, photo: String(body?.image_url ?? ""), caption: "Foto contoh untuk uji lampiran (tidak diposting)", reply_to_message_id: row.tg_message_id });
+      if (!sent.ok) return json({ error: sent.description }, 400);
+      const fake = { ...sent.result, from: { id: CHAT_ID }, chat: { id: CHAT_ID }, reply_to_message: { message_id: row.tg_message_id } };
+      const r = await handleMessage(sb, fake);
+      return json({ ...r, row: await load(sb, row.id) });
     }
     return json({ error: "action tidak dikenal" }, 400);
   } catch (e) {
