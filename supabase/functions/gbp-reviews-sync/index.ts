@@ -273,6 +273,11 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
       .order("create_time", { ascending: false, nullsFirst: false })
       .limit(500);
 
+    // Draf pending yang sudah ada dikirim ke Telegram dulu, sebelum pekerjaan latar dimulai.
+    // Kalau latar terpotong, pengiriman tetap sudah terjadi.
+    let notified = 0;
+    if (opts.notify) notified = await notifyPending(sb, clinicId);
+
     inBackground(draftInBackground(sb, clinicId, todo ?? [], opts.notify));
 
     await sb.from("google_business_settings").update({
@@ -284,7 +289,7 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
       updated_at: nowIso,
     }).eq("clinic_id", clinicId);
 
-    return { ok: true, fetched: rows.length, drafts_queued: (todo ?? []).length, background: true };
+    return { ok: true, fetched: rows.length, drafts_queued: (todo ?? []).length, notified, background: true };
   } catch (e) {
     const msg = (e as Error)?.message || String(e);
     console.error("gbp sync gagal:", msg);
@@ -320,6 +325,12 @@ async function draftInBackground(sb: ReturnType<typeof db>, clinicId: string, to
   console.log(`gbp draf latar: dibuat ${drafted}, gagal ${draftFailed}, sisa ${stoppedEarly ? "ada" : "tidak"}`);
 }
 
+/** Chat tujuan persetujuan ulasan: grup yang didaftarkan owner lewat /grup_ulasan, atau chat owner. */
+async function approvalChatId(sb: ReturnType<typeof db>): Promise<string> {
+  const { data } = await sb.from("telegram_group_routes").select("chat_id").eq("route", "gbp_reviews").maybeSingle();
+  return String(data?.chat_id ?? CHAT_ID);
+}
+
 /** Kirim draf yang belum pernah dikirim ke Telegram. Hanya ulasan dalam 30 hari terakhir, maks NOTIFY_LIMIT. */
 async function notifyPending(sb: ReturnType<typeof db>, clinicId: string): Promise<number> {
   const since = new Date(Date.now() - NOTIFY_WINDOW_DAYS * 86400000).toISOString();
@@ -333,11 +344,12 @@ async function notifyPending(sb: ReturnType<typeof db>, clinicId: string): Promi
     .order("create_time", { ascending: false })
     .limit(NOTIFY_LIMIT);
   let sent = 0;
+  const chatId = await approvalChatId(sb);
   for (const row of data ?? []) {
     const key = row.short_key ?? crypto.randomUUID().replace(/-/g, "").slice(0, 12);
     if (!row.short_key) await sb.from("google_business_reviews").update({ short_key: key }).eq("review_id", row.review_id);
     const out = await tg("sendMessage", {
-      chat_id: CHAT_ID,
+      chat_id: chatId,
       text: approvalMessage(viewOf(row)),
       reply_markup: keyboard(key),
       disable_web_page_preview: true,
@@ -368,7 +380,9 @@ function viewOf(row: Row) {
 async function handleCallback(sb: ReturnType<typeof db>, cb: Row) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text, show_alert: false });
   const fromId = String(cb.from?.id ?? "");
-  if (!CHAT_ID || fromId !== CHAT_ID) return answer("Tidak diizinkan");
+  // Diizinkan: tombol dari grup persetujuan (anggota grup), atau dari chat owner.
+  const fromGroup = String(cb.message?.chat?.id ?? "") === (await approvalChatId(sb));
+  if (!fromGroup && (!CHAT_ID || fromId !== CHAT_ID)) return answer("Tidak diizinkan");
 
   const m = /^gr:([asg]):([A-Za-z0-9]{6,32})$/.exec(String(cb.data ?? ""));
   if (!m) return answer("Tombol tidak dikenal");
