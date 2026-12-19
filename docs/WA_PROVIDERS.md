@@ -106,6 +106,22 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 - Nama klinik dan gaya jawaban AI per klinik: `wa_ai_settings.clinic_name` dan `ai_style` (tab Asisten AI). Knowledge per klinik: `wa_ai_settings.knowledge_override`.
 - Secret lain: `WATZAP_WEBHOOK_TOKEN` (lihat `supabase/functions/README.md`).
 
+### E. Komentar Threads (akun kaffah_physio) — balasan publik, bukan DM
+Threads API tidak punya DM, jadi jalur ini hanya **balasan publik di komentar postingan**. Ini jalur inbox ke-4
+(`channel = 'threads'`, `wa_id = 'th:<username>'`). Bukan nomor WhatsApp.
+| Fitur | Lokasi |
+|---|---|
+| Webhook komentar masuk | `supabase/functions/threads-webhook/` (GET verifikasi `THREADS_VERIFY_TOKEN`; POST tanda tangan `THREADS_APP_SECRET`). Ingest: `_shared/threads_events.ts`; parser & kirim: `_shared/threads.ts` |
+| Balasan AI ke komentar | `wa-ai-reply`: `sendText()` → `threadsSendAndRecord()`, dibalas sebagai `reply_to_id` komentar TERAKHIR pasien |
+| Saklar AI Threads | `wa_ai_settings.ai_threads_enabled` (bawaan MATI), tombol "Threads" di Pengaturan → Asisten AI (`AiChannelToggles.jsx`) |
+| Token | Tabel `threads_accounts` (sama dengan posting Threads di `social-post-approval`); cadangan secret `THREADS_ACCESS_TOKEN`, `THREADS_USER_ID`. Secret `THREADS_USERNAME` = `kaffah_physio` untuk melewati balasan akun sendiri |
+| Migrasi | `20261219160000_threads_comment_channel.sql` (channel `threads`, kolom saklar) |
+
+Batasan: tanpa DM; tanpa data pasien, jadwal pribadi, dan booking (alat dibatasi seperti DM Instagram tanpa nomor HP); tanpa flyer.
+Balasan manual dari aplikasi ditolak di `wa-inbox-send` (balasan Threads hanya lewat AI). Pesan pasien di Threads
+tidak punya nomor HP, jadi `isTherapistPhone` dan `patientIdsByPhone` dilewati untuk jalur ini.
+Deploy: fungsi `threads-webhook` (verify_jwt = false) ditambahkan ke whitelist workflow "Deploy WA functions".
+
 ## Jebakan / hal yang membingungkan
 
 1. **Tombol di kalender booking berlabel "Bablast" (sengaja dipertahankan), padahal saklar Watzap.**

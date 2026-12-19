@@ -10,6 +10,8 @@ const CHANNELS = [
   { key: 'ai_bablast_enabled', label: 'Bablast', hint: 'Nomor Kimmy' },
   // Instagram bawaan MATI (null/false = mati), dua jalur WhatsApp bawaan hidup.
   { key: 'ai_instagram_enabled', label: 'Instagram', hint: 'DM Instagram', defaultOff: true },
+  // Threads: balasan publik di komentar postingan klinik (bawaan mati).
+  { key: 'ai_threads_enabled', label: 'Threads', hint: 'Komentar Threads', defaultOff: true },
 ];
 
 // Saklar AI per jalur. Mati = AI tidak membalas dan tidak mengirim draf ke Telegram.
@@ -28,7 +30,7 @@ export default function AiChannelToggles() {
       setClinicId(cid);
       let { data, error } = await supabase
         .from('wa_ai_settings')
-        .select('enabled, ai_watzap_enabled, ai_bablast_enabled, ai_instagram_enabled')
+        .select('enabled, ai_watzap_enabled, ai_bablast_enabled, ai_instagram_enabled, ai_threads_enabled')
         .eq('clinic_id', cid)
         .maybeSingle();
       if (error) {

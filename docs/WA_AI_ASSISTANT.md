@@ -83,6 +83,16 @@ nomor uji, kontrol per percakapan (diserahkan ke admin / dijeda / cari chat untu
 Hanya owner yang dapat mengubah pengaturan; owner dan admin dapat mengelola status per percakapan.
 (Tampilan inbox percakapan `/owner/wa-inbox` yang disebut di docs/WHATSAPP_CLOUD_API.md tidak ada di repo ini.)
 
+## Komentar Threads (balasan publik) — belum di-deploy
+- Jalur `threads` (lihat `docs/WA_PROVIDERS.md` bagian E): AI membalas komentar di postingan klinik secara publik.
+  Alur sama dengan antrean WA (`enqueue` → `handleInbound`); mode `simulate | review | live` ikut pengaturan klinik.
+- Aktivasi berurutan: (1) jalankan migrasi `20261219160000_threads_comment_channel.sql`; (2) set secret
+  `THREADS_VERIFY_TOKEN`, `THREADS_APP_SECRET`, `THREADS_USERNAME=kaffah_physio`; (3) deploy `threads-webhook`
+  lewat workflow "Deploy WA functions"; (4) di Meta, langgan webhook Threads field `replies` ke URL
+  `.../functions/v1/threads-webhook`; (5) uji mode `review` dulu, lalu nyalakan saklar Threads.
+- Belum diuji dengan Threads API sungguhan (tidak ada akses dari sesi ini). Yang perlu dicek pertama kali: bentuk
+  payload `replies` (`parseThreadsWebhook`) dan tanda tangan webhook Threads.
+
 ## Yang belum ada
 - Uji dengan API Claude dan Watzap sungguhan belum dilakukan dari sesi ini.
 

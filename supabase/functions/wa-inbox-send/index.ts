@@ -6,6 +6,7 @@
 // Teks bebas hanya boleh dalam 24 jam sejak pesan terakhir pasien DI NOMOR ITU (aturan Meta).
 // Jendela dihitung per nomor: pasien yang chat ke Bablast tidak membuka jendela Watzap, dan sebaliknya.
 //   instagram → DM Instagram (percakapan wa_id "ig:<IGSID>"), lewat Instagram API (token di ig_accounts).
+//   threads → TIDAK didukung di sini (komentar Threads dibalas lewat AI saja, wa_id "th:<username>").
 // Pesan keluar dicatat dengan sent_by + channel, sehingga AI (wa-ai-reply) melihatnya sebagai balasan admin.
 
 import {
@@ -17,6 +18,7 @@ import {
   windowOpen,
 } from "../_shared/wa.ts";
 import { igSendAndRecord, isIgConv } from "../_shared/instagram.ts";
+import { isThreadsConv } from "../_shared/threads.ts";
 
 const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
 
@@ -49,6 +51,8 @@ Deno.serve(async (req) => {
       .select("id, clinic_id, wa_id")
       .eq("id", conversationId).eq("clinic_id", caller.clinicId).maybeSingle();
     if (!conv) return json({ success: false, error: "Percakapan tidak ditemukan" }, 404);
+    // Komentar Threads hanya dibalas asisten AI (balasan publik di bawah postingan); tidak lewat nomor WhatsApp.
+    if (isThreadsConv(conv)) return json({ success: false, error: "Komentar Threads dibalas lewat asisten AI, tidak dari sini" }, 400);
     // Percakapan Instagram selalu dibalas lewat DM Instagram, apa pun pilihan nomor di layar.
     if (isIgConv(conv)) channel = "instagram";
     else if (channel === "instagram") return json({ success: false, error: "Percakapan ini bukan DM Instagram" }, 400);
