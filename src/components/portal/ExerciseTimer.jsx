@@ -122,13 +122,35 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
     return () => clearInterval(id);
   }, [running, idx, goto, beep, steps]);
 
-  // Layar tetap menyala selama timer berjalan (bila perangkat mendukung).
+  // Layar HP tetap menyala selama timer dibuka (atur / berjalan / dijeda); boleh mati lagi setelah
+  // latihan selesai atau timer ditutup. Browser melepas kunci layar otomatis saat aplikasi ke latar
+  // belakang, jadi kunci diminta lagi begitu halaman terlihat kembali. Perangkat tanpa Wake Lock: diam saja.
+  const keepAwake = screen !== 'done';
   useEffect(() => {
-    if (!running || !navigator.wakeLock) return undefined;
+    if (!keepAwake || typeof navigator === 'undefined' || !navigator.wakeLock) return undefined;
     let dead = false;
-    navigator.wakeLock.request('screen').then((l) => { if (dead) l.release(); else lock.current = l; }).catch(() => {});
-    return () => { dead = true; lock.current?.release?.().catch(() => {}); lock.current = null; };
-  }, [running]);
+    let pending = false;
+    const acquire = async () => {
+      if (dead || pending || document.visibilityState !== 'visible' || (lock.current && !lock.current.released)) return;
+      pending = true;
+      try {
+        const l = await navigator.wakeLock.request('screen');
+        if (dead) { l.release().catch(() => {}); return; }
+        lock.current = l;
+      } catch { /* tidak didukung / ditolak: abaikan */ } finally { pending = false; }
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') acquire(); };
+    acquire();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      dead = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      lock.current?.release?.().catch(() => {});
+      lock.current = null;
+    };
+  }, [keepAwake]);
   useEffect(() => () => { try { audio.current?.close(); } catch { /* abaikan */ } }, []);
   // Video contoh ikut berhenti saat timer dijeda.
   useEffect(() => {

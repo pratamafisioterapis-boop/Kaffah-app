@@ -22,6 +22,16 @@ const SoapSessionReminder = ({ today }) => {
   const { session, remainingMin, level, progress } = reminder;
   const style = LEVEL_STYLE[level];
   const firstName = session.name.split(' ')[0];
+  // Sebut persis yang kurang. SOAP sudah ditulis tapi TTV belum diisi admin -> jangan tulis "Isi SOAP".
+  const parts = session.soapMissingParts || [];
+  const soapWritten = parts.length > 0 && !parts.includes('SOAP');
+  const others = parts.filter((x) => x !== 'SOAP');
+  const othersText = others.length === 2 ? `${others[0]} dan ${others[1]}` : others[0];
+  const ttvNote = (list) => (list.includes('TTV') ? ' (TTV diisi admin)' : '');
+  const title = soapWritten
+    ? `${othersText} ${firstName} belum diisi${ttvNote(others)}`
+    : `Isi SOAP ${firstName} sebelum sesi berakhir`;
+  const extra = !soapWritten && others.length ? ` · ${othersText} juga belum diisi${ttvNote(others)}` : '';
   const sisa = remainingMin > 0 ? `sisa ${remainingMin} menit` : 'waktu sesi sudah habis';
   const open = () => navigate(session.patientId
     ? `/therapist/records/new/${session.patientId}?date=${today.today}&dailyRecapId=${session.id}`
@@ -33,13 +43,13 @@ const SoapSessionReminder = ({ today }) => {
         <AlertTriangle className="h-[18px] w-[18px]" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13.5px] font-bold leading-tight text-[#10242F] lg:text-[15px]">Isi SOAP {firstName} sebelum sesi berakhir</p>
+        <p className="text-[13.5px] font-bold leading-tight text-[#10242F] lg:text-[15px]">{title}</p>
         <p className={cn('mt-0.5 text-xs leading-snug', style.sub)}>
-          Sesi {fmtClock(session.slot.start)}–{fmtClock(session.slot.end)} · {sisa}
+          Sesi {fmtClock(session.slot.start)}–{fmtClock(session.slot.end)} · {soapWritten ? 'SOAP sudah ditulis' : sisa}{extra}
         </p>
       </div>
       <button type="button" onClick={open} className={cn('h-9 shrink-0 rounded-xl px-3.5 text-sm font-bold transition', style.btn)}>
-        Isi SOAP
+        {soapWritten ? 'Lihat SOAP' : 'Isi SOAP'}
       </button>
       <span className={cn('absolute bottom-0 left-0 h-[3px] transition-[width] duration-500', style.fill)} style={{ width: `${Math.round(progress * 100)}%` }} />
     </div>

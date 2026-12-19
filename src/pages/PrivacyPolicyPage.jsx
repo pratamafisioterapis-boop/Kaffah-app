@@ -45,31 +45,41 @@ const SECTIONS = [
     ],
   },
   {
-    title: '5. Penyimpanan dan Keamanan',
+    title: '5. Pesan Instagram (Direct Message)',
+    body: [
+      'Jika Anda mengirim pesan Direct ke akun Instagram @kaffah_physio, kami menerima ID akun Instagram Anda (ID yang diberikan Meta, bukan nomor HP), nama dan username yang tampil di profil Anda, isi pesan, jenis lampiran (kami hanya mencatat jenisnya), dan waktu pesan.',
+      'Pesan tersebut dipakai untuk menjawab pertanyaan Anda tentang layanan, harga, dan jadwal umum. Asisten AI dapat membaca pesan Anda untuk menyusun jawaban, tetapi tidak dapat membuat booking dari Instagram. Bila Anda ingin booking atau mengubah jadwal, kami mengarahkan Anda ke WhatsApp klinik. Tautan WhatsApp yang kami kirim berisi salam dan nama akun Instagram Anda agar admin tahu asal percakapannya.',
+      'Kami tidak meminta kata sandi Instagram Anda, tidak mengakses data di luar percakapan Direct, dan tidak mengirim pesan kepada Anda yang tidak Anda mulai, kecuali balasan admin klinik dalam percakapan yang sama.',
+      'Untuk meminta penghapusan percakapan Instagram Anda, hubungi kami lewat WhatsApp 0812-3333-9435 atau email kaffah.physiotherapy@gmail.com dengan menyebut username Instagram Anda. Anda juga dapat mengirim permintaan penghapusan data melalui pengaturan aplikasi Meta (Instagram); permintaan itu diteruskan ke sistem kami dan kami memberi Anda kode konfirmasi sebagai bukti.',
+    ],
+  },
+  {
+    title: '6. Penyimpanan dan Keamanan',
     body: [
       'Data disimpan pada layanan basis data terkelola dengan kontrol akses berbasis peran, sehingga staf hanya dapat melihat data sesuai kewenangannya. Koneksi ke aplikasi dienkripsi melalui HTTPS. Meski kami menerapkan langkah pengamanan yang wajar, tidak ada sistem yang sepenuhnya bebas risiko.',
     ],
   },
   {
-    title: '6. Pembagian Data',
+    title: '7. Pembagian Data',
     body: [
       'Kami tidak menjual data pribadi. Data hanya dibagikan kepada penyedia layanan teknis yang membantu menjalankan aplikasi (misalnya hosting, basis data, dan layanan pesan), serta kepada pihak berwenang bila diwajibkan oleh hukum.',
     ],
   },
   {
-    title: '7. Retensi Data',
+    title: '8. Retensi Data',
     body: [
       'Data rekam medis dan administrasi disimpan selama diperlukan untuk pelayanan dan sesuai ketentuan peraturan yang berlaku. Anda dapat meminta penghapusan atau koreksi data sejauh tidak bertentangan dengan kewajiban penyimpanan rekam medis.',
+      'Percakapan Direct Message Instagram disimpan paling lama 12 bulan setelah pesan terakhir dalam percakapan itu, lalu dihapus otomatis dari sistem kami.',
     ],
   },
   {
-    title: '8. Hak Anda',
+    title: '9. Hak Anda',
     body: [
       'Anda berhak meminta akses, koreksi, atau penghapusan data pribadi Anda, serta menarik persetujuan yang pernah diberikan. Hubungi kami melalui kontak di bawah.',
     ],
   },
   {
-    title: '9. Perubahan Kebijakan',
+    title: '10. Perubahan Kebijakan',
     body: [
       'Kami dapat memperbarui kebijakan ini dari waktu ke waktu. Versi terbaru selalu tersedia di halaman ini beserta tanggal pembaruannya.',
     ],

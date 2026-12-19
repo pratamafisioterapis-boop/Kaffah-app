@@ -328,3 +328,147 @@ export function describeIg(m: any): { type: string; body: string } {
   if (msg.reply_to?.story) return { type: "text", body: String(msg.text || "(membalas story)") };
   return { type: "unsupported", body: "[pesan Instagram tidak didukung]" };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Teks balasan & jeda DM Instagram yang sudah disepakati dengan owner. Sengaja fungsi murni di sini
+// (bukan di wa-ai-reply) agar bisa dikunci dengan tes: mengubah kata-katanya harus lewat perubahan tes.
+// ---------------------------------------------------------------------------------------------
+
+/** Kalimat inti saat pasien Instagram diarahkan ke WhatsApp klinik (disepakati owner). */
+export const IG_HANDOFF_SENTENCE = "Silakan klik link WA di bawah ini, pesan akan dilanjutkan oleh admin WA klinik kami";
+
+/** Jeda balas DM Instagram (detik): lebih cepat dari WhatsApp tetapi masih wajar untuk manusia. WhatsApp tidak memakainya. */
+export const IG_MIN_DELAY_SECONDS = 15;
+export const IG_DEFAULT_FIRST_DELAY_SECONDS = 20;
+export function igFirstDelaySeconds(envValue: string | undefined | null): number {
+  const n = Number(envValue);
+  return Math.max(IG_MIN_DELAY_SECONDS, Number.isFinite(n) && n > 0 ? n : IG_DEFAULT_FIRST_DELAY_SECONDS);
+}
+
+/** Salam sesuai jam dinding klinik: pagi sampai 10.59, siang 11.00-14.59, sore 15.00-17.59, malam sesudahnya. */
+export function salamUntukJam(minutesOfDay: number): string {
+  const jam = minutesOfDay / 60;
+  return jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 18 ? "Selamat sore" : "Selamat malam";
+}
+
+function waDigits(raw: string): string {
+  let p = String(raw || "").replace(/\D/g, "");
+  if (p.startsWith("0")) p = "62" + p.slice(1);
+  else if (p.startsWith("8")) p = "62" + p;
+  return p;
+}
+
+/**
+ * Tautan wa.me ke WhatsApp klinik dengan pesan pembuka siap kirim: salam sesuai jam, nama + akun Instagram
+ * pengirim, lalu keperluan jadwal. contactName berbentuk "@username (Nama)", "@username", atau "Nama".
+ * Tanpa tanda baca di ujung dan ( ) ! ' * . ikut di-encode: pengurai tautan Instagram bisa memutus URL di sana.
+ */
+export function igWaLink(wa: string, clinicName: string, contactName: string | null | undefined, minutesOfDay: number): string {
+  const raw = String(contactName || "").trim();
+  const username = raw.match(/@([A-Za-z0-9._]+)/)?.[1] || "";
+  const nama = (raw.match(/\(([^)]+)\)/)?.[1] || (username ? "" : raw)).trim();
+  const siapa = nama && username ? `${nama} (Instagram @${username})` : username ? `pengguna Instagram @${username}` : nama;
+  const teks = `${salamUntukJam(minutesOfDay)}, ${siapa ? `saya ${siapa}` : "saya dari Instagram"}. ` +
+    `Saya ingin lanjut untuk menjadwalkan terapi di ${clinicName || "klinik"}`;
+  const enc = encodeURIComponent(teks).replace(/[()!'*.]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `https://wa.me/${waDigits(wa)}?text=${enc}`;
+}
+
+/** Domain link pendek /wa/<kode> (rewrite di vercel.json ke api/wa-link.js). */
+export const SHORT_LINK_BASE_DEFAULT = "https://kaffahphysio.id";
+const SHORT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // tanpa 0/O, 1/l/I
+export const SHORT_CODE_LENGTH = 8;
+
+/** Kode acak 8 karakter (57^8 ≈ 1,1e14 kemungkinan): cukup sulit ditebak, tetap pendek di DM. */
+export function shortWaCode(len = SHORT_CODE_LENGTH): string {
+  const bytes = new Uint8Array(len * 2);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < bytes.length && out.length < len; i++) {
+    if (bytes[i] < 228) out += SHORT_ALPHABET[bytes[i] % 57]; // 228 = 4*57: tanpa bias modulo
+  }
+  while (out.length < len) out += SHORT_ALPHABET[Math.floor(Math.random() * 57)];
+  return out;
+}
+
+export function shortWaUrl(base: string | null | undefined, code: string): string {
+  const b = String(base || SHORT_LINK_BASE_DEFAULT).trim().replace(/\/+$/, "");
+  return `${b}/wa/${code}`;
+}
+
+/**
+ * Ganti tautan wa.me panjang dengan link pendek /wa/<kode>. Teks lengkapnya disimpan di wa_short_links;
+ * percakapan yang sama dengan teks yang sama memakai kode yang sama. Gagal simpan = tetap tautan panjang.
+ */
+// deno-lint-ignore no-explicit-any
+export async function shortenWaLink(db: any, opts: { clinicId: string; conversationId?: string | null; longUrl: string; base?: string | null }): Promise<string> {
+  const { clinicId, conversationId, longUrl } = opts;
+  if (!longUrl.startsWith("https://wa.me/")) return longUrl;
+  try {
+    if (conversationId) {
+      const { data: old } = await db.from("wa_short_links").select("code")
+        .eq("conversation_id", conversationId).eq("target_url", longUrl).limit(1).maybeSingle();
+      if (old?.code) return shortWaUrl(opts.base, old.code);
+    }
+    for (let i = 0; i < 3; i++) {
+      const code = shortWaCode();
+      const { error } = await db.from("wa_short_links")
+        .insert({ code, clinic_id: clinicId, conversation_id: conversationId || null, target_url: longUrl });
+      if (!error) return shortWaUrl(opts.base, code);
+      if (error.code !== "23505") break; // selain kode bentrok: jangan diulang
+    }
+  } catch { /* tetap tautan panjang */ }
+  return longUrl;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Booking langsung di DM Instagram (arahan owner 19 Des 2026): boleh diselesaikan di DM, tetapi WAJIB
+// nomor HP, nama lengkap, dan keluhan. Link WA hanya cadangan.
+// ---------------------------------------------------------------------------------------------
+
+/** Nomor HP Indonesia (08…, 628…, +62 8…, 8…) -> "628…"; selain nomor seluler yang wajar -> null. */
+export function igNormalizePhone(raw: string | null | undefined): string | null {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  else if (d.startsWith("8")) d = "62" + d;
+  if (!/^628\d{8,12}$/.test(d)) return null;
+  return d;
+}
+
+/** Nama lengkap yang layak dipakai: minimal satu kata 3 huruf, bukan sekadar sapaan/panggilan atau akun IG. */
+export function igValidFullName(raw: string | null | undefined): boolean {
+  const s = String(raw || "").trim();
+  if (!s || s.startsWith("@") || /\d/.test(s)) return false;
+  const words = s.toLowerCase().replace(/[^a-z\u00c0-\u024f' .-]/g, " ").split(/[\s.]+/).filter(Boolean)
+    .filter((w) => !/^(ka|kak|kakak|bu|ibu|pak|bapak|mas|mbak|mba|mb|om|tante|dik|adik|bunda|mama|papa|ayah)$/.test(w));
+  return words.some((w) => w.replace(/[^a-z\u00c0-\u024f]/g, "").length >= 3);
+}
+
+/** Arahan utama DM Instagram: layani dan booking di DM; link WA hanya cadangan. */
+export function igBookingInstruction(opts: { link: string; phone?: string | null; name?: string | null; registered?: boolean | null }): string {
+  const known = opts.phone
+    ? `DATA PASIEN DM INI SUDAH TERCATAT (dari set_patient_data): nama ${opts.name || "-"}, HP ${opts.phone}${opts.registered ? ", cocok dengan pasien terdaftar (pakai patient_id dari set_patient_data)" : ", pasien baru (booking dengan guest_name)"}. Tidak perlu ditanya ulang kecuali pasien mengoreksi; bila dikoreksi, panggil set_patient_data lagi. `
+    : "";
+  const cadangan = igHandoffInstruction(opts.link);
+  return "Chat ini lewat DM Instagram. LAYANI LANGSUNG DI DM sampai selesai, termasuk booking; JANGAN langsung melempar ke WhatsApp. " +
+    "Jawab pertanyaan (layanan, harga, lokasi, jam buka, terapis, jadwal kosong lewat get_available_slots, flyer), tanyakan keluhannya, dan tawarkan jadwal seperti admin. " +
+    "BOOKING DI DM: sebelum create_booking WAJIB sudah punya tiga hal: (1) nomor HP/WhatsApp aktif, (2) nama lengkap pasien, (3) keluhan. " +
+    "Tanyakan yang belum ada dengan singkat dan ramah dalam satu pesan, mis. \"Boleh dibantu nama lengkap, nomor HP/WA, dan keluhannya kak? Agar kami bisa reservasikan jadwalnya\" (yang sudah disebut tidak perlu ditanya ulang). " +
+    "Begitu pasien memberi nomor HP dan nama lengkap, panggil set_patient_data (phone, full_name) SEBELUM create_booking. Hasilnya menyebut pasien terdaftar (patient_id) atau pasien baru. " +
+    "Aturan jadwal sama seperti WhatsApp: pakai jadwal dari get_available_slots; bila pasien bertanya \"bisa jam X?\" jawab bahwa bisa lalu \"berkenan kami jadwalkan?\" dan create_booking HANYA setelah pasien mengiyakan; isi complaint dan session_kind sesuai keluhan. " +
+    "Setelah create_booking berhasil, tulis konfirmasi singkat di DM ini (nama, hari, tanggal, jam, terapis) dan sampaikan bahwa konfirmasi juga dikirim ke WhatsApp nomor tersebut. " +
+    "Cek/ubah/batal jadwal yang SUDAH ada dan pertanyaan klinis/riwayat terapi tidak bisa di DM (alatnya tidak tersedia), dan data pasien lama TIDAK boleh dibuka di DM. " +
+    `LINK WA HANYA CADANGAN, dipakai bila pasien minta lanjut lewat WhatsApp, ingin cek/ubah/batal jadwal yang sudah ada, atau bertanya hal klinis/riwayat terapinya: ${cadangan}. Selain itu JANGAN kirim link WA. ` +
+    known +
+    "Jangan pernah mengaku sudah membooking sebelum create_booking berhasil. Bila ragu atau pasien keberatan, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
+}
+
+/** Arahan ke AI untuk mengajak pasien Instagram lanjut ke WhatsApp klinik. Tanpa tautan = ajakan biasa. */
+export function igHandoffInstruction(link: string): string {
+  return link
+    ? `ajak lanjut lewat WhatsApp klinik dengan ramah, dengan kalimat inti "${IG_HANDOFF_SENTENCE}" ` +
+      "(boleh disesuaikan sedikit agar luwes, maknanya tetap; jangan menjanjikan AI yang mencatat jadwal), lalu sertakan tautan ini PERSIS apa adanya, " +
+      "satu baris sendiri di akhir balasan (tanpa tanda baca atau teks apa pun sesudahnya), tanpa markdown, tanpa diubah atau dipersingkat, " +
+      `tanpa menulis nomor terpisah (tautannya sudah membuka chat dengan pesan pembuka siap kirim ke admin WhatsApp klinik): ${link}`
+    : "ajak lanjut lewat WhatsApp klinik dengan ramah";
+}

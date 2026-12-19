@@ -16,6 +16,10 @@
       "destination": "https://dqkejdamagvlhqvxaqej.supabase.co/storage/v1/object/public/invoices/resume-medis/:id.pdf"
     },
     {
+      "source": "/wa/:code([A-Za-z0-9]{6,16})",
+      "destination": "/api/wa-link?code=:code"
+    },
+    {
       "source": "/favicon.ico",
       "has": [
         {

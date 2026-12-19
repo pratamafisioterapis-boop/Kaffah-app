@@ -14,6 +14,9 @@ import { getCachedClinicId } from '@/lib/api';
 import { confirmAction } from '@/lib/confirmAction';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import WhatsAppAiChats from './WhatsAppAiChats';
+import AiStyleEditor, { EMPTY_STYLE } from './AiStyleEditor';
+import AiExamplesManager from './AiExamplesManager';
+import AiHandoverEditor, { toHandoverForm } from './AiHandoverEditor';
 import { Bot, Loader2, RefreshCcw, Save, ShieldAlert } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -64,6 +67,7 @@ const WhatsAppAiAssistant = () => {
   const [form, setForm] = useState(null);
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(false);
+  const [examplePrefill, setExamplePrefill] = useState(null);
 
   const toForm = (r) => ({
     enabled: !!r.enabled,
@@ -76,6 +80,11 @@ const WhatsAppAiAssistant = () => {
     hours: r.business_hours || {},
     testPhones: (r.test_phones || []).join('\n'),
     ignoredPhones: (r.ignored_phones || []).join('\n'),
+    clinicName: r.clinic_name || '',
+    aiStyle: r.ai_style || '',
+    styleCfg: { ...EMPTY_STYLE, ...(r.ai_style_config || {}) },
+    knowledge: r.knowledge_override || '',
+    handover: toHandoverForm(r),
   });
 
   const fetchLogs = useCallback(async (cid) => {
@@ -83,7 +92,7 @@ const WhatsAppAiAssistant = () => {
     setLogsLoading(true);
     const { data } = await supabase
       .from('wa_ai_logs')
-      .select('id, created_at, mode, outcome, skip_reason, reply_text, handoff_reason, handoff_priority, error_message')
+      .select('id, created_at, mode, outcome, skip_reason, reply_text, handoff_reason, handoff_priority, error_message, inbound_message_id')
       .eq('clinic_id', cid)
       .order('created_at', { ascending: false })
       .limit(30);
@@ -110,6 +119,16 @@ const WhatsAppAiAssistant = () => {
   }, [fetchLogs]);
 
   const dirty = useMemo(() => !!row && !!form && JSON.stringify(toForm(row)) !== JSON.stringify(form), [row, form]);
+
+  // Koreksi balasan AI yang sudah terkirim: ambil pesan pasien asli, lalu isi formulir contoh.
+  const correctLog = async (l) => {
+    let patient = '';
+    if (l.inbound_message_id) {
+      const { data } = await supabase.from('wa_inbox_messages').select('body').eq('id', l.inbound_message_id).maybeSingle();
+      patient = data?.body || '';
+    }
+    setExamplePrefill({ patient_message: patient, ai_reply: l.reply_text || '', source_log_id: l.id });
+  };
 
   const setHour = (key, idx, value) => {
     setForm((f) => {
@@ -153,6 +172,14 @@ const WhatsAppAiAssistant = () => {
       business_hours: form.hours,
       test_phones: phones,
       ignored_phones: ignored,
+      clinic_name: form.clinicName.trim() || null,
+      ai_style: form.aiStyle.trim() || null,
+      ai_style_config: form.styleCfg,
+      knowledge_override: form.knowledge.trim() || null,
+      handover_mode: form.handover.mode,
+      handover_phrase: form.handover.phrase.trim() || null,
+      handover_triggers: form.handover.triggers,
+      handover_custom: form.handover.custom.trim() || null,
       updated_at: new Date().toISOString(),
     };
     const { data, error } = await supabase
@@ -413,6 +440,72 @@ const WhatsAppAiAssistant = () => {
             </p>
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="ai-clinic-name">Nama klinik (dipakai AI dalam balasan)</Label>
+            <Input
+              id="ai-clinic-name"
+              placeholder="Mis. Kaffah Physiotherapy"
+              value={form.clinicName}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, clinicName: e.target.value }))}
+            />
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <Label className="text-base">Format balasan klinik</Label>
+              <p className="text-xs text-slate-500">Isi sesuai cara klinik Anda membalas pasien. Semua balasan AI mengikuti pengaturan ini.</p>
+            </div>
+            <AiStyleEditor
+              value={form.styleCfg}
+              disabled={!canEdit}
+              onChange={(v) => setForm((f) => ({ ...f, styleCfg: v }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ai-style">Catatan gaya tambahan (opsional)</Label>
+            <Textarea
+              id="ai-style"
+              rows={5}
+              placeholder="Mis. Sapa pasien dengan Kak atau nama panggilannya. Bahasa santai tetapi sopan, maksimal 4 baris, emoji paling banyak satu per pesan."
+              value={form.aiStyle}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, aiStyle: e.target.value }))}
+            />
+            <p className="text-xs text-slate-500">
+              Untuk aturan yang tidak tercakup di atas. Diutamakan setelah format di atas.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <Label className="text-base">Handover ke admin</Label>
+              <p className="text-xs text-slate-500">Atur kapan AI menyerahkan chat ke admin dan apa yang dilakukan AI saat itu.</p>
+            </div>
+            <AiHandoverEditor
+              value={form.handover}
+              disabled={!canEdit}
+              onChange={(v) => setForm((f) => ({ ...f, handover: v }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="ai-knowledge">Knowledge klinik</Label>
+            <Textarea
+              id="ai-knowledge"
+              rows={16}
+              className="font-mono text-xs"
+              placeholder="Alamat, jam buka, tarif, layanan, terapis, kebijakan, dan contoh jawaban admin klinik ini."
+              value={form.knowledge}
+              disabled={!canEdit}
+              onChange={(e) => setForm((f) => ({ ...f, knowledge: e.target.value }))}
+            />
+            <p className="text-xs text-slate-500">
+              Satu-satunya sumber fakta AI tentang klinik ini. Kosong = AI tidak menjawab soal tarif, jadwal, atau kebijakan dan menyerahkannya ke admin. Perubahan berlaku untuk balasan berikutnya dan memicu uji regresi otomatis (hasil ke Telegram owner).
+            </p>
+          </div>
+
           {canEdit && (
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end border-t border-slate-200 bg-white px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
               <Button className="h-12 w-full rounded-[16px] font-extrabold sm:w-auto" onClick={handleSave} disabled={!dirty || saving}>
@@ -425,6 +518,13 @@ const WhatsAppAiAssistant = () => {
       </Card>
 
       <WhatsAppAiChats />
+
+      <AiExamplesManager
+        clinicId={clinicId}
+        canEdit={canEdit}
+        prefill={examplePrefill}
+        onPrefillConsumed={() => setExamplePrefill(null)}
+      />
 
       <Card>
         <CardContent className="p-4 sm:p-6 space-y-4">
@@ -474,6 +574,12 @@ const WhatsAppAiAssistant = () => {
                       )}
                       {l.skip_reason && l.error_message && (
                         <div className="text-xs text-slate-500 mt-1">{l.skip_reason}: {l.error_message}</div>
+                      )}
+                      {canEdit && l.reply_text && (l.outcome === 'replied' || l.outcome === 'simulated') && (
+                        <button type="button" onClick={() => correctLog(l)}
+                          className="mt-1 text-xs font-semibold text-indigo-600 hover:underline">
+                          Koreksi balasan ini
+                        </button>
                       )}
                     </TableCell>
                   </TableRow>
