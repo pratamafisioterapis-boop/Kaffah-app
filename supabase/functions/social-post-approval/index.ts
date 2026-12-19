@@ -25,6 +25,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { graphFor, igClinicId, igToken } from "../_shared/instagram.ts";
 import { pollDecision } from "../_shared/ig_publish.ts";
+import { acceptsVideo, captionMax, GBP_DEFAULT_LOCATION, gbpLocalPostBody, platformHead, platformLabel, usesSingleCaption } from "../_shared/social_channels.ts";
+import { gbpAccessToken, gbpCreateLocalPost } from "../_shared/gbp_api.ts";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
@@ -108,17 +110,15 @@ async function tg(method: string, payload: unknown): Promise<any> {
 }
 
 // ---------- tampilan draf ----------
-const platformLabel = (p: string) => (p === "instagram" ? "Instagram" : "Threads");
-
 export function renderDraft(row: Row): string {
-  const head = row.platform === "instagram" ? "📣 DRAF INSTAGRAM" : "🧵 DRAF THREADS";
+  const head = platformHead(row.platform);
   const lines: string[] = [];
   lines.push(`${head}${row.dry_run ? " (UJI COBA, tidak akan diposting)" : ""}`);
   lines.push(`${labelDate(row.post_date)} · diposting ${labelTime(row.scheduled_at)} (jam ramai) setelah Pak setujui`);
   lines.push("Kalau belum disetujui sampai jam itu, tidak diposting.");
   lines.push(`${row.code ? row.code + " · " : ""}${row.title}`);
   lines.push("");
-  if (row.platform === "instagram") {
+  if (usesSingleCaption(row.platform)) {
     lines.push("Caption:");
     lines.push(row.caption || "(kosong)");
     if (row.notes) {
@@ -374,8 +374,10 @@ async function handleMessage(sb: ReturnType<typeof db>, msg: Row) {
   const image = photo ?? (doc && String(doc.mime_type).startsWith("image/") ? doc : null);
   if (image || video) {
     const isVideo = !!video && !image;
-    if (isVideo && row.platform === "threads") {
-      await reply("Untuk Threads saat ini hanya foto yang bisa dilampirkan.");
+    if (isVideo && !acceptsVideo(row.platform)) {
+      await reply(row.platform === "threads"
+        ? "Untuk Threads saat ini hanya foto yang bisa dilampirkan."
+        : `Untuk ${platformLabel(row.platform)} hanya foto yang bisa dilampirkan.`);
       return { handled: true };
     }
     const fileId = (image ?? video).file_id;
@@ -406,8 +408,9 @@ async function handleMessage(sb: ReturnType<typeof db>, msg: Row) {
   if (text) {
     // deno-lint-ignore no-explicit-any
     let patch: Record<string, any>;
-    if (row.platform === "instagram") {
-      if (text.length > 2200) { await reply("⚠️ Caption maksimal 2.200 karakter."); return { handled: true }; }
+    if (usesSingleCaption(row.platform)) {
+      const max = captionMax(row.platform);
+      if (text.length > max) { await reply(`⚠️ Teks maksimal ${max} karakter.`); return { handled: true }; }
       patch = { caption: text };
     } else {
       const parts = splitThreadsText(text);
@@ -517,6 +520,26 @@ async function igPublishStep(sb: ReturnType<typeof db>, row: Row): Promise<Step>
   }
 }
 
+// Google Business Profile: satu localPost ke lokasi klinik. Akun dan lokasi diambil dari sinkron ulasan
+// (google_business_settings); foto pertama dipakai bila ada (Google hanya menerima satu foto per post di sini).
+async function gbpPublishStep(sb: ReturnType<typeof db>, row: Row): Promise<Step> {
+  const { data: s } = await sb.from("google_business_settings")
+    .select("refresh_token, account_name, location_name").eq("clinic_id", row.clinic_id).maybeSingle();
+  if (!s?.refresh_token) return { done: false, error: "Google Business Profile belum dihubungkan" };
+  if (!s.account_name) return { done: false, error: "akun GBP belum tercatat, jalankan Sinkron ulasan dari Pengaturan dulu" };
+  const media = (row.media ?? []) as { url: string; type: string }[];
+  const built = gbpLocalPostBody(row.caption ?? "", media.find((m) => m.type !== "video")?.url);
+  if (!built.ok) return { done: false, error: built.error };
+  try {
+    const token = await gbpAccessToken(s.refresh_token);
+    const parent = `${s.account_name}/${s.location_name || GBP_DEFAULT_LOCATION}`;
+    const res = await gbpCreateLocalPost(token, parent, built.value);
+    return { done: true, externalId: res.name, permalink: res.searchUrl };
+  } catch (e) {
+    return { done: false, error: (e as Error).message };
+  }
+}
+
 async function threadsCreds(sb: ReturnType<typeof db>, clinicId: string): Promise<{ token: string; uid: string } | null> {
   const { data } = await sb.from("threads_accounts").select("*").eq("clinic_id", clinicId).maybeSingle();
   let token = String(data?.access_token ?? "") || (Deno.env.get("THREADS_ACCESS_TOKEN") ?? "");
@@ -603,7 +626,9 @@ async function publishRow(sb: ReturnType<typeof db>, row: Row) {
   if (row.dry_run) {
     step = { done: true, externalId: "dry-run" };
   } else {
-    step = row.platform === "instagram" ? await igPublishStep(sb, row) : await threadsPublishStep(sb, row);
+    step = row.platform === "instagram" ? await igPublishStep(sb, row)
+      : row.platform === "gbp" ? await gbpPublishStep(sb, row)
+      : await threadsPublishStep(sb, row);
   }
   if (step.done) {
     const { data: fin } = await sb.from("social_posts").update({
