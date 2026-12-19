@@ -3,7 +3,9 @@
 // "Setujui" di Telegram.
 //
 // Pemanggilan:
-//  - { action: "sync", clinic_id?, notify?: boolean, draft_limit?: number }  (cron / manual, header x-internal-secret)
+//  - { action: "sync", clinic_id?, notify?: boolean, draft_limit?: number }
+//      autentikasi: header x-internal-secret (cron / manual), ATAU JWT owner/super_admin (tombol
+//      "Sinkron sekarang" di Pengaturan). Dengan JWT, clinic_id diambil dari profil pengguna, bukan body.
 //      1) tarik semua ulasan (pagination, sekitar 300) lewat Business Profile Reviews API (v4);
 //      2) upsert ke google_business_reviews (draf yang sudah ada tidak ditimpa);
 //      3) ulasan yang sudah dibalas di Google ditandai skipped;
@@ -15,7 +17,7 @@
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET, GOOGLE_OAUTH_CLIENT_ID,
 //          GOOGLE_OAUTH_CLIENT_SECRET, ANTHROPIC_API_KEY, opsional GBP_REPLY_MODEL, GBP_CLINIC_ID.
-// Deploy dengan verify_jwt = false (autentikasi lewat x-internal-secret).
+// Deploy dengan verify_jwt = false (fungsi memeriksa autentikasinya sendiri).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
@@ -403,14 +405,28 @@ async function handleCallback(sb: ReturnType<typeof db>, cb: Row) {
   }
 }
 
+/** Owner/super_admin dari JWT pemanggil. Mengembalikan clinic_id, atau null bila tidak berhak. */
+async function ownerClinicFromJwt(req: Request, sb: ReturnType<typeof db>): Promise<string | null> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const jwt = authHeader.replace(/^Bearer\s+/i, "");
+  if (!jwt) return null;
+  const { data: caller, error } = await sb.auth.getUser(jwt);
+  if (error || !caller?.user) return null;
+  const { data: profile } = await sb.from("users").select("role, clinic_id").eq("id", caller.user.id).single();
+  if (!profile || !["owner", "super_admin"].includes(profile.role) || !profile.clinic_id) return null;
+  return String(profile.clinic_id);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ ok: false }, 405);
-  if (!safeEqual(req.headers.get("x-internal-secret") ?? "", SECRET)) return json({ ok: false }, 401);
 
-  const body = await req.json().catch(() => ({}));
   const sb = db();
+  const internal = SECRET.length > 0 && safeEqual(req.headers.get("x-internal-secret") ?? "", SECRET);
+  const body = await req.json().catch(() => ({}));
 
+  // Balasan Telegram (tombol gr:) hanya dari telegram-webhook, yang memakai secret internal.
   if (body?.telegram_update?.callback_query) {
+    if (!internal) return json({ ok: false }, 401);
     try {
       await handleCallback(sb, body.telegram_update.callback_query);
       return json({ handled: true });
@@ -421,7 +437,14 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body?.action === "sync") {
-    const clinicId = String(body.clinic_id ?? DEFAULT_CLINIC_ID);
+    let clinicId: string;
+    if (internal) {
+      clinicId = String(body.clinic_id ?? DEFAULT_CLINIC_ID);
+    } else {
+      const own = await ownerClinicFromJwt(req, sb);
+      if (!own) return json({ ok: false, error: "Forbidden" }, 401);
+      clinicId = own;
+    }
     if (!clinicId) return json({ ok: false, error: "clinic_id kosong (set GBP_CLINIC_ID atau kirim clinic_id)" }, 400);
     const out = await sync(sb, clinicId, {
       notify: body.notify !== false,

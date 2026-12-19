@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, MapPin, ShieldCheck, ShieldAlert, LogIn } from 'lucide-react';
-import { getGoogleBusinessStatus, startGoogleBusinessOAuth } from '@/lib/api';
+import { Loader2, MapPin, ShieldCheck, ShieldAlert, LogIn, RefreshCw } from 'lucide-react';
+import { getGoogleBusinessStatus, startGoogleBusinessOAuth, syncGoogleBusinessReviews } from '@/lib/api';
 
 // Hubungkan Google Business Profile klinik untuk sinkron ulasan (khusus owner).
 // Status dibaca dari gbp-oauth action "status". Redirect dari Google kembali ke tab ini
@@ -13,6 +13,7 @@ const GoogleBusinessSettings = () => {
   const [connecting, setConnecting] = useState(false);
   const [status, setStatus] = useState(null);
   const [statusError, setStatusError] = useState('');
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     handleOAuthRedirectResult();
@@ -59,6 +60,21 @@ const GoogleBusinessSettings = () => {
       return;
     }
     window.location.href = data.url;
+  };
+
+  const handleSync = async () => {
+    setSyncing(true);
+    const { data, error } = await syncGoogleBusinessReviews();
+    setSyncing(false);
+    if (error || !data) {
+      toast({ variant: 'destructive', title: 'Sinkron Gagal', description: error?.message || 'Sinkron ulasan belum berhasil.' });
+    } else {
+      toast({
+        title: 'Sinkron selesai',
+        description: `Ulasan ditarik: ${data.fetched ?? 0}. Draf balasan baru: ${data.drafted ?? 0}. Balasan tidak dikirim sebelum disetujui.`,
+      });
+    }
+    fetchStatus();
   };
 
   const connected = !!status?.connected;
@@ -110,6 +126,12 @@ const GoogleBusinessSettings = () => {
           {connecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
           {connected ? 'Hubungkan ulang' : 'Hubungkan Google Business'}
         </Button>
+        {connected && (
+          <Button variant="outline" onClick={handleSync} disabled={syncing || loading} className="gap-2 ml-2">
+            {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            {syncing ? 'Menyinkron...' : 'Sinkron sekarang'}
+          </Button>
+        )}
       </div>
     </div>
   );
