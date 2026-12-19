@@ -144,9 +144,10 @@ async function replyUsageToday(sb: Row): Promise<number> {
   return (posted ?? 0) + (inflight ?? 0);
 }
 
+/** Draf yang sudah dikirim ke Telegram hari ini, apa pun keputusannya (termasuk Lewati), untuk batas notifikasi. */
 async function notifiedToday(sb: Row): Promise<number> {
   const { count } = await sb.from("threads_engagement_items").select("*", { count: "exact", head: true })
-    .in("status", ["sent", "approved", "posted"]).gte("notified_at", witaDayStartIso());
+    .not("notified_at", "is", null).gte("notified_at", witaDayStartIso());
   return count ?? 0;
 }
 
