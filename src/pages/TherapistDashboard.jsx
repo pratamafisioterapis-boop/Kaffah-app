@@ -123,7 +123,10 @@ const TherapistDashboard = () => {
       }
     };
     fetchProfile();
-  }, [user]);
+    // Pakai user.id, bukan objek user: tiap token login diperbarui (mis. HP dibuka lagi setelah layar
+    // mati) objek user berganti, dan memuat ulang di sini membuat seluruh halaman jadi spinner lalu
+    // menutup timer latihan / dialog yang sedang terbuka.
+  }, [user?.id]);
   // Klinik sport medicine / pasca operasi: terapis satu-satunya role kerja, jadi menunya hanya
   // yang dipakai sehari-hari. Lihat docs/SPORTMEDICINE_ALUR.md.
   const simpleNavItems = [
@@ -162,7 +165,7 @@ const TherapistDashboard = () => {
     <TherapistDashboardWidget initialProfile={therapistProfile} today={today} />
   );
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="animate-spin w-8 h-8 text-app-accent" /></div>;
+  if (loading && !therapistProfile) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="animate-spin w-8 h-8 text-app-accent" /></div>;
 
   if (!therapistProfile) {
     return (
