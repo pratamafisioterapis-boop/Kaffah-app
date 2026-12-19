@@ -186,6 +186,11 @@ export function recentSenderText(transcript: string, count = 4): string {
   return entries.slice(-count).join("\n");
 }
 
+/** Pengirim menulis nama pasien dengan "atas nama"/"a.n." (mis. "An yayuk suharyati"): jadwal untuk orang yang disebut. */
+export function namesSomeoneByAtasNama(text: string): boolean {
+  return /(?:^|[\s,.;:!?])(?:atas\s+nama|a\.\s?n\.?|an)\s+[a-z]{3,}/i.test(String(text || ""));
+}
+
 /** Pengirim mendaftarkan/membicarakan orang lain ("suamiku yg mau terapi", "buat mama saya")? */
 export function detectForOther(transcript: string): ForOther | null {
   const t = patientText(transcript);
@@ -409,7 +414,8 @@ export function askWhoQuestion(patients: SenderPatient[]): string {
 export function senderHint(sender: SenderGuess, patients: SenderPatient[], transcript: string, opts: { senderIsLatest?: boolean } = {}): string {
   const forOther = detectForOther(transcript);
   // Pengirim (pemilik nomor, pasien terdaftar) yang terakhir terapi dari nomor ini: jadwal dianggap untuknya.
-  const defaultSelf = !!(opts.senderIsLatest && sender.patient && !detectForOther(recentSenderText(transcript)));
+  const lastSaid = recentSenderText(transcript);
+  const defaultSelf = !!(opts.senderIsLatest && sender.patient && !detectForOther(lastSaid) && !namesSomeoneByAtasNama(patientText(lastSaid)));
   const lines: string[] = [];
   if (sender.basis === "owner") {
     const owner = phoneOwnerOf(patients);
@@ -498,13 +504,15 @@ export function unnamedPatientHint(patients: HintPatient[], transcript: string):
   // Kasus Mas Rifqi: yang terakhir terapi dari nomor ini adalah pengirimnya sendiri (pemilik nomor). Jadwal dianggap
   // untuk dia; tidak perlu ditanya "sendiri atau keluarga" berulang kali. Hanya bila pesan TERBARU pengirim menyebut
   // orang lain/hubungan keluarga ("buat anak saya"), baru ditanyakan untuk siapa.
-  if (uniqueLatest && recent.is_sender && !detectForOther(recentSenderText(transcript))) {
+  const lastSaid = recentSenderText(transcript);
+  if (uniqueLatest && recent.is_sender && !detectForOther(lastSaid) && !namesSomeoneByAtasNama(patientText(lastSaid))) {
     const call = recent.sapaan || label(recent);
     const others = patients.filter((p) => p !== recent).map(label).filter(Boolean);
     return `PASIEN DEFAULT: yang terakhir terapi dari nomor ini adalah pengirim sendiri (${label(recent)}, ${recent.last_visit}), pemilik nomor yang sedang chat.` +
       ` Anggap jadwal yang ditanyakan/diminta untuk ${call} sendiri: tawarkan dan buat jadwal untuknya tanpa bertanya.` +
       ` JANGAN menanyakan "untuk sendiri atau keluarga", JANGAN menanyakan untuk siapa, dan JANGAN menyebut nama pasien lain${others.length ? ` (${others.join(", ")})` : ""} kecuali pengirim sendiri menyebut orang lain atau hubungan keluarga di pesannya.` +
-      ` Nama pasien lain yang pernah ditulis klinik/AI di riwayat bukan alasan untuk bertanya lagi.`;
+      ` Nama pasien lain yang pernah ditulis klinik/AI di riwayat bukan alasan untuk bertanya lagi.` +
+      ` Anggapan ini TIDAK mengunci: bila pengirim menulis nama orang lain (mis. "atas nama X", "an X") atau menyebut nama/terapis lain sesudah jadwal untuknya dibuat, ikuti pesan pengirim. Jangan ubah jadwal yang sudah dibuat atas tebakan sendiri; bila belum jelas jadwal itu dipindah ke nama itu atau ditambah jadwal baru, tanyakan SEKALI atau serahkan ke admin.`;
   }
   const suggest = recent
     ? recent.is_sender

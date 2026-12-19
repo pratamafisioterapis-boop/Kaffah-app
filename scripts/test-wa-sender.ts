@@ -434,6 +434,13 @@ t("pemilik nomor yang terakhir terapi: tidak ditanya sendiri atau keluarga", () 
   assert.match(h, /PASIEN DEFAULT/);
   assert.match(h, /Ka Kevin/); // disebut hanya sebagai larangan
   assert.match(h, /bukan alasan untuk bertanya lagi/);
+  assert.match(h, /TIDAK mengunci/);
+  // Sesudah minta jam, pengirim menulis "An <nama lain>" (kasus Mba Jayanti -> Yayuk): anggapan pengirim dilepas.
+  const tAn = tr("Pasien: Book jm 3 ya mba", "Pasien: Dgn terapis annisa", "Pasien: An yayuk suharyati", "Pasien: Sakit di punggung");
+  assert.match(unnamedPatientHint(pts, tAn), /BELUM menyebut/);
+  assert.match(unnamedPatientHint(pts, tr("Pasien: jam 3 atas nama Sri Wahyuni")), /BELUM menyebut/);
+  // "an" di dalam kata lain tidak dihitung.
+  assert.match(unnamedPatientHint(pts, tr("Pasien: jadwalnya jam 3 aja, makan siang dulu")), /PASIEN DEFAULT/);
   // Pemilik nomor juga mendaftarkan keluarganya (basis owner): bila ia yang terakhir terapi, tidak ditanya.
   const SAKTI = { id: "s1", full_name: "Sakti Wijaya", nickname: "Mas Sakti", gender: "Laki-laki", phone_owner_relation: "sendiri" };
   const AYAH = { id: "s2", full_name: "Mukhlis", nickname: "Bapak Mukhlis", gender: "Laki-laki", phone_owner_name: "Sakti Wijaya", phone_owner_relation: "anak" };
