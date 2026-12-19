@@ -1146,7 +1146,8 @@ async function igCreateBooking(ctx: Ctx, input: any): Promise<unknown> {
     delete inp.guest_name;
   } else {
     if (input?.patient_id) return { ok: false, error: "patient_id tidak cocok dengan data dari set_patient_data; pasien ini dibooking sebagai pasien baru dengan guest_name" };
-    if (!igValidFullName(input?.guest_name)) inp.guest_name = ctx.igName;
+    // Nama tamu selalu nama lengkap yang sudah divalidasi set_patient_data (bukan nama pendek dari model).
+    inp.guest_name = ctx.igName;
   }
   // Booking & konfirmasi WA memakai nomor yang diberikan pasien, bukan id Instagram.
   const igConv = ctx.conv;
