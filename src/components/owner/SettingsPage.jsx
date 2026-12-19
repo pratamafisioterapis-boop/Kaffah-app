@@ -52,6 +52,7 @@ import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
 import GoogleBusinessSettings from '@/components/owner/GoogleBusinessSettings';
+import SeoAnalyticsCard from '@/components/owner/SeoAnalyticsCard';
 import FeedbackQuestionnaireSettings from '@/components/owner/FeedbackQuestionnaireSettings';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
@@ -1290,6 +1291,7 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="google_business" className="space-y-6">
             {['owner', 'super_admin'].includes(userDetails?.role) && <GoogleBusinessSettings />}
+            {['owner', 'super_admin'].includes(userDetails?.role) && <SeoAnalyticsCard />}
           </TabsContent>
           <TabsContent value="google_review" className="space-y-6">
             <GoogleReviewSettings />
