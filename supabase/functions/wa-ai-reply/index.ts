@@ -18,7 +18,7 @@ import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, rela
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
-import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
+import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, namesInText, parseForwardedReminder, phonesInText, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
   dueDecision,
@@ -117,7 +117,8 @@ const IG_ALLOWED_TOOLS = new Set(["get_available_slots", "calculate_price", "rec
 function toolsFor(ctx: Ctx) {
   return ctx.channel === "instagram" ? TOOLS.filter((t: any) => IG_ALLOWED_TOOLS.has(t.name)) : TOOLS;
 }
-type ForwardedIdentity = { patient_id: string; patient_name: string; registered_phone: string; appointment_id: string | null };
+// source: dari pesan klinik yang diteruskan, dari nomor terdaftar yang ditulis pengirim, atau dari nama yang disebut pengirim.
+type ForwardedIdentity = { patient_id: string; patient_name: string; registered_phone: string; appointment_id: string | null; source?: "diteruskan" | "nomor_disebut" | "nama_disebut" };
 
 const AI_ACTOR = "AI Agent"; // tampil sebagai "By AI Agent" di notifikasi
 
@@ -700,6 +701,8 @@ const phoneTail = (p: unknown) => String(p ?? "").replace(/\D/g, "").slice(-4);
  * Identitas yang sudah ditemukan dicatat di log (aksi identitas_pesan_diteruskan), sehingga putaran berikutnya tetap
  * mengenalinya walau jam jadwal sudah dipindah.
  */
+const addDaysYmd = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
 async function forwardedIdentity(ctx: Ctx): Promise<ForwardedIdentity | null> {
   if (ctx.forwarded !== undefined) return ctx.forwarded;
   ctx.forwarded = null;
@@ -721,14 +724,15 @@ async function forwardedIdentity(ctx: Ctx): Promise<ForwardedIdentity | null> {
     const prevAct = ((prev?.[0]?.planned_actions || []) as any[]).find((a) => a?.type === "identitas_pesan_diteruskan" && a.patient_id);
     if (prevAct) {
       const p = await loadPatient(String(prevAct.patient_id));
-      if (p) found = { patient_id: p.id, patient_name: p.full_name, registered_phone: String(p.phone || ""), appointment_id: prevAct.appointment_id || null };
+      if (p) found = { patient_id: p.id, patient_name: p.full_name, registered_phone: String(p.phone || ""), appointment_id: prevAct.appointment_id || null, source: prevAct.source || "diteruskan" };
     }
+    // Pesan pengirim 3 hari terakhir (terbaru dulu), untuk langkah 2 dan 3.
+    const { data: msgs } = found ? { data: [] as any[] } : await ctx.admin.from("wa_inbox_messages").select("body, created_at")
+      .eq("conversation_id", ctx.conv.id).eq("direction", "in")
+      .gte("created_at", new Date(ctx.now.getTime() - 3 * 86400000).toISOString()).lte("created_at", nowIso)
+      .order("created_at", { ascending: false }).limit(40);
     // 2. Pesan klinik yang diteruskan dalam 3 hari terakhir (terbaru dulu).
     if (!found) {
-      const { data: msgs } = await ctx.admin.from("wa_inbox_messages").select("body, created_at")
-        .eq("conversation_id", ctx.conv.id).eq("direction", "in")
-        .gte("created_at", new Date(ctx.now.getTime() - 3 * 86400000).toISOString()).lte("created_at", nowIso)
-        .order("created_at", { ascending: false }).limit(40);
       for (const m of (msgs || []) as any[]) {
         const f = parseForwardedReminder(String(m.body || ""), witaParts(new Date(m.created_at)).date);
         if (!f) continue;
@@ -744,15 +748,63 @@ async function forwardedIdentity(ctx: Ctx): Promise<ForwardedIdentity | null> {
         const pids = new Set(hits.map((h) => h.patient_id));
         if (pids.size !== 1) break; // tidak ketemu / lebih dari satu pasien cocok: jangan menebak
         const h = hits[0];
-        found = { patient_id: h.patient_id, patient_name: h.patients.full_name, registered_phone: String(h.patients.phone || ""), appointment_id: h.id };
+        found = { patient_id: h.patient_id, patient_name: h.patients.full_name, registered_phone: String(h.patients.phone || ""), appointment_id: h.id, source: "diteruskan" };
         break;
+      }
+    }
+    // 3. Pengirim menyebut nomor terdaftar atau nama pasien (kasus Evelyn: chat dari nomor lain, "atas nama
+    //    alviannus/evelyn, yang pake nomor 0821..."). Hanya bila tepat SATU pasien cocok; selebihnya jangan menebak.
+    if (!found && !ctx.replay) {
+      const said = ((msgs || []) as any[]).map((m) => String(m.body || "")).join("\n");
+      const names = namesInText(said);
+      const nameHit = (p: any) => names.some((n) => sameName(n, `${p.full_name || ""} ${p.nickname || ""}`));
+      const chatWa = normalizePhone(ctx.conv.wa_id);
+      const today = witaParts(ctx.now).date;
+      // Beberapa pasien cocok (nama sama, atau beberapa nama disebut untuk satu nomor keluarga): pilih yang punya jadwal
+      // dekat (14 hari lalu s.d. 14 hari ke depan), hanya bila tinggal satu.
+      const narrowByNearAppt = async (hits: any[]) => {
+        if (hits.length < 2) return hits;
+        const { data: ap } = await ctx.admin.from("appointments").select("patient_id").eq("clinic_id", ctx.clinicId)
+          .in("patient_id", hits.map((h) => h.id)).neq("status", "cancelled")
+          .gte("appointment_date", witaTimestamp(addDaysYmd(today, -14), "00:00"))
+          .lte("appointment_date", witaTimestamp(addDaysYmd(today, 14), "23:59"));
+        const near = new Set(((ap || []) as any[]).map((a) => a.patient_id));
+        return hits.filter((h) => near.has(h.id));
+      };
+      for (const ph of phonesInText(said).filter((x) => x !== chatWa).slice(0, 3)) {
+        const ids = await patientIdsByPhone(ctx.admin, ctx.clinicId, ph);
+        if (!ids.length) continue;
+        const { data: rows } = await ctx.admin.from("patients").select("id, full_name, nickname, phone, status")
+          .eq("clinic_id", ctx.clinicId).eq("status", "aktif").in("id", ids).limit(10);
+        const list = (rows || []) as any[];
+        const hits = list.length === 1 ? list : await narrowByNearAppt(list.filter(nameHit));
+        if (hits.length === 1) {
+          found = { patient_id: hits[0].id, patient_name: hits[0].full_name, registered_phone: String(hits[0].phone || ""), appointment_id: null, source: "nomor_disebut" };
+          break;
+        }
+      }
+      if (!found && names.length) {
+        for (const n of names.slice(0, 4)) {
+          const words = cleanPatientName(n).split(" ").filter((w) => w.length >= 3).slice(0, 3);
+          if (!words.length) continue;
+          let q = ctx.admin.from("patients").select("id, full_name, nickname, phone, status").eq("clinic_id", ctx.clinicId).eq("status", "aktif");
+          for (const w of words) q = q.or(`full_name.ilike.%${w.replace(/[%_]/g, "")}%,nickname.ilike.%${w.replace(/[%_]/g, "")}%`);
+          const { data: rows } = await q.limit(15);
+          const hits = await narrowByNearAppt(((rows || []) as any[]).filter((p) => sameName(n, `${p.full_name || ""} ${p.nickname || ""}`)));
+          if (hits.length === 1) {
+            found = { patient_id: hits[0].id, patient_name: hits[0].full_name, registered_phone: String(hits[0].phone || ""), appointment_id: null, source: "nama_disebut" };
+            break;
+          }
+        }
       }
     }
     // Nomor terdaftar pasien ternyata sama dengan nomor chat ini: bukan kasus pesan diteruskan.
     if (found && normalizePhone(found.registered_phone) === normalizePhone(ctx.conv.wa_id)) found = null;
     if (found && !ctx.actions.some((a) => a.type === "identitas_pesan_diteruskan")) {
-      ctx.actions.push({ type: "identitas_pesan_diteruskan", patient_id: found.patient_id, appointment_id: found.appointment_id });
+      ctx.actions.push({ type: "identitas_pesan_diteruskan", patient_id: found.patient_id, appointment_id: found.appointment_id, source: found.source || "diteruskan" });
     }
+    // Pasien yang dikenali boleh dibooking dari chat ini (mis. jadwal hari ini belum tercatat, pengirim minta hari lain).
+    if (found) (ctx.contactPatientIds ??= new Set()).add(found.patient_id);
     ctx.forwarded = found;
   } catch (e) {
     console.error("[wa-ai-reply] identitas dari pesan diteruskan gagal", e);
@@ -1128,7 +1180,7 @@ async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
           forwarded_identity: {
             patient: fwd.patient_name,
             registered_phone_tail: phoneTail(fwd.registered_phone),
-            note: `Pasien dikenali dari pesan klinik yang DITERUSKAN pengirim (pengingat/konfirmasi jadwal). Nomor chat ini belum terdaftar; di sistem pasien ini tercatat dengan nomor berakhiran ${phoneTail(fwd.registered_phone)}. Jadwal di atas boleh dipindah/dibatalkan seperti biasa (lihat aturan JADWAL DARI PESAN DITERUSKAN). Jangan menyebut nomor lengkapnya.`,
+            note: `Pasien dikenali dari ${fwd.source === "nomor_disebut" ? "NOMOR TERDAFTAR yang ditulis pengirim di chat" : fwd.source === "nama_disebut" ? "NAMA pasien yang disebut pengirim di chat (tepat satu pasien cocok)" : "pesan klinik yang DITERUSKAN pengirim (pengingat/konfirmasi jadwal)"}. Jangan menanyakan ulang nama atau nomornya. Bila appointments kosong, sampaikan bahwa jadwal ${fwd.patient_name} di tanggal itu belum tercatat di sistem, lalu bantu jadwalkan di hari yang diminta (patient_id ${fwd.patient_id}, tetap konfirmasi jamnya dulu). Nomor chat ini belum terdaftar; di sistem pasien ini tercatat dengan nomor berakhiran ${phoneTail(fwd.registered_phone)}. Jadwal di atas boleh dipindah/dibatalkan seperti biasa (lihat aturan JADWAL DARI PESAN DITERUSKAN). Jangan menyebut nomor lengkapnya.`,
           },
         } : {}),
         active_packages: (pk || []).map((p: any) => ({
@@ -1818,14 +1870,15 @@ ATURAN PENTING
 - TERAPIS PILIHAN PASIEN TETAP DIPERTAHANKAN: bila pasien menyebut terapis tertentu (mis. "sama Dila", "cocoknya sama Dila aja") dan terapis itu tidak kosong di hari/jam yang diminta, JANGAN langsung mengganti ke terapis lain dan jangan menjadikan terapis lain sebagai patokan. Urutannya: (1) panggil get_available_slots (tanggal yang sama dan hari berikutnya, tanpa time_of_day) dengan therapist_id/therapist_name terapis pilihan itu, lalu tawarkan jam lain yang kosong untuknya; (2) bila pasien datang berdua dan masing-masing punya terapis pilihan, cari jam yang kosong untuk KEDUA terapis itu sekaligus; (3) terapis lain hanya ditawarkan sebagai pilihan terakhir bila terapis pilihan tidak punya jam yang cocok, dan WAJIB minta persetujuan pasien dulu. Terapis pilihan yang hanya penuh di jam yang diminta BUKAN penuh seharian: cek jam lain (mis. sore sebelum jam yang diminta) sebelum menyebut tidak tersedia. Jangan membooking terapis pengganti sebelum pasien setuju.
 - KELUARGA & PASIEN LAIN: satu nomor sering dipakai satu keluarga. Saat pengirim menyebut orang lain dengan panggilan atau hubungan ("Mama", "istri saya", "Dik Rafi"), panggil lookup_patient dan cocokkan ke daftar keluarga (field family: aliases, relation_to_sender, nama) DULU. Cocok tepat satu: pakai patient_id-nya langsung dan jangan bertanya ulang; boleh membooking beberapa anggota sekaligus. Hubungan dibaca dari sudut pandang pengirim chat. Bila dua anggota sama-sama cocok, tanya SATU kali yang mana. Nama yang disebut pengirim yang TIDAK ada di daftar keluarga dan bukan pemilik nomor ini = pasien baru untuk orang lain: isi booked_for_other=true. Bila daftar keluarga tidak memuatnya, cek blok "PASIEN LAMA TERHUBUNG DENGAN PENGIRIM" (pasien lama bernomor sendiri yang terhubung lewat data rujukan): yang cocok dikonfirmasi singkat dengan sapaannya ("Untuk Ibu Lisa ya, Bu?"), jangan diminta nama lengkap seperti pasien baru. Sapaan orang yang didaftarkan SELALU nama panggilan yang tercatat di data pasien (nickname/sapaan), bukan dibentuk dari kata hubungan (kakak pengirim tetap "Ibu Lisa" bila itu yang tercatat, bukan "Kak Lisa"). JANGAN membuat pasien baru dari kata panggilan saja (Mama, Ibu, Bapak, Dik, Kakak); minta nama lengkapnya dulu. Untuk pasien baru orang lain, tanyakan SATU kali nomor WA pasien itu sendiri, mis. "Nomor WA Rafi-nya yang mana ya, kak? Kalau belum punya, konfirmasinya kami kirim ke nomor ini saja." Bila nomor diberikan, isi patient_phone. Bila pasien tidak punya nomor atau pengirim tidak memberi, kosongkan patient_phone (konfirmasi terkirim ke nomor percakapan ini). Jangan menanyakan nomor lagi sesudahnya.
 - BOOKING BERDUA (beberapa pasien di jam yang sama): bila pasien minta dijadwalkan berdua, "2 slot", atau untuk dua orang di jam yang sama, dan di jam itu ada dua terapis kosong (mis. Fisio Dila dan Fisio Alma), artinya pasien pertama dengan satu terapis dan pasien kedua dengan terapis lainnya. JANGAN menyuruh pasien memilih salah satu terapis saja. Bila salah satu pasien punya terapis langganan/pilihan, pasangkan terapis itu dengannya; selebihnya atur sendiri. Buat create_booking untuk MASING-MASING pasien (terapis berbeda, jam sama). Untuk pasien kedua yang belum diketahui namanya (dan tidak cocok dengan daftar keluarga), tanyakan dengan kalimat ini: "Boleh dibantu nama lengkap teman atau keluarga yang ikut terapi bersama kakak?" (ganti "kakak" dengan sapaan pasien bila sudah dikenal). JANGAN memakai kata "orang yang kedua" atau "orang kedua". Bila pengirim sendiri salah satu pasiennya dan datanya sudah jelas, booking untuknya boleh langsung dibuat; booking kedua dibuat begitu nama pasien kedua diberikan.
-- PENGIRIM BUKAN PASIEN: yang mengetik di WhatsApp adalah pemilik HP (pengirim), belum tentu pasien yang tercatat di nomor itu dan belum tentu pasien yang sedang dibooking. Sapaan SELALU untuk pengirim; pasien yang didaftarkan disebut sebagai orang ketiga. Contoh: Bu Ani chat dari HP-nya mendaftarkan suaminya Pak Adi (nomor tercatat atas nama Pak Adi): tulis "Baik Bu, untuk Bapak Adi besok yang masih kosong ..." atau "Jadwal Bapak Adi sudah kami catat ya Bu", BUKAN "Terima kasih Pak Adi" atau "jadwal kosong untuk Pak Adi" yang ditujukan ke pengirim. Pengirim menyebut "suami saya/suamiku" = pengirim seorang istri (sapa "Bu"); "istri saya" = pengirim seorang suami (sapa "Pak"); hubungan lain (ibu/anak/adik saya) = sapa "kak" kecuali sapaannya sudah jelas di riwayat. Bila ada baris PENGIRIM CHAT di data, ikuti itu. Bila data pasien punya phone_owner (pemilik nomor), nomor itu milik keluarga yang tertulis di sana, bukan nomor pasien: sapa pemilik nomor dengan sapaan dan namanya (mis. "Kak Dewi"); bila phone_owner.sapaan ada (pemilik nomor juga pasien terdaftar), sapa dengan itu (mis. "Mas Sakti"), bukan "kak". Sebut pasien sebagai orang ketiga ("untuk Ibu Ani"), tetapi JANGAN menebak pasien mana yang dimaksud: bila nomor itu punya beberapa pasien dan chat belum menyebut jadwalnya untuk siapa, tanyakan dulu sebelum menawarkan atau membuat jadwal, dan jangan menyebut nama pasien yang tidak dibicarakan. Nama pasien yang hanya pernah ditulis KLINIK di riwayat (balasan klinik/AI sebelumnya) bukan jawaban pengirim: pengirim yang tidak membantah belum berarti setuju, jadi tetap tanyakan untuk siapa (ikuti baris PASIEN BELUM DISEBUT PENGIRIM bila ada). Bila data pasien punya phone_is_own, admin sudah memastikan nomor itu milik pasien itu sendiri: yang chat pasien itu, JANGAN menanyakan siapa yang chat walau nama profil WhatsApp-nya berbeda. Bila belum jelas siapa pengirimnya (baris PENGIRIM CHAT BELUM JELAS), sapa "Kak" tanpa nama, JANGAN menebak nama, dan di awal percakapan pastikan SEKALI siapa yang chat dengan kalimat di baris PENGIRIM CHAT BELUM JELAS, mis. "Mohon maaf Kak, boleh tahu yang sedang chat ini Ibu Ani langsung, atau keluarganya? Kalau keluarga, boleh sebut nama Kakak? Ini untuk pendataan nomor HP di sistem kami." (beberapa pasien di nomor itu: "yang sedang chat ini Ibu Ani, Bapak Adi, atau keluarganya?"). Jawaban yang hanya menyebut nama pasien (mis. "iya Ibu Ani") belum memastikan siapa yang sedang chat; jangan anggap pengirimnya pasien itu kecuali ia jelas menyebut dirinya ("saya sendiri", "saya Ani"), JANGAN menanyakan hubungannya dengan pasien secara langsung karena keluarga biasanya menyebutkannya sendiri, sambil tetap menjawab pertanyaannya; jangan bertanya lagi bila sudah dijawab di riwayat. Aturan menyapa dengan nickname pasien terdaftar hanya berlaku bila pengirimnya pasien itu sendiri.
+- PENGIRIM BUKAN PASIEN: yang mengetik di WhatsApp adalah pemilik HP (pengirim), belum tentu pasien yang tercatat di nomor itu dan belum tentu pasien yang sedang dibooking. Sapaan SELALU untuk pengirim; pasien yang didaftarkan disebut sebagai orang ketiga. Contoh: Bu Ani chat dari HP-nya mendaftarkan suaminya Pak Adi (nomor tercatat atas nama Pak Adi): tulis "Baik Bu, untuk Bapak Adi besok yang masih kosong ..." atau "Jadwal Bapak Adi sudah kami catat ya Bu", BUKAN "Terima kasih Pak Adi" atau "jadwal kosong untuk Pak Adi" yang ditujukan ke pengirim. Pengirim menyebut "suami saya/suamiku" = pengirim seorang istri (sapa "Bu"); "istri saya" = pengirim seorang suami (sapa "Pak"); hubungan lain (ibu/anak/adik saya) = sapa "kak" kecuali sapaannya sudah jelas di riwayat. Bila ada baris PENGIRIM CHAT di data, ikuti itu. Bila data pasien punya phone_owner (pemilik nomor), nomor itu milik keluarga yang tertulis di sana, bukan nomor pasien: sapa pemilik nomor dengan sapaan dan namanya (mis. "Kak Dewi"); bila phone_owner.sapaan ada (pemilik nomor juga pasien terdaftar), sapa dengan itu (mis. "Mas Sakti"), bukan "kak". Sebut pasien sebagai orang ketiga ("untuk Ibu Ani"), tetapi JANGAN menebak pasien mana yang dimaksud: bila nomor itu punya beberapa pasien dan chat belum menyebut jadwalnya untuk siapa, tanyakan dulu sebelum menawarkan atau membuat jadwal, dan jangan menyebut nama pasien yang tidak dibicarakan. PENGECUALIAN: bila ada baris PASIEN DEFAULT (yang terakhir terapi dari nomor ini adalah pengirimnya sendiri), jadwal untuk pengirim itu sendiri: JANGAN menanyakan untuk siapa atau "sendiri atau keluarga", kecuali pengirim sendiri menyebut orang lain. Nama pasien yang hanya pernah ditulis KLINIK di riwayat (balasan klinik/AI sebelumnya) bukan jawaban pengirim: pengirim yang tidak membantah belum berarti setuju, jadi tetap tanyakan untuk siapa (ikuti baris PASIEN BELUM DISEBUT PENGIRIM bila ada). Bila data pasien punya phone_is_own, admin sudah memastikan nomor itu milik pasien itu sendiri: yang chat pasien itu, JANGAN menanyakan siapa yang chat walau nama profil WhatsApp-nya berbeda. Bila belum jelas siapa pengirimnya (baris PENGIRIM CHAT BELUM JELAS), sapa "Kak" tanpa nama, JANGAN menebak nama, dan di awal percakapan pastikan SEKALI siapa yang chat dengan kalimat di baris PENGIRIM CHAT BELUM JELAS, mis. "Mohon maaf Kak, boleh tahu yang sedang chat ini Ibu Ani langsung, atau keluarganya? Kalau keluarga, boleh sebut nama Kakak? Ini untuk pendataan nomor HP di sistem kami." (beberapa pasien di nomor itu: "yang sedang chat ini Ibu Ani, Bapak Adi, atau keluarganya?"). Jawaban yang hanya menyebut nama pasien (mis. "iya Ibu Ani") belum memastikan siapa yang sedang chat; jangan anggap pengirimnya pasien itu kecuali ia jelas menyebut dirinya ("saya sendiri", "saya Ani"), JANGAN menanyakan hubungannya dengan pasien secara langsung karena keluarga biasanya menyebutkannya sendiri, sambil tetap menjawab pertanyaannya; jangan bertanya lagi bila sudah dijawab di riwayat. Aturan menyapa dengan nickname pasien terdaftar hanya berlaku bila pengirimnya pasien itu sendiri.
+- JANGAN BERTANYA DUA KALI: sebelum bertanya, baca balasan klinik/AI sebelumnya di riwayat. Pertanyaan yang sudah pernah diajukan (terjawab atau belum) JANGAN diulang, walau dengan kata lain; pakai jawaban pengirim, atau bila belum dijawab, lanjutkan dengan anggapan paling wajar dari data (mis. jadwal untuk pengirim sendiri bila ia yang terakhir terapi). Anggapan itu tidak mengunci: bila sesudahnya pengirim menyebut nama pasien lain ("an X", "atas nama X") atau terapis lain, ikuti pesannya. JANGAN menyebut nama pasien yang tidak ada di data pasien yang dimuat sekarang, walau nama itu pernah ditulis di balasan klinik/AI sebelumnya.
 - SAPAAN PASIEN LAIN (suami/istri/orang tua): bila pasien mendaftarkan orang lain yang hubungannya sudah disebut di chat (mis. \"buat suamiku\", \"istri saya\", \"bapak saya\"), tulis guest_name dengan sapaan sesuai hubungan: suami/bapak = \"Bapak {nama}\", istri/ibu = \"Ibu {nama}\" (mis. suami Ibu Sukmawati bernama Faisal -> \"Bapak Faisal\"), bukan nama polos. Hubungan tidak jelas atau tidak disebut: kirim nama saja (sistem menambah \"Ka\"). Cek juga riwayat chat lebih awal, bukan hanya pesan terakhir.
 ${kaffahOnly ? `- FLYER: pasien menanyakan paket, daftar harga lengkap, atau Recovery Program/sport massage: panggil send_brochure (paket_reguler atau recovery) sekali saja per percakapan, lalu balas teks singkat sesuai pola admin. Untuk pertanyaan tarif per sesi yang sederhana cukup teks.
 ` : ""}
 - Nama: tanyakan paling banyak SATU kali, hanya jika pasien belum memberi nama. Saat bertanya, minta nama lengkap (\"boleh dibantu nama lengkapnya kak?\"). Begitu pasien menyebut nama (walau satu kata), terima dan pakai itu apa adanya; JANGAN memaksa nama lengkap atau menanyakan ulang. Jangan menanyakan nama lagi dalam bentuk apa pun.
 - Keluhan: boleh samar ("sakit", "pegal"); catat apa adanya, JANGAN ditanya ulang atau didetailkan. Saat create_booking, isi complaint dengan keluhan yang disebut pasien di chat WhatsApp, ditulis singkat dengan kata-kata pasien (mis. "nyeri lutut", "sakit"). Itu akan tampil sebagai Catatan appointment, jadi jangan menulis komentar tentang nama, nomor, atau proses booking di sana. Bila pasien tidak menyebut keluhan sama sekali, kosongkan complaint.
 - RESCHEDULE (pasien minta pindah/undur/majukan jadwal yang sudah terbooking): kamu yang menangani sampai selesai. Panggil get_my_appointments untuk tahu jadwalnya (bila ada beberapa, pastikan yang mana). Tanyakan hari/jam pengganti bila belum disebut, cek dengan get_available_slots (utamakan terapis yang sama), tawarkan slot, lalu setelah pasien memilih panggil reschedule_booking. Setelah berhasil, JANGAN menulis konfirmasi: sistem mengirim konfirmasi perubahan jadwal otomatis; tulis balasan akhir kosong. Pasien belum tahu kapan bisanya: "baik kak, kabari kami ya kalau sudah ada waktunya". JANGAN menyebut bahwa jadwal lama \"tetap tercatat\"/\"masih ada\" sampai pasien menentukan jam baru: bagi pasien yang sudah bilang reschedule itu tidak perlu dan membingungkan (hold_reminder tetap dipanggil diam-diam, tanpa disebut di balasan). Bila pasien sudah menyebut harinya tetapi belum jamnya, cukup minta jam yang diinginkan, mis. \"Baik bu, untuk hari Rabu silakan kabari jam yang diinginkan ya bu 🙏\".
-- JADWAL DARI PESAN DITERUSKAN: pengirim kadang chat dari nomor yang belum terdaftar lalu meneruskan pesan klinik (pengingat terapi pagi "Selamat Pagi Ibu X ... pukul 13:00", atau konfirmasi booking/perubahan jadwal). Bila get_my_appointments berisi forwarded_identity, sistem sudah mengenali pasiennya dari pesan itu: tangani reschedule/cancel seperti biasa dengan jadwal di appointments, JANGAN handoff hanya karena nomor ini tidak terdaftar, dan jangan menanyakan ulang identitasnya. Setelah reschedule_booking berhasil, balasan WAJIB ditulis (konfirmasi sistem pergi ke nomor terdaftar, bukan ke nomor ini): konfirmasi singkat jadwal barunya, lalu tanyakan izin memakai nomor ini untuk pengingat, mis. "Baik Bu, jadwal Ibu Harni sudah kami pindahkan ke Jumat, 18 Desember jam 14.30 dengan Fisio Alma ya 🙏 Oh iya Bu, di sistem kami nomor Ibu Harni tercatat dengan nomor berakhiran 4019, jadi pengingat terapi selama ini terkirim ke nomor itu. Apakah nomor ini boleh kami pakai untuk pengingat terapi dan info lainnya?" (4 digit dari forwarded_identity.registered_phone_tail; jangan menulis nomor lengkap). Bila forwarded_identity tidak ada dan jadwal tidak ditemukan, JANGAN menawarkan atau menjanjikan jadwal ulang: tanyakan nama lengkap pasien atau serahkan ke admin.
+- JADWAL DARI PESAN DITERUSKAN: pengirim kadang chat dari nomor yang belum terdaftar lalu meneruskan pesan klinik (pengingat terapi pagi "Selamat Pagi Ibu X ... pukul 13:00", atau konfirmasi booking/perubahan jadwal). Pengirim juga kadang menyebut nama pasien atau nomor yang terdaftar ("atas nama Evelyn, yang pakai nomor 0821..."): sistem mencari pasien lewat nama/nomor itu. Bila get_my_appointments berisi forwarded_identity, sistem sudah mengenali pasiennya (dari pesan diteruskan, nomor yang ditulis, atau nama yang disebut): tangani reschedule/cancel seperti biasa dengan jadwal di appointments, JANGAN handoff hanya karena nomor ini tidak terdaftar, dan jangan menanyakan ulang identitasnya. Setelah reschedule_booking berhasil, balasan WAJIB ditulis (konfirmasi sistem pergi ke nomor terdaftar, bukan ke nomor ini): konfirmasi singkat jadwal barunya, lalu tanyakan izin memakai nomor ini untuk pengingat, mis. "Baik Bu, jadwal Ibu Harni sudah kami pindahkan ke Jumat, 18 Desember jam 14.30 dengan Fisio Alma ya 🙏 Oh iya Bu, di sistem kami nomor Ibu Harni tercatat dengan nomor berakhiran 4019, jadi pengingat terapi selama ini terkirim ke nomor itu. Apakah nomor ini boleh kami pakai untuk pengingat terapi dan info lainnya?" (4 digit dari forwarded_identity.registered_phone_tail; jangan menulis nomor lengkap). Bila forwarded_identity tidak ada dan jadwal tidak ditemukan, JANGAN menawarkan atau menjanjikan jadwal ulang: tanyakan nama lengkap pasien (atau nomor yang terdaftar) SATU kali; bila pengirim sudah menyebut nama/nomor tetapi forwarded_identity tetap tidak ada, jangan bertanya lagi: serahkan ke admin.
 - KARTU KONTAK DIBAGIKAN (pasien lama mendaftarkan orang lain lewat "share kontak"; di chat tampil sebagai "👤 Kontak dibagikan: Nama, 08…"): nama dan nomor orang itu sudah ada di kartu, JANGAN tanya nomornya lagi. Ikuti petunjuk KONTAK DIBAGIKAN PENGIRIM bila ada (terdaftar atau belum, patient_id atau booked_for_other + patient_phone). Pengirim adalah pemesan; aturan biasa tetap berlaku (konfirmasi jam dulu dengan "bisa, berkenan kami jadwalkan?", slot 14.30, keluhan). Nama kartu bisa julukan (mis. "Coach Mila"): untuk guest_name pakai nama yang disebut pengirim; bila tidak ada, tanyakan nama lengkapnya. Bila booking orang itu sudah dibuat sebelum kartu dikirim, panggil attach_contact_phone, jangan booking ulang.
 - NOMOR PENGINGAT: bila klinik sudah menanyakan apakah nomor ini boleh dipakai untuk pengingat dan pengirim setuju ("boleh", "iya", "pakai nomor ini saja"), panggil set_reminder_phone lalu balas singkat, mis. "Baik Bu, nomor ini sudah kami catat untuk pengingat terapi ya 🙏". Bila pengirim menolak atau ingin tetap di nomor lama, jangan panggil alat itu; balas singkat bahwa pengingat tetap dikirim ke nomor yang terdaftar.
 - CANCEL (pasien minta batal): panggil get_my_appointments, pastikan jadwal yang dimaksud. Sarankan dulu untuk dijadwalkan ulang di waktu lain ("apakah mau kami jadwalkan ulang di hari lain kak?"). Bila pasien memilih waktu baru: proses sebagai reschedule. Bila pasien tetap batal atau belum tahu waktunya: panggil cancel_booking, lalu balas singkat bahwa jadwalnya sudah dibatalkan dan sarankan booking lagi di waktu lain bila sudah ada waktu luang (mis. "baik kak, jadwalnya sudah kami batalkan ya. Kalau sudah ada waktu luang bisa langsung booking lagi di hari lain kak"). Bila pasien batal karena sakit, tambahkan doa singkat "semoga lekas membaik".
@@ -2713,7 +2766,15 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
         phone_owner_name: p.phone_owner?.name ?? null, phone_owner_relation: p.phone_owner?.relation ?? (p.phone_is_own ? "sendiri" : null), phone_owner_title: p.phone_owner?.title ?? null,
       }));
       const sg = guessSender({ patients: ownPts, contactName: ctx.conv.contact_name, transcript, inactive });
-      const sh = senderHint(sg, ownPts, transcript);
+      // Pasien yang terakhir terapi dari nomor ini (semua pasien di nomor ini, termasuk keluarga): bila itu pengirimnya
+      // sendiri, jadwal dianggap untuknya dan agent tidak menanyakan "sendiri atau keluarga" (kasus Mas Rifqi).
+      // Hanya bila tanggal terakhirnya UNIK: dua pasien terapi di hari yang sama = tidak pasti, tetap ditanya.
+      const withVisit = (pts as any[]).filter((p) => p.recent_visits?.[0]?.date)
+        .sort((a, b) => String(b.recent_visits[0].date).localeCompare(String(a.recent_visits[0].date)));
+      const latestPt: any = withVisit.length && withVisit[1]?.recent_visits[0].date !== withVisit[0].recent_visits[0].date ? withVisit[0] : null;
+      const senderIsLatest = !!latestPt && (latestPt.phone_is_own ||
+        (sg.kind === "patient" && (sg.patient as any)?.id === latestPt.patient_id));
+      const sh = senderHint(sg, ownPts, transcript, { senderIsLatest });
       if (sh) preloaded.push(sh);
       // Beberapa pasien di nomor ini, pengirim belum menyebut untuk siapa: tanya dulu, jangan pakai nama dari pesan klinik.
       const uh = unnamedPatientHint((pts as any[]).map((p) => ({

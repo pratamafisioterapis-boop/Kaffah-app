@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, parseForwardedReminder, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, namesInText, parseForwardedReminder, phonesInText, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -386,15 +386,29 @@ t("pasien anak tanpa pemilik nomor (Adik Keenan): yang chat orang tuanya, sapa n
 });
 
 // Kasus Mas Sakti: nomor punya beberapa pasien, pengirim belum menyebut untuk siapa; nama dari balasan klinik tidak dihitung.
-t("pasien belum disebut pengirim: tanya dulu", () => {
+t("pasien belum disebut pengirim: tanya dulu, kecuali pengirim yang terakhir terapi", () => {
   const pts = [
     { full_name: "Budi Santoso", nickname: null, last_visit: "2026-12-12", is_sender: true, sapaan: "Mas Budi" },
     { full_name: "Karim Dg Tola", nickname: null, last_visit: null },
   ];
   const transcript = tr("Pasien: Jam 15.30 masih kosong ya ?", "Klinik: Masih ada kak. Berkenan kami jadwalkan untuk Bapak Karim?", "Pasien: Kalau jam 14.30");
+  // Pengirim (Mas Budi) yang terakhir terapi: jadwal dianggap untuknya, tidak ditanya "sendiri atau keluarga".
   const h = unnamedPatientHint(pts, transcript);
-  assert.match(h, /BELUM menyebut/);
-  assert.match(h, /untuk Mas Budi sendiri seperti biasa/);
+  assert.match(h, /PASIEN DEFAULT/);
+  assert.match(h, /untuk Mas Budi sendiri/);
+  assert.match(h, /JANGAN menanyakan "untuk sendiri atau keluarga"/);
+  assert.doesNotMatch(h, /seperti biasa, atau untuk keluarga/);
+  // Pengirim menyebut orang lain di pesan terbaru: tetap ditanya untuk siapa.
+  const hk = unnamedPatientHint(pts, tr("Pasien: Jam 15.30 masih kosong ya ?", "Pasien: buat bapak saya kak"));
+  assert.match(hk, /BELUM menyebut/);
+  // Yang terakhir terapi pasien lain (bukan pengirim): tetap ditanya, disebut pasien terakhir itu.
+  const other = [{ ...pts[0], last_visit: "2026-10-01" }, { ...pts[1], last_visit: "2026-12-12" }];
+  const ho = unnamedPatientHint(other, transcript);
+  assert.match(ho, /BELUM menyebut/);
+  assert.match(ho, /untuk Karim Dg Tola seperti biasa/);
+  // Terapi terakhir di tanggal yang sama: tidak dianggap pengirim, tetap ditanya.
+  const tie = [{ ...pts[0] }, { ...pts[1], last_visit: "2026-12-12" }];
+  assert.match(unnamedPatientHint(tie, transcript), /BELUM menyebut/);
   assert.equal(unnamedPatientHint(pts, tr("Pasien: jadwalkan pak karim jam 14.30")), "");
   assert.equal(unnamedPatientHint(pts, tr("Pasien: untuk saya ya jam 14.30")), "");
   assert.equal(unnamedPatientHint([pts[0]], transcript), "");
@@ -408,5 +422,45 @@ t("pengingat diteruskan: nama, jam, tanggal", () => {
   assert.deepEqual(parseForwardedReminder(book, "2026-12-10"), { name: "Ibu Sari", time: "13:30", dates: ["2026-12-12"] });
   assert.equal(parseForwardedReminder("Bisa reschedule jadwal jam 13:00?", "2026-12-16"), null);
   assert.equal(parseForwardedReminder("Selamat pagi kak, saya ingin mengingatkan bahwa sesi saya pukul 10.00", "2026-12-16"), null);
+});
+// Kasus Mas Rifqi: pemilik nomor (pasien) yang terakhir terapi; keluarga di grup tidak membuat agent bertanya ulang.
+t("pemilik nomor yang terakhir terapi: tidak ditanya sendiri atau keluarga", () => {
+  const pts = [
+    { full_name: "Rifqi Pratama", nickname: "Mas Rifqi", last_visit: "2026-12-13", is_sender: true, sapaan: "Mas Rifqi" },
+    { full_name: "Kevin", nickname: "Ka Kevin", last_visit: "2025-04-19" },
+  ];
+  const transcript = tr("Pasien: Kak jadwal dilla ada kosong malam ini ?", "Klinik: Jadwalnya untuk Mas Rifqi sendiri atau untuk Ka Kevin?", "Pasien: Boleh kak yang jam 15.00 deh");
+  const h = unnamedPatientHint(pts, transcript);
+  assert.match(h, /PASIEN DEFAULT/);
+  assert.match(h, /Ka Kevin/); // disebut hanya sebagai larangan
+  assert.match(h, /bukan alasan untuk bertanya lagi/);
+  assert.match(h, /TIDAK mengunci/);
+  // Sesudah minta jam, pengirim menulis "An <nama lain>" (kasus Mba Jayanti -> Yayuk): anggapan pengirim dilepas.
+  const tAn = tr("Pasien: Book jm 3 ya mba", "Pasien: Dgn terapis annisa", "Pasien: An yayuk suharyati", "Pasien: Sakit di punggung");
+  assert.match(unnamedPatientHint(pts, tAn), /BELUM menyebut/);
+  assert.match(unnamedPatientHint(pts, tr("Pasien: jam 3 atas nama Sri Wahyuni")), /BELUM menyebut/);
+  // "an" di dalam kata lain tidak dihitung.
+  assert.match(unnamedPatientHint(pts, tr("Pasien: jadwalnya jam 3 aja, makan siang dulu")), /PASIEN DEFAULT/);
+  // Pemilik nomor juga mendaftarkan keluarganya (basis owner): bila ia yang terakhir terapi, tidak ditanya.
+  const SAKTI = { id: "s1", full_name: "Sakti Wijaya", nickname: "Mas Sakti", gender: "Laki-laki", phone_owner_relation: "sendiri" };
+  const AYAH = { id: "s2", full_name: "Mukhlis", nickname: "Bapak Mukhlis", gender: "Laki-laki", phone_owner_name: "Sakti Wijaya", phone_owner_relation: "anak" };
+  const tq = tr("Pasien: kak besok ada jadwal kosong?");
+  const g = guessSender({ patients: [SAKTI, AYAH], contactName: "Sakti", transcript: tq });
+  assert.equal(g.basis, "owner");
+  assert.equal((g.patient as any)?.id, "s1");
+  assert.match(senderHint(g, [SAKTI, AYAH], tq, { senderIsLatest: true }), /JANGAN menanyakan "untuk sendiri atau keluarga"/);
+  assert.match(senderHint(g, [SAKTI, AYAH], tq), /tanyakan dulu untuk siapa/);
+  assert.match(senderHint(g, [SAKTI, AYAH], tr("Pasien: kak besok ada jadwal kosong buat bapak saya?"), { senderIsLatest: true }), /tanyakan dulu untuk siapa/);
+});
+// Kasus Evelyn: chat dari nomor lain, pengirim menyebut nama dan nomor terdaftarnya.
+t("nomor dan nama yang disebut pengirim terbaca", () => {
+  assert.deepEqual(phonesInText("Ini yang sama atas nama alviannus/ evelyn ya, yang pake nomor 082155510518"), ["6282155510518"]);
+  assert.deepEqual(phonesInText("no saya +62 812-5381-5821 ya, jam 10.30"), ["6281253815821"]);
+  assert.deepEqual(phonesInText("jam 15.00 ya kak, 2 orang"), []);
+  assert.deepEqual(namesInText("Pagi kak, ini evelyn\n\nMau menanyakan apakah untuk sesi hari ini bisa digantikan"), ["evelyn"]);
+  assert.deepEqual(namesInText("Ini yang sama atas nama alviannus/ evelyn ya"), ["alviannus", "evelyn"]);
+  assert.deepEqual(namesInText("mau reschedule jadwal pak darsono besok"), ["darsono"]);
+  assert.deepEqual(namesInText("Book jm 3 ya mba"), []);
+  assert.deepEqual(namesInText("saya mau tanya jadwal hari ini"), []);
 });
 console.log(`\n${n} uji lulus`);
