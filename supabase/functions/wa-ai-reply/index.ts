@@ -12,7 +12,7 @@
 // Deploy dengan verify_jwt = false (autentikasi lewat bearer service role di bawah).
 // Secrets: ANTHROPIC_API_KEY (sudah ada), opsional WA_AI_MODEL.
 
-import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igSendAndRecord, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv, shortenWaLink } from "../_shared/instagram.ts";
+import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstruction, igNormalizePhone, igSendAndRecord, igValidFullName, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv, shortenWaLink } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
@@ -104,6 +104,12 @@ type Ctx = {
   forwarded?: ForwardedIdentity | null;
   // Jalur chat: "instagram" = DM Instagram (tanpa nomor HP; alat jadwal pribadi/booking tidak tersedia).
   channel?: Channel;
+  // DM Instagram: nomor HP (628…) + nama lengkap yang diberikan pasien lewat set_patient_data, dan pasien terdaftar
+  // yang cocok (nomor sama + nama cocok). Hanya dipakai untuk booking; data pasien lama tidak dibuka di DM.
+  igPhone?: string | null;
+  igName?: string | null;
+  igPatient?: { id: string; full_name: string; nickname: string | null } | null;
+  igBooking?: boolean; // wa_ai_settings.ig_booking_enabled: booking di DM IG aktif (bila mati: alur lama, booking diarahkan ke WA)
 };
 type Channel = "waba" | "bablast" | "instagram";
 /** Jalur dari kolom channel pesan inbox. */
@@ -111,11 +117,19 @@ function chanOf(v: string | null | undefined): Channel {
   return v === "bablast" ? "bablast" : v === "instagram" ? "instagram" : "waba";
 }
 
-// DM Instagram tidak membawa nomor HP: identitas pasien & booking (yang bergantung pada nomor) tidak dipakai.
-// AI menjawab info (harga, layanan, lokasi, jam, jadwal kosong) dan mengarahkan booking ke WhatsApp klinik.
-const IG_ALLOWED_TOOLS = new Set(["get_available_slots", "calculate_price", "recommend_therapist", "send_brochure", "handoff_to_admin"]);
+// DM Instagram tidak membawa nomor HP. AI melayani dan membooking di DM (arahan owner 19 Des 2026) setelah pasien
+// memberi nomor HP + nama lengkap (set_patient_data) dan keluhan. Jadwal/paket/riwayat pasien lama tidak dibuka di DM
+// (nomor yang diketik di DM belum tentu milik pengirim); cek/ubah/batal jadwal diarahkan ke WhatsApp klinik.
+const IG_INFO_TOOLS = new Set(["get_available_slots", "calculate_price", "recommend_therapist", "send_brochure", "handoff_to_admin"]);
+const IG_BOOKING_TOOLS = new Set([...IG_INFO_TOOLS, "set_patient_data", "create_booking"]);
+const IG_ONLY_TOOLS = new Set(["set_patient_data"]);
+function igAllowed(ctx: Ctx): Set<string> {
+  return ctx.igBooking ? IG_BOOKING_TOOLS : IG_INFO_TOOLS;
+}
 function toolsFor(ctx: Ctx) {
-  return ctx.channel === "instagram" ? TOOLS.filter((t: any) => IG_ALLOWED_TOOLS.has(t.name)) : TOOLS;
+  return ctx.channel === "instagram"
+    ? TOOLS.filter((t: any) => igAllowed(ctx).has(t.name))
+    : TOOLS.filter((t: any) => !IG_ONLY_TOOLS.has(t.name));
 }
 type ForwardedIdentity = { patient_id: string; patient_name: string; registered_phone: string; appointment_id: string | null };
 
@@ -414,6 +428,20 @@ const TOOLS = [
         schedule: { type: "string", description: "Khusus titipan: jadwal pasien terkait, mis. \"Rabu 16 Des 19.00\" (kosongkan bila tidak ada)" },
       },
       required: ["kind", "patient_name", "summary"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "set_patient_data",
+    description:
+      "KHUSUS DM Instagram. Catat nomor HP/WhatsApp dan nama lengkap pasien yang akan diterapi, persis seperti yang ditulis pasien di DM. WAJIB dipanggil sebelum create_booking. Hasil: registered=true dengan patient_id (nomor + nama cocok dengan pasien terdaftar; pakai patient_id itu di create_booking) atau registered=false (pasien baru; create_booking dengan guest_name = nama lengkap). Nomor/nama tidak valid = tanyakan ulang ke pasien.",
+    input_schema: {
+      type: "object",
+      properties: {
+        phone: { type: "string", description: "Nomor HP/WhatsApp yang ditulis pasien (08…, 62…, atau +62…)" },
+        full_name: { type: "string", description: "Nama lengkap pasien yang akan diterapi, persis seperti ditulis pasien" },
+      },
+      required: ["phone", "full_name"],
       additionalProperties: false,
     },
   },
@@ -1043,9 +1071,98 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
 }
 
 async function runTool(ctx: Ctx, name: string, input: any): Promise<unknown> {
-  if (ctx.channel === "instagram" && !IG_ALLOWED_TOOLS.has(name)) {
-    return { ok: false, error: "alat ini tidak tersedia di DM Instagram (tidak ada nomor HP). Arahkan pasien lanjut lewat WhatsApp klinik." };
+  if (ctx.channel === "instagram") {
+    if (!igAllowed(ctx).has(name)) {
+      return { ok: false, error: "alat ini tidak tersedia di DM Instagram. Untuk cek/ubah/batal jadwal yang sudah ada atau pertanyaan klinis, ajak pasien lanjut lewat WhatsApp klinik (link WA di petunjuk)." };
+    }
+    if (name === "set_patient_data") return await igSetPatientData(ctx, input);
+    if (name === "create_booking") return await igCreateBooking(ctx, input);
+  } else if (IG_ONLY_TOOLS.has(name)) {
+    return { ok: false, error: "alat ini hanya untuk DM Instagram" };
   }
+  return await runToolCore(ctx, name, input);
+}
+
+/** Pasien terdaftar bernomor itu yang namanya cocok dengan nama yang diberikan (tepat satu), selain itu null. */
+async function igMatchPatient(ctx: Ctx, phone: string, name: string): Promise<{ id: string; full_name: string; nickname: string | null } | null> {
+  const pids = await patientIdsByPhone(ctx.admin, ctx.clinicId, phone);
+  if (!pids.length) return null;
+  const { data } = await ctx.admin.from("patients").select("id, full_name, nickname")
+    .eq("clinic_id", ctx.clinicId).eq("status", "aktif").in("id", pids);
+  const hits = (data || []).filter((p: any) => sameName(name, `${p.full_name || ""} ${p.nickname || ""}`));
+  return hits.length === 1 ? { id: hits[0].id, full_name: String(hits[0].full_name || "").trim(), nickname: hits[0].nickname ?? null } : null;
+}
+
+/** Pasang data pasien DM Instagram ke ctx (dipakai juga untuk memulihkan data yang tersimpan di percakapan). */
+async function igApplyPatientData(ctx: Ctx, phone: string, name: string) {
+  ctx.igPhone = phone;
+  ctx.igName = name;
+  ctx.igPatient = await igMatchPatient(ctx, phone, name);
+  // create_booking memeriksa patient_id ke daftar ini; di DM hanya pasien yang cocok nomor + nama.
+  ctx.allowedPatientIds = new Set(ctx.igPatient ? [ctx.igPatient.id] : []);
+  ctx.ownPatientIds = new Set(ctx.igPatient ? [ctx.igPatient.id] : []);
+  ctx.patientsLoaded = true;
+}
+
+async function igRestorePatientData(ctx: Ctx, st?: any) {
+  if (ctx.channel !== "instagram") return;
+  if (st) ctx.igBooking = st.ig_booking_enabled === true;
+  if (!ctx.igBooking) return;
+  const phone = igNormalizePhone(ctx.conv?.ig_patient_phone);
+  const name = String(ctx.conv?.ig_patient_name || "").trim();
+  if (phone && name) {
+    try { await igApplyPatientData(ctx, phone, name); } catch (e) { console.error("[wa-ai-reply] data pasien IG gagal dimuat", e); }
+  }
+}
+
+async function igSetPatientData(ctx: Ctx, input: any): Promise<unknown> {
+  const phone = igNormalizePhone(input?.phone);
+  if (!phone) return { ok: false, error: "nomor HP tidak valid (harus nomor seluler Indonesia, mis. 0812xxxxxxxx). Tanyakan ulang nomornya." };
+  const name = String(input?.full_name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!igValidFullName(name)) return { ok: false, error: "nama lengkap belum jelas (bukan panggilan/akun IG). Tanyakan nama lengkap pasien." };
+  await igApplyPatientData(ctx, phone, name);
+  if (ctx.conv) { ctx.conv.ig_patient_phone = phone; ctx.conv.ig_patient_name = name; }
+  ctx.actions.push({ type: "set_patient_data", phone, name, registered: !!ctx.igPatient, patient_id: ctx.igPatient?.id ?? null });
+  if (ctx.mode === "live" && ctx.conv?.id) {
+    const { error } = await ctx.admin.from("wa_inbox_conversations")
+      .update({ ig_patient_phone: phone, ig_patient_name: name }).eq("id", ctx.conv.id);
+    if (error) console.error("[wa-ai-reply] simpan data pasien IG gagal", error.message);
+  }
+  return ctx.igPatient
+    ? { ok: true, registered: true, patient_id: ctx.igPatient.id, full_name: ctx.igPatient.full_name, nickname: ctx.igPatient.nickname, note: "Pasien terdaftar: pakai patient_id ini di create_booking (tanpa guest_name) dan sapa dengan nickname-nya bila ada. Jangan menyebut data lain pasien." }
+    : { ok: true, registered: false, note: "Pasien baru (atau nama tidak cocok dengan data di nomor ini): create_booking dengan guest_name = nama lengkap ini dan complaint." };
+}
+
+/** create_booking dari DM Instagram: wajib nomor HP + nama lengkap (set_patient_data) + keluhan. */
+async function igCreateBooking(ctx: Ctx, input: any): Promise<unknown> {
+  if (!ctx.igPhone || !ctx.igName) {
+    return { ok: false, error: "nomor HP dan nama lengkap pasien belum dicatat. Tanyakan ke pasien lalu panggil set_patient_data dulu." };
+  }
+  const complaint = String(input?.complaint || "").trim();
+  if (complaint.length < 3) return { ok: false, error: "keluhan pasien wajib diisi. Tanyakan keluhannya dulu." };
+  const inp = { ...input, booked_for_other: false, patient_phone: undefined };
+  if (ctx.igPatient) {
+    inp.patient_id = ctx.igPatient.id;
+    delete inp.guest_name;
+  } else {
+    if (input?.patient_id) return { ok: false, error: "patient_id tidak cocok dengan data dari set_patient_data; pasien ini dibooking sebagai pasien baru dengan guest_name" };
+    if (!igValidFullName(input?.guest_name)) inp.guest_name = ctx.igName;
+  }
+  // Booking & konfirmasi WA memakai nomor yang diberikan pasien, bukan id Instagram.
+  const igConv = ctx.conv;
+  ctx.conv = { ...igConv, wa_id: ctx.igPhone };
+  try {
+    const out: any = await runToolCore(ctx, "create_booking", inp);
+    // Pengirim DM belum menerima konfirmasi apa pun di DM: AI menulis ringkasan di DM.
+    if (out && out.ok && !out.already_booked) out.confirmation_to = "nomor_pasien";
+    if (out && out.ok) out.note = `${out.note ? out.note + " " : ""}DM Instagram: tulis konfirmasi singkat di DM (nama, hari, tanggal, jam, terapis) dan sampaikan konfirmasi juga dikirim ke WhatsApp ${ctx.igPhone.replace(/^62/, "0")}.`;
+    return out;
+  } finally {
+    ctx.conv = igConv;
+  }
+}
+
+async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown> {
   switch (name) {
     case "lookup_patient": {
       const patients = await loadPatients(ctx);
@@ -2773,7 +2890,7 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
   } catch (e) {
     console.error("[wa-ai-reply] data pasien gagal dimuat", e);
   }
-  try {
+  if (ctx.channel !== "instagram") try {
     const appt: any = await runTool(ctx, "get_my_appointments", {});
     const has = (appt?.appointments || []).length || (appt?.active_packages || []).length;
     preloaded.push(
@@ -3146,6 +3263,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
       channel: chanOf(msg.channel),
     };
     const reviewIg = ctx.channel === "instagram";
+    if (reviewIg) await igRestorePatientData(ctx, (await admin.from("wa_ai_settings").select("ig_booking_enabled").eq("clinic_id", clinicId).maybeSingle()).data);
 
     // Dikenali sebagai pasien lama atau baru (hanya untuk label di Telegram dan petunjuk AI).
     const pids = reviewIg ? [] : await patientIdsByPhone(admin, clinicId, conv.wa_id);
@@ -3171,7 +3289,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         .lte("created_at", msg.created_at).order("created_at", { ascending: false }).limit(20);
       for (const h of hist || []) h.body = nk(h.body);
       const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist || [], msg.msg_type, Date.parse(msg.created_at), !reviewIg);
-      const hint = reviewIg ? await igHint(admin, clinicId, conv) : (known || []).length
+      const hint = reviewIg ? await igHint(admin, clinicId, conv, ctx) : (known || []).length
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
       if (isHomecareChat(transcript, String(msg.body || ""))) {
@@ -4665,7 +4783,7 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
 }
 
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
-async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | null; contact_name?: string | null }): Promise<string> {
+async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | null; contact_name?: string | null }, ctx?: Ctx): Promise<string> {
   let wa = "";
   let clinicName = "";
   try {
@@ -4680,11 +4798,20 @@ async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | nul
   const link = longLink
     ? await shortenWaLink(admin, { clinicId, conversationId: conv?.id ?? null, longUrl: longLink, base: Deno.env.get("SHORT_LINK_BASE") })
     : "";
-  const ajak = igHandoffInstruction(link);
-  return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
-    "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
-    `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ${ajak}. Sebut tautan sekali saja, tanpa memaksa. ` +
-    "Jangan pernah mengaku sudah membooking atau mencatat jadwal dari DM Instagram. Bila ragu atau pasien keberatan pindah ke WhatsApp, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
+  if (!ctx?.igBooking) {
+    // Alur lama (booking DM IG belum diaktifkan): info di DM, booking diarahkan ke WhatsApp.
+    const ajak = igHandoffInstruction(link);
+    return "Chat ini lewat DM Instagram: tidak ada nomor HP, jadi data pasien, jadwal milik pasien, booking, ubah/batal jadwal, dan pertanyaan klinis ke terapis TIDAK bisa diproses di sini (alatnya tidak tersedia). " +
+      "Jawab pertanyaan umum seperti biasa (layanan, harga, lokasi, jam buka, terapis, jadwal yang masih kosong lewat get_available_slots, flyer). " +
+      `Bila pasien ingin booking, cek/ubah/batal jadwal, atau menanyakan hal klinis/riwayat terapinya: ${ajak}. Sebut tautan sekali saja, tanpa memaksa. ` +
+      "Jangan pernah mengaku sudah membooking atau mencatat jadwal dari DM Instagram. Bila ragu atau pasien keberatan pindah ke WhatsApp, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
+  }
+  return igBookingInstruction({
+    link,
+    phone: ctx?.igPhone ? ctx.igPhone.replace(/^62/, "0") : null,
+    name: ctx?.igPatient?.full_name || ctx?.igName || null,
+    registered: ctx?.igPhone ? !!ctx.igPatient : null,
+  });
 }
 
 async function handleInbound(admin: Admin, conversationId: string, messageId: string) {
@@ -4808,6 +4935,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       examples: await examplesBlock(admin, clinicId),
       channel,
     };
+    await igRestorePatientData(ctx, st);
 
     // Lampiran (foto/rontgen/voice) tidak dibaca AI: diam-diam serahkan ke admin.
     let reply: string;
@@ -4831,7 +4959,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         : "") + (known
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).");
-      if (viaIg) hint = await igHint(admin, clinicId, conv);
+      if (viaIg) hint = await igHint(admin, clinicId, conv, ctx);
 
       if (isHomecareChat(transcript, String(msg.body || ""))) {
         homecareHandoff(ctx);
@@ -4979,6 +5107,45 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
   }
 }
 
+/** Satu giliran DM Instagram (simulasi murni) dari riwayat sintetis; untuk uji alur booking DM. */
+async function igSimulateTurn(admin: Admin, p: any) {
+  const clinicId = String(p.clinic_id || KAFFAH_CLINIC_ID);
+  const { data: st } = await admin.from("wa_ai_settings").select("*").eq("clinic_id", clinicId).maybeSingle();
+  if (!st) throw new Error("pengaturan AI klinik tidak ditemukan");
+  const history: { dir: "in" | "out"; text: string }[] = Array.isArray(p.history) ? p.history : [];
+  if (!history.length || history[history.length - 1].dir !== "in") throw new Error("history harus diakhiri pesan pasien");
+  const now = new Date();
+  const conv: any = {
+    id: null, clinic_id: clinicId, wa_id: "ig:simulasi", contact_name: p.contact_name || "@tes_simulasi (Tes Simulasi)",
+    ig_patient_phone: p.ig_patient_phone || null, ig_patient_name: p.ig_patient_name || null,
+  };
+  const hist = history.map((h, i) => ({
+    direction: h.dir, body: nk(h.text), msg_type: "text", reply_to_wa_message_id: null,
+    created_at: new Date(now.getTime() - (history.length - i) * 60000).toISOString(),
+  })).reverse();
+  const transcript = await buildTranscript(admin, clinicId, conv.wa_id, hist, "text", now.getTime(), false);
+  const ctx: Ctx = {
+    admin, clinicId, conv, mode: "simulate", now, actions: [], handoff: null,
+    bookingIds: [], allowedPatientIds: new Set(), patientsLoaded: false, offeredSlots: new Map(),
+    ...profFields(st),
+    examples: await examplesBlock(admin, clinicId),
+    channel: "instagram",
+  };
+  await igRestorePatientData(ctx, { ig_booking_enabled: p.legacy ? false : true });
+  const body = String(history[history.length - 1].text || "");
+  const hint = await igHint(admin, clinicId, conv, ctx);
+  const agentContext = await prepareContext(ctx, false, body, transcript);
+  const reply = await runAgent(ctx, transcript, hint + agentContext, BOOKING_FIRST_MODEL || MODEL);
+  return {
+    reply,
+    handoff: ctx.handoff,
+    actions: ctx.actions.filter((a) => ["set_patient_data", "create_booking", "send_brochure", "handoff"].includes(a.type)),
+    tools_called: ctx.actions.map((a) => a.type),
+    ig_patient_phone: conv.ig_patient_phone,
+    ig_patient_name: conv.ig_patient_name,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const admin = adminClient();
@@ -5018,6 +5185,19 @@ Deno.serve(async (req) => {
     const w = run(sweep(admin));
     if (typeof EdgeRuntime === "undefined") await w;
     return json({ accepted: true }, 202);
+  }
+
+  // Simulasi satu giliran DM Instagram dengan booking DM aktif (uji sebelum saklar dinyalakan). Mode simulasi:
+  // tidak menulis booking, tidak menyimpan data, tidak mengirim pesan. Token cron yang sama.
+  if (p.ig_simulate) {
+    const token = req.headers.get("x-cron-token") || "";
+    const { data: sec } = await admin.from("wa_ai_cron_secret").select("token").limit(1).maybeSingle();
+    if (!token || !sec?.token || token !== sec.token) return json({ error: "Forbidden" }, 403);
+    try {
+      return json(await igSimulateTurn(admin, p));
+    } catch (e) {
+      return json({ error: String((e as Error).message || e) }, 500);
+    }
   }
 
   // Pemicu dari webhook: hanya pemanggil internal dengan service role key.
