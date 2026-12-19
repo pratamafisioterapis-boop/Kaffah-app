@@ -24,7 +24,7 @@
 // Deploy dengan verify_jwt = false (fungsi memeriksa secret sendiri).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { igClinicId } from "../_shared/instagram.ts";
+
 import {
   approvalText,
   avoidOpenings,
@@ -46,7 +46,7 @@ import {
   validateEngagementDraft,
   witaDayStartIso,
 } from "../_shared/threads_engagement.ts";
-import { keywordSearch, publishingLimit, publishReply, threadsCreds, tokenCheck, type ThreadsCreds } from "../_shared/threads_api.ts";
+import { clinicId, keywordSearch, publishingLimit, publishReply, threadsCreds, tokenCheck, type ThreadsCreds } from "../_shared/threads_api.ts";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const CHAT_ID = String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
@@ -196,10 +196,10 @@ async function run(sb: Row) {
   const used = await keywordUsageSince(sb, new Date(now.getTime() - 24 * 3600e3).toISOString());
   let budget = KEYWORD_QUERY_BUDGET_24H - used;
   const summary: Row = { keyword_queries: 0, found: 0, new_items: 0, accepted: 0, rejected: 0, drafted: 0, notified: 0, errors: [] as string[] };
-  const clinicId = igClinicId();
-  const creds = await threadsCreds(sb, clinicId);
+  const clinic = clinicId();
+  const creds = await threadsCreds(sb, clinic);
   if (!creds) return { ok: false, error: "token Threads belum ada" };
-  const { data: acc } = await sb.from("threads_accounts").select("username").eq("clinic_id", clinicId).maybeSingle();
+  const { data: acc } = await sb.from("threads_accounts").select("username").eq("clinic_id", clinic).maybeSingle();
   const ownUsername = String(acc?.username ?? "");
 
   // 3) cari per kata kunci aktif
@@ -337,7 +337,7 @@ async function handleCallback(sb: Row, cb: Row) {
   if (!claimed) return answer("Sudah diproses");
 
   try {
-    const creds = await threadsCreds(sb, row.clinic_id ?? igClinicId());
+    const creds = await threadsCreds(sb, row.clinic_id ?? clinicId());
     if (!creds) throw new Error("token Threads belum ada");
     const replyId = await publishReply(creds as ThreadsCreds, row.threads_post_id, row.draft_text);
     const now = new Date().toISOString();
@@ -403,7 +403,7 @@ async function statusText(sb: Row): Promise<string> {
     `• Komentar tayang hari ini (WITA): ${replies} dari ${DAILY_REPLY_LIMIT}`,
     `• Draf dikirim ke Telegram hari ini: ${notified} dari ${DAILY_REPLY_LIMIT}`,
   ];
-  const creds = await threadsCreds(sb, igClinicId());
+  const creds = await threadsCreds(sb, clinicId());
   if (!creds) {
     lines.push("• Token Threads: belum ada");
   } else {

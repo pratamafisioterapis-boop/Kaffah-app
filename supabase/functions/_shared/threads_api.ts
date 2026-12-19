@@ -4,6 +4,12 @@
 
 export const THREADS_GRAPH = "https://graph.threads.net/v1.0";
 
+// Klinik pemilik akun Threads. Sama dengan klinik Instagram (IG_CLINIC_ID, bawaan Kaffah).
+const DEFAULT_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
+export function clinicId(): string {
+  return Deno.env.get("IG_CLINIC_ID") || DEFAULT_CLINIC_ID;
+}
+
 // deno-lint-ignore no-explicit-any
 type Row = any;
 
