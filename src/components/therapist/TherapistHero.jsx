@@ -120,7 +120,7 @@ const TherapistHero = ({ therapistName, today }) => {
               {!soapLoaded
                 ? <Kpi value="–" label="Sesi menunggu" />
                 : soapActive
-                  ? <Kpi value={soapPending} label="SOAP belum diisi" />
+                  ? <Kpi value={soapPending} label="SOAP/TTV belum lengkap" />
                   : <Kpi value={rows.length - done} label="Sesi menunggu" />}
             </div>
           </div>
