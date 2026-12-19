@@ -273,6 +273,11 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
       .order("create_time", { ascending: false, nullsFirst: false })
       .limit(500);
 
+    // Draf pending yang sudah ada dikirim ke Telegram dulu, sebelum pekerjaan latar dimulai.
+    // Kalau latar terpotong, pengiriman tetap sudah terjadi.
+    let notified = 0;
+    if (opts.notify) notified = await notifyPending(sb, clinicId);
+
     inBackground(draftInBackground(sb, clinicId, todo ?? [], opts.notify));
 
     await sb.from("google_business_settings").update({
@@ -284,7 +289,7 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
       updated_at: nowIso,
     }).eq("clinic_id", clinicId);
 
-    return { ok: true, fetched: rows.length, drafts_queued: (todo ?? []).length, background: true };
+    return { ok: true, fetched: rows.length, drafts_queued: (todo ?? []).length, notified, background: true };
   } catch (e) {
     const msg = (e as Error)?.message || String(e);
     console.error("gbp sync gagal:", msg);
