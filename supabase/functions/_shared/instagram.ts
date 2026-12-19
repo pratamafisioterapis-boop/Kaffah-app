@@ -374,6 +374,53 @@ export function igWaLink(wa: string, clinicName: string, contactName: string | n
   return `https://wa.me/${waDigits(wa)}?text=${enc}`;
 }
 
+/** Domain link pendek /wa/<kode> (rewrite di vercel.json ke api/wa-link.js). */
+export const SHORT_LINK_BASE_DEFAULT = "https://kaffahphysio.id";
+const SHORT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // tanpa 0/O, 1/l/I
+export const SHORT_CODE_LENGTH = 8;
+
+/** Kode acak 8 karakter (57^8 ≈ 1,1e14 kemungkinan): cukup sulit ditebak, tetap pendek di DM. */
+export function shortWaCode(len = SHORT_CODE_LENGTH): string {
+  const bytes = new Uint8Array(len * 2);
+  crypto.getRandomValues(bytes);
+  let out = "";
+  for (let i = 0; i < bytes.length && out.length < len; i++) {
+    if (bytes[i] < 228) out += SHORT_ALPHABET[bytes[i] % 57]; // 228 = 4*57: tanpa bias modulo
+  }
+  while (out.length < len) out += SHORT_ALPHABET[Math.floor(Math.random() * 57)];
+  return out;
+}
+
+export function shortWaUrl(base: string | null | undefined, code: string): string {
+  const b = String(base || SHORT_LINK_BASE_DEFAULT).trim().replace(/\/+$/, "");
+  return `${b}/wa/${code}`;
+}
+
+/**
+ * Ganti tautan wa.me panjang dengan link pendek /wa/<kode>. Teks lengkapnya disimpan di wa_short_links;
+ * percakapan yang sama dengan teks yang sama memakai kode yang sama. Gagal simpan = tetap tautan panjang.
+ */
+// deno-lint-ignore no-explicit-any
+export async function shortenWaLink(db: any, opts: { clinicId: string; conversationId?: string | null; longUrl: string; base?: string | null }): Promise<string> {
+  const { clinicId, conversationId, longUrl } = opts;
+  if (!longUrl.startsWith("https://wa.me/")) return longUrl;
+  try {
+    if (conversationId) {
+      const { data: old } = await db.from("wa_short_links").select("code")
+        .eq("conversation_id", conversationId).eq("target_url", longUrl).limit(1).maybeSingle();
+      if (old?.code) return shortWaUrl(opts.base, old.code);
+    }
+    for (let i = 0; i < 3; i++) {
+      const code = shortWaCode();
+      const { error } = await db.from("wa_short_links")
+        .insert({ code, clinic_id: clinicId, conversation_id: conversationId || null, target_url: longUrl });
+      if (!error) return shortWaUrl(opts.base, code);
+      if (error.code !== "23505") break; // selain kode bentrok: jangan diulang
+    }
+  } catch { /* tetap tautan panjang */ }
+  return longUrl;
+}
+
 /** Arahan ke AI untuk mengajak pasien Instagram lanjut ke WhatsApp klinik. Tanpa tautan = ajakan biasa. */
 export function igHandoffInstruction(link: string): string {
   return link
