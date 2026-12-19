@@ -475,8 +475,13 @@ async function handleUpdate(update: any) {
   }
   const msg = update?.message;
   // Draf posting IG/Threads: balasan owner (teks, foto, video) ke pesan draf, dan /konten, /draf N.
-  if (msg && String(msg.chat?.id) === CHAT_ID && String(msg.from?.id) === CHAT_ID &&
-      (msg.reply_to_message || /^\/(?:konten|draf)(?:@\w+)?\b/i.test(String(msg.text ?? "")))) {
+  // Di chat pribadi owner atau di grup (grup persetujuan); social-post-approval memeriksa grupnya.
+  // Di grup hanya balasan ke pesan draf atau /konten, /draf, supaya balasan grup lain tidak tertahan.
+  const inPrivate = !!msg && String(msg.chat?.id) === CHAT_ID;
+  const inGroup = !!msg && ["group", "supergroup"].includes(String(msg.chat?.type));
+  const draftReply = /^(📣 DRAF INSTAGRAM|🧵 DRAF THREADS)/.test(String(msg?.reply_to_message?.text ?? ""));
+  if (msg && String(msg.from?.id) === CHAT_ID && (inPrivate || inGroup) &&
+      ((inPrivate ? !!msg.reply_to_message : draftReply) || /^\/(?:konten|draf)(?:@\w+)?\b/i.test(String(msg.text ?? "")))) {
     if (await forwardSocial({ message: msg })) return;
   }
   if (!msg || typeof msg.text !== "string") return;

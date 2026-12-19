@@ -13,7 +13,10 @@
 //
 // Keamanan: semua permintaan wajib header x-internal-secret = TELEGRAM_INTERNAL_SECRET (dari cron
 // lewat Vault, atau dari telegram-webhook yang sudah memeriksa secret Telegram). Tombol dan balasan
-// hanya diterima dari TELEGRAM_CHAT_ID di chat pribadi owner.
+// hanya diterima dari owner (TELEGRAM_CHAT_ID), di chat pribadi owner atau di grup persetujuan.
+//
+// Grup persetujuan: draf dikirim ke grup rute "pengajuan" (grup Pengajuan Operasional, diatur owner dengan
+// /grup_pengajuan) bila sudah diatur; selain itu ke chat pribadi owner seperti sebelumnya.
 //
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET,
 //          THREADS_ACCESS_TOKEN + THREADS_USER_ID (opsional, cadangan bila tabel threads_accounts kosong).
@@ -27,6 +30,29 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET") ?? "";
 const THREADS_GRAPH = "https://graph.threads.net/v1.0";
+
+// Chat tujuan draf: grup persetujuan (rute "pengajuan") bila ada, selain itu chat pribadi owner.
+// Dibaca ulang tiap permintaan (resolveApprovalChat di Deno.serve).
+const APPROVAL_ROUTE = "pengajuan";
+let approvalChat = CHAT_ID;
+async function resolveApprovalChat(sb: ReturnType<typeof db>) {
+  try {
+    const { data } = await sb.from("telegram_group_routes").select("chat_id").eq("route", APPROVAL_ROUTE).maybeSingle();
+    const id = String(data?.chat_id ?? "").trim();
+    approvalChat = id || CHAT_ID;
+  } catch (_) {
+    approvalChat = CHAT_ID;
+  }
+}
+// Draf boleh diputuskan di chat pribadi owner (draf lama) atau di grup persetujuan, hanya oleh owner.
+const okChat = (chatId: string) => chatId === CHAT_ID || chatId === approvalChat;
+// Ubah pesan draf: coba di grup persetujuan dulu, lalu di chat pribadi (draf yang dikirim sebelum pindah grup).
+async function tgEdit(method: string, payload: Record<string, unknown>) {
+  const out = await tg(method, { ...payload, chat_id: approvalChat });
+  if (out.ok || approvalChat === CHAT_ID) return out;
+  return await tg(method, { ...payload, chat_id: CHAT_ID });
+}
+const isDraftText = (t: unknown) => /^(📣 DRAF INSTAGRAM|🧵 DRAF THREADS)/.test(String(t ?? ""));
 
 const WITA_MS = 8 * 3600 * 1000;
 export const MORNING_HOUR = 7; // draf dikirim jam 07.00 WITA
@@ -172,14 +198,14 @@ async function sendDraft(sb: ReturnType<typeof db>, row: Row, opts: { previewMed
   if (opts.previewMedia && media.length) {
     const group = media.slice(0, 10).map((m) => ({ type: m.type === "video" ? "video" : "photo", media: m.url }));
     if (group.length === 1) {
-      await tg(group[0].type === "video" ? "sendVideo" : "sendPhoto", { chat_id: CHAT_ID, [group[0].type]: group[0].media });
+      await tg(group[0].type === "video" ? "sendVideo" : "sendPhoto", { chat_id: approvalChat, [group[0].type]: group[0].media });
     } else {
-      await tg("sendMediaGroup", { chat_id: CHAT_ID, media: group });
+      await tg("sendMediaGroup", { chat_id: approvalChat, media: group });
     }
   }
   const status = row.status === "pending" ? "sent" : row.status;
   const out = await tg("sendMessage", {
-    chat_id: CHAT_ID,
+    chat_id: approvalChat,
     text: renderDraft({ ...row, status }),
     reply_markup: keyboard({ ...row, status }),
     disable_web_page_preview: true,
@@ -191,7 +217,7 @@ async function sendDraft(sb: ReturnType<typeof db>, row: Row, opts: { previewMed
   }).eq("id", row.id);
   if (error) console.error("simpan tg_message_id gagal:", error.message);
   if (old && old !== out.result.message_id) {
-    await tg("editMessageReplyMarkup", { chat_id: CHAT_ID, message_id: old, reply_markup: { inline_keyboard: [] } });
+    await tgEdit("editMessageReplyMarkup", { message_id: old, reply_markup: { inline_keyboard: [] } });
   }
   return true;
 }
@@ -199,8 +225,7 @@ async function sendDraft(sb: ReturnType<typeof db>, row: Row, opts: { previewMed
 async function refreshMessage(row: Row) {
   if (!row.tg_message_id) return;
   row = await withReady(db(), row);
-  await tg("editMessageText", {
-    chat_id: CHAT_ID,
+  await tgEdit("editMessageText", {
     message_id: row.tg_message_id,
     text: renderDraft(row),
     reply_markup: keyboard(row),
@@ -228,7 +253,7 @@ async function withReady(sb: ReturnType<typeof db>, row: Row): Promise<Row> {
 async function handleCallback(sb: ReturnType<typeof db>, cb: Row) {
   const answer = (text: string) => tg("answerCallbackQuery", { callback_query_id: cb.id, text });
   const chatId = String(cb.message?.chat?.id ?? "");
-  if (String(cb.from?.id) !== CHAT_ID || chatId !== CHAT_ID) {
+  if (String(cb.from?.id) !== CHAT_ID || !okChat(chatId)) {
     await answer("Tidak diizinkan.");
     return { handled: true };
   }
@@ -305,9 +330,10 @@ export function splitThreadsText(text: string): string[] {
 }
 
 async function handleMessage(sb: ReturnType<typeof db>, msg: Row) {
-  if (String(msg.chat?.id) !== CHAT_ID || String(msg.from?.id) !== CHAT_ID) return { handled: false };
+  if (!okChat(String(msg.chat?.id)) || String(msg.from?.id) !== CHAT_ID) return { handled: false };
+  const msgChat = msg.chat.id;
   const text = String(msg.text ?? "").trim();
-  const reply = (t: string) => tg("sendMessage", { chat_id: CHAT_ID, text: t, reply_to_message_id: msg.message_id, allow_sending_without_reply: true, disable_web_page_preview: true });
+  const reply = (t: string) => tg("sendMessage", { chat_id: msgChat, text: t, reply_to_message_id: msg.message_id, allow_sending_without_reply: true, disable_web_page_preview: true });
 
   if (!msg.reply_to_message) {
     if (/^\/konten(?:@\w+)?\s*$/i.test(text)) {
@@ -329,6 +355,8 @@ async function handleMessage(sb: ReturnType<typeof db>, msg: Row) {
     return { handled: false };
   }
 
+  // Hanya balasan ke pesan draf (id pesan bisa sama antara chat pribadi dan grup).
+  if (!isDraftText(msg.reply_to_message.text)) return { handled: false };
   const replyId = msg.reply_to_message.message_id;
   const { data: row } = await sb.from("social_posts").select("*").eq("tg_message_id", replyId).maybeSingle();
   if (!row) return { handled: false };
@@ -366,7 +394,7 @@ async function handleMessage(sb: ReturnType<typeof db>, msg: Row) {
     const url = sb.storage.from(MEDIA_BUCKET).getPublicUrl(key).data.publicUrl;
     const { data: n, error } = await sb.rpc("social_post_add_media", { p_id: row.id, p_item: { url, type: isVideo ? "video" : "image" } });
     if (error || n === null) { await reply("⚠️ Gagal menyimpan lampiran."); return { handled: true }; }
-    await tg("setMessageReaction", { chat_id: CHAT_ID, message_id: msg.message_id, reaction: [{ type: "emoji", emoji: "👍" }] });
+    await tg("setMessageReaction", { chat_id: msgChat, message_id: msg.message_id, reaction: [{ type: "emoji", emoji: "👍" }] });
     // Album datang beberapa pesan sekaligus: tunggu sebentar lalu perbarui pesan draf sekali dengan jumlah terbaru.
     await new Promise((r) => setTimeout(r, 1500));
     const fresh = await load(sb, row.id);
@@ -585,7 +613,7 @@ async function publishRow(sb: ReturnType<typeof db>, row: Row) {
     if (fin) {
       await refreshMessage(fin);
       await tg("sendMessage", {
-        chat_id: CHAT_ID,
+        chat_id: approvalChat,
         text: fin.dry_run
           ? `🧪 Uji coba: "${fin.title}" sampai tahap posting, tidak ada yang diposting.`
           : `✅ Sudah tayang di ${platformLabel(fin.platform)}: ${fin.title}${fin.permalink ? "\n" + fin.permalink : ""}`,
@@ -610,7 +638,7 @@ async function publishRow(sb: ReturnType<typeof db>, row: Row) {
   if (fin) {
     await refreshMessage(fin);
     await tg("sendMessage", {
-      chat_id: CHAT_ID,
+      chat_id: approvalChat,
       text: `⚠️ Gagal posting ke ${platformLabel(fin.platform)}: ${fin.title}\n${err.slice(0, 500)}`,
       reply_to_message_id: fin.tg_message_id ?? undefined,
       allow_sending_without_reply: true,
@@ -672,6 +700,7 @@ Deno.serve(async (req) => {
   if (!safeEqual(req.headers.get("x-internal-secret") ?? "", SECRET)) return json({ ok: false }, 401);
   const body = await req.json().catch(() => ({}));
   const sb = db();
+  await resolveApprovalChat(sb);
   try {
     if (body?.telegram_update) {
       const u = body.telegram_update;
@@ -692,7 +721,7 @@ Deno.serve(async (req) => {
       // Uji jalur tombol Setujui tanpa menekan di Telegram. Hanya untuk baris dry_run.
       const row = await load(sb, String(body?.id ?? ""));
       if (!row?.dry_run) return json({ error: "hanya untuk draf uji (dry_run)" }, 400);
-      const cb = { id: "0", from: { id: Number(CHAT_ID) || CHAT_ID }, message: { chat: { id: Number(CHAT_ID) || CHAT_ID }, message_id: row.tg_message_id }, data: `sp:a:${row.id}` };
+      const cb = { id: "0", from: { id: Number(CHAT_ID) || CHAT_ID }, message: { chat: { id: Number(approvalChat) || approvalChat }, message_id: row.tg_message_id }, data: `sp:a:${row.id}` };
       // Samakan tipe id dengan cara Telegram mengirim (angka) tanpa mengubah perbandingan string.
       return json(await handleCallback(sb, cb));
     }
@@ -701,9 +730,9 @@ Deno.serve(async (req) => {
       // Hanya untuk baris dry_run. Body: { action, id, image_url }
       const row = await load(sb, String(body?.id ?? ""));
       if (!row?.dry_run || !row.tg_message_id) return json({ error: "hanya untuk draf uji (dry_run) yang sudah dikirim" }, 400);
-      const sent = await tg("sendPhoto", { chat_id: CHAT_ID, photo: String(body?.image_url ?? ""), caption: "Foto contoh untuk uji lampiran (tidak diposting)", reply_to_message_id: row.tg_message_id });
+      const sent = await tg("sendPhoto", { chat_id: approvalChat, photo: String(body?.image_url ?? ""), caption: "Foto contoh untuk uji lampiran (tidak diposting)", reply_to_message_id: row.tg_message_id });
       if (!sent.ok) return json({ error: sent.description }, 400);
-      const fake = { ...sent.result, from: { id: CHAT_ID }, chat: { id: CHAT_ID }, reply_to_message: { message_id: row.tg_message_id } };
+      const fake = { ...sent.result, from: { id: CHAT_ID }, chat: { id: approvalChat }, reply_to_message: { message_id: row.tg_message_id, text: renderDraft(row) } };
       const r = await handleMessage(sb, fake);
       return json({ ...r, row: await load(sb, row.id) });
     }
