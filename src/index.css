@@ -212,3 +212,12 @@
 @keyframes kf-spin{to{transform:rotate(360deg)}}
 @keyframes kf-core{0%,100%{transform:scale(.8)}50%{transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){.kf-loader-arc,.kf-loader-dot,.kf-loader-core{animation-duration:6s}}
+
+/* Jendela desktop yang dipersempit (layar dibagi dua dengan WhatsApp, dsb.):
+   seluruh ukuran berbasis rem ikut mengecil sedikit supaya isi tidak terpotong.
+   Hanya untuk mouse/trackpad (bukan HP/tablet sentuh) dan hanya di dashboard. */
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) and (max-width: 1279.98px) {
+  html.app-dashboard {
+    font-size: clamp(13.5px, calc(10px + 0.47vw), 16px);
+  }
+}

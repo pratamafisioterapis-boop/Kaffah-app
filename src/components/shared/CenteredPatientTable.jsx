@@ -364,7 +364,7 @@ const formatTanggal = (date) => {
             {/* Modal Riwayat */}
             {isOpen && (
                 <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-                    <div className={cn("bg-white rounded-app shadow-xl overflow-y-auto", isPWA ? "w-full max-h-[90vh]" : "w-[900px] max-h-[80vh]")}>
+                    <div className={cn("bg-white rounded-app shadow-xl overflow-y-auto", isPWA ? "w-full max-h-[90vh]" : "w-full max-w-[900px] max-h-[80vh]")}>
                         <div className="p-5 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">Riwayat Kunjungan</h2>

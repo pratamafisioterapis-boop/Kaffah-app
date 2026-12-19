@@ -169,6 +169,13 @@ const isPWA =
     preloadHeroImages(role);
   }, [role]);
 
+  // Jendela desktop yang dipersempit (mis. layar dibagi dua dengan WhatsApp):
+  // ukuran huruf dan jarak ikut mengecil lewat kelas ini (lihat index.css).
+  useEffect(() => {
+    document.documentElement.classList.add('app-dashboard');
+    return () => document.documentElement.classList.remove('app-dashboard');
+  }, []);
+
   useEffect(() => {
     setIsSidebarOpen(false);
     setIsFabOpen(false);
