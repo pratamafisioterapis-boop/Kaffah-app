@@ -183,6 +183,24 @@ async function forwardGbp(update: unknown): Promise<boolean> {
   }
 }
 
+// Threads engagement (threads-engagement): tombol te:, dan perintah /kata, /kata_tambah, /kata_hapus,
+// /threads_kuota, /threads_cari. Hanya dari owner. Mengembalikan true bila ditangani.
+async function forwardThreads(update: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/threads-engagement`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify({ telegram_update: update }),
+      signal: AbortSignal.timeout(150000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("threads-engagement gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
 // ---- Izin owner lewat tombol (/izin) ----
 type IzinSlot = { st: string; en: string; booked: boolean };
 const bitOn = (mask: number, i: number) => (mask >> i) & 1;
@@ -405,6 +423,12 @@ async function handleCallback(cb: any) {
     }
     return;
   }
+  if (String(cb.data ?? "").startsWith("te:")) {
+    if (!(await forwardThreads({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
     return;
@@ -508,6 +532,11 @@ async function handleUpdate(update: any) {
     if (await forwardSocial({ message: msg })) return;
   }
   if (!msg || typeof msg.text !== "string") return;
+  // Threads engagement: perintah kata kunci dan kuota, hanya dari owner di chat pribadi.
+  if (String(msg.chat?.id) === CHAT_ID && String(msg.from?.id) === CHAT_ID &&
+      /^\/(?:kata(?:_tambah|_hapus)?|threads_kuota|threads_cari)(?:@\w+)?(?:\s|$)/i.test(msg.text.trim())) {
+    if (await forwardThreads({ message: msg })) return;
+  }
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
   const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
     feedback: { route: "feedback", label: "notifikasi feedback pasien" },
