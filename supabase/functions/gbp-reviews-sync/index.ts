@@ -10,7 +10,7 @@
 //      2) upsert ke google_business_reviews (draf yang sudah ada tidak ditimpa);
 //      3) ulasan yang sudah dibalas di Google ditandai skipped;
 //      4) buat draf untuk ulasan baru tanpa balasan (maks draf_limit per jalan);
-//      5) kirim draf ke Telegram owner (maks 10 per jalan, hanya ulasan 30 hari terakhir). notify=false
+//      5) kirim draf ke Telegram owner (maks 10 per jalan, dari yang terbaru). notify=false
 //         melewati langkah 5, dipakai untuk backfill ulasan lama.
 //  - { telegram_update: {...} } dari telegram-webhook: tombol "gr:a:<kunci>" (setujui dan tayangkan),
 //    "gr:g:<kunci>" (buat ulang draf), "gr:s:<kunci>" (lewati). Hanya dari chat owner (TELEGRAM_CHAT_ID).
@@ -43,7 +43,6 @@ const CLINIC_NAME = "Kaffah Physiotherapy";
 const DEFAULT_LOCATION = "locations/17908154809732714676";
 
 const NOTIFY_LIMIT = 10;
-const NOTIFY_WINDOW_DAYS = 30;
 const MAX_PAGES = 40; // 40 x 50 = 2000 ulasan, jauh di atas perkiraan ~300
 const DRAFT_ATTEMPTS = 3;
 // Pembuatan draf berjalan di latar. Satu jalan berhenti setelah budget ini agar tidak melewati batas
@@ -326,16 +325,14 @@ async function approvalChatId(sb: ReturnType<typeof db>): Promise<string> {
   return String(data?.chat_id ?? CHAT_ID);
 }
 
-/** Kirim draf yang belum pernah dikirim ke Telegram. Hanya ulasan dalam 30 hari terakhir, maks NOTIFY_LIMIT. */
+/** Kirim draf yang belum pernah dikirim ke Telegram, dari yang terbaru. Maks NOTIFY_LIMIT per pemanggilan. */
 async function notifyPending(sb: ReturnType<typeof db>, clinicId: string): Promise<number> {
-  const since = new Date(Date.now() - NOTIFY_WINDOW_DAYS * 86400000).toISOString();
   const { data } = await sb
     .from("google_business_reviews")
     .select("*")
     .eq("clinic_id", clinicId)
     .eq("draft_status", "pending")
     .is("telegram_message_id", null)
-    .gte("create_time", since)
     .order("create_time", { ascending: false })
     .limit(NOTIFY_LIMIT);
   let sent = 0;
