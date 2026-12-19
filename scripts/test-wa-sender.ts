@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-sender.ts
 // Nama di sini fiktif.
 import assert from "node:assert/strict";
-import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, parseForwardedReminder, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
+import { askWhoQuestion, detectForOther, guessSender, hadirReply, inactiveHint, isChildPatient, isOwnNumber, matchProfileToPatients, namesInText, parseForwardedReminder, phonesInText, phoneOwnerOf, senderHint, unnamedPatientHint } from "../supabase/functions/_shared/wa_sender.ts";
 
 const tr = (...lines: string[]) => lines.map((l, i) => `[2026-12-15 10:0${i}] ${l}`).join("\n");
 const PAK_ADI = { id: "p1", full_name: "Adi Santoso", nickname: "Pak Adi", gender: "Laki-laki" };
@@ -451,5 +451,16 @@ t("pemilik nomor yang terakhir terapi: tidak ditanya sendiri atau keluarga", () 
   assert.match(senderHint(g, [SAKTI, AYAH], tq, { senderIsLatest: true }), /JANGAN menanyakan "untuk sendiri atau keluarga"/);
   assert.match(senderHint(g, [SAKTI, AYAH], tq), /tanyakan dulu untuk siapa/);
   assert.match(senderHint(g, [SAKTI, AYAH], tr("Pasien: kak besok ada jadwal kosong buat bapak saya?"), { senderIsLatest: true }), /tanyakan dulu untuk siapa/);
+});
+// Kasus Evelyn: chat dari nomor lain, pengirim menyebut nama dan nomor terdaftarnya.
+t("nomor dan nama yang disebut pengirim terbaca", () => {
+  assert.deepEqual(phonesInText("Ini yang sama atas nama alviannus/ evelyn ya, yang pake nomor 082155510518"), ["6282155510518"]);
+  assert.deepEqual(phonesInText("no saya +62 812-5381-5821 ya, jam 10.30"), ["6281253815821"]);
+  assert.deepEqual(phonesInText("jam 15.00 ya kak, 2 orang"), []);
+  assert.deepEqual(namesInText("Pagi kak, ini evelyn\n\nMau menanyakan apakah untuk sesi hari ini bisa digantikan"), ["evelyn"]);
+  assert.deepEqual(namesInText("Ini yang sama atas nama alviannus/ evelyn ya"), ["alviannus", "evelyn"]);
+  assert.deepEqual(namesInText("mau reschedule jadwal pak darsono besok"), ["darsono"]);
+  assert.deepEqual(namesInText("Book jm 3 ya mba"), []);
+  assert.deepEqual(namesInText("saya mau tanya jadwal hari ini"), []);
 });
 console.log(`\n${n} uji lulus`);

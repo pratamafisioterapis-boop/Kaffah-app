@@ -180,6 +180,49 @@ const RELATIONS: { re: RegExp; relation: string; senderTitle: ForOther["senderTi
   { re: /\b(?:buat|untuk|utk|bwt)\s+(?:mama|mamah|mami|ibu|bunda|papa|papah|ayah|bapak|anak|adik|nenek|kakek|mertua|suami|istri|ortu|orang tua)\b/, relation: "keluarga", senderTitle: null, targetGender: null },
 ];
 
+/**
+ * Nomor HP Indonesia yang DITULIS pengirim di pesannya ("yang pake nomor 082155510518", "0812-5381-5821"),
+ * dinormalkan ke 62xxxxxxxxxx. Kasus Evelyn: chat dari nomor lain, menyebut nomor terdaftarnya.
+ */
+export function phonesInText(text: string): string[] {
+  const out: string[] = [];
+  for (const m of String(text || "").matchAll(/(?:\+?62|\b0)\s?8[\d\s.\-]{7,15}\d/g)) {
+    let d = m[0].replace(/\D/g, "");
+    if (d.startsWith("0")) d = `62${d.slice(1)}`;
+    if (/^628\d{8,11}$/.test(d) && !out.includes(d)) out.push(d);
+  }
+  return out;
+}
+
+const NAME_STOP = new Set(["saya", "aku", "sy", "mau", "ingin", "mo", "kak", "ka", "kaka", "mba", "mbak", "mas", "bu", "ibu", "pak", "bapak",
+  "yang", "yg", "ya", "iya", "dong", "nih", "ini", "itu", "juga", "sama", "dan", "atau", "untuk", "buat", "utk", "jadwal", "sesi", "terapi",
+  "hari", "besok", "nanti", "tadi", "pagi", "siang", "sore", "malam", "mohon", "maaf", "tolong", "bisa", "boleh", "apakah", "tanya",
+  "menanyakan", "reschedule", "pindah", "ganti", "batal", "nomor", "no", "pake", "pakai", "dengan", "dgn", "di", "ke", "dari", "sudah", "udah",
+  "pasien", "nama", "namanya", "atas", "an", "lengkap", "kemarin", "minggu", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "depan"]);
+
+/**
+ * Nama pasien yang disebut pengirim saat menanyakan/mengubah jadwal ("ini evelyn", "atas nama alviannus/evelyn",
+ * "jadwal pak darsono"). Hanya kata sesudah penanda (ini/saya/atas nama/an/untuk/buat/pasien/nama/jadwal + sapaan);
+ * kata umum dibuang. Hasil: beberapa nama kandidat (huruf kecil), paling banyak 3 kata per nama.
+ */
+export function namesInText(text: string): string[] {
+  const t = String(text || "").toLowerCase().replace(/[^a-z\s/]/g, " ");
+  const out: string[] = [];
+  const re = /\b(?:ini|saya|sy|aku|atas\s+nama|an|untuk|buat|utk|pasien|nama(?:nya)?|jadwal(?:nya)?)\s+(?:(?:ibu|bu|bapak|pak|kak|ka|mba|mbak|mas)\s+)?([a-z]+(?:\s*\/\s*[a-z]+)*(?:\s+[a-z]+){0,2})/g;
+  for (const m of t.matchAll(re)) {
+    for (const part of m[1].split("/")) {
+      const words: string[] = [];
+      for (const w of part.trim().split(/\s+/)) {
+        if (!w || NAME_STOP.has(w) || w.length < 3) break;
+        words.push(w);
+      }
+      const name = words.join(" ");
+      if (name && !out.includes(name)) out.push(name);
+    }
+  }
+  return out;
+}
+
 /** Pesan pengirim dalam percakapan yang sedang berjalan saja (beberapa pesan terakhir), bukan riwayat lama. */
 export function recentSenderText(transcript: string, count = 4): string {
   const entries = String(transcript || "").split(/\n(?=\[\d{4}-\d{2}-\d{2} )/).filter((e) => /^\[[^\]]*\] Pasien:/.test(e));
