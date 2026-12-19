@@ -68,6 +68,7 @@ const HELP = [
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
   "Grup pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis, balasan terapis): ketik /grup_pesanterapis di grupnya.",
+  "Grup persetujuan balasan ulasan Google (Setujui/Buat ulang/Lewati): ketik /grup_ulasan di grupnya.",
   "",
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
   "- Balas pesan draf dengan foto/video untuk melampirkan gambar, atau dengan teks untuk mengganti isinya.",
@@ -552,8 +553,9 @@ async function handleUpdate(update: any) {
     laporanoperasional: { route: "laporan_operasional", label: "Laporan Operasional (laporan malam)" },
     errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
     pesanterapis: { route: "pesan_terapis", label: "pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis) dan balasan terapis" },
+    ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
