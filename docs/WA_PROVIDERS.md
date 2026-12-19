@@ -106,6 +106,13 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
 - Nama klinik dan gaya jawaban AI per klinik: `wa_ai_settings.clinic_name` dan `ai_style` (tab Asisten AI). Knowledge per klinik: `wa_ai_settings.knowledge_override`.
 - Secret lain: `WATZAP_WEBHOOK_TOKEN` (lihat `supabase/functions/README.md`).
 
+### E. Kanal Facebook Page (bukan WhatsApp)
+- DM Messenger (`channel = 'messenger'`) dan komentar postingan Page (`channel = 'facebook_comment'`) masuk ke
+  `wa_inbox_messages` lewat `supabase/functions/fb-webhook/` (parser & penulisan: `_shared/fb_events.ts`).
+  Percakapannya `wa_id = 'fb:' || PSID`, tidak pernah berupa nomor WA.
+- Tidak ada balasan AI untuk kanal ini di tahap ini. `wa-inbox-send` menolak balasan ke percakapan `fb:` agar
+  tidak pernah terkirim lewat Watzap atau Bablast. Rincian: `docs/FACEBOOK_PAGE.md`.
+
 ## Jebakan / hal yang membingungkan
 
 1. **Tombol di kalender booking berlabel "Bablast" (sengaja dipertahankan), padahal saklar Watzap.**

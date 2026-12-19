@@ -23,9 +23,9 @@
 // Deploy dengan verify_jwt = false.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { graphFor, igClinicId, igToken } from "../_shared/instagram.ts";
+import { FB_GRAPH, graphFor, igClinicId, igToken } from "../_shared/instagram.ts";
 import { pollDecision } from "../_shared/ig_publish.ts";
-import { acceptsVideo, captionMax, GBP_DEFAULT_LOCATION, gbpLocalPostBody, platformHead, platformLabel, usesSingleCaption } from "../_shared/social_channels.ts";
+import { acceptsVideo, captionMax, facebookPostRequest, GBP_DEFAULT_LOCATION, gbpLocalPostBody, platformHead, platformLabel, usesSingleCaption } from "../_shared/social_channels.ts";
 import { gbpAccessToken, gbpCreateLocalPost } from "../_shared/gbp_api.ts";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
@@ -540,6 +540,37 @@ async function gbpPublishStep(sb: ReturnType<typeof db>, row: Row): Promise<Step
   }
 }
 
+// Facebook Page: teks saja → /feed; dengan foto → /photos. Page Access Token dari System User (secret).
+// Catatan: bila jaringan terputus setelah Meta menerima posting, percobaan ulang bisa menggandakan posting.
+// Karena itu baris gagal diperiksa dulu di halaman Page sebelum "Coba lagi".
+async function facebookPublishStep(_sb: ReturnType<typeof db>, row: Row): Promise<Step> {
+  const pageId = Deno.env.get("FB_PAGE_ID") ?? "";
+  const token = Deno.env.get("FB_PAGE_ACCESS_TOKEN") ?? "";
+  if (!pageId || !token) return { done: false, error: "FB_PAGE_ID / FB_PAGE_ACCESS_TOKEN belum diatur" };
+  const media = (row.media ?? []) as { url: string; type: string }[];
+  const built = facebookPostRequest(row.caption ?? "", media.find((m) => m.type !== "video")?.url);
+  if (!built.ok) return { done: false, error: built.error };
+  try {
+    const res = await fetch(`${FB_GRAPH}/${pageId}/${built.value.path}`, {
+      method: "POST",
+      body: new URLSearchParams({ ...built.value.params, access_token: token }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.id) {
+      return { done: false, error: `Facebook menolak posting: ${String(j.error?.message ?? `HTTP ${res.status}`).slice(0, 300)}` };
+    }
+    const postId = String(j.post_id ?? j.id);
+    let permalink: string | undefined;
+    try {
+      const r = await fetch(`${FB_GRAPH}/${postId}?fields=permalink_url&access_token=${encodeURIComponent(token)}`);
+      permalink = (await r.json())?.permalink_url;
+    } catch { /* tidak wajib */ }
+    return { done: true, externalId: postId, permalink };
+  } catch (e) {
+    return { done: false, error: `Facebook tidak bisa dihubungi: ${(e as Error).message}` };
+  }
+}
+
 async function threadsCreds(sb: ReturnType<typeof db>, clinicId: string): Promise<{ token: string; uid: string } | null> {
   const { data } = await sb.from("threads_accounts").select("*").eq("clinic_id", clinicId).maybeSingle();
   let token = String(data?.access_token ?? "") || (Deno.env.get("THREADS_ACCESS_TOKEN") ?? "");
@@ -628,6 +659,7 @@ async function publishRow(sb: ReturnType<typeof db>, row: Row) {
   } else {
     step = row.platform === "instagram" ? await igPublishStep(sb, row)
       : row.platform === "gbp" ? await gbpPublishStep(sb, row)
+      : row.platform === "facebook" ? await facebookPublishStep(sb, row)
       : await threadsPublishStep(sb, row);
   }
   if (step.done) {

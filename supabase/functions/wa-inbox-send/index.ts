@@ -52,6 +52,10 @@ Deno.serve(async (req) => {
     // Percakapan Instagram selalu dibalas lewat DM Instagram, apa pun pilihan nomor di layar.
     if (isIgConv(conv)) channel = "instagram";
     else if (channel === "instagram") return json({ success: false, error: "Percakapan ini bukan DM Instagram" }, 400);
+    // Percakapan Facebook Page (wa_id "fb:...") belum punya jalur balas dari dasbor. Jangan dikirim lewat WhatsApp.
+    if (String(conv.wa_id ?? "").startsWith("fb:")) {
+      return json({ success: false, error: "Balasan Messenger/Facebook Page belum tersedia dari dasbor" }, 400);
+    }
 
     // Jendela 24 jam per nomor.
     const { data: lastIn } = await admin.from("wa_inbox_messages")
