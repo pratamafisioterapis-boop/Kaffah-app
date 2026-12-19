@@ -124,13 +124,12 @@ const AdminCashHolding = () => {
   useEffect(() => { if (showDetail || showSetor) loadDetail(); }, [showDetail, showSetor, loadDetail]);
 
   const nameOf = (id) => names[id] || holdings.find((h) => h.user_id === id)?.full_name || 'Admin';
-  // Admin nonaktif tidak muncul sebagai penerima. Bila pemegang kas utama sudah ditandai,
-  // hanya dia penerima setoran antar admin.
+  // Admin nonaktif tidak muncul sebagai penerima. Semua admin aktif boleh menitip ke
+  // admin lain dan menyetor ke keuangan; tiap admin hanya menyetor cash atas namanya sendiri.
   const activeAdmins = admins.filter((a) => a.is_active !== false);
-  const otherAdmins = activeAdmins.filter((a) => a.id !== userDetails?.id && (!custodianId || a.id === custodianId));
-  const iAmCustodian = !!custodianId && custodianId === userDetails?.id;
+  const otherAdmins = activeAdmins.filter((a) => a.id !== userDetails?.id);
   const canToAdmin = otherAdmins.length > 0;
-  const canToFinance = !custodianId || iAmCustodian;
+  const canToFinance = true;
 
   const incomingPending = useMemo(
     () => handovers.filter((x) => x.status === 'pending' && x.to_user_id === userDetails?.id),
@@ -519,7 +518,7 @@ const AdminCashHolding = () => {
               <Select value={form.toType} onValueChange={(v) => setForm((f) => ({ ...f, toType: v, ...defaultsFor(v) }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {canToAdmin && <SelectItem value="admin">Penerima setoran utama (perlu konfirmasi)</SelectItem>}
+                  {canToAdmin && <SelectItem value="admin">Titip ke admin lain (perlu konfirmasi)</SelectItem>}
                   {canToFinance && <SelectItem value="finance">Tim Keuangan (langsung tercatat)</SelectItem>}
                 </SelectContent>
               </Select>
@@ -527,7 +526,7 @@ const AdminCashHolding = () => {
 
             {form.toType === 'admin' && (
               <div className="space-y-1.5">
-                <Label>{custodianId ? 'Penerima (setoran utama)' : 'Admin penerima'}</Label>
+                <Label>Admin penerima</Label>
                 <Select value={form.toUser} onValueChange={(v) => setForm((f) => ({ ...f, toUser: v }))}>
                   <SelectTrigger><SelectValue placeholder="Pilih admin" /></SelectTrigger>
                   <SelectContent>

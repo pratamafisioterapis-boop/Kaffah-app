@@ -85,11 +85,13 @@ const AdminManager = () => {
   const handleToggleCustodian = async (admin) => {
     const releasing = custodianId === admin.id;
     const current = admins.find((a) => a.id === custodianId);
+    // Penanda ini hanya label. Semua admin aktif tetap bisa menitip ke admin lain dan
+    // menyetor cash atas namanya sendiri ke keuangan.
     const message = releasing
-      ? `Lepas peran pemegang kas utama dari ${admin.full_name}? Selama belum ada penanda, semua admin bisa saling menyetor dan menyetor ke keuangan.`
+      ? `Lepas penanda pemegang kas utama dari ${admin.full_name}?`
       : current
-        ? `Jadikan ${admin.full_name} pemegang kas utama? ${current.full_name} tidak lagi menerima setoran dari admin lain dan tidak bisa menyetor ke keuangan. Admin lain mulai menyetor ke ${admin.full_name}.`
-        : `Jadikan ${admin.full_name} pemegang kas utama? Admin lain hanya bisa menyetor ke ${admin.full_name}, dan hanya ${admin.full_name} yang bisa menyetor ke keuangan.`;
+        ? `Pindahkan penanda pemegang kas utama dari ${current.full_name} ke ${admin.full_name}?`
+        : `Tandai ${admin.full_name} sebagai pemegang kas utama?`;
     if (!await confirmAction(message)) return;
 
     setCustodianBusy(true);
@@ -376,7 +378,7 @@ const AdminManager = () => {
                       <p className="text-xs text-slate-500">
                         {admin.is_active === false
                           ? 'Admin nonaktif tidak bisa dipilih.'
-                          : 'Menerima setoran dari admin lain dan satu-satunya yang menyetor ke keuangan.'}
+                          : 'Penanda saja. Semua admin aktif tetap bisa menyetor cash atas namanya sendiri ke keuangan.'}
                       </p>
                     </div>
                     <Switch

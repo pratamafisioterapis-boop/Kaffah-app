@@ -392,6 +392,39 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, recapMeta?.invoice_created_at]);
 
+    // Pemegang uang (kasir) saat OWNER yang menyimpan pembayaran: owner memilih admin
+    // penerima secara manual. Admin yang menyimpan sendiri otomatis tercatat (trigger DB).
+    const [cashPickOn, setCashPickOn] = useState(false);
+    const [cashLedgerStart, setCashLedgerStart] = useState(null);
+    const [cashAdmins, setCashAdmins] = useState([]);
+    const [cashierPick, setCashierPick] = useState('');
+    const [savedCashierId, setSavedCashierId] = useState(null);
+    useEffect(() => {
+        if (!isOpen || !sfIsOwner || !userDetails?.clinic_id) {
+            setCashPickOn(false); setCashLedgerStart(null); setCashAdmins([]); setCashierPick(''); setSavedCashierId(null);
+            return;
+        }
+        let cancelled = false;
+        (async () => {
+            const [cfg, adm, rec] = await Promise.all([
+                supabase.from('cash_ledger_config').select('start_date').eq('clinic_id', userDetails.clinic_id).maybeSingle(),
+                supabase.from('users').select('id, full_name').eq('clinic_id', userDetails.clinic_id).eq('role', 'admin').neq('is_active', false).order('full_name'),
+                mode === 'edit' && initialData?.id
+                    ? supabase.from('daily_recaps').select('cashier_id').eq('id', initialData.id).maybeSingle()
+                    : Promise.resolve({ data: null }),
+            ]);
+            if (cancelled) return;
+            const on = !cfg.error && !!cfg.data;
+            setCashPickOn(on);
+            setCashLedgerStart(on ? cfg.data.start_date : null);
+            setCashAdmins(on ? (adm.data || []) : []);
+            const current = rec?.data?.cashier_id || null;
+            setSavedCashierId(current);
+            setCashierPick(current || '');
+        })();
+        return () => { cancelled = true; };
+    }, [isOpen, sfIsOwner, userDetails?.clinic_id, mode, initialData?.id]);
+
     const initializeForm = () => {
         try {
             setSelectedPackage(null);
@@ -1365,6 +1398,24 @@ setFormData({
     // Kolom pembayaran sesi paket terkunci (Rp 0).
     const payLocked = isPackageSessionLocked;
     const goodsMethodOptions = paymentMethodOptions.filter(o => methodLabel(o.value).trim().toLowerCase() !== 'package');
+    const isCashMethod = (value) => /^(cash|tunai)$/i.test(methodLabel(value).trim());
+    // Ada pembayaran riil (bukan kuota paket) yang disimpan di recap ini.
+    const hasRealPayment = !payLocked && formData.special_type !== 'free' && (
+        useSplitPayment
+            ? paymentSplits.some(r => r.payment_method && parseFloat(r.amount) > 0)
+            : (!!formData.payment_method && formData.payment_method !== 'Package')
+    );
+    const goodsCashOwn = goodsUsesOwnMethod && itemsNetTotal(goodsItems) > 0 && isCashMethod(goodsPaymentMethod);
+    // Ada uang tunai yang harus dipegang seseorang.
+    const paymentHasCash = goodsCashOwn || (hasRealPayment && (
+        useSplitPayment
+            ? paymentSplits.some(r => isCashMethod(r.payment_method) && parseFloat(r.amount) > 0)
+            : isCashMethod(formData.payment_method)
+    ));
+    const showCashierPick = sfIsOwner && cashPickOn && (hasRealPayment || goodsCashOwn);
+    // Wajib dipilih bila ada uang tunai yang belum punya pemegang dalam periode pencatatan cash.
+    const cashierRequired = showCashierPick && paymentHasCash && !savedCashierId
+        && !!cashLedgerStart && (!paidOn || paidOn >= cashLedgerStart);
     const PROOF_MAX_BYTES = 5 * 1024 * 1024;
     const pickProof = (file, apply) => {
         if (!file) return;
@@ -1531,6 +1582,10 @@ setFormData({
         }
         if (useSplitPayment && paymentSplits.some(row => methodNeedsProof(row.payment_method) && !row.proofFile && !row.proof_path)) {
             newErrors.payment_proof_splits = "Unggah bukti untuk setiap baris split bermetode debit/transfer";
+        }
+
+        if (cashierRequired && !cashierPick) {
+            newErrors.cashier = "Pilih admin yang menerima uang tunai";
         }
 
         if (useSplitPayment) {
@@ -1709,6 +1764,18 @@ setFormData({
                         .update({ invoice_items: invoiceItems.length > 0 ? invoiceItems : null })
                         .eq('id', recapId);
                     if (itemsError) throw itemsError;
+                }
+            }
+            // Owner menyimpan pembayaran: catat admin penerima yang dipilih manual.
+            if (showCashierPick && cashierPick && cashierPick !== savedCashierId) {
+                const recapIdForCashier = mode === 'add' ? result.data?.recap_id : initialData.id;
+                if (recapIdForCashier) {
+                    const { error: cashierErr } = await supabase.rpc('set_recap_cashier', { p_recap_id: recapIdForCashier, p_admin_id: cashierPick });
+                    if (cashierErr) {
+                        toast({ variant: "destructive", title: "Admin penerima belum tercatat", description: cashierErr.message });
+                    } else {
+                        setSavedCashierId(cashierPick);
+                    }
                 }
             }
             // Kasir invoice Praxis = admin yang pertama kali menyimpan rekap; hanya diisi sekali.
@@ -2025,6 +2092,19 @@ setFormData({
                                             onChange={e => setPaidOn(e.target.value)}
                                         />
                                         <p className="text-[11px] text-slate-500">Ubah bila pasien membayar di hari terapi tetapi data baru diinput belakangan.</p>
+                                    </div>
+                                )}
+                                {showCashierPick && (
+                                    <div className="space-y-1">
+                                        <Label className="block">Diterima oleh (admin){cashierRequired && <span className="text-red-500"> *</span>}</Label>
+                                        <Select value={cashierPick || undefined} onValueChange={v => { setCashierPick(v); setErrors(prev => ({ ...prev, cashier: undefined })); }}>
+                                            <SelectTrigger><SelectValue placeholder="Pilih admin yang memegang uang" /></SelectTrigger>
+                                            <SelectContent>
+                                                {cashAdmins.map(a => <SelectItem key={a.id} value={a.id}>{a.full_name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        {errors.cashier && <p className="text-xs text-red-500">{errors.cashier}</p>}
+                                        <p className="text-[11px] text-slate-500">Uang tunai tercatat dipegang admin ini sampai disetor.</p>
                                     </div>
                                 )}
                                 {payLocked && (
