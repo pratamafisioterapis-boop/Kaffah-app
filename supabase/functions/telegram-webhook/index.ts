@@ -67,6 +67,10 @@ const HELP = [
   "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
+  "",
+  "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
+  "- Balas pesan draf dengan foto/video untuk melampirkan gambar, atau dengan teks untuk mengganti isinya.",
+  "/konten  daftar draf 7 hari ke depan, /draf N  buka draf nomor N sekarang",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -142,6 +146,24 @@ async function tg(method: string, payload: unknown) {
 }
 
 const reply = (text: string) => tg("sendMessage", { chat_id: CHAT_ID, text, disable_web_page_preview: true });
+
+// Draf posting IG/Threads (social-post-approval): tombol sp:, balasan owner ke pesan draf
+// (foto/video = lampiran, teks = ganti isi), /konten dan /draf N. Mengembalikan true bila ditangani.
+async function forwardSocial(update: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/social-post-approval`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify({ telegram_update: update }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("social-post-approval gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
 
 // ---- Izin owner lewat tombol (/izin) ----
 type IzinSlot = { st: string; en: string; booked: boolean };
@@ -350,9 +372,15 @@ async function handleIzinCallback(cb: any) {
   await answer("Tombol tidak dikenali.");
 }
 
-// Klik tombol Setujui/Tolak pada notifikasi pengajuan (override: ov:, izin/tukar/template: rq:).
+// Klik tombol Setujui/Tolak pada notifikasi pengajuan (override: ov:, izin/tukar/template: rq:, spreadsheet: sa:).
 // Hanya owner yang boleh menekan; boleh di chat pribadi owner atau di grup Pengajuan (/grup_pengajuan).
 async function handleCallback(cb: any) {
+  if (String(cb.data ?? "").startsWith("sp:")) {
+    if (!(await forwardSocial({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
     return;
@@ -371,6 +399,11 @@ async function handleCallback(cb: any) {
     return;
   }
   const data0 = String(cb.data ?? "");
+  const sa = data0.match(/^sa:([ar]):([0-9a-f-]{36})$/);
+  if (sa) {
+    await decideSpreadsheetApproval(supabase, msg, sa[2], sa[1] === "a", answer);
+    return;
+  }
   const ov = data0.match(/^ov:([ar]):([0-9a-f-]{36})$/);
   const rq = data0.match(/^rq:(lv|sw|su|tp):([ar]):([0-9a-f-]{36})$/);
   if (!ov && !rq) {
@@ -394,12 +427,57 @@ async function handleCallback(cb: any) {
   await tg("sendMessage", { chat_id: msg.chat.id, text: data, reply_to_message_id: msg.message_id, disable_web_page_preview: true });
 }
 
+// Persetujuan dari tab "Persetujuan" spreadsheet backup (tombol sa:). Terpisah dari pengajuan aplikasi.
+// Status ditulis balik ke spreadsheet oleh google-sheets-sync (dipanggil langsung di sini, cadangan: cron 2 menit).
+// deno-lint-ignore no-explicit-any
+async function decideSpreadsheetApproval(supabase: any, msg: any, id: string, approve: boolean, answer: (t: string) => Promise<unknown>) {
+  const { data: row, error } = await supabase
+    .from("spreadsheet_approvals")
+    .update({ status: approve ? "approved" : "rejected", decided_at: new Date().toISOString(), decided_via: "telegram" })
+    .eq("id", id)
+    .eq("status", "pending")
+    .select("id, clinic_id, kind, summary")
+    .maybeSingle();
+  if (error) {
+    console.error("keputusan spreadsheet gagal:", error.message);
+    await answer("Gagal memproses. Coba lagi.");
+    return;
+  }
+  if (!row) {
+    const { data: cur } = await supabase.from("spreadsheet_approvals").select("status").eq("id", id).maybeSingle();
+    await answer(cur ? "Pengajuan ini sudah diputuskan." : "Pengajuan tidak ditemukan.");
+    await tg("editMessageReplyMarkup", { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
+    return;
+  }
+  const text = `${approve ? "✅ Disetujui" : "❌ Ditolak"} (spreadsheet): ${row.kind} - ${row.summary}`.slice(0, 3500);
+  await answer(approve ? "Disetujui" : "Ditolak");
+  await tg("editMessageReplyMarkup", { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } });
+  await tg("sendMessage", { chat_id: msg.chat.id, text, reply_to_message_id: msg.message_id, disable_web_page_preview: true });
+  try {
+    const { data: sec } = await supabase.from("internal_secrets").select("value").eq("name", "edge_internal").maybeSingle();
+    if (sec?.value) {
+      await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/google-sheets-sync`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-internal-secret": sec.value },
+        body: JSON.stringify({ action: "cron_sync_approvals", clinic_ids: [row.clinic_id] }),
+      });
+    }
+  } catch (e) {
+    console.error("tulis balik spreadsheet gagal:", (e as Error)?.message || e);
+  }
+}
+
 async function handleUpdate(update: any) {
   if (update?.callback_query) {
     await handleCallback(update.callback_query);
     return;
   }
   const msg = update?.message;
+  // Draf posting IG/Threads: balasan owner (teks, foto, video) ke pesan draf, dan /konten, /draf N.
+  if (msg && String(msg.chat?.id) === CHAT_ID && String(msg.from?.id) === CHAT_ID &&
+      (msg.reply_to_message || /^\/(?:konten|draf)(?:@\w+)?\b/i.test(String(msg.text ?? "")))) {
+    if (await forwardSocial({ message: msg })) return;
+  }
   if (!msg || typeof msg.text !== "string") return;
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
   const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
