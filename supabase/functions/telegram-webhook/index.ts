@@ -166,6 +166,23 @@ async function forwardSocial(update: unknown): Promise<boolean> {
   }
 }
 
+// Balasan ulasan Google (gbp-reviews-sync): tombol gr:, hanya dari chat owner. Mengembalikan true bila ditangani.
+async function forwardGbp(update: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/gbp-reviews-sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify({ telegram_update: update }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("gbp-reviews-sync gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
 // ---- Izin owner lewat tombol (/izin) ----
 type IzinSlot = { st: string; en: string; booked: boolean };
 const bitOn = (mask: number, i: number) => (mask >> i) & 1;
@@ -378,6 +395,12 @@ async function handleIzinCallback(cb: any) {
 async function handleCallback(cb: any) {
   if (String(cb.data ?? "").startsWith("sp:")) {
     if (!(await forwardSocial({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
+  if (String(cb.data ?? "").startsWith("gr:")) {
+    if (!(await forwardGbp({ callback_query: cb }))) {
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
     }
     return;

@@ -21,6 +21,8 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `wa-ai-reply`, `wa-ai-revision-notify`, `wa-admin-reply-times` | bearer service role atau token cron |
 | `register-clinic` | token undangan Clinara |
 | `manage-clinic-domain`, `clinara-cs` | JWT pengguna diperiksa di kode |
+| `gbp-oauth` | POST `start` memeriksa JWT owner; GET callback memakai `state` sekali pakai (lihat `docs/GBP_REVIEWS.md`) |
+| `gbp-reviews-sync` | header `x-internal-secret` (cron, atau `telegram-webhook` untuk tombol `gr:`) |
 | `google-drive-oauth-callback` | `state` sekali pakai |
 | `google-contacts-oauth-callback` | `state` sekali pakai (khusus klinik Kaffah) |
 | `google-contacts-sync` | token cron / service role (trigger & cron antrean); jalur uji: JWT owner Kaffah |
