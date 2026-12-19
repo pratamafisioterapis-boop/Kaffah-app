@@ -4494,9 +4494,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/telegram-webhook/index.ts": {
-    "mtime": 1797694940.9866478,
-    "seen": 1797695061.8704572,
-    "ast_hash": "f527d96ef16e92534b3eacaca5517a27",
+    "mtime": 1797696246.0826945,
+    "seen": 1797696258.9716985,
+    "ast_hash": "6c1dcdda8b3ee72a025284f38ad267fe",
     "semantic_hash": ""
   },
   "supabase/functions/wa-cloud/index.ts": {
@@ -8418,20 +8418,20 @@
     "semantic_hash": ""
   },
   "supabase/functions/_shared/threads_api.ts": {
-    "mtime": 1797694879.4586458,
-    "seen": 1797695061.8704102,
-    "ast_hash": "e02ad3d71cc99e28f14739fd3243db5a",
+    "mtime": 1797695454.999313,
+    "seen": 1797696258.970359,
+    "ast_hash": "16a3d389e4bec2ededf0d8c7a77aac63",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/threads_engagement.ts": {
-    "mtime": 1797695002.68665,
-    "seen": 1797695061.870411,
+    "mtime": 1797695455.0007746,
+    "seen": 1797696258.9703634,
     "ast_hash": "3876d10ac2badc66001f34385b77a2be",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/threads_engagement_test.ts": {
-    "mtime": 1797695003.75865,
-    "seen": 1797695061.8704119,
+    "mtime": 1797695455.0009608,
+    "seen": 1797696258.9703665,
     "ast_hash": "1cd8b84ea7f66d556ad7ce294f4c3cc8",
     "semantic_hash": ""
   },
@@ -8514,9 +8514,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/gbp-reviews-sync/index.ts": {
-    "mtime": 1797694710.4995005,
-    "seen": 1797695061.8704262,
-    "ast_hash": "1e147305f3705c654c241deb09a641e3",
+    "mtime": 1797696238.449987,
+    "seen": 1797696258.970774,
+    "ast_hash": "c31bd91468fe9d454239e8cf4baa3e2e",
     "semantic_hash": ""
   },
   "supabase/functions/generate-birthday-messages/cors.ts": {
@@ -8682,9 +8682,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/threads-engagement/index.ts": {
-    "mtime": 1797694997.06665,
-    "seen": 1797695061.8704588,
-    "ast_hash": "e9d107f4c076de5c6e6ab394cced9808",
+    "mtime": 1797696243.5746944,
+    "seen": 1797696258.9717276,
+    "ast_hash": "ba56282c523ae9045ea97f8e71b4cbfe",
     "semantic_hash": ""
   },
   "supabase/functions/upload-exercise-illustration/index.ts": {
@@ -8832,8 +8832,8 @@
     "semantic_hash": ""
   },
   "docs/THREADS_ENGAGEMENT.md": {
-    "mtime": 1797695022.9786508,
-    "seen": 1797695061.8705628,
+    "mtime": 1797695454.9436827,
+    "seen": 1797696258.9747186,
     "ast_hash": "c6c4c803b3fc7d113b45a6ad089b05c3",
     "semantic_hash": ""
   },

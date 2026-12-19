@@ -73,6 +73,8 @@ const HELP = [
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
   "- Balas pesan draf dengan foto/video untuk melampirkan gambar, atau dengan teks untuk mengganti isinya.",
   "/konten  daftar draf 7 hari ke depan, /draf N  buka draf nomor N sekarang",
+  "",
+  "Threads engagement: ketik /grup_threads di grup tujuan, agar draf komentar dikirim ke sana (tanpa itu, draf ke chat pribadi ini).",
 ].join("\n");
 
 function json(body: unknown, status = 200) {
@@ -554,8 +556,9 @@ async function handleUpdate(update: any) {
     errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
     pesanterapis: { route: "pesan_terapis", label: "pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis) dan balasan terapis" },
     ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
+    threads: { route: "threads_engagement", label: "draf komentar Threads engagement (Setujui/Buat ulang/Lewati)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
