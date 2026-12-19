@@ -52,8 +52,14 @@ const DRAFT_BUDGET_MS = 120_000;
 
 type Row = Record<string, any>;
 
+// Dipanggil dari browser (tombol Sinkron sekarang), jadi preflight OPTIONS dan header CORS wajib ada.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -438,6 +444,7 @@ async function ownerClinicFromJwt(req: Request, sb: ReturnType<typeof db>): Prom
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false }, 405);
 
   const sb = db();
