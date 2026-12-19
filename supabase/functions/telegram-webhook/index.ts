@@ -67,6 +67,7 @@ const HELP = [
   "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
+  "Grup pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis, balasan terapis): ketik /grup_pesanterapis di grupnya.",
   "",
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
   "- Balas pesan draf dengan foto/video untuk melampirkan gambar, atau dengan teks untuk mengganti isinya.",
@@ -474,8 +475,13 @@ async function handleUpdate(update: any) {
   }
   const msg = update?.message;
   // Draf posting IG/Threads: balasan owner (teks, foto, video) ke pesan draf, dan /konten, /draf N.
-  if (msg && String(msg.chat?.id) === CHAT_ID && String(msg.from?.id) === CHAT_ID &&
-      (msg.reply_to_message || /^\/(?:konten|draf)(?:@\w+)?\b/i.test(String(msg.text ?? "")))) {
+  // Di chat pribadi owner atau di grup (grup persetujuan); social-post-approval memeriksa grupnya.
+  // Di grup hanya balasan ke pesan draf atau /konten, /draf, supaya balasan grup lain tidak tertahan.
+  const inPrivate = !!msg && String(msg.chat?.id) === CHAT_ID;
+  const inGroup = !!msg && ["group", "supergroup"].includes(String(msg.chat?.type));
+  const draftReply = /^(📣 DRAF INSTAGRAM|🧵 DRAF THREADS)/.test(String(msg?.reply_to_message?.text ?? ""));
+  if (msg && String(msg.from?.id) === CHAT_ID && (inPrivate || inGroup) &&
+      ((inPrivate ? !!msg.reply_to_message : draftReply) || /^\/(?:konten|draf)(?:@\w+)?\b/i.test(String(msg.text ?? "")))) {
     if (await forwardSocial({ message: msg })) return;
   }
   if (!msg || typeof msg.text !== "string") return;
@@ -493,8 +499,9 @@ async function handleUpdate(update: any) {
     laporankeuangan: { route: "laporan_keuangan", label: "Laporan Keuangan (laporan malam)" },
     laporanoperasional: { route: "laporan_operasional", label: "Laporan Operasional (laporan malam)" },
     errorsistem: { route: "error_sistem", label: "notifikasi error sistem aplikasi" },
+    pesanterapis: { route: "pesan_terapis", label: "pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis) dan balasan terapis" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
