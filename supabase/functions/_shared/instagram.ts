@@ -421,6 +421,48 @@ export async function shortenWaLink(db: any, opts: { clinicId: string; conversat
   return longUrl;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Booking langsung di DM Instagram (arahan owner 19 Des 2026): boleh diselesaikan di DM, tetapi WAJIB
+// nomor HP, nama lengkap, dan keluhan. Link WA hanya cadangan.
+// ---------------------------------------------------------------------------------------------
+
+/** Nomor HP Indonesia (08…, 628…, +62 8…, 8…) -> "628…"; selain nomor seluler yang wajar -> null. */
+export function igNormalizePhone(raw: string | null | undefined): string | null {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.startsWith("0")) d = "62" + d.slice(1);
+  else if (d.startsWith("8")) d = "62" + d;
+  if (!/^628\d{8,12}$/.test(d)) return null;
+  return d;
+}
+
+/** Nama lengkap yang layak dipakai: minimal satu kata 3 huruf, bukan sekadar sapaan/panggilan atau akun IG. */
+export function igValidFullName(raw: string | null | undefined): boolean {
+  const s = String(raw || "").trim();
+  if (!s || s.startsWith("@") || /\d/.test(s)) return false;
+  const words = s.toLowerCase().replace(/[^a-z\u00c0-\u024f' .-]/g, " ").split(/[\s.]+/).filter(Boolean)
+    .filter((w) => !/^(ka|kak|kakak|bu|ibu|pak|bapak|mas|mbak|mba|mb|om|tante|dik|adik|bunda|mama|papa|ayah)$/.test(w));
+  return words.some((w) => w.replace(/[^a-z\u00c0-\u024f]/g, "").length >= 3);
+}
+
+/** Arahan utama DM Instagram: layani dan booking di DM; link WA hanya cadangan. */
+export function igBookingInstruction(opts: { link: string; phone?: string | null; name?: string | null; registered?: boolean | null }): string {
+  const known = opts.phone
+    ? `DATA PASIEN DM INI SUDAH TERCATAT (dari set_patient_data): nama ${opts.name || "-"}, HP ${opts.phone}${opts.registered ? ", cocok dengan pasien terdaftar (pakai patient_id dari set_patient_data)" : ", pasien baru (booking dengan guest_name)"}. Tidak perlu ditanya ulang kecuali pasien mengoreksi; bila dikoreksi, panggil set_patient_data lagi. `
+    : "";
+  const cadangan = igHandoffInstruction(opts.link);
+  return "Chat ini lewat DM Instagram. LAYANI LANGSUNG DI DM sampai selesai, termasuk booking; JANGAN langsung melempar ke WhatsApp. " +
+    "Jawab pertanyaan (layanan, harga, lokasi, jam buka, terapis, jadwal kosong lewat get_available_slots, flyer), tanyakan keluhannya, dan tawarkan jadwal seperti admin. " +
+    "BOOKING DI DM: sebelum create_booking WAJIB sudah punya tiga hal: (1) nomor HP/WhatsApp aktif, (2) nama lengkap pasien, (3) keluhan. " +
+    "Tanyakan yang belum ada dengan singkat dan ramah dalam satu pesan, mis. \"Boleh dibantu nama lengkap, nomor HP/WA, dan keluhannya kak? Agar kami bisa reservasikan jadwalnya\" (yang sudah disebut tidak perlu ditanya ulang). " +
+    "Begitu pasien memberi nomor HP dan nama lengkap, panggil set_patient_data (phone, full_name) SEBELUM create_booking. Hasilnya menyebut pasien terdaftar (patient_id) atau pasien baru. " +
+    "Aturan jadwal sama seperti WhatsApp: pakai jadwal dari get_available_slots; bila pasien bertanya \"bisa jam X?\" jawab bahwa bisa lalu \"berkenan kami jadwalkan?\" dan create_booking HANYA setelah pasien mengiyakan; isi complaint dan session_kind sesuai keluhan. " +
+    "Setelah create_booking berhasil, tulis konfirmasi singkat di DM ini (nama, hari, tanggal, jam, terapis) dan sampaikan bahwa konfirmasi juga dikirim ke WhatsApp nomor tersebut. " +
+    "Cek/ubah/batal jadwal yang SUDAH ada dan pertanyaan klinis/riwayat terapi tidak bisa di DM (alatnya tidak tersedia), dan data pasien lama TIDAK boleh dibuka di DM. " +
+    `LINK WA HANYA CADANGAN, dipakai bila pasien minta lanjut lewat WhatsApp, ingin cek/ubah/batal jadwal yang sudah ada, atau bertanya hal klinis/riwayat terapinya: ${cadangan}. Selain itu JANGAN kirim link WA. ` +
+    known +
+    "Jangan pernah mengaku sudah membooking sebelum create_booking berhasil. Bila ragu atau pasien keberatan, panggil handoff_to_admin. Format teks biasa tanpa markdown, singkat seperti chat Instagram.";
+}
+
 /** Arahan ke AI untuk mengajak pasien Instagram lanjut ke WhatsApp klinik. Tanpa tautan = ajakan biasa. */
 export function igHandoffInstruction(link: string): string {
   return link

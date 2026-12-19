@@ -8,8 +8,11 @@ import {
   IG_HANDOFF_SENTENCE,
   IG_MIN_DELAY_SECONDS,
   igFirstDelaySeconds,
+  igBookingInstruction,
   igHandoffInstruction,
+  igNormalizePhone,
   igSendAndRecord,
+  igValidFullName,
   igWaLink,
   isUnifiedToken,
   salamUntukJam,
@@ -208,4 +211,42 @@ Deno.test("shortenWaLink: gagal simpan tetap kirim tautan panjang", async () => 
   const long = igWaLink(WA, KLINIK, "Budi", jam(9));
   assertEquals(await shortenWaLink(fakeDb({ failInsert: true }), { clinicId: "c1", conversationId: null, longUrl: long }), long);
   assertEquals(await shortenWaLink(fakeDb(), { clinicId: "c1", longUrl: "https://contoh.id/x" }), "https://contoh.id/x");
+});
+
+// ---- Booking di DM Instagram ----
+Deno.test("nomor HP DM IG: format umum diterima, selain seluler ditolak", () => {
+  assertEquals(igNormalizePhone("0812-3456-7890"), "6281234567890");
+  assertEquals(igNormalizePhone("+62 812 3456 7890"), "6281234567890");
+  assertEquals(igNormalizePhone("6281234567890"), "6281234567890");
+  assertEquals(igNormalizePhone("81234567890"), "6281234567890");
+  assertEquals(igNormalizePhone("0542-123456"), null);
+  assertEquals(igNormalizePhone("0812"), null);
+  assertEquals(igNormalizePhone(""), null);
+});
+
+Deno.test("nama lengkap DM IG: panggilan/akun IG ditolak", () => {
+  assert(igValidFullName("Siti Aminah"));
+  assert(igValidFullName("Bu Sulastri"));
+  assert(igValidFullName("Budi"));
+  assert(!igValidFullName("kak"));
+  assert(!igValidFullName("Ibu"));
+  assert(!igValidFullName("@adiptm"));
+  assert(!igValidFullName("08123456789"));
+  assert(!igValidFullName(""));
+});
+
+Deno.test("arahan DM IG: layani di DM, wajib HP+nama+keluhan, link WA cadangan", () => {
+  const link = "https://kaffahphysio.id/wa/Ab3dEf7h";
+  const a = igBookingInstruction({ link });
+  assertStringIncludes(a, "LAYANI LANGSUNG DI DM");
+  assertStringIncludes(a, "nomor HP/WhatsApp aktif");
+  assertStringIncludes(a, "nama lengkap");
+  assertStringIncludes(a, "keluhan");
+  assertStringIncludes(a, "set_patient_data");
+  assertStringIncludes(a, "berkenan kami jadwalkan?");
+  assertStringIncludes(a, "LINK WA HANYA CADANGAN");
+  assertStringIncludes(a, link);
+  const b = igBookingInstruction({ link, phone: "081234567890", name: "Siti Aminah", registered: false });
+  assertStringIncludes(b, "HP 081234567890");
+  assertStringIncludes(b, "pasien baru");
 });
