@@ -212,6 +212,49 @@ async function suggestAnswer(
 
 // ------------------------------------------------------------------ 1) notifikasi handoff
 
+/**
+ * Cek status TERBARU sebelum notifikasi dikirim. Log handoff ditulis sebelum giliran AI selesai (booking bisa
+ * menyusul beberapa detik kemudian), dan admin/AI bisa membalas atau membooking sementara notifikasi menunggu.
+ * Mengembalikan alasan kalau kasusnya sudah selesai (jangan dikirim), atau "" kalau masih perlu ditangani manusia.
+ */
+async function alreadyResolvedReason(admin: Admin, clinicId: string, conversationId: string, waId: string, inboundAt: string): Promise<string> {
+  try {
+    const { data: outMsg } = await admin.from("wa_inbox_messages")
+      .select("id").eq("conversation_id", conversationId).eq("direction", "out")
+      .gt("created_at", inboundAt).limit(1).maybeSingle();
+    if (outMsg) return "sudah ada balasan keluar ke pasien";
+
+    const { data: aiOk } = await admin.from("wa_ai_logs")
+      .select("id").eq("conversation_id", conversationId).eq("outcome", "replied").eq("mode", "live")
+      .gt("created_at", inboundAt).limit(1).maybeSingle();
+    if (aiOk) return "AI sudah membalas pesan berikutnya";
+
+    const since = new Date(Date.parse(inboundAt) - 60e3).toISOString();
+    const d = String(waId || "").replace(/\D/g, "");
+    if (d.length >= 7) {
+      const { data: pts } = await admin.rpc("ai_patient_ids_by_phone", { p_clinic_id: clinicId, p_wa_id: d.startsWith("62") ? d : `62${d.replace(/^0/, "")}` });
+      const ids = ((pts || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
+      const { data: gid } = await admin.rpc("ai_guest_appointment_ids", { p_clinic_id: clinicId, p_wa_id: waId, p_since: since });
+      const gIds = ((gid || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
+      if (ids.length || gIds.length) {
+        const { data: booked } = await admin.from("appointments")
+          .select("id").eq("clinic_id", clinicId).neq("status", "cancelled").gte("created_at", since)
+          .or([ids.length ? `patient_id.in.(${ids.join(",")})` : "", gIds.length ? `id.in.(${gIds.join(",")})` : ""].filter(Boolean).join(","))
+          .limit(1).maybeSingle();
+        if (booked) return "booking sudah tercatat di sistem";
+      }
+    }
+    return "";
+  } catch (e) {
+    // Tidak bisa memastikan: jangan kirim (lebih aman daripada notifikasi keliru).
+    console.error("[wa-ai-revision-notify] cek status terbaru gagal", e);
+    return "tidak bisa memastikan status terbaru";
+  }
+}
+
+// Jeda sebelum cek pertama: booking di giliran yang sama biasanya tersimpan beberapa detik setelah log handoff.
+const SETTLE_MS = 45e3;
+
 async function notifyHandoff(admin: Admin, logId: string) {
   const { data: log } = await admin.from("wa_ai_logs")
     .select("id, clinic_id, conversation_id, inbound_message_id, outcome, mode, handoff_reason, telegram_message_id")
@@ -235,7 +278,15 @@ async function notifyHandoff(admin: Admin, logId: string) {
   const patientText = await unansweredPatientText(admin, log.conversation_id, inb.created_at);
   if (!patientText) return reply({ skipped: "tanpa teks pasien" });
 
+  // Beri waktu giliran AI yang sama selesai, lalu pastikan kasusnya memang belum ditangani.
+  await new Promise((r) => setTimeout(r, SETTLE_MS));
+  const early = await alreadyResolvedReason(admin, log.clinic_id, log.conversation_id, conv?.wa_id || "", inb.created_at);
+  if (early) return reply({ skipped: `sudah ditangani: ${early}` });
+
   const sug = await suggestAnswer(admin, log.clinic_id, log.conversation_id, conv?.wa_id || "", inb.created_at, patientText, reason);
+  // Cek terakhir tepat sebelum kirim (pembuatan saran memakan beberapa detik).
+  const late = await alreadyResolvedReason(admin, log.clinic_id, log.conversation_id, conv?.wa_id || "", inb.created_at);
+  if (late) return reply({ skipped: `sudah ditangani: ${late}` });
   const text = [
     "❓ AI tidak membalas pesan ini (belum ada di knowledge)",
     `Dari: ${conv?.contact_name || "pasien"}`,
