@@ -36,6 +36,7 @@ const INTERNAL_SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET");
 // event -> rute grup (+ secret cadangan). Tambah baris baru untuk memisah grup berikutnya.
 const EVENT_ROUTES: Record<string, { route: string; secret: string }> = {
   feedback_baru: { route: "feedback", secret: "TELEGRAM_FEEDBACK_CHAT_ID" },
+  feedback_google_harian: { route: "feedback", secret: "TELEGRAM_FEEDBACK_CHAT_ID" },
   gudang_ambil: { route: "gudang_ambil", secret: "TELEGRAM_GUDANG_AMBIL_CHAT_ID" },
   gudang_stok: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
   gudang_stok_menipis: { route: "gudang_stok", secret: "TELEGRAM_GUDANG_STOK_CHAT_ID" },
