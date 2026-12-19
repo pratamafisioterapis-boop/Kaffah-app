@@ -26,6 +26,7 @@ import {
   buildSystemPrompt,
   buildUserPrompt,
   minCharsFor,
+  mentionsReviewerName,
   sanitizeReply,
   starToNumber,
   validateDraft,
@@ -43,6 +44,7 @@ const CLINIC_NAME = "Kaffah Physiotherapy";
 const DEFAULT_LOCATION = "locations/17908154809732714676";
 
 const NOTIFY_LIMIT = 10;
+const NOTIFY_WINDOW_DAYS = 30; // ulasan dalam rentang ini dikirim satu per satu begitu drafnya jadi
 const MAX_PAGES = 40; // 40 x 50 = 2000 ulasan, jauh di atas perkiraan ~300
 const DRAFT_ATTEMPTS = 3;
 // Pembuatan draf berjalan di latar. Satu jalan berhenti setelah budget ini agar tidak melewati batas
@@ -195,8 +197,16 @@ async function makeDraft(row: Row, recent: string[]): Promise<{ text: string } |
     }) + (lastReason ? `\nCatatan: draf sebelumnya ditolak karena ${lastReason}. Tulis ulang.` : "");
     const text = sanitizeReply(await callClaude(system, user));
     const check = validateDraft(text, recent, minChars);
-    if (check.ok) return { text };
-    lastReason = check.reason;
+    if (!check.ok) {
+      lastReason = check.reason;
+      continue;
+    }
+    // Nama penulis dari Google tidak boleh muncul di balasan (bisa tidak sesuai nama aslinya).
+    if (mentionsReviewerName(text, row.reviewer_name)) {
+      lastReason = "menyebut nama penulis";
+      continue;
+    }
+    return { text };
   }
   return { error: `draf ditolak setelah ${DRAFT_ATTEMPTS} percobaan: ${lastReason}` };
 }
@@ -272,7 +282,13 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
       .order("create_time", { ascending: false, nullsFirst: false })
       .limit(500);
 
-    inBackground(draftInBackground(sb, clinicId, todo ?? [], opts.notify));
+    // Perbaikan draf lama (nama penulis), lalu pembuatan draf baru. Keduanya di latar: setiap 10 draf
+    // yang siap langsung dikirim ke Telegram, tanpa perlu menekan Sinkron berulang kali.
+    const notified = 0;
+    inBackground((async () => {
+      if (opts.notify) await reissueNamed(sb, clinicId);
+      await draftRun(sb, clinicId, opts.notify);
+    })());
 
     await sb.from("google_business_settings").update({
       last_synced_at: nowIso,
@@ -294,14 +310,27 @@ async function sync(sb: ReturnType<typeof db>, clinicId: string, opts: { notify:
   }
 }
 
-/** Buat draf untuk daftar ulasan sampai budget waktu habis. Lalu kirim notifikasi Telegram bila diminta. */
-async function draftInBackground(sb: ReturnType<typeof db>, clinicId: string, todo: Row[], notify: boolean) {
+/**
+ * Buat draf (status none) satu per satu sampai budget habis. Setiap NOTIFY_LIMIT draf yang siap langsung
+ * dikirim ke Telegram. Bila masih ada sisa, sinkron lanjutan dipanggil sendiri (tanpa menarik ulang dari Google)
+ * sampai tidak ada lagi draf status none. Draf yang gagal (status failed) tidak diulang otomatis.
+ */
+async function draftRun(sb: ReturnType<typeof db>, clinicId: string, notify: boolean) {
   const started = Date.now();
+  const { data: todo } = await sb
+    .from("google_business_reviews")
+    .select("review_id, reviewer_name, is_anonymous, star_rating, comment, create_time")
+    .eq("clinic_id", clinicId)
+    .is("google_reply", null)
+    .eq("draft_status", "none")
+    .order("create_time", { ascending: false, nullsFirst: false })
+    .limit(500);
   const recent = await recentDrafts(sb, clinicId);
   let drafted = 0;
   let draftFailed = 0;
+  let ready = 0;
   let stoppedEarly = false;
-  for (const row of todo) {
+  for (const row of todo ?? []) {
     if (Date.now() - started > DRAFT_BUDGET_MS) { stoppedEarly = true; break; }
     const out = await makeDraft(row, recent);
     if ("text" in out) {
@@ -310,13 +339,76 @@ async function draftInBackground(sb: ReturnType<typeof db>, clinicId: string, to
         draft_reply: out.text, draft_status: "pending", draft_model: REPLY_MODEL, draft_error: null,
       }).eq("review_id", row.review_id);
       drafted++;
+      ready++;
+      // Review baru (30 hari terakhir) langsung dikirim begitu drafnya jadi; arsip lama dikirim per NOTIFY_LIMIT.
+      const isRecent = !!row.create_time && new Date(row.create_time).getTime() >= Date.now() - NOTIFY_WINDOW_DAYS * 86400000;
+      if (notify && (isRecent || ready >= NOTIFY_LIMIT)) {
+        await flushPending(sb, clinicId);
+        ready = 0;
+      }
     } else {
       draftFailed++;
       await sb.from("google_business_reviews").update({ draft_status: "failed", draft_error: out.error }).eq("review_id", row.review_id);
     }
   }
-  if (notify) await notifyPending(sb, clinicId);
+  if (notify && ready > 0) await flushPending(sb, clinicId);
   console.log(`gbp draf latar: dibuat ${drafted}, gagal ${draftFailed}, sisa ${stoppedEarly ? "ada" : "tidak"}`);
+  if (stoppedEarly) await continueDrafting(clinicId, notify);
+}
+
+/** Panggil sinkron lanjutan (action continue) di fungsi ini sendiri, memakai secret internal yang sudah dimiliki. */
+async function continueDrafting(clinicId: string, notify: boolean) {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/gbp-reviews-sync`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-internal-secret": SECRET },
+    body: JSON.stringify({ action: "continue", clinic_id: clinicId, notify }),
+  });
+  if (!res.ok) console.error("sinkron lanjutan gagal:", res.status);
+}
+
+/** Kirim semua draf yang sudah siap, NOTIFY_LIMIT per putaran, sampai tidak ada yang tersisa. */
+async function flushPending(sb: ReturnType<typeof db>, clinicId: string) {
+  let sent = 0;
+  do {
+    sent = await notifyPending(sb, clinicId);
+  } while (sent > 0);
+}
+
+/**
+ * Draf yang sudah terkirim ke Telegram tetapi memuat nama penulis: buat ulang dan perbarui pesannya
+ * (tombol tetap sama, memakai short_key yang sama).
+ */
+async function reissueNamed(sb: ReturnType<typeof db>, clinicId: string): Promise<number> {
+  const { data } = await sb
+    .from("google_business_reviews")
+    .select("*")
+    .eq("clinic_id", clinicId)
+    .eq("draft_status", "pending")
+    .not("telegram_message_id", "is", null)
+    .limit(200);
+  const named = (data ?? []).filter((r: Row) => mentionsReviewerName(String(r.draft_reply ?? ""), r.reviewer_name));
+  if (named.length === 0) return 0;
+  const recent = await recentDrafts(sb, clinicId);
+  const chatId = await approvalChatId(sb);
+  let fixed = 0;
+  for (const row of named) {
+    const out = await makeDraft(row, recent);
+    if (!("text" in out)) {
+      console.error("perbaikan draf gagal:", out.error);
+      continue;
+    }
+    recent.unshift(out.text);
+    await sb.from("google_business_reviews").update({ draft_reply: out.text, draft_model: REPLY_MODEL, draft_error: null }).eq("review_id", row.review_id);
+    await tg("editMessageText", {
+      chat_id: chatId,
+      message_id: row.telegram_message_id,
+      text: approvalMessage({ ...viewOf(row), draft: out.text }),
+      reply_markup: keyboard(row.short_key),
+      disable_web_page_preview: true,
+    });
+    fixed++;
+  }
+  return fixed;
 }
 
 /** Chat tujuan persetujuan ulasan: grup yang didaftarkan owner lewat /grup_ulasan, atau chat owner. */
@@ -338,6 +430,13 @@ async function notifyPending(sb: ReturnType<typeof db>, clinicId: string): Promi
   let sent = 0;
   const chatId = await approvalChatId(sb);
   for (const row of data ?? []) {
+    // Draf yang masih memuat nama penulis dibuat ulang dulu, jangan dikirim.
+    if (mentionsReviewerName(String(row.draft_reply ?? ""), row.reviewer_name)) {
+      const fresh = await makeDraft(row, await recentDrafts(sb, clinicId));
+      if (!("text" in fresh)) continue;
+      row.draft_reply = fresh.text;
+      await sb.from("google_business_reviews").update({ draft_reply: fresh.text }).eq("review_id", row.review_id);
+    }
     const key = row.short_key ?? crypto.randomUUID().replace(/-/g, "").slice(0, 12);
     if (!row.short_key) await sb.from("google_business_reviews").update({ short_key: key }).eq("review_id", row.review_id);
     const out = await tg("sendMessage", {
@@ -467,6 +566,15 @@ Deno.serve(async (req: Request) => {
       console.error("gbp callback gagal:", (e as Error)?.message || e);
       return json({ handled: false });
     }
+  }
+
+  // Sinkron lanjutan: dipanggil fungsi ini sendiri (draftRun) untuk sisa draf, hanya dengan secret internal.
+  if (body?.action === "continue") {
+    if (!internal) return json({ ok: false }, 401);
+    const clinicId = String(body.clinic_id ?? "");
+    if (!clinicId) return json({ ok: false, error: "clinic_id kosong" }, 400);
+    inBackground(draftRun(sb, clinicId, body.notify !== false));
+    return json({ ok: true, continued: true });
   }
 
   if (body?.action === "sync") {
