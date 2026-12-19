@@ -90,12 +90,26 @@ export function buildSystemPrompt(clinicName: string): string {
     "- Tulis seolah manusia yang membalas sendiri: jangan memakai kalimat template yang sama dari ulasan lain.",
     "- Tanggapi hal spesifik dari isi ulasan bila ada (misalnya tentang terapis, suasana, atau hasil latihan).",
     "- Jangan menyebut diagnosis, data medis, jadwal, atau nama pasien lain. Jangan memastikan bahwa penulis adalah pasien.",
-    "- Bila ulasan anonim atau tidak ada nama, sapa dengan \"Kak\". Bila ada nama depan, boleh sapa dengan nama depan itu.",
+    "- Jangan menyebut nama penulis ulasan dengan cara apa pun, karena nama di Google bisa tidak sesuai dengan nama aslinya. Bila perlu sapaan, pakai \"Kak\" saja, atau tanpa sapaan.",
     "- Untuk ulasan 1 atau 2 bintang: minta maaf dengan tulus tanpa membela diri, lalu ajak menghubungi klinik langsung lewat WhatsApp atau telepon agar bisa ditindaklanjuti.",
     "- Untuk ulasan 3 bintang: ucapkan terima kasih, akui hal yang kurang, dan sampaikan komitmen perbaikan secara umum.",
     "- Untuk ulasan 4 atau 5 bintang: ucapkan terima kasih dengan variasi kata, dan ajak kembali bila perlu.",
     "Keluarkan hanya teks balasannya, tanpa judul, tanpa tanda kutip pembuka atau penutup.",
   ].join("\n");
+}
+
+/** Nama depan penulis (3 huruf atau lebih), dipakai untuk mendeteksi nama yang ikut tertulis di draf. */
+export function reviewerFirstName(reviewerName: string | null | undefined): string {
+  const first = String(reviewerName ?? "").trim().split(/\s+/)[0] ?? "";
+  return first.length >= 3 ? first : "";
+}
+
+/** True bila draf memuat nama penulis (nama asli dari Google tidak boleh muncul di balasan). */
+export function mentionsReviewerName(text: string, reviewerName: string | null | undefined): boolean {
+  const first = reviewerFirstName(reviewerName);
+  if (!first) return false;
+  const esc = first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}])${esc}([^\\p{L}]|$)`, "iu").test(text);
 }
 
 export function buildUserPrompt(input: {
@@ -105,10 +119,8 @@ export function buildUserPrompt(input: {
   comment: string | null;
   avoid: string[];
 }): string {
-  const name = input.anonymous || !input.reviewerName ? "(anonim)" : input.reviewerName.split(/\s+/)[0];
   const lines = [
     `Bintang: ${input.stars} dari 5`,
-    `Nama penulis (untuk sapaan): ${name}`,
     `Isi ulasan: ${input.comment?.trim() ? input.comment.trim() : "(tanpa teks, hanya bintang)"}`,
   ];
   if (input.avoid.length) {
