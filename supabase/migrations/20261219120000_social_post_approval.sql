@@ -4,7 +4,7 @@
 --   pending  -> pagi hari H (07.00 WITA) draf dikirim ke chat Telegram owner -> sent
 --   sent     -> owner menekan "Setujui" -> approved (tayang di scheduled_at, jam ramai)
 --   approved -> penerbit (cron 5 menit) memposting -> processing/published/failed
---   sent/pending yang tidak disetujui sampai hari H lewat -> expired (tidak pernah diposting)
+--   sent/pending yang belum disetujui saat jam tayang tiba -> expired (tidak pernah diposting)
 -- Tanpa persetujuan owner tidak ada yang diposting. Tabel hanya untuk service role.
 
 create table if not exists public.social_posts (

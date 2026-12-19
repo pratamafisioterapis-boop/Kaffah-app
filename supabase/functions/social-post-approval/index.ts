@@ -5,7 +5,7 @@
 //      1) pagi hari H (MORNING_HOUR WITA) draf hari itu dikirim ke chat pribadi owner, dengan
 //         tombol Setujui / Lewati;
 //      2) draf yang sudah disetujui diposting saat jam tayangnya (scheduled_at, jam ramai);
-//      3) draf yang tidak disetujui sampai harinya lewat ditandai expired, tidak pernah diposting.
+//      3) draf yang belum disetujui saat jam tayangnya tiba ditandai expired, tidak pernah diposting.
 //  - telegram-webhook meneruskan ke sini: tombol berawalan "sp:", balasan owner ke pesan draf
 //    (foto/video = lampiran, teks = ganti isi), dan perintah /konten, /draf N.
 //  - Tidak ada yang diposting tanpa owner menekan Setujui. Baris dry_run menjalankan alur lengkap
@@ -88,7 +88,8 @@ export function renderDraft(row: Row): string {
   const head = row.platform === "instagram" ? "📣 DRAF INSTAGRAM" : "🧵 DRAF THREADS";
   const lines: string[] = [];
   lines.push(`${head}${row.dry_run ? " (UJI COBA, tidak akan diposting)" : ""}`);
-  lines.push(`${labelDate(row.post_date)} · tayang ${labelTime(row.scheduled_at)}`);
+  lines.push(`${labelDate(row.post_date)} · diposting ${labelTime(row.scheduled_at)} (jam ramai) setelah Pak setujui`);
+  lines.push("Kalau belum disetujui sampai jam itu, tidak diposting.");
   lines.push(`${row.code ? row.code + " · " : ""}${row.title}`);
   lines.push("");
   if (row.platform === "instagram") {
@@ -138,11 +139,11 @@ export function renderDraft(row: Row): string {
 
 function statusLine(row: Row): string {
   switch (row.status) {
-    case "approved": return `✅ Disetujui. Tayang ${labelTime(row.scheduled_at)}${new Date(row.scheduled_at) <= new Date() ? " (diposting beberapa menit lagi)" : ""}.`;
+    case "approved": return `✅ Disetujui. Diposting otomatis ${labelTime(row.scheduled_at)} (jam ramai).`;
     case "processing": return "⏳ Sedang diposting...";
     case "published": return row.dry_run ? "🧪 Uji coba selesai: alur sampai tahap posting berjalan, tidak ada yang diposting." : `✅ Sudah tayang di ${platformLabel(row.platform)}.${row.permalink ? "\n" + row.permalink : ""}`;
     case "skipped": return "⏭ Dilewati, tidak diposting.";
-    case "expired": return "⌛ Tidak disetujui sampai harinya lewat, tidak diposting.";
+    case "expired": return "⌛ Tidak disetujui sampai jam tayang, tidak diposting.";
     case "failed": return `⚠️ Gagal diposting: ${String(row.last_error ?? "").slice(0, 300)}`;
     default: return "";
   }
@@ -249,7 +250,7 @@ async function handleCallback(sb: ReturnType<typeof db>, cb: Row) {
   let from: string[] = [];
   let msg = "";
   if (act === "a") {
-    if (row.post_date < witaToday) { await answer("Tanggal draf ini sudah lewat."); return { handled: true }; }
+    if (new Date(row.scheduled_at) <= new Date()) { await answer("Jam tayangnya sudah lewat, draf ini tidak diposting."); return { handled: true }; }
     if (row.needs_media && !(row.media ?? []).length) { await answer("Lampirkan gambar/video dulu (balas pesan draf dengan foto)."); return { handled: true }; }
     patch = { status: "approved", approved_at: now, last_error: null };
     from = ["pending", "sent"];
@@ -624,9 +625,9 @@ async function tick(sb: ReturnType<typeof db>) {
   const w = witaParts(now);
   const out: Row = { sent: 0, expired: 0, published: [] as unknown[] };
 
-  // 1) kedaluwarsa: hari tayang sudah lewat tanpa persetujuan
+  // 1) kedaluwarsa: jam tayang sudah lewat tanpa persetujuan (tidak pernah diposting)
   const { data: stale } = await sb.from("social_posts").update({ status: "expired", updated_at: now.toISOString() })
-    .in("status", ["pending", "sent"]).lt("post_date", w.date).select("*");
+    .in("status", ["pending", "sent"]).lte("scheduled_at", now.toISOString()).select("*");
   for (const r of stale ?? []) { await refreshMessage(r); out.expired++; }
 
   // 2) kirim draf hari ini mulai jam pagi

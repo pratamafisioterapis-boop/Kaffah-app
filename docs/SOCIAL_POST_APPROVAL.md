@@ -4,7 +4,7 @@
 - Fungsi `social-post-approval` (verify_jwt off, header `x-internal-secret` = `TELEGRAM_INTERNAL_SECRET`):
   - `tick` (cron `social-post-approval-tick`, tiap 5 menit): jam 07.00 WITA kirim draf hari itu ke chat
     pribadi owner; terbitkan yang sudah disetujui saat `scheduled_at`; draf yang tidak disetujui sampai
-    harinya lewat menjadi `expired`.
+    jam tayangnya tiba menjadi `expired`.
   - `status`: cek izin posting Instagram dan token Threads tanpa membuka rahasia.
   - `send` / `simulate_approve`: untuk uji. `simulate_approve` hanya untuk baris `dry_run`.
 - `telegram-webhook` meneruskan tombol `sp:`, balasan owner ke pesan draf (foto/video = lampiran,
