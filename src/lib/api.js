@@ -5753,11 +5753,11 @@ const invokeGoogleBusiness = async (action, label) => safeQuery(async () => {
 
 export const startGoogleBusinessOAuth = () => invokeGoogleBusiness('start', 'startGoogleBusinessOAuth');
 export const getGoogleBusinessStatus = () => invokeGoogleBusiness('status', 'getGoogleBusinessStatus');
-// Sinkron ulasan manual dari panel owner. Hanya menarik ulasan dan membuat draf; tidak mengirim balasan.
+// Sinkron ulasan manual dari panel owner. Menarik ulasan, membuat draf di latar, dan mengirim draf pending ke Telegram owner. Tidak mengirim balasan ke Google.
 export const syncGoogleBusinessReviews = () => safeQuery(async () => {
   const { data, error } = await supabase.functions.invoke('gbp-reviews-sync', {
     method: 'POST',
-    body: { action: 'sync', notify: false, draft_limit: 40 },
+    body: { action: 'sync', notify: true },
   });
   if (error) return { error };
   if (data?.ok === false) return { error: { message: data.error || 'Sinkron gagal.' } };
