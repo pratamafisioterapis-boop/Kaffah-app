@@ -51,6 +51,7 @@ import GoogleContactsSettings from '@/components/owner/GoogleContactsSettings';
 import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
+import GoogleBusinessSettings from '@/components/owner/GoogleBusinessSettings';
 import FeedbackQuestionnaireSettings from '@/components/owner/FeedbackQuestionnaireSettings';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
@@ -1113,6 +1114,7 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'google_drive', icon: HardDrive, label: 'Google Drive' },
       { value: 'google_sheets', icon: FileSpreadsheet, label: 'Backup Google Sheets' },
       { value: 'google_review', icon: MapPin, label: 'Google Review' },
+      { value: 'google_business', icon: MapPin, label: 'Google Business Profile' },
       { value: 'feedback_questionnaire', icon: ClipboardList, label: 'Kuesioner Feedback' },
     ],
   },
@@ -1285,6 +1287,9 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="google_sheets" className="space-y-6">
             <GoogleSheetsSettings />
+          </TabsContent>
+          <TabsContent value="google_business" className="space-y-6">
+            {['owner', 'super_admin'].includes(userDetails?.role) && <GoogleBusinessSettings />}
           </TabsContent>
           <TabsContent value="google_review" className="space-y-6">
             <GoogleReviewSettings />

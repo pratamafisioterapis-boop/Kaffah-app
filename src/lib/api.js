@@ -5743,6 +5743,17 @@ export const startGoogleDriveOAuth = async () => {
   }, 'startGoogleDriveOAuth');
 };
 
+// ---------- Google Business Profile (ulasan GBP, khusus owner) ----------
+const invokeGoogleBusiness = async (action, label) => safeQuery(async () => {
+  const { data, error } = await supabase.functions.invoke('gbp-oauth', { method: 'POST', body: { action } });
+  if (error) return { error };
+  if (data?.error) return { error: { message: data.error } };
+  return { data, success: true, error: null };
+}, label);
+
+export const startGoogleBusinessOAuth = () => invokeGoogleBusiness('start', 'startGoogleBusinessOAuth');
+export const getGoogleBusinessStatus = () => invokeGoogleBusiness('status', 'getGoogleBusinessStatus');
+
 // ---------- Google Kontak (sinkron kontak pasien, khusus klinik Kaffah) ----------
 const invokeGoogleContacts = async (fn, body, label) => safeQuery(async () => {
   const { data, error } = await supabase.functions.invoke(fn, { method: 'POST', body });

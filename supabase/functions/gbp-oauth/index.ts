@@ -1,6 +1,7 @@
 // Hubungkan Google Business Profile klinik (scope business.manage) lewat OAuth.
 //
 // - POST { action: "start" } dengan JWT owner/super_admin -> { url } untuk dibuka di browser.
+// - POST { action: "status" } dengan JWT owner -> { connected, connectedEmail, lastSyncedAt, ... }.
 // - GET ?code&state (redirect dari Google) -> simpan refresh_token ke google_business_settings,
 //   lalu arahkan kembali ke halaman pengaturan.
 //
@@ -35,10 +36,10 @@ function redirectWithStatus(status: string, message?: string) {
 
 const admin = () => createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-async function startFlow(req: Request) {
+/** Memeriksa JWT pemanggil dan mengembalikan clinic_id bila role owner/super_admin. */
+async function ownerClinic(req: Request): Promise<{ clinicId: string; userId: string } | Response> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) return json({ error: "Missing Authorization header" }, 401);
-  if (!CLIENT_ID) return json({ error: "GOOGLE_OAUTH_CLIENT_ID belum diset di secrets Supabase" }, 400);
 
   const sb = admin();
   const { data: callerData, error: callerErr } = await sb.auth.getUser(authHeader.replace("Bearer ", ""));
@@ -50,11 +51,19 @@ async function startFlow(req: Request) {
     return json({ error: "Forbidden: hanya Owner yang bisa menghubungkan Google Business Profile" }, 403);
   }
   if (!profile.clinic_id) return json({ error: "Klinik tidak ditemukan untuk akun ini" }, 400);
+  return { clinicId: profile.clinic_id, userId: callerData.user.id };
+}
 
+async function startFlow(req: Request) {
+  if (!CLIENT_ID) return json({ error: "GOOGLE_OAUTH_CLIENT_ID belum diset di secrets Supabase" }, 400);
+  const who = await ownerClinic(req);
+  if (who instanceof Response) return who;
+
+  const sb = admin();
   const state = crypto.randomUUID();
   const { error: stateErr } = await sb
     .from("google_business_oauth_states")
-    .insert({ state, clinic_id: profile.clinic_id, created_by: callerData.user.id });
+    .insert({ state, clinic_id: who.clinicId, created_by: who.userId });
   if (stateErr) return json({ error: stateErr.message }, 500);
 
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -66,6 +75,29 @@ async function startFlow(req: Request) {
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent");
   return json({ url: url.toString() });
+}
+
+/** Status koneksi untuk halaman pengaturan. Tidak mengembalikan refresh token. */
+async function statusFlow(req: Request) {
+  const who = await ownerClinic(req);
+  if (who instanceof Response) return who;
+  const { data, error } = await admin()
+    .from("google_business_settings")
+    .select("refresh_token, connected_email, connected_at, location_name, last_synced_at, last_sync_status, last_sync_error, last_total_reviews, last_average_rating")
+    .eq("clinic_id", who.clinicId)
+    .maybeSingle();
+  if (error) return json({ error: error.message }, 500);
+  return json({
+    connected: !!data?.refresh_token,
+    connectedEmail: data?.connected_email ?? null,
+    connectedAt: data?.connected_at ?? null,
+    location: data?.location_name ?? null,
+    lastSyncedAt: data?.last_synced_at ?? null,
+    lastSyncStatus: data?.last_sync_status ?? null,
+    lastSyncError: data?.last_sync_error ?? null,
+    totalReviews: data?.last_total_reviews ?? null,
+    averageRating: data?.last_average_rating ?? null,
+  });
 }
 
 async function callbackFlow(url: URL) {
@@ -135,6 +167,7 @@ Deno.serve(async (req: Request) => {
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       if (body?.action === "start") return await startFlow(req);
+      if (body?.action === "status") return await statusFlow(req);
       return json({ error: "action tidak dikenal" }, 400);
     }
     return json({ error: "Method not allowed" }, 405);
