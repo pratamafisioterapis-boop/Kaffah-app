@@ -64,6 +64,7 @@ const HELP = [
   "Grup booking (baru, reschedule, cancelled, dihapus): ketik /grup_booking di grupnya.",
   "Grup pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian; dengan tombol Setujui/Tolak): ketik /grup_pengajuan di grupnya.",
   "Grup follow up booking (percakapan jadwal yang belum selesai ditangani AI): ketik /grup_followupbooking di grupnya.",
+  "Grup home care (permintaan home care, pilih terapis dan jam): ketik /grup_homecare di grupnya.",
   "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
@@ -188,6 +189,23 @@ async function forwardGbp(update: unknown): Promise<boolean> {
 
 // Threads engagement (threads-engagement): tombol te:, dan perintah /kata, /kata_tambah, /kata_hapus,
 // /threads_kuota, /threads_cari. Hanya dari owner. Mengembalikan true bila ditangani.
+// Tombol home care (hc:) diteruskan ke wa-ai-reply, yang mengubah status permintaan dan pesannya.
+async function forwardHomecare(update: { callback_query: unknown }): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-reply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+      body: JSON.stringify({ homecare_callback: update.callback_query }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("wa-ai-reply (home care) gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
 async function forwardThreads(update: unknown): Promise<boolean> {
   try {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/threads-engagement`, {
@@ -432,6 +450,12 @@ async function handleCallback(cb: any) {
     }
     return;
   }
+  if (String(cb.data ?? "").startsWith("hc:")) {
+    if (!(await forwardHomecare({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
     return;
@@ -557,8 +581,9 @@ async function handleUpdate(update: any) {
     pesanterapis: { route: "pesan_terapis", label: "pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis) dan balasan terapis" },
     ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
     threads: { route: "threads_engagement", label: "draf komentar Threads engagement (Setujui/Buat ulang/Lewati)" },
+    homecare: { route: "homecare", label: "permintaan home care (Setuju/Tidak setuju, pilih terapis dan jam)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
