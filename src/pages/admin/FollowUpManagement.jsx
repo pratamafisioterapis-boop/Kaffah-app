@@ -369,8 +369,11 @@ const postTreatmentQueue = queueData
   .filter(q => q.follow_up_type === 'follow_up')
   .sort(byStatus);
 
+// Antrean pengingat paket lama dimatikan (digantikan pengingat paket pintar, lihat
+// docs/WA_PROVIDERS.md). Entri lama yang sudah dibatalkan/terkirim disembunyikan;
+// yang pending/gagal tetap tampil supaya bisa ditangani.
 const expiryQueue = queueData
-  .filter(q => q.follow_up_type === 'package_expiry')
+  .filter(q => q.follow_up_type === 'package_expiry' && !['cancelled', 'sent', 'completed'].includes(q.status))
   .sort(byStatus);
 
 const reminderQueue = queueData
