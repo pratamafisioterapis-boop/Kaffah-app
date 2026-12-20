@@ -81,3 +81,14 @@ Pakai nomor sendiri sebagai pasien dan satu terapis uji (atau nomor Anda yang di
 - Booking pasien baru memakai data tamu (nama dan nomor), belum menciptakan data pasien.
 - Pasien lama dicocokkan dari nomor dan nama; bila nama tidak cocok, dianggap pasien baru.
 - Biaya Rp300.000 tertulis di pesan; tarif sebenarnya mengikuti tipe waktu yang dipilih di aplikasi.
+
+## Catatan deploy 20 Des 2026
+
+- Migrasi home care sudah dipasang di produksi lewat MCP (nama migrasi: homecare_requests, homecare_therapists,
+  homecare_time_type, homecare_reject_reason, homecare_booking, homecare_returning_patient).
+- `telegram-webhook` v49 dan `wa-ai-reply` v193 sudah di-deploy. `wa-ai-reply` dipasang dengan entrypoint kecil yang
+  mengimpor kode dari raw.githubusercontent.com pada commit yang dikunci (91c4bda, repo publik), supaya isinya sama
+  persis dengan repo tanpa disalin ulang. Sebelumnya hash tiap file sudah dicek sama dengan repo.
+  Deploy normal berikutnya (CLI/workflow) akan menimpa entrypoint ini seperti biasa.
+- Saklar `wa_ai_settings.homecare_intake_enabled` sudah dinyalakan untuk Kaffah. Matikan dengan
+  `update wa_ai_settings set homecare_intake_enabled = false where clinic_id = 'bfdc3fd8-a052-4753-a5b7-229930b3237a';`
