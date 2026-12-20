@@ -82,3 +82,17 @@ export function unfinishedAlertText(p: {
   );
   return lines.join("\n");
 }
+
+/** Berapa menit alarm "booking belum selesai" untuk nomor yang sama ditahan (tidak dikirim ulang). */
+export const ALERT_COOLDOWN_MIN = 120;
+
+/**
+ * Apakah PASIEN sendiri menyebut jam (mis. "boleh dijam 15.00", "jam 3")? Baris klinik (daftar jadwal berisi "09.00"
+ * dst.) TIDAK dihitung, karena itu bukan pilihan pasien. Transkrip: "[waktu] Pasien: ..." / "[waktu] Klinik: ...".
+ */
+export function patientStatedTime(lines: string[]): boolean {
+  return lines.some((l) => {
+    const m = l.match(/\] Pasien:(.*)$/); // hanya isi pesan pasien; stempel waktu "[11:28]" diabaikan
+    return !!m && /(\b(jam|pukul)\s*\d|\b\d{1,2}[.:]\d{2}\b)/i.test(m[1]);
+  });
+}

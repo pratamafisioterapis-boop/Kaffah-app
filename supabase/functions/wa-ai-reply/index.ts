@@ -15,7 +15,7 @@
 import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstruction, igNormalizePhone, igSendAndRecord, igValidFullName, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv, shortenWaLink } from "../_shared/instagram.ts";
 import { isThreadsConv, threadsLabel, threadsSendAndRecord } from "../_shared/threads.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
-import { hasRecentAiBooking, phoneTail9, RECENT_AI_BOOKING_MIN, unfinishedAlertText, type ApptRow } from "../_shared/wa_booking_recent.ts";
+import { ALERT_COOLDOWN_MIN, hasRecentAiBooking, patientStatedTime, phoneTail9, RECENT_AI_BOOKING_MIN, unfinishedAlertText, type ApptRow } from "../_shared/wa_booking_recent.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
@@ -3226,6 +3226,24 @@ async function aiBookedRecently(admin: Admin, clinicId: string, conv: any): Prom
   return hasRecentAiBooking(rows, waTail, Date.now(), RECENT_AI_BOOKING_MIN * 60_000, pids);
 }
 
+/** Satu nomor hanya dilaporkan sekali per ALERT_COOLDOWN_MIN menit (kunci di telegram_dedupe). Gagal baca = tetap kirim. */
+async function claimAlertSlot(admin: Admin, conv: any): Promise<boolean> {
+  const digits = String(conv?.wa_id || "").replace(/\D/g, "");
+  if (!digits) return true;
+  const key = `booking-unfinished:${digits}`;
+  try {
+    const sinceIso = new Date(Date.now() - ALERT_COOLDOWN_MIN * 60_000).toISOString();
+    const { data } = await admin.from("telegram_dedupe").select("key").eq("key", key).gte("last_at", sinceIso).maybeSingle();
+    if (data) return false;
+    const now = new Date().toISOString();
+    await admin.from("telegram_dedupe").upsert({ key, first_at: now, last_at: now, hits: 1, sample: "" }, { onConflict: "key" });
+    return true;
+  } catch (e) {
+    console.error("[wa-ai-reply] cek cooldown alarm gagal", e);
+    return true;
+  }
+}
+
 async function alertIfUnfinished(admin: Admin, conv: any, transcript: string, lastBody: string, ctx: Ctx, replied: string) {
   if (!transcript || isFaqLike(transcript, lastBody) || isClinicalQuestion(lastBody)) return; // bukan percakapan jadwal
   let why: string;
@@ -3239,7 +3257,7 @@ async function alertIfUnfinished(admin: Admin, conv: any, transcript: string, la
     const recent = transcript.split("\n").filter(Boolean).slice(-10);
     const askedAt = recent.reduce((k, l, i) => (/\] Klinik:.*(nama lengkap|atas nama|nama pasien|namanya)/i.test(l) ? i : k), -1);
     const nameAnswered = askedAt >= 0 && recent.slice(askedAt + 1).some((l) => /\] Pasien:/.test(l));
-    const timeMentioned = recent.some((l) => /(\bjam\s*\d|\b\d{1,2}[.:]\d{2}\b)/i.test(l));
+    const timeMentioned = patientStatedTime(recent); // jam yang dipilih PASIEN, bukan daftar jadwal dari klinik
     let unfinished = nameAnswered && timeMentioned;
     if (!unfinished && ALERT_MODE === "2") {
       const { text } = await claudeTextMeta(
@@ -3256,6 +3274,7 @@ async function alertIfUnfinished(admin: Admin, conv: any, transcript: string, la
   const tail = transcript.split("\n").filter(Boolean).slice(-6).join("\n");
   // Grup tujuan: /grup_followupbooking di grupnya (route booking_followup), lalu secret cadangan, lalu chat utama.
   const chat = await groupChatFor(admin, "booking_followup", "TELEGRAM_BOOKING_ALERT_CHAT_ID");
+  if (!(await claimAlertSlot(admin, conv))) return; // nomor ini sudah dilaporkan baru-baru ini
   const conclusion = ctx.handoff
     ? "AI menyerahkan percakapan ini ke admin. Perlu dicek dan dibooking manual."
     : "Pasien sudah menyebut nama dan jam, tapi AI belum membuat booking. Perlu dibooking manual.";
