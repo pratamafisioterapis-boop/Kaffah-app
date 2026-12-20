@@ -17,6 +17,7 @@ import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts"
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
+import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
@@ -4543,6 +4544,7 @@ async function sweep(admin: Admin) {
   work.push(evalTick(admin).catch((e) => console.error("[wa-ai-reply] eval tick", e)));
   work.push(relayReminderScan(admin).catch((e) => console.error("[wa-ai-reply] relay reminder", e)));
   work.push(followupScan(admin).catch((e) => console.error("[wa-ai-reply] schedule follow-up", e)));
+  work.push(packageReminderScan(admin).catch((e) => console.error("[wa-ai-reply] package reminder", e)));
   await Promise.allSettled(work);
 }
 

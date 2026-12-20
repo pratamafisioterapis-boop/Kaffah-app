@@ -176,3 +176,12 @@ lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia han
 - Tampil di: profil pasien (mode simpel) dan Riwayat Klinis terapis ("Progres dari follow-up WA"),
   serta halaman Follow Up tab Follow Up untuk owner/admin (ringkasan + "Masih sakit, belum ada jadwal").
 - Mengubah teks follow-up? Pastikan pola di `follow_up_feedback_is_followup_text()` masih cocok.
+
+## Pengingat paket pintar (Watzap, template `paket_sisa_sesi`)
+
+- Logika keputusan: `supabase/functions/_shared/package_reminder.ts` (tes: `scripts/test-package-reminder.ts`).
+- Penjadwal: `supabase/functions/_shared/package_reminder_scan.ts`, dipanggil dari penyapu `wa-ai-reply` tiap menit.
+- Dua pengaman sebelum ada pengiriman: konstanta `PACKAGE_REMINDER_TEMPLATE_APPROVED` (false sampai Meta menyetujui template) dan `wa_ai_settings.package_reminder_enabled` (default false).
+- Saat ini penjadwal hanya mencatat keputusan ke `package_reminder_log` (dry run). Pengiriman belum dibangun.
+- Paket RU tidak pernah diingatkan otomatis; terapis mengingatkan manual lewat tautan WA.
+- Paket dengan proyeksi sisa sesi tidak habis, atau jarak sesi yang melebar, ditandai untuk terapis (`flag_therapist`), bukan dikirim ke pasien.
