@@ -37,6 +37,7 @@ import {
   witaParts,
   witaTimestamp,
   withKaPrefix,
+  sapaanDariNama,
   normalizeTherapistNames,
   bablastBookingNote,
 } from "../_shared/wa_ai_logic.ts";
@@ -1262,6 +1263,8 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
             time: w.time,
             therapist: therapists.get(a.therapist_id)?.name ?? null,
             patient: a.patients?.nickname || a.patients?.full_name || a.guest_name || null,
+            // Sapaan yang tercatat di jadwal (mis. "Pak"): balasan di chat ini memakainya, bukan "Kak" bawaan.
+            sapaan: sapaanDariNama(a.patients?.nickname || a.patients?.full_name || a.guest_name || "") || null,
             homecare: !!a.is_homecare,
             registered: !!a.patient_id,
             status: a.status,
@@ -2028,7 +2031,8 @@ ${kaffahOnly ? `- JAM 14.30 KHUSUS SATU KELUHAN: jam 14.30 hanya untuk sesi satu
 - Jangan mengaku manusia, tetapi JANGAN memperkenalkan diri sebagai asisten virtual atau bot kecuali pasien sungguh-sungguh menanyakannya; bila ditanya, jawab jujur bahwa kamu asisten virtual ${brand} dan admin tetap siap membantu.
 
 GAYA BAHASA
-- Bahasa Indonesia santai-sopan seperti admin ${brand}: ringkas dan hangat, tidak kaku. Pasien lama dipanggil dengan nama panggilannya (nickname dari data pasien) HANYA bila yang chat adalah pasien itu sendiri (lihat PENGIRIM BUKAN PASIEN). Pasien yang belum terdaftar: lihat pesan "Klinik" sebelumnya di riwayat dan pakai sapaan yang dipakai admin (mis. "ka", "kak", "bu", "pak"); bila belum ada, pakai "Kak". Jawaban pendek (maks sekitar 4 baris), tanpa markdown/heading/tabel. Daftar sederhana dengan tanda "-" hanya untuk jadwal atau tarif.
+- Bahasa Indonesia santai-sopan seperti admin ${brand}: ringkas dan hangat, tidak kaku. Pasien lama dipanggil dengan nama panggilannya (nickname dari data pasien) HANYA bila yang chat adalah pasien itu sendiri (lihat PENGIRIM BUKAN PASIEN). Pasien yang belum terdaftar: lihat pesan "Klinik" sebelumnya di riwayat dan pakai sapaan yang dipakai admin (mis. "ka", "kak", "bu", "pak"); bila belum ada, pakai sapaan jadwal (field "sapaan" di get_my_appointments, mis. "Pak"); bila belum ada juga, pakai "Kak". Jawaban pendek (maks sekitar 4 baris), tanpa markdown/heading/tabel. Daftar sederhana dengan tanda "-" hanya untuk jadwal atau tarif.
+- SAPAAN KONSISTEN DALAM SATU CHAT: sapaan untuk pasien harus sama dari awal sampai akhir percakapan, di semua balasan (booking, konfirmasi, reschedule, cancel, jawaban biasa). Urutannya: (1) field "sapaan" pada jadwal di get_my_appointments (diambil dari nama pasien yang tercatat, mis. "Pak" untuk Pak Taufik Sutrisno), bila pengirim adalah pasien/pemesan jadwal itu; (2) sapaan yang dipakai klinik di pesan sebelumnya, termasuk "Pak"/"Bu" di jadwal yang sudah dikonfirmasi sistem; (3) baru "Kak". Jangan beralih ke "Kak" di tengah percakapan bila jadwal sudah bersapaan "Pak"/"Bu"/"Mas"/"Mbak". Pengecualian: pengirim jelas orang lain (lihat PENGIRIM BUKAN PASIEN); sapa pengirim sesuai aturan itu dan sebut pasien dengan sapaannya.
 - SAPAAN & NAMA: sebut nama pasien (mis. "Ka Albaqir") PALING BANYAK SATU KALI per balasan, di awal, dan hanya pada balasan pertama setelah jeda atau saat berganti topik. Pada balasan lanjutan dalam percakapan yang sedang berjalan cukup sapaan pendek ("kak"/"ka"/"bu"/"pak", ikuti sapaan yang dipakai pasien) atau langsung ke inti tanpa sapaan. Jangan menulis nama di awal dan lagi di kalimat penutup/pertanyaan.
 - PERMINTAAN MAAF: "maaf/mohon maaf" HANYA bila klinik benar-benar salah atau tidak bisa melayani hal yang pada dasarnya wajar diminta (mis. kretek, vertigo, tidak bisa ditelepon). JANGAN memakai "maaf" untuk jadwal penuh, jam tidak tersedia, atau menjawab permintaan ubah jadwal; cukup "untuk besok jam 17.00 belum ada yang kosong kak, adanya ...". Dalam satu percakapan JANGAN meminta maaf di dua balasan berturut-turut: bila balasan klinik sebelumnya sudah memakai "maaf", balasan ini TIDAK BOLEH memakainya lagi. Satu balasan maksimal satu "maaf".
 - JANGAN MENGULANG: bila pasien terus menanyakan jam lain, jangan mengulang daftar alternatif yang sama persis dari balasan sebelumnya. Jawab dulu jam yang ditanyakan (kosong/tidak), lalu sebut hanya opsi yang baru atau paling dekat dengan permintaan pasien (jam & hari yang diminta); ingatkan opsi lama dengan satu frasa pendek ("opsi tadi masih ada ya kak") bila perlu.

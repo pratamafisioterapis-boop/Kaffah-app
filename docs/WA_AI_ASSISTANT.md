@@ -141,6 +141,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   netral). Dipakai untuk balasan baku ("sama sama ...", "Hadir": "Terima kasih atas konfirmasinya untuk jadwal Ka Faisal
   ya Ibu Sukma 🙏") dan sebagai baris PENGIRIM CHAT di konteks AI. Uji: `node --experimental-strip-types scripts/test-wa-sender.ts`.
 - Sapaan pasien yang belum terdaftar mengikuti sapaan yang dipakai admin di riwayat ("ka", "kak", ...). Pesan beruntun dijawab sebagai satu kesimpulan setelah jeda.
+- **Sapaan konsisten dalam satu chat.** Urutan sapaan pasien: (1) field `sapaan` pada jadwal di `get_my_appointments` (dari `sapaanDariNama()` di `_shared/wa_ai_logic.ts`, mis. "Pak Taufik Sutrisno" -> "Pak"), bila pengirim adalah pasien/pemesan jadwal itu; (2) sapaan admin di riwayat; (3) "Kak". Kasus: pasien dibooking sebagai "Pak ...", lalu chat reschedule sempat dijawab "Kak" karena pengirim belum terdaftar dan riwayat admin tidak memuat sapaan. Sekarang sapaan jadwal dipakai di semua balasan dalam chat itu. Nickname pasien terdaftar sudah berawalan Pak/Bu/Kak/Mas/Mbak sesuai usia dan jenis kelamin (migrasi `20261215170000_nickname_follows_age.sql`).
 
 ## Badge konfirmasi reminder terapi
 Kartu reminder di Follow Up Management menampilkan **Hadir** (tombol Hadir atau balasan teks seperti "baik", "insyaallah iya", "siap"),
