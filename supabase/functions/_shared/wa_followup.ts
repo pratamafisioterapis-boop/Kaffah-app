@@ -25,6 +25,9 @@ export const FOLLOWUP_TEXTS: readonly string[] = [
  * dengan parameter bernama `salam` = "Selamat pagi" / "Selamat siang" / "Selamat sore" / "Selamat malam" (WITA).
  * Bagian setelah sapaan HARUS sama persis dengan template yang disetujui Meta (nama di secret WA_FOLLOWUP_TEMPLATE_NAME).
  */
+/** Nama template Meta yang sudah APPROVED (disetujui 20 Des 2026). Sama polanya dengan template lain di kode. */
+export const FOLLOWUP_TEMPLATE_NAME = "follow_up_jadwal";
+
 const FOLLOWUP_TEMPLATE_TAIL =
   " kak, kami mau menanyakan apakah jadwal konsultasi yang kami kirim sudah cocok? Kalau kakak masih ingin booking atau ada yang ingin ditanyakan soal keluhannya, kami siap bantu kapan saja ya.";
 
