@@ -18,7 +18,7 @@ import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, rela
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
-import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
+import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
@@ -38,6 +38,7 @@ import {
   witaTimestamp,
   withKaPrefix,
   normalizeTherapistNames,
+  bablastBookingNote,
 } from "../_shared/wa_ai_logic.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -81,6 +82,8 @@ type Ctx = {
   // Terpisah dari allowedPatientIds supaya jadwal/paket pasien itu TIDAK ikut terbuka ke pengirim; hanya boleh dibooking.
   sharedContactPhones?: Set<string>;
   contactPatientIds?: Set<string>;
+  // Pasien terdaftar di nomor yang DIKETIK pengirim ("yang pake nomor 0821…"); ikut contactPatientIds (boleh dibooking).
+  statedPatients?: StatedPhoneMatch["patients"];
   // Pasien lama yang terhubung lewat data rujukan dengan pasien di nomor ini (nomornya sendiri). Ikut contactPatientIds:
   // boleh dibooking dengan pengirim sebagai pemesan, tetapi jadwal/paketnya tidak dibuka.
   linkedPatients?: LinkedPatient[];
@@ -1471,6 +1474,17 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
         if (linkedHit.length) {
           return { ok: false, error: `nama ini cocok dengan pasien lama yang terhubung dengan pengirim (lihat PASIEN LAMA TERHUBUNG): ${linkedHit.map((p) => `${String(p.full_name).trim()} (patient_id ${p.id})`).join(", ")}. Bila orangnya sama, panggil ulang create_booking dengan patient_id itu (tanpa guest_name); bila ragu, konfirmasi dulu ke pengirim.` };
         }
+        // Nama (atau gabungan nama "A/B") cocok dengan pasien di nomor terdaftar yang disebut pengirim: jangan jadi tamu.
+        if (ctx.statedPatients?.length) {
+          const parts = String(input.guest_name || "").split(/\s*(?:\/|&|,|\bdan\b|\batau\b)\s*/i).filter(Boolean);
+          const hits = ctx.statedPatients
+            .filter((p) => parts.some((n) => sameName(n, `${p.full_name || ""} ${p.nickname || ""}`)))
+            .sort((a, b) => String(b.last_visit || "").localeCompare(String(a.last_visit || "")));
+          if (hits.length) {
+            const pick = hits[0];
+            return { ok: false, error: `nama ini cocok dengan pasien terdaftar di nomor yang disebut pengirim (lihat NOMOR TERDAFTAR YANG DISEBUT PENGIRIM): ${hits.map((p) => `${String(p.full_name).trim()} (patient_id ${p.id}, terapi terakhir ${p.last_visit || "-"})`).join(", ")}. Panggil ulang create_booking dengan patient_id ${hits.length > 1 ? `pasien yang terapi paling baru: ${pick.id} (${String(pick.full_name).trim()})` : pick.id}, tanpa guest_name. Jangan booking atas nama gabungan.` };
+          }
+        }
       }
 
       if (ctx.clinicId === KAFFAH_CLINIC_ID && time === SHORT_SLOT_TIME
@@ -2839,6 +2853,42 @@ async function sharedContactsContext(ctx: Ctx, transcript: string): Promise<stri
 }
 
 /**
+ * Nomor terdaftar yang diketik pengirim di chat (pasien lama chat dari nomor lain dan menyebut nomor terdaftarnya).
+ * Pasien di nomor itu boleh dibooking (contactPatientIds, pengirim = pemesan) tanpa membuka jadwal/paketnya, dan
+ * petunjuknya menyarankan pasien yang terapi paling baru bila satu nomor dipakai beberapa pasien.
+ */
+async function statedPhonesContext(ctx: Ctx, transcript: string): Promise<string> {
+  if (ctx.channel === "instagram" || ctx.replay) return "";
+  const phones = statedPhonesFromTranscript(transcript, normalizePhone(ctx.conv.wa_id)).slice(-3);
+  if (!phones.length) return "";
+  const matches: StatedPhoneMatch[] = [];
+  ctx.contactPatientIds ??= new Set();
+  ctx.statedPatients ??= [];
+  for (const phone of phones) {
+    const ids = (await patientIdsByPhone(ctx.admin, ctx.clinicId, phone)).filter((id) => !ctx.allowedPatientIds.has(id));
+    if (!ids.length) { matches.push({ phone, patients: [] }); continue; }
+    const [{ data: pts }, { data: appts }] = await Promise.all([
+      ctx.admin.from("patients").select("id, full_name, nickname")
+        .eq("clinic_id", ctx.clinicId).eq("status", "aktif").in("id", ids).limit(5),
+      ctx.admin.from("appointments").select("patient_id, appointment_date")
+        .eq("clinic_id", ctx.clinicId).in("patient_id", ids).neq("status", "cancelled")
+        .lte("appointment_date", ctx.now.toISOString()).order("appointment_date", { ascending: false }).limit(50),
+    ]);
+    const lastOf = new Map<string, string>();
+    for (const a of (appts || []) as any[]) {
+      if (!lastOf.has(a.patient_id)) lastOf.set(a.patient_id, witaParts(new Date(a.appointment_date)).date);
+    }
+    const patients = ((pts || []) as any[]).map((p) => ({ id: p.id, full_name: p.full_name, nickname: p.nickname, last_visit: lastOf.get(p.id) || null }));
+    for (const p of patients) {
+      ctx.contactPatientIds.add(p.id);
+      if (!ctx.statedPatients.some((x) => x.id === p.id)) ctx.statedPatients.push(p);
+    }
+    matches.push({ phone, patients });
+  }
+  return statedPhoneHint(matches);
+}
+
+/**
  * Petunjuk tambahan untuk AI: terapis yang pernah menangani pasien lama (urut terbanyak) dan
  * koreksi owner terbaru dari Telegram (disimpan ke ctx.corrections).
  */
@@ -2926,6 +2976,8 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
     }
     const ch = await sharedContactsContext(ctx, transcript);
     if (ch) preloaded.push(ch);
+    const sp = await statedPhonesContext(ctx, transcript);
+    if (sp) preloaded.push(sp);
     // Pasien menanyakan riwayat/terapis yang pernah menangani, tetapi nomor ini tidak terdaftar atau belum punya riwayat
     // (pasien sering memakai nomor lain): cocokkan NAMA profil WhatsApp ke data pasien, lalu muat riwayat terapisnya.
     if (/fisio|terapis|riwayat|sebelumnya|kemarin|pernah|\btgl\b|tanggal/i.test(patientText) && ctx.conv.contact_name) {
@@ -5017,6 +5069,35 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
+/**
+ * Konfirmasi singkat untuk chat Bablast dari jadwal yang baru dibuat/dipindah di putaran ini.
+ * full: kalimat lengkap (dipakai bila AI tidak menulis balasan); official: hanya kalimat nomor asal konfirmasi resmi.
+ */
+async function bablastConfirmText(admin: Admin, clinicId: string, ctx: Ctx): Promise<{ full: string; official: string } | null> {
+  const resched = ctx.actions.filter((a) => a.type === "reschedule_booking" && !a.simulated).map((a) => String(a.appointment_id));
+  const ids = [...new Set([...ctx.bookingIds.map(String), ...resched])].filter(Boolean);
+  if (!ids.length) return null;
+  const { data: appts } = await admin.from("appointments").select("id, appointment_date, therapist_id")
+    .eq("clinic_id", clinicId).in("id", ids).order("appointment_date");
+  if (!appts?.length) return null;
+  const tIds = [...new Set((appts as any[]).map((a) => a.therapist_id).filter(Boolean))];
+  const { data: ts } = tIds.length ? await admin.from("physiotherapists").select("id, name").in("id", tIds) : { data: [] as any[] };
+  const tName = new Map<string, string>(((ts || []) as any[]).map((t) => [t.id, String(t.name || "")]));
+  const { data: acc } = await admin.from("ig_accounts").select("wa_contact").eq("clinic_id", clinicId).maybeSingle();
+  let official = String(acc?.wa_contact || "").trim();
+  if (!official) {
+    const { data: c } = await admin.from("clinics").select("phone").eq("id", clinicId).maybeSingle();
+    official = String(c?.phone || "").trim();
+  }
+  const items = (appts as any[]).map((a) => {
+    const w = witaParts(new Date(a.appointment_date));
+    return { date: w.date, time: w.time, therapist: tName.get(a.therapist_id) || null };
+  });
+  const full = bablastBookingNote(items, official, !ctx.bookingIds.length);
+  const officialLine = full.slice(full.indexOf(" Konfirmasi resminya") + 1);
+  return { full, official: officialLine };
+}
+
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
 async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | null; contact_name?: string | null }, ctx?: Ctx): Promise<string> {
   let wa = "";
@@ -5256,8 +5337,19 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       });
     }
     // Booking berhasil: konfirmasi dikirim sistem, tetapi jawaban atas pertanyaan lain pasien (mis. durasi) tetap dikirim.
-    const sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    let sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    // Chat Bablast (nomor Kimmy): template konfirmasi resmi hanya lewat Watzap (nomor lain), jadi di chat ini pasien
+    // tidak melihat jawaban apa pun. Kirim konfirmasi singkat di sini juga, dengan nomor asal konfirmasi resminya.
+    if (viaBablast && booked && !ctx.handoff) {
+      try {
+        const note = await bablastConfirmText(admin, clinicId, ctx);
+        if (note) sendBody = reply ? `${reply}\n\n${note.official}` : note.full;
+      } catch (e) {
+        console.error("[wa-ai-reply] konfirmasi singkat Bablast gagal disusun", e);
+      }
+    }
     if (ctx.handoff) reply = sendBody || SILENT_HANDOFF_NOTE;
+    else if (booked && viaBablast && sendBody) reply = `(konfirmasi resmi dikirim sistem lewat Watzap; dikirim di chat Bablast:) ${sendBody}`;
     else if (booked) reply = reply ? `(konfirmasi booking dikirim sistem; jawaban tambahan:) ${reply}` : "(tidak dikirim: konfirmasi booking/perubahan jadwal dikirim sistem)";
 
     const common = {

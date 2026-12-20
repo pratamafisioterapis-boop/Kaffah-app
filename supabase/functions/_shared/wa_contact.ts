@@ -151,3 +151,63 @@ export function sharedContactHint(matches: ContactMatch[], senderPhone: string):
       "Bila booking untuk orang itu SUDAH dibuat di chat ini sebelum kartu dikirim (jadwal tamu memakai nomor pengirim), panggil attach_contact_phone dengan appointment_id jadwal itu, jangan booking ulang.",
   ].join("\n");
 }
+
+/**
+ * Nomor HP yang DIKETIK pengirim di pesannya (bukan kartu kontak), mis. pasien lama chat dari nomor lain:
+ * "ini atas nama alviannus/evelyn, yang pake nomor 082155510518". Hanya baris "Pasien:", tanpa nomor pengirim sendiri,
+ * urut lama -> baru, tanpa duplikat. Hasil format 62….
+ */
+const TYPED_PHONE_RE = /(?:\+?62|\b0)[\s.-]?8\d(?:[\s.-]?\d){7,11}\b/g;
+export function statedPhonesFromTranscript(transcript: string, senderPhone = ""): string[] {
+  const out: string[] = [];
+  let inPatient = false;
+  for (const line of String(transcript || "").split("\n")) {
+    const head = line.match(/^\[[^\]]+\] (Pasien|Klinik)[^:]*: ?(.*)$/);
+    let text = line;
+    if (head) {
+      inPatient = head[1] === "Pasien";
+      text = head[2];
+    }
+    if (!inPatient || text.includes(CONTACT_PREFIX)) continue;
+    for (const m of text.matchAll(TYPED_PHONE_RE)) {
+      const p = contactPhone(m[0]);
+      if (!p || p === senderPhone || out.includes(p)) continue;
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+export type StatedPhoneMatch = {
+  phone: string; // format 62…
+  patients: { id: string; full_name: string; nickname?: string | null; last_visit?: string | null }[];
+};
+
+/**
+ * Petunjuk untuk agent: pasien terdaftar di nomor yang disebut pengirim. Bila satu nomor dipakai beberapa pasien,
+ * pasien yang terapi PALING BARU disarankan (aturan owner): booking atas nama SATU pasien itu, jangan gabungan nama.
+ */
+export function statedPhoneHint(matches: StatedPhoneMatch[]): string {
+  const withPatients = matches.filter((m) => m.patients.length);
+  if (!withPatients.length) return "";
+  const lines = withPatients.map(({ phone, patients }) => {
+    const label = localPhone(phone);
+    const sorted = [...patients].sort((a, b) => String(b.last_visit || "").localeCompare(String(a.last_visit || "")));
+    const desc = (p: StatedPhoneMatch["patients"][number]) =>
+      `${String(p.full_name).trim()}${p.nickname ? ` (${p.nickname})` : ""}, patient_id ${p.id}, terapi terakhir ${p.last_visit || "belum ada"}`;
+    if (sorted.length === 1) {
+      return `- ${label}: pasien terdaftar ${desc(sorted[0])}. Pakai patient_id ini untuk booking (pengirim = pemesan), JANGAN dibuat pasien baru/tamu.`;
+    }
+    const top = sorted[0];
+    const tie = sorted[1] && (sorted[1].last_visit || "") === (top.last_visit || "");
+    return `- ${label}: dipakai beberapa pasien terdaftar: ${sorted.map(desc).join("; ")}. ` +
+      (tie
+        ? "Terapi terakhir mereka sama: bila pengirim tidak menyebut SATU nama dengan jelas, tanyakan sekali siapa yang akan diterapi."
+        : `Bila pengirim menyebut SATU nama yang cocok, pakai pasien itu. Bila pengirim menyebut beberapa nama sekaligus (mis. "alviannus/evelyn") atau tidak jelas, pakai pasien yang terapi PALING BARU: ${String(top.full_name).trim()} (patient_id ${top.id}), tanpa bertanya ulang.`);
+  });
+  return [
+    "NOMOR TERDAFTAR YANG DISEBUT PENGIRIM (pengirim chat dari nomor lain dan mengetik nomor yang terdaftar di klinik):",
+    ...lines,
+    "Booking untuk pasien di atas memakai patient_id (pengirim tercatat sebagai pemesan). JANGAN membuat booking tamu dengan nama gabungan (\"A/B\") atau nama pasien terdaftar. Jangan membuka data pasien itu selain nama.",
+  ].join("\n");
+}
