@@ -375,6 +375,8 @@ export function bablastBookingNote(
   items: { date: string; time: string; therapist: string | null }[],
   officialNumber: string,
   rescheduled = false,
+  /** Sapaan untuk pengirim chat ("Pak", "Bu", "Kak", ...); kosong = "kak" netral. */
+  sapaan = "",
 ): string {
   if (!items.length) return "";
   const one = (it: { date: string; time: string; therapist: string | null }) => {
@@ -388,6 +390,6 @@ export function bablastBookingNote(
   const what = list.length === 1 ? list[0] : list.slice(0, -1).join("; ") + "; dan " + list[list.length - 1];
   const num = String(officialNumber || "").replace(/\D/g, "").replace(/^62/, "0");
   const pretty = num.length >= 10 ? `${num.slice(0, 4)}-${num.slice(4, 8)}-${num.slice(8)}` : num;
-  return `Baik kak, sudah kami ${rescheduled ? "pindahkan jadwalnya ke" : "jadwalkan"} ${what} ya.` +
+  return `Baik ${sapaan.trim() || "kak"}, sudah kami ${rescheduled ? "pindahkan jadwalnya ke" : "jadwalkan"} ${what} ya.` +
     (pretty ? ` Konfirmasi resminya dikirim dari nomor WhatsApp Kaffah ${pretty}.` : " Konfirmasi resminya dikirim dari nomor WhatsApp resmi Kaffah.");
 }
