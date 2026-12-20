@@ -2498,7 +2498,7 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     const { data: t } = await admin.from("physiotherapists").select("id, name, homecare_times, homecare_recommended")
       .eq("id", data.slice(5)).eq("clinic_id", row.clinic_id).maybeSingle();
     if (!t) { await answer("Terapis tidak ditemukan."); return true; }
-    await setStage({ therapist_id: t.id, therapist_name: t.name, chosen_time: null });
+    await setStage({ therapist_id: t.id, therapist_name: t.name, chosen_time: null, homecare_time_type: null });
     const times: string[] = t.homecare_times || [];
     const timeKb = times.map((h) => ({
       text: `${h === t.homecare_recommended ? "⭐ " : ""}${h}`,
@@ -2511,7 +2511,7 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
 
   if (data === "hc:b") {
     if (row.stage !== "approved") { await answer("Permintaan ini sudah tidak bisa diubah."); return true; }
-    await setStage({ therapist_id: null, therapist_name: null, chosen_time: null });
+    await setStage({ therapist_id: null, therapist_name: null, chosen_time: null, homecare_time_type: null });
     await edit(homecareSummary({ ...row, therapist_name: null }, "✅ Disetujui. Pilih terapis:"), await therapistKb());
     await answer("Pilih terapis");
     return true;
@@ -2520,9 +2520,22 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
   if (/^hc:j:\d{4}$/.test(data)) {
     if (row.stage !== "approved" || !row.therapist_id) { await answer("Pilih terapis dulu."); return true; }
     const time = `${data.slice(5, 7)}:${data.slice(7, 9)}`;
-    await setStage({ chosen_time: time });
-    await edit(homecareSummary(row, `Terapis: ${row.therapist_name}\nJam dipilih: ${time}\nMenunggu hari dari terapis.`));
+    await setStage({ chosen_time: time, homecare_time_type: null });
+    await edit(homecareSummary(row, `Terapis: ${row.therapist_name}\nJam dipilih: ${time}\nPilih tipe waktu:`), [[
+      { text: "Dalam jam kerja", callback_data: "hc:d" },
+      { text: "Luar jam kerja", callback_data: "hc:l" },
+    ]]);
     await answer(`Jam ${time}`);
+    return true;
+  }
+
+  if (data === "hc:d" || data === "hc:l") {
+    if (row.stage !== "approved" || !row.therapist_id || !row.chosen_time) { await answer("Pilih terapis dan jam dulu."); return true; }
+    const type = data === "hc:d" ? "dalam" : "luar";
+    const label = type === "dalam" ? "dalam jam kerja" : "luar jam kerja";
+    await setStage({ homecare_time_type: type });
+    await edit(homecareSummary(row, `Terapis: ${row.therapist_name}\nJam dipilih: ${row.chosen_time}\nTipe waktu: ${label}\nMenunggu hari dari terapis.`));
+    await answer(`Tipe waktu: ${label}`);
     return true;
   }
 
