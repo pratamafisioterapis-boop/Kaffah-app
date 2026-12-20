@@ -87,6 +87,7 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
     mengirim konfirmasi singkat di chat Bablast beserta nomor asal konfirmasi resmi (`bablastConfirmText` + `bablastBookingNote` di `_shared/wa_ai_logic.ts`,
     nomor dari `ig_accounts.wa_contact` atau `clinics.phone`). Di chat Watzap AI tetap diam karena konfirmasi sistem muncul di thread yang sama.
 - Follow-up otomatis setelah pesan jadwal yang belum dibalas (3 jam, lalu besok 12.00 WITA; lewat jalur pesan terakhir, hanya dalam 24 jam): `followupScan` di `wa-ai-reply`, logika di `_shared/wa_followup.ts`, saklar `wa_ai_settings.followup_enabled` (bawaan MATI). Lihat `docs/WA_AI_ASSISTANT.md`.
+- Terapis minta pesannya diteruskan ke pasien ("tolong forward ke wa mamahnya <pasien>"): `handleTherapistForward` di `wa-ai-reply`, dikirim lewat jalur chat terakhir pasien (Watzap atau Bablast), hanya dalam 24 jam; log `wa_therapist_forwards`. Saklar sama dengan relay terapis (`therapist_relay_enabled`). Detail: `docs/WA_AI_ASSISTANT.md` bagian "Terapis minta pesan diteruskan ke pasien".
 - Saklar per jalur (owner): `src/components/owner/AiChannelToggles.jsx`
   → kolom `wa_ai_settings.ai_watzap_enabled` / `ai_bablast_enabled`
   (migrasi `20261124160000_wa_ai_channel_toggles.sql`).

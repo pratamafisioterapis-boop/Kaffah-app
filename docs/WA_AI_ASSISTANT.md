@@ -305,6 +305,22 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
 - Pengingat (`relayReminderScan`, ikut penyapu tiap menit): keluhan belum dibalas terapis >3 jam, hanya saat jam buka (`business_hours`),
   sekali per keluhan, lewat Telegram owner.
 
+### Terapis minta pesan diteruskan ke pasien
+Latar: 20 Des 2026 Fisio Annisa mengirim 3 link video + daftar latihan bahu ke nomor klinik, lalu "Tolong forward ke wa
+mamahnya muhammad rafly". Sistem tidak paham; link pertama malah tercatat sebagai "balasan" titipan pasien lain.
+- `parseForwardRequest` (`_shared/wa_therapist_forward.ts`) mengenali "forward/fwd/teruskan/terusin/sampaikan/kirim ... ke <nama>"
+  dari nomor terapis, dicek di `handleTherapistMessage` SEBELUM pencocokan relay. Kata hubungan/sapaan (mamahnya, ibu, wa, ka) dibuang.
+- Pasien dicari hanya di antara pasien terapis itu (jadwal 180 hari terakhir / mendatang), ejaan longgar (rafly = rafli),
+  semua kata nama harus cocok. Tidak ketemu (untuk forward/teruskan) atau lebih dari satu → terapis diminta menulis nama lengkap.
+- Isi = pesan teks terapis tepat sebelum permintaan (mundur sampai pesan klinik, jeda > 15 menit, > 90 menit, atau permintaan
+  sebelumnya; stiker/"oke" dilewati), atau hanya pesan yang dikutip (Balas). Dikirim APA ADANYA (tidak diolah AI), didahului
+  "Halo, berikut pesan dari Fisio X untuk <pasien> 🙏", lewat jalur chat terakhir pasien.
+- Foto/video/file belum diteruskan otomatis; jendela 24 jam pasien tertutup atau gagal kirim → terapis dikabari dan admin
+  diminta meneruskan manual lewat Telegram (`TELEGRAM_PESAN_TERAPIS_CHAT_ID`). Belum ada template Meta untuk pesan terapis → pasien.
+- Setelah terkirim: terapis menerima "✅ Sudah diteruskan ke WA <pasien> (nomor …1234): N pesan", salinan ke Telegram.
+- Saklar: `therapist_relay_enabled`; mode selain `live` hanya rencana di Telegram. Log & anti-dobel: tabel `wa_therapist_forwards`
+  (unik per pesan permintaan, migrasi `20261220210000_wa_therapist_forwards.sql`). Uji: `node --experimental-strip-types scripts/test-wa-therapist-forward.ts`.
+
 ## Handover ke admin (per klinik)
 
 Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi `20261217240000_ai_handover_config.sql`):
