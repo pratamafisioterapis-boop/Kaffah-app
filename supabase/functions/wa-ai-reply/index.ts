@@ -4714,7 +4714,8 @@ async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, temp
       phone_no: normalizePhone(conv.wa_id),
       template_name: templateName,
       template_language: "id",
-      parameter: [{ salam }],
+      // Template: "Selamat {{waktu}} kak, ..." -> waktu = pagi/siang/sore/malam.
+      parameter: [{ waktu: salam.replace(/^Selamat /, "") }],
     }),
   });
   let out: any = {};
