@@ -122,6 +122,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   pasien terbaru yang dibuatkan draf setelah jeda (pesan beruntun digabung).
 - Perintah: `/status`, `/jeda`, `/aturan` (daftar), `/hapus N`, `/skor`.
 - Pesan tombol template (`msg_type = button`) diperlakukan seperti teks: "Hadir" dibalas "Terima kasih atas konfirmasinya ya {sapaan} 🙏", "Reschedule"/"Cancel" ditangani AI. Template pengingat hanya ada di Watzap, jadi untuk tombol dan balasan teks singkat (≤40 huruf) AI ikut membaca template 36 jam terakhir dari Watzap untuk mengetahui sapaan (satu nomor banyak pasien: sapa orang tua).
+- Tombol **"Cek Jadwal Tersedia"** (template pengingat paket `paket_sisa_sesi`): AI memanggil `lookup_patient`, lalu `get_available_slots` untuk **besok** dengan terapis langganan urutan pertama (`therapist_history`) dan menampilkan jadwal terapis itu saja. Bila terapis langganan tidak punya slot besok, dicek hari berikutnya untuk terapis yang sama; terapis lain hanya dengan persetujuan pasien. Hanya menampilkan jadwal, tidak membooking sebelum pasien memilih jam.
 
 ## Waiting list
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
