@@ -322,6 +322,12 @@ mamahnya muhammad rafly". Sistem tidak paham; link pertama malah tercatat sebaga
 - Saklar: `therapist_relay_enabled`; mode selain `live` hanya rencana di Telegram. Log & anti-dobel: tabel `wa_therapist_forwards`
   (unik per pesan permintaan, migrasi `20261220210000_wa_therapist_forwards.sql`). Uji: `node --experimental-strip-types scripts/test-wa-therapist-forward.ts`.
 
+### Nada balasan untuk laporan kemajuan pasien (aturan prompt `LAPORAN KEMAJUAN & TAWARAN KONTROL`)
+- Pasien yang hanya melapor kondisinya membaik: balasan singkat dan hangat, tanpa tanya jadwal, tanpa ajakan kontrol/booking.
+- Keluhan pasca terapi: diteruskan ke terapis lewat relay, lalu tawaran kontrol diberikan sekali sebagai pilihan.
+- Pertanyaan aktivitas (lari, angkat beban, dll.): tidak diberi progres, diarahkan ke penilaian terapis.
+- Gaya tidak hard selling; tanda bahaya mengikuti aturan red flag.
+
 ## Handover ke admin (per klinik)
 
 Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi `20261217240000_ai_handover_config.sql`):
