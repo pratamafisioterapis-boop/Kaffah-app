@@ -18,7 +18,7 @@ Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
 - **Knowledge klinik** (`knowledge_override`): satu-satunya sumber fakta klinik. Kosong = AI tidak menjawab soal tarif/jadwal/kebijakan dan menyerahkan ke admin. Knowledge bawaan Kaffah (`_shared/wa_ai_knowledge.ts`) HANYA dipakai untuk `KAFFAH_CLINIC_ID`, tidak pernah untuk klinik lain.
 - **Bablast API Key** (`wa_settings.bablast_api_key`), di Pengaturan → WhatsApp di samping Watzap.
 
-Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
+Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Pengaman pasien recovery laki-laki (Fisio Adi tidak ditawarkan/dibooking; pasien recovery wanita boleh) memakai `isMaleRecoveryPatient` di `wa-ai-reply`: jenis kelamin pasien + rekap kunjungan terakhir bertipe recovery. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
 
 Migrasi: `20261217210000_clinic_ai_profile.sql` (kolom baru + nama klinik Kaffah). Setelahnya deploy `wa-ai-reply` dan `wa-inbox-send`.
 

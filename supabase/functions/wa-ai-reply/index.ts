@@ -95,6 +95,7 @@ type Ctx = {
   myAppointments?: Map<string, any>; // jadwal milik nomor ini (dari get_my_appointments)
   corrections?: string; // koreksi owner dari Telegram (contoh jawaban yang benar)
   review?: boolean; // mode review (draf Telegram): waiting list tetap disimpan, aksi lain hanya simulasi
+  maleRecoveryCache?: Map<string, boolean>; // patient_id -> pasien pria recovery (Fisio Adi tidak ditawarkan)
   longSessionCache?: Map<string, boolean>; // patient_id -> pasien sesi panjang (dua keluhan/recovery/post operasi)
   strokeRestricted?: boolean; // pasien nomor ini punya diagnosis stroke/hemiparesis di SOAP -> Fisio Adi & Alma tidak boleh
   // Replay log lama (hanya uji model): jadwal kosong diganti grid sintetis karena slot masa lalu sudah tidak ada.
@@ -164,6 +165,30 @@ async function isLongSessionPatient(ctx: Ctx, patientId: string | null | undefin
   const long = !!data && (LONG_RECAP_TYPE_RE.test(String(data.patient_type || "")) || LONG_RECAP_SERVICE_RE.test(String(data.service_type || "")));
   cache.set(patientId, long);
   return long;
+}
+
+const RECOVERY_RE = /recovery/i;
+const MALE_RECOVERY_ADI_ERROR =
+  "pasien recovery laki-laki tidak dijadwalkan dengan Fisio Adi (Adi hanya untuk recovery pasien wanita); tawarkan terapis lain";
+const isAdiTherapist = (name: unknown) => String(name ?? "").trim().toLowerCase().split(/[\s,.]+/)[0] === "adi";
+
+/** True bila pasien terdaftar ini laki-laki DAN rekap kunjungan terakhirnya recovery: Fisio Adi tidak ditawarkan/dibooking. */
+async function isMaleRecoveryPatient(ctx: Ctx, patientId: string | null | undefined): Promise<boolean> {
+  if (!patientId || ctx.clinicId !== KAFFAH_CLINIC_ID) return false;
+  const cache = (ctx.maleRecoveryCache ??= new Map());
+  if (cache.has(patientId)) return cache.get(patientId)!;
+  const { data: pt } = await ctx.admin.from("patients").select("gender")
+    .eq("clinic_id", ctx.clinicId).eq("id", patientId).maybeSingle();
+  let res = false;
+  if (pt?.gender === "male") {
+    const { data } = await ctx.admin.from("daily_recaps").select("patient_type, service_type")
+      .eq("clinic_id", ctx.clinicId).eq("patient_id", patientId)
+      .not("patient_type", "is", null).not("patient_type", "in", "(registered,guest)")
+      .order("recap_date", { ascending: false }).limit(1).maybeSingle();
+    res = !!data && (RECOVERY_RE.test(String(data.patient_type || "")) || RECOVERY_RE.test(String(data.service_type || "")));
+  }
+  cache.set(patientId, res);
+  return res;
 }
 
 /** Sesi panjang dari jenis yang ditulis AI atau kata-kata keluhan pasien baru. */
@@ -1288,6 +1313,10 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       const slotPatient = input.patient_id
         || ctx.forwarded?.patient_id
         || (ctx.ownPatientIds?.size === 1 ? [...ctx.ownPatientIds][0] : null);
+      const maleRecovery = await isMaleRecoveryPatient(ctx, slotPatient);
+      if (maleRecovery) {
+        for (const [id, t] of [...therapists]) if (isAdiTherapist(t.name)) therapists.delete(id);
+      }
       const skipShort = ctx.clinicId !== KAFFAH_CLINIC_ID ? false : isLongSessionText(input.session_kind, "") || await isLongSessionPatient(ctx, slotPatient);
       const dates: string[] = [];
       if (input.date) {
@@ -1365,6 +1394,11 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       const soonNote = tooSoon.length
         ? { slots_terlalu_mepet: tooSoon, soon_note: "slots_terlalu_mepet: slot hari ini yang masih KOSONG tetapi kurang dari 30 menit lagi, jadi tidak bisa kamu booking. JANGAN bilang terisi/penuh/diambil pasien lain. Bila pasien memilih jam ini, panggil handoff_to_admin (admin yang menjadwalkan), jangan membalas ke pasien." }
         : {};
+      if (maleRecovery) {
+        Object.assign(soonNote, {
+          recovery_note: "Pasien ini laki-laki dengan sesi recovery: Fisio Adi SENGAJA tidak ditampilkan (Adi hanya untuk recovery pasien wanita). Jangan menawarkan Adi.",
+        });
+      }
       if (ctx.strokeRestricted) {
         Object.assign(soonNote, {
           stroke_note: `Pasien ini punya diagnosis stroke/hemiparesis: Fisio Adi dan Fisio Alma SENGAJA tidak ditampilkan. Hanya tawarkan ${STROKE_ALLOWED_TEXT}. Bila tidak ada slot, tawarkan hari lain; jangan menawarkan Adi/Alma.`,
@@ -1404,6 +1438,10 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
 
       if (await strokeBlocksTherapist(ctx, input.therapist_id, String(input.complaint || ""))) {
         return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
+      }
+      if (input.patient_id && await isMaleRecoveryPatient(ctx, input.patient_id)
+        && isAdiTherapist((await loadTherapists(ctx.admin, ctx.clinicId)).get(input.therapist_id)?.name)) {
+        return { ok: false, error: MALE_RECOVERY_ADI_ERROR };
       }
 
       let patientId: string | null = null;
@@ -1557,6 +1595,10 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       }
       if (await strokeBlocksTherapist(ctx, input.therapist_id, "")) {
         return { ok: false, error: `pasien stroke/hemiparesis tidak boleh dengan Fisio Adi/Fisio Alma; tawarkan ${STROKE_ALLOWED_TEXT}` };
+      }
+      if (appt.patient_id && await isMaleRecoveryPatient(ctx, appt.patient_id)
+        && isAdiTherapist((await loadTherapists(ctx.admin, ctx.clinicId)).get(input.therapist_id)?.name)) {
+        return { ok: false, error: MALE_RECOVERY_ADI_ERROR };
       }
       if (ctx.clinicId === KAFFAH_CLINIC_ID && time === SHORT_SLOT_TIME
         && (isLongSessionText(input.session_kind, `${appt.guest_complaint || ""} ${appt.notes || ""}`)
