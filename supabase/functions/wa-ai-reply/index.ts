@@ -2377,9 +2377,13 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
   const { data: open } = await admin.from("wa_homecare_requests").select("*")
     .eq("conversation_id", ctx.conv.id).in("stage", ["collecting", "waiting_approval"])
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const known = open
+  const registered = await homecareRegisteredPatients(admin, ctx.clinicId, ctx.conv.wa_id);
+  const known = (open
     ? `Data yang sudah tercatat: nama_pemesan=${open.requester_name ?? ""}, hubungan=${open.relation ?? ""}, nama_pasien=${open.patient_name ?? ""}, keluhan=${open.complaint ?? ""}, alamat=${open.address ?? ""}`
-    : "Belum ada data home care yang tercatat.";
+    : "Belum ada data home care yang tercatat.")
+    + (registered.length
+      ? `\nNomor ini sudah tercatat sebagai pasien lama: ${registered.map((p: any) => p.nickname || p.full_name).join(" / ")}. Sapa dengan nama itu; nama pasien boleh dianggap sudah ada bila jelas dari chat, dan alamat cukup dikonfirmasi bila pasien menyebut alamat yang sama seperti sebelumnya.`
+      : "");
 
   const raw = await claudeText(HOMECARE_INTAKE_SYSTEM, `${known}\n\nRiwayat chat:\n${transcript}`, 800);
   const m = raw.match(/\{[\s\S]*\}/);
@@ -2396,18 +2400,21 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
   };
   const complete = !!(fields.requester_name && fields.relation && fields.patient_name && fields.complaint && fields.address);
 
+  // Pasien lama: tautkan ke data pasien dan catat terapis sebelumnya serta info home care terakhir.
+  const returning = open?.patient_id ? {} : await homecareReturningInfo(admin, registered, fields.patient_name);
+
   let row: any = open;
   if (!row) {
     const { data: ins, error } = await admin.from("wa_homecare_requests").insert({
       clinic_id: ctx.clinicId, conversation_id: ctx.conv.id, patient_wa_id: ctx.conv.wa_id,
-      ...fields, stage: complete ? "waiting_approval" : "collecting",
+      ...fields, ...returning, stage: complete ? "waiting_approval" : "collecting",
     }).select("*").single();
     if (error || !ins) { console.error("[wa-ai-reply] catat home care gagal", error); return null; }
     row = ins;
   } else {
     const stage = row.stage === "collecting" && complete ? "waiting_approval" : row.stage;
-    await admin.from("wa_homecare_requests").update({ ...fields, stage, updated_at: new Date().toISOString() }).eq("id", row.id);
-    row = { ...row, ...fields, stage };
+    await admin.from("wa_homecare_requests").update({ ...fields, ...returning, stage, updated_at: new Date().toISOString() }).eq("id", row.id);
+    row = { ...row, ...fields, ...returning, stage };
   }
 
   // Ringkasan ke grup Telegram home care dengan tombol Setuju/Tidak setuju, sekali saat data lengkap.
@@ -2451,6 +2458,63 @@ const HOMECARE_THERAPIST_PARSE_SYSTEM = `Hari ini {HARI_INI} (WITA, format YYYY-
 Output HANYA JSON satu objek: {"bisa": true|false, "tanggal": "YYYY-MM-DD"}
 - bisa = true hanya bila terapis menyatakan bersedia datang.
 - tanggal = tanggal yang dimaksud terapis, dihitung dari hari ini (mis. "besok", "senin"). Kosong "" bila tidak jelas.`;
+
+/** Pasien terdaftar yang nomornya sama dengan nomor chat (untuk mengenali pasien lama). */
+async function homecareRegisteredPatients(admin: Admin, clinicId: string, waId: string): Promise<any[]> {
+  try {
+    const pids = await patientIdsByPhone(admin, clinicId, waId);
+    if (!pids.length) return [];
+    const { data } = await admin.from("patients").select("id, full_name, nickname").eq("clinic_id", clinicId).in("id", pids).limit(5);
+    return data || [];
+  } catch {
+    return [];
+  }
+}
+
+/** Untuk pasien lama: id pasien, terapis sebelumnya, dan info home care terakhir (tampil di Telegram). Kosong bila pasien belum pasti. */
+async function homecareReturningInfo(admin: Admin, ps: any[], patientName: string | null): Promise<Record<string, unknown>> {
+  if (!ps.length) return {};
+  const nm = (s: unknown) => String(s || "").toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  const want = nm(patientName);
+  const matches = want
+    ? ps.filter((p) => {
+      const a = nm(p.full_name), b = nm(p.nickname);
+      return (a && (a.includes(want) || want.includes(a))) || (b && (b.includes(want) || want.includes(b)));
+    })
+    : [];
+  const p = matches.length === 1 ? matches[0] : (!want && ps.length === 1 ? ps[0] : null);
+  if (!p) return {};
+  const { data: appts } = await admin.from("appointments").select("therapist_id, appointment_date, is_homecare, status")
+    .eq("patient_id", p.id).order("appointment_date", { ascending: false }).limit(15);
+  const valid = (appts || []).filter((a: any) => a.status !== "cancelled");
+  const last = valid[0];
+  const lastHome = valid.find((a: any) => a.is_homecare);
+  const ids = [...new Set([last?.therapist_id, lastHome?.therapist_id].filter(Boolean))] as string[];
+  const { data: ths } = ids.length ? await admin.from("physiotherapists").select("id, name").in("id", ids) : { data: [] };
+  const nameOf = (id: string) => (ths || []).find((t: any) => t.id === id)?.name || "-";
+  const when = (iso: string) => new Date(iso).toLocaleString("id-ID", {
+    weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Makassar",
+  });
+  const parts: string[] = [];
+  if (last) parts.push(`Terapis sebelumnya: ${nameOf(last.therapist_id)} (kunjungan terakhir ${when(last.appointment_date)})`);
+  if (lastHome) parts.push(`Home care terakhir: ${when(lastHome.appointment_date)} bersama ${nameOf(lastHome.therapist_id)}`);
+  return { patient_id: p.id, prev_therapist_id: last?.therapist_id ?? lastHome?.therapist_id ?? null, prev_info: parts.join("\n") || null };
+}
+
+/** Pasien lama yang riwayat terakhirnya home care dan menanyakan jadwal ("kapan bisa lanjut") tanpa menyebut home care. Hanya bila saklar intake nyala. */
+async function isReturningHomecareAsk(ctx: Ctx, body: string): Promise<boolean> {
+  if (ctx.mode !== "live") return false;
+  if (!/jadwal|lanjut|kapan|besok|lusa|hari|\bjam\b|booking|terapi lagi|datang|visit|kunjung/i.test(body)) return false;
+  if (CLINIC_INTENT_RE.test(body) && !HOMECARE_RE.test(body)) return false;
+  const { data: st } = await ctx.admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!st?.homecare_intake_enabled) return false;
+  const ps = await homecareRegisteredPatients(ctx.admin, ctx.clinicId, ctx.conv.wa_id);
+  if (!ps.length) return false;
+  const { data: appts } = await ctx.admin.from("appointments").select("is_homecare, status, appointment_date")
+    .in("patient_id", ps.map((p: any) => p.id)).order("appointment_date", { ascending: false }).limit(10);
+  const last = (appts || []).find((a: any) => a.status !== "cancelled");
+  return !!last?.is_homecare && Date.now() - new Date(last.appointment_date).getTime() < 90 * 86400_000;
+}
 
 function homecareDayLabel(isoDate: string): string {
   return new Date(`${isoDate}T00:00:00+08:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Makassar" });
@@ -2550,7 +2614,8 @@ async function homecarePatientReply(ctx: Ctx, body: string): Promise<{ reply: st
   const t = body.trim().toLowerCase();
   const chat = await homecareChat(admin);
 
-  if (/^(ya|iya|y|oke|ok|boleh|setuju|siap|bisa|betul|benar|baik)\b/.test(t)) {
+  // YA hanya untuk jawaban pendek tanpa pertanyaan atau angka; usulan jam lain ("bisa jam 3?") bukan konfirmasi.
+  if (t.length <= 40 && !t.includes("?") && !/\d/.test(t) && /^(ya|iya|y|oke|ok|boleh|setuju|siap|bisa|betul|benar|baik)\b/.test(t)) {
     return await bookHomecare(ctx, row, chat);
   }
   if (/^(tidak|enggak|nggak|gak|batal)\b/.test(t)) {
@@ -2570,12 +2635,12 @@ async function bookHomecare(ctx: Ctx, row: any, chat: string | undefined): Promi
     p_therapist_id: row.therapist_id,
     p_appointment_date: `${row.chosen_day}T${row.chosen_time}:00+08:00`,
     p_duration_minutes: 60,
-    p_patient_id: null,
+    p_patient_id: row.patient_id ?? null, // pasien lama: tautkan ke data pasien; pasien baru: data tamu
     p_status: "confirmed",
     p_clinic_id: row.clinic_id,
     p_notes: `Home care (${row.homecare_time_type === "luar" ? "luar" : "dalam"} jam kerja). Alamat: ${row.address}`,
-    p_guest_name: row.patient_name,
-    p_guest_phone: phoneVariants(row.patient_wa_id)[1] || row.patient_wa_id,
+    p_guest_name: row.patient_id ? null : row.patient_name,
+    p_guest_phone: row.patient_id ? null : (phoneVariants(row.patient_wa_id)[1] || row.patient_wa_id),
     p_is_homecare: true,
     p_allow_overlap: false,
     p_is_manual: false,
@@ -2604,7 +2669,7 @@ const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
 
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
 function homecareSummary(r: any, extra = ""): string {
-  return `🏠 Permintaan home care\nPemesan: ${r.requester_name}\nHubungan: ${r.relation}\nPasien: ${r.patient_name}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${extra ? `\n\n${extra}` : ""}`;
+  return `🏠 Permintaan home care${r.patient_id ? " (pasien lama)" : ""}\nPemesan: ${r.requester_name}\nHubungan: ${r.relation}\nPasien: ${r.patient_name}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${r.prev_info ? `\n${r.prev_info}` : ""}${extra ? `\n\n${extra}` : ""}`;
 }
 
 /** Tombol home care dari grup Telegram (diteruskan telegram-webhook). Hanya owner. Mengembalikan true bila ditangani.
@@ -2631,7 +2696,11 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
   const therapistKb = async () => {
     const { data: ths } = await admin.from("physiotherapists").select("id, name")
       .eq("clinic_id", row.clinic_id).eq("is_active", true).eq("homecare_eligible", true).order("name");
-    return (ths || []).map((t: any) => [{ text: t.name, callback_data: `hc:t:${t.id}` }]);
+    // Terapis sebelumnya diberi tanda supaya mudah dikenali owner.
+    return (ths || []).map((t: any) => [{
+      text: t.id === row.prev_therapist_id ? `⭐ ${t.name} (sebelumnya)` : t.name,
+      callback_data: `hc:t:${t.id}`,
+    }]);
   };
 
   if (data === "hc:y") {
@@ -3686,7 +3755,7 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         reply = hcPatient.reply;
         if (hcPatient.handoff) ctx.handoff = { reason: hcPatient.handoff, priority: "normal" };
         modelTag = "home care (konfirmasi jadwal)";
-      } else if (isHomecareChat(transcript, String(msg.body || ""))) {
+      } else if (isHomecareChat(transcript, String(msg.body || "")) || await isReturningHomecareAsk(ctx, String(msg.body || ""))) {
         const intake = await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
         if (intake) {
           reply = intake;

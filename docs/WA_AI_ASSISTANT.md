@@ -316,3 +316,9 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Balasan pasien (dicek sebelum aturan home care): YA membuat booking home care lewat `create_appointment_safe` (`p_is_homecare: true`), menyimpan `homecare_time_type`, lalu memanggil `process-booking-whatsapp-now` dengan `is_homecare: true`. Stage `booked`. Tidak ya/tidak: admin diberi tahu, chat diserahkan.
 - Booking memakai data tamu (`p_guest_*`), tanpa `patient_id`. Belum ada penautan ke data pasien yang sudah terdaftar.
 - Template `homecare_cek_terapis` dan `homecare_konfirmasi_jadwal` harus disetujui Meta dan parameternya sesuai nama di atas sebelum bisa dipakai.
+
+## Home care: pasien lama
+- Nomor yang sudah tercatat sebagai pasien (`patientIdsByPhone`) dikenali sebagai pasien lama. Permintaan ditautkan ke `patient_id`, dan ringkasan di Telegram diberi label "(pasien lama)" beserta `prev_info`: terapis sebelumnya dan jadwal home care terakhir.
+- Tombol terapis menandai terapis sebelumnya dengan "⭐ ... (sebelumnya)". Owner tetap memilih terapis, jam, dan tipe waktu seperti pasien baru, lalu permintaan dikirim ke terapis. Booking memakai `p_patient_id` (bukan data tamu).
+- Pasien lama yang riwayat terakhirnya home care dan menanyakan jadwal ("kapan bisa lanjut", dst.) tanpa menyebut "home care" juga masuk alur ini (`isReturningHomecareAsk`), hanya bila saklar `homecare_intake_enabled` nyala dan riwayat terakhir dalam 90 hari. Migrasi `20261220180000_homecare_returning_patient.sql`.
+- Balasan YA pasien hanya dihitung bila pendek, tanpa tanda tanya atau angka. Usulan jam lain ("bisa jam 3?") diserahkan ke admin.
