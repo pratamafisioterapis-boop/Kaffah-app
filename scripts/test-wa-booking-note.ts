@@ -29,4 +29,10 @@ t("dua booking, terapis tak dikenal, tanpa nomor", () => {
   assert.equal(bablastBookingNote([], "081233339435"), "");
 });
 
+t("sapaan pengirim dipakai, kosong = kak", () => {
+  const it = [{ date: "2026-12-22", time: "19:00", therapist: "Dila Anggraini" }];
+  assert.match(bablastBookingNote(it, "081233339435", false, "Pak"), /^Baik Pak, sudah kami jadwalkan/);
+  assert.match(bablastBookingNote(it, "081233339435", false, ""), /^Baik kak, sudah kami jadwalkan/);
+});
+
 console.log(`\n${n} tes lolos`);
