@@ -318,7 +318,7 @@ Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi
 Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di `supabase/functions/wa-ai-reply/index.ts` dan `HANDOVER_PRESET_OPTIONS` di `src/components/owner/AiHandoverEditor.jsx`.
 
 ## Home care: pengumpulan data (tahap 2, saklar `homecare_intake_enabled`)
-- Saklar `wa_ai_settings.homecare_intake_enabled` (bawaan MATI, migrasi `20261220130000_homecare_requests.sql`). Bila mati, chat home care tetap diserahkan ke admin seperti sebelumnya.
+- Saklar `wa_ai_settings.homecare_intake_enabled` (bawaan MATI, migrasi `20261220210000_homecare_requests.sql`). Bila mati, chat home care tetap diserahkan ke admin seperti sebelumnya.
 - Bila nyala dan mode `live`, `homecareIntake` di `wa-ai-reply` menjawab "bisa" lalu mengumpulkan: nama pemesan, hubungan, nama pasien, keluhan, dan alamat. Harga dan jam tidak disebut.
 - Data dicatat di `wa_homecare_requests` (tahap `collecting` lalu `waiting_approval`). Saat data lengkap, ringkasan dikirim sekali ke grup Telegram route `homecare` (`/grup_homecare`).
 - Belum ada di tahap ini: tombol Setuju/Tidak setuju, pilihan terapis dan jam, template WA ke terapis dan pasien, serta pembuatan booking. Pada tahap ini tidak ada pesan ke terapis.
@@ -327,11 +327,11 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Ringkasan permintaan di grup `homecare` punya tombol **Setuju** (`hc:y`) dan **Tidak setuju** (`hc:n`). Tombol diteruskan `telegram-webhook` (`forwardHomecare`) ke `wa-ai-reply` (`handleHomecareCallback`) dan hanya diterima dari owner.
 - Setuju: status `approved`, lalu pilihan terapis (`hc:t:<uuid>`) dari `physiotherapists` dengan `homecare_eligible = true`.
 - Pilih terapis: jam ditawarkan dari `homecare_times`, jam rekomendasi (`homecare_recommended`) diberi ⭐. Pilih jam (`hc:j:HHMM`) menyimpan `chosen_time`. Tombol "Pilih terapis lagi" (`hc:b`) mengulang pilihan terapis.
-- Migrasi `20261220140000_homecare_therapists.sql` mengisi penanda awal dengan nama: Prasetyo (09:00, 15:30, rekomendasi 15:30) dan Alma/Nur Fadila (09:00, 10:00, 11:00, rekomendasi 10:00). Owner bisa mengubah kolomnya langsung di tabel.
+- Migrasi `20261220211000_homecare_therapists.sql` mengisi penanda awal dengan nama: Prasetyo (09:00, 15:30, rekomendasi 15:30) dan Alma/Nur Fadila (09:00, 10:00, 11:00, rekomendasi 10:00). Owner bisa mengubah kolomnya langsung di tabel.
 - Belum ada di tahap ini: pesan WA ke terapis, pilihan hari dari terapis, pesan konfirmasi ke pasien, dan booking. Tidak ada pesan ke terapis atau pasien dari tombol.
-- Setelah jam dipilih, owner memilih tipe waktu di Telegram: **Dalam jam kerja** (`hc:d`) atau **Luar jam kerja** (`hc:l`). Disimpan di `wa_homecare_requests.homecare_time_type` (migrasi `20261220150000_homecare_time_type.sql`). Tipe waktu ini menentukan langkah tarif saat booking home care dibuat (tahap 4).
+- Setelah jam dipilih, owner memilih tipe waktu di Telegram: **Dalam jam kerja** (`hc:d`) atau **Luar jam kerja** (`hc:l`). Disimpan di `wa_homecare_requests.homecare_time_type` (migrasi `20261220212000_homecare_time_type.sql`). Tipe waktu ini menentukan langkah tarif saat booking home care dibuat (tahap 4).
 - Tidak setuju (`hc:n`): permintaan berstatus `rejected`, pasien dikirimi pesan "home care belum bisa kami tangani untuk alamat tersebut", lalu chat diserahkan ke admin (`ai_handoff`). Diagnosa atau keluhan yang tidak disetujui owner juga ditangani dengan cara ini.
-- Tidak setuju (`hc:n`) sekarang meminta alasan dulu: **Lokasi di luar jangkauan** (`hc:r1`) atau **Keluhan belum bisa ditangani** (`hc:r2`). Pesan ke pasien dipilih sesuai alasan (`HOMECARE_REJECT_DRAFT`), lalu chat diserahkan ke admin. Alasan disimpan di `wa_homecare_requests.reject_reason` (migrasi `20261220160000_homecare_reject_reason.sql`).
+- Tidak setuju (`hc:n`) sekarang meminta alasan dulu: **Lokasi di luar jangkauan** (`hc:r1`) atau **Keluhan belum bisa ditangani** (`hc:r2`). Pesan ke pasien dipilih sesuai alasan (`HOMECARE_REJECT_DRAFT`), lalu chat diserahkan ke admin. Alasan disimpan di `wa_homecare_requests.reject_reason` (migrasi `20261220213000_homecare_reject_reason.sql`).
 
 ## Home care: terapis, konfirmasi pasien, booking (tahap 4)
 - Setelah tipe waktu dipilih (`hc:d`/`hc:l`), AI mengirim permintaan ke terapis yang dipilih: template `homecare_cek_terapis` (parameter: nama_terapis, keluhan, alamat, jam). Stage menjadi `therapist_asked`.
@@ -344,7 +344,7 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 ## Home care: pasien lama
 - Nomor yang sudah tercatat sebagai pasien (`patientIdsByPhone`) dikenali sebagai pasien lama. Permintaan ditautkan ke `patient_id`, dan ringkasan di Telegram diberi label "(pasien lama)" beserta `prev_info`: terapis sebelumnya dan jadwal home care terakhir.
 - Tombol terapis menandai terapis sebelumnya dengan "⭐ ... (sebelumnya)". Owner tetap memilih terapis, jam, dan tipe waktu seperti pasien baru, lalu permintaan dikirim ke terapis. Booking memakai `p_patient_id` (bukan data tamu).
-- Pasien lama yang riwayat terakhirnya home care dan menanyakan jadwal ("kapan bisa lanjut", dst.) tanpa menyebut "home care" juga masuk alur ini (`isReturningHomecareAsk`), hanya bila saklar `homecare_intake_enabled` nyala dan riwayat terakhir dalam 90 hari. Migrasi `20261220180000_homecare_returning_patient.sql`.
+- Pasien lama yang riwayat terakhirnya home care dan menanyakan jadwal ("kapan bisa lanjut", dst.) tanpa menyebut "home care" juga masuk alur ini (`isReturningHomecareAsk`), hanya bila saklar `homecare_intake_enabled` nyala dan riwayat terakhir dalam 90 hari. Migrasi `20261220215000_homecare_returning_patient.sql`.
 - Jawaban setuju pasien hanya dibaca bila pendek dan seluruhnya berisi kata setuju ("ya", "iya kak boleh", "berkenan", "silakan dijadwalkan"). Jawaban lain ("mau tanya dulu", usulan jam lain "bisa jam 3?") diserahkan ke admin, karena salah membaca berarti booking salah.
 - Terapis menolak ("tidak bisa"): permintaan kembali ke tahap pilih terapis (stage `approved`, data terapis/jam/tipe waktu dikosongkan). Telegram mengirim pesan baru dengan tombol terapis lain (terapis yang menolak tidak ditampilkan), dan `telegram_message_id` dipindah ke pesan itu. Bila tidak ada terapis lain yang aktif, admin diberi tahu.
 - Balasan terapis dibaca sebagai tiga hasil: `bisa` (dengan tanggal), `tidak`, atau `belum_jelas`.

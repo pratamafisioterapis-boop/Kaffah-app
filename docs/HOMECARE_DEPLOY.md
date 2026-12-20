@@ -13,12 +13,12 @@ Penjelasan alur ada di `docs/WA_AI_ASSISTANT.md` (bagian "Home care").
 
 ## 1. Migrasi database (berurutan)
 Terapkan satu per satu ke proyek `dqkejdamagvlhqvxaqej`:
-1. `20261220130000_homecare_requests.sql` (tabel permintaan, saklar)
-2. `20261220140000_homecare_therapists.sql` (kolom terapis home care + isi awal Prasetyo, Alma, Nur Fadila)
-3. `20261220150000_homecare_time_type.sql`
-4. `20261220160000_homecare_reject_reason.sql`
-5. `20261220170000_homecare_booking.sql`
-6. `20261220180000_homecare_returning_patient.sql`
+1. `20261220210000_homecare_requests.sql` (tabel permintaan, saklar)
+2. `20261220211000_homecare_therapists.sql` (kolom terapis home care + isi awal Prasetyo, Alma, Nur Fadila)
+3. `20261220212000_homecare_time_type.sql`
+4. `20261220213000_homecare_reject_reason.sql`
+5. `20261220214000_homecare_booking.sql`
+6. `20261220215000_homecare_returning_patient.sql`
 
 Setelah no. 2, cek hasil isi awal terapis:
 ```sql
