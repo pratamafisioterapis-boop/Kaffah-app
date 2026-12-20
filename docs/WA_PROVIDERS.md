@@ -179,9 +179,9 @@ lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia han
 
 ## Pengingat paket pintar (Watzap, template `paket_sisa_sesi`)
 
-- Logika keputusan: `supabase/functions/_shared/package_reminder.ts` (tes: `scripts/test-package-reminder.ts`).
-- Penjadwal: `supabase/functions/_shared/package_reminder_scan.ts`, dipanggil dari penyapu `wa-ai-reply` tiap menit.
-- Dua pengaman sebelum ada pengiriman: konstanta `PACKAGE_REMINDER_TEMPLATE_APPROVED` (false sampai Meta menyetujui template) dan `wa_ai_settings.package_reminder_enabled` (default false).
-- Saat ini penjadwal hanya mencatat keputusan ke `package_reminder_log` (dry run). Pengiriman belum dibangun.
-- Paket RU tidak pernah diingatkan otomatis; terapis mengingatkan manual lewat tautan WA.
-- Paket dengan proyeksi sisa sesi tidak habis, atau jarak sesi yang melebar, ditandai untuk terapis (`flag_therapist`), bukan dikirim ke pasien.
+- Logika waktu: `supabase/functions/_shared/package_reminder.ts` (tes: `scripts/test-package-reminder.ts`). Waktu pengingat mengikuti ritme tiap pasien, bukan jadwal tetap H-7/H-14: pasien dikirimi saat melewati ritmenya (jarak sejak sesi terakhir), saat sisa sesi tidak akan habis sebelum masa berlaku, saat jarak sesi melebar, atau di 3 hari terakhir. Ritme = target manual (`package_tracking.target_sesi_per_minggu`) > pace 8 minggu terakhir > default (paket <=3 sesi 1x/minggu, >3 sesi 2x/minggu).
+- Dilewati: pasien yang punya janji mendatang, baru terapi <3 hari, atau sudah diingatkan <7 hari lalu.
+- Penjadwal: `supabase/functions/_shared/package_reminder_scan.ts`, dipanggil dari penyapu `wa-ai-reply`. Paket biasa dikirim lewat template (kategori MARKETING, maks 8 per klinik per hari). Paket RU (nama berakhiran " RU", tanpa masa berlaku) tidak dikirim otomatis: muncul sebagai kartu `follow_up_queue.follow_up_type = 'package_manual'` di tab Paket (Follow Up Management) dengan tombol "WA Mi" (tautan wa.me). Kartu yang belum dikerjakan digulung ke hari ini sampai ditangani.
+- Pengaman: `PACKAGE_REMINDER_TEMPLATE_APPROVED` (kode) dan `wa_ai_settings.package_reminder_enabled` (default false, per klinik).
+- Hasil keputusan tercatat di `package_reminder_log`.
+- Generator antrean lama (`generate_smart_package_expiry`, tipe `package_expiry`) sudah dimatikan; versi asli di `supabase/rollbacks/`.
