@@ -281,6 +281,12 @@ diserahkan ke admin (AI diam), walau pasien sudah datang ke klinik (kasus 12 Des
 - Pengingat (`relayReminderScan`, ikut penyapu tiap menit): keluhan belum dibalas terapis >3 jam, hanya saat jam buka (`business_hours`),
   sekali per keluhan, lewat Telegram owner.
 
+### Nada balasan untuk laporan kemajuan pasien (aturan prompt `LAPORAN KEMAJUAN & TAWARAN KONTROL`)
+- Pasien yang hanya melapor kondisinya membaik: balasan singkat dan hangat, tanpa tanya jadwal, tanpa ajakan kontrol/booking.
+- Keluhan pasca terapi: diteruskan ke terapis lewat relay, lalu tawaran kontrol diberikan sekali sebagai pilihan.
+- Pertanyaan aktivitas (lari, angkat beban, dll.): tidak diberi progres, diarahkan ke penilaian terapis.
+- Gaya tidak hard selling; tanda bahaya mengikuti aturan red flag.
+
 ## Handover ke admin (per klinik)
 
 Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi `20261217240000_ai_handover_config.sql`):
