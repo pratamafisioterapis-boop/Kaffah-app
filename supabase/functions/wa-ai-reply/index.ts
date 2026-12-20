@@ -4693,6 +4693,51 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
  * kecuali admin sudah membalas pasien lebih dulu.
  */
 /**
+ * Kirim follow-up di luar 24 jam lewat template Meta (Watzap). Template tanpa parameter; isinya harus
+ * sama persis dengan teks yang sudah disetujui Meta (nama template di secret WA_FOLLOWUP_TEMPLATE_NAME).
+ * Hasilnya dicatat ke inbox sebagai pesan keluar biasa agar riwayat dan pengecekan pesan terakhir tetap benar.
+ */
+async function sendFollowupTemplate(admin: Admin, conv: any, text: string, templateName: string) {
+  const { data: wa } = await admin.from("wa_settings")
+    .select("api_key, number_key, inbox_enabled").eq("clinic_id", conv.clinic_id).maybeSingle();
+  if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
+    throw new Error("Inbox WhatsApp belum aktif");
+  }
+  const res = await fetch("https://api.watzap.id/v1/waba_send_message_template", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({
+      api_key: wa.api_key,
+      number_key: wa.number_key,
+      phone_no: normalizePhone(conv.wa_id),
+      template_name: templateName,
+      template_language: "id",
+    }),
+  });
+  let out: any = {};
+  try { out = JSON.parse(await res.text()); } catch { /* kosong */ }
+  const ok = res.ok && out?.ack === "successfully";
+  const now = new Date().toISOString();
+  await admin.from("wa_inbox_messages").insert({
+    clinic_id: conv.clinic_id,
+    conversation_id: conv.id,
+    direction: "out",
+    msg_type: "text",
+    body: text,
+    wa_message_id: ok ? (out?.wamid ?? null) : null,
+    status: ok ? "sent" : "failed",
+    error_message: ok ? null : String(out?.message || `HTTP ${res.status}`).slice(0, 500),
+    status_at: now,
+    sent_by: null,
+    channel: "waba",
+  });
+  if (!ok) throw new Error(`Watzap menolak template: ${out?.message || res.status}`);
+  await admin.from("wa_inbox_conversations")
+    .update({ last_message_at: now, last_preview: text.slice(0, 120) }).eq("id", conv.id);
+}
+
+/**
  * Follow-up otomatis untuk pesan jadwal yang belum dibalas (lihat _shared/wa_followup.ts).
  * Dipanggil penyapu tiap menit. Mati kecuali wa_ai_settings.followup_enabled = true dan mode live.
  */
@@ -4775,12 +4820,15 @@ async function followupScan(admin: Admin) {
     }
     const { data: lastIn } = await admin.from("wa_inbox_messages").select("created_at")
       .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (!windowOpen(lastIn?.created_at)) {
-      await setStatus("done", "di luar 24 jam sejak pesan pasien terakhir (perlu template)");
-      continue;
-    }
     const text = followupTextFor(r.step);
     if (!text) { await setStatus("done", "sudah selesai"); continue; }
+    // Di dalam 24 jam: teks bebas. Di luar 24 jam: template Meta (hanya Watzap; Bablast tidak punya template).
+    const freeText = windowOpen(lastIn?.created_at);
+    const templateName = (Deno.env.get("WA_FOLLOWUP_TEMPLATE_NAME") || "").trim();
+    if (!freeText && (channel !== "waba" || !templateName)) {
+      await setStatus("done", "di luar 24 jam dan belum ada template follow-up yang disetujui");
+      continue;
+    }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.
     const lease = new Date(now.getTime() + 10 * 60e3).toISOString();
@@ -4790,7 +4838,11 @@ async function followupScan(admin: Admin) {
     if (!claimed) continue;
 
     try {
-      await sendText(admin, conv.clinic_id, conv, text, channel);
+      if (freeText) {
+        await sendText(admin, conv.clinic_id, conv, text, channel);
+      } else {
+        await sendFollowupTemplate(admin, conv, text, templateName);
+      }
       const sentAt = new Date();
       const step = r.step + 1;
       await admin.from("wa_schedule_followups").update({
