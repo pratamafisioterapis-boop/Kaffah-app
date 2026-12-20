@@ -312,7 +312,7 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 ## Home care: terapis, konfirmasi pasien, booking (tahap 4)
 - Setelah tipe waktu dipilih (`hc:d`/`hc:l`), AI mengirim permintaan ke terapis yang dipilih: template `homecare_cek_terapis` (parameter: nama_terapis, keluhan, alamat, jam). Stage menjadi `therapist_asked`.
 - Teks biasa dipakai bila jendela 24 jam terbuka, template bila tertutup (`sendHomecareTo`). Berlaku untuk terapis dan pasien.
-- Balasan terapis (dicek di `enqueue` sebelum relay biasa): AI membaca hari dan kesediaan, lalu stage menjadi `schedule_asked`. Pasien dikirimi konfirmasi: template `homecare_konfirmasi_jadwal` (sapaan, keluhan, alamat, hari, jam, terapis, biaya). Ringkasan ke Telegram. Jika tidak jelas, admin diberi tahu di Telegram.
+- Balasan terapis (dicek di `enqueue` sebelum relay biasa): AI membaca hari dan kesediaan, lalu stage menjadi `schedule_asked`. Pasien dikirimi konfirmasi: template `homecare_konfirmasi_jadwal` (hari, jam, terapis, biaya). Ringkasan ke Telegram. Jika tidak jelas, admin diberi tahu di Telegram.
 - Balasan pasien (dicek sebelum aturan home care): YA membuat booking home care lewat `create_appointment_safe` (`p_is_homecare: true`), menyimpan `homecare_time_type`, lalu memanggil `process-booking-whatsapp-now` dengan `is_homecare: true`. Stage `booked`. Tidak ya/tidak: admin diberi tahu, chat diserahkan.
 - Booking memakai data tamu (`p_guest_*`), tanpa `patient_id`. Belum ada penautan ke data pasien yang sudah terdaftar.
 - Template `homecare_cek_terapis` dan `homecare_konfirmasi_jadwal` harus disetujui Meta dan parameternya sesuai nama di atas sebelum bisa dipakai.

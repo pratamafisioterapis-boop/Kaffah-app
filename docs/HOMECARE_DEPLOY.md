@@ -8,7 +8,7 @@ Penjelasan alur ada di `docs/WA_AI_ASSISTANT.md` (bagian "Home care").
 - Saklar `wa_ai_settings.homecare_intake_enabled` bawaan MATI. Selama mati, chat home care tetap diserahkan ke admin seperti dulu.
 - Ajukan dua template Meta di Watzap (nomor 0812-3333-9435), tunggu disetujui:
   - `homecare_cek_terapis`, parameter bernama: `nama_terapis`, `keluhan`, `alamat`, `jam`.
-  - `homecare_konfirmasi_jadwal`, parameter bernama: `sapaan`, `keluhan`, `alamat`, `hari`, `jam`, `terapis`, `biaya`.
+  - `homecare_konfirmasi_jadwal`, parameter bernama: `hari`, `jam`, `terapis`, `biaya`.
   Nama parameter di template harus persis sama dengan di atas.
 
 ## 1. Migrasi database (berurutan)

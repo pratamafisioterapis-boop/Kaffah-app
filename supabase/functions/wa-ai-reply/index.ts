@@ -2619,9 +2619,10 @@ async function homecareTherapistReply(admin: Admin, clinicId: string, conv: any,
 
   await admin.from("wa_homecare_requests").update({ stage: "schedule_asked", chosen_day: tanggal, updated_at: new Date().toISOString() }).eq("id", row.id);
   const hari = homecareDayLabel(tanggal);
-  const patientText = `Halo kak, permintaan home care untuk keluhan ${row.complaint} di alamat ${row.address} sudah disetujui terapis ${me.name} pada ${hari} pukul ${row.chosen_time}. Biaya ${HOMECARE_PRICE}. Mohon balas YA untuk konfirmasi.`;
+  // Teks biasa dan template memakai kalimat yang sama (template hanya berisi hari, jam, terapis, dan biaya).
+  const patientText = `Halo kak, untuk home care jadwal yang tersedia adalah ${hari} pukul ${row.chosen_time} bersama terapis ${me.name}. Biaya ${HOMECARE_PRICE}.\n\nKalau jadwal ini cocok, mohon balas YA ya kak. Terima kasih.`;
   const sent = await sendHomecareTo(admin, clinicId, row.patient_wa_id, patientText, HOMECARE_TPL_PATIENT,
-    { sapaan: "kak", keluhan: String(row.complaint), alamat: String(row.address), hari, jam: String(row.chosen_time), terapis: String(me.name), biaya: HOMECARE_PRICE });
+    { hari, jam: String(row.chosen_time), terapis: String(me.name), biaya: HOMECARE_PRICE });
   await telegramSafe(`📅 ${me.name} bisa ${hari} pukul ${row.chosen_time} untuk ${row.patient_name}.\n${sent.ok
     ? `Konfirmasi dikirim ke pasien (${sent.via}). Menunggu balasan YA.`
     : `⚠️ Konfirmasi ke pasien GAGAL (${sent.error}). Mohon dihubungi manual.`}`, chat);
