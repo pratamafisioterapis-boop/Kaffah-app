@@ -181,6 +181,22 @@ const TITLE_MAP: Record<string, string> = {
   mas: "Mas", mbak: "Mbak", mba: "Mbak", mb: "Mbak", om: "Om", tante: "Tante",
 };
 
+/** Bentuk baku sapaan untuk balasan AI ("Pak", "Bu", "Kak", ...), dari kata pertama nama. */
+const SAPAAN_BAKU: Record<string, string> = {
+  pak: "Pak", bapak: "Pak", bu: "Bu", ibu: "Bu", ka: "Kak", kak: "Kak", kakak: "Kak",
+  mas: "Mas", mbak: "Mbak", mba: "Mbak", mb: "Mbak", om: "Om", tante: "Tante",
+};
+
+/**
+ * Sapaan dari nama jadwal yang tercatat: "Pak Taufik Sutrisno" -> "Pak", "bu sulastri" -> "Bu", "Ka Adi" -> "Kak".
+ * Kosong bila nama tanpa sapaan (mis. "Taufik Sutrisno", "An. Rizky"). Dipakai agar sapaan di satu chat konsisten
+ * dengan yang tercantum di jadwal/konfirmasi klinik, tidak jatuh ke "Kak" begitu saja.
+ */
+export function sapaanDariNama(name: string): string {
+  const first = (name || "").trim().split(/\s+/)[0]?.replace(/\.$/, "").toLowerCase() ?? "";
+  return SAPAAN_BAKU[first] || "";
+}
+
 /**
  * Nama pasien baru di guest name. Sapaan yang disebut pasien ("bu sulastri", "Pak Budi", "mas Rendra") DIPERTAHANKAN
  * (dibakukan: bu -> Ibu, pak -> Bapak, kak -> Ka); awalan "Ka " hanya ditambahkan bila nama tanpa sapaan.
