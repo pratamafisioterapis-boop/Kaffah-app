@@ -36,6 +36,7 @@ import {
   witaTimestamp,
   withKaPrefix,
   normalizeTherapistNames,
+  bablastBookingNote,
 } from "../_shared/wa_ai_logic.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -4849,6 +4850,35 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   return pids.some((id: string) => mine.has(id));
 }
 
+/**
+ * Konfirmasi singkat untuk chat Bablast dari jadwal yang baru dibuat/dipindah di putaran ini.
+ * full: kalimat lengkap (dipakai bila AI tidak menulis balasan); official: hanya kalimat nomor asal konfirmasi resmi.
+ */
+async function bablastConfirmText(admin: Admin, clinicId: string, ctx: Ctx): Promise<{ full: string; official: string } | null> {
+  const resched = ctx.actions.filter((a) => a.type === "reschedule_booking" && !a.simulated).map((a) => String(a.appointment_id));
+  const ids = [...new Set([...ctx.bookingIds.map(String), ...resched])].filter(Boolean);
+  if (!ids.length) return null;
+  const { data: appts } = await admin.from("appointments").select("id, appointment_date, therapist_id")
+    .eq("clinic_id", clinicId).in("id", ids).order("appointment_date");
+  if (!appts?.length) return null;
+  const tIds = [...new Set((appts as any[]).map((a) => a.therapist_id).filter(Boolean))];
+  const { data: ts } = tIds.length ? await admin.from("physiotherapists").select("id, name").in("id", tIds) : { data: [] as any[] };
+  const tName = new Map<string, string>(((ts || []) as any[]).map((t) => [t.id, String(t.name || "")]));
+  const { data: acc } = await admin.from("ig_accounts").select("wa_contact").eq("clinic_id", clinicId).maybeSingle();
+  let official = String(acc?.wa_contact || "").trim();
+  if (!official) {
+    const { data: c } = await admin.from("clinics").select("phone").eq("id", clinicId).maybeSingle();
+    official = String(c?.phone || "").trim();
+  }
+  const items = (appts as any[]).map((a) => {
+    const w = witaParts(new Date(a.appointment_date));
+    return { date: w.date, time: w.time, therapist: tName.get(a.therapist_id) || null };
+  });
+  const full = bablastBookingNote(items, official, !ctx.bookingIds.length);
+  const officialLine = full.slice(full.indexOf(" Konfirmasi resminya") + 1);
+  return { full, official: officialLine };
+}
+
 /** Arahan untuk DM Instagram: info boleh dijawab, urusan jadwal pribadi diarahkan ke WhatsApp klinik lewat tautan wa.me. */
 async function igHint(admin: Admin, clinicId: string, conv?: { id?: string | null; contact_name?: string | null }, ctx?: Ctx): Promise<string> {
   let wa = "";
@@ -5088,8 +5118,19 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       });
     }
     // Booking berhasil: konfirmasi dikirim sistem, tetapi jawaban atas pertanyaan lain pasien (mis. durasi) tetap dikirim.
-    const sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    let sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    // Chat Bablast (nomor Kimmy): template konfirmasi resmi hanya lewat Watzap (nomor lain), jadi di chat ini pasien
+    // tidak melihat jawaban apa pun. Kirim konfirmasi singkat di sini juga, dengan nomor asal konfirmasi resminya.
+    if (viaBablast && booked && !ctx.handoff) {
+      try {
+        const note = await bablastConfirmText(admin, clinicId, ctx);
+        if (note) sendBody = reply ? `${reply}\n\n${note.official}` : note.full;
+      } catch (e) {
+        console.error("[wa-ai-reply] konfirmasi singkat Bablast gagal disusun", e);
+      }
+    }
     if (ctx.handoff) reply = sendBody || SILENT_HANDOFF_NOTE;
+    else if (booked && viaBablast && sendBody) reply = `(konfirmasi resmi dikirim sistem lewat Watzap; dikirim di chat Bablast:) ${sendBody}`;
     else if (booked) reply = reply ? `(konfirmasi booking dikirim sistem; jawaban tambahan:) ${reply}` : "(tidak dikirim: konfirmasi booking/perubahan jadwal dikirim sistem)";
 
     const common = {

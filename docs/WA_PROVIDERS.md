@@ -83,6 +83,9 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
   - `sendText()` → memilih jalur; `sendTextBablast()` → Bablast; sisanya Watzap `waba_send_message`.
   - `sendImage()` → Watzap `waba_send_image_url`; Bablast hanya teks + tautan.
   - Pemilihan jalur ada di fungsi yang membaca `last.channel` (cari `"jalur AI dimatikan"`).
+  - Booking/pindah jadwal oleh AI di chat **Bablast**: template konfirmasi resmi tetap terkirim lewat Watzap (nomor lain, thread lain), jadi AI juga
+    mengirim konfirmasi singkat di chat Bablast beserta nomor asal konfirmasi resmi (`bablastConfirmText` + `bablastBookingNote` di `_shared/wa_ai_logic.ts`,
+    nomor dari `ig_accounts.wa_contact` atau `clinics.phone`). Di chat Watzap AI tetap diam karena konfirmasi sistem muncul di thread yang sama.
 - Saklar per jalur (owner): `src/components/owner/AiChannelToggles.jsx`
   → kolom `wa_ai_settings.ai_watzap_enabled` / `ai_bablast_enabled`
   (migrasi `20261124160000_wa_ai_channel_toggles.sql`).

@@ -349,3 +349,29 @@ export function quotePrice(i: PriceInput): PriceQuote {
   }
   return { price, breakdown, notes, needs_admin: needsAdmin };
 }
+
+/**
+ * Balasan konfirmasi singkat di chat Bablast (nomor Kimmy) setelah AI membooking/memindah jadwal. Template konfirmasi
+ * resmi hanya terkirim lewat Watzap (nomor lain), jadi tanpa ini pasien di chat Bablast tidak mendapat jawaban apa pun.
+ * items: jadwal yang dibuat/dipindah (waktu WITA "YYYY-MM-DD" + "HH:MM", nama terapis lengkap dari aplikasi).
+ */
+export function bablastBookingNote(
+  items: { date: string; time: string; therapist: string | null }[],
+  officialNumber: string,
+  rescheduled = false,
+): string {
+  if (!items.length) return "";
+  const one = (it: { date: string; time: string; therapist: string | null }) => {
+    const [y, m, d] = it.date.split("-").map(Number);
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const short = it.therapist ? shortTherapistName(it.therapist) : null;
+    const who = short ? ` dengan Fisio ${short}` : it.therapist ? ` dengan ${it.therapist.trim()}` : "";
+    return `${HARI[dow]}, ${d} ${BULAN[m - 1]} jam ${it.time.replace(":", ".")}${who}`;
+  };
+  const list = items.map(one);
+  const what = list.length === 1 ? list[0] : list.slice(0, -1).join("; ") + "; dan " + list[list.length - 1];
+  const num = String(officialNumber || "").replace(/\D/g, "").replace(/^62/, "0");
+  const pretty = num.length >= 10 ? `${num.slice(0, 4)}-${num.slice(4, 8)}-${num.slice(8)}` : num;
+  return `Baik kak, sudah kami ${rescheduled ? "pindahkan jadwalnya ke" : "jadwalkan"} ${what} ya.` +
+    (pretty ? ` Konfirmasi resminya dikirim dari nomor WhatsApp Kaffah ${pretty}.` : " Konfirmasi resminya dikirim dari nomor WhatsApp resmi Kaffah.");
+}
