@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Upload, Download, FileSpreadsheet, AlertTriangle, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { read, utils } from 'xlsx';
 import { getPatients, getOperationalOptions, createPackageTracking } from '@/lib/api';
+import { defaultValidityDays } from '@/lib/packageValidity';
 import { format, isValid, parseISO } from 'date-fns';
 
 const ImportPackageCSVModal = ({ isOpen, onClose, onSuccess }) => {
@@ -198,7 +199,7 @@ const ImportPackageCSVModal = ({ isOpen, onClose, onSuccess }) => {
         startDate,
         endDate,
         totalSessions,
-        validityDays: pkgType?.validity_days || 30,
+        validityDays: defaultValidityDays(pkgType?.label || rawType, pkgType?.validity_days),
         status,
         errors
       };

@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { defaultValidityDays } from '@/lib/packageValidity';
 import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
@@ -957,10 +958,10 @@ const calculatePackageSessionsFromRecaps = (patientName, packageName, startDate,
     );
     
     const sessionCount = def?.session_count || 0;
-    const validityDays = def?.validity_days || 30;
-    
+    const validityDays = defaultValidityDays(packageName, def?.validity_days);
+
     let expiryDate = null;
-    if (startDate) {
+    if (startDate && validityDays) {
         const start = new Date(startDate);
         const end = new Date(start);
         end.setDate(end.getDate() + validityDays);

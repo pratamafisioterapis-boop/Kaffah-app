@@ -10,6 +10,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import SearchableSelect from '@/components/ui/searchable-select';
 import { fetchPatients } from '@/lib/dailyRecapHelpers';
 import { getRenewalTerms } from '@/lib/packageRenewalTerms';
+import { isNoExpiryPackage } from '@/lib/packageValidity';
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 
@@ -228,7 +229,7 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
 
           {selected && (
             <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
-              {selected.session_count} sesi · berlaku {selected.validity_days || 30} hari sejak sesi pertama. Masa berlaku dan sesi baru mulai saat pasien datang.
+              {selected.session_count} sesi · {isNoExpiryPackage(selected.label) ? 'tanpa masa berlaku' : `berlaku ${selected.validity_days || 30} hari sejak sesi pertama`}. Masa berlaku dan sesi baru mulai saat pasien datang.
             </p>
           )}
         </div>
