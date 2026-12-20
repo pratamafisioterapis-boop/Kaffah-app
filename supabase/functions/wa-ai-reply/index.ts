@@ -2620,7 +2620,7 @@ async function homecareTherapistReply(admin: Admin, clinicId: string, conv: any,
   await admin.from("wa_homecare_requests").update({ stage: "schedule_asked", chosen_day: tanggal, updated_at: new Date().toISOString() }).eq("id", row.id);
   const hari = homecareDayLabel(tanggal);
   // Teks biasa dan template memakai kalimat yang sama (template hanya berisi hari, jam, terapis, dan biaya).
-  const patientText = `Halo kak, untuk home care jadwal yang tersedia adalah ${hari} pukul ${row.chosen_time} bersama terapis ${me.name}. Biaya ${HOMECARE_PRICE}.\n\nKalau jadwal ini cocok, mohon balas YA ya kak. Terima kasih.`;
+  const patientText = `Halo kak, untuk home care jadwal yang tersedia adalah ${hari} pukul ${row.chosen_time} bersama terapis ${me.name}. Biaya ${HOMECARE_PRICE}.\n\nApakah kakak berkenan untuk kami jadwalkan?`;
   const sent = await sendHomecareTo(admin, clinicId, row.patient_wa_id, patientText, HOMECARE_TPL_PATIENT,
     { hari, jam: String(row.chosen_time), terapis: String(me.name), biaya: HOMECARE_PRICE });
   await telegramSafe(`📅 ${me.name} bisa ${hari} pukul ${row.chosen_time} untuk ${row.patient_name}.\n${sent.ok
@@ -2640,8 +2640,11 @@ async function homecarePatientReply(ctx: Ctx, body: string): Promise<{ reply: st
   const t = body.trim().toLowerCase();
   const chat = await homecareChat(admin);
 
-  // YA hanya untuk jawaban pendek tanpa pertanyaan atau angka; usulan jam lain ("bisa jam 3?") bukan konfirmasi.
-  if (t.length <= 40 && !t.includes("?") && !/\d/.test(t) && /^(ya|iya|y|oke|ok|boleh|setuju|siap|bisa|betul|benar|baik)\b/.test(t)) {
+  // Setuju hanya untuk jawaban pendek yang seluruhnya berisi kata setuju ("iya kak boleh", "berkenan"); jawaban lain
+  // ("mau tanya dulu", usulan jam lain "bisa jam 3?") diserahkan ke admin, karena salah membaca = booking salah.
+  const AFFIRM = "(?:ya|iya|y|oke|ok|boleh|setuju|siap|bisa|betul|benar|baik|berkenan|mau|silakan|silahkan|jadwalkan|dijadwalkan)";
+  const AFFIRM_EXTRA = `(?:${AFFIRM}|kak|ya|dong|saja|aja|banget|sekali|terima kasih|makasih|trims|thanks)`;
+  if (t.length <= 40 && new RegExp(`^${AFFIRM}(?:[\\s,.!]+${AFFIRM_EXTRA})*[\\s.!]*$`).test(t)) {
     return await bookHomecare(ctx, row, chat);
   }
   if (/^(tidak|enggak|nggak|gak|batal)\b/.test(t)) {

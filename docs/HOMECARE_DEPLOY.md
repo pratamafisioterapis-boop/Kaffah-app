@@ -58,7 +58,7 @@ Pakai nomor sendiri sebagai pasien dan satu terapis uji (atau nomor Anda yang di
 - [ ] U8. Terapis membalas tidak jelas ("nanti ya") → Telegram memberi peringatan; tidak ada pesan ke pasien.
 - [ ] U8b. Terapis membalas "tidak bisa" → pesan Telegram baru dengan tombol terapis lain (tanpa terapis yang menolak); memilih terapis lain lanjut ke jam dan tipe waktu seperti biasa.
 - [ ] U9. Pasien membalas "ya" → booking home care terbuat di aplikasi (terapis, tanggal, jam benar; `is_homecare` true; `homecare_time_type` sesuai pilihan; sumber `ai_whatsapp`); konfirmasi WA dari sistem terkirim; Telegram melapor.
-- [ ] U10. Pasien membalas "bisa jam 3?" → tidak ada booking; admin diberi tahu dan chat diserahkan.
+- [ ] U10. Pasien membalas "bisa jam 3?" atau "mau tanya dulu" → tidak ada booking; admin diberi tahu dan chat diserahkan. Balasan "boleh kak" / "berkenan" → booking dibuat (seperti U9).
 - [ ] U11. Pasien membalas "tidak" → stage `cancelled`; admin diberi tahu.
 
 **Pengaman**
