@@ -16,7 +16,7 @@ import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstructio
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_TEXT, FOLLOWUP_TEXTS, firstFollowupAt, followupTextFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
+import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
@@ -4697,7 +4697,8 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
  * sama persis dengan teks yang sudah disetujui Meta (nama template di secret WA_FOLLOWUP_TEMPLATE_NAME).
  * Hasilnya dicatat ke inbox sebagai pesan keluar biasa agar riwayat dan pengecekan pesan terakhir tetap benar.
  */
-async function sendFollowupTemplate(admin: Admin, conv: any, text: string, templateName: string) {
+async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, templateName: string) {
+  const text = followupTemplateText(salam);
   const { data: wa } = await admin.from("wa_settings")
     .select("api_key, number_key, inbox_enabled").eq("clinic_id", conv.clinic_id).maybeSingle();
   if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
@@ -4713,6 +4714,7 @@ async function sendFollowupTemplate(admin: Admin, conv: any, text: string, templ
       phone_no: normalizePhone(conv.wa_id),
       template_name: templateName,
       template_language: "id",
+      parameter: [{ salam }],
     }),
   });
   let out: any = {};
@@ -4828,7 +4830,8 @@ async function followupScan(admin: Admin) {
       await setStatus("done", "di luar 24 jam dan belum ada template follow-up yang disetujui");
       continue;
     }
-    const text = freeText ? followupTextFor(r.step) : FOLLOWUP_TEMPLATE_TEXT;
+    const salam = greetingFor(now);
+    const text = freeText ? followupTextFor(r.step) : followupTemplateText(salam);
     if (!text) { await setStatus("done", "sudah selesai"); continue; }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.
@@ -4842,7 +4845,7 @@ async function followupScan(admin: Admin) {
       if (freeText) {
         await sendText(admin, conv.clinic_id, conv, text, channel);
       } else {
-        await sendFollowupTemplate(admin, conv, text, templateName);
+        await sendFollowupTemplate(admin, conv, salam, templateName);
       }
       const sentAt = new Date();
       const step = r.step + 1;

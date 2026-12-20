@@ -1,7 +1,7 @@
 // Uji follow-up otomatis jadwal (supabase/functions/_shared/wa_followup.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-followup.ts
 import assert from "node:assert/strict";
-import { firstFollowupAt, followupTextFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
+import { firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -27,6 +27,20 @@ t("follow-up kedua besok 12.00 WITA (04.00 UTC)", () => {
 t("pergantian bulan dan tahun ditangani", () => {
   // 31 Des 2026 pukul 20.00 WITA = 12.00 UTC -> 1 Jan 2027 12.00 WITA
   assert.equal(nextFollowupAfter(new Date("2026-12-31T12:00:00Z")).toISOString(), "2027-01-01T04:00:00.000Z");
+});
+
+t("sapaan sesuai jam WITA", () => {
+  assert.equal(greetingFor(new Date("2026-12-20T00:30:00Z")), "Selamat pagi"); // 08.30 WITA
+  assert.equal(greetingFor(new Date("2026-12-20T04:00:00Z")), "Selamat siang"); // 12.00 WITA
+  assert.equal(greetingFor(new Date("2026-12-20T08:00:00Z")), "Selamat sore"); // 16.00 WITA
+  assert.equal(greetingFor(new Date("2026-12-20T12:00:00Z")), "Selamat malam"); // 20.00 WITA
+});
+
+t("template memakai sapaan, bukan 'Halo', dan dikenali di inbox", () => {
+  const txt = followupTemplateText("Selamat siang");
+  assert.ok(txt.startsWith("Selamat siang kak,"));
+  assert.equal(isFollowupText(txt), true);
+  assert.equal(isFollowupText(followupTemplateText("Selamat malam")), true);
 });
 
 t("teks langkah 1 dan 2, lalu habis", () => {
