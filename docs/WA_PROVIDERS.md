@@ -92,7 +92,8 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
   (migrasi `20261124160000_wa_ai_channel_toggles.sql`).
 - Saklar utama AI: `wa_ai_settings.enabled`; mode `simulate | review | live`.
 - Deploy cepat: GitHub Actions "Deploy WA functions" (`.github/workflows/deploy-wa-functions.yml`),
-  hanya `wa-ai-reply` dan `wa-watzap-webhook`, `--no-verify-jwt`.
+  `--no-verify-jwt`. **Selalu jalankan dari `main` setelah PR di-merge**, bukan dari branch sesi (deploy dari branch
+  menimpa perubahan sesi lain yang sudah aktif). Alur lengkap: bagian "Deploy edge function" di `CLAUDE.md`.
 
 ### D. Pengaturan & kredensial
 - UI isi API key Watzap: `src/components/owner/WhatsAppSettings.jsx` (`WaApiKeySection`)
