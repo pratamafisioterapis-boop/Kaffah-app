@@ -16,7 +16,7 @@ import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstructio
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
+import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
@@ -79,6 +79,8 @@ type Ctx = {
   // Terpisah dari allowedPatientIds supaya jadwal/paket pasien itu TIDAK ikut terbuka ke pengirim; hanya boleh dibooking.
   sharedContactPhones?: Set<string>;
   contactPatientIds?: Set<string>;
+  // Pasien terdaftar di nomor yang DIKETIK pengirim ("yang pake nomor 0821…"); ikut contactPatientIds (boleh dibooking).
+  statedPatients?: StatedPhoneMatch["patients"];
   // Pasien lama yang terhubung lewat data rujukan dengan pasien di nomor ini (nomornya sendiri). Ikut contactPatientIds:
   // boleh dibooking dengan pengirim sebagai pemesan, tetapi jadwal/paketnya tidak dibuka.
   linkedPatients?: LinkedPatient[];
@@ -1430,6 +1432,17 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
         const linkedHit = linkedByName(String(input.guest_name || ""), await loadLinkedPatients(ctx));
         if (linkedHit.length) {
           return { ok: false, error: `nama ini cocok dengan pasien lama yang terhubung dengan pengirim (lihat PASIEN LAMA TERHUBUNG): ${linkedHit.map((p) => `${String(p.full_name).trim()} (patient_id ${p.id})`).join(", ")}. Bila orangnya sama, panggil ulang create_booking dengan patient_id itu (tanpa guest_name); bila ragu, konfirmasi dulu ke pengirim.` };
+        }
+        // Nama (atau gabungan nama "A/B") cocok dengan pasien di nomor terdaftar yang disebut pengirim: jangan jadi tamu.
+        if (ctx.statedPatients?.length) {
+          const parts = String(input.guest_name || "").split(/\s*(?:\/|&|,|\bdan\b|\batau\b)\s*/i).filter(Boolean);
+          const hits = ctx.statedPatients
+            .filter((p) => parts.some((n) => sameName(n, `${p.full_name || ""} ${p.nickname || ""}`)))
+            .sort((a, b) => String(b.last_visit || "").localeCompare(String(a.last_visit || "")));
+          if (hits.length) {
+            const pick = hits[0];
+            return { ok: false, error: `nama ini cocok dengan pasien terdaftar di nomor yang disebut pengirim (lihat NOMOR TERDAFTAR YANG DISEBUT PENGIRIM): ${hits.map((p) => `${String(p.full_name).trim()} (patient_id ${p.id}, terapi terakhir ${p.last_visit || "-"})`).join(", ")}. Panggil ulang create_booking dengan patient_id ${hits.length > 1 ? `pasien yang terapi paling baru: ${pick.id} (${String(pick.full_name).trim()})` : pick.id}, tanpa guest_name. Jangan booking atas nama gabungan.` };
+          }
         }
       }
 
@@ -2794,6 +2807,42 @@ async function sharedContactsContext(ctx: Ctx, transcript: string): Promise<stri
 }
 
 /**
+ * Nomor terdaftar yang diketik pengirim di chat (pasien lama chat dari nomor lain dan menyebut nomor terdaftarnya).
+ * Pasien di nomor itu boleh dibooking (contactPatientIds, pengirim = pemesan) tanpa membuka jadwal/paketnya, dan
+ * petunjuknya menyarankan pasien yang terapi paling baru bila satu nomor dipakai beberapa pasien.
+ */
+async function statedPhonesContext(ctx: Ctx, transcript: string): Promise<string> {
+  if (ctx.channel === "instagram" || ctx.replay) return "";
+  const phones = statedPhonesFromTranscript(transcript, normalizePhone(ctx.conv.wa_id)).slice(-3);
+  if (!phones.length) return "";
+  const matches: StatedPhoneMatch[] = [];
+  ctx.contactPatientIds ??= new Set();
+  ctx.statedPatients ??= [];
+  for (const phone of phones) {
+    const ids = (await patientIdsByPhone(ctx.admin, ctx.clinicId, phone)).filter((id) => !ctx.allowedPatientIds.has(id));
+    if (!ids.length) { matches.push({ phone, patients: [] }); continue; }
+    const [{ data: pts }, { data: appts }] = await Promise.all([
+      ctx.admin.from("patients").select("id, full_name, nickname")
+        .eq("clinic_id", ctx.clinicId).eq("status", "aktif").in("id", ids).limit(5),
+      ctx.admin.from("appointments").select("patient_id, appointment_date")
+        .eq("clinic_id", ctx.clinicId).in("patient_id", ids).neq("status", "cancelled")
+        .lte("appointment_date", ctx.now.toISOString()).order("appointment_date", { ascending: false }).limit(50),
+    ]);
+    const lastOf = new Map<string, string>();
+    for (const a of (appts || []) as any[]) {
+      if (!lastOf.has(a.patient_id)) lastOf.set(a.patient_id, witaParts(new Date(a.appointment_date)).date);
+    }
+    const patients = ((pts || []) as any[]).map((p) => ({ id: p.id, full_name: p.full_name, nickname: p.nickname, last_visit: lastOf.get(p.id) || null }));
+    for (const p of patients) {
+      ctx.contactPatientIds.add(p.id);
+      if (!ctx.statedPatients.some((x) => x.id === p.id)) ctx.statedPatients.push(p);
+    }
+    matches.push({ phone, patients });
+  }
+  return statedPhoneHint(matches);
+}
+
+/**
  * Petunjuk tambahan untuk AI: terapis yang pernah menangani pasien lama (urut terbanyak) dan
  * koreksi owner terbaru dari Telegram (disimpan ke ctx.corrections).
  */
@@ -2881,6 +2930,8 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
     }
     const ch = await sharedContactsContext(ctx, transcript);
     if (ch) preloaded.push(ch);
+    const sp = await statedPhonesContext(ctx, transcript);
+    if (sp) preloaded.push(sp);
     // Pasien menanyakan riwayat/terapis yang pernah menangani, tetapi nomor ini tidak terdaftar atau belum punya riwayat
     // (pasien sering memakai nomor lain): cocokkan NAMA profil WhatsApp ke data pasien, lalu muat riwayat terapisnya.
     if (/fisio|terapis|riwayat|sebelumnya|kemarin|pernah|\btgl\b|tanggal/i.test(patientText) && ctx.conv.contact_name) {

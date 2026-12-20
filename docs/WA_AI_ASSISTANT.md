@@ -158,6 +158,16 @@ sebagai teks `👤 Kontak dibagikan: Nama, 08…` (`_shared/wa_contact.ts`), lal
 - Kartu dikirim SESUDAH booking dibuat (jadwal tamu masih memakai nomor pengirim): alat `attach_contact_phone` memindahkan `guest_phone` ke
   nomor kartu (pengingat berikutnya ke pasien) tanpa booking ulang dan tanpa mengirim ulang konfirmasi.
 - Nama di kartu bisa julukan ("Coach Mila"): `guest_name` memakai nama yang disebut pengirim di chat.
+
+### Nomor terdaftar yang DIKETIK pengirim
+Pasien lama kadang chat dari nomor lain lalu mengetik nomor terdaftarnya ("atas nama alviannus/evelyn, yang pake nomor 0821…").
+`statedPhonesFromTranscript` (`_shared/wa_contact.ts`) membaca nomor di baris Pasien (bukan nomor pengirim, bukan kartu kontak), lalu
+`statedPhonesContext` (wa-ai-reply) mencocokkannya ke pasien terdaftar dengan aturan yang sama seperti kartu kontak (`ctx.contactPatientIds`,
+pengirim = pemesan, jadwal/paket tidak dibuka) dan menambah blok "NOMOR TERDAFTAR YANG DISEBUT PENGIRIM".
+- Satu nomor dipakai beberapa pasien: pakai pasien yang disebut jelas; bila pengirim menyebut gabungan nama atau tidak jelas, pakai pasien yang
+  **terapi paling baru** (aturan owner). Terapi terakhir sama: tanya sekali.
+- `create_booking` menolak booking tamu yang namanya (termasuk gabungan "A/B") cocok dengan pasien di nomor itu dan menyuruh memakai `patient_id`.
+
 Uji: `node --experimental-strip-types scripts/test-wa-contact.ts`.
 
 ## Nomor yang diabaikan AI
