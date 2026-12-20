@@ -16,6 +16,7 @@ import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstructio
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
+import { FOLLOWUP_DELAY_MS, firstFollowupAt, followupTextFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
@@ -4541,6 +4542,7 @@ async function sweep(admin: Admin) {
   work.push(waitingListScan(admin).catch((e) => console.error("[wa-ai-reply] waiting list scan", e)));
   work.push(evalTick(admin).catch((e) => console.error("[wa-ai-reply] eval tick", e)));
   work.push(relayReminderScan(admin).catch((e) => console.error("[wa-ai-reply] relay reminder", e)));
+  work.push(followupScan(admin).catch((e) => console.error("[wa-ai-reply] schedule follow-up", e)));
   await Promise.allSettled(work);
 }
 
@@ -4690,6 +4692,122 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
  * supaya admin bisa menjawab atau menghubungi terapis. Bila terapis menjawab belakangan, jawabannya tetap diteruskan
  * kecuali admin sudah membalas pasien lebih dulu.
  */
+/**
+ * Follow-up otomatis untuk pesan jadwal yang belum dibalas (lihat _shared/wa_followup.ts).
+ * Dipanggil penyapu tiap menit. Mati kecuali wa_ai_settings.followup_enabled = true dan mode live.
+ */
+async function followupScan(admin: Admin) {
+  const now = new Date();
+  const d9 = (s: string | null | undefined) => String(s || "").replace(/\D/g, "").slice(-9);
+  const settingsCache = new Map<string, any>();
+  const settingsOf = async (clinicId: string) => {
+    if (!settingsCache.has(clinicId)) {
+      const { data } = await admin.from("wa_ai_settings")
+        .select("enabled, mode, followup_enabled, business_hours, ai_watzap_enabled, ai_bablast_enabled, ignored_phones, test_phones")
+        .eq("clinic_id", clinicId).maybeSingle();
+      settingsCache.set(clinicId, data);
+    }
+    return settingsCache.get(clinicId);
+  };
+  const liveOn = (st: any) => !!st?.enabled && st?.followup_enabled === true && st?.mode === "live";
+
+  // 1) Daftarkan pesan jadwal yang BARU berumur ~3 jam (jendela 10 menit, sehingga tidak ada pengiriman
+  //    susulan untuk riwayat lama saat fitur baru dinyalakan).
+  const hi = new Date(now.getTime() - FOLLOWUP_DELAY_MS).toISOString();
+  const lo = new Date(now.getTime() - FOLLOWUP_DELAY_MS - 10 * 60e3).toISOString();
+  const { data: anchors } = await admin.from("wa_inbox_messages")
+    .select("id, conversation_id, clinic_id, body, created_at, channel")
+    .eq("direction", "out").eq("msg_type", "text").gte("created_at", lo).lte("created_at", hi)
+    .order("created_at", { ascending: true }).limit(50);
+  for (const m of (anchors || []) as any[]) {
+    if (!isScheduleOffer(m.body)) continue;
+    const st = await settingsOf(m.clinic_id);
+    if (!liveOn(st)) continue;
+    const { data: conv } = await admin.from("wa_inbox_conversations")
+      .select("id, wa_id, clinic_id").eq("id", m.conversation_id).maybeSingle();
+    if (!conv || isIgConv(conv)) continue;
+    if (st.test_phones?.length && !st.test_phones.some((p: string) => d9(p) === d9(conv.wa_id))) continue;
+    // Pesan itu harus pesan terakhir di percakapan (klinik tidak mengirim apa pun setelahnya).
+    const { data: latest } = await admin.from("wa_inbox_messages").select("id")
+      .eq("conversation_id", m.conversation_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (latest?.id !== m.id) continue;
+    await admin.from("wa_schedule_followups").upsert({
+      clinic_id: m.clinic_id,
+      conversation_id: m.conversation_id,
+      anchor_message_id: m.id,
+      anchor_at: m.created_at,
+      next_due_at: firstFollowupAt(new Date(m.created_at)).toISOString(),
+    }, { onConflict: "conversation_id,anchor_message_id", ignoreDuplicates: true });
+  }
+
+  // 2) Proses yang sudah jatuh tempo.
+  const { data: rows } = await admin.from("wa_schedule_followups").select("*")
+    .eq("status", "active").lte("next_due_at", now.toISOString())
+    .order("next_due_at", { ascending: true }).limit(20);
+  for (const r of (rows || []) as any[]) {
+    const setStatus = (status: string, note: string) =>
+      admin.from("wa_schedule_followups").update({ status, note, updated_at: new Date().toISOString() }).eq("id", r.id);
+
+    const { data: conv } = await admin.from("wa_inbox_conversations")
+      .select("id, wa_id, clinic_id, ai_paused, ai_handoff").eq("id", r.conversation_id).maybeSingle();
+    if (!conv) { await setStatus("stopped", "percakapan tidak ada"); continue; }
+
+    // Pasien membalas, atau klinik mengirim pesan lain: follow-up berhenti.
+    const { data: latest } = await admin.from("wa_inbox_messages")
+      .select("id, direction, body, channel, created_at").eq("conversation_id", conv.id)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!latest) continue;
+    const isOurs = latest.direction === "out" && isFollowupText(latest.body);
+    if (latest.id !== r.anchor_message_id && !isOurs) {
+      await setStatus("stopped", latest.direction === "in" ? "pasien sudah membalas" : "klinik mengirim pesan lain");
+      continue;
+    }
+
+    const st = await settingsOf(conv.clinic_id);
+    if (!liveOn(st) || !isOpenAt(now, st.business_hours)) continue; // tunggu jam buka / fitur dinyalakan
+    if (conv.ai_paused || conv.ai_handoff) { await setStatus("skipped", "dijeda atau diserahkan ke admin"); continue; }
+    if (isIgnoredPhone(st, conv.wa_id)) { await setStatus("skipped", "nomor diabaikan AI"); continue; }
+    const channel = chanOf(latest.channel);
+    if (channel === "instagram" || isIgConv(conv)) { await setStatus("skipped", "kanal Instagram"); continue; }
+    if (channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false) {
+      await setStatus("skipped", "jalur dimatikan owner");
+      continue;
+    }
+    const { data: lastIn } = await admin.from("wa_inbox_messages").select("created_at")
+      .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!windowOpen(lastIn?.created_at)) {
+      await setStatus("done", "di luar 24 jam sejak pesan pasien terakhir (perlu template)");
+      continue;
+    }
+    const text = followupTextFor(r.step);
+    if (!text) { await setStatus("done", "sudah selesai"); continue; }
+
+    // Klaim: hanya satu penyapu yang mengirim untuk baris ini.
+    const lease = new Date(now.getTime() + 10 * 60e3).toISOString();
+    const { data: claimed } = await admin.from("wa_schedule_followups")
+      .update({ next_due_at: lease, updated_at: now.toISOString() })
+      .eq("id", r.id).eq("status", "active").eq("next_due_at", r.next_due_at).select("id").maybeSingle();
+    if (!claimed) continue;
+
+    try {
+      await sendText(admin, conv.clinic_id, conv, text, channel);
+      const sentAt = new Date();
+      const step = r.step + 1;
+      await admin.from("wa_schedule_followups").update({
+        step,
+        last_sent_at: sentAt.toISOString(),
+        status: step >= 2 ? "done" : "active",
+        next_due_at: step >= 2 ? sentAt.toISOString() : nextFollowupAfter(sentAt).toISOString(),
+        note: step >= 2 ? "follow-up ke-2 terkirim" : "follow-up ke-1 terkirim",
+        updated_at: sentAt.toISOString(),
+      }).eq("id", r.id);
+    } catch (e) {
+      console.error("[wa-ai-reply] follow-up jadwal gagal", r.id, e);
+      await setStatus("done", `gagal kirim: ${String((e as any)?.message || e).slice(0, 200)}`);
+    }
+  }
+}
+
 async function relayReminderScan(admin: Admin) {
   const cutoff = new Date(Date.now() - 3 * 3600e3).toISOString();
   const oldest = new Date(Date.now() - 24 * 3600e3).toISOString();

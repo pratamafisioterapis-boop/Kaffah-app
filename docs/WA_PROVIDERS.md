@@ -83,6 +83,7 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
   - `sendText()` → memilih jalur; `sendTextBablast()` → Bablast; sisanya Watzap `waba_send_message`.
   - `sendImage()` → Watzap `waba_send_image_url`; Bablast hanya teks + tautan.
   - Pemilihan jalur ada di fungsi yang membaca `last.channel` (cari `"jalur AI dimatikan"`).
+- Follow-up otomatis setelah pesan jadwal yang belum dibalas (3 jam, lalu besok 12.00 WITA; lewat jalur pesan terakhir, hanya dalam 24 jam): `followupScan` di `wa-ai-reply`, logika di `_shared/wa_followup.ts`, saklar `wa_ai_settings.followup_enabled` (bawaan MATI). Lihat `docs/WA_AI_ASSISTANT.md`.
 - Saklar per jalur (owner): `src/components/owner/AiChannelToggles.jsx`
   → kolom `wa_ai_settings.ai_watzap_enabled` / `ai_bablast_enabled`
   (migrasi `20261124160000_wa_ai_channel_toggles.sql`).
