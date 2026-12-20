@@ -193,6 +193,19 @@ const FollowUpManagement = () => {
       }
   };
 
+  // Pengingat paket RU: buka WhatsApp pasien dengan teks siap kirim, lalu tandai selesai.
+  const handleWaMi = async (item) => {
+      let phone = String(item.phone_number || '').replace(/\D/g, '');
+      if (!phone) {
+          toast({ variant: "destructive", title: "Gagal", description: "Nomor HP pasien tidak tersedia." });
+          return;
+      }
+      if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+      else if (!phone.startsWith('62')) phone = '62' + phone;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(item.message_content || '')}`, '_blank');
+      await handleMarkSent(item.id);
+  };
+
   const handleMarkSent = async (id) => {
       setProcessingId(id);
       try {
@@ -369,8 +382,12 @@ const postTreatmentQueue = queueData
   .filter(q => q.follow_up_type === 'follow_up')
   .sort(byStatus);
 
+// Antrean pengingat paket lama dimatikan (digantikan pengingat paket pintar, lihat
+// docs/WA_PROVIDERS.md). Entri lama yang sudah dibatalkan/terkirim disembunyikan;
+// yang pending/gagal tetap tampil supaya bisa ditangani.
+// 'package_manual' = pengingat paket RU yang dikirim terapis lewat tautan WA ("WA Mi").
 const expiryQueue = queueData
-  .filter(q => q.follow_up_type === 'package_expiry')
+  .filter(q => ['package_expiry', 'package_manual'].includes(q.follow_up_type) && !['cancelled', 'sent', 'completed'].includes(q.status))
   .sort(byStatus);
 
 const reminderQueue = queueData
@@ -459,10 +476,17 @@ console.log({
               <div className="flex gap-2 pl-2 mt-auto">
                   {item.status === 'pending' ? (
                       <>
+                          {item.follow_up_type === 'package_manual' ? (
+                              <Button size="sm" className="h-9 text-xs flex-1 bg-green-600 hover:bg-green-700 shadow-sm" onClick={() => handleWaMi(item)} disabled={processingId === item.id}>
+                                  {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
+                                  WA Mi
+                              </Button>
+                          ) : (
                           <Button size="sm" className="h-9 text-xs flex-1 bg-green-600 hover:bg-green-700 shadow-sm" onClick={() => handleSend(item)} disabled={processingId === item.id}>
-                              {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} 
+                              {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
                               Kirim
                           </Button>
+                          )}
                           <Button size="sm" variant="outline" className="h-9 text-xs px-3 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleCancel(item.id)} disabled={processingId === item.id}>
                               <XCircle className="w-3.5 h-3.5 mr-1.5" /> 
                               Batalkan

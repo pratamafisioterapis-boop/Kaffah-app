@@ -83,6 +83,7 @@ Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md`
   - `sendText()` → memilih jalur; `sendTextBablast()` → Bablast; sisanya Watzap `waba_send_message`.
   - `sendImage()` → Watzap `waba_send_image_url`; Bablast hanya teks + tautan.
   - Pemilihan jalur ada di fungsi yang membaca `last.channel` (cari `"jalur AI dimatikan"`).
+- Follow-up otomatis setelah pesan jadwal yang belum dibalas (3 jam, lalu besok 12.00 WITA; lewat jalur pesan terakhir, hanya dalam 24 jam): `followupScan` di `wa-ai-reply`, logika di `_shared/wa_followup.ts`, saklar `wa_ai_settings.followup_enabled` (bawaan MATI). Lihat `docs/WA_AI_ASSISTANT.md`.
 - Saklar per jalur (owner): `src/components/owner/AiChannelToggles.jsx`
   → kolom `wa_ai_settings.ai_watzap_enabled` / `ai_bablast_enabled`
   (migrasi `20261124160000_wa_ai_channel_toggles.sql`).
@@ -175,3 +176,13 @@ lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia han
 - Tampil di: profil pasien (mode simpel) dan Riwayat Klinis terapis ("Progres dari follow-up WA"),
   serta halaman Follow Up tab Follow Up untuk owner/admin (ringkasan + "Masih sakit, belum ada jadwal").
 - Mengubah teks follow-up? Pastikan pola di `follow_up_feedback_is_followup_text()` masih cocok.
+
+## Pengingat paket pintar (Watzap, template `paket_sisa_sesi_v2`; menggantikan `paket_sisa_sesi`, tanpa tombol Booking Online)
+
+- Logika waktu: `supabase/functions/_shared/package_reminder.ts` (tes: `scripts/test-package-reminder.ts`). Waktu pengingat mengikuti ritme tiap pasien, bukan jadwal tetap H-7/H-14: pasien dikirimi saat melewati ritmenya (jarak sejak sesi terakhir), saat sisa sesi tidak akan habis sebelum masa berlaku, saat jarak sesi melebar, atau di 3 hari terakhir. Ritme = target manual (`package_tracking.target_sesi_per_minggu`) > pace 8 minggu terakhir > default (paket <=3 sesi 1x/minggu, >3 sesi 2x/minggu).
+- Tanggal sesi diambil dari `daily_recaps` per paket (`package_tracking_id`), bukan dari janji pemilik, supaya sesi yang dipakai anggota keluarga (`actual_patient_id` berbeda dari pemilik) ikut terhitung. Janji mendatang pemakai lain paket juga membuat paket dilewati. (Tabel `package_shares`/`package_usage_history` belum terisi, jangan dijadikan sumber.)
+- Dilewati: pasien yang punya janji mendatang, baru terapi <3 hari, atau sudah diingatkan <7 hari lalu.
+- Penjadwal: `supabase/functions/_shared/package_reminder_scan.ts`, dipanggil dari penyapu `wa-ai-reply`. Paket biasa dikirim lewat template (kategori MARKETING, maks 8 per klinik per hari). Paket RU (nama berakhiran " RU", tanpa masa berlaku) tidak dikirim otomatis: muncul sebagai kartu `follow_up_queue.follow_up_type = 'package_manual'` di tab Paket (Follow Up Management) dengan tombol "WA Mi" (tautan wa.me). Kartu yang belum dikerjakan digulung ke hari ini sampai ditangani.
+- Pengaman: `PACKAGE_REMINDER_TEMPLATE_APPROVED` (kode) dan `wa_ai_settings.package_reminder_enabled` (default false, per klinik).
+- Hasil keputusan tercatat di `package_reminder_log`.
+- Generator antrean lama (`generate_smart_package_expiry`, tipe `package_expiry`) sudah dimatikan; versi asli di `supabase/rollbacks/`.
