@@ -170,9 +170,25 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
       dry_run: dryRun,
     };
 
+    // Klaim atomik: dua penyapu bisa berjalan bersamaan, jadi hanya yang berhasil mengubah
+    // last_reminder_at dari nilai yang dibacanya yang boleh mengirim. Yang kalah melewati paket ini.
+    const claim = async (): Promise<boolean> => {
+      let q = admin.from("package_tracking").update({ last_reminder_at: now.toISOString() }).eq("id", p.id);
+      q = p.last_reminder_at == null ? q.is("last_reminder_at", null) : q.eq("last_reminder_at", p.last_reminder_at);
+      const { data: won } = await q.select("id");
+      return Array.isArray(won) && won.length > 0;
+    };
+    const releaseClaim = async () => {
+      await admin.from("package_tracking").update({ last_reminder_at: p.last_reminder_at ?? null }).eq("id", p.id);
+    };
+
     if (!dryRun) {
       if (!phone) {
         log.reason = `${log.reason}; tidak ada nomor pasien`;
+      } else if (!d.manual && autoSentToday >= MAX_AUTO_SENDS_PER_DAY) {
+        continue; // batas harian tercapai; dicoba lagi besok (tidak dicatat)
+      } else if (!(await claim())) {
+        continue; // proses lain sudah menangani paket ini
       } else if (d.manual) {
         // Paket RU: kartu manual di tab Paket, dikirim terapis lewat tautan WA.
         const { error } = await admin.from("follow_up_queue").insert({
@@ -187,13 +203,12 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
           scheduled_date: todayWita,
           scheduled_time: "10:00",
         });
-        if (error && error.code !== "23505") log.reason = `${log.reason}; gagal antre: ${error.message}`.slice(0, 300);
-        else {
+        if (error && error.code !== "23505") {
+          log.reason = `${log.reason}; gagal antre: ${error.message}`.slice(0, 300);
+          await releaseClaim();
+        } else {
           manualQueued++;
-          await admin.from("package_tracking").update({ last_reminder_at: now.toISOString() }).eq("id", p.id);
         }
-      } else if (autoSentToday >= MAX_AUTO_SENDS_PER_DAY) {
-        continue; // batas harian tercapai; dicoba lagi besok (tidak dicatat)
       } else {
         const err = await sendPackageTemplate(admin, p.clinic_id, phone, {
           waktu: salam.replace(/^Selamat /, ""),
@@ -205,9 +220,9 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
         autoSentToday++;
         if (err) {
           log.reason = `${log.reason}; gagal kirim: ${err}`.slice(0, 300);
+          await releaseClaim();
         } else {
           sent++;
-          await admin.from("package_tracking").update({ last_reminder_at: now.toISOString() }).eq("id", p.id);
         }
       }
     }
