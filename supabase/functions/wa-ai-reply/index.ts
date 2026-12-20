@@ -2159,16 +2159,18 @@ function contextPersonConflict(transcript: string, callName: string): { title: s
 
 const KAFFAH_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
 const KAFFAH_REVIEW_URL = "https://g.co/kgs/kfaVhzG";
-/** {sapaan}: nickname pasien terdaftar; bila tidak ada, "ka" seperti yang biasa ditulis admin. */
+/** {sapaan}: nickname pasien terdaftar (mis. "Mas Heldi"); bila tidak ada, "Kak". */
 function kaffahReviewText(sapaan: string): string {
-  const k = sapaan.trim() || "ka";
-  // Sapaan disebut sekali di awal; selanjutnya "Kakak"/"Ka" agar tidak berulang.
-  return `Alhamdulillah, senang sekali mendengarnya ${k} 😊
+  const full = sapaan.trim() || "Kak";
+  // Sapaan lengkap hanya di awal. Sisanya memakai satu bentuk pendek yang sama (mis. "Mas"),
+  // jadi tidak tercampur dengan "Kakak"/"Ka" dan pengulangannya tidak terasa berlebihan.
+  const short = full.split(/\s+/)[0];
+  return `Alhamdulillah, senang sekali mendengarnya ${full} 😊
 
-Kami sangat berharap bisa terus membantu lebih banyak orang yang mengalami keluhan seperti Kakak. Kalau berkenan, boleh dibantu dengan review singkat di Google? Satu review dari Kakak sangat berarti untuk kami 🙏
+Kami sangat berharap bisa terus membantu lebih banyak orang yang mengalami keluhan seperti ${short}. Kalau berkenan, boleh dibantu dengan review singkat di Google? Satu review dari ${short} sangat berarti untuk kami 🙏
 ${KAFFAH_REVIEW_URL}
 
-Terima kasih banyak, Ka. Semoga lekas pulih sepenuhnya ya 🤍`;
+Terima kasih banyak, ${short}. Semoga lekas pulih sepenuhnya ya 🤍`;
 }
 
 const REVIEW_CLASSIFY_SYSTEM = `Klinik fisioterapi menanyakan kondisi pasien setelah terapi (follow-up). Tugasmu menilai BALASAN TERAKHIR pasien.
