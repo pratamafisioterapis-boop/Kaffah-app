@@ -298,3 +298,10 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Bila nyala dan mode `live`, `homecareIntake` di `wa-ai-reply` menjawab "bisa" lalu mengumpulkan: nama pemesan, hubungan, nama pasien, keluhan, dan alamat. Harga dan jam tidak disebut.
 - Data dicatat di `wa_homecare_requests` (tahap `collecting` lalu `waiting_approval`). Saat data lengkap, ringkasan dikirim sekali ke grup Telegram route `homecare` (`/grup_homecare`).
 - Belum ada di tahap ini: tombol Setuju/Tidak setuju, pilihan terapis dan jam, template WA ke terapis dan pasien, serta pembuatan booking. Pada tahap ini tidak ada pesan ke terapis.
+
+## Home care: tombol Telegram (tahap 3)
+- Ringkasan permintaan di grup `homecare` punya tombol **Setuju** (`hc:y`) dan **Tidak setuju** (`hc:n`). Tombol diteruskan `telegram-webhook` (`forwardHomecare`) ke `wa-ai-reply` (`handleHomecareCallback`) dan hanya diterima dari owner.
+- Setuju: status `approved`, lalu pilihan terapis (`hc:t:<uuid>`) dari `physiotherapists` dengan `homecare_eligible = true`.
+- Pilih terapis: jam ditawarkan dari `homecare_times`, jam rekomendasi (`homecare_recommended`) diberi ⭐. Pilih jam (`hc:j:HHMM`) menyimpan `chosen_time`. Tombol "Pilih terapis lagi" (`hc:b`) mengulang pilihan terapis.
+- Migrasi `20261220140000_homecare_therapists.sql` mengisi penanda awal dengan nama: Prasetyo (09:00, 15:30, rekomendasi 15:30) dan Alma/Nur Fadila (09:00, 10:00, 11:00, rekomendasi 10:00). Owner bisa mengubah kolomnya langsung di tabel.
+- Belum ada di tahap ini: pesan WA ke terapis, pilihan hari dari terapis, pesan konfirmasi ke pasien, dan booking. Tidak ada pesan ke terapis atau pasien dari tombol.

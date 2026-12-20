@@ -2410,15 +2410,124 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
     row = { ...row, ...fields, stage };
   }
 
-  // Ringkasan ke grup Telegram home care, sekali saat data lengkap.
+  // Ringkasan ke grup Telegram home care dengan tombol Setuju/Tidak setuju, sekali saat data lengkap.
   if (row.stage === "waiting_approval" && !row.telegram_message_id) {
-    const text = `🏠 Permintaan home care baru\nPemesan: ${row.requester_name}\nHubungan: ${row.relation}\nPasien: ${row.patient_name}\nKeluhan: ${row.complaint}\nAlamat: ${row.address}\nWA pasien: https://wa.me/${row.patient_wa_id}\nMenunggu persetujuan.`;
-    const mid = await sendTelegram(text, undefined, await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID"));
+    const chat = (await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID")) || Deno.env.get("TELEGRAM_CHAT_ID");
+    const mid = await tgSendKb(homecareSummary(row, "Menunggu persetujuan."), chat, [[
+      { text: "✅ Setuju", callback_data: "hc:y" },
+      { text: "❌ Tidak setuju", callback_data: "hc:n" },
+    ]]);
     if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
   }
 
   const balasan = String(parsed.balasan ?? "").trim();
   return balasan || null;
+}
+
+// ------------------------------------------------------------------ home care: tombol Telegram (tahap 3)
+async function tgCall(method: string, body: Record<string, unknown>): Promise<any> {
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN belum diset");
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    signal: AbortSignal.timeout(20000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return res.json().catch(() => ({}));
+}
+
+async function tgSendKb(text: string, chatId: string | undefined, kb: any[][]): Promise<number | null> {
+  if (!chatId) throw new Error("grup home care belum diatur (/grup_homecare)");
+  const out = await tgCall("sendMessage", { chat_id: chatId, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: kb } });
+  return out?.result?.message_id ?? null;
+}
+
+/** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
+function homecareSummary(r: any, extra = ""): string {
+  return `🏠 Permintaan home care\nPemesan: ${r.requester_name}\nHubungan: ${r.relation}\nPasien: ${r.patient_name}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${extra ? `\n\n${extra}` : ""}`;
+}
+
+/** Tombol home care dari grup Telegram (diteruskan telegram-webhook). Hanya owner. Mengembalikan true bila ditangani.
+ *  Data tombol: hc:y (setuju), hc:n (tidak setuju), hc:t:<uuid terapis>, hc:j:<HHMM>, hc:b (kembali pilih terapis).
+ *  Permintaan dicari dari id pesan Telegram-nya. Belum ada pesan ke terapis atau pasien di tahap ini. */
+async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
+  const answer = (text: string) => tgCall("answerCallbackQuery", { callback_query_id: cb.id, text }).catch(() => null);
+  const owner = (Deno.env.get("TELEGRAM_CHAT_ID") || "").trim();
+  if (!owner || String(cb.from?.id) !== owner) { await answer("Hanya owner yang bisa memproses."); return true; }
+
+  const msgId = cb.message?.message_id;
+  const chatId = String(cb.message?.chat?.id ?? "");
+  const homecareChat = (await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID")) || owner;
+  if (!msgId || !chatId || chatId !== homecareChat) { await answer("Pesan tidak dikenali."); return true; }
+
+  const { data: row } = await admin.from("wa_homecare_requests").select("*").eq("telegram_message_id", msgId).maybeSingle();
+  if (!row) { await answer("Permintaan tidak ditemukan."); return true; }
+
+  const data = String(cb.data || "");
+  const edit = (text: string, kb: any[][] = []) =>
+    tgCall("editMessageText", { chat_id: chatId, message_id: msgId, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: kb } });
+  const setStage = (patch: Record<string, unknown>) =>
+    admin.from("wa_homecare_requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", row.id);
+  const therapistKb = async () => {
+    const { data: ths } = await admin.from("physiotherapists").select("id, name")
+      .eq("clinic_id", row.clinic_id).eq("is_active", true).eq("homecare_eligible", true).order("name");
+    return (ths || []).map((t: any) => [{ text: t.name, callback_data: `hc:t:${t.id}` }]);
+  };
+
+  if (data === "hc:y") {
+    if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
+    const kb = await therapistKb();
+    if (!kb.length) { await answer("Belum ada terapis home care yang aktif."); return true; }
+    await setStage({ stage: "approved" });
+    await edit(homecareSummary(row, "✅ Disetujui. Pilih terapis:"), kb);
+    await answer("Disetujui");
+    return true;
+  }
+
+  if (data === "hc:n") {
+    if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
+    await setStage({ stage: "rejected" });
+    await edit(homecareSummary(row, "❌ Tidak disetujui."));
+    await answer("Ditandai tidak disetujui");
+    return true;
+  }
+
+  if (data.startsWith("hc:t:")) {
+    if (row.stage !== "approved") { await answer("Permintaan ini sudah tidak bisa diubah."); return true; }
+    const { data: t } = await admin.from("physiotherapists").select("id, name, homecare_times, homecare_recommended")
+      .eq("id", data.slice(5)).eq("clinic_id", row.clinic_id).maybeSingle();
+    if (!t) { await answer("Terapis tidak ditemukan."); return true; }
+    await setStage({ therapist_id: t.id, therapist_name: t.name, chosen_time: null });
+    const times: string[] = t.homecare_times || [];
+    const timeKb = times.map((h) => ({
+      text: `${h === t.homecare_recommended ? "⭐ " : ""}${h}`,
+      callback_data: `hc:j:${h.replace(":", "")}`,
+    }));
+    await edit(homecareSummary(row, `Terapis: ${t.name}\nPilih jam (⭐ = rekomendasi):`), [timeKb, [{ text: "◀ Pilih terapis lagi", callback_data: "hc:b" }]]);
+    await answer(`Terapis: ${t.name}`);
+    return true;
+  }
+
+  if (data === "hc:b") {
+    if (row.stage !== "approved") { await answer("Permintaan ini sudah tidak bisa diubah."); return true; }
+    await setStage({ therapist_id: null, therapist_name: null, chosen_time: null });
+    await edit(homecareSummary({ ...row, therapist_name: null }, "✅ Disetujui. Pilih terapis:"), await therapistKb());
+    await answer("Pilih terapis");
+    return true;
+  }
+
+  if (/^hc:j:\d{4}$/.test(data)) {
+    if (row.stage !== "approved" || !row.therapist_id) { await answer("Pilih terapis dulu."); return true; }
+    const time = `${data.slice(5, 7)}:${data.slice(7, 9)}`;
+    await setStage({ chosen_time: time });
+    await edit(homecareSummary(row, `Terapis: ${row.therapist_name}\nJam dipilih: ${time}\nMenunggu hari dari terapis.`));
+    await answer(`Jam ${time}`);
+    return true;
+  }
+
+  await answer("Tombol tidak dikenali.");
+  return true;
 }
 
 /** Ciri penalaran internal model yang tidak boleh sampai ke pasien (bicara TENTANG pasien/aturan, bukan KEPADA pasien). */
@@ -5366,6 +5475,16 @@ Deno.serve(async (req) => {
       };
     }));
     return json({ items, count: items.length, limit });
+  }
+  // Tombol home care di grup Telegram (diteruskan oleh telegram-webhook).
+  if (p.homecare_callback) {
+    try {
+      const handled = await handleHomecareCallback(admin, p.homecare_callback);
+      return json({ ok: true, handled });
+    } catch (e) {
+      console.error("[wa-ai-reply] tombol home care gagal", e);
+      return json({ ok: false, handled: false }, 500);
+    }
   }
   // Koreksi owner dari bot Telegram (diteruskan oleh fungsi telegram-webhook).
   if (p.telegram_update) {

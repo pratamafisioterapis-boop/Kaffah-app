@@ -189,6 +189,23 @@ async function forwardGbp(update: unknown): Promise<boolean> {
 
 // Threads engagement (threads-engagement): tombol te:, dan perintah /kata, /kata_tambah, /kata_hapus,
 // /threads_kuota, /threads_cari. Hanya dari owner. Mengembalikan true bila ditangani.
+// Tombol home care (hc:) diteruskan ke wa-ai-reply, yang mengubah status permintaan dan pesannya.
+async function forwardHomecare(update: { callback_query: unknown }): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/wa-ai-reply`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+      body: JSON.stringify({ homecare_callback: update.callback_query }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("wa-ai-reply (home care) gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
 async function forwardThreads(update: unknown): Promise<boolean> {
   try {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/threads-engagement`, {
@@ -429,6 +446,12 @@ async function handleCallback(cb: any) {
   }
   if (String(cb.data ?? "").startsWith("te:")) {
     if (!(await forwardThreads({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
+  if (String(cb.data ?? "").startsWith("hc:")) {
+    if (!(await forwardHomecare({ callback_query: cb }))) {
       await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
     }
     return;
