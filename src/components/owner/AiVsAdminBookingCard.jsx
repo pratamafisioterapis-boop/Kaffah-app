@@ -190,7 +190,7 @@ const AiVsAdminBookingCard = () => {
               <Legend />
               <p className="text-[11px] leading-relaxed text-slate-500">
                 Murni: hanya satu pihak yang membalas chat sebelum jadwal dibuat. Campuran: pihak lain sudah membalas
-                lebih dulu (dalam 14 hari sebelum jadwal).
+                lebih dulu (dalam 24 jam sebelum jadwal).
               </p>
             </div>
           </>

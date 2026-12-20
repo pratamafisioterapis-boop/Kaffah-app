@@ -3,7 +3,7 @@
 -- closing  = pihak yang membuat jadwal (appointments.booking_source: 'ai_whatsapp' | 'admin').
 -- murni    = hanya satu pihak yang membalas chat pasien sebelum jadwal dibuat.
 -- campuran = pihak lain sudah membalas chat tersebut dulu (AI balas -> admin closing, atau
---            admin balas -> AI closing). Dihitung dari 14 hari chat sebelum jadwal dibuat.
+--            admin balas -> AI closing). Dihitung dari chat 24 jam sebelum jadwal dibuat.
 -- lama     = pasien sudah pernah punya sesi terapi selesai (daily_recaps 'completed') sebelum
 --            tanggal jadwal ini. Selain itu = baru. Konsisten dengan daftar Lead WA.
 --
@@ -81,7 +81,7 @@ BEGIN
     JOIN public.wa_inbox_messages m
       ON m.conversation_id = conv.conv_id
      AND m.direction = 'out'
-     AND m.created_at >= ap.created_at - interval '14 days'
+     AND m.created_at >= ap.created_at - interval '24 hours'
      AND m.created_at <= ap.created_at + interval '10 minutes'
     GROUP BY ap.id
   ),
