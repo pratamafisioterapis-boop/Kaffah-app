@@ -77,7 +77,7 @@ Pakai nomor sendiri sebagai pasien dan satu terapis uji (atau nomor Anda yang di
 
 ## 7. Keterbatasan yang sudah diketahui
 - Bila satu terapis punya beberapa permintaan yang sedang menunggu, balasannya dianggap untuk permintaan terbaru.
-- Durasi booking home care di kode adalah 60 menit; belum ada pilihan lain.
+- Durasi booking home care di kode adalah 60 menit (sudah dikonfirmasi owner).
 - Booking pasien baru memakai data tamu (nama dan nomor), belum menciptakan data pasien.
 - Pasien lama dicocokkan dari nomor dan nama; bila nama tidak cocok, dianggap pasien baru.
 - Biaya Rp300.000 tertulis di pesan; tarif sebenarnya mengikuti tipe waktu yang dipilih di aplikasi.
