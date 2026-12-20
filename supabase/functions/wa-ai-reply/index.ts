@@ -2488,7 +2488,23 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
   if (data === "hc:n") {
     if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
     await setStage({ stage: "rejected" });
-    await edit(homecareSummary(row, "❌ Tidak disetujui."));
+    await edit(homecareSummary(row, "❌ Tidak disetujui. Pasien diberi tahu dan chat diserahkan ke admin."));
+    // Pasien diberi tahu bahwa home care belum bisa ditangani; chat diserahkan ke admin supaya AI tidak lanjut mengumpulkan data.
+    const { data: conv } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
+    if (conv) {
+      try {
+        await sendText(admin, row.clinic_id, conv,
+          "Mohon maaf kak, untuk saat ini permintaan home care di alamat tersebut belum bisa kami tangani. Terima kasih atas pengertiannya 🙏");
+      } catch (e) {
+        console.error("[wa-ai-reply] kirim penolakan home care gagal", e);
+      }
+      await admin.from("wa_inbox_conversations").update({
+        ai_handoff: true,
+        ai_handoff_reason: "Permintaan home care tidak disetujui (alamat/keluhan belum bisa ditangani)",
+        ai_handoff_priority: "normal",
+        ai_handoff_at: new Date().toISOString(),
+      }).eq("id", row.conversation_id);
+    }
     await answer("Ditandai tidak disetujui");
     return true;
   }
