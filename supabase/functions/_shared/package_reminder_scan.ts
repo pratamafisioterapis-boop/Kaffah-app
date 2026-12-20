@@ -67,23 +67,38 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
   const rows = (pkgs ?? []) as any[];
   if (rows.length === 0) return { processed: 0, dryRun };
 
-  const patientIds = [...new Set(rows.map((p) => p.patient_id))];
-  const since = new Date(now.getTime() - 56 * DAY_MS).toISOString();
+  // Tanggal sesi diambil dari rekap harian PER PAKET (bukan dari janji pemilik), supaya sesi yang
+  // dipakai anggota keluarga ikut terhitung. Pemakai lain paket juga dicek janji mendatangnya.
+  const sinceDate = new Date(now.getTime() - 56 * DAY_MS).toISOString().slice(0, 10);
+  const { data: recaps } = await admin
+    .from("daily_recaps")
+    .select("package_tracking_id, recap_date, actual_patient_id, status, is_package_purchase")
+    .in("package_tracking_id", rows.map((p) => p.id))
+    .gte("recap_date", sinceDate);
+
+  const todayIso = now.toISOString().slice(0, 10);
+  const usage = new Map<string, { dates: string[]; users: Set<string> }>();
+  for (const r of (recaps ?? []) as any[]) {
+    if (r.status === "cancelled" || r.is_package_purchase === true) continue;
+    const day = String(r.recap_date).slice(0, 10);
+    if (day > todayIso) continue;
+    const entry = usage.get(r.package_tracking_id) ?? { dates: [], users: new Set<string>() };
+    entry.dates.push(day);
+    if (r.actual_patient_id) entry.users.add(r.actual_patient_id);
+    usage.set(r.package_tracking_id, entry);
+  }
+
+  const patientIds = [...new Set([
+    ...rows.map((p) => p.patient_id as string),
+    ...[...usage.values()].flatMap((u) => [...u.users]),
+  ])];
   const { data: appts } = await admin
     .from("appointments")
     .select("patient_id, appointment_date, status")
     .in("patient_id", patientIds)
     .in("status", ["confirmed", "rescheduled"])
-    .gte("appointment_date", since);
-
-  const byPatient = new Map<string, { dates: string[]; upcoming: boolean }>();
-  for (const a of (appts ?? []) as any[]) {
-    const entry = byPatient.get(a.patient_id) ?? { dates: [], upcoming: false };
-    const when = new Date(a.appointment_date);
-    if (when.getTime() > now.getTime()) entry.upcoming = true;
-    else entry.dates.push(when.toISOString().slice(0, 10));
-    byPatient.set(a.patient_id, entry);
-  }
+    .gt("appointment_date", now.toISOString());
+  const hasUpcomingBy = new Set<string>((appts ?? []).map((a: any) => a.patient_id));
 
   // Keputusan yang sudah tercatat hari ini (agar tidak dobel) dan jumlah kiriman otomatis hari ini.
   const todayStart = new Date(now);
@@ -119,7 +134,11 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
 
   for (const p of rows) {
     if (already.has(p.id) || hasPendingManual.has(p.id)) continue;
-    const info = byPatient.get(p.patient_id) ?? { dates: [], upcoming: false };
+    const u = usage.get(p.id) ?? { dates: [], users: new Set<string>() };
+    const info = {
+      dates: u.dates,
+      upcoming: hasUpcomingBy.has(p.patient_id) || [...u.users].some((id) => hasUpcomingBy.has(id)),
+    };
     const pkg: PackageInput = {
       package_name: p.package_name,
       sessions_remaining: p.sessions_remaining,
