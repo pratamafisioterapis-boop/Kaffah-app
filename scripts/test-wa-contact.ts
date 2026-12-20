@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-contact.ts
 // Nama dan nomor di sini fiktif; bentuk payload mengikuti kiriman Bablast/Meta yang asli.
 import assert from "node:assert/strict";
-import { contactPhone, describeSharedContacts, localPhone, parseSharedContacts, sharedContactHint, sharedContactsFromTranscript } from "../supabase/functions/_shared/wa_contact.ts";
+import { contactPhone, describeSharedContacts, localPhone, parseSharedContacts, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript } from "../supabase/functions/_shared/wa_contact.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -96,6 +96,38 @@ t("petunjuk: nomor kartu sama dengan pengirim", () => {
 
 t("petunjuk: kosong bila tidak ada kartu", () => {
   assert.equal(sharedContactHint([], SENDER), "");
+});
+
+// Pasien lama chat dari nomor lain dan MENGETIK nomor terdaftarnya (bukan kartu kontak).
+const STATED_TX = [
+  "[2026-12-19 08:22] Pasien: Pagi kak, ini dina",
+  "[2026-12-19 08:24] Klinik: Boleh dibantu nama lengkap pasiennya kak? Hubungi juga 0811-0000-1111",
+  "[2026-12-19 08:27] Pasien: Ini yang sama atas nama budi/dina ya, yang pake nomor 0821 5551 2345",
+  "[2026-12-19 08:28] Pasien: nomor saya sendiri 6281299990000",
+  "[2026-12-19 08:29] Pasien: 👤 Kontak dibagikan: Coach Rina, 081234567890",
+].join("\n");
+
+t("nomor yang diketik pasien terbaca; nomor klinik, nomor pengirim, kartu kontak diabaikan", () => {
+  assert.deepEqual(statedPhonesFromTranscript(STATED_TX, "6281299990000"), ["6282155512345"]);
+});
+
+t("petunjuk nomor disebut: beberapa pasien -> yang terapi paling baru", () => {
+  const h = statedPhoneHint([{ phone: "6282155512345", patients: [
+    { id: "pid-budi", full_name: "Budi", last_visit: "2026-11-09" },
+    { id: "pid-dina", full_name: "Dina Lestari", last_visit: "2026-12-12" },
+  ] }]);
+  assert.match(h, /082155512345/);
+  assert.match(h, /terapi PALING BARU: Dina Lestari \(patient_id pid-dina\)/);
+  assert.match(h, /JANGAN membuat booking tamu dengan nama gabungan/);
+});
+
+t("petunjuk nomor disebut: satu pasien -> patient_id, terapi terakhir sama -> tanya", () => {
+  assert.match(statedPhoneHint([{ phone: "6282155512345", patients: [{ id: "p1", full_name: "Budi" }] }]), /Pakai patient_id ini/);
+  const tie = statedPhoneHint([{ phone: "6282155512345", patients: [
+    { id: "a", full_name: "A", last_visit: "2026-12-01" }, { id: "b", full_name: "B", last_visit: "2026-12-01" },
+  ] }]);
+  assert.match(tie, /tanyakan sekali siapa/);
+  assert.equal(statedPhoneHint([{ phone: "6282155512345", patients: [] }]), "");
 });
 
 console.log(`\n${n} tes lolos`);

@@ -17,7 +17,7 @@ export const HANDOVER_PRESET_OPTIONS = [
   { key: 'tidak_tahu', label: 'Hal yang tidak ada di knowledge dan tidak bisa dicek lewat alat' },
 ];
 
-export const DEFAULT_HANDOVER_PHRASE = 'Baik kak, pesan kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏';
+export const DEFAULT_HANDOVER_PHRASE = 'Baik Kak, pesan Kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏';
 
 export const EMPTY_HANDOVER = {
   mode: 'silent',

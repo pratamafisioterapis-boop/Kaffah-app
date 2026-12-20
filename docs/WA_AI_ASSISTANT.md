@@ -18,7 +18,7 @@ Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
 - **Knowledge klinik** (`knowledge_override`): satu-satunya sumber fakta klinik. Kosong = AI tidak menjawab soal tarif/jadwal/kebijakan dan menyerahkan ke admin. Knowledge bawaan Kaffah (`_shared/wa_ai_knowledge.ts`) HANYA dipakai untuk `KAFFAH_CLINIC_ID`, tidak pernah untuk klinik lain.
 - **Bablast API Key** (`wa_settings.bablast_api_key`), di Pengaturan → WhatsApp di samping Watzap.
 
-Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
+Aturan operasional yang masih khusus Kaffah dibungkus `kaffahOnly` di `systemPrompt`: nama terapis, tarif 200rb, jam 14.30 (sesi satu keluhan 60 menit), dan brosur. Pengaman stroke dan jam 14.30 di kode juga hanya untuk Kaffah. Pengaman pasien recovery laki-laki (Fisio Adi tidak ditawarkan/dibooking; pasien recovery wanita boleh) memakai `isMaleRecoveryPatient` di `wa-ai-reply`: jenis kelamin pasien + rekap kunjungan terakhir bertipe recovery. Brosur (`send_brochure`) menolak untuk klinik lain. Untuk klinik baru, aturan itu tidak ikut, dan jawabannya harus datang dari knowledge klinik itu.
 
 Migrasi: `20261217210000_clinic_ai_profile.sql` (kolom baru + nama klinik Kaffah). Setelahnya deploy `wa-ai-reply` dan `wa-inbox-send`.
 
@@ -122,6 +122,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   pasien terbaru yang dibuatkan draf setelah jeda (pesan beruntun digabung).
 - Perintah: `/status`, `/jeda`, `/aturan` (daftar), `/hapus N`, `/skor`.
 - Pesan tombol template (`msg_type = button`) diperlakukan seperti teks: "Hadir" dibalas "Terima kasih atas konfirmasinya ya {sapaan} 🙏", "Reschedule"/"Cancel" ditangani AI. Template pengingat hanya ada di Watzap, jadi untuk tombol dan balasan teks singkat (≤40 huruf) AI ikut membaca template 36 jam terakhir dari Watzap untuk mengetahui sapaan (satu nomor banyak pasien: sapa orang tua).
+- Tombol **"Cek Jadwal Tersedia"** (template pengingat paket `paket_sisa_sesi`): AI memanggil `lookup_patient`, lalu `get_available_slots` untuk **besok** dengan terapis langganan urutan pertama (`therapist_history`) dan menampilkan jadwal terapis itu saja. Bila terapis langganan tidak punya slot besok, dicek hari berikutnya untuk terapis yang sama; terapis lain hanya dengan persetujuan pasien. Hanya menampilkan jadwal, tidak membooking sebelum pasien memilih jam.
 
 ## Waiting list
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
@@ -158,6 +159,16 @@ sebagai teks `👤 Kontak dibagikan: Nama, 08…` (`_shared/wa_contact.ts`), lal
 - Kartu dikirim SESUDAH booking dibuat (jadwal tamu masih memakai nomor pengirim): alat `attach_contact_phone` memindahkan `guest_phone` ke
   nomor kartu (pengingat berikutnya ke pasien) tanpa booking ulang dan tanpa mengirim ulang konfirmasi.
 - Nama di kartu bisa julukan ("Coach Mila"): `guest_name` memakai nama yang disebut pengirim di chat.
+
+### Nomor terdaftar yang DIKETIK pengirim
+Pasien lama kadang chat dari nomor lain lalu mengetik nomor terdaftarnya ("atas nama alviannus/evelyn, yang pake nomor 0821…").
+`statedPhonesFromTranscript` (`_shared/wa_contact.ts`) membaca nomor di baris Pasien (bukan nomor pengirim, bukan kartu kontak), lalu
+`statedPhonesContext` (wa-ai-reply) mencocokkannya ke pasien terdaftar dengan aturan yang sama seperti kartu kontak (`ctx.contactPatientIds`,
+pengirim = pemesan, jadwal/paket tidak dibuka) dan menambah blok "NOMOR TERDAFTAR YANG DISEBUT PENGIRIM".
+- Satu nomor dipakai beberapa pasien: pakai pasien yang disebut jelas; bila pengirim menyebut gabungan nama atau tidak jelas, pakai pasien yang
+  **terapi paling baru** (aturan owner). Terapi terakhir sama: tanya sekali.
+- `create_booking` menolak booking tamu yang namanya (termasuk gabungan "A/B") cocok dengan pasien di nomor itu dan menyuruh memakai `patient_id`.
+
 Uji: `node --experimental-strip-types scripts/test-wa-contact.ts`.
 
 ## Nomor yang diabaikan AI
@@ -239,9 +250,22 @@ Admin lalu mengabari pasien dari halaman Waiting List ("Kabari via WA").
 ### Lampiran dilewati
 `wa-watzap-webhook` hanya memberi tahu AI untuk pesan `text` dan `button`. Gambar, dokumen, voice note, stiker, lokasi, dll. tidak dibaca dan tidak dibalas AI (tidak ada draf Telegram); admin yang menangani. Pesan tetap tersimpan di inbox.
 
+## Follow-up otomatis setelah pesan jadwal (`followupScan`, `_shared/wa_followup.ts`)
+Pasien yang sudah diberi jadwal (pesan klinik terakhir berisi "jadwal"/"slot"/"tersedia"/jam seperti 10.00) tetapi belum membalas:
+- Follow-up 1 sekitar **3 jam** setelah pesan jadwal, hanya saat jam buka (`business_hours`).
+- Follow-up 2 **besok pukul 12.00 WITA**, hanya bila masih belum dibalas. Setelah itu berhenti.
+- Pasien membalas, atau klinik mengirim pesan lain, membuat follow-up berhenti (status `stopped`).
+- Dilewati (status `skipped`) bila chat dijeda/diserahkan ke admin, nomor diabaikan, atau jalur dimatikan owner. Di dalam 24 jam sejak pesan pasien terakhir, teks bebas sesuai langkah (`FOLLOWUP_TEXTS`). Di luar itu, satu template Meta untuk langkah mana pun (Watzap saja; nama `FOLLOWUP_TEMPLATE_NAME` di `_shared/wa_followup.ts` = `follow_up_jadwal`, sudah APPROVED Meta, bahasa `id`; tidak memakai secret). Body template: `{{salam}} kak, kami mau menanyakan apakah jadwal konsultasi yang kami kirim sudah cocok? Kalau kakak masih ingin booking atau ada yang ingin ditanyakan soal keluhannya, kami siap bantu kapan saja ya.` dengan parameter bernama `salam` = Selamat pagi/siang/sore/malam (WITA: <11.00, <15.00, <18.00, selainnya malam). Bagian setelah sapaan harus sama persis dengan `FOLLOWUP_TEMPLATE_TAIL` di `_shared/wa_followup.ts`. Bila template belum diset atau jalurnya Bablast, follow-up dilewati (status `done`).
+- Teks ada di `FOLLOWUP_TEXTS` (`_shared/wa_followup.ts`) dan dikirim lewat `sendText` sesuai jalur pesan terakhir (Watzap/Bablast).
+- Tabel `wa_schedule_followups` (satu baris per pesan jadwal), migrasi `20261220130000_wa_schedule_followup.sql`.
+- **Mati secara default.** Nyalakan per klinik dengan `update wa_ai_settings set followup_enabled = true where clinic_id = '<clinic_id>';` (AI harus `enabled` dan `mode = 'live'`). Tidak ada tombol di aplikasi.
+- Saat dinyalakan, hanya pesan jadwal yang berumur sekitar 3 jam yang didaftarkan; riwayat lama tidak dikirimi follow-up.
+- Pesan jadwal yang berisi "booking" tanpa menyebut jadwal tidak dihitung. Konfirmasi booking yang menyebut "jadwal" bisa ikut terdaftar; bila itu mengganggu, persempit `isScheduleOffer`.
+- Uji: `node --experimental-strip-types scripts/test-wa-followup.ts`.
+
 ## Follow-up kondisi -> ajakan review Google (khusus Kaffah)
 
-Bila pesan klinik terakhir adalah follow-up kondisi pasca terapi dari admin (mis. "Bagaimana kondisi Anda saat ini setelah menjalani sesi fisioterapi...") dan pasien membalas positif ("Alhamdulillah sudah membaik"), AI membalas dengan teks ajakan review + link Google klinik (`https://g.co/kgs/kfaVhzG`), seperti yang biasa dikirim admin, dengan sapaan sesuai nickname pasien terdaftar (default "ka" bila nomor belum terdaftar/ambigu). Penilaian positif/tidak memakai model cepat; balasan negatif, pertanyaan, atau minta jadwal tetap lewat alur biasa. Teks dibuat ringkas tanpa pengulangan (sapaan disebut sekali, satu permintaan review, satu link, lalu terima kasih), bernada berharap. Link hanya dikirim sekali per percakapan. Hanya aktif untuk klinik Kaffah (`KAFFAH_CLINIC_ID` di `wa-ai-reply/index.ts`).
+Bila pesan klinik terakhir adalah follow-up kondisi pasca terapi dari admin (mis. "Bagaimana kondisi Anda saat ini setelah menjalani sesi fisioterapi...") dan pasien membalas positif ("Alhamdulillah sudah membaik"), AI membalas dengan teks ajakan review + link Google klinik (`https://g.co/kgs/kfaVhzG`), seperti yang biasa dikirim admin, dengan sapaan sesuai nickname pasien terdaftar (default "Kak" bila nomor belum terdaftar/ambigu). Penilaian positif/tidak memakai model cepat; balasan negatif, pertanyaan, atau minta jadwal tetap lewat alur biasa. Sapaan konsisten dalam satu pesan: nama lengkap (mis. "Mas Heldi") hanya di awal, lalu bentuk pendeknya yang sama (mis. "Mas") di kalimat berikutnya, tidak dicampur dengan "Kakak"/"Ka". Teks dibuat ringkas tanpa pengulangan (sapaan disebut sekali, satu permintaan review, satu link, lalu terima kasih), bernada berharap. Link hanya dikirim sekali per percakapan. Hanya aktif untuk klinik Kaffah (`KAFFAH_CLINIC_ID` di `wa-ai-reply/index.ts`).
 
 ### Status Google Review per pasien
 
