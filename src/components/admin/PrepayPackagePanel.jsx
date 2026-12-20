@@ -11,6 +11,9 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { clinicShifted } from '@/lib/clinicTime';
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
+// Kunjungan reguler 1x (bukan paket): tersimpan sebagai 'REGULER' di tipe_paket.
+const isRegularVisit = (p) => (p?.label || '').trim().toUpperCase() === 'REGULER';
+const displayLabel = (p) => (isRegularVisit(p) ? 'Reguler' : p.label);
 const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 const fmtDate = (ymd) => {
   if (!ymd) return '-';
@@ -62,7 +65,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           supabase.from('operational_options')
             .select('id, label, session_count, validity_days, price, is_homecare')
             .eq('clinic_id', clinicId).eq('category', 'tipe_paket').eq('is_active', true)
-            .gt('session_count', 1).order('session_count'),
+            .gte('session_count', 1).order('session_count'),
           supabase.from('operational_options')
             .select('id, label')
             .eq('clinic_id', clinicId).eq('category', 'payment_method').eq('is_active', true),
@@ -79,9 +82,10 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
 
   const eligible = useMemo(() => packages.filter((p) => {
     if (p.price == null) return false;
+    if (isRegularVisit(p)) return true;
     if (p.is_homecare) return !!appointment?.is_homecare;
     return /\sRU$/i.test(p.label || '');
-  }), [packages, appointment?.is_homecare]);
+  }).sort((a, b) => Number(isRegularVisit(a)) - Number(isRegularVisit(b))), [packages, appointment?.is_homecare]);
 
   const selected = eligible.find((p) => p.label === packageLabel) || null;
 
@@ -97,13 +101,19 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
     if (!selected || !method) return;
     setSaving(true);
     try {
-      const { error } = await supabase.rpc('prepay_package', {
-        p_appointment_id: appointment.id,
-        p_package_label: selected.label,
-        p_payment_method: method,
-      });
+      const regular = isRegularVisit(selected);
+      const { error } = regular
+        ? await supabase.rpc('prepay_regular_visit', {
+          p_appointment_id: appointment.id,
+          p_payment_method: method,
+        })
+        : await supabase.rpc('prepay_package', {
+          p_appointment_id: appointment.id,
+          p_package_label: selected.label,
+          p_payment_method: method,
+        });
       if (error) throw error;
-      toast({ title: 'Pembayaran di muka tercatat', description: `${selected.label} · ${idr(selected.price)}. Invoice terbit hari ini; sesi terhitung pada hari terapi.` });
+      toast({ title: 'Pembayaran di muka tercatat', description: `${displayLabel(selected)} · ${idr(selected.price)}. Invoice terbit hari ini; ${regular ? 'nominal dikunci' : 'sesi terhitung pada hari terapi'}.` });
       setPayOpen(false);
       setPackageLabel('');
       setMethod('');
@@ -151,11 +161,13 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
       {prepaid ? (
         <>
           <p className="text-sm text-emerald-900">
-            {recap.package_type} · <strong>{idr(recap.amount)}</strong> ({recap.payment_method}) · dibayar {fmtDate(wita(recap.invoice_created_at || recap.prepaid_at))}
+            {isRegularVisit(recap) ? 'Reguler (1 sesi)' : recap.package_type} · <strong>{idr(recap.amount)}</strong> ({recap.payment_method}) · dibayar {fmtDate(wita(recap.invoice_created_at || recap.prepaid_at))}
             {recap.receipt_number ? ` · ${recap.receipt_number}` : ''}
           </p>
           <p className="text-xs text-emerald-800">
-            Sesi terhitung terpakai pada hari terapi ({fmtDate(recap.recap_date)}). Masa berlaku paket dihitung dari sesi pertama.
+            {isRegularVisit(recap)
+              ? `Kunjungan reguler 1x, bukan paket. Terapi ${fmtDate(recap.recap_date)}.`
+              : `Sesi terhitung terpakai pada hari terapi (${fmtDate(recap.recap_date)}). Masa berlaku paket dihitung dari sesi pertama.`}
           </p>
           {isOwner && !started && (
             <Button type="button" variant="outline" size="sm" onClick={() => setRefundOpen(true)}>
@@ -192,7 +204,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
                 <SelectTrigger><SelectValue placeholder="Pilih paket" /></SelectTrigger>
                 <SelectContent>
                   {eligible.map((p) => (
-                    <SelectItem key={p.id} value={p.label}>{p.label} ({p.session_count} sesi) · {idr(p.price)}</SelectItem>
+                    <SelectItem key={p.id} value={p.label}>{displayLabel(p)} ({p.session_count} sesi) · {idr(p.price)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -210,7 +222,9 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
             </div>
             {selected && (
               <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
-                Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · berlaku {selected.validity_days} hari sejak sesi pertama. Paket tidak bisa diberi diskon.
+                {isRegularVisit(selected)
+                  ? <>Total <strong>{idr(selected.price)}</strong> · kunjungan reguler 1x. Nominal tetap, tidak ikut diagnosa saat terapi.</>
+                  : <>Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · berlaku {selected.validity_days} hari sejak sesi pertama. Paket tidak bisa diberi diskon.</>}
               </p>
             )}
           </div>
