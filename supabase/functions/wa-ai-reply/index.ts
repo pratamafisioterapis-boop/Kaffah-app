@@ -2443,6 +2443,12 @@ async function tgSendKb(text: string, chatId: string | undefined, kb: any[][]): 
   return out?.result?.message_id ?? null;
 }
 
+/** Draf pesan ke pasien saat owner menolak permintaan home care (pilihan alasan di Telegram). */
+const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
+  lokasi: "Terima kasih sudah menghubungi kami kak 🙏 Untuk saat ini kami belum bisa menjangkau alamat tersebut untuk layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak tetap bisa datang langsung ke klinik kami ya, tim kami siap membantu.",
+  keluhan: "Terima kasih sudah menghubungi kami kak 🙏 Setelah kami tinjau, keluhan yang disampaikan saat ini belum bisa kami tangani melalui layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak bisa berkonsultasi langsung ke klinik kami ya, tim kami siap membantu.",
+};
+
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
 function homecareSummary(r: any, extra = ""): string {
   return `🏠 Permintaan home care\nPemesan: ${r.requester_name}\nHubungan: ${r.relation}\nPasien: ${r.patient_name}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${extra ? `\n\n${extra}` : ""}`;
@@ -2485,27 +2491,39 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     return true;
   }
 
+  // Tidak setuju: owner memilih alasan dulu, lalu AI mengirim draf pesan yang sesuai ke pasien.
   if (data === "hc:n") {
     if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
-    await setStage({ stage: "rejected" });
-    await edit(homecareSummary(row, "❌ Tidak disetujui. Pasien diberi tahu dan chat diserahkan ke admin."));
-    // Pasien diberi tahu bahwa home care belum bisa ditangani; chat diserahkan ke admin supaya AI tidak lanjut mengumpulkan data.
+    await edit(homecareSummary(row, "❌ Pilih alasan penolakan:"), [[
+      { text: "📍 Lokasi di luar jangkauan", callback_data: "hc:r1" },
+      { text: "🩺 Keluhan belum bisa ditangani", callback_data: "hc:r2" },
+    ]]);
+    await answer("Pilih alasan");
+    return true;
+  }
+
+  if (data === "hc:r1" || data === "hc:r2") {
+    if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
+    const reason = data === "hc:r1" ? "lokasi" : "keluhan";
+    const alasan = reason === "lokasi" ? "❌ Tidak disetujui: lokasi." : "❌ Tidak disetujui: keluhan.";
+    await setStage({ stage: "rejected", reject_reason: reason });
+    await edit(homecareSummary(row, `${alasan} Pasien diberi tahu dan chat diserahkan ke admin.`));
     const { data: conv } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
     if (conv) {
       try {
-        await sendText(admin, row.clinic_id, conv,
-          "Mohon maaf kak, untuk saat ini permintaan home care di alamat tersebut belum bisa kami tangani. Terima kasih atas pengertiannya 🙏");
+        await sendText(admin, row.clinic_id, conv, HOMECARE_REJECT_DRAFT[reason]);
       } catch (e) {
         console.error("[wa-ai-reply] kirim penolakan home care gagal", e);
       }
+      // Chat diserahkan ke admin supaya AI tidak lanjut mengumpulkan data untuk permintaan ini.
       await admin.from("wa_inbox_conversations").update({
         ai_handoff: true,
-        ai_handoff_reason: "Permintaan home care tidak disetujui (alamat/keluhan belum bisa ditangani)",
+        ai_handoff_reason: `Permintaan home care tidak disetujui (${reason === "lokasi" ? "lokasi di luar jangkauan" : "keluhan belum bisa ditangani"})`,
         ai_handoff_priority: "normal",
         ai_handoff_at: new Date().toISOString(),
       }).eq("id", row.conversation_id);
     }
-    await answer("Ditandai tidak disetujui");
+    await answer("Pesan terkirim ke pasien");
     return true;
   }
 
