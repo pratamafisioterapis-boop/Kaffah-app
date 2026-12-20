@@ -308,3 +308,11 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Setelah jam dipilih, owner memilih tipe waktu di Telegram: **Dalam jam kerja** (`hc:d`) atau **Luar jam kerja** (`hc:l`). Disimpan di `wa_homecare_requests.homecare_time_type` (migrasi `20261220150000_homecare_time_type.sql`). Tipe waktu ini menentukan langkah tarif saat booking home care dibuat (tahap 4).
 - Tidak setuju (`hc:n`): permintaan berstatus `rejected`, pasien dikirimi pesan "home care belum bisa kami tangani untuk alamat tersebut", lalu chat diserahkan ke admin (`ai_handoff`). Diagnosa atau keluhan yang tidak disetujui owner juga ditangani dengan cara ini.
 - Tidak setuju (`hc:n`) sekarang meminta alasan dulu: **Lokasi di luar jangkauan** (`hc:r1`) atau **Keluhan belum bisa ditangani** (`hc:r2`). Pesan ke pasien dipilih sesuai alasan (`HOMECARE_REJECT_DRAFT`), lalu chat diserahkan ke admin. Alasan disimpan di `wa_homecare_requests.reject_reason` (migrasi `20261220160000_homecare_reject_reason.sql`).
+
+## Home care: terapis, konfirmasi pasien, booking (tahap 4)
+- Setelah tipe waktu dipilih (`hc:d`/`hc:l`), AI mengirim permintaan ke terapis yang dipilih: template `homecare_cek_terapis` (parameter: nama_terapis, keluhan, alamat, jam). Stage menjadi `therapist_asked`.
+- Teks biasa dipakai bila jendela 24 jam terbuka, template bila tertutup (`sendHomecareTo`). Berlaku untuk terapis dan pasien.
+- Balasan terapis (dicek di `enqueue` sebelum relay biasa): AI membaca hari dan kesediaan, lalu stage menjadi `schedule_asked`. Pasien dikirimi konfirmasi: template `homecare_konfirmasi_jadwal` (sapaan, keluhan, alamat, hari, jam, terapis, biaya). Ringkasan ke Telegram. Jika tidak jelas, admin diberi tahu di Telegram.
+- Balasan pasien (dicek sebelum aturan home care): YA membuat booking home care lewat `create_appointment_safe` (`p_is_homecare: true`), menyimpan `homecare_time_type`, lalu memanggil `process-booking-whatsapp-now` dengan `is_homecare: true`. Stage `booked`. Tidak ya/tidak: admin diberi tahu, chat diserahkan.
+- Booking memakai data tamu (`p_guest_*`), tanpa `patient_id`. Belum ada penautan ke data pasien yang sudah terdaftar.
+- Template `homecare_cek_terapis` dan `homecare_konfirmasi_jadwal` harus disetujui Meta dan parameternya sesuai nama di atas sebelum bisa dipakai.
