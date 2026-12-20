@@ -64,6 +64,7 @@ const HELP = [
   "Grup booking (baru, reschedule, cancelled, dihapus): ketik /grup_booking di grupnya.",
   "Grup pengajuan admin/terapis (izin, tukar shift/jadwal, template SOAP, pengecualian; dengan tombol Setujui/Tolak): ketik /grup_pengajuan di grupnya.",
   "Grup follow up booking (percakapan jadwal yang belum selesai ditangani AI): ketik /grup_followupbooking di grupnya.",
+  "Grup home care (permintaan home care, pilih terapis dan jam): ketik /grup_homecare di grupnya.",
   "Grup waiting list (slot kosong cocok + pasien yang masuk waiting list): ketik /grup_waitinglist di grupnya.",
   "Grup izin: ketik /grup_izin di grupnya. Hasil /izin yang dikonfirmasi juga dikirim ke grup itu.",
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
@@ -557,8 +558,9 @@ async function handleUpdate(update: any) {
     pesanterapis: { route: "pesan_terapis", label: "pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis) dan balasan terapis" },
     ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
     threads: { route: "threads_engagement", label: "draf komentar Threads engagement (Setujui/Buat ulang/Lewati)" },
+    homecare: { route: "homecare", label: "permintaan home care (Setuju/Tidak setuju, pilih terapis dan jam)" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
