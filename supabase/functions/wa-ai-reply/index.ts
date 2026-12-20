@@ -2446,7 +2446,7 @@ async function tgSendKb(text: string, chatId: string | undefined, kb: any[][]): 
 /** Draf pesan ke pasien saat owner menolak permintaan home care (pilihan alasan di Telegram). */
 const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
   lokasi: "Terima kasih sudah menghubungi kami kak 🙏 Untuk saat ini kami belum bisa menjangkau alamat tersebut untuk layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak tetap bisa datang langsung ke klinik kami ya, tim kami siap membantu.",
-  keluhan: "Terima kasih sudah menghubungi kami kak 🙏 Setelah kami tinjau, keluhan yang disampaikan saat ini belum bisa kami tangani melalui layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak bisa berkonsultasi langsung ke klinik kami ya, tim kami siap membantu.",
+  keluhan: "Terima kasih sudah menghubungi kami kak 🙏 Setelah kami tinjau, keluhan yang disampaikan saat ini belum bisa kami tangani melalui layanan home care. Mohon maaf atas ketidaknyamanannya. Terima kasih atas pengertiannya.",
 };
 
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
