@@ -177,7 +177,7 @@ export function phoneVariants(waId: string): string[] {
 
 /** Sapaan yang dikenali di depan nama (huruf kecil) -> bentuk baku di guest name. */
 const TITLE_MAP: Record<string, string> = {
-  ka: "Ka", kak: "Ka", ibu: "Ibu", bu: "Ibu", bapak: "Bapak", pak: "Bapak",
+  ka: "Ka", kak: "Ka", kakak: "Ka", ibu: "Ibu", bu: "Ibu", bapak: "Bapak", pak: "Bapak",
   mas: "Mas", mbak: "Mbak", mba: "Mbak", mb: "Mbak", om: "Om", tante: "Tante",
 };
 

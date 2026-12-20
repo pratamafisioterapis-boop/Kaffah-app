@@ -122,6 +122,7 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   pasien terbaru yang dibuatkan draf setelah jeda (pesan beruntun digabung).
 - Perintah: `/status`, `/jeda`, `/aturan` (daftar), `/hapus N`, `/skor`.
 - Pesan tombol template (`msg_type = button`) diperlakukan seperti teks: "Hadir" dibalas "Terima kasih atas konfirmasinya ya {sapaan} 🙏", "Reschedule"/"Cancel" ditangani AI. Template pengingat hanya ada di Watzap, jadi untuk tombol dan balasan teks singkat (≤40 huruf) AI ikut membaca template 36 jam terakhir dari Watzap untuk mengetahui sapaan (satu nomor banyak pasien: sapa orang tua).
+- Tombol **"Cek Jadwal Tersedia"** (template pengingat paket `paket_sisa_sesi`): AI memanggil `lookup_patient`, lalu `get_available_slots` untuk **besok** dengan terapis langganan urutan pertama (`therapist_history`) dan menampilkan jadwal terapis itu saja. Bila terapis langganan tidak punya slot besok, dicek hari berikutnya untuk terapis yang sama; terapis lain hanya dengan persetujuan pasien. Hanya menampilkan jadwal, tidak membooking sebelum pasien memilih jam.
 
 ## Waiting list
 - Tabel `waiting_list` (migrasi `20261121100000_waiting_list.sql`): nomor pasien, nama, tanggal yang diinginkan, jam (`time_from`/`time_to` atau label pagi/siang/sore/malam/bebas), terapis pria/wanita/bebas, catatan, status (waiting, notified, booked, cancelled), sumber (`ai_whatsapp`/`manual`).
@@ -248,6 +249,19 @@ Admin lalu mengabari pasien dari halaman Waiting List ("Kabari via WA").
 
 ### Lampiran dilewati
 `wa-watzap-webhook` hanya memberi tahu AI untuk pesan `text` dan `button`. Gambar, dokumen, voice note, stiker, lokasi, dll. tidak dibaca dan tidak dibalas AI (tidak ada draf Telegram); admin yang menangani. Pesan tetap tersimpan di inbox.
+
+## Follow-up otomatis setelah pesan jadwal (`followupScan`, `_shared/wa_followup.ts`)
+Pasien yang sudah diberi jadwal (pesan klinik terakhir berisi "jadwal"/"slot"/"tersedia"/jam seperti 10.00) tetapi belum membalas:
+- Follow-up 1 sekitar **3 jam** setelah pesan jadwal, hanya saat jam buka (`business_hours`).
+- Follow-up 2 **besok pukul 12.00 WITA**, hanya bila masih belum dibalas. Setelah itu berhenti.
+- Pasien membalas, atau klinik mengirim pesan lain, membuat follow-up berhenti (status `stopped`).
+- Dilewati (status `skipped`) bila chat dijeda/diserahkan ke admin, nomor diabaikan, atau jalur dimatikan owner. Di dalam 24 jam sejak pesan pasien terakhir, teks bebas sesuai langkah (`FOLLOWUP_TEXTS`). Di luar itu, satu template Meta untuk langkah mana pun (Watzap saja; nama `FOLLOWUP_TEMPLATE_NAME` di `_shared/wa_followup.ts` = `follow_up_jadwal`, sudah APPROVED Meta, bahasa `id`; tidak memakai secret). Body template: `{{salam}} kak, kami mau menanyakan apakah jadwal konsultasi yang kami kirim sudah cocok? Kalau kakak masih ingin booking atau ada yang ingin ditanyakan soal keluhannya, kami siap bantu kapan saja ya.` dengan parameter bernama `salam` = Selamat pagi/siang/sore/malam (WITA: <11.00, <15.00, <18.00, selainnya malam). Bagian setelah sapaan harus sama persis dengan `FOLLOWUP_TEMPLATE_TAIL` di `_shared/wa_followup.ts`. Bila template belum diset atau jalurnya Bablast, follow-up dilewati (status `done`).
+- Teks ada di `FOLLOWUP_TEXTS` (`_shared/wa_followup.ts`) dan dikirim lewat `sendText` sesuai jalur pesan terakhir (Watzap/Bablast).
+- Tabel `wa_schedule_followups` (satu baris per pesan jadwal), migrasi `20261220130000_wa_schedule_followup.sql`.
+- **Mati secara default.** Nyalakan per klinik dengan `update wa_ai_settings set followup_enabled = true where clinic_id = '<clinic_id>';` (AI harus `enabled` dan `mode = 'live'`). Tidak ada tombol di aplikasi.
+- Saat dinyalakan, hanya pesan jadwal yang berumur sekitar 3 jam yang didaftarkan; riwayat lama tidak dikirimi follow-up.
+- Pesan jadwal yang berisi "booking" tanpa menyebut jadwal tidak dihitung. Konfirmasi booking yang menyebut "jadwal" bisa ikut terdaftar; bila itu mengganggu, persempit `isScheduleOffer`.
+- Uji: `node --experimental-strip-types scripts/test-wa-followup.ts`.
 
 ## Follow-up kondisi -> ajakan review Google (khusus Kaffah)
 

@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import { clinicShifted } from '@/lib/clinicTime';
+import { isNoExpiryPackage } from '@/lib/packageValidity';
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 // Kunjungan reguler 1x (bukan paket): tersimpan sebagai 'REGULER' di tipe_paket.
@@ -253,7 +254,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
               <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
                 {isRegularVisit(selected)
                   ? <>Total <strong>{idr(selected.price)}</strong> · kunjungan reguler 1x. Nominal tetap, tidak ikut diagnosa saat terapi.</>
-                  : <>Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · berlaku {selected.validity_days} hari sejak sesi pertama. Paket tidak bisa diberi diskon.</>}
+                  : <>Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · {isNoExpiryPackage(selected.label) ? 'tanpa masa berlaku' : `berlaku ${selected.validity_days} hari sejak sesi pertama`}. Paket tidak bisa diberi diskon.</>}
               </p>
             )}
           </div>

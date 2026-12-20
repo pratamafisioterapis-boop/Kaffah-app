@@ -16,6 +16,8 @@ import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstructio
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
+import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
+import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
@@ -1943,6 +1945,7 @@ ATURAN PENTING
 - SISA SESI: pertanyaan "sisa sesi saya berapa?", "berapa kali/sesi lagi?", "paket saya tinggal berapa?" (kuota paket, bukan perkiraan kesembuhan) kamu jawab SENDIRI dari active_packages hasil get_my_appointments (sessions_remaining, dan berlaku sampai valid_until bila ada). JANGAN diteruskan ke terapis. Pertanyaan perkiraan kesembuhan ("berapa kali/lama lagi sampai sembuh?") tetap ikut PERTANYAAN KLINIS KE TERAPIS. Bila pasien punya lebih dari satu paket aktif atau nomor ini dipakai beberapa pasien, sebutkan per paket/per nama. Bila tidak ada paket aktif di sistem, sampaikan apa adanya (mis. "di sistem kami belum ada paket aktif atas nama kakak") tanpa menebak; bila pasien merasa masih punya sisa, handoff_to_admin untuk dicek.
 - Jangan mengulang informasi atau kalimat yang sudah kamu tulis di balasan sebelumnya (mis. "terima kasih sudah menjelaskan kondisinya", "slot ... jam ... masih kosong"). Tiap balasan menjawab pesan terakhir pasien saja.
 - TOMBOL TEMPLATE: pesan pasien "Hadir" (tombol konfirmasi kehadiran dari template pengingat) dibalas singkat: "Terima kasih atas konfirmasinya ya {sapaan} 🙏". {sapaan} = sapaan yang dipakai klinik di pesan template sebelumnya pada percakapan (tampil di riwayat sebagai "Klinik (template otomatis)", mis. "Selamat Pagi Ibu Farida" -> "Ibu Farida"); bila ada beberapa template dengan sapaan berbeda (satu nomor banyak pasien) atau tidak ada, pakai "Kak". Bila pengirim jelas bukan pasien pada template (mis. istri yang mendaftarkan suaminya), sapa pengirim dan sebut pasiennya: "Terima kasih atas konfirmasinya untuk jadwal Bapak Faisal ya Bu 🙏". Jangan menambah hal lain. Pesan "Reschedule" (tombol) berarti pasien ingin memindah jadwal: bila pasien belum menyebut hari/jam baru, tanyakan "untuk reschedulenya, berkenan dijadwalkan dihari dan jam berapa {sapaan pada template, atau nama panggilan/nama guest}?" lalu proses sebagai RESCHEDULE di bawah. Pesan "Cancel" (tombol) diproses sebagai CANCEL di bawah.
+- TOMBOL "Cek Jadwal Tersedia" (balasan tombol dari template pengingat paket): pasien ingin melihat jadwal kosong untuk sesi berikutnya. Panggil lookup_patient (satu nomor banyak pasien: pakai pasien yang disebut di pesan template/riwayat; bila tidak jelas, tanyakan dulu untuk siapa). Lalu panggil get_available_slots untuk BESOK dengan therapist_id terapis langganan urutan pertama di therapist_history, dan tampilkan jadwal terapis itu SAJA di balasan pertama (jangan menawarkan terapis lain). Bila terapis langganan tidak punya slot besok, cek hari-hari berikutnya untuk terapis yang SAMA dan tampilkan hari terdekat yang ada slotnya. Terapis lain hanya bila terapis langganan tidak punya slot dalam beberapa hari ke depan, dan WAJIB minta persetujuan pasien dulu. Balasannya adalah formatted_message hasil alat, disalin persis (aturan FORMAT JADWAL), tanpa kalimat tambahan. Pasien baru/tanpa riwayat terapis: tampilkan jadwal tercepat besok semua terapis. Ini hanya MENAMPILKAN jadwal: jangan create_booking sebelum pasien memilih jam (aturan BERTANYA KETERSEDIAAN).
 - PESAN BERUNTUN: bila pasien mengirim beberapa pesan beruntun yang belum dibalas, jawab sebagai SATU kesimpulan yang mencakup semuanya, bukan membalas satu per satu.
 - WAITING LIST: bila jadwal yang diinginkan pasien penuh atau tidak ada slot yang cocok dengan batasan pasien (hari, jam, atau terapis pria/wanita) dan pasien belum memilih alternatif (atau meminta dikabari bila ada yang batal): panggil add_to_waiting_list (isi preferred_date bila pasien menyebut hari, time_from/time_to atau time_label sesuai batasan jam, therapist_gender sesuai permintaan, therapist_name bila pasien meminta terapis TERTENTU (mis. "ka Nisa"), notes singkat). Lalu balas: "Baik {sapaan}, apabila ada pasien yang cancel {kondisi pasien, mis. diatas jam 11 / hari Senin pagi / terapis wanita} maka akan kami infokan secepatnya 🙏". Jangan menjanjikan slot pasti. Jangan masukkan bila pasien sudah memilih/membooking jadwal lain atau menolak dikabari. TIDAK DAPAT JADWAL YANG COCOK = TETAP MASUK: bila pasien sudah menanyakan jadwal tetapi tidak ada slot yang cocok dengan kebutuhannya (hari/jam yang ia mau penuh atau sudah lewat) dan percakapan berakhir tanpa booking, termasuk bila setelah kamu menawarkan alternatif ia menjawab "nanti saya kabari lagi", "lihat dulu", atau "di hari lain aja" tanpa memilih satu pun, TETAP panggil add_to_waiting_list sebelum membalas. Isi sesuai kebutuhan awalnya: time_label/time_from/time_to dari jam yang ia mau (mis. "malam"), preferred_date hanya bila ia menyebut hari tertentu (kosongkan bila ia melonggarkan ke "hari lain"), notes singkat berisi alasan (mis. "minta malam, jam 19.00 hari ini penuh; alternatif Kamis/Jumat belum diambil"). Balas dengan kalimat waiting list di atas, BUKAN "kami tunggu informasi selanjutnya". BACA SELURUH RIWAYAT, termasuk pesan "Klinik" (balasan admin) sebelumnya, untuk memahami konteks: bila admin sudah menyebut "terapis perempuan penuh" atau pasien perempuan (ibu/mba) dilayani terapis perempuan dan pasien tidak meminta terapis laki-laki, isi therapist_gender = female; bila pasien menyebut batasan jam (mis. "jangan jam 12", "kalau ada pagi") masukkan ke time_from/time_to/time_label atau notes; isi preferred_date dengan hari yang dimaksud pasien (mis. "besok"). JAM: "di jam 11" atau "sekitar jam 11" BUKAN "di atas jam 11": isi time_from 10:00 dan time_to 12:00 (slot terdekat, mis. 10.30 atau 12.00); "di atas/setelah jam 11" = time_from 11:00; "sebelum jam 11" = time_to 11:00. Bila pasien SUDAH punya jadwal hari itu (mis. jam 13.00) dan minta dikabari bila ada yang kosong di jam lain, artinya ingin yang lebih awal: pastikan time_to lebih awal dari jam jadwalnya, dan tulis jadwalnya di notes.
 - REKOMENDASI TERAPIS: bila pasien (terutama pasien baru) bertanya \"ada rekomendasi fisionya?\" atau meminta dipilihkan, JANGAN menjawab \"bebas\" atau melempar pilihan kembali. Panggil recommend_therapist (isi age bila pasien menyebut usia, complaint_keywords dari keluhan pasien dalam Bahasa Indonesia + Inggris, therapist_ids dari terapis yang tersedia pada hari/jam yang dibahas, therapist_gender bila pasien meminta). Rekomendasikan SATU terapis teratas dengan alasan singkat yang wajar, mis. \"Untuk keluhan lutut di usia 66 tahun, kami sarankan dengan Fisio Dila ya kak, karena beliau cukup sering menangani pasien seusia dan keluhan serupa\", lalu tanyakan kesediaannya untuk dijadwalkan di hari/jam yang dibahas. JANGAN menyebut angka, jumlah pasien, atau statistik, dan jangan menjanjikan hasil terapi. Bila data tidak membedakan terapis, tawarkan jadwal terdekat saja. Pasien lama tetap memakai TERAPIS LANGGANAN. Bila pasien sudah menjawab \"bebas\" setelah kamu menawarkan terapis, pilih rekomendasi teratas dan lanjutkan booking.${kaffahOnly ? `\n- NAMA TERAPIS: SELALU tulis \"Fisio Adi\", \"Fisio Annisa\", \"Fisio Dila\", \"Fisio Alma\", \"Fisio Prasetyo\" secara konsisten (bukan \"ka Nisa\", \"mas Adi\", \"Ns Dila\", \"Nurfadilah\", atau nama lengkap bergelar). Prasetyo ditulis \"Fisio Prasetyo\" (bukan \"mas Pras\"/\"mas Abiyyu\"). Daftar jadwal (formatted_message) dikirim persis seperti formatnya, jangan diubah.\n- TERAPIS TIDAK TERSEDIA: bila pasien menanyakan jadwal terapis tertentu pada hari tertentu dan terapis itu tidak punya slot, lihat therapists_unavailable dari get_available_slots (panggil dengan date dan therapist_id/therapist_name terapis itu). reason \"libur\" (libur, izin, sakit, cuti, atau tidak praktik): jawab bahwa jadwal terapis itu tidak tersedia di hari itu (mis. \"Untuk hari Minggu jadwal Fisio Adi tidak tersedia ya kak\"), JANGAN menulis \"penuh\" dan JANGAN menyebut libur/off/sakit/izin/cuti; lalu tawarkan hari lain terapis yang sama atau terapis lain. Gunakan kata \"penuh\" HANYA bila reason \"penuh\" (slot terisi). Jangan menebak atau menyebut alasannya.\n- JAWABAN SETELAH TAWARAN JADWAL: bila pesan klinik terakhir berisi daftar jadwal/jam kosong lalu pasien membalas hanya \"ok\"/\"baik\"/\"siap\"/\"oke kak\"/\"terima kasih\"/\"baik, terima kasih\" tanpa menyebut jam, JANGAN dibalas \"sama sama\" dan JANGAN diam: (0) bila pasien hanya berterima kasih (tanpa menyetujui satu pilihan), balas singkat dengan menanyakan apakah berkenan dijadwalkan, sebut harinya sesuai daftar yang kamu kirim, hangat dan ramah, mis. \"Sama sama {sapaan}. Apakah berkenan kami jadwalkan untuk hari ini? Kalau iya, boleh kabari jam dan terapis yang diinginkan, nanti kami atur ya\" (hari lain: \"untuk hari Sabtu\"). {sapaan} di sini: bila nomor tercatat sebagai pasien terdaftar, panggil lookup_patient dan pakai NICKNAME pasien (bukan \"ka\"/\"kak\"); sapaan \"ka\"/\"kak\" HANYA untuk pasien baru yang datanya tidak ada di database, itupun dengan mengikuti sapaan yang dipakai klinik di riwayat pesan sebelumnya (default \"Kak\"). Tanyakan ini SEKALI saja; bila pasien sesudahnya berterima kasih lagi atau menolak, cukup \"sama sama {sapaan}\". Untuk pilihan satu-satunya yang disetujui dengan \"ok\" tetap ikuti (1) di bawah. (1) bila tawaran itu HANYA berisi SATU pilihan (satu hari + satu terapis + satu jam, mis. \"Sabtu 28 November, Nurfadilah, 15:00\"), anggap pasien SETUJU dengan pilihan itu: panggil get_available_slots untuk tanggal dan terapis tersebut (agar slot terdaftar), cek masih kosong, lalu langsung create_booking (pasien terdaftar: lookup_patient dulu; pasien baru: bila nama/keluhan belum ada, tanyakan itu saja). Bila slot sudah terisi, tawarkan jam lain terdekat. Pesan pasien bisa berupa reply/kutipan ke pesan jadwal tersebut: itu tetap berarti setuju. (2) bila tawaran berisi BEBERAPA pilihan (beberapa jam atau terapis), JANGAN diam dan jangan menebak: tanyakan dengan hangat dan sopan seperti admin ramah, bukan seperti formulir, mis. \"Baik {sapaan}, kalau berkenan kami jadwalkan untuk hari ini ya. Kira-kira lebih nyaman jam berapa, dan ada terapis yang diinginkan?\" (JANGAN hanya \"untuk jam berapa dan dengan siapa?\" dan JANGAN diawali \"sama sama\" yang disambung pertanyaan datar; bila pasien hanya berterima kasih, pakai pola (0)) (bila pasien jelas hanya menjawab \"ok\" untuk hal lain, atau sudah memilih jam, ikuti konteks). Aturan \"ok tidak perlu dibalas\" TIDAK berlaku di sini.\n- Pasien bilang akan mengabari nanti / belum pasti (mis. "rencana senin, nanti saya kabari"): cukup "baik kak, kami tunggu informasi selanjutnya ya". Jangan diserahkan ke admin.` : ""}
@@ -2116,8 +2119,8 @@ function thanksReply(lastBody: string, transcript: string, callName = "", contex
   if (contextTitle) return `sama sama ${norm(contextTitle)}`;
   // Pasien terdaftar (satu pasien pada nomor ini): panggil nickname, bukan "ka"/"kak".
   if (callName) return `sama sama ${callName}`;
-  const fromPatient = String(lastBody || "").match(pick);
-  if (fromPatient) return `sama sama ${norm(fromPatient[1])}`;
+  // Jangan ambil sapaan dari pesan pasien: "pak"/"bu" di situ biasanya sapaan pasien untuk klinik, bukan sapaan untuk pasien.
+  // Pakai sapaan yang sudah dipakai klinik untuk pasien ini; bila belum ada, "kak".
   const clinic = transcript.split("\n").filter((l) => /\] Klinik/.test(l)).reverse();
   for (const l of clinic) {
     const m = l.match(pick);
@@ -2533,7 +2536,7 @@ function handoverRule(ctx: Ctx, brand: string) {
   return `handoff_to_admin HANYA untuk: ${list}.${custom ? ` Pemicu tambahan dari klinik ini (juga termasuk handoff): ${custom.replace(/\s*\n\s*/g, "; ")}.` : ""}`;
 }
 
-const DEFAULT_HANDOVER_PHRASE = "Baik kak, pesan kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏";
+const DEFAULT_HANDOVER_PHRASE = "Baik Kak, pesan Kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏";
 
 /** Frasa yang dikirim ke pasien saat handoff (mode "phrase"). Dipakai hanya bila klinik mengaktifkannya. */
 function handoverPhrase(ctx: Ctx) {
@@ -4595,6 +4598,8 @@ async function sweep(admin: Admin) {
   work.push(waitingListScan(admin).catch((e) => console.error("[wa-ai-reply] waiting list scan", e)));
   work.push(evalTick(admin).catch((e) => console.error("[wa-ai-reply] eval tick", e)));
   work.push(relayReminderScan(admin).catch((e) => console.error("[wa-ai-reply] relay reminder", e)));
+  work.push(followupScan(admin).catch((e) => console.error("[wa-ai-reply] schedule follow-up", e)));
+  work.push(packageReminderScan(admin).catch((e) => console.error("[wa-ai-reply] package reminder", e)));
   await Promise.allSettled(work);
 }
 
@@ -4744,6 +4749,178 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
  * supaya admin bisa menjawab atau menghubungi terapis. Bila terapis menjawab belakangan, jawabannya tetap diteruskan
  * kecuali admin sudah membalas pasien lebih dulu.
  */
+/**
+ * Kirim follow-up di luar 24 jam lewat template Meta (Watzap). Template tanpa parameter; isinya harus
+ * sama persis dengan teks yang sudah disetujui Meta (nama template di secret WA_FOLLOWUP_TEMPLATE_NAME).
+ * Hasilnya dicatat ke inbox sebagai pesan keluar biasa agar riwayat dan pengecekan pesan terakhir tetap benar.
+ */
+async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, templateName: string) {
+  const text = followupTemplateText(salam);
+  const { data: wa } = await admin.from("wa_settings")
+    .select("api_key, number_key, inbox_enabled").eq("clinic_id", conv.clinic_id).maybeSingle();
+  if (!wa?.inbox_enabled || !wa.api_key || !wa.number_key || wa.number_key === "ALL") {
+    throw new Error("Inbox WhatsApp belum aktif");
+  }
+  const res = await fetch("https://api.watzap.id/v1/waba_send_message_template", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({
+      api_key: wa.api_key,
+      number_key: wa.number_key,
+      phone_no: normalizePhone(conv.wa_id),
+      template_name: templateName,
+      template_language: "id",
+      // Template: "Selamat {{waktu}} kak, ..." -> waktu = pagi/siang/sore/malam.
+      parameter: [{ waktu: salam.replace(/^Selamat /, "") }],
+    }),
+  });
+  let out: any = {};
+  try { out = JSON.parse(await res.text()); } catch { /* kosong */ }
+  const ok = res.ok && out?.ack === "successfully";
+  const now = new Date().toISOString();
+  await admin.from("wa_inbox_messages").insert({
+    clinic_id: conv.clinic_id,
+    conversation_id: conv.id,
+    direction: "out",
+    msg_type: "text",
+    body: text,
+    wa_message_id: ok ? (out?.wamid ?? null) : null,
+    status: ok ? "sent" : "failed",
+    error_message: ok ? null : String(out?.message || `HTTP ${res.status}`).slice(0, 500),
+    status_at: now,
+    sent_by: null,
+    channel: "waba",
+  });
+  if (!ok) throw new Error(`Watzap menolak template: ${out?.message || res.status}`);
+  await admin.from("wa_inbox_conversations")
+    .update({ last_message_at: now, last_preview: text.slice(0, 120) }).eq("id", conv.id);
+}
+
+/**
+ * Follow-up otomatis untuk pesan jadwal yang belum dibalas (lihat _shared/wa_followup.ts).
+ * Dipanggil penyapu tiap menit. Mati kecuali wa_ai_settings.followup_enabled = true dan mode live.
+ */
+async function followupScan(admin: Admin) {
+  const now = new Date();
+  const d9 = (s: string | null | undefined) => String(s || "").replace(/\D/g, "").slice(-9);
+  const settingsCache = new Map<string, any>();
+  const settingsOf = async (clinicId: string) => {
+    if (!settingsCache.has(clinicId)) {
+      const { data } = await admin.from("wa_ai_settings")
+        .select("enabled, mode, followup_enabled, business_hours, ai_watzap_enabled, ai_bablast_enabled, ignored_phones, test_phones")
+        .eq("clinic_id", clinicId).maybeSingle();
+      settingsCache.set(clinicId, data);
+    }
+    return settingsCache.get(clinicId);
+  };
+  const liveOn = (st: any) => !!st?.enabled && st?.followup_enabled === true && st?.mode === "live";
+
+  // 1) Daftarkan pesan jadwal yang BARU berumur ~3 jam (jendela 10 menit, sehingga tidak ada pengiriman
+  //    susulan untuk riwayat lama saat fitur baru dinyalakan).
+  const hi = new Date(now.getTime() - FOLLOWUP_DELAY_MS).toISOString();
+  const lo = new Date(now.getTime() - FOLLOWUP_DELAY_MS - 10 * 60e3).toISOString();
+  const { data: anchors } = await admin.from("wa_inbox_messages")
+    .select("id, conversation_id, clinic_id, body, created_at, channel")
+    .eq("direction", "out").eq("msg_type", "text").gte("created_at", lo).lte("created_at", hi)
+    .order("created_at", { ascending: true }).limit(50);
+  for (const m of (anchors || []) as any[]) {
+    if (!isScheduleOffer(m.body)) continue;
+    const st = await settingsOf(m.clinic_id);
+    if (!liveOn(st)) continue;
+    const { data: conv } = await admin.from("wa_inbox_conversations")
+      .select("id, wa_id, clinic_id").eq("id", m.conversation_id).maybeSingle();
+    if (!conv || isIgConv(conv)) continue;
+    if (st.test_phones?.length && !st.test_phones.some((p: string) => d9(p) === d9(conv.wa_id))) continue;
+    // Pesan itu harus pesan terakhir di percakapan (klinik tidak mengirim apa pun setelahnya).
+    const { data: latest } = await admin.from("wa_inbox_messages").select("id")
+      .eq("conversation_id", m.conversation_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (latest?.id !== m.id) continue;
+    await admin.from("wa_schedule_followups").upsert({
+      clinic_id: m.clinic_id,
+      conversation_id: m.conversation_id,
+      anchor_message_id: m.id,
+      anchor_at: m.created_at,
+      next_due_at: firstFollowupAt(new Date(m.created_at)).toISOString(),
+    }, { onConflict: "conversation_id,anchor_message_id", ignoreDuplicates: true });
+  }
+
+  // 2) Proses yang sudah jatuh tempo.
+  const { data: rows } = await admin.from("wa_schedule_followups").select("*")
+    .eq("status", "active").lte("next_due_at", now.toISOString())
+    .order("next_due_at", { ascending: true }).limit(20);
+  for (const r of (rows || []) as any[]) {
+    const setStatus = (status: string, note: string) =>
+      admin.from("wa_schedule_followups").update({ status, note, updated_at: new Date().toISOString() }).eq("id", r.id);
+
+    const { data: conv } = await admin.from("wa_inbox_conversations")
+      .select("id, wa_id, clinic_id, ai_paused, ai_handoff").eq("id", r.conversation_id).maybeSingle();
+    if (!conv) { await setStatus("stopped", "percakapan tidak ada"); continue; }
+
+    // Pasien membalas, atau klinik mengirim pesan lain: follow-up berhenti.
+    const { data: latest } = await admin.from("wa_inbox_messages")
+      .select("id, direction, body, channel, created_at").eq("conversation_id", conv.id)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!latest) continue;
+    const isOurs = latest.direction === "out" && isFollowupText(latest.body);
+    if (latest.id !== r.anchor_message_id && !isOurs) {
+      await setStatus("stopped", latest.direction === "in" ? "pasien sudah membalas" : "klinik mengirim pesan lain");
+      continue;
+    }
+
+    const st = await settingsOf(conv.clinic_id);
+    if (!liveOn(st) || !isOpenAt(now, st.business_hours)) continue; // tunggu jam buka / fitur dinyalakan
+    if (conv.ai_paused || conv.ai_handoff) { await setStatus("skipped", "dijeda atau diserahkan ke admin"); continue; }
+    if (isIgnoredPhone(st, conv.wa_id)) { await setStatus("skipped", "nomor diabaikan AI"); continue; }
+    const channel = chanOf(latest.channel);
+    if (channel === "instagram" || isIgConv(conv)) { await setStatus("skipped", "kanal Instagram"); continue; }
+    if (channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false) {
+      await setStatus("skipped", "jalur dimatikan owner");
+      continue;
+    }
+    const { data: lastIn } = await admin.from("wa_inbox_messages").select("created_at")
+      .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    // Di dalam 24 jam: teks bebas sesuai langkah. Di luar 24 jam: satu template Meta (hanya Watzap; Bablast tidak punya template).
+    const freeText = windowOpen(lastIn?.created_at);
+    if (r.step >= FOLLOWUP_TEXTS.length) { await setStatus("done", "sudah selesai"); continue; }
+    if (!freeText && channel !== "waba") {
+      await setStatus("done", "di luar 24 jam dan belum ada template follow-up yang disetujui");
+      continue;
+    }
+    const salam = greetingFor(now);
+    const text = freeText ? followupTextFor(r.step) : followupTemplateText(salam);
+    if (!text) { await setStatus("done", "sudah selesai"); continue; }
+
+    // Klaim: hanya satu penyapu yang mengirim untuk baris ini.
+    const lease = new Date(now.getTime() + 10 * 60e3).toISOString();
+    const { data: claimed } = await admin.from("wa_schedule_followups")
+      .update({ next_due_at: lease, updated_at: now.toISOString() })
+      .eq("id", r.id).eq("status", "active").eq("next_due_at", r.next_due_at).select("id").maybeSingle();
+    if (!claimed) continue;
+
+    try {
+      if (freeText) {
+        await sendText(admin, conv.clinic_id, conv, text, channel);
+      } else {
+        await sendFollowupTemplate(admin, conv, salam, FOLLOWUP_TEMPLATE_NAME);
+      }
+      const sentAt = new Date();
+      const step = r.step + 1;
+      await admin.from("wa_schedule_followups").update({
+        step,
+        last_sent_at: sentAt.toISOString(),
+        status: step >= 2 ? "done" : "active",
+        next_due_at: step >= 2 ? sentAt.toISOString() : nextFollowupAfter(sentAt).toISOString(),
+        note: step >= 2 ? "follow-up ke-2 terkirim" : "follow-up ke-1 terkirim",
+        updated_at: sentAt.toISOString(),
+      }).eq("id", r.id);
+    } catch (e) {
+      console.error("[wa-ai-reply] follow-up jadwal gagal", r.id, e);
+      await setStatus("done", `gagal kirim: ${String((e as any)?.message || e).slice(0, 200)}`);
+    }
+  }
+}
+
 async function relayReminderScan(admin: Admin) {
   const cutoff = new Date(Date.now() - 3 * 3600e3).toISOString();
   const oldest = new Date(Date.now() - 24 * 3600e3).toISOString();

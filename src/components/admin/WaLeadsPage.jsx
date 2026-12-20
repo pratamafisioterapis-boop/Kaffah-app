@@ -39,13 +39,13 @@ function buildDraft(lead, clinicName) {
   const n = lead.next_touch_no;
   if (lead.segment === 'lama') {
     const terapis = lead.last_therapist ? ` dengan ${lead.last_therapist}` : '';
-    if (n === 1) return `${sapa} 😊 Tadi sempat menanyakan jadwal terapi ya? Kalau Kakak mau lanjut sesi${terapis}, kabari hari dan jam yang Kakak inginkan, nanti kami bantu cek slot kosongnya 🙏`;
+    if (n === 1) return `${sapa} 😊 Tadi sempat menanyakan jadwal terapi ya? Kalau Kak mau lanjut sesi${terapis}, kabari hari dan jam yang Kak inginkan, nanti kami bantu cek slot kosongnya 🙏`;
     if (n === 2) return `${sapa}, semoga kondisinya makin membaik 🙏 Kalau berkenan lanjut terapi${klinik}, tinggal balas hari dan jam yang diinginkan, kami bantu booking-kan.`;
-    return `${sapa}, ini pesan terakhir dari kami ya 🙏 Kapan pun Kakak siap lanjut terapi, chat kami saja, nanti kami bantu atur jadwalnya. Sehat selalu 🤍`;
+    return `${sapa}, ini pesan terakhir dari kami ya 🙏 Kapan pun Kak siap lanjut terapi, chat kami saja, nanti kami bantu atur jadwalnya. Sehat selalu 🤍`;
   }
-  if (n === 1) return `${sapa} 😊 Tadi sempat menanyakan layanan kami${klinik} ya. Kalau Kakak berkenan, kami bisa bantu pilihkan jadwal terapi yang paling cocok. Boleh info hari dan jam yang diinginkan? 🙏`;
-  if (n === 2) return `${sapa}, kami menyapa lagi 🙏 Jadwal terapi minggu ini masih ada beberapa slot. Kalau tertarik, tinggal balas hari dan jam yang Kakak inginkan, kami bantu booking-kan.`;
-  return `${sapa}, ini pesan terakhir dari kami ya 🙏 Kapan pun Kakak siap mulai terapi, chat kami saja, nanti kami bantu atur jadwalnya. Semoga sehat selalu 🤍`;
+  if (n === 1) return `${sapa} 😊 Tadi sempat menanyakan layanan kami${klinik} ya. Kalau Kak berkenan, kami bisa bantu pilihkan jadwal terapi yang paling cocok. Boleh info hari dan jam yang diinginkan? 🙏`;
+  if (n === 2) return `${sapa}, kami menyapa lagi 🙏 Jadwal terapi minggu ini masih ada beberapa slot. Kalau tertarik, tinggal balas hari dan jam yang Kak inginkan, kami bantu booking-kan.`;
+  return `${sapa}, ini pesan terakhir dari kami ya 🙏 Kapan pun Kak siap mulai terapi, chat kami saja, nanti kami bantu atur jadwalnya. Semoga sehat selalu 🤍`;
 }
 
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('id-ID', {
