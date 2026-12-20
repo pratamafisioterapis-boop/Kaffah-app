@@ -2102,8 +2102,8 @@ function thanksReply(lastBody: string, transcript: string, callName = "", contex
   if (contextTitle) return `sama sama ${norm(contextTitle)}`;
   // Pasien terdaftar (satu pasien pada nomor ini): panggil nickname, bukan "ka"/"kak".
   if (callName) return `sama sama ${callName}`;
-  const fromPatient = String(lastBody || "").match(pick);
-  if (fromPatient) return `sama sama ${norm(fromPatient[1])}`;
+  // Jangan ambil sapaan dari pesan pasien: "pak"/"bu" di situ biasanya sapaan pasien untuk klinik, bukan sapaan untuk pasien.
+  // Pakai sapaan yang sudah dipakai klinik untuk pasien ini; bila belum ada, "kak".
   const clinic = transcript.split("\n").filter((l) => /\] Klinik/.test(l)).reverse();
   for (const l of clinic) {
     const m = l.match(pick);
