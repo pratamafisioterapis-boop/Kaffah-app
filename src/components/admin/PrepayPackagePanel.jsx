@@ -220,6 +220,10 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1">
+              <Label>Tgl pembayaran</Label>
+              <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">{fmtDate(today)}</p>
+            </div>
             {selected && (
               <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
                 {isRegularVisit(selected)
