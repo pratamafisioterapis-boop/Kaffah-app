@@ -15,6 +15,7 @@
 import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstruction, igNormalizePhone, igSendAndRecord, igValidFullName, igWaLink, IG_MIN_DELAY_SECONDS, isIgConv, shortenWaLink } from "../_shared/instagram.ts";
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
+import { forwardHeader, matchForwardPatients, parseForwardRequest, phoneTail as fwdPhoneTail, pickForwardContent, therapistCallName } from "../_shared/wa_therapist_forward.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
@@ -5171,9 +5172,12 @@ async function telegramSafe(text: string, chatId?: string) {
 
 /** Pesan dari nomor terapis: cocokkan dengan keluhan/pertanyaan yang menunggu, olah, lalu teruskan ke pasien (live). */
 async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any, messageId: string) {
-  const { data: msg } = await admin.from("wa_inbox_messages").select("id, body, created_at, msg_type, reply_to_wa_message_id, direction").eq("id", messageId).maybeSingle();
+  const { data: msg } = await admin.from("wa_inbox_messages").select("id, body, created_at, msg_type, reply_to_wa_message_id, direction, channel").eq("id", messageId).maybeSingle();
   const rawText = String(msg?.body || "").trim();
   if (!msg || !rawText || msg.direction !== "in" || msg.msg_type === "reaction") return;
+  // "Tolong forward ke wa mamahnya <pasien>": teruskan pesan terapis sebelumnya ke WA pasien (bukan jawaban relay).
+  const fwd = msg.msg_type === "text" ? parseForwardRequest(rawText) : null;
+  if (fwd) return await handleTherapistForward(admin, clinicId, conv, msg, fwd);
   const phone = normalizePhone(conv.wa_id);
   const since = new Date(Date.now() - 48 * 3600e3).toISOString();
   const { data: open } = await admin.from("wa_therapist_relays").select("*")
@@ -5277,6 +5281,124 @@ async function handleTherapistMessage(admin: Admin, clinicId: string, conv: any,
       .eq("id", pconv.id).eq("ai_handoff", true).like("ai_handoff_reason", `Pertanyaan klinis ${relayCode(target.ref_no)} belum dijawab%`);
   }
   await telegramSafe(`✅ Jawaban ${target.therapist_name} diteruskan ke ${target.patient_name}\nJawaban terapis: ${text.slice(0, 400)}\nTerkirim ke pasien: ${draft}`, await relayChat(admin));
+}
+
+/**
+ * Terapis minta pesannya diteruskan ke pasien ("Tolong forward ke wa mamahnya Muhammad Rafly").
+ * Isi = pesan terapis tepat sebelum permintaan (atau pesan yang dikutip), dikirim APA ADANYA (tidak diolah AI)
+ * ke nomor pasien yang namanya cocok di antara pasien terapis itu (180 hari terakhir / jadwal mendatang).
+ * Pasien tidak ketemu/lebih dari satu -> terapis diminta menulis nama lengkap. Jendela 24 jam pasien tertutup,
+ * media, atau gagal kirim -> admin diberi tahu lewat Telegram untuk diteruskan manual.
+ * Saklar: wa_ai_settings.therapist_relay_enabled; mode selain live hanya dicatat sebagai rencana (Telegram).
+ */
+async function handleTherapistForward(
+  admin: Admin, clinicId: string, conv: any, msg: any,
+  fwd: { nameHint: string; tokens: string[]; strong: boolean },
+) {
+  const { data: st } = await admin.from("wa_ai_settings").select("therapist_relay_enabled, mode").eq("clinic_id", clinicId).maybeSingle();
+  if (!st?.therapist_relay_enabled) return;
+  const phone = normalizePhone(conv.wa_id);
+  const { data: ths } = await admin.from("physiotherapists").select("id, name, phone").eq("clinic_id", clinicId);
+  const th: any = (ths || []).find((r: any) => r.phone && normalizePhone(String(r.phone)) === phone);
+  if (!th) return;
+
+  // Satu baris per pesan permintaan: webhook ganda / percobaan ulang tidak mengirim dua kali.
+  const { data: row, error: insErr } = await admin.from("wa_therapist_forwards").insert({
+    clinic_id: clinicId, request_message_id: msg.id, therapist_conversation_id: conv.id,
+    therapist_id: th.id, therapist_name: th.name, name_hint: fwd.nameHint,
+  }).select("id").single();
+  if (insErr || !row) {
+    if (insErr && insErr.code !== "23505") console.error("[wa-ai-reply] catat forward terapis gagal", insErr);
+    return;
+  }
+  const finish = (status: string, extra: Record<string, unknown> = {}) =>
+    admin.from("wa_therapist_forwards").update({ status, updated_at: new Date().toISOString(), ...extra }).eq("id", row.id);
+  const live = st.mode === "live";
+  const tellTherapist = async (text: string) => {
+    if (!live) return;
+    try { await sendText(admin, clinicId, conv, text, chanOf(msg.channel)); } catch (e) { console.error("[wa-ai-reply] balas terapis (forward) gagal", e); }
+  };
+  const who = therapistCallName(th.name);
+  const chat = await relayChat(admin);
+
+  // Kandidat: pasien yang pernah/akan ditangani terapis ini.
+  const from = new Date(Date.now() - 180 * 86400e3).toISOString().slice(0, 10);
+  const { data: appts } = await admin.from("appointments").select("patient_id")
+    .eq("clinic_id", clinicId).eq("therapist_id", th.id).gte("appointment_date", from).not("patient_id", "is", null).limit(2000);
+  const ids = [...new Set((appts || []).map((a: any) => a.patient_id))];
+  const { data: pts } = ids.length
+    ? await admin.from("patients").select("id, full_name, nickname, phone").eq("clinic_id", clinicId).in("id", ids)
+    : { data: [] as any[] };
+  const matches = matchForwardPatients((pts || []) as any[], fwd.tokens);
+
+  if (!matches.length) {
+    await finish("not_found");
+    if (!fwd.strong) return; // "kirim ke ..." bisa obrolan biasa: diam bila tidak ada pasien yang cocok
+    await tellTherapist(`Maaf, pasien "${fwd.nameHint}" tidak ketemu di daftar pasien ${who}. Mohon kirim ulang dengan nama lengkap pasien, mis. "forward ke <nama lengkap pasien>".`);
+    await telegramSafe(`📤 ${th.name} minta pesan diteruskan ke "${fwd.nameHint}", tetapi pasiennya tidak ketemu. Mohon cek dan teruskan manual bila perlu.`, chat);
+    return;
+  }
+  if (matches.length > 1) {
+    await finish("ambiguous");
+    const list = matches.slice(0, 5).map((p: any) => `• ${p.full_name} (nomor ${fwdPhoneTail(p.phone)})`).join("\n");
+    await tellTherapist(`Ada beberapa pasien bernama "${fwd.nameHint}":\n${list}\nMohon kirim ulang dengan nama lengkap pasien yang dimaksud.`);
+    return;
+  }
+  const p: any = matches[0];
+
+  const since = new Date(Date.parse(msg.created_at) - 3 * 3600e3).toISOString();
+  const { data: recent } = await admin.from("wa_inbox_messages").select("id, direction, msg_type, body, created_at, wa_message_id")
+    .eq("conversation_id", conv.id).gte("created_at", since).lte("created_at", msg.created_at).order("created_at").limit(80);
+  const { items, skippedMedia } = pickForwardContent((recent || []) as any[], msg);
+  const mediaNote = skippedMedia ? ` ${skippedMedia} foto/video/file belum bisa diteruskan otomatis; admin akan meneruskannya manual.` : "";
+  const preview = items.map((m) => String(m.body)).join("\n---\n").slice(0, 1500);
+  const base = { patient_id: p.id, patient_name: p.full_name, message_ids: items.map((m) => m.id) };
+
+  if (!items.length) {
+    await finish("no_content", base);
+    await tellTherapist(`Belum ada pesan yang bisa diteruskan ke ${p.full_name}.${mediaNote} Kirim dulu isinya (teks/link), lalu minta diteruskan lagi.`);
+    if (skippedMedia) await telegramSafe(`📤 ${th.name} minta ${skippedMedia} foto/video/file diteruskan ke ${p.full_name} (${fwdPhoneTail(p.phone)}). Mohon diteruskan manual.`, chat);
+    return;
+  }
+
+  const pPhone = normalizePhone(String(p.phone || ""));
+  const { data: pconv } = pPhone
+    ? await admin.from("wa_inbox_conversations").select("*").eq("clinic_id", clinicId).eq("wa_id", pPhone).maybeSingle()
+    : { data: null as any };
+  const { data: lastIn } = pconv
+    ? await admin.from("wa_inbox_messages").select("created_at, channel").eq("conversation_id", pconv.id).eq("direction", "in")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle()
+    : { data: null as any };
+
+  if (!live) {
+    await finish("planned", { ...base, patient_conversation_id: pconv?.id ?? null });
+    await telegramSafe(`📝 (mode ${st.mode || "simulasi"}) ${th.name} minta ${items.length} pesan diteruskan ke ${p.full_name} (${fwdPhoneTail(p.phone)}). Tidak dikirim otomatis.\n${preview}`, chat);
+    return;
+  }
+  if (!pconv || !windowOpen(lastIn?.created_at)) {
+    await finish("window_closed", { ...base, patient_conversation_id: pconv?.id ?? null });
+    await tellTherapist(`Pesan untuk ${p.full_name} belum bisa dikirim otomatis karena nomor pasien belum chat ke klinik dalam 24 jam terakhir (aturan WhatsApp resmi). Admin akan meneruskannya manual.`);
+    await telegramSafe(`📤 Mohon teruskan MANUAL ke ${p.full_name} (${pPhone || "nomor tidak ada"}): jendela 24 jam tertutup.\nDari ${th.name}:\n${preview}`, chat);
+    return;
+  }
+
+  let sent = 0, err = "";
+  const ch = chanOf(lastIn?.channel);
+  try {
+    await sendText(admin, clinicId, pconv, forwardHeader(th.name, p.full_name), ch);
+    for (const m of items) { await sendText(admin, clinicId, pconv, String(m.body), ch); sent++; }
+  } catch (e) {
+    err = String((e as Error)?.message || e).slice(0, 300);
+  }
+  const status = sent === items.length ? "sent" : sent ? "partial" : "failed";
+  await finish(status, { ...base, patient_conversation_id: pconv.id, error: err || null });
+  if (status === "sent") {
+    await tellTherapist(`✅ Sudah diteruskan ke WA ${p.full_name} (nomor ${fwdPhoneTail(p.phone)}): ${sent} pesan.${mediaNote}`);
+    await telegramSafe(`✅ ${sent} pesan ${th.name} diteruskan ke ${p.full_name} (${fwdPhoneTail(p.phone)}).${mediaNote}\n${preview}`, chat);
+  } else {
+    await tellTherapist(`Maaf, baru ${sent} dari ${items.length} pesan yang terkirim ke ${p.full_name}. Admin akan meneruskan sisanya manual.`);
+    await telegramSafe(`⚠️ Forward ${th.name} ke ${p.full_name} (${pPhone}) gagal setelah ${sent}/${items.length} pesan (${err}). Mohon teruskan manual.\n${preview}`, chat);
+  }
 }
 
 /**
