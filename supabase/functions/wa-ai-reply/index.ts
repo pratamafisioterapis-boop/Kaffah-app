@@ -16,7 +16,7 @@ import { igFirstDelaySeconds, igHandoffInstruction, igLabel, igBookingInstructio
 import { adminClient, json, normalizePhone, windowOpen } from "../_shared/wa.ts";
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { FOLLOWUP_DELAY_MS, firstFollowupAt, followupTextFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
+import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_TEXT, FOLLOWUP_TEXTS, firstFollowupAt, followupTextFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, type ContactMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
@@ -4820,15 +4820,16 @@ async function followupScan(admin: Admin) {
     }
     const { data: lastIn } = await admin.from("wa_inbox_messages").select("created_at")
       .eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
-    const text = followupTextFor(r.step);
-    if (!text) { await setStatus("done", "sudah selesai"); continue; }
-    // Di dalam 24 jam: teks bebas. Di luar 24 jam: template Meta (hanya Watzap; Bablast tidak punya template).
+    // Di dalam 24 jam: teks bebas sesuai langkah. Di luar 24 jam: satu template Meta (hanya Watzap; Bablast tidak punya template).
     const freeText = windowOpen(lastIn?.created_at);
     const templateName = (Deno.env.get("WA_FOLLOWUP_TEMPLATE_NAME") || "").trim();
+    if (r.step >= FOLLOWUP_TEXTS.length) { await setStatus("done", "sudah selesai"); continue; }
     if (!freeText && (channel !== "waba" || !templateName)) {
       await setStatus("done", "di luar 24 jam dan belum ada template follow-up yang disetujui");
       continue;
     }
+    const text = freeText ? followupTextFor(r.step) : FOLLOWUP_TEMPLATE_TEXT;
+    if (!text) { await setStatus("done", "sudah selesai"); continue; }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.
     const lease = new Date(now.getTime() + 10 * 60e3).toISOString();
