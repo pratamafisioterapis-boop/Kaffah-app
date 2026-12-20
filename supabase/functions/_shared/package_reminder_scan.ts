@@ -59,7 +59,7 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
   const dryRun = !PACKAGE_REMINDER_TEMPLATE_APPROVED;
   const { data: pkgs } = await admin
     .from("package_tracking")
-    .select("id, clinic_id, patient_id, package_name, sessions_remaining, total_sessions, start_date, end_date, target_sesi_per_minggu, last_reminder_at, patient:patients(full_name, phone)")
+    .select("id, clinic_id, patient_id, package_name, sessions_remaining, total_sessions, start_date, end_date, target_sesi_per_minggu, last_reminder_at, patient:patients(full_name, nickname, phone)")
     .in("clinic_id", clinicIds)
     .in("status", ["aktif", "diperpanjang"])
     .gt("sessions_remaining", 0);
@@ -157,7 +157,8 @@ export async function packageReminderScan(admin: any, now: Date = new Date()) {
     if (d.action !== "remind") continue; // keputusan "skip" tidak dicatat
 
     const phone = p.patient?.phone;
-    const nama = String(p.patient?.full_name || "Pasien").trim();
+    // Sapaan memakai panggilan (sudah memuat Mba/Mas/Ibu/Bapak), bukan nama lengkap.
+    const nama = String(p.patient?.nickname || p.patient?.full_name || "Pasien").trim();
     const log: any = {
       clinic_id: p.clinic_id,
       package_id: p.id,
