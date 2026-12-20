@@ -1,8 +1,16 @@
 # Deploy manual fungsi WhatsApp AI ke Supabase (tombol "Run workflow" di tab Actions, bisa dari HP).
-# Butuh secret repo SUPABASE_ACCESS_TOKEN (token pribadi Supabase). Tidak berjalan otomatis.
+# Butuh secret repo SUPABASE_ACCESS_TOKEN (token pribadi Supabase).
+# Otomatis: setiap push ke main yang mengubah wa-ai-reply, telegram-webhook, atau _shared akan men-deploy
+# kedua fungsi itu langsung dari kode repo (tanpa disalin ulang, jadi isinya pasti sama).
 name: Deploy WA functions
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/wa-ai-reply/**"
+      - "supabase/functions/telegram-webhook/**"
+      - "supabase/functions/_shared/**"
   workflow_dispatch:
     inputs:
       functions:
@@ -25,7 +33,7 @@ jobs:
       - name: Deploy
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          FUNCTIONS: ${{ inputs.functions }}
+          FUNCTIONS: ${{ inputs.functions || 'wa-ai-reply telegram-webhook' }}
         run: |
           set -euo pipefail
           for fn in $FUNCTIONS; do
