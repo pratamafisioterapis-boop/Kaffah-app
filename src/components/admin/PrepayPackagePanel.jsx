@@ -14,6 +14,13 @@ const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 // Kunjungan reguler 1x (bukan paket): tersimpan sebagai 'REGULER' di tipe_paket.
 const isRegularVisit = (p) => (p?.label || '').trim().toUpperCase() === 'REGULER';
 const displayLabel = (p) => (isRegularVisit(p) ? 'Reguler' : p.label);
+// Tanggal bayar pembayaran di muka boleh mundur paling lama 7 hari (lihat set_prepay_paid_date).
+const PAID_DATE_MAX_BACK_DAYS = 7;
+const shiftYmd = (ymd, days) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+};
 const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 const fmtDate = (ymd) => {
   if (!ymd) return '-';
@@ -37,6 +44,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
   const [payOpen, setPayOpen] = useState(false);
   const [packageLabel, setPackageLabel] = useState('');
   const [method, setMethod] = useState('');
+  const [payDate, setPayDate] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [refundOpen, setRefundOpen] = useState(false);
@@ -102,7 +110,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
     setSaving(true);
     try {
       const regular = isRegularVisit(selected);
-      const { error } = regular
+      const { data, error } = regular
         ? await supabase.rpc('prepay_regular_visit', {
           p_appointment_id: appointment.id,
           p_payment_method: method,
@@ -113,6 +121,15 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           p_payment_method: method,
         });
       if (error) throw error;
+      if (payDate && payDate !== today && data?.recap_id) {
+        const { error: dateErr } = await supabase.rpc('set_prepay_paid_date', {
+          p_recap_id: data.recap_id,
+          p_paid_date: payDate,
+        });
+        if (dateErr) {
+          toast({ variant: 'destructive', title: 'Pembayaran tercatat, tanggal bayar belum diubah', description: dateErr.message });
+        }
+      }
       toast({ title: 'Pembayaran di muka tercatat', description: `${displayLabel(selected)} · ${idr(selected.price)}. Invoice terbit hari ini; ${regular ? 'nominal dikunci' : 'sesi terhitung pada hari terapi'}.` });
       setPayOpen(false);
       setPackageLabel('');
@@ -183,7 +200,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           <p className="text-xs text-emerald-800">
             Pasien membayar paket sebelum terapi. Invoice terbit hari ini; kuota sesi baru terpotong pada hari terapi.
           </p>
-          <Button type="button" size="sm" onClick={() => setPayOpen(true)}>
+          <Button type="button" size="sm" onClick={() => { setPayDate(today); setPayOpen(true); }}>
             Bayar di muka
           </Button>
         </>
@@ -222,7 +239,15 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
             </div>
             <div className="space-y-1">
               <Label>Tgl pembayaran</Label>
-              <p className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">{fmtDate(today)}</p>
+              <input
+                type="date"
+                value={payDate}
+                min={shiftYmd(today, -PAID_DATE_MAX_BACK_DAYS)}
+                max={today}
+                onChange={(e) => setPayDate(e.target.value)}
+                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              />
+              <p className="text-xs text-slate-500">Paling lama {PAID_DATE_MAX_BACK_DAYS} hari sebelum hari ini.</p>
             </div>
             {selected && (
               <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
