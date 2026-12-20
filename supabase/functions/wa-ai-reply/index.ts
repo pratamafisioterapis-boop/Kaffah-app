@@ -2348,6 +2348,79 @@ function homecareHandoff(ctx: Ctx) {
   ctx.actions.push({ type: "handoff", ...ctx.handoff });
 }
 
+/** Alur home care tahap 2 (saklar wa_ai_settings.homecare_intake_enabled, hanya mode live): AI mengumpulkan
+ *  nama pemesan, hubungan, nama pasien, keluhan, dan alamat, mencatatnya di wa_homecare_requests, lalu mengirim
+ *  ringkasan ke grup Telegram home care. Persetujuan (tombol), pilihan terapis/jam, dan booking belum ada di tahap ini.
+ *  Mengembalikan teks balasan untuk pasien, atau null (lalu chat diserahkan ke admin seperti biasa). */
+const HOMECARE_INTAKE_SYSTEM = `Kamu admin WhatsApp klinik fisioterapi Kaffah. Pasien atau keluarganya menanyakan layanan home care (terapis datang ke rumah).
+Tugasmu mengumpulkan 5 data, satu atau dua pertanyaan per balasan, dengan bahasa hangat dan sopan (kak/bapak/ibu):
+1. nama_pemesan: nama orang yang sedang chat
+2. hubungan: hubungan pemesan dengan pasien (diri sendiri, suami, istri, anak, orang tua, dst.)
+3. nama_pasien: nama pasien yang akan dikunjungi
+4. keluhan: keluhan atau kondisi pasien
+5. alamat: alamat lengkap tempat kunjungan
+Aturan:
+- Jawab bahwa home care bisa, lalu tanyakan data yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat.
+- JANGAN menyebut harga atau biaya. Bila ditanya harga, bilang harganya menyesuaikan dan akan dikabari setelah alamat dan jadwal dicek.
+- JANGAN menjanjikan jadwal atau jam. Bilang akan dicek dulu dan dikabari.
+- Bila kelima data sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
+Output HANYA satu objek JSON, tanpa teks lain:
+{"nama_pemesan":"","hubungan":"","nama_pasien":"","keluhan":"","alamat":"","balasan":""}
+Isi field data dengan data dari riwayat chat (kosong "" bila belum ada). "balasan" adalah pesan WhatsApp untuk pasien.`;
+
+async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | null> {
+  if (ctx.mode !== "live") return null;
+  const admin = ctx.admin;
+  const { data: st } = await admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!st?.homecare_intake_enabled) return null;
+
+  const { data: open } = await admin.from("wa_homecare_requests").select("*")
+    .eq("conversation_id", ctx.conv.id).in("stage", ["collecting", "waiting_approval"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const known = open
+    ? `Data yang sudah tercatat: nama_pemesan=${open.requester_name ?? ""}, hubungan=${open.relation ?? ""}, nama_pasien=${open.patient_name ?? ""}, keluhan=${open.complaint ?? ""}, alamat=${open.address ?? ""}`
+    : "Belum ada data home care yang tercatat.";
+
+  const raw = await claudeText(HOMECARE_INTAKE_SYSTEM, `${known}\n\nRiwayat chat:\n${transcript}`, 800);
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  const parsed = JSON.parse(m[0]);
+
+  const pick = (k: string, prev: string | null | undefined) => String(parsed[k] ?? "").trim().slice(0, 200) || prev || null;
+  const fields = {
+    requester_name: pick("nama_pemesan", open?.requester_name),
+    relation: pick("hubungan", open?.relation),
+    patient_name: pick("nama_pasien", open?.patient_name),
+    complaint: pick("keluhan", open?.complaint),
+    address: pick("alamat", open?.address),
+  };
+  const complete = !!(fields.requester_name && fields.relation && fields.patient_name && fields.complaint && fields.address);
+
+  let row: any = open;
+  if (!row) {
+    const { data: ins, error } = await admin.from("wa_homecare_requests").insert({
+      clinic_id: ctx.clinicId, conversation_id: ctx.conv.id, patient_wa_id: ctx.conv.wa_id,
+      ...fields, stage: complete ? "waiting_approval" : "collecting",
+    }).select("*").single();
+    if (error || !ins) { console.error("[wa-ai-reply] catat home care gagal", error); return null; }
+    row = ins;
+  } else {
+    const stage = row.stage === "collecting" && complete ? "waiting_approval" : row.stage;
+    await admin.from("wa_homecare_requests").update({ ...fields, stage, updated_at: new Date().toISOString() }).eq("id", row.id);
+    row = { ...row, ...fields, stage };
+  }
+
+  // Ringkasan ke grup Telegram home care, sekali saat data lengkap.
+  if (row.stage === "waiting_approval" && !row.telegram_message_id) {
+    const text = `🏠 Permintaan home care baru\nPemesan: ${row.requester_name}\nHubungan: ${row.relation}\nPasien: ${row.patient_name}\nKeluhan: ${row.complaint}\nAlamat: ${row.address}\nWA pasien: https://wa.me/${row.patient_wa_id}\nMenunggu persetujuan.`;
+    const mid = await sendTelegram(text, undefined, await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID"));
+    if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
+  }
+
+  const balasan = String(parsed.balasan ?? "").trim();
+  return balasan || null;
+}
+
 /** Ciri penalaran internal model yang tidak boleh sampai ke pasien (bicara TENTANG pasien/aturan, bukan KEPADA pasien). */
 const LEAK_RE = /(waktu sekarang\s*\d|jadi pesan pasien|pesan pasien (hanya|adalah|berisi)|\baturan\s*:|aturan sapaan|pasien terdaftar bernama|tanpa kebutuhan\b|\bsystem prompt\b|\bknowledge\b|\bhandoff_to_admin\b|\bget_available_slots\b|\bcreate_booking\b)/i;
 
@@ -3296,9 +3369,15 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
         ? "Nomor ini tercatat sebagai pasien terdaftar (panggil lookup_patient untuk detail)."
         : "Nomor ini BELUM tercatat di database pasien (anggap pasien baru; tetap boleh panggil lookup_patient).";
       if (isHomecareChat(transcript, String(msg.body || ""))) {
-        homecareHandoff(ctx);
-        reply = "";
-        modelTag = "aturan home care";
+        const intake = await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
+        if (intake) {
+          reply = intake;
+          modelTag = "intake home care";
+        } else {
+          homecareHandoff(ctx);
+          reply = "";
+          modelTag = "aturan home care";
+        }
       } else {
         const fast = await lightReply(transcript, String(msg.body || ""), msg.msg_type, await senderGuessFor(admin, clinicId, conv.wa_id, conv.contact_name, transcript), clinicId, admin, conv.wa_id);
         const agentModel = isFaqLike(transcript, String(msg.body || "")) ? FAST_MODEL : MODEL;

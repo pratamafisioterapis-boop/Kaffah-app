@@ -292,3 +292,9 @@ Diatur di tab AI, bagian "Handover ke admin". Kolom di `wa_ai_settings` (migrasi
 - `handover_custom`: pemicu tambahan bebas dari klinik, satu per baris. Ikut masuk ke aturan handoff di prompt.
 
 Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di `supabase/functions/wa-ai-reply/index.ts` dan `HANDOVER_PRESET_OPTIONS` di `src/components/owner/AiHandoverEditor.jsx`.
+
+## Home care: pengumpulan data (tahap 2, saklar `homecare_intake_enabled`)
+- Saklar `wa_ai_settings.homecare_intake_enabled` (bawaan MATI, migrasi `20261220130000_homecare_requests.sql`). Bila mati, chat home care tetap diserahkan ke admin seperti sebelumnya.
+- Bila nyala dan mode `live`, `homecareIntake` di `wa-ai-reply` menjawab "bisa" lalu mengumpulkan: nama pemesan, hubungan, nama pasien, keluhan, dan alamat. Harga dan jam tidak disebut.
+- Data dicatat di `wa_homecare_requests` (tahap `collecting` lalu `waiting_approval`). Saat data lengkap, ringkasan dikirim sekali ke grup Telegram route `homecare` (`/grup_homecare`).
+- Belum ada di tahap ini: tombol Setuju/Tidak setuju, pilihan terapis dan jam, template WA ke terapis dan pasien, serta pembuatan booking. Pada tahap ini tidak ada pesan ke terapis.
