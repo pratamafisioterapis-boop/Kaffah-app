@@ -2455,8 +2455,8 @@ const HOMECARE_TPL_THERAPIST = "homecare_cek_terapis";
 const HOMECARE_TPL_PATIENT = "homecare_konfirmasi_jadwal";
 const HOMECARE_PRICE = "Rp300.000";
 const HOMECARE_THERAPIST_PARSE_SYSTEM = `Hari ini {HARI_INI} (WITA, format YYYY-MM-DD). Kamu membaca balasan seorang terapis atas permintaan home care.
-Output HANYA JSON satu objek: {"bisa": true|false, "tanggal": "YYYY-MM-DD"}
-- bisa = true hanya bila terapis menyatakan bersedia datang.
+Output HANYA JSON satu objek: {"jawaban": "bisa"|"tidak"|"belum_jelas", "tanggal": "YYYY-MM-DD"}
+- jawaban = "bisa" bila terapis menyatakan bersedia datang; "tidak" bila terapis menolak atau menyatakan tidak bisa; "belum_jelas" untuk balasan lain (pertanyaan, menunda, dll.).
 - tanggal = tanggal yang dimaksud terapis, dihitung dari hari ini (mis. "besok", "senin"). Kosong "" bila tidak jelas.`;
 
 /** Pasien terdaftar yang nomornya sama dengan nomor chat (untuk mengenali pasien lama). */
@@ -2514,6 +2514,16 @@ async function isReturningHomecareAsk(ctx: Ctx, body: string): Promise<boolean> 
     .in("patient_id", ps.map((p: any) => p.id)).order("appointment_date", { ascending: false }).limit(10);
   const last = (appts || []).find((a: any) => a.status !== "cancelled");
   return !!last?.is_homecare && Date.now() - new Date(last.appointment_date).getTime() < 90 * 86400_000;
+}
+
+/** Tombol pilihan terapis home care (terapis sebelumnya diberi tanda). excludeId: terapis yang baru menolak. */
+async function homecareTherapistButtons(admin: Admin, row: any, excludeId?: string): Promise<any[][]> {
+  const { data: ths } = await admin.from("physiotherapists").select("id, name")
+    .eq("clinic_id", row.clinic_id).eq("is_active", true).eq("homecare_eligible", true).order("name");
+  return (ths || []).filter((t: any) => t.id !== excludeId).map((t: any) => [{
+    text: t.id === row.prev_therapist_id ? `⭐ ${t.name} (sebelumnya)` : t.name,
+    callback_data: `hc:t:${t.id}`,
+  }]);
 }
 
 function homecareDayLabel(isoDate: string): string {
@@ -2587,7 +2597,22 @@ async function homecareTherapistReply(admin: Admin, clinicId: string, conv: any,
   const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal || "")) ? String(p.tanggal) : "";
   const chat = await homecareChat(admin);
 
-  if (!(p.bisa === true && tanggal)) {
+  // Terapis menolak: permintaan kembali ke tahap pilih terapis, dengan pesan Telegram baru berisi tombol terapis lain.
+  if (p.jawaban === "tidak") {
+    const kb = await homecareTherapistButtons(admin, row, me.id);
+    if (!kb.length) {
+      await telegramSafe(`⚠️ ${me.name} tidak bisa untuk ${row.patient_name}: "${text.slice(0, 300)}"\nTidak ada terapis home care lain yang aktif. Mohon ditindaklanjuti manual.`, chat);
+      return true;
+    }
+    await admin.from("wa_homecare_requests").update({
+      stage: "approved", therapist_id: null, therapist_name: null, chosen_time: null, homecare_time_type: null, updated_at: new Date().toISOString(),
+    }).eq("id", row.id);
+    const mid = await tgSendKb(homecareSummary({ ...row, therapist_name: null }, `❌ ${me.name} tidak bisa: "${text.slice(0, 200)}"\nPilih terapis lain:`), chat, kb);
+    if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
+    return true;
+  }
+
+  if (!(p.jawaban === "bisa" && tanggal)) {
     await telegramSafe(`⚠️ Balasan ${me.name} untuk ${row.patient_name}: "${text.slice(0, 300)}"\nBelum jelas bisa atau hari apa. Mohon ditindaklanjuti manual.`, chat);
     return true;
   }
@@ -2693,15 +2718,7 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     tgCall("editMessageText", { chat_id: chatId, message_id: msgId, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: kb } });
   const setStage = (patch: Record<string, unknown>) =>
     admin.from("wa_homecare_requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", row.id);
-  const therapistKb = async () => {
-    const { data: ths } = await admin.from("physiotherapists").select("id, name")
-      .eq("clinic_id", row.clinic_id).eq("is_active", true).eq("homecare_eligible", true).order("name");
-    // Terapis sebelumnya diberi tanda supaya mudah dikenali owner.
-    return (ths || []).map((t: any) => [{
-      text: t.id === row.prev_therapist_id ? `⭐ ${t.name} (sebelumnya)` : t.name,
-      callback_data: `hc:t:${t.id}`,
-    }]);
-  };
+  const therapistKb = () => homecareTherapistButtons(admin, row);
 
   if (data === "hc:y") {
     if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }

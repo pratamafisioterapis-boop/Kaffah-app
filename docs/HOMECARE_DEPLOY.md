@@ -56,6 +56,7 @@ Pakai nomor sendiri sebagai pasien dan satu terapis uji (atau nomor Anda yang di
 - [ ] U6. Terapis menerima pesan: teks biasa bila jendela 24 jam terbuka, template bila tertutup. Cek keduanya (balas dulu dari nomor terapis untuk membuka jendela, lalu tunggu >24 jam atau pakai nomor yang belum pernah chat).
 - [ ] U7. Terapis membalas "bisa besok" → Telegram menampilkan hari dan jam; pasien menerima konfirmasi (teks atau template).
 - [ ] U8. Terapis membalas tidak jelas ("nanti ya") → Telegram memberi peringatan; tidak ada pesan ke pasien.
+- [ ] U8b. Terapis membalas "tidak bisa" → pesan Telegram baru dengan tombol terapis lain (tanpa terapis yang menolak); memilih terapis lain lanjut ke jam dan tipe waktu seperti biasa.
 - [ ] U9. Pasien membalas "ya" → booking home care terbuat di aplikasi (terapis, tanggal, jam benar; `is_homecare` true; `homecare_time_type` sesuai pilihan; sumber `ai_whatsapp`); konfirmasi WA dari sistem terkirim; Telegram melapor.
 - [ ] U10. Pasien membalas "bisa jam 3?" → tidak ada booking; admin diberi tahu dan chat diserahkan.
 - [ ] U11. Pasien membalas "tidak" → stage `cancelled`; admin diberi tahu.
@@ -75,7 +76,6 @@ Pakai nomor sendiri sebagai pasien dan satu terapis uji (atau nomor Anda yang di
 - Untuk membatalkan kode, deploy ulang versi sebelumnya dari `main` (`wa-ai-reply` dan `telegram-webhook`). Kolom dan tabel baru aman dibiarkan.
 
 ## 7. Keterbatasan yang sudah diketahui
-- Bila terapis menjawab "tidak bisa", Telegram hanya memberi peringatan. Belum ada tombol untuk memilih terapis lain; owner menghubungi manual.
 - Bila satu terapis punya beberapa permintaan yang sedang menunggu, balasannya dianggap untuk permintaan terbaru.
 - Durasi booking home care di kode adalah 60 menit; belum ada pilihan lain.
 - Booking pasien baru memakai data tamu (nama dan nomor), belum menciptakan data pasien.
