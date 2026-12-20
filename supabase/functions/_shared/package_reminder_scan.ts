@@ -1,6 +1,6 @@
 // Penjadwal pengingat paket pintar (lihat _shared/package_reminder.ts untuk aturan waktunya).
 //
-// - Paket biasa: dikirim otomatis lewat template Watzap paket_sisa_sesi.
+// - Paket biasa: dikirim otomatis lewat template Watzap paket_sisa_sesi_v2.
 // - Paket RU (tanpa masa berlaku): TIDAK dikirim otomatis. Muncul sebagai kartu di tab Paket
 //   (Follow Up Management, follow_up_type = 'package_manual') untuk dikirim terapis lewat tautan WA.
 //
@@ -11,7 +11,7 @@ import { decideReminder, type PackageContext, type PackageInput } from "./packag
 import { greetingFor } from "./wa_followup.ts";
 import { normalizePhone } from "./wa.ts";
 
-export const PACKAGE_REMINDER_TEMPLATE_NAME = "paket_sisa_sesi";
+export const PACKAGE_REMINDER_TEMPLATE_NAME = "paket_sisa_sesi_v2";
 // Disetujui Meta 2026-12-20 (kategori MARKETING).
 export const PACKAGE_REMINDER_TEMPLATE_APPROVED = true;
 // Batas pesan template otomatis per klinik per hari, supaya tidak ada lonjakan kiriman.

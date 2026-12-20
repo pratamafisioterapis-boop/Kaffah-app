@@ -177,7 +177,7 @@ lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia han
   serta halaman Follow Up tab Follow Up untuk owner/admin (ringkasan + "Masih sakit, belum ada jadwal").
 - Mengubah teks follow-up? Pastikan pola di `follow_up_feedback_is_followup_text()` masih cocok.
 
-## Pengingat paket pintar (Watzap, template `paket_sisa_sesi`)
+## Pengingat paket pintar (Watzap, template `paket_sisa_sesi_v2`; menggantikan `paket_sisa_sesi`, tanpa tombol Booking Online)
 
 - Logika waktu: `supabase/functions/_shared/package_reminder.ts` (tes: `scripts/test-package-reminder.ts`). Waktu pengingat mengikuti ritme tiap pasien, bukan jadwal tetap H-7/H-14: pasien dikirimi saat melewati ritmenya (jarak sejak sesi terakhir), saat sisa sesi tidak akan habis sebelum masa berlaku, saat jarak sesi melebar, atau di 3 hari terakhir. Ritme = target manual (`package_tracking.target_sesi_per_minggu`) > pace 8 minggu terakhir > default (paket <=3 sesi 1x/minggu, >3 sesi 2x/minggu).
 - Tanggal sesi diambil dari `daily_recaps` per paket (`package_tracking_id`), bukan dari janji pemilik, supaya sesi yang dipakai anggota keluarga (`actual_patient_id` berbeda dari pemilik) ikut terhitung. Janji mendatang pemakai lain paket juga membuat paket dilewati. (Tabel `package_shares`/`package_usage_history` belum terisi, jangan dijadikan sumber.)
