@@ -16,6 +16,19 @@ Peringatan cepat:
 - Jangan menulis API key/token ke repo.
 - Ubah nomor/provider/alur WA → perbarui `docs/WA_PROVIDERS.md` di commit yang sama.
 
+## Deploy edge function (WAJIB: selalu dari `main`)
+
+Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain
+yang sudah aktif di server (pernah terjadi 20 Des 2026: fix wa-ai-reply hilang dua kali dalam satu jam).
+
+Alurnya:
+1. Commit di branch sesi → buat PR → merge ke `main` (minta izin pengguna untuk merge).
+2. Baru deploy, **dari `main`**: workflow "Deploy WA functions" dengan `ref=main`
+   (`gh api -X POST repos/pratamafisioterapis-boop/Kaffah-app/actions/workflows/deploy-wa-functions.yml/dispatches -f ref=main -f 'inputs[functions]=wa-ai-reply'`).
+3. Jangan deploy dari branch `claude/...`. Kalau perbaikan darurat harus aktif sebelum merge, gabungkan dulu `origin/main`
+   terbaru ke branch, deploy, lalu segera merge PR-nya dan deploy ulang dari `main`.
+4. Sebelum deploy, cek run terakhir workflow (`.../deploy-wa-functions.yml/runs?per_page=3`); laporkan bila ada deploy dari branch lain.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
