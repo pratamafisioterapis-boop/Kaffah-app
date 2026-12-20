@@ -2519,7 +2519,7 @@ function handoverRule(ctx: Ctx, brand: string) {
   return `handoff_to_admin HANYA untuk: ${list}.${custom ? ` Pemicu tambahan dari klinik ini (juga termasuk handoff): ${custom.replace(/\s*\n\s*/g, "; ")}.` : ""}`;
 }
 
-const DEFAULT_HANDOVER_PHRASE = "Baik kak, pesan kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏";
+const DEFAULT_HANDOVER_PHRASE = "Baik Kak, pesan Kakak sudah kami teruskan ke admin ya. Mohon ditunggu, kami balas secepatnya 🙏";
 
 /** Frasa yang dikirim ke pasien saat handoff (mode "phrase"). Dipakai hanya bila klinik mengaktifkannya. */
 function handoverPhrase(ctx: Ctx) {
