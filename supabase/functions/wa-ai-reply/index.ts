@@ -2775,7 +2775,7 @@ async function bookHomecare(ctx: Ctx, row: any, chat: string | undefined): Promi
 /** Draf pesan ke pasien saat owner menolak permintaan home care (pilihan alasan di Telegram). */
 const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
   lokasi: "Terima kasih sudah menghubungi kami kak 🙏 Untuk saat ini kami belum bisa menjangkau alamat tersebut untuk layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak tetap bisa datang langsung ke klinik kami ya, tim kami siap membantu.",
-  keluhan: "Terima kasih sudah menghubungi kami kak 🙏 Mohon maaf, untuk kondisi pasien saat ini kami belum bisa menanganinya melalui layanan home care. Terima kasih atas pengertiannya ya kak.",
+  keluhan: "Terima kasih sudah menghubungi kami kak 🙏 Mohon maaf, untuk keluhan tersebut belum bisa kami tangani, baik lewat home care maupun di klinik. Terima kasih atas pengertiannya ya kak.",
 };
 
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
