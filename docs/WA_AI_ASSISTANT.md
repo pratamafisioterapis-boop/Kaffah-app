@@ -377,3 +377,9 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Jawaban setuju pasien hanya dibaca bila pendek dan seluruhnya berisi kata setuju ("ya", "iya kak boleh", "berkenan", "silakan dijadwalkan"). Jawaban lain ("mau tanya dulu", usulan jam lain "bisa jam 3?") diserahkan ke admin, karena salah membaca berarti booking salah.
 - Terapis menolak ("tidak bisa"): permintaan kembali ke tahap pilih terapis (stage `approved`, data terapis/jam/tipe waktu dikosongkan). Telegram mengirim pesan baru dengan tombol terapis lain (terapis yang menolak tidak ditampilkan), dan `telegram_message_id` dipindah ke pesan itu. Bila tidak ada terapis lain yang aktif, admin diberi tahu.
 - Balasan terapis dibaca sebagai tiga hasil: `bisa` (dengan tanggal), `tidak`, atau `belum_jelas`.
+
+## Home care: setelah owner Setuju (21 Des 2026)
+Migrasi `20261221100000_homecare_patient_schedule.sql` (stage `schedule_requested`, kolom `patient_pref_text/day/time`).
+1. Tombol **Setuju** (`hc:y`) tidak lagi langsung memilih terapis. AI mengirim WA ke pasien (`homecareApprovedText`): bisa dilayani, biaya Rp300.000 per sesi termasuk pemeriksaan, konsultasi, terapi, dan perjalanan (versi "seperti info sebelumnya" bila klinik sudah menyebut 300rb di chat), lalu menanyakan hari dan jam yang diinginkan. Stage `schedule_requested`. Gagal kirim (mis. lewat 24 jam) → owner dikabari di Telegram, stage tetap `waiting_approval`.
+2. Jawaban pasien dibaca `homecarePatientSchedule` (model cepat). AI diam ke pasien. Jelas → stage `approved`, pesan Telegram BARU berisi "🗓 Pasien ingin: ..." dan tombol terapis (`telegram_message_id` pindah ke pesan itu). Tidak jelas → hanya dikabarkan ke grup.
+3. Pilih terapis → pilih jam: jam permintaan pasien ditambahkan dan ditandai 🙋. Lalu tipe waktu, lalu WA ke terapis (hari permintaan pasien ikut di parameter `jam` template `homecare_cek_terapis`). Selanjutnya sama: terapis bisa → konfirmasi ke pasien → YA → booking.

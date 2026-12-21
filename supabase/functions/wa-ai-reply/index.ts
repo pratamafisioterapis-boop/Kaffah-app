@@ -2654,9 +2654,11 @@ async function sendHomecareTo(admin: Admin, clinicId: string, phone: string, tex
 async function askTherapistFor(admin: Admin, row: any): Promise<{ ok: boolean; error?: string }> {
   const { data: t } = await admin.from("physiotherapists").select("id, name, phone").eq("id", row.therapist_id).maybeSingle();
   if (!t?.phone) return { ok: false, error: "terapis belum punya nomor WhatsApp" };
-  const text = `Halo ${t.name}, ada permintaan home care.\nKeluhan: ${row.complaint}\nAlamat: ${row.address}\nJam yang kami tawarkan: ${row.chosen_time}\nApakah Anda bisa? Mohon balas dengan hari yang tersedia.`;
+  // Hari yang diminta pasien ikut di kolom jam (template homecare_cek_terapis tidak punya parameter hari).
+  const jam = `${row.chosen_time}${row.patient_pref_day ? ` (pasien ingin ${homecareDayLabel(row.patient_pref_day)})` : ""}`;
+  const text = `Halo ${t.name}, ada permintaan home care.\nKeluhan: ${row.complaint}\nAlamat: ${row.address}\nJam yang kami tawarkan: ${jam}\nApakah Anda bisa? Mohon balas dengan hari yang tersedia.`;
   const r = await sendHomecareTo(admin, row.clinic_id, String(t.phone), text, HOMECARE_TPL_THERAPIST,
-    { nama_terapis: String(t.name), keluhan: String(row.complaint), alamat: String(row.address), jam: String(row.chosen_time) });
+    { nama_terapis: String(t.name), keluhan: String(row.complaint), alamat: String(row.address), jam });
   return r.ok ? { ok: true } : { ok: false, error: `${r.via}: ${r.error || "gagal"}` };
 }
 
@@ -2772,6 +2774,64 @@ async function bookHomecare(ctx: Ctx, row: any, chat: string | undefined): Promi
   return { reply: "" };
 }
 
+/** Pesan ke pasien saat owner menyetujui home care. priceSaid: klinik sudah menyebut harga di chat. */
+function homecareApprovedText(priceSaid: boolean): string {
+  const ask = "Kakak berkenan dijadwalkan di hari dan jam berapa? Agar bisa kami cek ketersediaan jadwal terapisnya 🙏";
+  return priceSaid
+    ? `Untuk kondisi pasien yang kakak sampaikan, kami bisa melayani home care ke alamat tersebut ya kak 😊 Biayanya seperti info sebelumnya, ${HOMECARE_PRICE} per sesi sudah termasuk semuanya, termasuk biaya perjalanan. ${ask}`
+    : `Untuk kondisi pasien yang kakak sampaikan, kami bisa melayani home care ke alamat tersebut ya kak 😊\n\nBiayanya ${HOMECARE_PRICE} per sesi, sudah termasuk pemeriksaan fisik, konsultasi, terapi, dan biaya perjalanan ke lokasi.\n\n${ask}`;
+}
+
+const HOMECARE_PREF_PARSE_SYSTEM = `Hari ini {HARI_INI} (WITA, format YYYY-MM-DD). Kamu membaca balasan pasien yang ditanya ingin dijadwalkan home care di hari dan jam berapa.
+Output HANYA JSON satu objek: {"jelas": true|false, "tanggal": "YYYY-MM-DD", "jam": "HH:MM", "ringkasan": ""}
+- jelas = true bila pasien menyebut hari/tanggal atau jam yang diinginkan (boleh salah satu, mis. "besok sore", "Senin jam 4"). false bila pesan berisi hal lain (pertanyaan, menunda, dll.).
+- tanggal = tanggal yang dimaksud, dihitung dari hari ini ("besok", "senin"). "" bila tidak disebut.
+- jam = jam 24 jam ("jam 4 sore" = "16:00"). "" bila tidak disebut atau hanya "pagi/siang/sore".
+- ringkasan = permintaan pasien dalam kalimat singkat, mis. "Senin 22 Des, sekitar jam 16.00" atau "besok sore".`;
+
+/** Jawaban pasien atas pertanyaan hari/jam setelah owner menyetujui home care. AI selalu diam ke pasien:
+ *  jawaban yang jelas diteruskan ke grup Telegram home care (pesan baru dengan tombol terapis), yang tidak jelas
+ *  hanya dikabarkan ke grup. Mengembalikan true bila pesan ini ditangani di sini. */
+async function homecarePatientSchedule(ctx: Ctx, body: string): Promise<boolean> {
+  if (ctx.mode !== "live") return false;
+  const admin = ctx.admin;
+  const { data: row } = await admin.from("wa_homecare_requests").select("*")
+    .eq("conversation_id", ctx.conv.id).eq("stage", "schedule_requested")
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!row) return false;
+  const chat = await homecareChat(admin);
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Makassar" }).format(new Date());
+  let p: any = {};
+  try {
+    const raw = await claudeText(HOMECARE_PREF_PARSE_SYSTEM.replace("{HARI_INI}", today), body, 200);
+    const j = raw.match(/\{[\s\S]*\}/);
+    p = j ? JSON.parse(j[0]) : {};
+  } catch (e) {
+    console.error("[wa-ai-reply] baca jadwal pasien home care", e);
+  }
+  if (p.jelas !== true) {
+    await telegramSafe(`💬 Balasan ${row.patient_name || "pasien"} (home care, ditanya hari & jam): "${body.slice(0, 300)}"\nBelum menyebut hari/jam. AI diam; mohon dibalas manual bila perlu: https://wa.me/${row.patient_wa_id}`, chat);
+    return true;
+  }
+  const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(String(p.tanggal || "")) ? String(p.tanggal) : null;
+  const jam = /^\d{2}:\d{2}$/.test(String(p.jam || "")) ? String(p.jam) : null;
+  const ringkasan = String(p.ringkasan || "").trim().slice(0, 200) || body.slice(0, 200);
+  const updated = { ...row, stage: "approved", patient_pref_text: ringkasan, patient_pref_day: tanggal, patient_pref_time: jam,
+    therapist_id: null, therapist_name: null, chosen_time: null, homecare_time_type: null };
+  await admin.from("wa_homecare_requests").update({
+    stage: "approved", patient_pref_text: ringkasan, patient_pref_day: tanggal, patient_pref_time: jam,
+    therapist_id: null, therapist_name: null, chosen_time: null, homecare_time_type: null, updated_at: new Date().toISOString(),
+  }).eq("id", row.id);
+  const kb = await homecareTherapistButtons(admin, updated);
+  if (!kb.length) {
+    await telegramSafe(`${homecareSummary(updated)}\n\n⚠️ Belum ada terapis home care yang aktif. Mohon ditindaklanjuti manual.`, chat);
+    return true;
+  }
+  const mid = await tgSendKb(homecareSummary(updated, `🗓 Pasien ingin: ${ringkasan}\nPilih terapis:`), chat, kb);
+  if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
+  return true;
+}
+
 /** Draf pesan ke pasien saat owner menolak permintaan home care (pilihan alasan di Telegram). */
 const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
   lokasi: "Terima kasih sudah menghubungi kami kak 🙏 Untuk saat ini kami belum bisa menjangkau alamat tersebut untuk layanan home care. Mohon maaf atas ketidaknyamanannya. Kakak tetap bisa datang langsung ke klinik kami ya, tim kami siap membantu.",
@@ -2780,7 +2840,7 @@ const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
 
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
 function homecareSummary(r: any, extra = ""): string {
-  return `🏠 Permintaan home care${r.patient_id ? " (pasien lama)" : ""}\nPemesan: ${r.requester_name || "-"}\nHubungan: ${r.relation || "-"}\nPasien: ${r.patient_name || "-"}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${r.prev_info ? `\n${r.prev_info}` : ""}${extra ? `\n\n${extra}` : ""}`;
+  return `🏠 Permintaan home care${r.patient_id ? " (pasien lama)" : ""}\nPemesan: ${r.requester_name || "-"}\nHubungan: ${r.relation || "-"}\nPasien: ${r.patient_name || "-"}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}${r.patient_pref_text ? `\nPermintaan pasien: ${r.patient_pref_text}` : ""}\nWA pasien: https://wa.me/${r.patient_wa_id}${r.prev_info ? `\n${r.prev_info}` : ""}${extra ? `\n\n${extra}` : ""}`;
 }
 
 /** Tombol home care dari grup Telegram (diteruskan telegram-webhook). Hanya owner. Mengembalikan true bila ditangani.
@@ -2806,13 +2866,28 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     admin.from("wa_homecare_requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", row.id);
   const therapistKb = () => homecareTherapistButtons(admin, row);
 
+  // Setuju: AI mengabari pasien (bisa dilayani + biaya) dan menanyakan hari/jam yang diinginkan. Terapis dan jam
+  // baru dipilih setelah pasien menjawab (pesan Telegram baru dari homecarePatientSchedule).
   if (data === "hc:y") {
     if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
-    const kb = await therapistKb();
-    if (!kb.length) { await answer("Belum ada terapis home care yang aktif."); return true; }
-    await setStage({ stage: "approved" });
-    await edit(homecareSummary(row, "✅ Disetujui. Pilih terapis:"), kb);
-    await answer("Disetujui");
+    const { data: conv } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
+    if (!conv) { await answer("Percakapan pasien tidak ditemukan."); return true; }
+    const { data: outs } = await admin.from("wa_inbox_messages").select("body").eq("conversation_id", row.conversation_id)
+      .eq("direction", "out").neq("status", "failed").order("created_at", { ascending: false }).limit(30);
+    const priceSaid = (outs || []).some((m: any) => /300\s*(rb|ribu|k|\.000)|rp\s*300/i.test(String(m.body || "")));
+    const { data: lastIn } = await admin.from("wa_inbox_messages").select("channel").eq("conversation_id", row.conversation_id)
+      .eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    try {
+      await sendText(admin, row.clinic_id, conv, homecareApprovedText(priceSaid), lastIn?.channel === "bablast" ? "bablast" : "waba");
+    } catch (e) {
+      console.error("[wa-ai-reply] kirim persetujuan home care gagal", e);
+      await answer("Pesan ke pasien gagal terkirim");
+      await telegramSafe(`⚠️ Pesan persetujuan home care ke ${row.patient_name || "pasien"} GAGAL terkirim (${String((e as Error)?.message || e).slice(0, 150)}). Kemungkinan sudah lewat 24 jam sejak pesan terakhir pasien. Mohon kabari pasien manual: https://wa.me/${row.patient_wa_id}`, chatId);
+      return true;
+    }
+    await setStage({ stage: "schedule_requested" });
+    await edit(homecareSummary(row, "✅ Disetujui. Pasien sudah dikabari (bisa dilayani, biaya Rp300.000) dan ditanya hari serta jam yang diinginkan. Menunggu jawaban pasien."));
+    await answer("Disetujui, pasien dikabari");
     return true;
   }
 
@@ -2858,12 +2933,14 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
       .eq("id", data.slice(5)).eq("clinic_id", row.clinic_id).maybeSingle();
     if (!t) { await answer("Terapis tidak ditemukan."); return true; }
     await setStage({ therapist_id: t.id, therapist_name: t.name, chosen_time: null, homecare_time_type: null });
-    const times: string[] = t.homecare_times || [];
+    const times: string[] = [...(t.homecare_times || [])];
+    const want = /^\d{2}:\d{2}$/.test(String(row.patient_pref_time || "")) ? String(row.patient_pref_time) : "";
+    if (want && !times.includes(want)) times.unshift(want);
     const timeKb = times.map((h) => ({
-      text: `${h === t.homecare_recommended ? "⭐ " : ""}${h}`,
+      text: `${h === want ? "🙋 " : ""}${h === t.homecare_recommended ? "⭐ " : ""}${h}`,
       callback_data: `hc:j:${h.replace(":", "")}`,
     }));
-    await edit(homecareSummary(row, `Terapis: ${t.name}\nPilih jam (⭐ = rekomendasi):`), [timeKb, [{ text: "◀ Pilih terapis lagi", callback_data: "hc:b" }]]);
+    await edit(homecareSummary(row, `Terapis: ${t.name}\nPilih jam (⭐ = rekomendasi${want ? ", 🙋 = permintaan pasien" : ""}):`), [timeKb, [{ text: "◀ Pilih terapis lagi", callback_data: "hc:b" }]]);
     await answer(`Terapis: ${t.name}`);
     return true;
   }
@@ -2897,7 +2974,7 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     const sent = await askTherapistFor(admin, { ...row, homecare_time_type: type });
     if (sent.ok) await setStage({ stage: "therapist_asked" });
     await answer(`Tipe waktu: ${label}`);
-    if (!sent.ok) await telegramSafe(`⚠️ Pesan ke ${row.therapist_name} GAGAL (${sent.error}). Permintaan tetap tercatat; mohon dihubungi manual.`, await homecareChat(admin));
+    if (!sent.ok) await telegramSafe(`⚠️ Pesan ke ${row.therapist_name} GAGAL (${sent.error}). Permintaan tetap tercatat; mohon dihubungi manual.`, homecareChat);
     return true;
   }
 
@@ -6059,6 +6136,11 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       // pengumpulan data (saklar homecare_intake_enabled). Sebelumnya dua langkah ini hanya ada di reviewToTelegram,
       // padahal keduanya hanya berjalan di mode live, sehingga chat home care selalu diserahkan ke admin
       // (kasus 21 Des 2026, "Sudah dgn biaya perjalanannya kak?" tidak dibalas walau intake menyala).
+      // Pasien menjawab hari/jam setelah home care disetujui owner: diteruskan ke Telegram, AI diam.
+      const hcSchedule = viaIg || viaThreads ? false : await homecarePatientSchedule(ctx, String(msg.body || "")).catch((e) => { console.error("[wa-ai-reply] jadwal pasien home care", e); return false; });
+      if (hcSchedule) {
+        return await finish({ outcome: "skipped", skip_reason: "homecare_jadwal_pasien_diteruskan", planned_actions: [...ctx.actions, { type: "homecare_jadwal_pasien" }] });
+      }
       const hcPatient = viaIg || viaThreads ? null : await homecarePatientReply(ctx, String(msg.body || "")).catch((e) => { console.error("[wa-ai-reply] balasan pasien home care", e); return null; });
       if (hcPatient) {
         reply = hcPatient.reply;
