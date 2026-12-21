@@ -34,6 +34,12 @@ t("penolakan pasien terdeteksi, pertanyaan biasa dan reschedule tidak", () => {
   assert.equal(isDeclineReply(null), false);
 });
 
+t("konfirmasi jadwal yang sudah dibuat bukan tawaran", () => {
+  assert.equal(isScheduleOffer("Baik kak, sudah kami jadwalkan Selasa, 22 Desember jam 19.00 dengan Fisio Dila ya. Konfirmasi resminya dikirim dari WhatsApp klinik."), false);
+  assert.equal(isScheduleOffer("Jadwal Ibu Ferrinda sudah tercatat Selasa 19.00"), false);
+  assert.equal(isScheduleOffer("Untuk Selasa, 22 Desember jam 19.00 dengan Fisio Dila masih tersedia. Berkenan kami jadwalkan?"), true);
+});
+
 t("follow-up pertama 3 jam setelah jadwal", () => {
   const anchor = new Date("2026-12-20T02:00:00Z");
   assert.equal(firstFollowupAt(anchor).toISOString(), "2026-12-20T05:00:00.000Z");
