@@ -59,10 +59,13 @@ export function followupTemplateText(salam: string): string {
 // teks follow-up sendiri juga memuatnya, lalu terdaftar sebagai jadwal baru (kasus 21 Des 2026).
 const SCHEDULE_RE = /\b\d{1,2}[.:]\d{2}\b|tersedia|slot|kosong/i;
 
-/** Apakah isi pesan klinik ini berupa tawaran jadwal? */
+// Konfirmasi jadwal yang SUDAH dibuat ("sudah kami jadwalkan ... 19.00"): bukan tawaran, tidak memicu follow-up.
+const CONFIRM_RE = /\b(sudah|telah)\s+(kami\s+)?(jadwalkan|dijadwalkan|dibooking|booking|direservasi|reservasi|tercatat)\b|\btercatat\b/i;
+
+/** Apakah isi pesan klinik ini berupa tawaran jadwal (bukan konfirmasi jadwal yang sudah dibuat)? */
 export function isScheduleOffer(body: string | null | undefined): boolean {
   const s = String(body || "").trim();
-  return s.length > 0 && SCHEDULE_RE.test(s);
+  return s.length > 0 && SCHEDULE_RE.test(s) && !CONFIRM_RE.test(s);
 }
 
 // Pasien menyatakan tidak jadi / menunda / batal ("ga jadi", "belum bisa melanjutkan", "nanti saja", "batal").
