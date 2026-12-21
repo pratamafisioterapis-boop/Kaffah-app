@@ -288,7 +288,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       setTemplateCache((prev) => {
         const next = { ...prev };
         missing.forEach((id) => { next[id] = null; });
-        (data || []).forEach((row) => { next[row.id] = { label: row.label, template: row.subjective_template, objective: row.objective_template }; });
+        (data || []).forEach((row) => { next[row.id] = { label: row.label, template: row.subjective_template, objective: row.objective_template, assessment: row.assessment_template }; });
         return next;
       });
     });
@@ -297,6 +297,10 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const subjectiveTemplates = diagnosis
     .map((d) => (templateCache[d]?.template ? { key: d, label: templateCache[d].label, template: templateCache[d].template } : null))
     .filter(Boolean);
+  const assessmentTemplateText = diagnosis
+    .map((d) => templateCache[d]?.assessment)
+    .filter(Boolean)
+    .join('\n\n');
   const objectiveTemplates = diagnosis
     .map((d) => (templateCache[d]?.objective ? { key: d, label: templateCache[d].label, template: templateCache[d].objective } : null))
     .filter(Boolean);
@@ -352,6 +356,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   useEffect(() => {
     if (!assessmentAuto) return undefined;
+    // Diagnosa terpilih yang punya template Assessment: pakai teks template itu.
+    if (assessmentTemplateText) {
+      setFormData((prev) => (prev.assessment === assessmentTemplateText ? prev : { ...prev, assessment: assessmentTemplateText }));
+      return undefined;
+    }
     if (isDiagnosisMode) {
       // Satu diagnosa ditulis langsung; lebih dari satu dipisah per baris tanpa nomor.
       const text = diagnosisLabels.join('\n');
@@ -368,7 +377,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       setFormData((prev) => (prev.assessment === text ? prev : { ...prev, assessment: text }));
     }, 500);
     return () => clearTimeout(timer);
-  }, [assessmentAuto, isDiagnosisMode, formData.subjective, formData.objective, diagnosisLabels, icfTitles]);
+  }, [assessmentAuto, assessmentTemplateText, isDiagnosisMode, formData.subjective, formData.objective, diagnosisLabels, icfTitles]);
 
   useEffect(() => {
     const keys = diagnosisLabels.map((l) => String(l).trim().toLowerCase());
@@ -386,7 +395,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     setFormData((prev) => (prev.education === text ? prev : { ...prev, education: text }));
   }, [educationAuto, diagnosisLabels, eduEntries, homeExercises]);
 
-  const canAutoAssess = isDiagnosisMode ? diagnosisLabels.length > 0 : !!(formData.subjective.trim() && formData.objective.trim());
+  const canAutoAssess = assessmentTemplateText ? true : isDiagnosisMode ? diagnosisLabels.length > 0 : !!(formData.subjective.trim() && formData.objective.trim());
 
   const regenerateAssessment = () => {
     setAssessmentAuto(true);

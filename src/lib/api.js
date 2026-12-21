@@ -1331,9 +1331,9 @@ export const getDiagnosisSubjectiveTemplates = async (ids = []) => {
   if (validIds.length === 0) return { data: [], error: null };
   const { data, error } = await supabase
     .from('operational_options')
-    .select('id, label, subjective_template, objective_template')
+    .select('id, label, subjective_template, objective_template, assessment_template')
     .in('id', validIds)
-    .or('subjective_template.not.is.null,objective_template.not.is.null');
+    .or('subjective_template.not.is.null,objective_template.not.is.null,assessment_template.not.is.null');
   if (error) return { data: [], error };
   return { data: data || [], error: null };
 };
@@ -1549,7 +1549,7 @@ export const deleteSubjectiveVariable = async (id) => {
 
 // Simpan teks template Subjective sebuah diagnosa (null = hapus template).
 export const updateDiagnosisSubjectiveTemplate = async (id, template, field = 'subjective_template') => {
-  const column = field === 'objective_template' ? 'objective_template' : 'subjective_template';
+  const column = ['objective_template', 'assessment_template'].includes(field) ? field : 'subjective_template';
   const { error } = await supabase
     .from('operational_options')
     .update({ [column]: template && template.trim() ? template : null })
