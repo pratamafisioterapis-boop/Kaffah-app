@@ -159,6 +159,13 @@ Klinik lain (mis. Praxis) tetap membuka wa.me dengan `message_content`. Penentu:
 `send_therapy_reminder()` yang mengirimnya pada `send_time`, memakai template bertombol `reminder_terapi_konfirmasi`.
 Klinik lain masih memakai jalur lama (`pengingat_terapi`).
 
+## Jebakan: `api_key` tidak bisa dibaca role `authenticated`
+Kolom `wa_settings.api_key` dan `bablast_api_key` hanya bisa dibaca `service_role`. Fungsi SECURITY INVOKER yang membacanya
+gagal bila dipanggil dari aplikasi (reschedule manual dari kalender), dengan error `permission denied for table wa_settings`.
+Gejalanya: pasien tidak menerima notifikasi reschedule, dan antrean `follow_up_queue` berstatus `failed`. `process_booking_whatsapp_auto()`
+dan `send_follow_up_whatsapp()` sekarang SECURITY DEFINER (`20261221100000_wa_api_key_reads_definer.sql`). Fungsi lain yang juga
+membaca `api_key` belum diubah. Bila fungsi baru membaca `api_key`, jadikan SECURITY DEFINER juga.
+
 ## Balasan follow-up WA dicatat ke profil pasien (`follow_up_feedback`)
 
 Pesan follow-up "Bagaimana kondisi Anda setelah sesi fisioterapi..." dan balasan pasiennya dicatat,
