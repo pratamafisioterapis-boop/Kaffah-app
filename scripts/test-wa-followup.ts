@@ -1,7 +1,7 @@
 // Uji follow-up otomatis jadwal (supabase/functions/_shared/wa_followup.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-followup.ts
 import assert from "node:assert/strict";
-import { FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
+import { FOLLOWUP_TEXTS, isDeclineReply, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -19,6 +19,19 @@ t("balasan penutup dan teks follow-up tidak dianggap tawaran jadwal", () => {
   assert.equal(isScheduleOffer(followupTextFor(0)), false);
   assert.equal(isScheduleOffer(followupTextFor(0, "Pak Taufik")), false);
   assert.equal(isScheduleOffer("Berikut jadwal yang tersedia untuk hari Senin 21 Desember 2026: 10:30, 13:30"), true);
+});
+
+t("penolakan pasien terdeteksi, pertanyaan biasa dan reschedule tidak", () => {
+  assert.equal(isDeclineReply("Baik kak, terima kasih banyak atas informasi dan bantuannya. Untuk saat ini sepertinya saya belum bisa melanjutkan konsultasi dan terapinya terlebih dahulu ya, kak."), true);
+  assert.equal(isDeclineReply("maaf kak, saya ga jadi booking"), true);
+  assert.equal(isDeclineReply("nggak jadi ya kak"), true);
+  assert.equal(isDeclineReply("batal dulu kak"), true);
+  assert.equal(isDeclineReply("nanti saja kak, saya kabari"), true);
+  assert.equal(isDeclineReply("besok masih bisa kak? jam 14.00"), false);
+  assert.equal(isDeclineReply("tidak bisa hari ini, besok saja ya"), false);
+  assert.equal(isDeclineReply("iya kak, boleh"), false);
+  assert.equal(isDeclineReply(""), false);
+  assert.equal(isDeclineReply(null), false);
 });
 
 t("follow-up pertama 3 jam setelah jadwal", () => {

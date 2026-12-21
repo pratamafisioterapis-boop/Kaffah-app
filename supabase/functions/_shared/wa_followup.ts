@@ -65,6 +65,16 @@ export function isScheduleOffer(body: string | null | undefined): boolean {
   return s.length > 0 && SCHEDULE_RE.test(s);
 }
 
+// Pasien menyatakan tidak jadi / menunda / batal ("ga jadi", "belum bisa melanjutkan", "nanti saja", "batal").
+// Pertanyaan biasa ("besok masih bisa?") dan reschedule ("tidak bisa hari ini, besok saja") TIDAK termasuk.
+const DECLINE_RE = /\b(tidak|tdk|nggak|ngga|gak|ga|enggak|belum)\s+(jadi|usah|perlu|dulu|bisa\s+(melanjutkan|lanjut|dilanjutkan))\b|\bbelum\s+bisa\b|\b(batal|dibatalkan|membatalkan|cancel|menunda|ditunda|nanti\s+(saja|aja|dulu))\b/i;
+
+/** Apakah pesan pasien ini penolakan / penundaan (follow-up tidak boleh dilanjutkan). */
+export function isDeclineReply(body: string | null | undefined): boolean {
+  const s = String(body || "").trim();
+  return s.length > 0 && DECLINE_RE.test(s);
+}
+
 /** Apakah isi pesan ini salah satu teks follow-up otomatis (dipakai untuk mengenali pesan kita sendiri). */
 export function isFollowupText(body: string | null | undefined): boolean {
   const s = String(body || "");
