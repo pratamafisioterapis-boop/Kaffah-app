@@ -13,6 +13,10 @@
 // Pemanggilan (semua lewat header x-internal-secret = TELEGRAM_INTERNAL_SECRET):
 //  - { action: "run" }                 jalur harian (juga bisa dipicu manual, lewat /threads_cari)
 //  - { action: "status" }              kuota API dan pemakaian hari ini (lewat /threads_kuota)
+//  - { action: "enqueue", threads_post_id, text, author?, permalink?, draft? }
+//                                      masukkan satu utas/komen tertentu ke antrean Telegram secara manual.
+//                                      Bila `draft` diisi dan lolos aturan, dipakai apa adanya; bila tidak,
+//                                      draf dibuat AI. Tetap butuh tombol Setujui di Telegram.
 //  - { telegram_update: {...} }        tombol te:a / te:g / te:s, dan perintah /kata, /kata_tambah, /kata_hapus
 //
 // Batas: maks 10 komentar tayang per hari WITA (dicek saat Setujui), dan 2.000 query keyword search per
@@ -363,6 +367,52 @@ async function handleCallback(sb: Row, cb: Row) {
   }
 }
 
+// ---------- jalur manual: masukkan satu utas/komen ke antrean ----------
+async function enqueue(sb: Row, body: Row) {
+  const postId = String(body?.threads_post_id ?? "").trim();
+  const text = String(body?.text ?? "").trim();
+  if (!postId || !text) return { ok: false, error: "threads_post_id dan text wajib diisi" };
+  const permalink = body?.permalink ? String(body.permalink) : null;
+  const author = body?.author ? String(body.author).replace(/^@/, "") : null;
+
+  // Utas yang sudah ada di antrean tidak diproses ulang.
+  const { data: existing } = await sb.from("threads_engagement_items").select("id, status").eq("threads_post_id", postId).maybeSingle();
+  if (existing) return { ok: false, error: `sudah ada di antrean (status: ${existing.status})` };
+
+  const { data: row, error } = await sb.from("threads_engagement_items").insert({
+    threads_post_id: postId, keyword: "manual", author_username: author, post_text: text, permalink,
+    post_timestamp: null, verdict: "accepted", verdict_reason: "dimasukkan manual",
+  }).select("*").single();
+  if (error || !row) return { ok: false, error: `simpan utas: ${error?.message ?? "tidak diketahui"}` };
+
+  let draft: string;
+  if (body?.draft && String(body.draft).trim()) {
+    draft = sanitizeReply(String(body.draft));
+    const reason = validateEngagementDraft(draft, await recentDrafts(sb));
+    if (reason) {
+      await sb.from("threads_engagement_items").update({ status: "failed", draft_error: `draf manual ditolak: ${reason}`, updated_at: new Date().toISOString() }).eq("id", row.id);
+      return { ok: false, error: `draf manual ditolak: ${reason}` };
+    }
+  } else {
+    const out = await makeDraft("manual", text, await recentDrafts(sb));
+    if (!("text" in out)) {
+      await sb.from("threads_engagement_items").update({ status: "failed", draft_error: out.error, draft_attempts: 1, updated_at: new Date().toISOString() }).eq("id", row.id);
+      return { ok: false, error: out.error };
+    }
+    draft = out.text;
+  }
+
+  const key = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  await sb.from("threads_engagement_items").update({
+    draft_text: draft, draft_model: body?.draft ? "manual" : DRAFT_MODEL, draft_error: null, status: "pending",
+    short_key: key, draft_attempts: 1, updated_at: new Date().toISOString(),
+  }).eq("id", row.id);
+  const sent = await notify(sb, { ...row, short_key: key }, approvalText(viewOf({ ...row, post_timestamp: null }, draft)));
+  return sent
+    ? { ok: true, id: row.id, notified: true }
+    : { ok: false, error: "draf tersimpan, tetapi gagal dikirim ke Telegram" };
+}
+
 // ---------- perintah ----------
 async function handleMessage(sb: Row, msg: Row): Promise<boolean> {
   if (String(msg.chat?.id) !== CHAT_ID || String(msg.from?.id) !== CHAT_ID) return false;
@@ -444,6 +494,7 @@ Deno.serve(async (req) => {
     const action = String(body?.action ?? "");
     if (action === "run") return json(await run(sb), 200);
     if (action === "status") return json({ ok: true, text: await statusText(sb) });
+    if (action === "enqueue") return json(await enqueue(sb, body), 200);
     return json({ ok: false, error: "action tidak dikenal" }, 400);
   } catch (e) {
     console.error("threads-engagement gagal:", (e as Error)?.message || e);
