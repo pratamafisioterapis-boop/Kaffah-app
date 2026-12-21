@@ -25,6 +25,11 @@ Satu percakapan pasien membawa penanda jalur: `wa_inbox_messages.channel`
 (`'waba'` = Watzap, `'bablast'` = Bablast). Balasan AI **otomatis memakai jalur yang
 sama dengan pesan masuk terakhir pasien**.
 
+## Format nomor tujuan
+`normalize_wa_phone()` (migrasi `20261221100000_fix_wa_phone_foreign_prefix.sql`) mengubah nomor ke format WA:
+`08…` / `8…` → `628…`, `00…` → buang `00`, `0673…` (Brunei, 0 lokal) → `673…`. `process_booking_whatsapp_auto()` memakai fungsi ini.
+Sebelumnya nomor `0673…` menjadi `62673…` dan template booking tidak sampai ke pasien walau status `completed`.
+
 ## Multi-klinik
 Setiap klinik punya baris sendiri di `wa_settings` (kredensial WABA) dan `wa_ai_settings` (nama klinik, gaya, knowledge, jam). Aturan operasional yang masih khas Kaffah (jam 14.30 khusus satu keluhan, tarif 200rb, nama terapis, brosur, ajakan review Google) hanya aktif untuk `KAFFAH_CLINIC_ID` di `wa-ai-reply`.
 
