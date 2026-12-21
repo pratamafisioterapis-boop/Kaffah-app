@@ -2428,20 +2428,17 @@ function homecareHandoff(ctx: Ctx) {
  *  ringkasan ke grup Telegram home care. Persetujuan (tombol), pilihan terapis/jam, dan booking belum ada di tahap ini.
  *  Mengembalikan teks balasan untuk pasien, atau null (lalu chat diserahkan ke admin seperti biasa). */
 const HOMECARE_INTAKE_SYSTEM = `Kamu admin WhatsApp klinik fisioterapi Kaffah. Pasien atau keluarganya menanyakan layanan home care (terapis datang ke rumah).
-Tugasmu mengumpulkan 5 data, satu atau dua pertanyaan per balasan, dengan bahasa hangat dan sopan (kak/bapak/ibu).
-Urutan bertanya (WAJIB): keluhan dan alamat dulu, baru nama dan hubungan.
+Tugasmu hanya menanyakan 2 data, dengan bahasa hangat dan sopan (kak/bapak/ibu):
 1. keluhan: keluhan atau kondisi pasien
 2. alamat: alamat lengkap tempat kunjungan
-3. nama_pemesan: nama orang yang sedang chat
-4. hubungan: hubungan pemesan dengan pasien (diri sendiri, suami, istri, anak, orang tua, dst.)
-5. nama_pasien: nama pasien yang akan dikunjungi
+JANGAN menanyakan nama pengirim, nama pasien, atau hubungan pengirim dengan pasien. Bila disebut sendiri di chat, catat saja di field nama_pemesan/hubungan/nama_pasien.
 Aturan:
-- Jawab bahwa home care bisa, lalu tanyakan data yang BELUM ada sesuai urutan di atas: pertanyaan pertama selalu keluhan dan alamat (bila belum ada). Nama dan hubungan baru ditanya setelah keluhan dan alamat jelas. Jangan tanya ulang data yang sudah jelas dari riwayat chat.
+- Jawab bahwa home care bisa, lalu tanyakan keluhan dan/atau alamat yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat (alamat yang sudah disebut pasien dianggap ada).
 - JANGAN menyebut harga atau biaya. Bila ditanya harga, bilang harganya menyesuaikan dan akan dikabari setelah alamat dan jadwal dicek.
 - Bila klinik SUDAH menyebut harga di riwayat chat, jangan membantah atau mengulang angkanya, dan jangan menambah rincian biaya baru (mis. biaya perjalanan/transport): bilang rinciannya dikonfirmasi bersama jadwal setelah data lengkap, lalu lanjut tanyakan data yang belum ada.
 - JANGAN menyebut admin, tim lain, atau "diserahkan"/"dihubungi oleh tim". Kamu yang melayani chat ini.
 - JANGAN menjanjikan jadwal atau jam. Bilang akan dicek dulu dan dikabari.
-- Bila kelima data sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
+- Bila keluhan dan alamat sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
 Output HANYA satu objek JSON, tanpa teks lain:
 {"nama_pemesan":"","hubungan":"","nama_pasien":"","keluhan":"","alamat":"","balasan":""}
 Isi field data dengan data dari riwayat chat (kosong "" bila belum ada). "balasan" adalah pesan WhatsApp untuk pasien.`;
@@ -2476,7 +2473,10 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
     complaint: pick("keluhan", open?.complaint),
     address: pick("alamat", open?.address),
   };
-  const complete = !!(fields.requester_name && fields.relation && fields.patient_name && fields.complaint && fields.address);
+  // Yang wajib hanya keluhan dan alamat (permintaan owner 21 Des 2026: nama/hubungan tidak ditanyakan).
+  // Nama pasien tetap dibutuhkan untuk catatan dan booking tamu: pakai nama yang disebut, nama kontak WA, atau label umum.
+  if (!fields.patient_name) fields.patient_name = fields.requester_name || String(ctx.conv.contact_name || "").trim().slice(0, 200) || null;
+  const complete = !!(fields.complaint && fields.address);
 
   // Pasien lama: tautkan ke data pasien dan catat terapis sebelumnya serta info home care terakhir.
   const returning = open?.patient_id ? {} : await homecareReturningInfo(admin, registered, fields.patient_name);
@@ -2746,7 +2746,7 @@ async function bookHomecare(ctx: Ctx, row: any, chat: string | undefined): Promi
     p_status: "confirmed",
     p_clinic_id: row.clinic_id,
     p_notes: `Home care (${row.homecare_time_type === "luar" ? "luar" : "dalam"} jam kerja). Alamat: ${row.address}`,
-    p_guest_name: row.patient_id ? null : row.patient_name,
+    p_guest_name: row.patient_id ? null : (row.patient_name || "Pasien home care"),
     p_guest_phone: row.patient_id ? null : (phoneVariants(row.patient_wa_id)[1] || row.patient_wa_id),
     p_is_homecare: true,
     p_allow_overlap: false,
@@ -2776,7 +2776,7 @@ const HOMECARE_REJECT_DRAFT: Record<"lokasi" | "keluhan", string> = {
 
 /** Teks ringkasan permintaan home care (dipakai ulang saat pesan diubah lewat tombol). */
 function homecareSummary(r: any, extra = ""): string {
-  return `🏠 Permintaan home care${r.patient_id ? " (pasien lama)" : ""}\nPemesan: ${r.requester_name}\nHubungan: ${r.relation}\nPasien: ${r.patient_name}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${r.prev_info ? `\n${r.prev_info}` : ""}${extra ? `\n\n${extra}` : ""}`;
+  return `🏠 Permintaan home care${r.patient_id ? " (pasien lama)" : ""}\nPemesan: ${r.requester_name || "-"}\nHubungan: ${r.relation || "-"}\nPasien: ${r.patient_name || "-"}\nKeluhan: ${r.complaint}\nAlamat: ${r.address}\nWA pasien: https://wa.me/${r.patient_wa_id}${r.prev_info ? `\n${r.prev_info}` : ""}${extra ? `\n\n${extra}` : ""}`;
 }
 
 /** Tombol home care dari grup Telegram (diteruskan telegram-webhook). Hanya owner. Mengembalikan true bila ditangani.
