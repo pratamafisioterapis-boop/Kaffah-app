@@ -19,7 +19,7 @@ import { ALERT_COOLDOWN_MIN, hasRecentAiBooking, patientStatedTime, phoneTail9, 
 import { ambiguousPrompt, isClinicalQuestion, pickRelayForReply, relayCode, relayTopic, stripRelayCode } from "../_shared/wa_relay.ts";
 import { forwardHeader, matchForwardPatients, parseForwardRequest, phoneTail as fwdPhoneTail, pickForwardContent, therapistCallName } from "../_shared/wa_therapist_forward.ts";
 import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
-import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
+import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, isDeclineReply, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
@@ -5573,6 +5573,11 @@ async function followupScan(admin: Admin) {
     .order("created_at", { ascending: true }).limit(50);
   for (const m of (anchors || []) as any[]) {
     if (!isScheduleOffer(m.body) || isFollowupText(m.body)) continue;
+    // Pasien baru saja menyatakan tidak jadi / menunda: balasan klinik setelahnya tidak memulai follow-up.
+    const { data: prevIn } = await admin.from("wa_inbox_messages").select("body")
+      .eq("conversation_id", m.conversation_id).eq("direction", "in").lt("created_at", m.created_at)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (isDeclineReply(prevIn?.body)) continue;
     const st = await settingsOf(m.clinic_id);
     if (!liveOn(st)) continue;
     const { data: conv } = await admin.from("wa_inbox_conversations")
@@ -5611,7 +5616,9 @@ async function followupScan(admin: Admin) {
     if (!latest) continue;
     const isOurs = latest.direction === "out" && isFollowupText(latest.body);
     if (latest.id !== r.anchor_message_id && !isOurs) {
-      await setStatus("stopped", latest.direction === "in" ? "pasien sudah membalas" : "klinik mengirim pesan lain");
+      await setStatus("stopped", latest.direction === "in"
+        ? (isDeclineReply(latest.body) ? "pasien tidak jadi / menunda" : "pasien sudah membalas")
+        : "klinik mengirim pesan lain");
       continue;
     }
 
