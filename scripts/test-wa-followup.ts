@@ -1,7 +1,7 @@
 // Uji follow-up otomatis jadwal (supabase/functions/_shared/wa_followup.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-followup.ts
 import assert from "node:assert/strict";
-import { firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
+import { FOLLOWUP_TEXTS, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -49,6 +49,19 @@ t("teks langkah 1 dan 2, lalu habis", () => {
   assert.equal(followupTextFor(2), null);
   assert.equal(isFollowupText(followupTextFor(0)), true);
   assert.equal(isFollowupText("Halo kak, jadwal Anda sudah kami booking"), false);
+});
+
+t("pasien lama: sapaan dari nickname, langkah 1 tanpa pertanyaan prosedur", () => {
+  const lama = followupTextFor(0, "Pak Taufik")!;
+  assert.ok(lama.startsWith("Halo Pak Taufik, "));
+  assert.equal(lama.includes("prosedur"), false);
+  assert.equal(isFollowupText(lama), true); // dikenali sebagai pesan kita (berhenti bila pasien membalas)
+  const dua = followupTextFor(1, "Bu Sari")!;
+  assert.ok(dua.startsWith("Halo Bu Sari, "));
+  assert.equal(isFollowupText(dua), true);
+  assert.equal(followupTextFor(2, "Bu Sari"), null);
+  assert.equal(followupTextFor(0, null)!.includes("prosedur"), true); // pasien baru tetap teks umum
+  assert.equal(followupTextFor(1, null), FOLLOWUP_TEXTS[1]);
 });
 
 console.log(`\n${n} uji lulus`);

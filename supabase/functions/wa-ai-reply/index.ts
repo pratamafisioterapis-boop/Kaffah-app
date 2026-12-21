@@ -5517,6 +5517,34 @@ async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, temp
 }
 
 /**
+ * Pasien lama: nomor chat ini terdaftar pada pasien yang sudah pernah terapi (rekap selesai atau jadwal yang sudah lewat).
+ * Mengembalikan sapaan dari nickname pasien (fallback "Kak"), atau null bila pasien baru.
+ */
+async function sapaanPasienLama(admin: Admin, clinicId: string, waId: string, now: Date): Promise<string | null> {
+  try {
+    const pids = await patientIdsByPhone(admin, clinicId, waId);
+    if (!pids.length) return null;
+    const todayWita = witaParts(now).date;
+    const { data: rc } = await admin.from("daily_recaps").select("id")
+      .eq("clinic_id", clinicId).eq("status", "completed").lte("recap_date", todayWita)
+      .or(`patient_id.in.(${pids.join(",")}),actual_patient_id.in.(${pids.join(",")})`).limit(1);
+    let pernahTerapi = !!rc?.length;
+    if (!pernahTerapi) {
+      const { data: ap } = await admin.from("appointments").select("id")
+        .in("patient_id", pids).lte("appointment_date", now.toISOString()).neq("status", "cancelled").limit(1);
+      pernahTerapi = !!ap?.length;
+    }
+    if (!pernahTerapi) return null;
+    const { data: pat } = await admin.from("patients").select("nickname")
+      .eq("clinic_id", clinicId).in("id", pids).not("nickname", "is", null).limit(1).maybeSingle();
+    return String(pat?.nickname || "").trim() || "Kak";
+  } catch (e) {
+    console.error("[wa-ai-reply] cek pasien lama untuk follow-up gagal", e);
+    return null;
+  }
+}
+
+/**
  * Follow-up otomatis untuk pesan jadwal yang belum dibalas (lihat _shared/wa_followup.ts).
  * Dipanggil penyapu tiap menit. Mati kecuali wa_ai_settings.followup_enabled = true dan mode live.
  */
@@ -5607,7 +5635,9 @@ async function followupScan(admin: Admin) {
       continue;
     }
     const salam = greetingFor(now);
-    const text = freeText ? followupTextFor(r.step) : followupTemplateText(salam);
+    // Pasien lama: sapaan dari nickname database dan teks tanpa pertanyaan prosedur terapi.
+    const sapaanLama = freeText ? await sapaanPasienLama(admin, conv.clinic_id, conv.wa_id, now) : null;
+    const text = freeText ? followupTextFor(r.step, sapaanLama) : followupTemplateText(salam);
     if (!text) { await setStatus("done", "sudah selesai"); continue; }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.

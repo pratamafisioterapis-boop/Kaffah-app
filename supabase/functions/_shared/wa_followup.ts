@@ -20,12 +20,21 @@ export const FOLLOWUP_TEXTS: readonly string[] = [
 ];
 
 /**
- * Satu-satunya template Meta (di luar 24 jam), dipakai untuk langkah mana pun. Body template:
- *   "{{salam}} kak, kami mau menanyakan ... kami siap bantu kapan saja ya."
- * dengan parameter bernama `salam` = "Selamat pagi" / "Selamat siang" / "Selamat sore" / "Selamat malam" (WITA).
- * Bagian setelah sapaan HARUS sama persis dengan template yang disetujui Meta (nama di secret WA_FOLLOWUP_TEMPLATE_NAME).
+ * Pasien LAMA (sudah pernah terapi): sapaan diambil dari nickname di database (sudah berawalan Pak/Bu/Kak/Mas/Mbak),
+ * dan langkah 1 tidak menanyakan prosedur terapi lagi.
  */
-/** Nama template Meta yang sudah APPROVED (disetujui 20 Des 2026). Sama polanya dengan template lain di kode. */
+export function followupTextReturning(sapaan: string, step: number): string | null {
+  if (step === 0) return `Halo ${sapaan}, kami mau menanyakan apakah jadwal terapi yang kami kirim tadi sudah cocok? Kalau berkenan, kami bisa bantu pilihkan waktu yang pas ya.`;
+  if (step === 1) return `Halo ${sapaan}, kalau masih ada yang ingin ditanyakan soal keluhannya, kami siap bantu kapan saja ya.`;
+  return null;
+}
+
+/** Dipakai untuk mengenali teks follow-up pasien lama (langkah 1 dan 2) di inbox. */
+const FOLLOWUP_RETURNING_RE = [
+  /^Halo .+, kami mau menanyakan apakah jadwal terapi yang kami kirim tadi sudah cocok\? Kalau berkenan, kami bisa bantu pilihkan waktu yang pas ya\.$/,
+  /^Halo .+, kalau masih ada yang ingin ditanyakan soal keluhannya, kami siap bantu kapan saja ya\.$/,
+];
+
 export const FOLLOWUP_TEMPLATE_NAME = "follow_up_jadwal";
 
 const FOLLOWUP_TEMPLATE_TAIL =
@@ -57,12 +66,16 @@ export function isScheduleOffer(body: string | null | undefined): boolean {
 /** Apakah isi pesan ini salah satu teks follow-up otomatis (dipakai untuk mengenali pesan kita sendiri). */
 export function isFollowupText(body: string | null | undefined): boolean {
   const s = String(body || "");
-  if (FOLLOWUP_TEXTS.includes(s)) return true;
+  if (FOLLOWUP_TEXTS.includes(s) || FOLLOWUP_RETURNING_RE.some((re) => re.test(s))) return true;
   return /^Selamat (pagi|siang|sore|malam)/.test(s) && s.endsWith(FOLLOWUP_TEMPLATE_TAIL);
 }
 
-/** Teks yang dikirim untuk langkah berikutnya (0 = belum ada yang terkirim), atau null bila sudah habis. */
-export function followupTextFor(sentCount: number): string | null {
+/**
+ * Teks yang dikirim untuk langkah berikutnya (0 = belum ada yang terkirim), atau null bila sudah habis.
+ * `sapaan` = nickname pasien lama dari database; null = pasien baru (teks umum "Halo kak").
+ */
+export function followupTextFor(sentCount: number, sapaan: string | null = null): string | null {
+  if (sapaan) return followupTextReturning(sapaan, sentCount);
   return FOLLOWUP_TEXTS[sentCount] ?? null;
 }
 
