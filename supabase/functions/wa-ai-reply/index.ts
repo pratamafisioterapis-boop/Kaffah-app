@@ -5572,7 +5572,7 @@ async function followupScan(admin: Admin) {
     .eq("direction", "out").eq("msg_type", "text").gte("created_at", lo).lte("created_at", hi)
     .order("created_at", { ascending: true }).limit(50);
   for (const m of (anchors || []) as any[]) {
-    if (!isScheduleOffer(m.body)) continue;
+    if (!isScheduleOffer(m.body) || isFollowupText(m.body)) continue;
     const st = await settingsOf(m.clinic_id);
     if (!liveOn(st)) continue;
     const { data: conv } = await admin.from("wa_inbox_conversations")

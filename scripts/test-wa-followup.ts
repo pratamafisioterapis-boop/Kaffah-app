@@ -14,6 +14,13 @@ t("pesan jadwal terdeteksi", () => {
   assert.equal(isScheduleOffer(null), false);
 });
 
+t("balasan penutup dan teks follow-up tidak dianggap tawaran jadwal", () => {
+  assert.equal(isScheduleOffer("Baik kak, tidak apa-apa. Kalau nanti sudah siap, kabari saja ya kak, kami bantu carikan jadwalnya. Semoga lekas membaik"), false);
+  assert.equal(isScheduleOffer(followupTextFor(0)), false);
+  assert.equal(isScheduleOffer(followupTextFor(0, "Pak Taufik")), false);
+  assert.equal(isScheduleOffer("Berikut jadwal yang tersedia untuk hari Senin 21 Desember 2026: 10:30, 13:30"), true);
+});
+
 t("follow-up pertama 3 jam setelah jadwal", () => {
   const anchor = new Date("2026-12-20T02:00:00Z");
   assert.equal(firstFollowupAt(anchor).toISOString(), "2026-12-20T05:00:00.000Z");
