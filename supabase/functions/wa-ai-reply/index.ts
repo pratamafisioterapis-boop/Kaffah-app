@@ -2437,6 +2437,8 @@ Tugasmu mengumpulkan 5 data, satu atau dua pertanyaan per balasan, dengan bahasa
 Aturan:
 - Jawab bahwa home care bisa, lalu tanyakan data yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat.
 - JANGAN menyebut harga atau biaya. Bila ditanya harga, bilang harganya menyesuaikan dan akan dikabari setelah alamat dan jadwal dicek.
+- Bila klinik SUDAH menyebut harga di riwayat chat, jangan membantah atau mengulang angkanya, dan jangan menambah rincian biaya baru (mis. biaya perjalanan/transport): bilang rinciannya dikonfirmasi bersama jadwal setelah data lengkap, lalu lanjut tanyakan data yang belum ada.
+- JANGAN menyebut admin, tim lain, atau "diserahkan"/"dihubungi oleh tim". Kamu yang melayani chat ini.
 - JANGAN menjanjikan jadwal atau jam. Bilang akan dicek dulu dan dikabari.
 - Bila kelima data sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
 Output HANYA satu objek JSON, tanpa teks lain:
@@ -6025,7 +6027,6 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
 
     // Lampiran (foto/rontgen/voice) tidak dibaca AI: diam-diam serahkan ke admin.
     let reply: string;
-    let hcReplyWithHandoff = false; // home care: pesan ke pasien tetap dikirim walau chat diserahkan ke admin
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; AI tidak membaca lampiran`, priority: "normal" };
       ctx.actions.push({ type: "handoff", ...ctx.handoff });
@@ -6059,7 +6060,6 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         if (hcPatient.handoff) {
           ctx.handoff = { reason: hcPatient.handoff, priority: "normal" };
           ctx.actions.push({ type: "handoff", ...ctx.handoff });
-          hcReplyWithHandoff = !!reply.trim();
         }
       } else if (isHomecareChat(transcript, String(msg.body || "")) || (!viaIg && !viaThreads && await isReturningHomecareAsk(ctx, String(msg.body || "")))) {
         const intake = viaIg || viaThreads ? null : await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
@@ -6127,7 +6127,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       });
     }
     // Booking berhasil: konfirmasi dikirim sistem, tetapi jawaban atas pertanyaan lain pasien (mis. durasi) tetap dikirim.
-    let sendBody = ctx.handoff && !hcReplyWithHandoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    let sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
     // Chat Bablast (nomor Kimmy): template konfirmasi resmi hanya lewat Watzap (nomor lain), jadi di chat ini pasien
     // tidak melihat jawaban apa pun. Kirim konfirmasi singkat di sini juga, dengan nomor asal konfirmasi resminya.
     if (viaBablast && booked && !ctx.handoff) {
