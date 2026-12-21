@@ -5517,6 +5517,28 @@ async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, temp
 }
 
 /**
+ * Pasien lama: nomor chat ini terdaftar pada pasien yang sudah pernah terapi (rekap selesai atau jadwal yang sudah lewat).
+ * Dipakai follow-up untuk memilih teks yang tidak menanyakan prosedur terapi lagi.
+ */
+async function isReturningPatientByPhone(admin: Admin, clinicId: string, waId: string, now: Date): Promise<boolean> {
+  try {
+    const pids = await patientIdsByPhone(admin, clinicId, waId);
+    if (!pids.length) return false;
+    const todayWita = witaParts(now).date;
+    const { data: rc } = await admin.from("daily_recaps").select("id")
+      .eq("clinic_id", clinicId).eq("status", "completed").lte("recap_date", todayWita)
+      .or(`patient_id.in.(${pids.join(",")}),actual_patient_id.in.(${pids.join(",")})`).limit(1);
+    if (rc?.length) return true;
+    const { data: ap } = await admin.from("appointments").select("id")
+      .in("patient_id", pids).lte("appointment_date", now.toISOString()).neq("status", "cancelled").limit(1);
+    return !!ap?.length;
+  } catch (e) {
+    console.error("[wa-ai-reply] cek pasien lama untuk follow-up gagal", e);
+    return false;
+  }
+}
+
+/**
  * Follow-up otomatis untuk pesan jadwal yang belum dibalas (lihat _shared/wa_followup.ts).
  * Dipanggil penyapu tiap menit. Mati kecuali wa_ai_settings.followup_enabled = true dan mode live.
  */
@@ -5607,7 +5629,9 @@ async function followupScan(admin: Admin) {
       continue;
     }
     const salam = greetingFor(now);
-    const text = freeText ? followupTextFor(r.step) : followupTemplateText(salam);
+    // Pasien lama tidak ditanya soal prosedur terapi lagi (teks langkah 1 khusus pasien lama).
+    const returning = freeText && r.step === 0 ? await isReturningPatientByPhone(admin, conv.clinic_id, conv.wa_id, now) : false;
+    const text = freeText ? followupTextFor(r.step, returning) : followupTemplateText(salam);
     if (!text) { await setStatus("done", "sudah selesai"); continue; }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.

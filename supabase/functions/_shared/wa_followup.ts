@@ -20,6 +20,15 @@ export const FOLLOWUP_TEXTS: readonly string[] = [
 ];
 
 /**
+ * Pasien LAMA (sudah pernah terapi di klinik): langkah 1 tidak menanyakan prosedur terapi, karena sudah dijalani.
+ * Langkah 2 sama dengan FOLLOWUP_TEXTS[1].
+ */
+export const FOLLOWUP_TEXTS_RETURNING: readonly string[] = [
+  "Halo kak, kami mau menanyakan apakah jadwal terapi yang kami kirim tadi sudah cocok? Kalau kakak mau, kami bisa bantu pilihkan waktu yang pas ya kak.",
+  FOLLOWUP_TEXTS[1],
+];
+
+/**
  * Satu-satunya template Meta (di luar 24 jam), dipakai untuk langkah mana pun. Body template:
  *   "{{salam}} kak, kami mau menanyakan ... kami siap bantu kapan saja ya."
  * dengan parameter bernama `salam` = "Selamat pagi" / "Selamat siang" / "Selamat sore" / "Selamat malam" (WITA).
@@ -57,13 +66,16 @@ export function isScheduleOffer(body: string | null | undefined): boolean {
 /** Apakah isi pesan ini salah satu teks follow-up otomatis (dipakai untuk mengenali pesan kita sendiri). */
 export function isFollowupText(body: string | null | undefined): boolean {
   const s = String(body || "");
-  if (FOLLOWUP_TEXTS.includes(s)) return true;
+  if (FOLLOWUP_TEXTS.includes(s) || FOLLOWUP_TEXTS_RETURNING.includes(s)) return true;
   return /^Selamat (pagi|siang|sore|malam)/.test(s) && s.endsWith(FOLLOWUP_TEMPLATE_TAIL);
 }
 
-/** Teks yang dikirim untuk langkah berikutnya (0 = belum ada yang terkirim), atau null bila sudah habis. */
-export function followupTextFor(sentCount: number): string | null {
-  return FOLLOWUP_TEXTS[sentCount] ?? null;
+/**
+ * Teks yang dikirim untuk langkah berikutnya (0 = belum ada yang terkirim), atau null bila sudah habis.
+ * `returning` = pasien lama (lihat FOLLOWUP_TEXTS_RETURNING).
+ */
+export function followupTextFor(sentCount: number, returning = false): string | null {
+  return (returning ? FOLLOWUP_TEXTS_RETURNING : FOLLOWUP_TEXTS)[sentCount] ?? null;
 }
 
 /** Waktu follow-up berikutnya setelah follow-up terkirim pada `sentAt`: besok pukul 12.00 WITA. */
