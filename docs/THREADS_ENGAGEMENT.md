@@ -72,6 +72,10 @@ dengan header `x-internal-secret`. Baris dibuat dengan kata kunci `manual`, lalu
 aturan, atau dibuat AI) dikirim ke Telegram dengan tombol yang sama. **Tetap tidak tayang tanpa Setujui.**
 Utas yang sudah ada di antrean ditolak (tidak diproses ulang). Batas harian tetap berlaku saat Setujui.
 
+Bila ID komen tidak diketahui, pakai `{ "action": "find_enqueue", "author", "snippet", "draft"? }`. Fungsi mencari
+balasan dari `author` yang memuat `snippet` pada 10 unggahan terbaru klinik (lewat Threads API), lalu memasukkannya
+ke antrean. Hanya berhasil bila tepat satu komen cocok; bila tidak, balasannya memuat daftar kandidat.
+
 ## Setup (sekali, oleh owner / developer)
 
 1. **Izin Meta**: app Kaffah Threads harus punya `threads_keyword_search` dan `threads_manage_replies`
