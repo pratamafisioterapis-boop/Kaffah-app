@@ -2437,6 +2437,8 @@ Tugasmu mengumpulkan 5 data, satu atau dua pertanyaan per balasan, dengan bahasa
 Aturan:
 - Jawab bahwa home care bisa, lalu tanyakan data yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat.
 - JANGAN menyebut harga atau biaya. Bila ditanya harga, bilang harganya menyesuaikan dan akan dikabari setelah alamat dan jadwal dicek.
+- Bila klinik SUDAH menyebut harga di riwayat chat, jangan membantah atau mengulang angkanya, dan jangan menambah rincian biaya baru (mis. biaya perjalanan/transport): bilang rinciannya dikonfirmasi bersama jadwal setelah data lengkap, lalu lanjut tanyakan data yang belum ada.
+- JANGAN menyebut admin, tim lain, atau "diserahkan"/"dihubungi oleh tim". Kamu yang melayani chat ini.
 - JANGAN menjanjikan jadwal atau jam. Bilang akan dicek dulu dan dikabari.
 - Bila kelima data sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
 Output HANYA satu objek JSON, tanpa teks lain:
@@ -6048,9 +6050,26 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       if (viaIg) hint = await igHint(admin, clinicId, conv, ctx);
       else if (viaThreads) hint = await threadsHint(admin, clinicId, conv);
 
-      if (isHomecareChat(transcript, String(msg.body || ""))) {
-        homecareHandoff(ctx);
-        reply = "";
+      // Home care (jalur live): balasan YA/tidak pasien atas jadwal yang sudah disetujui terapis dicek dulu, lalu
+      // pengumpulan data (saklar homecare_intake_enabled). Sebelumnya dua langkah ini hanya ada di reviewToTelegram,
+      // padahal keduanya hanya berjalan di mode live, sehingga chat home care selalu diserahkan ke admin
+      // (kasus 21 Des 2026, "Sudah dgn biaya perjalanannya kak?" tidak dibalas walau intake menyala).
+      const hcPatient = viaIg || viaThreads ? null : await homecarePatientReply(ctx, String(msg.body || "")).catch((e) => { console.error("[wa-ai-reply] balasan pasien home care", e); return null; });
+      if (hcPatient) {
+        reply = hcPatient.reply;
+        if (hcPatient.handoff) {
+          ctx.handoff = { reason: hcPatient.handoff, priority: "normal" };
+          ctx.actions.push({ type: "handoff", ...ctx.handoff });
+        }
+      } else if (isHomecareChat(transcript, String(msg.body || "")) || (!viaIg && !viaThreads && await isReturningHomecareAsk(ctx, String(msg.body || "")))) {
+        const intake = viaIg || viaThreads ? null : await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
+        if (intake) {
+          reply = intake;
+          ctx.actions.push({ type: "homecare_intake" });
+        } else {
+          homecareHandoff(ctx);
+          reply = "";
+        }
       } else {
         const fast = await lightReply(transcript, String(msg.body || ""), msg.msg_type, await senderGuessFor(admin, clinicId, conv.wa_id, conv.contact_name, transcript), clinicId, admin, conv.wa_id);
         const agentContext = await prepareContext(ctx, !!known, String(msg.body || ""), transcript);
