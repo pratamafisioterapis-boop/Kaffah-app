@@ -5518,23 +5518,29 @@ async function sendFollowupTemplate(admin: Admin, conv: any, salam: string, temp
 
 /**
  * Pasien lama: nomor chat ini terdaftar pada pasien yang sudah pernah terapi (rekap selesai atau jadwal yang sudah lewat).
- * Dipakai follow-up untuk memilih teks yang tidak menanyakan prosedur terapi lagi.
+ * Mengembalikan sapaan dari nickname pasien (fallback "Kak"), atau null bila pasien baru.
  */
-async function isReturningPatientByPhone(admin: Admin, clinicId: string, waId: string, now: Date): Promise<boolean> {
+async function sapaanPasienLama(admin: Admin, clinicId: string, waId: string, now: Date): Promise<string | null> {
   try {
     const pids = await patientIdsByPhone(admin, clinicId, waId);
-    if (!pids.length) return false;
+    if (!pids.length) return null;
     const todayWita = witaParts(now).date;
     const { data: rc } = await admin.from("daily_recaps").select("id")
       .eq("clinic_id", clinicId).eq("status", "completed").lte("recap_date", todayWita)
       .or(`patient_id.in.(${pids.join(",")}),actual_patient_id.in.(${pids.join(",")})`).limit(1);
-    if (rc?.length) return true;
-    const { data: ap } = await admin.from("appointments").select("id")
-      .in("patient_id", pids).lte("appointment_date", now.toISOString()).neq("status", "cancelled").limit(1);
-    return !!ap?.length;
+    let pernahTerapi = !!rc?.length;
+    if (!pernahTerapi) {
+      const { data: ap } = await admin.from("appointments").select("id")
+        .in("patient_id", pids).lte("appointment_date", now.toISOString()).neq("status", "cancelled").limit(1);
+      pernahTerapi = !!ap?.length;
+    }
+    if (!pernahTerapi) return null;
+    const { data: pat } = await admin.from("patients").select("nickname")
+      .eq("clinic_id", clinicId).in("id", pids).not("nickname", "is", null).limit(1).maybeSingle();
+    return String(pat?.nickname || "").trim() || "Kak";
   } catch (e) {
     console.error("[wa-ai-reply] cek pasien lama untuk follow-up gagal", e);
-    return false;
+    return null;
   }
 }
 
@@ -5629,9 +5635,9 @@ async function followupScan(admin: Admin) {
       continue;
     }
     const salam = greetingFor(now);
-    // Pasien lama tidak ditanya soal prosedur terapi lagi (teks langkah 1 khusus pasien lama).
-    const returning = freeText && r.step === 0 ? await isReturningPatientByPhone(admin, conv.clinic_id, conv.wa_id, now) : false;
-    const text = freeText ? followupTextFor(r.step, returning) : followupTemplateText(salam);
+    // Pasien lama: sapaan dari nickname database dan teks tanpa pertanyaan prosedur terapi.
+    const sapaanLama = freeText ? await sapaanPasienLama(admin, conv.clinic_id, conv.wa_id, now) : null;
+    const text = freeText ? followupTextFor(r.step, sapaanLama) : followupTemplateText(salam);
     if (!text) { await setStatus("done", "sudah selesai"); continue; }
 
     // Klaim: hanya satu penyapu yang mengirim untuk baris ini.

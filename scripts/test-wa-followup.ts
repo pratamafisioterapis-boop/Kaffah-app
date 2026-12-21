@@ -51,14 +51,17 @@ t("teks langkah 1 dan 2, lalu habis", () => {
   assert.equal(isFollowupText("Halo kak, jadwal Anda sudah kami booking"), false);
 });
 
-t("pasien lama: langkah 1 tanpa pertanyaan prosedur, langkah 2 sama", () => {
-  const lama = followupTextFor(0, true)!;
-  assert.ok(lama.startsWith("Halo kak"));
+t("pasien lama: sapaan dari nickname, langkah 1 tanpa pertanyaan prosedur", () => {
+  const lama = followupTextFor(0, "Pak Taufik")!;
+  assert.ok(lama.startsWith("Halo Pak Taufik, "));
   assert.equal(lama.includes("prosedur"), false);
-  assert.equal(followupTextFor(1, true), FOLLOWUP_TEXTS[1]);
-  assert.equal(followupTextFor(2, true), null);
   assert.equal(isFollowupText(lama), true); // dikenali sebagai pesan kita (berhenti bila pasien membalas)
-  assert.equal(followupTextFor(0, false)!.includes("prosedur"), true); // pasien baru tetap memakai teks lama
+  const dua = followupTextFor(1, "Bu Sari")!;
+  assert.ok(dua.startsWith("Halo Bu Sari, "));
+  assert.equal(isFollowupText(dua), true);
+  assert.equal(followupTextFor(2, "Bu Sari"), null);
+  assert.equal(followupTextFor(0, null)!.includes("prosedur"), true); // pasien baru tetap teks umum
+  assert.equal(followupTextFor(1, null), FOLLOWUP_TEXTS[1]);
 });
 
 console.log(`\n${n} uji lulus`);
