@@ -994,9 +994,11 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
   if (!summary) return { ok: false, error: "summary kosong. Panggil handoff_to_admin." };
 
   const patients = await loadPatients(ctx);
-  const patientName = relayParam(input?.patient_name, 60, "pasien");
-  const patient = (patients as any[]).find((p) => [p.nickname, p.full_name].some((n: string) => n && patientName.toLowerCase().includes(String(n).toLowerCase())))
+  const aiPatientName = relayParam(input?.patient_name, 60, "pasien");
+  const patient = (patients as any[]).find((p) => [p.nickname, p.full_name].some((n: string) => n && aiPatientName.toLowerCase().includes(String(n).toLowerCase())))
     || ((patients as any[]).length === 1 ? (patients as any[])[0] : null);
+  // Terapis harus menerima nama LENGKAP pasien dari data terdaftar (bukan sapaan/panggilan dari AI, mis. "Mas Mohamad").
+  const patientName = patient?.full_name ? relayParam(String(patient.full_name).trim(), 60, aiPatientName) : aiPatientName;
 
   // Terapis harus berkaitan dengan pasien: pernah menangani (riwayat) atau ada di jadwal pasien ini.
   const linked = new Set<string>();
