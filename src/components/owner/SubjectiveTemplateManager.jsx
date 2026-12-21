@@ -167,7 +167,7 @@ const VariableDialog = ({ open, onClose, variable, onSaved }) => {
 
 // ───────────── Pengajuan perubahan dari terapis (owner) ─────────────
 
-const FIELD_LABEL = { subjective_template: 'Subjective', objective_template: 'Objective' };
+const FIELD_LABEL = { subjective_template: 'Subjective', objective_template: 'Objective', assessment_template: 'Assessment' };
 
 const RequestsReviewPanel = ({ requests, diagnoses, onReviewed }) => {
   const { toast } = useToast();
@@ -281,6 +281,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
 
   const selected = diagnoses.find((d) => d.id === selectedId) || null;
   const isObjective = field === 'objective_template';
+  const isAssessment = field === 'assessment_template';
   const pendingFor = (d, f) => (requestMode && d
     ? requests.find((r) => r.status === 'pending' && r.diagnosis_id === d.id && r.field === f) || null
     : null);
@@ -446,7 +447,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
       )}
 
       <div className="inline-flex rounded-app bg-slate-100 p-1">
-        {[['subjective_template', 'Subjective'], ['objective_template', 'Objective']].map(([f, label]) => (
+        {[['subjective_template', 'Subjective'], ['objective_template', 'Objective'], ...(requestMode ? [] : [['assessment_template', 'Assessment']])].map(([f, label]) => (
           <button
             key={f}
             type="button"
@@ -579,7 +580,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
                   </button>
                   <div className="min-w-0 flex-1">
                     <div className="break-words sm:truncate font-semibold text-slate-900">{selected.label}</div>
-                    <div className="text-xs text-slate-500">Template {isObjective ? 'Objective' : 'Subjective'}</div>
+                    <div className="text-xs text-slate-500">Template {isAssessment ? 'Assessment' : isObjective ? 'Objective' : 'Subjective'}</div>
                   </div>
                 </div>
 
@@ -672,7 +673,9 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
 
               <div className="overflow-hidden rounded-app-lg border border-slate-200 bg-white shadow-sm">
                 <div className="border-b bg-slate-50 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Pratinjau (tampilan terapis)</div>
-                {draft.trim() ? (
+                {draft.trim() && isAssessment ? (
+                  <p className="whitespace-pre-wrap p-4 text-sm text-slate-700">{draft}</p>
+                ) : draft.trim() ? (
                   <SubjectiveTemplateBuilder
                     key={`${selected.id}-${field}`}
                     mode={isObjective ? 'objective' : 'subjective'}
