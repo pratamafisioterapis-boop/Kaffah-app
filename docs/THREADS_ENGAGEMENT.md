@@ -64,6 +64,14 @@ Diatur owner di Telegram (chat pribadi):
 - `/threads_kuota`: kuota pencarian 24 jam, komentar dan draf hari ini, status token, dan kuota publikasi.
 - `/threads_cari`: jalankan pencarian sekarang, tanpa menunggu jadwal.
 
+## Masukkan manual ke antrean (komen tertentu)
+
+Untuk komen yang tidak lewat pencarian kata kunci (mis. komen di post klinik sendiri), fungsi
+`threads-engagement` menerima `{ "action": "enqueue", "threads_post_id", "text", "author"?, "permalink"?, "draft"? }`
+dengan header `x-internal-secret`. Baris dibuat dengan kata kunci `manual`, lalu draf (dari `draft` bila lolos
+aturan, atau dibuat AI) dikirim ke Telegram dengan tombol yang sama. **Tetap tidak tayang tanpa Setujui.**
+Utas yang sudah ada di antrean ditolak (tidak diproses ulang). Batas harian tetap berlaku saat Setujui.
+
 ## Setup (sekali, oleh owner / developer)
 
 1. **Izin Meta**: app Kaffah Threads harus punya `threads_keyword_search` dan `threads_manage_replies`
