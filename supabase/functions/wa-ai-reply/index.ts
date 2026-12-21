@@ -2439,7 +2439,7 @@ Aturan:
 - Balasan HARUS NYAMBUNG dengan chat sebelumnya: tanggapi dulu isi pesan terakhir pasien (jawab pertanyaannya; bila pasien baru menyebut alamat, akui alamatnya sudah dicatat), lalu tanyakan data yang belum ada. Bila klinik sudah menanyakan sesuatu yang belum dijawab pasien (mis. keluhan), ulangi pertanyaan itu dengan halus, jangan seperti memulai chat baru. Jangan mengulang sapaan pembuka ("halo", perkenalan) bila chat sudah berjalan.
 - JANGAN menyebut admin, tim lain, atau "diserahkan"/"dihubungi oleh tim". Kamu yang melayani chat ini.
 - JANGAN menjanjikan jadwal atau jam. Bilang akan dicek dulu dan dikabari.
-- Bila keluhan dan alamat sudah lengkap, balasan berisi terima kasih dan bilang data sedang dicek, akan dikabari secepatnya.
+- JANGAN mengucapkan terima kasih atas data dan JANGAN bilang data akan dicek/dikabari. (Bila keluhan dan alamat sudah lengkap, sistem tidak mengirim balasan.)
 Output HANYA satu objek JSON, tanpa teks lain:
 {"nama_pemesan":"","hubungan":"","nama_pasien":"","keluhan":"","alamat":"","balasan":""}
 Isi field data dengan data dari riwayat chat (kosong "" bila belum ada). "balasan" adalah pesan WhatsApp untuk pasien.`;
@@ -2506,6 +2506,9 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
     if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
   }
 
+  // Keluhan dan alamat lengkap: AI diam (permintaan owner 21 Des 2026); pasien dikabari lewat jadwal setelah owner setuju.
+  // "" = diam tanpa serah-terima, supaya balasan YA pasien atas jadwal nanti tetap diproses AI.
+  if (row.stage === "waiting_approval") return "";
   const balasan = String(parsed.balasan ?? "").trim();
   return balasan || null;
 }
@@ -6065,7 +6068,9 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         }
       } else if (isHomecareChat(transcript, String(msg.body || "")) || (!viaIg && !viaThreads && await isReturningHomecareAsk(ctx, String(msg.body || "")))) {
         const intake = viaIg || viaThreads ? null : await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
-        if (intake) {
+        if (intake === "") {
+          return await finish({ outcome: "skipped", skip_reason: "homecare_menunggu_persetujuan", planned_actions: [...ctx.actions, { type: "homecare_intake" }] });
+        } else if (intake) {
           reply = intake;
           ctx.actions.push({ type: "homecare_intake" });
         } else {
