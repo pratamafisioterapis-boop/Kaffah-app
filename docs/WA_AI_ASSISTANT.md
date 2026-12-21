@@ -348,6 +348,7 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 ## Home care: pengumpulan data (tahap 2, saklar `homecare_intake_enabled`)
 - Saklar `wa_ai_settings.homecare_intake_enabled` (bawaan MATI, migrasi `20261220210000_homecare_requests.sql`). Bila mati, chat home care tetap diserahkan ke admin seperti sebelumnya.
 - Bila nyala dan mode `live`, `homecareIntake` di `wa-ai-reply` menjawab "bisa" lalu mengumpulkan: nama pemesan, hubungan, nama pasien, keluhan, dan alamat. Harga dan jam tidak disebut.
+- Intake dan balasan YA/tidak pasien atas jadwal home care berjalan di jalur live (`handleInbound`). Sampai 21 Des 2026 keduanya hanya dipanggil dari `reviewToTelegram`, padahal hanya aktif di mode live, sehingga chat home care selalu diserahkan ke admin walau saklar nyala. Pesan ke pasien yang disertai serah-terima (mis. pasien menolak jadwal) tetap dikirim.
 - Data dicatat di `wa_homecare_requests` (tahap `collecting` lalu `waiting_approval`). Saat data lengkap, ringkasan dikirim sekali ke grup Telegram route `homecare` (`/grup_homecare`).
 - Belum ada di tahap ini: tombol Setuju/Tidak setuju, pilihan terapis dan jam, template WA ke terapis dan pasien, serta pembuatan booking. Pada tahap ini tidak ada pesan ke terapis.
 

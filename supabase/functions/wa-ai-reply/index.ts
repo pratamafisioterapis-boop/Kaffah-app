@@ -6025,6 +6025,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
 
     // Lampiran (foto/rontgen/voice) tidak dibaca AI: diam-diam serahkan ke admin.
     let reply: string;
+    let hcReplyWithHandoff = false; // home care: pesan ke pasien tetap dikirim walau chat diserahkan ke admin
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; AI tidak membaca lampiran`, priority: "normal" };
       ctx.actions.push({ type: "handoff", ...ctx.handoff });
@@ -6048,9 +6049,27 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       if (viaIg) hint = await igHint(admin, clinicId, conv, ctx);
       else if (viaThreads) hint = await threadsHint(admin, clinicId, conv);
 
-      if (isHomecareChat(transcript, String(msg.body || ""))) {
-        homecareHandoff(ctx);
-        reply = "";
+      // Home care (jalur live): balasan YA/tidak pasien atas jadwal yang sudah disetujui terapis dicek dulu, lalu
+      // pengumpulan data (saklar homecare_intake_enabled). Sebelumnya dua langkah ini hanya ada di reviewToTelegram,
+      // padahal keduanya hanya berjalan di mode live, sehingga chat home care selalu diserahkan ke admin
+      // (kasus 21 Des 2026, "Sudah dgn biaya perjalanannya kak?" tidak dibalas walau intake menyala).
+      const hcPatient = viaIg || viaThreads ? null : await homecarePatientReply(ctx, String(msg.body || "")).catch((e) => { console.error("[wa-ai-reply] balasan pasien home care", e); return null; });
+      if (hcPatient) {
+        reply = hcPatient.reply;
+        if (hcPatient.handoff) {
+          ctx.handoff = { reason: hcPatient.handoff, priority: "normal" };
+          ctx.actions.push({ type: "handoff", ...ctx.handoff });
+          hcReplyWithHandoff = !!reply.trim();
+        }
+      } else if (isHomecareChat(transcript, String(msg.body || "")) || (!viaIg && !viaThreads && await isReturningHomecareAsk(ctx, String(msg.body || "")))) {
+        const intake = viaIg || viaThreads ? null : await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
+        if (intake) {
+          reply = intake;
+          ctx.actions.push({ type: "homecare_intake" });
+        } else {
+          homecareHandoff(ctx);
+          reply = "";
+        }
       } else {
         const fast = await lightReply(transcript, String(msg.body || ""), msg.msg_type, await senderGuessFor(admin, clinicId, conv.wa_id, conv.contact_name, transcript), clinicId, admin, conv.wa_id);
         const agentContext = await prepareContext(ctx, !!known, String(msg.body || ""), transcript);
@@ -6108,7 +6127,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       });
     }
     // Booking berhasil: konfirmasi dikirim sistem, tetapi jawaban atas pertanyaan lain pasien (mis. durasi) tetap dikirim.
-    let sendBody = ctx.handoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
+    let sendBody = ctx.handoff && !hcReplyWithHandoff ? (ctx.handoverMode === "phrase" ? handoverPhrase(ctx) : "") : reply;
     // Chat Bablast (nomor Kimmy): template konfirmasi resmi hanya lewat Watzap (nomor lain), jadi di chat ini pasien
     // tidak melihat jawaban apa pun. Kirim konfirmasi singkat di sini juga, dengan nomor asal konfirmasi resminya.
     if (viaBablast && booked && !ctx.handoff) {
