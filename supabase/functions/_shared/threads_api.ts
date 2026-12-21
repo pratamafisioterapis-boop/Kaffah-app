@@ -82,6 +82,24 @@ export async function publishReply(creds: ThreadsCreds, replyToId: string, text:
   return String(pj.id);
 }
 
+/** Unggahan terbaru milik akun klinik (id, text, permalink, timestamp). Dipakai untuk mencari komen. */
+export async function ownRecentThreads(creds: ThreadsCreds, limit = 10): Promise<{ ok: true; posts: Row[] } | { ok: false; error: string }> {
+  const params = new URLSearchParams({ fields: "id,text,permalink,timestamp", limit: String(limit), access_token: creds.token });
+  const r = await fetch(`${THREADS_GRAPH}/${creds.uid}/threads?${params}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, error: String(j?.error?.message ?? `HTTP ${r.status}`).slice(0, 300) };
+  return { ok: true, posts: Array.isArray(j?.data) ? j.data : [] };
+}
+
+/** Balasan (komen) pada satu unggahan. */
+export async function threadReplies(creds: ThreadsCreds, mediaId: string): Promise<{ ok: true; replies: Row[] } | { ok: false; error: string }> {
+  const params = new URLSearchParams({ fields: "id,text,username,timestamp,permalink", access_token: creds.token });
+  const r = await fetch(`${THREADS_GRAPH}/${mediaId}/replies?${params}`);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, error: String(j?.error?.message ?? `HTTP ${r.status}`).slice(0, 300) };
+  return { ok: true, replies: Array.isArray(j?.data) ? j.data : [] };
+}
+
 /** Cek token: mengembalikan username bila berhasil. */
 export async function tokenCheck(creds: ThreadsCreds): Promise<{ ok: true; username: string | null } | { ok: false; error: string }> {
   const r = await fetch(`${THREADS_GRAPH}/${creds.uid}?fields=id,username&access_token=${encodeURIComponent(creds.token)}`);

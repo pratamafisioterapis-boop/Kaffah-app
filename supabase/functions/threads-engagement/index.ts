@@ -17,6 +17,9 @@
 //                                      masukkan satu utas/komen tertentu ke antrean Telegram secara manual.
 //                                      Bila `draft` diisi dan lolos aturan, dipakai apa adanya; bila tidak,
 //                                      draf dibuat AI. Tetap butuh tombol Setujui di Telegram.
+//  - { action: "find_enqueue", author, snippet, draft? }
+//                                      cari komen dari `author` yang memuat `snippet` pada 10 unggahan
+//                                      terbaru klinik, lalu masukkan ke antrean (harus tepat satu cocok).
 //  - { telegram_update: {...} }        tombol te:a / te:g / te:s, dan perintah /kata, /kata_tambah, /kata_hapus
 //
 // Batas: maks 10 komentar tayang per hari WITA (dicek saat Setujui), dan 2.000 query keyword search per
@@ -50,7 +53,7 @@ import {
   validateEngagementDraft,
   witaDayStartIso,
 } from "../_shared/threads_engagement.ts";
-import { clinicId, keywordSearch, publishingLimit, publishReply, threadsCreds, tokenCheck, type ThreadsCreds } from "../_shared/threads_api.ts";
+import { clinicId, keywordSearch, ownRecentThreads, publishingLimit, publishReply, threadReplies, threadsCreds, tokenCheck, type ThreadsCreds } from "../_shared/threads_api.ts";
 
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const CHAT_ID = String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
@@ -413,6 +416,39 @@ async function enqueue(sb: Row, body: Row) {
     : { ok: false, error: "draf tersimpan, tetapi gagal dikirim ke Telegram" };
 }
 
+// ---------- jalur manual: cari komen di unggahan klinik, lalu masukkan ke antrean ----------
+// Mencari balasan pada 10 unggahan terbaru klinik. Harus tepat satu cocok (username + cuplikan teks).
+async function findAndEnqueue(sb: Row, body: Row) {
+  const author = String(body?.author ?? "").replace(/^@/, "").trim().toLowerCase();
+  const snippet = String(body?.snippet ?? "").trim().toLowerCase();
+  if (!author || !snippet) return { ok: false, error: "author dan snippet wajib diisi" };
+
+  const creds = await threadsCreds(sb, clinicId());
+  if (!creds) return { ok: false, error: "token Threads belum ada" };
+  const own = await ownRecentThreads(creds, 10);
+  if (!own.ok) return { ok: false, error: `ambil unggahan: ${own.error}` };
+
+  const matches: Row[] = [];
+  for (const post of own.posts) {
+    const rep = await threadReplies(creds, String(post.id));
+    if (!rep.ok) continue;
+    for (const r of rep.replies) {
+      if (String(r.username ?? "").toLowerCase() === author && String(r.text ?? "").toLowerCase().includes(snippet)) {
+        matches.push(r);
+      }
+    }
+  }
+  if (matches.length === 0) return { ok: false, error: "komen tidak ditemukan di 10 unggahan terbaru" };
+  if (matches.length > 1) {
+    return { ok: false, error: "lebih dari satu komen cocok, persempit cuplikan", candidates: matches.map((m) => ({ id: m.id, text: m.text })) };
+  }
+  const m = matches[0];
+  return enqueue(sb, {
+    threads_post_id: String(m.id), text: String(m.text), author: m.username, permalink: m.permalink ?? null,
+    draft: body?.draft ?? null,
+  });
+}
+
 // ---------- perintah ----------
 async function handleMessage(sb: Row, msg: Row): Promise<boolean> {
   if (String(msg.chat?.id) !== CHAT_ID || String(msg.from?.id) !== CHAT_ID) return false;
@@ -495,6 +531,7 @@ Deno.serve(async (req) => {
     if (action === "run") return json(await run(sb), 200);
     if (action === "status") return json({ ok: true, text: await statusText(sb) });
     if (action === "enqueue") return json(await enqueue(sb, body), 200);
+    if (action === "find_enqueue") return json(await findAndEnqueue(sb, body), 200);
     return json({ ok: false, error: "action tidak dikenal" }, 400);
   } catch (e) {
     console.error("threads-engagement gagal:", (e as Error)?.message || e);
