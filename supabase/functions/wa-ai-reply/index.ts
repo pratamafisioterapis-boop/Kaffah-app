@@ -5622,6 +5622,11 @@ async function followupScan(admin: Admin) {
       continue;
     }
 
+    // Pengaman: pasien sudah punya jadwal sejak pesan pemicu (dikonfirmasi klinik, dibooking admin, atau AI): tidak ada follow-up.
+    if (await sudahAdaJadwalSejak(admin, conv.clinic_id, conv.wa_id, r.anchor_at)) {
+      await setStatus("stopped", "pasien sudah punya jadwal sejak pesan pemicu");
+      continue;
+    }
     const st = await settingsOf(conv.clinic_id);
     if (!liveOn(st) || !isOpenAt(now, st.business_hours)) continue; // tunggu jam buka / fitur dinyalakan
     if (conv.ai_paused || conv.ai_handoff) { await setStatus("skipped", "dijeda atau diserahkan ke admin"); continue; }
@@ -5781,6 +5786,30 @@ async function adminBookedSince(admin: Admin, clinicId: string, waId: string, si
   if (!pids.length) return false;
   const mine = new Set(await patientIdsByPhone(admin, clinicId, waId));
   return pids.some((id: string) => mine.has(id));
+}
+
+/**
+ * Pengaman follow-up: apakah nomor ini sudah punya jadwal yang dibuat SEJAK pesan pemicu (oleh siapa pun: admin,
+ * AI, atau aplikasi), selain yang dibatalkan. Bila sudah, follow-up tidak boleh dikirim.
+ * Gagal membaca data = dianggap sudah ada jadwal (lebih aman daripada mengirim follow-up yang salah).
+ */
+async function sudahAdaJadwalSejak(admin: Admin, clinicId: string, waId: string, sinceIso: string): Promise<boolean> {
+  try {
+    const tail = normalizePhone(waId).slice(-9);
+    const { data: appts, error } = await admin.from("appointments")
+      .select("guest_phone, patient_id")
+      .eq("clinic_id", clinicId).gte("created_at", sinceIso).neq("status", "cancelled").limit(200);
+    if (error) throw new Error(error.message);
+    const rows = appts || [];
+    if (rows.some((a: any) => String(a.guest_phone || "").replace(/\D/g, "").endsWith(tail))) return true;
+    const pids = rows.map((a: any) => a.patient_id).filter(Boolean);
+    if (!pids.length) return false;
+    const mine = new Set(await patientIdsByPhone(admin, clinicId, waId));
+    return pids.some((id: string) => mine.has(id));
+  } catch (e) {
+    console.error("[wa-ai-reply] cek jadwal sejak pemicu follow-up gagal", e);
+    return true;
+  }
 }
 
 /**
