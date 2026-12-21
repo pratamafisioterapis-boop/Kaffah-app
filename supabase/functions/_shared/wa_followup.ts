@@ -54,8 +54,10 @@ export function followupTemplateText(salam: string): string {
   return `${salam}${FOLLOWUP_TEMPLATE_TAIL}`;
 }
 
-// Pesan jadwal: menyebut "jadwal", "slot", "tersedia", atau jam seperti 10.00 / 14:30.
-const SCHEDULE_RE = /jadwal|slot|tersedia|\b\d{1,2}[.:]\d{2}\b/i;
+// Tawaran jadwal: memuat jam seperti 10.00 / 14:30, atau kata "tersedia", "slot", "kosong".
+// Kata "jadwal" saja TIDAK cukup: balasan penutup ("kabari saja, kami bantu carikan jadwalnya") dan
+// teks follow-up sendiri juga memuatnya, lalu terdaftar sebagai jadwal baru (kasus 21 Des 2026).
+const SCHEDULE_RE = /\b\d{1,2}[.:]\d{2}\b|tersedia|slot|kosong/i;
 
 /** Apakah isi pesan klinik ini berupa tawaran jadwal? */
 export function isScheduleOffer(body: string | null | undefined): boolean {
