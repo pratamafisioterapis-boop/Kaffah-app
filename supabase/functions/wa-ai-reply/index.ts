@@ -51,6 +51,9 @@ type Admin = ReturnType<typeof adminClient>;
 const MODEL = Deno.env.get("WA_AI_MODEL") || "claude-sonnet-5-5";
 const MAX_TURNS = 8;
 const ACK_DELAY_SECONDS = 300; // balasan konfirmasi "Hadir"/"siap" menunggu lebih lama: admin sering menanggapi sendiri (reaksi emoji dari HP tidak terbaca sistem)
+// Jenis pesan masuk yang memicu AI (lihat wa-watzap-webhook notifyAi). Stiker, gambar, dll. tidak
+// ikut dihitung sebagai "pesan terbaru" pasien.
+const AI_INBOUND_MSG_TYPES = ["text", "button", "contacts"];
 const MIN_DELAY_SECONDS = 30; // tunggu pesan beruntun pasien agar dijawab satu kali
 // DM Instagram dibalas lebih cepat dari WhatsApp (nilai & alasannya di _shared/instagram.ts; WA_AI_IG_DELAY_SECONDS mengubah jeda pertama).
 const IG_FIRST_DELAY_SECONDS = igFirstDelaySeconds(Deno.env.get("WA_AI_IG_DELAY_SECONDS"));
@@ -6022,7 +6025,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
   if (st.mode === "review" || adminInvolved) {
     // Setelah jeda: hanya pesan pasien terbaru yang dibuatkan draf (yang lebih lama sudah tercakup).
     const { data: latest } = await admin.from("wa_inbox_messages")
-      .select("id").eq("conversation_id", conversationId).eq("direction", "in")
+      .select("id").eq("conversation_id", conversationId).eq("direction", "in").in("msg_type", AI_INBOUND_MSG_TYPES)
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (latest && latest.id !== messageId) return;
     return await reviewToTelegram(admin, conversationId, messageId);
@@ -6050,8 +6053,10 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     const handoffStale = !!conv.ai_handoff_at && Date.parse(msg.created_at) > Date.parse(conv.ai_handoff_at);
     if (conv.ai_handoff && !handoffStale) return await skip("sudah_diserahkan_ke_admin");
 
+    // Hanya pesan yang diproses AI (teks, tombol, kartu kontak) yang bisa "lebih baru". Stiker/gambar
+    // tidak memicu run, jadi bila dihitung ia membatalkan teks sebelumnya tanpa ada yang membalas.
     const { data: latestIn } = await admin.from("wa_inbox_messages")
-      .select("id").eq("conversation_id", conversationId).eq("direction", "in")
+      .select("id").eq("conversation_id", conversationId).eq("direction", "in").in("msg_type", AI_INBOUND_MSG_TYPES)
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (latestIn && latestIn.id !== messageId) return await skip("ada_pesan_lebih_baru");
 

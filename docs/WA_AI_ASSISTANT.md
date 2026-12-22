@@ -32,7 +32,7 @@ Hanya bila `wa_ai_settings.enabled = true`. Kapan AI bertindak diatur `ai_mode`:
 - `closed_only`: hanya saat jam tutup. `silent_only`: kapan pun, menunggu admin diam.
 Jam buka diatur di `business_hours` (WITA, per hari 0=Minggu..6=Sabtu, [buka, tutup]; null = tutup).
 Penyapu `pg_cron` ("wa-ai-sweep", tiap menit) memproses antrean yang jatuh tempo. Sebelum membalas, AI memeriksa:
-pesan masih yang terbaru, admin belum membalas (di aplikasi DAN lewat Watzap `/conversations`), chat tidak dijeda/diserahkan.
+pesan masih yang terbaru (hanya teks/tombol/kontak; stiker dan gambar tidak dihitung, jadi tidak membatalkan teks sebelumnya), admin belum membalas (di aplikasi DAN lewat Watzap `/conversations`), chat tidak dijeda/diserahkan.
 Bila pengecekan ke Watzap gagal, AI TIDAK mengirim (gagal dengan aman) dan mencatat alasannya.
 `mode = simulate` hanya mencatat ke `wa_ai_logs`; `mode = live` mengirim dan membuat booking.
 `mode = review`: untuk SETIAP pesan pasien (tanpa penyaring jam/nomor uji/balasan admin/jeda) AI menyusun draf lalu mengirim
