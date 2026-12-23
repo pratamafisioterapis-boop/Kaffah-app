@@ -1,3 +1,3 @@
 /* Tombol mikrofon di kolom cari dan menu +. */
 .ts-buka{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:-6px;border-radius:50%;color:#fff;background:radial-gradient(circle at 32% 26%,#d9efff 0,#5aaeff 26%,#1261d6 62%,#0a2f78 100%);box-shadow:0 2px 8px rgb(18 97 214/.35);position:relative;transition:transform .12s ease-out}
-.ts-buka::after{content:'';position:absolute;inset:-6px}.ts-buka:active{transform:scale(.92)}.ts-buka svg{width:16px;height:16px}.ts-besar{width:36px;height:36px;margin:0}
+.ts-buka::after{content:'';position:absolute;inset:-6px}.ts-buka:active{transform:scale(.92)}.ts-buka svg{width:16px;height:16px}
