@@ -296,6 +296,8 @@ export default defineConfig({
 		alias: [
 			// Tanpa ini tiap modal dibuka menghitung ulang gaya seluruh halaman (lihat berkasnya).
 			{ find: /^react-remove-scroll-bar(\/constants)?$/, replacement: path.resolve(__dirname, './src/gaya/gulirKunci.js') },
+			// Loader2 = tetesan Merkuri di halaman staf (lihat berkasnya).
+			{ find: /^lucide-react$/, replacement: path.resolve(__dirname, './src/gaya/lucide.js') },
 			{ find: '@', replacement: path.resolve(__dirname, './src') },
 		],
 	},

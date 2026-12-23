@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
+import { Loader2, 
   Search, Filter, RefreshCw, MoreHorizontal, Edit, Trash2, 
   Eye, Download, CheckSquare, Square, AlertTriangle, 
   Calendar, CheckCircle, Clock
@@ -308,7 +308,7 @@ const PackageStatusManagement = () => {
       <div className="sm:hidden space-y-3">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-            <RefreshCw className="w-6 h-6 animate-spin mb-2" />
+            <Loader2 className="w-8 h-8 animate-spin mb-2 text-app-accent" />
             <p>Memuat data paket…</p>
           </div>
         ) : filteredPackages.length === 0 ? (
@@ -425,7 +425,7 @@ const PackageStatusManagement = () => {
                 <TableRow>
                     <TableCell colSpan={7} className="h-32 text-center">
                         <div className="flex flex-col items-center justify-center text-slate-500">
-                            <RefreshCw className="w-6 h-6 animate-spin mb-2" />
+                            <Loader2 className="w-8 h-8 animate-spin mb-2 text-app-accent" />
                             <p>Memuat data paket…</p>
                         </div>
                     </TableCell>

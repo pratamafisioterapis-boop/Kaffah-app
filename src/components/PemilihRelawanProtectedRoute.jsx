@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 
 const PemilihRelawanProtectedRoute = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
@@ -33,9 +34,7 @@ const PemilihRelawanProtectedRoute = ({ children }) => {
 
   if (status === 'checking') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-app-accent" />
-      </div>
+      <LayarMuat />
     );
   }
 

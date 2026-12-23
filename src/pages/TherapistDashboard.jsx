@@ -31,9 +31,9 @@ const TherapistDocuments = React.lazy(lazyRetry(() => import('@/components/thera
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getPhysiotherapistByUserId } from '@/lib/api';
-import { Loader2 } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { Settings } from 'lucide-react';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import TherapistSettingsDrawer from '@/components/therapist/TherapistSettingsDrawer';
 import { isReviewExempt } from '@/lib/exerciseReviewExempt';
 import { lazyRetry } from '@/lib/lazyRetry';
@@ -165,7 +165,7 @@ const TherapistDashboard = () => {
     <TherapistDashboardWidget initialProfile={therapistProfile} today={today} />
   );
 
-  if (loading && !therapistProfile) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="animate-spin w-8 h-8 text-app-accent" /></div>;
+  if (loading && !therapistProfile) return <LayarMuat />;
 
   if (!therapistProfile) {
     return (
