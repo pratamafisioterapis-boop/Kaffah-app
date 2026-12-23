@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/CenteredPatientTable.jsx": {
-    "mtime": 1798063253.6628003,
-    "seen": 1798063381.2002769,
-    "ast_hash": "d8d238749171973ca358af6d2a6a38d7",
+    "mtime": 1798063501.6010616,
+    "seen": 1798063509.7215931,
+    "ast_hash": "827cc8803aa7b3bc333b2ed4d68e67b6",
     "semantic_hash": ""
   },
   "src/components/shared/CircularScore.jsx": {

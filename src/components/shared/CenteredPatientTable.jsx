@@ -181,7 +181,7 @@ const formatTanggal = (date) => {
                                     <p className="font-semibold text-slate-900 text-sm leading-tight">{patient.full_name}</p>
                                     {patient.nickname && <p className="text-xs text-slate-500">{patient.nickname}</p>}
                                 </div>
-                                <div className="flex items-center gap-3 text-xs text-slate-500">
+                                <div className="flex flex-wrap items-center gap-x-1 text-[11.5px] leading-4 [&>span]:whitespace-nowrap text-slate-500">
                                     <span>{patient.gender} · {patient.formattedAge}</span>
                                     <span className="text-slate-300">·</span>
                                     <span>{patient.formattedBirthDate}</span>
