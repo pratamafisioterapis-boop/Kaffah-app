@@ -37,7 +37,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 **Cara kerjanya**
 - Semua gaya ada di `src/gaya/`. `Gaya.jsx` menyalakannya (`html[data-kaca='on']`) hanya di halaman staf; landing, booking pasien, login, dan portal pasien tidak ikut. Selektor baru di `kaca.css` wajib diawali `html[data-kaca='on']`.
 - Kaca, bayangan, sudut, dan gerak terpasang otomatis pada kelas biasa (`bg-white` + `rounded-app-lg` + `border`). Jadi tulis Tailwind biasa; jangan membuat efek kaca, `backdrop-blur`, atau gradien sendiri.
-- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/kaca.js`.
+- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/staf.js` dan daftar yang sama di `index.html`.
 
 **Susunan halaman:** `PageHero` (sampul) → `BilahHalaman` (tab, cari, saring, menu lain, satu tombol utama) → isi. Satu halaman satu tombol utama; aksi lain masuk menu "…".
 
@@ -68,7 +68,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 **Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
 
-**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
+**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi. Memuat selalu gaya Merkuri: `LayarMuat`, `PageSkeleton`, atau `Loader2` dengan `animate-spin`; jangan membuat pemutar sendiri.
 
 **Halaman bersama:** appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`). Akun terapis memakai kerangka sendiri (`TherapistShell.jsx`, `Pulau.jsx`): tanpa kolom cari dan lonceng.
 
