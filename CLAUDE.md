@@ -81,7 +81,10 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
 - Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
 - Ragam ucapan (logat, "-nya", "batalin", salah dengar, angka) disamakan dulu di `bahasa.js`; kata baru ditambahkan di sana, bukan di tiap aturan. Kata pelengkap yang boleh diabaikan ada di `ISIAN` (`lokal.js`).
-- Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib disetujui dengan ucapan, dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
+- Izin owner sebagai terapis (`izin.js`) mengikuti aturan `/izin` Telegram (`tg_izin_apply`) dan hanya untuk dirinya sendiri; ubah salah satu, samakan yang lain.
+- Kalimat yang dikenali didokumentasikan untuk pemilik di `docs/PERINTAH_SUARA.html` dan `.pdf` (dicetak dari HTML itu); perbarui keduanya bila daftar berubah.
+- Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
+- Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
 ## Deploy edge function (WAJIB: selalu dari `main`)
 

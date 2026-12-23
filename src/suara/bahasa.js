@@ -11,11 +11,12 @@ const GANTI = [
   [/\b(batalin|cancelin|kensel|kancel)\b/g, 'batalkan'], [/\b(pindahin|geserin|undurin|mundurkan|mundurin|riskedul|reskedul|re schedule|re-schedule)\b/g, 'pindahkan'], [/\bmajuin\b/g, 'majukan'], [/\b(hapusin|apus|apusin|hapuskan)\b/g, 'hapus'],
   [/\b(jadwalin|daftarin|bookingin|bukingin)\b/g, 'jadwalkan'], [/\b(masukin|masukan)\b/g, 'masukkan'], [/\b(buatin|bikinin)\b/g, 'buatkan'], [/\bbukain\b/g, 'bukakan'],
   // istilah klinik dan salah dengar
+  [/\b(ijin|izinin|perizinan|idzin)\b/g, 'izin'], [/\b(nggak|enggak|engga|gak|ga|ngga) (jadi|masuk|praktek|praktik)\b/g, 'tidak $2'],
   [/\b(boking|buking|bukingan|bookingnya|bookingan|bokingan)\b/g, 'booking'], [/\b(jadual|skedul|schedule|agenda)\b/g, 'jadwal'], [/\b(pasen|pacient|patient)\b/g, 'pasien'], [/\b(fisioterapis|physiotherapist|therapist|teraphis)\b/g, 'terapis'],
   [/\b(om set|omsed|omzed|omset|omzet|revenue|penjualan|pendapatan kotor)\b/g, 'pendapatan'], [/\b(uang|duit|dana) (yang )?(masuk|didapat|diterima)\b/g, 'pendapatan'], [/\b(uang|duit|dana) (yang )?(keluar|dikeluarkan)\b/g, 'pengeluaran'], [/\bcuan\b/g, 'untung'], [/\bduit\b/g, 'uang'],
   [/\b(slotnya|selot|slott)\b/g, 'slot'], [/\b(es o a p|s o a p|sope|soup)\b/g, 'soap'], [/\b(stoknya|setok)\b/g, 'stok'], [/\b(utilitas|utilisasinya|okupansi)\b/g, 'utilisasi'],
 ];
-const NYA = /\b(omset|omzet|omzed|duit|uang|booking|soap|stock|untung|pendapatan|pemasukan|penghasilan|pengeluaran|keuntungan|laba|profit|biaya|jadwal|pasien|terapis|paket|sesi|kunjungan|stok|barang|slot|ulasan|rating|jumlah|total|rekap|laporan|klinik|sisa|jam|hari|tanggal|terapi|nama)nya\b/g;
+const NYA = /\b(omset|omzet|omzed|duit|uang|booking|soap|stock|izin|untung|pendapatan|pemasukan|penghasilan|pengeluaran|keuntungan|laba|profit|biaya|jadwal|pasien|terapis|paket|sesi|kunjungan|stok|barang|slot|ulasan|rating|jumlah|total|rekap|laporan|klinik|sisa|jam|hari|tanggal|terapi|nama)nya\b/g;
 const SATUAN = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9 };
 const S = Object.keys(SATUAN).join('|');
 const angka = (q) => q.replace(/\bsepuluh\b/g, '10').replace(/\bsebelas\b/g, '11').replace(new RegExp(`\\b(${S}) belas\\b`, 'g'), (_, a) => 10 + SATUAN[a])

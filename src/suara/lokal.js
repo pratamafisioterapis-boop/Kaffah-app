@@ -45,12 +45,19 @@ const pecahNama = (n) => String(n || '').toLowerCase().split(/[^a-z]+/).filter(B
 const namaSemua = () => new Set([...daftarTerapis().map((t) => t.nama), ...daftarPasien().map((p) => p.full_name)].flatMap(pecahNama));
 // Pemilik Kaffah juga terapis, jadi "jadwal saya" berarti jadwalnya sendiri.
 let pemilik = ''; export const setPemilik = (n) => { pemilik = String(n || ''); };
+// Sapaan yang diminta pemilik. Nama lain tetap "Anda".
+const SAPAAN = { adi: 'Pak' }; const depan = () => pecahNama(pemilik)[0] || '';
+export const panggilan = () => (SAPAAN[depan()] ? `${SAPAAN[depan()]} ${depan()[0].toUpperCase()}${depan().slice(1)}` : '');
+export const sapa = (t) => { const n = panggilan(); return n ? t.replace(/\bAnda\b/g, 'Bapak').replace(/^Baik, tidak jadi\./, `Baik ${n}, tidak jadi.`).replace(/^(Sudah|Sama-sama|Halo)\./, `$1, ${n}.`) : t; };
+// "Jadwal bapak hari ini", "izin Pak Adi": yang dimaksud pemilik sendiri.
+export const diri = (q) => { if (!panggilan()) return q; const t = q.replace(/\b(bapak|pak)\b(?=\s*$| (hari|besok|lusa|kemarin|minggu|bulan|tanggal|jam|pagi|siang|sore|malam|senin|selasa|rabu|kamis|jumat|sabtu|seharian|izin|cuti|libur|sakit|tidak|mau|kapan|apa|berapa)\b)/g, 'saya'); return ada(t, 'izin', 'cuti', 'libur') ? t.replace(new RegExp(`\\b(pak |bapak |fisio |terapis )*${depan()}\\b`, 'g'), 'saya') : t; };
+export const terapisPemilik = () => { const p = pecahNama(pemilik).filter((x) => x.length > 2); const n = (t) => pecahNama(t.nama).filter((x) => p.includes(x)).length; const a = daftarTerapis().filter(n).sort((x, y) => n(y) - n(x)); return a.length && (a.length === 1 || n(a[0]) > n(a[1])) ? a[0] : null; };
 const cariTerapis = (q, nama) => {
   const T = daftarTerapis().map((t) => t.nama); const w = q.split(' '); const cari = (f) => T.find((n) => pecahNama(n).some((x) => x.length > 2 && f(x)));
   const tegas = cari((x) => w.includes(x)); if (tegas) return tegas;
   // "Fadilah" untuk Nurfadilah, "Anisa" untuk Annisa. Bila ada pasien bernama sama, terapis didahulukan hanya pada kalimat tentang jadwal atau kinerja.
   const topik = ada(q, 'jadwal', 'slot', 'pendapatan', 'target', 'utilisasi', 'kosong', 'terapis', 'insentif'); const mirip = cari((x) => w.some((y) => y.length > 4 && !DIKENAL.has(y) && (topik || !nama.has(y)) && (jarak(x, y) === 1 || x.endsWith(y) || x.startsWith(y)))); if (mirip) return mirip;
-  if (ada(q, '(jadwal|pasien|sesi|slot|target|booking|insentif) (saya|aku|ku)') && pemilik) { const p = pecahNama(pemilik).filter((x) => x.length > 2); const a = T.map((n) => [n, pecahNama(n).filter((x) => p.includes(x)).length]).sort((x, y) => y[1] - x[1])[0]; if (a?.[1]) return a[0]; }
+  if (ada(q, '(jadwal|pasien|sesi|slot|target|booking|insentif) (saya|aku|ku)')) return terapisPemilik()?.nama;
   return undefined;
 };
 const cariPasien = (nama) => {
@@ -75,7 +82,7 @@ export const POLA_WAKTU = new RegExp(`\\b(${[`\\d{1,2} (${BLN.join('|')})( 20\\d
 let ingat = null;
 export const lupaTopik = () => { ingat = null; };
 export const jawabLokal = async (tanya) => {
-  await muatDasar(); const nama = namaSemua(); const q = betulkan(bakukan(tanya).replace(/:/g, ' '), nama);
+  await muatDasar(); const nama = namaSemua(); const q = betulkan(diri(bakukan(tanya)).replace(/:/g, ' '), nama);
   const lama = ingat && Date.now() - ingat.pada < 120000 ? ingat.q : null; const inti = q.replace(/^(terus |lalu |dan )?(kalau |kalo |bagaimana dengan |bagaimana kalau |untuk |yang )?/, '').replace(/ (bagaimana|berapa)$/, '').trim();
   let tanyaPenuh = q;
   if (lama && inti) {

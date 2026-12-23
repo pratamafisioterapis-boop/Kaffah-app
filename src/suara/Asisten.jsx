@@ -4,8 +4,8 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import Bola from './Bola';
 import { punyaTelinga, dengar, ucapkan, diam, bukaMulut } from './indera';
 import { lupakan, muatDasar, setKlinik } from './data';
-import { jawabLokal, belumPaham, lupaTopik, setPemilik } from './lokal';
-import { CONTOH_UTAMA } from './bank';
+import { jawabLokal, belumPaham, lupaTopik, setPemilik, sapa, panggilan } from './lokal';
+import { CONTOH_UTAMA, CONTOH_TANYA } from './bank';
 import { perintah, intiTanya, mauSelesai } from './aksi';
 import './suara.css';
 
@@ -15,7 +15,7 @@ const TANPA_MIK = 'Mikrofon tidak didukung di sini. Buka lewat *Chrome*, atau ke
 const jeda = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 
 // Percakapan suara di tengah bawah layar owner. Satu ketukan untuk memulai, sesudahnya semua lewat suara:
-// bertanya, memberi perintah, memilih, setuju, atau batal. Teks di gelembung hanya untuk dibaca.
+// bertanya, memberi perintah, memilih. Setuju, ubah, atau batal bisa diucapkan atau diketuk.
 const Asisten = () => {
   const [hadir, setHadir] = useState(false); const nav = useNavigate(); const { user, userDetails } = useAuth(); const [k, setK] = useState('diam'); const [p, setP] = useState(null);
   const r = useRef({ kerja: 0, rencana: null, sepi: 0, bingung: 0 }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
@@ -26,8 +26,8 @@ const Asisten = () => {
 
   // Tampilkan + bacakan, lalu mendengar lagi. Pilihan bernomor ikut dibacakan supaya cukup dijawab nomornya.
   const bacakan = useCallback(async (h, no) => {
-    r.rencana = h.rencana ? { ...h.rencana, pilihan: h.pilihan } : null; r.ucap = h; setP({ teks: h.ucap, daftar: h.nomor ? h.pilihan : null, contoh: h.contoh, galat: h.galat }); setK('bicara'); let bunyi = true;
-    const kata = h.nomor ? `${h.ucap} ${h.pilihan.map((c, i) => `Nomor ${i + 1}, ${c.label}.`).join(' ')}` : h.ucap;
+    r.rencana = h.rencana ? { ...h.rencana, pilihan: h.pilihan } : null; r.ucap = h; const ucap = sapa(h.ucap); setP({ teks: ucap, daftar: h.nomor ? h.pilihan : null, contoh: h.contoh, galat: h.galat, tombol: h.tombol, bahaya: h.bahaya }); setK('bicara'); let bunyi = true;
+    const kata = h.nomor ? `${ucap} ${h.pilihan.map((c, i) => `Nomor ${i + 1}, ${c.label}.`).join(' ')}` : ucap;
     try { await ucapkan(kata); } catch (e) { bunyi = false; if (e?.code !== 'viewer_stopped') await jeda(Math.min(1200 + kata.length * 45, 7000)); }
     if (no !== r.kerja) return; if (h.nav) r.nav(h.nav);
     // Daftar pertanyaan dibiarkan terbuka untuk dibaca dan diketuk. Tanpa mikrofon, jawaban juga tetap terbuka.
@@ -37,7 +37,7 @@ const Asisten = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const kirim = useCallback(async (q, lain = []) => {
-    const t = String(q || '').trim(); if (!t) { tutup(); return; } const n = r.rencana; const no = lepas(); r.sepi = 0; setP({ teks: t, tanya: true }); setK('pikir'); r.menyimpan = n?.tahap === 'yakin'; const kini = () => no === r.kerja;
+    if (r.menyimpan) return; const t = String(q || '').trim(); if (!t) { tutup(); return; } const n = r.rencana; r.rencana = null; /* satu persetujuan hanya dijalankan sekali */ const no = lepas(); r.sepi = 0; setP({ teks: t, tanya: true }); setK('pikir'); r.menyimpan = n?.tahap === 'yakin'; const kini = () => no === r.kerja;
     try {
       if (!n && mauSelesai(t)) { bacakan({ ucap: 'Sama-sama.', akhir: true }, no); return; }
       setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama);
@@ -52,26 +52,26 @@ const Asisten = () => {
 
   // Diam 1,4 detik = selesai bicara. Bila ditanya lalu tidak dijawab dua kali, dianggap tidak jadi.
   const mulai = useCallback((lanjut) => {
-    const no = lepas(); if (!punyaTelinga()) { bacakan({ ucap: TANPA_MIK, contoh: CONTOH_UTAMA }, no); return; }
-    if (!lanjut && !r.rencana) setP({ teks: 'Silakan bicara', tanya: true, awal: true }); setK('dengar'); let akhir = ''; let dugaan = [];
+    const no = lepas(); if (!punyaTelinga()) { bacakan({ ucap: TANPA_MIK, contoh: CONTOH_TANYA }, no); return; }
+    if (!lanjut && !r.rencana) setP({ teks: panggilan() ? `Silakan, ${panggilan()}` : 'Silakan bicara', tanya: true, awal: true }); setK('dengar'); let akhir = ''; let dugaan = [];
     const selesai = () => { clearTimeout(r.jeda); r.henti?.(); }; const tunggu = (ms) => { clearTimeout(r.jeda); r.jeda = setTimeout(selesai, ms); }; r.selesai = selesai; tunggu(lanjut && !r.rencana && !r.ucap?.contoh ? 5000 : 9000);
     r.henti = dengar({
       onTeks: (t, tetap, lain) => { if (no !== r.kerja) return; akhir = t; dugaan = lain || []; setP((x) => (r.rencana ? { ...x, ucap: t } : { teks: t, tanya: true })); tunggu(tetap ? 1400 : 2600); },
       onHenti: (a) => { if (no !== r.kerja) return; clearTimeout(r.jeda); r.henti = null; if (akhir) { kirim(akhir, dugaan); return; }
-        if (/service-not|audio-capture|language-not/.test(a)) { bacakan({ ucap: TANPA_MIK, contoh: CONTOH_UTAMA }, no); return; }
+        if (/service-not|audio-capture|language-not/.test(a)) { bacakan({ ucap: TANPA_MIK, contoh: CONTOH_TANYA }, no); return; }
         if (/not-allowed/.test(a)) { bacakan({ ucap: 'Mikrofon belum diizinkan. Izinkan di pengaturan browser, lalu ketuk lagi.', akhir: true }, no); return; }
         if (a === 'network') { bacakan({ ucap: 'Pengenal suara butuh internet. Coba lagi.', galat: true }, no); return; }
         if (!r.rencana) { tutup(); return; } r.sepi += 1; if (r.sepi > 1) { r.sepi = 0; bacakan({ ucap: 'Baik, tidak jadi.', akhir: true }, no); return; }
-        bacakan({ ...r.ucap, ucap: r.rencana.tahap === 'yakin' ? 'Ya atau tidak?' : intiTanya(r.ucap.ucap) }, no); },
+        bacakan({ ...r.ucap, ucap: intiTanya(r.ucap.ucap) }, no); },
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ketuk = () => { bukaMulut(); if (k === 'dengar') r.selesai?.(); else if (k === 'pikir') { if (!r.menyimpan) tutup(); /* perubahan jadwal yang sedang disimpan tidak bisa dihentikan */ } else mulai(); };
   const tanya = (t) => { bukaMulut(); kirim(t); };
-  const lihatDaftar = () => { lepas(); setP({ teks: 'Ketuk pertanyaan, atau ucapkan.', contoh: CONTOH_UTAMA }); setK('diam'); redup(60000); };
+  const lihatDaftar = () => { lepas(); setP({ teks: 'Ketuk pertanyaan, atau ucapkan.', contoh: punyaTelinga() ? CONTOH_UTAMA : CONTOH_TANYA }); setK('diam'); redup(60000); };
   const ketukRef = useRef(ketuk); ketukRef.current = ketuk;
   useEffect(() => () => { lepas(); }, [lepas]);
-  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
+  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
   // Bola hanya ada selama percakapan; saat pergi diberi waktu untuk mengecil dulu.
   const aktif = k !== 'diam' || !!p;
   useEffect(() => { if (aktif) { setHadir(true); document.documentElement.dataset.ksuara = ''; return undefined; } delete document.documentElement.dataset.ksuara; const t = setTimeout(() => setHadir(false), 320); return () => clearTimeout(t); }, [aktif]);
@@ -87,6 +87,7 @@ const Asisten = () => {
           {p.awal && <button type="button" className="ts-daftar" onClick={lihatDaftar}>Lihat daftar pertanyaan</button>}
           {p.contoh?.map((g) => <section key={g.grup || 'acak'}>{g.grup && <h3>{g.grup}</h3>}{g.isi.map((t) => <button type="button" key={t} onClick={() => tanya(t)}>{t}</button>)}</section>)}
           {p.ucap && <p data-tanya>{p.ucap}</p>}
+          {p.tombol && <div className="ts-pilih" data-bahaya={p.bahaya || undefined}>{p.tombol.map((t) => <button type="button" key={t} onClick={() => tanya(t)}>{t}</button>)}</div>}
         </div>)}
       <button type="button" className="ts-bola" onClick={ketuk} aria-label={LABEL[k]}><i aria-hidden="true" /><i aria-hidden="true" /><Bola keadaan={k} /></button>
     </div>);

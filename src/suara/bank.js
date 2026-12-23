@@ -1,7 +1,8 @@
 // Bank pertanyaan owner Kaffah: pertanyaan di luar yang paling dasar (lokal.js), semuanya dihitung dari data, tanpa AI.
 // Menambah pertanyaan: tulis pola dan jawabannya di BANK, lalu contohnya di DAFTAR supaya muncul di aplikasi.
-import { ada, periode, uang, koma, besar, daftar, tglUcap, hariUcap, jamUcap, POLA_WAKTU, TANGGAL_BINGUNG } from './lokal';
-import { awalRekap, uangPeriode, sesiPeriode, pasienBaru, booking, slotKosong, paket, stokTipis, cuti, antre, dibatalkan, ulangTahun, masukHarian, caraBayar, titikImpas, sesiRinci, namaRekap, belumInvoice, piutang, target, paketTerjual, lamaTidakDatang, kembali, bookingMasuk, hariIni, jamKini, geser } from './data';
+import { ada, periode, uang, koma, besar, daftar, tglUcap, hariUcap, jamUcap, terapisPemilik, POLA_WAKTU, TANGGAL_BINGUNG } from './lokal';
+import { awalRekap, uangPeriode, sesiPeriode, pasienBaru, booking, slotKosong, paket, stokTipis, cuti, antre, dibatalkan, ulangTahun, masukHarian, caraBayar, titikImpas, sesiRinci, namaRekap, belumInvoice, piutang, target, paketTerjual, lamaTidakDatang, kembali, bookingMasuk, izinTerapis, hariIni, jamKini, geser } from './data';
+import { labelIzin } from './izin';
 
 // Yang tampil di aplikasi. Tiap kalimat di sini harus bisa dijawab.
 export const DAFTAR = [
@@ -10,10 +11,12 @@ export const DAFTAR = [
   ['Pasien', ['Sisa pasien hari ini berapa?', 'Kunjungan bulan ini dibanding bulan lalu', 'Pasien baru bulan ini', 'Pasien baru yang datang lagi', 'Siapa yang lama tidak datang?', 'Pasien paling sering datang', 'Layanan paling banyak bulan ini', 'Siapa yang ulang tahun hari ini?']],
   ['Terapis', ['Siapa yang masuk hari ini?', 'Target terapis sudah tercapai belum?', 'Pendapatan per terapis', 'Sesi terbanyak bulan ini', 'Insentif terapis bulan ini', 'SOAP yang belum diisi']],
   ['Jadwal', ['Slot kosong besok', 'Utilisasi hari ini', 'Hari apa yang paling ramai?', 'Jam paling ramai', 'Persentase booking batal', 'Booking dari WhatsApp bulan ini']],
+  ['Booking dan izin', ['Buat booking', 'Pindahkan booking', 'Batalkan booking', 'Hapus booking', 'Saya mau izin', 'Batalkan izin saya', 'Kapan saya izin?']],
   ['Paket dan stok', ['Paket yang hampir habis', 'Paket terjual bulan ini', 'Stok yang menipis', 'Daftar tunggu']],
 ];
 export const CONTOH_UTAMA = DAFTAR.map(([grup, isi]) => ({ grup, isi }));
-export const contohAcak = () => { const s = DAFTAR.flatMap((x) => x[1]); const o = []; while (o.length < 3) { const x = s[Math.floor(Math.random() * s.length)]; if (!o.includes(x)) o.push(x); } return [{ isi: o }]; };
+export const CONTOH_TANYA = CONTOH_UTAMA.filter((x) => x.grup !== 'Booking dan izin'); // tanpa mikrofon: perintah perlu dijawab dengan suara
+export const contohAcak = () => { const s = CONTOH_TANYA.flatMap((x) => x.isi); const o = []; while (o.length < 3) { const x = s[Math.floor(Math.random() * s.length)]; if (!o.includes(x)) o.push(x); } return [{ isi: o }]; };
 
 const j = (ucap) => ({ ucap });
 const BULAN_INI_SAJA = j('Itu baru bisa dihitung untuk bulan ini.');
@@ -107,6 +110,10 @@ const BANK = [
     const v = e.find(([n]) => n.toLowerCase() === k.toLowerCase())?.[1] || 0; const t = e.reduce((a, x) => a + x[1], 0); return j(`Pembayaran ${nm(k)} dari pasien ${p.nama} *${uang(v)}*, ${koma((v / t) * 100, 0)} persen dari semua pembayaran.`);
   }],
   // terapis
+  [(q) => ada(q, 'izin', 'cuti', 'libur', 'off') && ada(q, 'saya', 'aku', 'ku') && ada(q, 'kapan', 'apa', 'daftar', 'ada', 'berapa', 'tanggal berapa', 'lihat', 'cek'), async (q) => {
+    const a = terapisPemilik(); if (!a) return null; const h = hariIni(); const p = adaWaktu(q) ? periode(q, 1, 'hari') : { dari: h, sampai: geser(h, 30), nama: '30 hari ke depan' }; if (p.salah) return TANGGAL_BINGUNG;
+    const g = {}; for (const x of await izinTerapis(a.id, p.dari)) if (x.dari <= p.sampai) (g[`${x.dari} ${x.sampai}`] ||= []).push(x); const e = Object.values(g); return j(e.length ? `Izin dan libur Anda ${p.nama}: ${daftar(e.map((b) => `*${labelIzin(b)}*`), 5)}.` : `Anda tidak punya izin atau libur ${p.nama}.`);
+  }],
   [(q) => ada(q, 'target'), async (q, T) => {
     if (ada(q, ...UANG, 'uang')) return j('Target yang tercatat hanya jumlah kunjungan terapis, bukan pendapatan.'); if (adaWaktu(q) && !ada(q, 'hari ini', 'bulan ini', 'sekarang')) return j('Target baru bisa ditanya untuk periode yang sedang berjalan.');
     const a = await target(); if (!a.length) return j('Belum ada target terapis yang berjalan.');
