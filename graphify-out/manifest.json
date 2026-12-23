@@ -2106,9 +2106,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/Anatomy3DExplorer.jsx": {
-    "mtime": 1798063253.6788003,
-    "seen": 1798066872.978184,
-    "ast_hash": "7484e9c410b7590b41b33eb94c1a5123",
+    "mtime": 1798066929.7393987,
+    "seen": 1798066977.2049856,
+    "ast_hash": "7e311d1892e5fe5bc0dba3f3971e75d4",
     "semantic_hash": ""
   },
   "src/components/therapist/AvailableSlotsWidget.jsx": {
@@ -3186,9 +3186,9 @@
     "semantic_hash": ""
   },
   "src/lib/hnp3d/spineScene.js": {
-    "mtime": 1797902003.6933901,
-    "seen": 1798064033.90473,
-    "ast_hash": "a778d5bf3a2da748b52ed197f37b0eed",
+    "mtime": 1798066929.7409778,
+    "seen": 1798066977.2103102,
+    "ast_hash": "48471d8cd187706fee7cef36c91aef0b",
     "semantic_hash": ""
   },
   "src/lib/hooks/usePackageData.js": {
@@ -7902,9 +7902,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/anatomy3dCases.css": {
-    "mtime": 1797902003.6857648,
-    "seen": 1798064033.9045286,
-    "ast_hash": "4b26c97b0e37d2310d4cab7706533dd1",
+    "mtime": 1798066929.7393987,
+    "seen": 1798066977.2067428,
+    "ast_hash": "2d44d47959b30ef84c254c2ef13f6c7f",
     "semantic_hash": ""
   },
   "src/components/therapist/movement/LiveCapture.jsx": {
@@ -8778,9 +8778,9 @@
     "semantic_hash": ""
   },
   "docs/WA_AI_ASSISTANT.md": {
-    "mtime": 1798063253.4988003,
-    "seen": 1798066873.007407,
-    "ast_hash": "5492bc9f28c0447708fae6bc3cf56f34",
+    "mtime": 1798066929.7373867,
+    "seen": 1798066977.2209651,
+    "ast_hash": "a6acfb1dce2f49923e530bb41cab2fa6",
     "semantic_hash": ""
   },
   "docs/WA_CLINIC_SETUP.md": {
@@ -9162,9 +9162,9 @@
     "semantic_hash": ""
   },
   "src/gaya/kaca.css": {
-    "mtime": 1798066577.7013505,
-    "seen": 1798066872.9808555,
-    "ast_hash": "44ddbe2e5bb70f88c320ec7c48276d6a",
+    "mtime": 1798066929.7409778,
+    "seen": 1798066977.2088373,
+    "ast_hash": "01da5115555c8caa4ed1c8c12a9213bd",
     "semantic_hash": ""
   },
   "src/gaya/kaca.js": {

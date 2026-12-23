@@ -1,7 +1,7 @@
 # Graph Report - Kaffah-app  (2026-12-23)
 
 ## Corpus Check
-- 1694 files · ~1,675,996 words
+- 1695 files · ~1,676,317 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 7, .toml 4, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `42447977`
+- Built from commit: `d88e96aa`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -385,16 +385,16 @@
 10. `DialogTitle` - 311 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `A. API Layer (`src/lib/api.js`)` --references--> `getPatients()`  [INFERRED]
-  INVESTIGATION_REPORT_RM00995.md → src/lib/api.js
-- `2. Kinerja (Performance)` --references--> `getDailyRecaps()`  [INFERRED]
-  ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
+- `Deteksi home care hanya 2 hari terakhir` --references--> `isHomecareChat()`  [INFERRED]
+  docs/WA_AI_ASSISTANT.md → supabase/functions/wa-ai-reply/index.ts
+- `Pitfalls` --references--> `Layout`  [INFERRED]
+  .agents/skills/impeccable/reference/document.md → src/lib/soapPatientPdf.js
+- `Kirim manual reminder terapi (Follow Up)` --references--> `isTherapyReminder()`  [INFERRED]
+  docs/WA_PROVIDERS.md → src/lib/reminderTemplate.js
 - `3. Keamanan & Multi-Tenancy (Data Leak Risk)` --references--> `getAllPackageTrackings()`  [INFERRED]
   ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
 - `API Calls` --references--> `getAllPackageTrackings()`  [INFERRED]
   ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
-- `Pitfalls` --references--> `Layout`  [INFERRED]
-  .agents/skills/impeccable/reference/document.md → src/lib/soapPatientPdf.js
 
 ## Import Cycles
 - 2-file cycle: `src/components/therapist/PatientClinicalHistoryDrawer.jsx -> src/components/therapist/TherapistTodayPatientHistory.jsx -> src/components/therapist/PatientClinicalHistoryDrawer.jsx`
@@ -1689,15 +1689,15 @@ Nodes (3): 1. Verifikasi Kode (Code Audit), A. API Layer (`src/lib/api.js`), HAS
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `DialogContent`, `api.js`, `PostopEpisodeDetail.jsx`, `sidebar.jsx`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `LandingPage.jsx`, `Input`, `AdminQrisReconciliation.jsx`, `toast`, `TherapistWarningLetterList.jsx`, `SearchableSelect`, `RotasiSetup.jsx`, `framer-motion`, `components/admin/DailyRecap.jsx`, `OwnerDashboard.jsx`, `SimpleSchedule.jsx`, `SalaryCalculator.jsx`, `suara/data.js`, `InvoiceModal.jsx`, `OwnerFinanceDashboardWidget.jsx`, `gerak.js`, `RecapVitalsDialog.jsx`, `admin/PackageRecaps.jsx`, `BSIBelumMasukTab.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `SmartBookingPage.jsx`, `clinicIds.js`, `MouManagerModal.jsx`, `stripSignatureBackground`, `DashboardTopbar.jsx`, `PostopMonitor.jsx`, `The Fixes`, `MovementAnalysisPage.jsx`, `screens-main.jsx`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `PremiumClinicLanding.jsx`, `DailyRecapForm.jsx`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `TherapistWorkloadWidget.jsx`, `SubjectiveTemplateManager.jsx`, `BSIMutasiReconciliation.jsx`, `MonthlyReportWidget.jsx`, `InvoiceTemplateKwitansi.jsx`, `ExerciseVideoManager.jsx`, `LoginPage.jsx`, `DailyRecapModal.jsx`, `createHnpViewer`, `WhatsAppAutomationSetup.jsx`, `Pulau.jsx`, `ThemeContext.jsx`, `Textarea`, `ExerciseTimer.jsx`, `input-group.jsx`, `PostopObjectiveBuilder.jsx`, `ObjectiveProgressUpdate.jsx`, `TherapistDashboardWidget.jsx`, `TherapistDocuments.jsx`, `DesignPreviewPage.jsx`, `ClinicBookingPage.jsx`, `LoginPage.jsx`, `SubjectiveDictationBox.jsx`, `TherapistDriveUpload.jsx`, `lazyRetry.js`, `SoapPatientPdfButton.jsx`, `WaInboxPage.jsx`, `soapFirst.js`, `patientPortal.js`, `Badge`, `PatientProgressPage.jsx`, `SmartResultsStep.jsx`, `TherapistTodayPatientHistory.jsx`, `AdminDailyChecklistWidget.jsx`, `OwnerFinanceDashboard.jsx`, `clinicTime.js`, `PatientDialog.jsx`, `toast.jsx`, `utils.js`, `ClinaraLandingPage.jsx`, `SplashScreen.jsx`, `carousel.jsx`, `todayWita`, `PatientModal`, `useSpeechTranscript.js`, `AppointmentStateContext.jsx`, `chart.jsx`, `drawer.jsx`, `navigation-menu.jsx`, `FeedbackManagementPage.jsx`, `pagination.jsx`, `form.jsx`, `ClinicLandingRenderer.jsx`, `TherapistStatusCards.jsx`, `KonversiDokterConverter.jsx`, `usePackageData.js`, `HeroImage.jsx`, `admin/FinanceDashboard.jsx`, `admin/OperationalDashboard.jsx`, `owner/FinanceDashboard.jsx`, `owner/OperationalDashboard.jsx`?**
-  _High betweenness centrality (0.144) - this node is a cross-community bridge._
+  _High betweenness centrality (0.165) - this node is a cross-community bridge._
 - **Should `DialogContent` be split into smaller, more focused modules?**
   _Cohesion score 0.046579330422125184 - nodes in this community are weakly interconnected._
 - **Why does `upsertWaApiSettings()` connect `api.js` to `Input`, `Peta provider WhatsApp Kaffah (Watzap & Bablast)`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _High betweenness centrality (0.127) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
   _Cohesion score 0.018153323756040226 - nodes in this community are weakly interconnected._
 - **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `handleInbound`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _High betweenness centrality (0.127) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Should `PostopEpisodeDetail.jsx` be split into smaller, more focused modules?**
