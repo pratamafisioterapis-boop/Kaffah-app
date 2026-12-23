@@ -63,7 +63,6 @@ const PromoUsageWidget = React.lazy(lazyRetry(() => import('@/components/owner/o
 const SoapViolationWidget = React.lazy(lazyRetry(() => import('@/components/owner/operational/SoapViolationWidget'), 'SoapViolationWidget'));
 import { OWNER_NAV_ITEMS } from '@/lib/navItems';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
-const AdminReplyPerformance = React.lazy(lazyRetry(() => import('@/components/owner/AdminReplyPerformance'), 'AdminReplyPerformance'));
 const AttendanceManagement = React.lazy(lazyRetry(() => import('@/pages/admin/AttendanceManagement'), 'AttendanceManagement'));
 const OwnerDecreesPage = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerDecreesPage'), 'OwnerDecreesPage'));
 const OwnerExerciseReviews = React.lazy(lazyRetry(() => import('@/pages/owner/OwnerExerciseReviews'), 'OwnerExerciseReviews'));
@@ -438,7 +437,7 @@ setTherapists(enrichedTherapists);
         {/* ── Tabs ── */}
         <Tabs defaultValue="operational" className="w-full space-y-5">
           {!simpleMode && (
-          <TabsList className={`grid w-full ${isKaffah ? 'grid-cols-3' : 'grid-cols-2'} bg-white border border-app-border p-1 rounded-app-lg shadow-sm sticky top-2 z-10`}>
+          <TabsList className="grid w-full grid-cols-2 bg-white border border-app-border p-1 rounded-app-lg shadow-sm sticky top-2 z-10">
             <TabsTrigger
               value="operational"
               className="rounded-app text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none data-[state=active]:bg-app-accent data-[state=active]:text-white data-[state=active]:shadow-md text-app-muted"
@@ -451,14 +450,6 @@ setTherapists(enrichedTherapists);
             >
               Finance
             </TabsTrigger>
-            {isKaffah && (
-              <TabsTrigger
-                value="admin-performance"
-                className="rounded-app px-1 text-[12px] sm:text-sm whitespace-nowrap font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none data-[state=active]:bg-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-md text-app-muted"
-              >
-                <span className="sm:hidden">Admin</span><span className="hidden sm:inline">Performa Admin</span>
-              </TabsTrigger>
-            )}
           </TabsList>
           )}
           
@@ -530,12 +521,6 @@ setTherapists(enrichedTherapists);
           {!simpleMode && (
             <TabsContent value="finance" className="space-y-4 animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
               <RevenueOverview dateRange={dateRange} />
-            </TabsContent>
-          )}
-
-          {isKaffah && (
-            <TabsContent value="admin-performance" className="animate-in fade-in-0 duration-150 focus-visible:outline-none focus-visible:ring-0">
-              <AdminReplyPerformance />
             </TabsContent>
           )}
         </Tabs>
