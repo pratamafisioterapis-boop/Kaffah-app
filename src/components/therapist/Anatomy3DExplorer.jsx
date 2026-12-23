@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { HNP_REGIONS, HNP_LAYERS, HNP_DEFAULT_LAYERS } from '@/lib/hnp3d/cases';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade } from '@/lib/anatomi3d/kasus';
+import { STRUKTUR } from '@/lib/anatomi3d/struktur';
 import './anatomy3dCases.css';
 
-// Menu "Anatomi 3D" di akun terapis: viewer 3D per kasus (saat ini HNP lumbal dan servikal).
-// Terapis memilih kasus, memutar/zoom model, membandingkan diskus normal vs herniasi, dan
-// menyalakan/mematikan lapisan anatomi untuk menjelaskan ke pasien. Mesin three.js dimuat lazy.
+// Menu "Anatomi 3D" di akun terapis: model anatomi asli (atlas Z-Anatomy) per kasus. Terapis memilih regio dan
+// kasus, membandingkan normal dengan sakit, menyalakan lapisan, dan menyentuh struktur untuk melihat namanya.
+// Data kasus di src/lib/anatomi3d/kasus.js, mesin three.js di mesin.js (dimuat terpisah).
 
 const DISC_SVG = (herniated, uid) => `<svg viewBox="0 0 160 112" role="img" aria-label="${herniated ? 'Diskus dengan herniasi' : 'Diskus normal'}">
   <defs>
@@ -55,11 +56,27 @@ const MiniSpine = ({ upper, lower }) => {
   );
 };
 
+const TITIK_TUBUH = { bahu: [29, 66], siku: [22, 100], tangan: [17, 132], panggul: [38, 126], paha: [40, 146], lutut: [40, 170], kaki: [40, 222] };
+const MiniTubuh = ({ regio }) => {
+  const [x, y] = TITIK_TUBUH[regio];
+  return (
+    <svg viewBox="0 0 100 250" aria-hidden="true">
+      <g fill="rgba(110,160,230,.2)" stroke="rgba(150,195,255,.45)" strokeLinejoin="round">
+        <ellipse cx="50" cy="27" rx="10.5" ry="13" />
+        <path d="M45 40h10v7c4 4 12 4 17 7 6 4 6 12 7 20l4 26 4 30c1 6-6 7-7 1l-6-30-5-24-1 22c0 10 5 18 4 34l-5 38-2 40 5 11c1 4-9 4-11 1l-2-12-3-40-3-36-3 36-3 40-2 12c-2 3-12 3-11-1l5-11-2-40-5-38c-1-16 4-24 4-34l-1-22-5 24-6 30c-1 6-8 5-7-1l4-30 4-26c1-8 1-16 7-20 5-3 13-3 17-7z" />
+      </g>
+      <circle cx={x} cy={y} r="9" fill="rgba(255,74,58,.25)" stroke="#ff4a3a" strokeWidth="1.5" /><circle cx={x} cy={y} r="3" fill="#ff4a3a" />
+    </svg>
+  );
+};
+
 const Tool = ({ icon, label, ...p }) => (
   <button type="button" className="h3d-tool" {...p}>
     <svg viewBox="0 0 28 28" aria-hidden="true">{icon}</svg><span>{label}</span>
   </button>
 );
+
+const lapisAwal = (k) => Object.fromEntries(Object.keys(LAPISAN).map((l) => [l, k.lapis.includes(l)]));
 
 const Anatomy3DExplorer = () => {
   const stageRef = useRef(null);
@@ -67,146 +84,195 @@ const Anatomy3DExplorer = () => {
   const labelsRef = useRef(null);
   const leadersRef = useRef(null);
   const viewerRef = useRef(null);
+  const regioRef = useRef(null);
 
-  const [region, setRegion] = useState('lumbal');
-  const [di, setDi] = useState(0);
-  const [hnp, setHnp] = useState(true);
-  const [layers, setLayers] = useState({ ...HNP_DEFAULT_LAYERS });
-  const [xray, setXray] = useState(false);
+  const [kasus, setKasus] = useState(KASUS[0]);
+  const [grade, setGrade] = useState(KASUS[0].grade?.awal ?? 0);
+  const [sakit, setSakit] = useState(true);
+  const [lapis, setLapis] = useState(() => lapisAwal(KASUS[0]));
+  const [ada, setAda] = useState(KASUS[0].lapis); // lapisan yang tersedia pada kasus ini
+  const [tembus, setTembus] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [pilihan, setPilihan] = useState(null);
   const [hintGone, setHintGone] = useState(false);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [siap, setSiap] = useState(false);
+  const [status, setStatus] = useState('loading'); // loading | ready | gagal | tidakDidukung
+  const [ulang, setUlang] = useState(0);
 
-  const R = HNP_REGIONS[region];
-  const D = R.discs[di];
-  const options = useMemo(() => Object.entries(HNP_REGIONS).flatMap(([rk, r]) => r.discs.map((d, i) => ({ value: `${rk}:${i}`, label: `${r.title} (${d.name})` }))), []);
+  const pilihKasus = useCallback((k) => { setKasus(k); setGrade(k.grade?.awal ?? 0); setLapis(lapisAwal(k)); setSakit(true); setPilihan(null); }, []);
 
-  // Buat viewer sekali; three.js dimuat terpisah agar bundel dashboard tetap kecil.
+  const pilihGrade = (i) => { setGrade(i); setSakit(true); };
+  const tampil = useMemo(() => padaGrade(kasus, grade), [kasus, grade]);
+
+  // Buat penampil sekali; three.js dimuat terpisah agar bundel dashboard tetap kecil.
   useEffect(() => {
-    let disposed = false;
-    import('@/lib/hnp3d/spineScene').then(({ createHnpViewer }) => {
-      if (disposed) return;
+    let batal = false;
+    import('@/lib/anatomi3d/mesin').then(({ buatPenampil }) => {
+      if (batal) return;
       try {
-        viewerRef.current = createHnpViewer({
-          canvas: canvasRef.current, stage: stageRef.current, labelsEl: labelsRef.current, leadersEl: leadersRef.current,
-          onInteract: () => setHintGone(true),
+        viewerRef.current = buatPenampil({
+          canvas: canvasRef.current, panggung: stageRef.current, wadahLabel: labelsRef.current, wadahGaris: leadersRef.current,
+          onSentuh: () => setHintGone(true), onPilih: setPilihan,
         });
-        setStatus('ready');
+        setSiap(true);
       } catch (e) {
-        console.error('[Anatomi 3D] gagal membuat viewer', e);
-        setStatus('error');
+        console.error('[Anatomi 3D] gagal membuat penampil', e);
+        setStatus('tidakDidukung');
       }
-    }).catch((e) => { console.error('[Anatomi 3D] gagal memuat mesin 3D', e); if (!disposed) setStatus('error'); });
-    return () => { disposed = true; viewerRef.current?.dispose(); viewerRef.current = null; };
+    }).catch((e) => { console.error('[Anatomi 3D] gagal memuat mesin 3D', e); if (!batal) setStatus('tidakDidukung'); });
+    return () => { batal = true; viewerRef.current?.dispose(); viewerRef.current = null; };
   }, []);
 
-  useEffect(() => { if (status === 'ready') viewerRef.current.setCase(region, di); }, [status, region, di]);
-  useEffect(() => { if (status === 'ready') viewerRef.current.setHnp(hnp); }, [status, hnp, region, di]);
-  useEffect(() => { if (status === 'ready') viewerRef.current.setLayers(layers); }, [status, layers, region, di]);
-  useEffect(() => { if (status === 'ready') viewerRef.current.setXray(xray); }, [status, xray, region, di]);
-  useEffect(() => { if (status === 'ready') viewerRef.current.setAuto(auto); }, [status, auto]);
+  useEffect(() => { if (siap) viewerRef.current.setLapis(lapis); }, [siap, lapis]);
+  useEffect(() => { if (siap) viewerRef.current.setSakit(sakit); }, [siap, sakit]);
+  useEffect(() => { if (siap) viewerRef.current.setTembus(tembus); }, [siap, tembus]);
+  useEffect(() => { if (siap) viewerRef.current.setPutar(auto); }, [siap, auto]);
+  useEffect(() => {
+    if (!siap) return undefined;
+    let batal = false;
+    const tunda = setTimeout(() => setStatus('loading'), 150); // model yang sudah diunduh tampil tanpa kedip
+    viewerRef.current.setKasus(tampil)
+      .then((l) => { if (!batal && l) { setAda(l); setStatus('ready'); } })
+      .catch((e) => { console.error('[Anatomi 3D] gagal memuat model', e); if (!batal) setStatus('gagal'); })
+      .finally(() => clearTimeout(tunda));
+    return () => { batal = true; clearTimeout(tunda); };
+  }, [siap, tampil, ulang]);
 
-  const pick = (v) => { const [rk, i] = v.split(':'); setRegion(rk); setDi(Number(i)); };
-  const reset = () => {
-    setLayers({ ...HNP_DEFAULT_LAYERS }); setXray(false); setAuto(false); setHnp(true);
-    viewerRef.current?.resetView();
-  };
+  // Regio aktif selalu terlihat di baris yang bisa digeser (HP), tanpa menggulir halaman.
+  useEffect(() => {
+    const baris = regioRef.current, b = baris?.querySelector('[aria-pressed="true"]');
+    if (b) baris.scrollTo({ left: b.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2 });
+  }, [kasus.regio]);
+
+  const reset = () => { setLapis(lapisAwal(kasus)); setGrade(kasus.grade?.awal ?? 0); setTembus(false); setAuto(false); setSakit(true); setPilihan(null); viewerRef.current?.sorot(null); viewerRef.current?.resetPandangan(); };
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-2xl font-extrabold text-app-ink">Anatomi 3D</h1>
-      </div>
+      <h1 className="text-2xl font-extrabold text-app-ink">Anatomi 3D</h1>
 
       <div className="h3d">
-        <section ref={stageRef} className="h3d-stage" aria-label="Model 3D tulang belakang">
+        <section ref={stageRef} className="h3d-stage" aria-label={`Model 3D ${kasus.judul}`}>
           <canvas ref={canvasRef} className="h3d-gl" aria-label="Model 3D interaktif. Geser ke samping untuk memutar, scroll atau cubit untuk zoom." />
           <svg ref={leadersRef} className="h3d-leaders" aria-hidden="true" />
           <div ref={labelsRef} className="h3d-labels" aria-hidden="true" />
 
           <header className="h3d-top">
+            <div ref={regioRef} className="h3d-seg h3d-regio" role="group" aria-label="Regio tubuh">
+              {Object.entries(REGIO).map(([rk, r]) => (
+                <button key={rk} type="button" aria-pressed={kasus.regio === rk}
+                  onClick={() => { if (kasus.regio !== rk) pilihKasus(KASUS.find((k) => k.regio === rk)); }}>{r.label}</button>
+              ))}
+            </div>
             <label className="h3d-select">
-              <span className="h3d-sr">Pilih kasus HNP</span>
-              <select value={`${region}:${di}`} onChange={(e) => pick(e.target.value)}>
-                {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              <span className="h3d-sr">Pilih kasus</span>
+              <select value={kasus.id} onChange={(e) => pilihKasus(KASUS.find((k) => k.id === e.target.value))}>
+                {Object.entries(REGIO).map(([rk, r]) => (
+                  <optgroup key={rk} label={r.label}>
+                    {KASUS.filter((k) => k.regio === rk).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+                  </optgroup>
+                ))}
               </select>
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
             </label>
-            <div className="h3d-seg" role="tablist" aria-label="Regio tulang belakang">
-              {Object.entries(HNP_REGIONS).map(([rk, r]) => (
-                <button key={rk} type="button" role="tab" aria-selected={region === rk} onClick={() => { setRegion(rk); setDi(0); }}>{r.label}</button>
-              ))}
-            </div>
           </header>
 
           <nav className="h3d-tools" aria-label="Kontrol model">
-            <Tool label="Rotate 360°" title="Putar otomatis 360°" aria-pressed={auto} onClick={() => setAuto((v) => !v)}
+            <Tool label="Putar" aria-label="Putar otomatis" aria-pressed={auto} onClick={() => setAuto((v) => !v)}
               icon={<><path d="M22.5 11.5A9 9 0 0 0 6.2 8.8M5.5 16.5a9 9 0 0 0 16.3 2.7" /><path d="M6 4v5h5M22 24v-5h-5" /></>} />
-            <Tool label="Zoom In" title="Perbesar" onClick={() => viewerRef.current?.zoom(0.78)}
+            <Tool label="Perbesar" aria-label="Perbesar" onClick={() => viewerRef.current?.zoom(0.78)}
               icon={<><circle cx="12" cy="12" r="8" /><path d="M18 18l6 6M12 8.5v7M8.5 12h7" /></>} />
-            <Tool label="Zoom Out" title="Perkecil" onClick={() => viewerRef.current?.zoom(1.28)}
+            <Tool label="Perkecil" aria-label="Perkecil" onClick={() => viewerRef.current?.zoom(1.28)}
               icon={<><circle cx="12" cy="12" r="8" /><path d="M18 18l6 6M8.5 12h7" /></>} />
-            <Tool label="Layer" title="Mode tembus pandang pada tulang" aria-pressed={xray} onClick={() => setXray((v) => !v)}
+            <Tool label="Tembus" aria-label="Tulang tembus pandang" aria-pressed={tembus} onClick={() => setTembus((v) => !v)}
               icon={<><path d="M14 4l10 5.5-10 5.5-10-5.5z" /><path d="M4 14l10 5.5L24 14M4 18.5L14 24l10-5.5" /></>} />
-            <Tool label="Reset" title="Kembalikan tampilan awal" onClick={reset}
+            <Tool label="Reset" aria-label="Kembalikan tampilan awal" onClick={reset}
               icon={<><path d="M5 14a9 9 0 1 0 3-6.7" /><path d="M5 5v5h5" /></>} />
           </nav>
 
-          <div className="h3d-mini" aria-hidden="true"><MiniSpine upper={R.levels[D.i]} lower={R.levels[D.i + 1]} /></div>
+          <div className="h3d-mini" aria-hidden="true">{kasus.mini ? <MiniSpine upper={kasus.mini[0]} lower={kasus.mini[1]} /> : <MiniTubuh regio={kasus.regio} />}</div>
 
-          <div className="h3d-seg h3d-mode" role="group" aria-label="Kondisi diskus">
-            <button type="button" aria-pressed={!hnp} onClick={() => setHnp(false)}>Normal</button>
-            <button type="button" aria-pressed={hnp} onClick={() => setHnp(true)}>HNP (Herniasi)</button>
+          <div className="h3d-bawah">
+            {kasus.grade && (
+              <div className="h3d-seg h3d-grade" role="group" aria-label={`Grade menurut ${kasus.grade.sistem}`}>
+                {kasus.grade.daftar.map((g, i) => (
+                  <button key={g.kode} type="button" aria-pressed={sakit && grade === i} title={g.arti} onClick={() => pilihGrade(i)}>{g.kode}</button>
+                ))}
+              </div>
+            )}
+            <div className="h3d-seg h3d-mode" role="group" aria-label="Kondisi">
+              <button type="button" aria-pressed={!sakit} onClick={() => setSakit(false)}>Normal</button>
+              <button type="button" aria-pressed={sakit} onClick={() => setSakit(true)}>{kasus.sakit}</button>
+            </div>
           </div>
-          <div className={`h3d-hint${hintGone ? ' gone' : ''}`}>Seret untuk memutar · scroll atau cubit untuk zoom</div>
-          {status === 'loading' && <div className="h3d-msg">Memuat model 3D…</div>}
-          {status === 'error' && <div className="h3d-msg"><div><b>Model 3D tidak didukung peramban ini.</b></div></div>}
+          {pilihan
+            ? <div className={`h3d-hint h3d-pilih${kasus.grade ? ' naik' : ''}`} role="status">{STRUKTUR[pilihan][0]}</div>
+            : <div className={`h3d-hint${hintGone ? ' gone' : ''}${kasus.grade ? ' naik' : ''}`}>Seret untuk memutar · sentuh struktur untuk namanya</div>}
+          {status === 'loading' && <div className="h3d-msg" role="status">Memuat model 3D…</div>}
+          {status === 'gagal' && (
+            <div className="h3d-msg" role="alert"><div><b>Model 3D gagal dimuat.</b><div className="h3d-seg h3d-ulang"><button type="button" aria-pressed="true" onClick={() => { setStatus('loading'); setUlang((n) => n + 1); }}>Coba lagi</button></div></div></div>
+          )}
+          {status === 'tidakDidukung' && <div className="h3d-msg" role="alert"><b>Model 3D tidak didukung peramban ini.</b></div>}
         </section>
 
         <aside className="h3d-panel" aria-live="polite">
           <section className="h3d-card">
-            <div className="h3d-head">
-              <div className="h3d-ico" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" stroke="#5b9bff" strokeWidth="2.4" strokeLinecap="round"><path d="M9 6h14M8 12h16M7 18h18M9 24h14" /></svg>
-              </div>
-              <div><h1>{R.title}</h1><p>(Herniated Nucleus Pulposus) · {D.name}</p></div>
-            </div>
-            <p className="h3d-desc">{D.desc}</p>
+            <h2 className="h3d-judul">{kasus.judul}</h2>
+            <p className="h3d-sub">{kasus.sub}</p>
+            <p className="h3d-desc">{kasus.desc}</p>
           </section>
 
+          {kasus.grade && (
+            <section className="h3d-card">
+              <h2>Grade · {kasus.grade.sistem}</h2>
+              <ul className="h3d-daftar-grade">
+                {kasus.grade.daftar.map((g, i) => (
+                  <li key={g.kode}>
+                    <button type="button" aria-pressed={sakit && grade === i} onClick={() => pilihGrade(i)}><b>{g.kode}</b><span>{g.arti}</span></button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="h3d-card">
-            <h2>Perbandingan Diskus</h2>
-            <div className="h3d-cmp">
-              <figure className={hnp ? '' : 'on'}><div dangerouslySetInnerHTML={{ __html: DISC_SVG(false, 'dn') }} /><figcaption>Diskus Normal</figcaption></figure>
-              <figure className={hnp ? 'on' : ''}><div dangerouslySetInnerHTML={{ __html: DISC_SVG(true, 'dh') }} /><figcaption>Diskus dengan HNP</figcaption></figure>
-            </div>
+            <h2>Gambaran klinis</h2>
+            <ul className="h3d-clin">
+              {kasus.clin.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
+            </ul>
           </section>
+
+          {kasus.banding && (
+            <section className="h3d-card">
+              <h2>Perbandingan Diskus</h2>
+              <div className="h3d-cmp">
+                <figure className={sakit ? '' : 'on'}><div dangerouslySetInnerHTML={{ __html: DISC_SVG(false, 'dn') }} /><figcaption>Diskus Normal</figcaption></figure>
+                <figure className={sakit ? 'on' : ''}><div dangerouslySetInnerHTML={{ __html: DISC_SVG(true, 'dh') }} /><figcaption>Diskus dengan HNP</figcaption></figure>
+              </div>
+            </section>
+          )}
 
           <section className="h3d-card">
             <h2>Komponen Anatomi</h2>
             <ul className="h3d-comp">
-              {HNP_LAYERS.map((l) => (
-                <li key={l.key}>
-                  <span className="h3d-dot" style={{ background: l.color }} />
-                  <span className="h3d-nm">{l.name}</span>
-                  <button type="button" className="h3d-eye" role="switch" aria-checked={layers[l.key]} aria-label={`Tampilkan ${l.name}`}
-                    onClick={() => setLayers((p) => ({ ...p, [l.key]: !p[l.key] }))}>
-                    {layers[l.key]
-                      ? <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-                      : <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 7.5A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>}
-                  </button>
-                </li>
-              ))}
+              {Object.keys(LAPISAN).filter((k) => ada.includes(k)).map((k) => {
+                const nama = namaLapisan(k, kasus.regio);
+                return (
+                  <li key={k}>
+                    <span className="h3d-dot" style={{ background: LAPISAN[k].warna }} />
+                    <span className="h3d-nm">{nama}</span>
+                    <button type="button" className="h3d-eye" role="switch" aria-checked={lapis[k]} aria-label={`Tampilkan ${nama}`}
+                      onClick={() => setLapis((p) => ({ ...p, [k]: !p[k] }))}>
+                      {lapis[k]
+                        ? <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                        : <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 7.5A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </section>
-
-          <section className="h3d-card">
-            <h2>Gambaran klinis · akar saraf {D.root}</h2>
-            <ul className="h3d-clin">
-              {D.clin.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
-            </ul>
-          </section>
-          <p className="h3d-note">Ilustrasi edukasi, bukan pengganti pemeriksaan klinis.</p>
+          {/* Atribusi wajib menurut lisensi CC BY-SA 4.0, jangan dihapus */}
+          <p className="h3d-note">Ilustrasi edukasi, bukan pengganti pemeriksaan klinis. Model: <a href="https://www.z-anatomy.com" target="_blank" rel="noreferrer">Z-Anatomy</a> dan BodyParts3D © DBCLS, diadaptasi, lisensi <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>
         </aside>
       </div>
     </div>

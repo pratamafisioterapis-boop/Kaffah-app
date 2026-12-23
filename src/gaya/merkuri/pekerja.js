@@ -6,7 +6,8 @@ const panggung = typeof OffscreenCanvas === 'undefined' ? null
     gagal: () => self.postMessage({ gagal: true }),
   });
 self.onmessage = ({ data }) => {
-  if (data.tambah) panggung?.tambah(data.tambah, data.kanvas);
+  if (data.tambah) panggung?.tambah(data.tambah, data.kanvas, data.cincin);
+  if (data.buka) panggung?.buka(data.buka);
   if (data.hapus) panggung?.hapus(data.hapus);
 };
 self.postMessage({ siap: !!panggung });
