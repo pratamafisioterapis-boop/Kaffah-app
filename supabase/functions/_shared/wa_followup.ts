@@ -62,10 +62,24 @@ const SCHEDULE_RE = /\b\d{1,2}[.:]\d{2}\b|tersedia|slot|kosong/i;
 // Konfirmasi jadwal yang SUDAH dibuat ("sudah kami jadwalkan ... 19.00"): bukan tawaran, tidak memicu follow-up.
 const CONFIRM_RE = /\b(sudah|telah)\s+(kami\s+)?(jadwalkan|dijadwalkan|dibooking|booking|direservasi|reservasi|tercatat)\b|\btercatat\b/i;
 
-/** Apakah isi pesan klinik ini berupa tawaran jadwal (bukan konfirmasi jadwal yang sudah dibuat)? */
+// Kalimat yang memuat jam tetapi BUKAN tawaran slot: kabar pasien terlambat, jam tutup/operasional (kasus 23 Des 2026:
+// "sedikit terlambat dari jadwal jam 12.00" dikira tawaran jadwal dan memicu follow-up ke pasien yang sudah hadir).
+const NOT_OFFER_RE = /terlambat|telat|sedang\s+di\s+jalan|\btutup\b|jam\s+(buka|tutup|operasional|kerja)/i;
+// Tawaran yang jelas tanpa daftar jam: "slot", "tersedia", "masih kosong", "masih ada/bisa".
+// "ada jadwal kosong dengan terapis perempuan" (janji kabar nanti) TIDAK termasuk.
+const OFFER_STRONG_RE = /\bslot\b|\btersedia\b|\bmasih\s+kosong\b|\byang\s+masih\s+kosong\b|\bmasih\s+(ada|bisa)\b/i;
+// Satu jam saja baru tawaran bila ditanyakan: "Jam 12.00 bisa kak?", "cocok jam 12?", "pilih yang mana".
+const OFFER_ASK_RE = /\bbisa\s+(kak|ka|bu|pak|ibu|bapak|mba|mas|ya)?\s*\?|\bberkenan\b|\bcocok\b|\bpilih\w*|\bmau\s+(yang|jam)\b/i;
+
+/** Apakah isi pesan klinik ini berupa tawaran jadwal (bukan konfirmasi jadwal yang sudah dibuat)?
+ *  Tawaran = daftar dua jam atau lebih, atau kata slot/tersedia/masih kosong, atau satu jam yang ditanyakan. */
 export function isScheduleOffer(body: string | null | undefined): boolean {
   const s = String(body || "").trim();
-  return s.length > 0 && SCHEDULE_RE.test(s) && !CONFIRM_RE.test(s);
+  if (!s || !SCHEDULE_RE.test(s) || CONFIRM_RE.test(s) || NOT_OFFER_RE.test(s)) return false;
+  const times = s.match(/\b\d{1,2}[.:]\d{2}\b/g)?.length ?? 0;
+  if (OFFER_STRONG_RE.test(s)) return true;
+  if (times >= 2) return true;
+  return times === 1 && OFFER_ASK_RE.test(s);
 }
 
 // Pasien menyatakan tidak jadi / menunda / batal ("ga jadi", "belum bisa melanjutkan", "nanti saja", "batal").

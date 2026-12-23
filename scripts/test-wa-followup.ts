@@ -90,4 +90,19 @@ t("pasien lama: sapaan dari nickname, langkah 1 tanpa pertanyaan prosedur", () =
   assert.equal(followupTextFor(1, null), FOLLOWUP_TEXTS[1]);
 });
 
+t("kasus 23 Des 2026: pesan keterlambatan dengan jam tidak dianggap tawaran jadwal", () => {
+  assert.equal(isScheduleOffer("Baik Ibu Leni, terima kasih atas konfirmasinya 🙏 Nanti kami sampaikan ke Fisio Prasetyo bahwa Ibu Hafsah sedang di jalan dan sedikit terlambat dari jadwal jam 12.00."), false);
+  assert.equal(isScheduleOffer("Mohon maaf kak, kami tutup jam 17.00 hari ini"), false);
+});
+
+t("janji kabar nanti tanpa jam tidak dianggap tawaran (kasus Pak Erwin, 23 Des 2026)", () => {
+  assert.equal(isScheduleOffer("Baik Pak Erwin, kami tunggu kabarnya ya kalau sudah ada waktu yang pas. Nanti kami infokan juga bila ada jadwal kosong dengan terapis perempuan 🙏"), false);
+});
+
+t("tawaran daftar jam tetap terdeteksi", () => {
+  assert.equal(isScheduleOffer("Berikut jadwal yang tersedia untuk hari Kamis, 24 Desember 2026 (pagi):\n\n*Prasetyo*\n🕒 10:30"), true);
+  assert.equal(isScheduleOffer("Untuk besok (Rabu, 23 Desember), yang masih kosong:\n- Fisio Prasetyo: jam 10.30 dan 12.00\n- Fisio Alma: jam 13.00"), true);
+  assert.equal(isScheduleOffer("Jam 12.00 bisa kak?"), true);
+});
+
 console.log(`\n${n} uji lulus`);
