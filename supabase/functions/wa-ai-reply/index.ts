@@ -24,6 +24,7 @@ import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
+import { isLateNotice } from "../_shared/wa_late.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -4024,6 +4025,10 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; diserahkan ke admin`, priority: "normal" };
       reply = "";
+    } else if (isLateNotice(String(msg.body || ""))) {
+      // Pasien mengabari terlambat: AI diam, admin yang mengurus (permintaan owner 23 Des 2026).
+      ctx.handoff = { reason: "Pasien mengabari terlambat; diserahkan ke admin (AI tidak membalas)", priority: "normal" };
+      reply = "";
     } else {
       // Konteks sampai pesan ini saja, supaya draf sesuai dengan pesan yang sedang ditinjau.
       const { data: hist } = await admin.from("wa_inbox_messages")
@@ -6131,6 +6136,11 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     let reply: string;
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; AI tidak membaca lampiran`, priority: "normal" };
+      ctx.actions.push({ type: "handoff", ...ctx.handoff });
+      reply = "";
+    } else if (isLateNotice(String(msg.body || ""))) {
+      // Pasien mengabari terlambat: AI diam, admin yang mengurus (permintaan owner 23 Des 2026).
+      ctx.handoff = { reason: "Pasien mengabari terlambat; diserahkan ke admin (AI tidak membalas)", priority: "normal" };
       ctx.actions.push({ type: "handoff", ...ctx.handoff });
       reply = "";
     } else {
