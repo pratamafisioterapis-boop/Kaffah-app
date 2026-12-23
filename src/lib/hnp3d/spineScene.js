@@ -207,6 +207,9 @@ export function createHnpViewer({ canvas, stage, labelsEl, leadersEl, onInteract
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 2.6, maxDistance: 14, autoRotateSpeed: 3, rotateSpeed: 0.8, zoomSpeed: 0.8 });
+  // OrbitControls memasang touch-action:none sehingga halaman tidak bisa digulir di HP.
+  // pan-y: geser atas/bawah = gulir halaman; geser ke samping dan cubit tetap ke model.
+  canvas.style.touchAction = 'pan-y';
 
   scene.add(new THREE.HemisphereLight(0xc4d6ff, 0x2b2016, 2.6));
   const key = new THREE.DirectionalLight(0xfff1de, 3.9); key.position.set(4, 6, 5); scene.add(key);

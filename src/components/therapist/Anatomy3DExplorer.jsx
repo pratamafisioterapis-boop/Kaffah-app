@@ -120,7 +120,7 @@ const Anatomy3DExplorer = () => {
 
       <div className="h3d">
         <section ref={stageRef} className="h3d-stage" aria-label="Model 3D tulang belakang">
-          <canvas ref={canvasRef} className="h3d-gl" aria-label="Model 3D interaktif. Seret untuk memutar, scroll atau cubit untuk zoom." />
+          <canvas ref={canvasRef} className="h3d-gl" aria-label="Model 3D interaktif. Geser ke samping untuk memutar, scroll atau cubit untuk zoom." />
           <svg ref={leadersRef} className="h3d-leaders" aria-hidden="true" />
           <div ref={labelsRef} className="h3d-labels" aria-hidden="true" />
 

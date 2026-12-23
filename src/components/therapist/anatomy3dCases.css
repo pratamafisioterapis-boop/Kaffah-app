@@ -12,7 +12,7 @@
 .h3d-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .h3d-stage{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:20px;border:1px solid var(--line);isolation:isolate;
   background:radial-gradient(120% 95% at 52% 42%,var(--bg2) 0%,var(--bg1) 48%,var(--bg0) 100%)}
-.h3d-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.h3d-gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 .h3d-gl:active{cursor:grabbing}
 .h3d-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .h3d-leaders line{stroke:rgba(235,228,216,.85);stroke-width:1.3}
