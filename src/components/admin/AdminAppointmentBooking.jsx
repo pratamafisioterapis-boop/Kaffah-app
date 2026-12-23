@@ -24,6 +24,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format, addDays, isValid } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getTimeOffLabel } from '@/lib/timeOffLabel';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import WorkloadHint from '@/components/admin/WorkloadHint';
@@ -298,19 +299,7 @@ const formattedDateFull = date
           });
           return;
         }
-        // Kategori disimpan sebagai "<Kategori> - <catatan>" (lihat TherapistTimeOffForm).
-        // Ambil kategorinya saja — jangan cari kata "cuti" di seluruh string,
-        // karena kategori yang valid adalah Cuti/Sakit/Libur/Training/Izin Pribadi/Lainnya
-        // dan catatan bebas bisa memuat kata apa saja, termasuk "cuti" secara kebetulan.
-        const category = (row.reason || '').split(' - ')[0].trim().toLowerCase();
-        const label = category.includes('sakit') ? 'Sakit'
-          : category.includes('training') ? 'Training'
-          : category.includes('cuti') ? 'Cuti'
-          : category.includes('izin') ? 'Izin Pribadi'
-          : category.includes('libur') ? 'Libur'
-          : category.includes('organisasi') ? 'Kegiatan Organisasi'
-          : category === 'event' ? 'Event'
-          : (row.reason || '').split(' - ')[0].trim() || 'Lainnya';
+        const label = getTimeOffLabel(row);
         // Libur mingguan tidak menutup hari itu bila terapis punya slot aktif dari jadwal pengganti.
         if (row.leave_type === 'weekly_off' && (['aktif', 'terisi', 'terkunci'].includes(statusMap[row.therapist_id]) || hasExtraShift.has(row.therapist_id))) {
           replacementMap[row.therapist_id] = true;

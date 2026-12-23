@@ -6,6 +6,7 @@ import { format, addDays, startOfWeek, isSameDay } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getAvailableSlots, getAppointments } from '@/lib/api';
+import { getTimeOffLabel } from '@/lib/timeOffLabel';
 import { formatTimeIndonesia, cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -190,7 +191,7 @@ const WeeklyScheduleView = ({
           // Libur mingguan yang diganti jadwal pengganti (ada slot aktif) bukan hari cuti.
           if (row.leave_type === 'weekly_off'
             && (rawSlots[k] || []).some((sl) => sl.therapist_id === row.therapist_id && (sl.status === 'aktif' || sl.status === 'terisi'))) return;
-          off[k] = (row.reason || 'Cuti').split(' - ')[0].trim() || 'Cuti';
+          off[k] = getTimeOffLabel(row);
         }
       });
     });
