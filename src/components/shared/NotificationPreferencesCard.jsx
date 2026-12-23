@@ -8,20 +8,6 @@ import { Loader2, Bell } from 'lucide-react';
 // kolom boolean di tabel `fcm_tokens` (lihat migrasi
 // 20260913000000_owner_admin_notification_preferences.sql).
 export const NOTIFICATION_CATALOG = {
-  owner: [
-    {
-      key: 'notif_owner_soap_progress_enabled',
-      icon: '📋',
-      title: 'Progress SOAP Terapis',
-      desc: 'SOAP terapis lengkap atau masih kurang.',
-    },
-    {
-      key: 'notif_owner_soap_lock_enabled',
-      icon: '🔒',
-      title: 'Jadwal Terapis Terkunci/Terbuka',
-      desc: 'Jadwal terapis terkunci atau terbuka lagi.',
-    },
-  ],
   admin: [
     {
       key: 'notif_owner_soap_progress_enabled',
@@ -53,7 +39,7 @@ export const NOTIFICATION_CATALOG = {
 };
 
 // Kartu preferensi push notifikasi yang bisa dipakai ulang di setup akun
-// owner, admin, maupun terapis. Baca & simpan langsung ke kolom boolean
+// admin maupun terapis. Baca & simpan langsung ke kolom boolean
 // `fcm_tokens.<key>` milik user yang sedang login.
 const NotificationPreferencesCard = ({ userId, items }) => {
   const [prefs, setPrefs] = useState(() =>

@@ -70,7 +70,6 @@ export const SETUP_SUB_FEATURES = [
   { key: 'owner_identity', label: '↳ Identitas Pihak Pertama (MOU)' },
   { key: 'domain', label: 'Domain Klinik' },
   { key: 'landing_page', label: 'Landing Page' },
-  { key: 'notifications', label: 'Notifikasi' },
   { key: 'bank_accounts', label: 'Akun Bank' },
   { key: 'accounting_cats', label: 'Akunting' },
   { key: 'service_rates', label: 'Tarif Jasa' },
