@@ -395,3 +395,11 @@ Migrasi `20261221100000_homecare_patient_schedule.sql` (stage `schedule_requeste
 - Kasus: follow-up "apakah jadwal terapi yang kami kirim tadi sudah cocok?" terkirim ke Ibu Leni/Ibu Hafsah 23 Des 14.41 WITA, padahal pasien sudah booking, hadir, dan dikirimi kwitansi.
 - Pengaman tambahan (`sudahJadwalAtauKwitansiHariIni` di `wa-ai-reply`): follow-up berhenti bila pasien sudah punya jadwal pada hari WITA itu (sebelum pemicu sekalipun), atau sudah ada kwitansi `invoice_wa_sends` untuk nomornya hari itu. Kwitansi dikirim Watzap otomatis dan tidak tercatat di `wa_inbox_messages`, jadi pengecekan "klinik mengirim pesan lain" tidak melihatnya.
 - Uji: `scripts/test-wa-followup.ts` (14 uji).
+
+## Jadwal tahan (hold) atas nama pasien (23 Des 2026)
+Dibuat untuk kasus admin memblokir slot sebelum pasien setuju (mis. reschedule ke 24 Des 15.00): sebelumnya blokir berupa booking biasa dengan nama tamu, sehingga AI menganggap slot itu penuh dan pasien yang sudah setuju tidak bisa dikonversi.
+- Tabel `slot_holds` (migrasi `20261223120000_slot_holds.sql`): status `active` / `converted` / `released`, `expires_at` = 24 jam sejak dibuat atau jam jadwal, mana yang lebih dulu. Pasien lama lewat `patient_id`; pasien baru cukup `patient_name` dan `patient_phone`.
+- Hold memblokir slot di `get_available_slots_with_status_by_date` (status `terisi`) dan di `check_slot_availability`, jadi AI dan admin tidak bisa membooking slot itu. Hold TIDAK membuat appointment, sehingga tidak memicu pesan WA apa pun.
+- Dibuat dan dilepas lewat RPC `slot_hold_create` dan `slot_hold_release`, hanya untuk admin/owner. Belum ada tombol di UI kalender: sementara lewat SQL/RPC.
+- Saat pasien setuju, AI memanggil tool `confirm_slot_hold` (hanya untuk hold yang nomornya cocok dengan chat, `_shared/wa_slot_hold.ts`). `slot_hold_convert` menandai hold `converted` lalu membuat booking (`create_appointment_safe`) atau memindahkan jadwal lama (`reschedule_appointment_safe`), dalam satu transaksi. Konfirmasi ke pasien datang dari trigger booking yang sudah ada.
+- Uji: `scripts/test-wa-slot-hold.ts` (6 uji).

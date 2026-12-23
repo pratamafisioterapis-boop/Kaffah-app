@@ -26,6 +26,7 @@ import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type 
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
+import { holdPhoneMatches, isHoldUsable, describeHold } from "../_shared/wa_slot_hold.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -454,6 +455,20 @@ const TOOLS = [
         party_size: { type: "integer", description: "Jumlah orang yang mau diterapi bersamaan di jam yang sama (mis. berdua = 2). Isi sesuai riwayat chat (jangan turun ke 1 bila sebelumnya berdua). Bila tidak diisi dan pasien sudah punya waiting list aktif, jumlah lama dipertahankan" },
         notes: { type: "string", description: "Catatan singkat untuk admin (keluhan, alasan, kondisi khusus)" },
       },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "confirm_slot_hold",
+    description:
+      "Konversi JADWAL TAHAN (hold) atas nama pasien di chat ini menjadi booking baru, atau pindahkan jadwal lama (appointment_id) ke jadwal tahan itu. Pakai HANYA setelah pasien menyetujui jadwal tahan itu (mis. \"oke\", \"deal\", \"boleh jam 15.00\"). hold_id harus dari daftar JADWAL TAHAN di konteks. Jangan bilang jadwal tahan itu penuh atau sudah diambil orang lain.",
+    input_schema: {
+      type: "object",
+      properties: {
+        hold_id: { type: "string", description: "id jadwal tahan dari daftar JADWAL TAHAN" },
+        appointment_id: { type: "string", description: "Opsional: id jadwal lama dari get_my_appointments yang dipindah ke jadwal tahan ini (reschedule). Kosong = booking baru." },
+      },
+      required: ["hold_id"],
       additionalProperties: false,
     },
   },
@@ -1725,6 +1740,34 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       ctx.actions.push({ type: "ganti_nomor_pengingat", ...plan });
       await telegramSafe(`📱 Nomor pengingat ${fwd.patient_name} diganti AI atas persetujuan pengirim: ${fwd.registered_phone || "(kosong)"} -> ${newPhone}.\nPasien dikenali dari pengingat klinik yang diteruskan dari nomor ${ctx.conv.wa_id}. Ubah balik di data pasien bila keliru.`);
       return { ok: true, note: "Nomor pengingat sudah diganti ke nomor chat ini. Balas singkat bahwa nomor ini sudah dicatat untuk pengingat terapi." };
+    }
+
+    case "confirm_slot_hold": {
+      const holdId = String(input.hold_id || "");
+      const { data: h } = await ctx.admin.from("slot_holds")
+        .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, patient_id, status, expires_at")
+        .eq("id", holdId).eq("clinic_id", ctx.clinicId).maybeSingle();
+      const mineIds = new Set(await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id));
+      if (!h || !(holdPhoneMatches(h.patient_phone, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id)))) {
+        return { ok: false, error: "jadwal tahan ini tidak atas nama nomor ini; serahkan ke admin" };
+      }
+      if (!isHoldUsable(h as any, new Date())) return { ok: false, error: "jadwal tahan sudah tidak berlaku; serahkan ke admin" };
+      const apptId = input.appointment_id ? String(input.appointment_id) : null;
+      if (apptId) {
+        const appt = ctx.myAppointments?.get(apptId);
+        if (!appt) return { ok: false, error: "jadwal lama tidak ditemukan untuk nomor ini; panggil get_my_appointments dulu" };
+        if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
+      }
+      if (ctx.mode !== "live" || ctx.review || ctx.replay) {
+        ctx.actions.push({ type: "confirm_slot_hold", simulated: true, hold_id: holdId, ...(apptId ? { reschedule: true } : {}) });
+        return { ok: true, simulated: true };
+      }
+      const { data: newId, error } = await ctx.admin.rpc("slot_hold_convert", {
+        p_hold_id: holdId, p_appointment_id: apptId, p_action_by_name: AI_ACTOR, p_action_by_role: "ai",
+      });
+      if (error) return { ok: false, error: `gagal mengonversi jadwal tahan (${error.message}). Panggil handoff_to_admin.` };
+      ctx.actions.push({ type: "confirm_slot_hold", hold_id: holdId, appointment_id: newId, ...(apptId ? { reschedule: true } : {}) });
+      return { ok: true, appointment_id: newId };
     }
 
     case "cancel_booking": {
@@ -3518,8 +3561,32 @@ async function statedPhonesContext(ctx: Ctx, transcript: string): Promise<string
  * Petunjuk tambahan untuk AI: terapis yang pernah menangani pasien lama (urut terbanyak) dan
  * koreksi owner terbaru dari Telegram (disimpan ke ctx.corrections).
  */
+/** Jadwal tahan (hold) atas nama pasien di chat ini: dimasukkan ke konteks agent (tidak ditawarkan ke pasien lain). */
+async function slotHoldHint(ctx: Ctx): Promise<string> {
+  try {
+    const now = new Date();
+    const { data } = await ctx.admin.from("slot_holds")
+      .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, patient_id, status, expires_at")
+      .eq("clinic_id", ctx.clinicId).eq("status", "active")
+      .gt("expires_at", now.toISOString()).gte("hold_start", now.toISOString()).limit(100);
+    const mineIds = new Set(await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id));
+    const mine = ((data || []) as any[]).filter((h) => isHoldUsable(h, now)
+      && (holdPhoneMatches(h.patient_phone, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id))));
+    if (!mine.length) return "";
+    const tids = [...new Set(mine.map((h) => h.therapist_id))];
+    const { data: ths } = await ctx.admin.from("physiotherapists").select("id, name").in("id", tids);
+    const names = new Map(((ths || []) as any[]).map((t) => [t.id, t.name]));
+    const fmt = (iso: string) => { const w = witaParts(new Date(iso)); return `${w.date} ${w.time} WITA`; };
+    const lines = mine.map((h) => describeHold({ ...h, therapist_name: names.get(h.therapist_id) ?? null }, fmt)).join("\n");
+    return `\n\nJADWAL TAHAN (hold) atas nama pasien di chat ini. Admin sudah menahan jadwal ini untuk pasien; jangan tawarkan jadwal ini ke orang lain dan jangan bilang jadwal ini penuh:\n${lines}\nBila pasien menyetujui jadwal tahan (mis. "oke", "deal", "boleh jam ..."), panggil confirm_slot_hold dengan hold_id itu. Bila pasien ingin memindahkan jadwal yang sudah terbooking, isi appointment_id jadwal lama (dari get_my_appointments). Setelah berhasil, balas singkat konfirmasi jadwalnya.`;
+  } catch (e) {
+    console.error("[wa-ai-reply] baca jadwal tahan gagal", e);
+    return "";
+  }
+}
+
 async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transcript = ""): Promise<string> {
-  let extra = "";
+  let extra = await slotHoldHint(ctx);
   try {
     const { data: cs } = await ctx.admin.from("wa_ai_corrections")
       .select("kind, patient_message, ai_draft, correction")
@@ -4682,7 +4749,7 @@ async function addEvalCaseFromLog(admin: Admin, log: any, expected: string, sour
   }
 }
 
-const ACTION_TYPES = ["create_booking", "notify_therapist", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure", "ganti_nomor_pengingat", "attach_contact_phone"];
+const ACTION_TYPES = ["create_booking", "notify_therapist", "reschedule_booking", "cancel_booking", "rename_booking_patient", "waiting_list", "send_brochure", "ganti_nomor_pengingat", "attach_contact_phone", "confirm_slot_hold"];
 
 async function runEvalCase(admin: Admin, clinicId: string, prof: any, c: any, forceModel?: string) {
   const now = new Date();
