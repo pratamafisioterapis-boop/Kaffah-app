@@ -1,7 +1,7 @@
 # Graph Report - Kaffah-app  (2026-12-23)
 
 ## Corpus Check
-- 1687 files · ~1,668,438 words
+- 1687 files · ~1,668,481 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 7, .toml 4, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4d77291e`
+- Built from commit: `6b7c6789`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1650,16 +1650,16 @@ Nodes (3): ALLOWED_MEDIA_TYPES, corsHeaders, requirePemilihMember()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `DialogContent`, `api.js`, `AdminAppointmentBooking.jsx`, `TabsList`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `PatientDialog.jsx`, `Label`, `AdminQrisReconciliation.jsx`, `toast`, `TherapistWarningLetterList.jsx`, `OwnerDecreesPage.jsx`, `RotasiSetup.jsx`, `framer-motion`, `components/admin/DailyRecap.jsx`, `OwnerDashboard.jsx`, `admin/PackageRecaps.jsx`, `utils.js`, `CombinedFinanceReport.jsx`, `InvoiceModal.jsx`, `getCachedClinicId`, `insentifDokterParser.js`, `gerak.js`, `RecapVitalsDialog.jsx`, `date-fns`, `BSIBelumMasukTab.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `button.jsx`, `clinicIds.js`, `MouManagerModal.jsx`, `Input`, `DashboardTopbar.jsx`, `OwnerDecreesPage.jsx`, `PostopEpisodeDetail.jsx`, `The Fixes`, `screens-care.jsx`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `PremiumClinicLanding.jsx`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `TherapistWorkloadWidget.jsx`, `useToast`, `BSIMutasiReconciliation.jsx`, `LandingPage.jsx`, `MonthlyReportWidget.jsx`, `InvoiceTemplateKwitansi.jsx`, `LoginPage.jsx`, `SoapPatientPdfButton.jsx`, `createHnpViewer`, `WhatsAppAutomationSetup.jsx`, `Pulau.jsx`, `AppointmentStateContext.jsx`, `Card`, `ExerciseTimer.jsx`, `class-variance-authority`, `clinicTime.js`, `screens-main.jsx`, `PostopObjectiveBuilder.jsx`, `ObjectiveProgressUpdate.jsx`, `PayrollManagerModal.jsx`, `TherapistDocuments.jsx`, `DesignPreviewPage.jsx`, `DailyRecapModal.jsx`, `WhatsAppAutomationSetup.jsx`, `TherapistManager.jsx`, `MovementAnalysisPage.jsx`, `PhysiotherapistManagementPage.jsx`, `TherapistDriveUpload.jsx`, `SelectContent`, `ExerciseVideoManager.jsx`, `lazyRetry.js`, `TherapistPatientHistory.jsx`, `SoapFirstOverrides.jsx`, `WaInboxPage.jsx`, `soapFirst.js`, `patientPortal.js`, `AdminChecklistHistory.jsx`, `Badge`, `PatientProgressPage.jsx`, `usePresentationData.js`, `ResumeMedisForm.jsx`, `SubjectiveDictationBox.jsx`, `InventoryPendingOrders.jsx`, `OwnerBankAccountManager.jsx`, `Textarea`, `WaitingListPage.jsx`, `PatientManagement.jsx`, `DailyEvaluationReadOnly.jsx`, `TherapistTodayPatientHistory.jsx`, `SplashScreen.jsx`, `TherapistScheduleForm.jsx`, `useSpeechTranscript.js`, `ResultView.jsx`, `chart.jsx`, `ManualBookingForm.jsx`, `form.jsx`, `KonversiDokterApp.jsx`?**
-  _High betweenness centrality (0.145) - this node is a cross-community bridge._
+- **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `useToast`?**
+  _High betweenness centrality (0.157) - this node is a cross-community bridge._
 - **Should `DialogContent` be split into smaller, more focused modules?**
   _Cohesion score 0.06283817906355962 - nodes in this community are weakly interconnected._
-- **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `useToast`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+- **Why does `bablastKey()` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `LandingPage.jsx`, `normalizePhone`, `handleInbound`?**
+  _High betweenness centrality (0.153) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
   _Cohesion score 0.027115049609937134 - nodes in this community are weakly interconnected._
-- **Why does `bablastKey()` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `LandingPage.jsx`, `normalizePhone`, `handleInbound`?**
-  _High betweenness centrality (0.129) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `DialogContent`, `api.js`, `AdminAppointmentBooking.jsx`, `TabsList`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `PatientDialog.jsx`, `Label`, `AdminQrisReconciliation.jsx`, `toast`, `TherapistWarningLetterList.jsx`, `OwnerDecreesPage.jsx`, `RotasiSetup.jsx`, `framer-motion`, `components/admin/DailyRecap.jsx`, `OwnerDashboard.jsx`, `admin/PackageRecaps.jsx`, `utils.js`, `CombinedFinanceReport.jsx`, `InvoiceModal.jsx`, `getCachedClinicId`, `insentifDokterParser.js`, `gerak.js`, `RecapVitalsDialog.jsx`, `date-fns`, `BSIBelumMasukTab.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `button.jsx`, `clinicIds.js`, `MouManagerModal.jsx`, `Input`, `DashboardTopbar.jsx`, `OwnerDecreesPage.jsx`, `PostopEpisodeDetail.jsx`, `The Fixes`, `screens-care.jsx`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `PremiumClinicLanding.jsx`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `TherapistWorkloadWidget.jsx`, `useToast`, `BSIMutasiReconciliation.jsx`, `LandingPage.jsx`, `MonthlyReportWidget.jsx`, `InvoiceTemplateKwitansi.jsx`, `LoginPage.jsx`, `SoapPatientPdfButton.jsx`, `createHnpViewer`, `WhatsAppAutomationSetup.jsx`, `Pulau.jsx`, `AppointmentStateContext.jsx`, `Card`, `ExerciseTimer.jsx`, `class-variance-authority`, `clinicTime.js`, `screens-main.jsx`, `PostopObjectiveBuilder.jsx`, `ObjectiveProgressUpdate.jsx`, `PayrollManagerModal.jsx`, `TherapistDocuments.jsx`, `DesignPreviewPage.jsx`, `DailyRecapModal.jsx`, `WhatsAppAutomationSetup.jsx`, `TherapistManager.jsx`, `MovementAnalysisPage.jsx`, `PhysiotherapistManagementPage.jsx`, `TherapistDriveUpload.jsx`, `SelectContent`, `ExerciseVideoManager.jsx`, `lazyRetry.js`, `TherapistPatientHistory.jsx`, `SoapFirstOverrides.jsx`, `WaInboxPage.jsx`, `soapFirst.js`, `patientPortal.js`, `AdminChecklistHistory.jsx`, `Badge`, `PatientProgressPage.jsx`, `usePresentationData.js`, `ResumeMedisForm.jsx`, `SubjectiveDictationBox.jsx`, `InventoryPendingOrders.jsx`, `OwnerBankAccountManager.jsx`, `Textarea`, `WaitingListPage.jsx`, `PatientManagement.jsx`, `DailyEvaluationReadOnly.jsx`, `TherapistTodayPatientHistory.jsx`, `SplashScreen.jsx`, `TherapistScheduleForm.jsx`, `useSpeechTranscript.js`, `ResultView.jsx`, `chart.jsx`, `ManualBookingForm.jsx`, `form.jsx`, `KonversiDokterApp.jsx`?**
+  _High betweenness centrality (0.151) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Should `AdminAppointmentBooking.jsx` be split into smaller, more focused modules?**
