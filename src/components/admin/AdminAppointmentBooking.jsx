@@ -420,6 +420,14 @@ const formattedDateFull = date
     setTimeout(() => fetchDayData(date), 200);
     setWeekRefreshKey((k) => k + 1);
   };
+  // Booking dibuat atau diubah lewat perintah suara.
+  const segarkanRef = useRef(handleSuccess);
+  segarkanRef.current = handleSuccess;
+  useEffect(() => {
+    const f = () => segarkanRef.current();
+    window.addEventListener('k-jadwal-berubah', f);
+    return () => window.removeEventListener('k-jadwal-berubah', f);
+  }, []);
 const handleHoldRelease = async (hold) => {
     const { error } = await supabase.rpc('slot_hold_release', { p_hold_id: hold.id });
     if (error) {

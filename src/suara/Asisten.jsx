@@ -1,0 +1,85 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import Bola from './Bola';
+import { punyaTelinga, dengar, ucapkan, diam, bukaMulut } from './indera';
+import { lupakan, muatDasar, setKlinik } from './data';
+import { jawabLokal } from './lokal';
+import { perintah, intiTanya, mauSelesai } from './aksi';
+import './suara.css';
+
+const LABEL = { diam: 'Bicara', dengar: 'Selesai bicara', pikir: 'Hentikan', bicara: 'Potong dan bicara' };
+const pecah = (t) => t.split(/\*([^*]+)\*/).map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x.replace(/\*/g, '')));
+const TANPA_MIK = 'Perintah suara tidak didukung di sini. Buka lewat *Chrome*.';
+const jeda = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+
+// Percakapan suara di tengah bawah layar owner. Satu ketukan untuk memulai, sesudahnya semua lewat suara:
+// bertanya, memberi perintah, memilih, setuju, atau batal. Teks di gelembung hanya untuk dibaca.
+const Asisten = () => {
+  const [hadir, setHadir] = useState(false); const nav = useNavigate(); const { user, userDetails } = useAuth(); const [k, setK] = useState('diam'); const [p, setP] = useState(null);
+  const r = useRef({ kerja: 0, rencana: null, sepi: 0 }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
+
+  const lepas = useCallback(() => { clearTimeout(r.jeda); clearTimeout(r.hilang); const h = r.henti; r.henti = null; r.kerja += 1; h?.(); diam(); return r.kerja; }, [r]);
+  const tutup = useCallback(() => { lepas(); r.rencana = null; r.sepi = 0; setP(null); setK('diam'); }, [lepas, r]);
+  const redup = (ms) => { clearTimeout(r.hilang); const no = r.kerja; r.hilang = setTimeout(() => { if (no === r.kerja) tutup(); }, ms); };
+
+  // Tampilkan + bacakan, lalu mendengar lagi. Pilihan bernomor ikut dibacakan supaya cukup dijawab nomornya.
+  const bacakan = useCallback(async (h, no) => {
+    r.rencana = h.rencana ? { ...h.rencana, pilihan: h.pilihan } : null; r.ucap = h; setP({ teks: h.ucap, daftar: h.nomor ? h.pilihan : null, galat: h.galat }); setK('bicara'); let bunyi = true;
+    const kata = h.nomor ? `${h.ucap} ${h.pilihan.map((c, i) => `Nomor ${i + 1}, ${c.label}.`).join(' ')}` : h.ucap;
+    try { await ucapkan(kata); } catch (e) { bunyi = false; if (e?.code !== 'viewer_stopped') await jeda(Math.min(1200 + kata.length * 45, 7000)); }
+    if (no !== r.kerja) return; if (h.nav) r.nav(h.nav);
+    if (h.galat || h.akhir) { setK('diam'); redup(bunyi ? 1800 : 2600); return; }
+    await jeda(200); if (no === r.kerja) mulai(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const kirim = useCallback(async (q) => {
+    const t = String(q || '').trim(); if (!t) { tutup(); return; } const n = r.rencana; const no = lepas(); r.sepi = 0; setP({ teks: t, tanya: true }); setK('pikir'); r.menyimpan = n?.tahap === 'yakin'; const kini = () => no === r.kerja;
+    try {
+      if (!n && mauSelesai(t)) { bacakan({ ucap: 'Sama-sama.', akhir: true }, no); return; }
+      setKlinik(r.siapa.klinik);
+      const h = (await perintah(t, n, r.siapa)) || (await jawabLokal(t)); if (!kini()) return;
+      bacakan(h || { ucap: 'Saya belum paham. Coba dengan kata lain.' }, no);
+    } catch (e) { if (!kini()) return; console.warn('suara', e); bacakan({ ucap: r.menyimpan ? 'Koneksi terputus. Cek dulu di kalender booking.' : 'Data gagal dimuat. Coba lagi.', galat: true }, no); }
+    finally { r.menyimpan = false; }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Diam 1,4 detik = selesai bicara. Bila ditanya lalu tidak dijawab dua kali, dianggap tidak jadi.
+  const mulai = useCallback((lanjut) => {
+    const no = lepas(); if (!punyaTelinga()) { bacakan({ ucap: TANPA_MIK, akhir: true }, no); return; }
+    if (!lanjut && !r.rencana) setP({ teks: 'Silakan bicara', tanya: true }); setK('dengar'); let akhir = '';
+    const selesai = () => { clearTimeout(r.jeda); r.henti?.(); }; const tunggu = (ms) => { clearTimeout(r.jeda); r.jeda = setTimeout(selesai, ms); }; r.selesai = selesai; tunggu(lanjut && !r.rencana ? 5000 : 9000);
+    r.henti = dengar({
+      onTeks: (t, tetap) => { if (no !== r.kerja) return; akhir = t; setP((x) => (r.rencana ? { ...x, ucap: t } : { teks: t, tanya: true })); tunggu(tetap ? 1400 : 2600); },
+      onHenti: (a) => { if (no !== r.kerja) return; clearTimeout(r.jeda); r.henti = null; if (akhir) { kirim(akhir); return; }
+        if (/service-not|audio-capture|language-not/.test(a)) { bacakan({ ucap: TANPA_MIK, akhir: true }, no); return; }
+        if (/not-allowed/.test(a)) { bacakan({ ucap: 'Mikrofon belum diizinkan. Izinkan di pengaturan browser, lalu ketuk lagi.', akhir: true }, no); return; }
+        if (a === 'network') { bacakan({ ucap: 'Pengenal suara butuh internet. Coba lagi.', galat: true }, no); return; }
+        if (!r.rencana) { tutup(); return; } r.sepi += 1; if (r.sepi > 1) { r.sepi = 0; bacakan({ ucap: 'Baik, tidak jadi.', akhir: true }, no); return; }
+        bacakan({ ...r.ucap, ucap: r.rencana.tahap === 'yakin' ? 'Ya atau tidak?' : intiTanya(r.ucap.ucap) }, no); },
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ketuk = () => { bukaMulut(); if (k === 'dengar') r.selesai?.(); else if (k === 'pikir') { if (!r.menyimpan) tutup(); /* perubahan jadwal yang sedang disimpan tidak bisa dihentikan */ } else mulai(); };
+  const ketukRef = useRef(ketuk); ketukRef.current = ketuk;
+  useEffect(() => () => { lepas(); }, [lepas]);
+  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); if (!document.querySelector('.ts')) lupakan(); muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
+  // Bola hanya ada selama percakapan; saat pergi diberi waktu untuk mengecil dulu.
+  const aktif = k !== 'diam' || !!p;
+  useEffect(() => { if (aktif) { setHadir(true); document.documentElement.dataset.ksuara = ''; return undefined; } delete document.documentElement.dataset.ksuara; const t = setTimeout(() => setHadir(false), 320); return () => clearTimeout(t); }, [aktif]);
+  useEffect(() => () => { delete document.documentElement.dataset.ksuara; }, []);
+  useEffect(() => { if (!aktif) return undefined; const f = (e) => { if (e.key === 'Escape' && !r.menyimpan && !document.querySelector('[role=dialog][data-state=open]')) tutup(); }; document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f); }, [aktif, tutup, r]);
+
+  return (
+    (aktif || hadir) && <div className="ts" data-k={k} data-pergi={!aktif || undefined}>
+      {p && (
+        <div className="ts-awan" role="status" aria-live="polite">
+          <p data-tanya={p.tanya} data-galat={p.galat}>{pecah(p.teks)}</p>
+          {p.daftar && <ol>{p.daftar.map((c) => <li key={c.label}>{c.label}</li>)}</ol>}
+          {p.ucap && <p data-tanya>{p.ucap}</p>}
+        </div>)}
+      <button type="button" className="ts-bola" onClick={ketuk} aria-label={LABEL[k]}><i aria-hidden="true" /><i aria-hidden="true" /><Bola keadaan={k} /></button>
+    </div>);
+};
+
+export default Asisten;
