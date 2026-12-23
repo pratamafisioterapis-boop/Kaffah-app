@@ -18,7 +18,7 @@ const jeda = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 // bertanya, memberi perintah, memilih. Setuju, ubah, atau batal bisa diucapkan atau diketuk.
 const Asisten = () => {
   const [hadir, setHadir] = useState(false); const nav = useNavigate(); const { user, userDetails } = useAuth(); const [k, setK] = useState('diam'); const [p, setP] = useState(null);
-  const r = useRef({ kerja: 0, rencana: null, sepi: 0, bingung: 0 }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
+  const r = useRef({ kerja: 0, rencana: null, sepi: 0, bingung: 0, giliran: 0 }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
 
   const lepas = useCallback(() => { clearTimeout(r.jeda); clearTimeout(r.hilang); const h = r.henti; r.henti = null; r.kerja += 1; h?.(); diam(); return r.kerja; }, [r]);
   const tutup = useCallback(() => { lepas(); r.rencana = null; r.sepi = 0; setP(null); setK('diam'); }, [lepas, r]);
@@ -36,18 +36,28 @@ const Asisten = () => {
     await jeda(200); if (no === r.kerja) mulai(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Kabar selama menunggu data, supaya pemilik tahu pertanyaannya sudah diterima. Jawaban yang langsung ada tidak didahului kabar.
+  const kabari = (no, simpan) => {
+    const n = panggilan(); const a = n ? `, ${n}` : ''; let ke = 0; let bunyi = Promise.resolve(); let jam;
+    const lapor = () => {
+      if (no !== r.kerja) return; const t = ke ? [`Masih saya cek${a}.`, 'Datanya belum masuk. Masih saya tunggu.'][Math.min(ke, 2) - 1] : simpan ? `Sebentar${a}.` : [`Sebentar${a}. Saya cek.`, `Saya cek dulu${a}.`][r.giliran % 2];
+      if (!ke) r.giliran += 1; ke += 1; setP((x) => ({ ...x, cek: t })); bunyi = ucapkan(t).catch(() => {}); jam = setTimeout(lapor, 7000);
+    };
+    jam = setTimeout(lapor, 400); return async () => { clearTimeout(jam); await Promise.race([bunyi, jeda(2500)]); }; // kabarnya diselesaikan dulu, baru jawaban
+  };
+
   const kirim = useCallback(async (q, lain = []) => {
-    if (r.menyimpan) return; const t = String(q || '').trim(); if (!t) { tutup(); return; } const n = r.rencana; r.rencana = null; /* satu persetujuan hanya dijalankan sekali */ const no = lepas(); r.sepi = 0; setP({ teks: t, tanya: true }); setK('pikir'); r.menyimpan = n?.tahap === 'yakin'; const kini = () => no === r.kerja;
+    if (r.menyimpan) return; const t = String(q || '').trim(); if (!t) { tutup(); return; } const n = r.rencana; r.rencana = null; /* satu persetujuan hanya dijalankan sekali */ const no = lepas(); r.sepi = 0; setP({ teks: t, tanya: true }); setK('pikir'); r.menyimpan = n?.tahap === 'yakin'; const kini = () => no === r.kerja; const usai = kabari(no, r.menyimpan); let batas;
     try {
       if (!n && mauSelesai(t)) { bacakan({ ucap: 'Sama-sama.', akhir: true }, no); return; }
       setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama);
-      let h = (await perintah(t, n, r.siapa)) || (await jawabLokal(t));
-      for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } if (!kini()) return; // dugaan lain hanya untuk pertanyaan, tidak untuk mengubah jadwal
+      const cari = async () => { let h = (await perintah(t, n, r.siapa)) || (await jawabLokal(t)); for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } return h; };
+      const h = await Promise.race([cari(), new Promise((_, gagal) => { batas = setTimeout(() => gagal(new Error('terlalu lama')), 25000); })]); await usai(); if (!kini()) return; // dugaan lain hanya untuk pertanyaan, tidak untuk mengubah jadwal
       // Tiga kali berturut-turut tidak paham biasanya suara sekitar, jadi berhenti mendengar.
       r.bingung = h ? 0 : r.bingung + 1; const berhenti = r.bingung > 2; if (berhenti) r.bingung = 0;
       bacakan(h || { ...belumPaham(t), akhir: berhenti }, no);
-    } catch (e) { if (!kini()) return; console.warn('suara', e); bacakan({ ucap: r.menyimpan ? 'Koneksi terputus. Cek dulu di kalender booking.' : 'Data gagal dimuat. Coba lagi.', galat: true }, no); }
-    finally { r.menyimpan = false; }
+    } catch (e) { await usai(); if (!kini()) return; console.warn('suara', e); bacakan({ ucap: r.menyimpan ? 'Koneksi terputus. Cek dulu di kalender booking.' : 'Data gagal dimuat. Coba lagi.', galat: true }, no); }
+    finally { clearTimeout(batas); usai(); if (kini()) r.menyimpan = false; }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Diam 1,4 detik = selesai bicara. Bila ditanya lalu tidak dijawab dua kali, dianggap tidak jadi.
@@ -83,6 +93,7 @@ const Asisten = () => {
       {p && (
         <div className="ts-awan" role="status" aria-live="polite">
           <p data-tanya={p.tanya} data-galat={p.galat}>{pecah(p.teks)}</p>
+          {p.cek && <p>{p.cek}</p>}
           {p.daftar && <ol>{p.daftar.map((c) => <li key={c.label}>{c.label}</li>)}</ol>}
           {p.awal && <button type="button" className="ts-daftar" onClick={lihatDaftar}>Lihat daftar pertanyaan</button>}
           {p.contoh?.map((g) => <section key={g.grup || 'acak'}>{g.grup && <h3>{g.grup}</h3>}{g.isi.map((t) => <button type="button" key={t} onClick={() => tanya(t)}>{t}</button>)}</section>)}
