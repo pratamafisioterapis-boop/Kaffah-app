@@ -81,6 +81,7 @@ const [patientHistory, setPatientHistory] = useState([]);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
+  const [holds, setHolds] = useState([]); // jadwal tahan (hold) aktif untuk tanggal yang dibuka
 const formattedDateFull = date
   ? format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })
   : '';
@@ -319,9 +320,19 @@ const formattedDateFull = date
         reasonMap[row.therapist_id] = label;
       });
 
+      // Jadwal tahan aktif pada hari ini (WITA). Hanya admin/owner yang bisa membacanya (RLS).
+      const { data: holdRows } = await supabase
+        .from('slot_holds')
+        .select('id, therapist_id, patient_name, patient_phone, hold_start, duration_minutes, hold_mode, expires_at')
+        .eq('status', 'active')
+        .gt('expires_at', new Date().toISOString())
+        .gte('hold_start', `${dateStr}T00:00:00+08:00`)
+        .lt('hold_start', `${dateStr}T23:59:59+08:00`);
+
       if (seq !== fetchSeqRef.current) return;
 
       setAppointments(mappedApps);
+      setHolds(holdRows || []);
       setSchedulesMap(newSchedulesMap);
       setTherapistLeaveStatus(statusMap);
       setTherapistLeaveReason(reasonMap);
@@ -420,6 +431,15 @@ const formattedDateFull = date
   const handleSuccess = () => {
     setTimeout(() => fetchDayData(date), 200);
     setWeekRefreshKey((k) => k + 1);
+  };
+const handleHoldRelease = async (hold) => {
+    const { error } = await supabase.rpc('slot_hold_release', { p_hold_id: hold.id });
+    if (error) {
+      toast({ variant: 'destructive', title: 'Gagal melepas jadwal tahan', description: error.message });
+      return;
+    }
+    toast({ title: 'Jadwal tahan dilepas', description: `${hold.patient_name} · slot kembali kosong.` });
+    handleSuccess();
   };
 const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
@@ -787,6 +807,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
                 onSlotClick={(slot, t) => setActiveModal({ type: 'slot', data: { slot, therapist: t } })}
                 onManualBooking={(t) => setActiveModal({ type: 'manual', data: { therapist: t } })}
                 onAppointmentClick={(app) => setActiveModal({ type: 'detail', data: app })}
+                holds={holds.filter((h) => h.therapist_id === therapist.id)}
+                onHoldRelease={handleHoldRelease}
                 onPatientClick={handleViewHistory}
                 onAppointmentPointerDown={onAppointmentPointerDown}
                 dragActive={!!dragApp}
