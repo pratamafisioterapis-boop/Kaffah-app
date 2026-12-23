@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { Helmet } from 'react-helmet';
 import { AuthProvider, useAuth } from '@/contexts/SupabaseAuthContext';
 import Gaya from '@/gaya/Gaya';
+import TanyaSuara from '@/suara/TanyaSuara';
 import { Toaster } from '@/components/ui/toaster';
 import ConfirmHost from '@/components/shared/ConfirmHost';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -448,6 +449,7 @@ function App() {
           )}
           <Router>
             <Gaya />
+            <TanyaSuara />
             <DomainGuard />
             <AppSplashGate />
             <ImpersonationBanner />

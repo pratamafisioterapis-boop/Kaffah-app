@@ -37,6 +37,13 @@ Peringatan cepat:
 - Konfirmasi pakai `confirmAction`, pesan gagal pakai `toast` atau `beriTahu`; jangan `window.alert` / `window.confirm`.
 - Halaman appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`).
 
+## Perintah suara (akun owner)
+
+- Semua di `src/suara/`; hanya dimuat di `/owner/...` saat login sebagai owner. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan, `aksi.js` booking), suara memakai kemampuan browser.
+- `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
+- Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
+- Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib disetujui dengan ucapan, dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
+
 ## Deploy edge function (WAJIB: selalu dari `main`)
 
 Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain
