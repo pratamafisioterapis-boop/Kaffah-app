@@ -727,7 +727,7 @@ const handleConfirmRecurring = async () => {
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={loading} className="rounded-full">Batal</Button>
-        <Button onClick={handleSubmit} disabled={loading || isLeave} className="bg-gradient-to-r from-app-ink to-app-ink hover:from-[#0b1830] hover:to-[#172554] rounded-full font-bold shadow-lg shadow-app-ink/20">
+        <Button onClick={handleSubmit} disabled={loading || isLeave} className="bg-app-accent hover:bg-app-accent-hover rounded-full font-bold shadow-lg shadow-app-ink/20">
           {loading && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
           Simpan
         </Button>

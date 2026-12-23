@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import PageHero from '@/components/shared/PageHero';
 import {
   Upload, FileText, AlertTriangle, CheckCircle2, XCircle,
   QrCode, CreditCard, ArrowLeftRight, Search, RefreshCw,
@@ -1915,27 +1916,12 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
   );
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
-      {/* Hero Banner */}
-      <div className="w-full rounded-app-lg overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 shadow-xl border border-slate-700/50 relative">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle, #d4af6a 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        <div className="relative flex items-center gap-4 px-5 py-5 sm:px-7 sm:py-6">
-          <div className="flex-shrink-0 w-12 h-12 rounded-app bg-gradient-to-br from-amber-400/20 to-amber-600/10 backdrop-blur-sm border border-amber-300/30 flex items-center justify-center shadow-lg">
-            <Landmark className="w-6 h-6 text-amber-300" />
-          </div>
-          <div>
-            <p className="text-xs font-bold tracking-widest text-amber-300/80 uppercase mb-1">{useAuth().clinicName || ''}</p>
-            <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">
-              {readOnly ? 'Check Transaksi BSI' : 'Rekonsiliasi Mutasi BSI'}
-            </h2>
-            <p className="text-sm text-slate-500 mt-0.5">
-              {readOnly
-                ? 'Cocokkan mutasi BSI dengan Daily Recap.'
-                : 'Unggah mutasi BSI, lalu cocokkan.'}
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="w-full space-y-5">
+      <PageHero
+        image="/hero/clinara-accounting-hero.webp"
+        title={readOnly ? 'Check' : 'Rekonsiliasi'}
+        highlight={readOnly ? 'Transaksi' : 'Mutasi BSI'}
+      />
 
       {/* Missing months warning */}
       {missingMonths.length > 0 && (
@@ -1961,68 +1947,68 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
       />
 
       {/* Tabs */}
-      <div data-kseg="" className="flex border-b gap-1">
+      <div data-kchips="rata" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {!readOnly && (
           <button
             onClick={() => setActiveTab('upload')} aria-pressed={activeTab === 'upload'}
             className={cn(
-              'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
+              'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors last:odd:col-span-2',
               activeTab === 'upload'
-                ? 'border-app-accent text-app-accent'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-app-accent bg-app-accent text-white'
+                : 'border-slate-200 bg-white text-slate-600'
             )}
           >
-            <UploadCloud className="w-4 h-4 inline mr-1.5" />
+            <UploadCloud className="w-4 h-4 shrink-0 mr-1.5" />
             Upload CSV
           </button>
         )}
         <button
           onClick={() => setActiveTab('check')} aria-pressed={activeTab === 'check'}
           className={cn(
-            'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
+            'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors last:odd:col-span-2',
             activeTab === 'check'
-              ? 'border-app-accent text-app-accent'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-app-accent bg-app-accent text-white'
+              : 'border-slate-200 bg-white text-slate-600'
           )}
         >
-          <CheckCircle2 className="w-4 h-4 inline mr-1.5" />
+          <CheckCircle2 className="w-4 h-4 shrink-0 mr-1.5" />
           Check Transaksi
         </button>
         <button
           onClick={() => setActiveTab('debit')} aria-pressed={activeTab === 'debit'}
           className={cn(
-            'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
+            'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors last:odd:col-span-2',
             activeTab === 'debit'
-              ? 'border-app-accent text-app-accent'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-app-accent bg-app-accent text-white'
+              : 'border-slate-200 bg-white text-slate-600'
           )}
         >
-          <CreditCard className="w-4 h-4 inline mr-1.5" />
+          <CreditCard className="w-4 h-4 shrink-0 mr-1.5" />
           Debit EDC
         </button>
         <button
           onClick={() => setActiveTab('audit')} aria-pressed={activeTab === 'audit'}
           className={cn(
-            'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
+            'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors last:odd:col-span-2',
             activeTab === 'audit'
-              ? 'border-app-accent text-app-accent'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-app-accent bg-app-accent text-white'
+              : 'border-slate-200 bg-white text-slate-600'
           )}
         >
-          <Search className="w-4 h-4 inline mr-1.5" />
+          <Search className="w-4 h-4 shrink-0 mr-1.5" />
           Recap Belum Match
         </button>
         {clinicId === KAFFAH_CLINIC_ID && (
           <button
             onClick={() => setActiveTab('pending')} aria-pressed={activeTab === 'pending'}
             className={cn(
-              'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
+              'inline-flex items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors last:odd:col-span-2',
               activeTab === 'pending'
-                ? 'border-app-accent text-app-accent'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-app-accent bg-app-accent text-white'
+                : 'border-slate-200 bg-white text-slate-600'
             )}
           >
-            <Clock className="w-4 h-4 inline mr-1.5" />
+            <Clock className="w-4 h-4 shrink-0 mr-1.5" />
             Belum Masuk
           </button>
         )}

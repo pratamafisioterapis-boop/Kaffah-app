@@ -212,7 +212,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
               onClick={() => setSelectedTherapistIds('all')}
               className={`col-span-2 px-2.5 sm:px-3 py-2 rounded-app-sm text-xs font-medium border transition-colors ${
                 selectedTherapistIds === 'all'
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-app-accent text-white border-app-accent'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -231,7 +231,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
                   aria-pressed={isActive}
                   className={`flex items-center gap-1.5 min-w-0 px-2.5 sm:px-3 py-2 rounded-app-sm text-xs font-medium border transition-colors ${
                     isActive
-                      ? 'bg-slate-900 text-white border-slate-900'
+                      ? 'bg-app-accent text-white border-app-accent'
                       : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >

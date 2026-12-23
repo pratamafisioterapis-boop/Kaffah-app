@@ -125,7 +125,7 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
               key={opt.value}
               type="button"
               onClick={() => handleFilterChange(opt.value)} aria-pressed={stockFilter === opt.value}
-              className={`h-8 px-3 rounded-full border text-xs font-medium transition-colors ${stockFilter === opt.value ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+              className={`h-8 px-3 rounded-full border text-xs font-medium transition-colors ${stockFilter === opt.value ? 'bg-app-accent text-white border-app-accent' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
             >
               {opt.label}<span className="ml-1.5 tabular-nums opacity-70">{opt.count}</span>
             </button>

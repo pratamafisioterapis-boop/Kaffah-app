@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/hooks/use-mobile';
 import React, { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -109,6 +110,7 @@ const TherapistPatientHistory = ({ therapist }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
+  const isMobile = useIsMobile();
   const isPWA = (() => {
     try {
       return window.matchMedia('(display-mode: standalone)').matches ||
@@ -238,7 +240,7 @@ const TherapistPatientHistory = ({ therapist }) => {
     <div className="space-y-6">
 {/* Filter Toolbar */}
       <Card className="p-4 space-y-4">
-        <div data-kchips="" className="flex flex-wrap gap-2">
+        <div data-kchips="rata" className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
           {QUICK_FILTERS.map((f) => (
             <Button
               key={f.key}
@@ -254,7 +256,7 @@ const TherapistPatientHistory = ({ therapist }) => {
             variant="outline"
             size="sm"
             onClick={() => fetchHistory(dateRange)}
-            className="gap-1.5 w-full sm:w-auto sm:ml-auto"
+            className="gap-1.5 sm:ml-auto"
           >
             <RefreshCcw className="w-3.5 h-3.5" /> Segarkan
           </Button>
@@ -335,7 +337,7 @@ const TherapistPatientHistory = ({ therapist }) => {
       </Card>
 
       {/* Content */}
-      {isPWA ? (
+      {isPWA || isMobile ? (
         <div className="space-y-2">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="animate-spin w-6 h-6 text-app-accent" /></div>

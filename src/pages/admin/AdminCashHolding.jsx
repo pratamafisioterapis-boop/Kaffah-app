@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import PageHero from '@/components/shared/PageHero';
 import { Helmet } from 'react-helmet';
 import { format, parseISO } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
@@ -274,16 +275,15 @@ const AdminCashHolding = () => {
     .reduce((s, x) => s + Number(x.petty_replenish || 0), 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+    <div className="w-full space-y-5">
       <Helmet><title>Cash Dipegang | Kaffah</title></Helmet>
 
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Cash Dipegang" highlight="Admin" />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900"><Wallet className="h-5 w-5" /> Cash Dipegang Admin</h1>
-          <p className="text-sm text-slate-500">Cash pasien yang belum disetor. Tidak termasuk tip terapis.</p>
-        </div>
+        <p className="text-sm text-slate-500">Cash pasien yang belum disetor. Tidak termasuk tip terapis.</p>
         {isAdmin && (
-          <Button onClick={openDialog} disabled={loading || myBalance <= 0 || (!canToAdmin && !canToFinance)}>
+          <Button className="w-full sm:w-auto" onClick={openDialog} disabled={loading || myBalance <= 0 || (!canToAdmin && !canToFinance)}>
             <Wallet className="mr-2 h-4 w-4" /> Setor Cash
           </Button>
         )}

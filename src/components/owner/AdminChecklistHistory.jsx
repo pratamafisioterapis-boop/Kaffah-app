@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import { getAdminChecklistHistory, getAdmins } from '@/lib/api';
-import { Loader2, CalendarDays, CheckCircle2, Circle, StickyNote, ListChecks, Users, TrendingUp } from 'lucide-react';
+import { Loader2, CheckCircle2, Circle, StickyNote, ListChecks } from 'lucide-react';
 import { format, subDays } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import DateRangePicker from '@/components/ui/date-range-picker';
 
@@ -23,8 +23,6 @@ const formatTime = (isoStr) => {
     return '-';
   }
 };
-
-const initials = (name) => (name || 'A').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 const AdminChecklistHistory = () => {
   const [startDate, setStartDate] = useState(format(subDays(new Date(), 6), 'yyyy-MM-dd'));
@@ -56,73 +54,40 @@ const AdminChecklistHistory = () => {
 
   return (
     <div className="space-y-5">
-      {/* Hero */}
-      <div className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-app-ink via-[#132348] to-app-ink border border-white/5 shadow-[0_25px_60px_-25px_rgba(15,30,61,0.5)]">
-        <div className="absolute -top-16 -right-16 w-48 h-48 bg-[#b8935f]/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-app-ink/20 rounded-full blur-3xl" />
-        <div className="relative z-10 p-5 sm:p-7">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-app-lg bg-gradient-to-br from-[#b8935f] to-[#d4b378] flex items-center justify-center shadow-lg shadow-[#b8935f]/20 shrink-0">
-                <CalendarDays className="w-5 h-5 text-app-ink" />
-              </div>
-              <div>
-                <h3 className="text-white font-bold text-base sm:text-lg tracking-tight">Riwayat & Catatan Checklist Admin</h3>
-              </div>
+      <div className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm space-y-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-base font-bold text-slate-900 sm:text-lg">Riwayat & Catatan Checklist Admin</h3>
+          {totalTasks > 0 && (
+            <div className="shrink-0 text-right">
+              <p className="text-2xl font-bold leading-none tabular-nums text-app-accent">{overallPercent}%</p>
+              <p className="mt-1 text-xs text-slate-500">{totalDone}/{totalTasks} selesai</p>
             </div>
+          )}
+        </div>
 
-            {totalTasks > 0 && (
-              <div className="flex items-center gap-4 shrink-0">
-                <div className="flex flex-col items-end">
-                  <span className="text-2xl font-black text-white leading-none">{overallPercent}%</span>
-                  <span className="text-xs text-slate-500 font-medium mt-0.5 flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3" /> {totalDone}/{totalTasks} selesai
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
+        <DateRangePicker
+          align="start"
+          maxDate={format(new Date(), 'yyyy-MM-dd')}
+          className="w-full sm:w-auto"
+          value={{ startDate, endDate }}
+          onChange={(r) => { setStartDate(r.startDate); setEndDate(r.endDate); }}
+        />
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 mt-6">
-            <DateRangePicker
-              variant="dark"
-              align="start"
-              maxDate={format(new Date(), 'yyyy-MM-dd')}
-              className="w-full sm:w-auto"
-              value={{ startDate, endDate }}
-              onChange={(r) => { setStartDate(r.startDate); setEndDate(r.endDate); }}
-            />
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto mt-3 pb-0.5">
+        <div data-kchips="" className="flex flex-wrap gap-2">
+          {[{ id: null, full_name: 'Semua Admin' }, ...admins].map((admin) => (
             <button
+              key={admin.id ?? 'semua'}
               type="button"
-              onClick={() => setScope(null)}
+              onClick={() => setScope(admin.id)}
+              aria-pressed={scope === admin.id}
               className={cn(
-                "shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-app text-xs sm:text-sm font-medium border transition-colors",
-                scope === null
-                  ? "bg-gradient-to-br from-[#b8935f] to-[#d4b378] text-app-ink border-transparent"
-                  : "bg-white/[0.06] text-slate-300 border-white/10 hover:bg-white/[0.09]"
+                'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
+                scope === admin.id ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 bg-white text-slate-600'
               )}
             >
-              <Users className="w-3.5 h-3.5" /> Semua Admin
+              {admin.full_name}
             </button>
-            {admins.map((admin) => (
-              <button
-                key={admin.id}
-                type="button"
-                onClick={() => setScope(admin.id)}
-                className={cn(
-                  "shrink-0 px-3.5 py-1.5 rounded-app text-xs sm:text-sm font-medium border transition-colors",
-                  scope === admin.id
-                    ? "bg-gradient-to-br from-[#b8935f] to-[#d4b378] text-app-ink border-transparent"
-                    : "bg-white/[0.06] text-slate-300 border-white/10 hover:bg-white/[0.09]"
-                )}
-              >
-                {admin.full_name}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
       </div>
 
@@ -142,16 +107,16 @@ const AdminChecklistHistory = () => {
             const datePercent = entries.length > 0 ? Math.round((doneCount / entries.length) * 100) : 0;
             return (
               <div key={date} className="bg-white rounded-app-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div className="px-5 py-3.5 bg-gradient-to-r from-app-ink to-[#132348] flex items-center justify-between">
-                  <p className="font-semibold text-white text-sm capitalize">{formatDateLabel(date)}</p>
+                <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <p className="font-semibold text-slate-900 text-sm capitalize">{formatDateLabel(date)}</p>
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 w-16 bg-white/15 rounded-full overflow-hidden hidden sm:block">
+                    <div className="h-1.5 w-16 bg-slate-200 rounded-full overflow-hidden hidden sm:block">
                       <div
-                        className={cn("h-full rounded-full", datePercent === 100 ? "bg-emerald-400" : "bg-gradient-to-r from-[#b8935f] to-[#d4b378]")}
+                        className={cn("h-full rounded-full", datePercent === 100 ? "bg-emerald-500" : "bg-app-accent")}
                         style={{ width: `${datePercent}%` }}
                       />
                     </div>
-                    <span className="text-xs font-semibold text-slate-300">{doneCount}/{entries.length}</span>
+                    <span className="text-xs font-semibold text-slate-600">{doneCount}/{entries.length}</span>
                   </div>
                 </div>
                 <div className="divide-y divide-slate-100">
@@ -168,9 +133,9 @@ const AdminChecklistHistory = () => {
                             <p className={`font-medium text-sm ${entry.is_done ? 'text-slate-800' : 'text-slate-500'}`}>
                               {entry.item_title}
                             </p>
-                            {scope === null && (
-                              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-app-ink/5 text-app-ink border border-app-ink/10">
-                                {entry.assigned_admin_name ? initials(entry.assigned_admin_name) : 'UMUM'}
+                            {scope === null && !(entry.is_done && entry.assigned_admin_id === entry.completed_by) && (
+                              <span className="inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                {entry.assigned_admin_name ? `Tugas ${entry.assigned_admin_name}` : 'Umum'}
                               </span>
                             )}
                           </div>
@@ -179,9 +144,7 @@ const AdminChecklistHistory = () => {
                           )}
                           {entry.is_done && (
                             <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                              <div className="w-4 h-4 rounded-full bg-app-ink text-white flex items-center justify-center text-xs font-bold shrink-0">
-                                {initials(entry.completed_by_name)}
-                              </div>
+                              <AvatarOrang nama={entry.completed_by_name || 'Admin'} foto={admins.find((a) => a.id === entry.completed_by)?.avatar_url} className="h-6 w-6" fallbackClassName="text-[10px]" />
                               <span>{entry.completed_by_name || 'Admin'}</span>
                               <span>·</span>
                               <span>{formatTime(entry.completed_at)}</span>

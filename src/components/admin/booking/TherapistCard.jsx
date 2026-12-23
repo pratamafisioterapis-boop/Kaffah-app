@@ -32,6 +32,7 @@ const TherapistCard = ({
   swapPartner = null, // nama rekan tukar jadwal Minggu (jika hari ini hasil tukar jadwal)
   replacement = false, // hari libur mingguan yang diganti jadwal pengganti izin
   partialLeaves, // izin jam tertentu di hari ini: [{ start, end, label }]
+  terang = false, // kepala kartu terang (kalender terapis)
   soapStatus = null // { unfilled_count, threshold_count, period_start, period_end, locked }
 }) => {
   
@@ -110,14 +111,14 @@ const TherapistCard = ({
         isWeeklyOff && "ring-2 ring-slate-300"
       )}>
         <CardHeader className={cn(
-  "relative py-4 md:py-6 px-3 md:px-5 border-b text-white",
-  "bg-gradient-to-br backdrop-blur-xl",
-  isWeeklyOff ? "from-slate-600/90 to-slate-700/90" : "from-slate-800/90 to-slate-900/90",
-  "border-white/10"
+  "relative py-4 md:py-6 px-3 md:px-5 border-b",
+  terang
+    ? "bg-app-soft text-app-ink border-app-accent/10"
+    : cn("text-white bg-gradient-to-br backdrop-blur-xl border-white/10", isWeeklyOff ? "from-slate-600/90 to-slate-700/90" : "from-slate-800/90 to-slate-900/90")
 )}>
 
           {/* Manual Booking Button – Top Right */}
-          <div className="absolute top-3 md:top-5 right-3 md:right-5 z-20">
+          <div className={cn("absolute right-3 md:right-5 z-20", terang ? "top-1/2 -translate-y-1/2" : "top-3 md:top-5")}>
             {isLeave ? (
               <Button aria-label="Tambah"
                 variant="outline"
@@ -164,14 +165,14 @@ const TherapistCard = ({
   )}
 >
       <AvatarImage src={therapist.avatar_url || ''} className="object-cover object-top" />
-      <AvatarFallback className="bg-slate-900 text-white text-base font-bold">
+      <AvatarFallback className={cn("text-base font-bold", terang ? "bg-white text-app-accent" : "bg-slate-900 text-white")}>
         {therapist.name ? therapist.name.charAt(0) : 'T'}
       </AvatarFallback>
     </Avatar>
 
     <div className="flex flex-col min-w-0 pr-10 md:pr-12">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CardTitle className="text-sm min-[1280px]:text-base font-semibold text-white leading-tight break-words pr-8">
+        <CardTitle className={cn("text-sm min-[1280px]:text-base font-semibold leading-tight break-words pr-8", terang ? "text-app-ink" : "text-white")}>
           {therapist.name || 'Unnamed Therapist'}
         </CardTitle>
 
@@ -217,7 +218,7 @@ const TherapistCard = ({
         )}
       </div>
 
-      <p className="text-xs md:text-sm text-white/80">
+      <p className={cn("text-xs md:text-sm", terang ? "text-app-muted" : "text-white/80")}>
         {therapist.specialization || 'Fisioterapis'}
       </p>
 
@@ -227,8 +228,8 @@ const TherapistCard = ({
             <div className={cn(
               "flex items-center gap-1 mt-1.5 w-fit text-xs font-semibold px-2 py-0.5 rounded-full border",
               soapStatus.unfilled_count >= soapStatus.threshold_count
-                ? "bg-red-500/20 text-red-100 border-red-400/40"
-                : "bg-amber-500/20 text-amber-100 border-amber-400/40"
+                ? (terang ? "bg-red-50 text-red-700 border-red-200" : "bg-red-500/20 text-red-100 border-red-400/40")
+                : (terang ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-amber-500/20 text-amber-100 border-amber-400/40")
             )}>
               <FileWarning className="w-3 h-3 shrink-0" />
               {soapStatus.unfilled_count} SOAP belum diisi
@@ -317,7 +318,7 @@ const TherapistCard = ({
                   );
                 })
               ) : (
-                <div className="w-full py-4 text-center bg-slate-50 rounded-app-sm border border-dashed border-slate-200">
+                <div className="col-span-2 w-full py-4 text-center bg-slate-50 rounded-app-sm border border-dashed border-slate-200">
                    <span className="text-xs text-slate-500 italic">
                       {isSoapLocked && !isFullBooked && 'Terkunci: SOAP belum lengkap'}
                       {isLeave && !isSoapLocked && !isFullBooked && `Terapis sedang ${

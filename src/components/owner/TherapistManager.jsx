@@ -6,6 +6,7 @@ import {
   Monitor, Smartphone, Shield, CalendarRange, CalendarDays,
   Wallet, Check, Megaphone, Stethoscope, Award, Receipt, ScrollText, AlertTriangle, FolderClock, Crown, Clock3
 } from 'lucide-react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import PayrollManagerModal from '@/components/owner/PayrollManagerModal';
 import MouManagerModal from '@/components/owner/MouManagerModal';
 import WarningLetterManagerModal from '@/components/owner/WarningLetterManagerModal';
@@ -692,13 +693,6 @@ const headerColorMap = {
                   : "from-slate-400 to-slate-500"
               )}>
                 <div className="absolute top-3 right-3 flex items-center gap-2">
-                   <div className="bg-white/90 backdrop-blur rounded-full p-0.5 flex items-center shadow-sm">
-                      <Switch
-                         checked={therapist.is_active}
-                         onCheckedChange={() => toggleTherapistStatus(therapist)}
-                         className="data-[state=checked]:bg-green-500 scale-90"
-                      />
-                   </div>
                    <div className="flex items-center gap-1.5">
                      <DropdownMenu>
                        <DropdownMenuTrigger asChild>
@@ -730,11 +724,7 @@ const headerColorMap = {
 
               <div className="relative px-5 pb-5 flex-1 flex flex-col">
                 <div className="absolute -top-8 left-5 w-16 h-16 rounded-full ring-4 ring-white bg-slate-100 overflow-hidden shadow-md">
-                  {therapist.avatar_url ? (
-                    <img src={therapist.avatar_url} alt={therapist.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                  ) : (
-                    <User className="w-full h-full p-3.5 text-slate-500" />
-                  )}
+                  <AvatarOrang nama={therapist.name} foto={therapist.avatar_url} className="h-full w-full" fallbackClassName="text-lg" />
                 </div>
                 <div className="pl-[76px] min-h-[64px] flex flex-col justify-center">
                   <div className="flex items-center gap-1.5">
@@ -744,13 +734,14 @@ const headerColorMap = {
                   <p className="text-slate-500 text-xs font-medium break-words sm:truncate">{therapist.specialization}</p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                <div className="flex items-center justify-between gap-2 mt-3">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   <span className={cn(
                     "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold uppercase",
                     therapist.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-200 text-slate-600"
                   )}>
                     <span className={cn("w-1.5 h-1.5 rounded-full", therapist.is_active ? "bg-emerald-500" : "bg-slate-400")} />
-                    {therapist.is_active ? 'Active' : 'Inactive'}
+                    {therapist.is_active ? 'Aktif' : 'Nonaktif'}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                     {therapist.salary_scheme === 'full_salary'
@@ -759,6 +750,16 @@ const headerColorMap = {
                         ? 'Probation'
                         : 'Custom Salary'}
                   </span>
+                  </div>
+                  <Switch
+                    checked={therapist.is_active}
+                    onCheckedChange={() => toggleTherapistStatus(therapist)}
+                    aria-label={`Status aktif ${therapist.name || 'terapis'}`}
+                    className="shrink-0"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100"
                     title="Dipakai untuk gaji, target, dan kunci SOAP"
@@ -811,12 +812,15 @@ const headerColorMap = {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-3 min-w-0">
-                  <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="break-words sm:truncate">{therapist.email || '-'}</span>
-                  <span className="text-slate-300 shrink-0">•</span>
-                  <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="shrink-0">{therapist.phone || '-'}</span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 mt-3 min-w-0">
+                  <span className="flex items-center gap-1.5 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    <span className="min-w-0 break-all">{therapist.email || '-'}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                    {therapist.phone || '-'}
+                  </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1.5 min-w-0">
@@ -831,14 +835,14 @@ const headerColorMap = {
 
                 {(visibleBadges.length > 0 || therapist.show_on_landing || therapist.show_on_booking) && (
                   <div className="flex items-center justify-between gap-2 mt-3">
-                    <div className="flex flex-wrap gap-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
                       {visibleBadges.slice(0, 2).map(badgeId => {
                         const badge = availableBadges.find(b => b.id === badgeId);
                         if (!badge) return null;
                         return (
                           <span
                             key={badge.id}
-                            className="text-xs px-2 py-0.5 rounded-full font-semibold border border-black/5 break-words sm:truncate max-w-[110px]"
+                            className="text-xs px-2 py-0.5 rounded-full font-semibold border border-black/5"
                             style={{ backgroundColor: badge.color }}
                           >
                             {badge.label}

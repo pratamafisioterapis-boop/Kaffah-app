@@ -264,16 +264,13 @@ const TherapistRemuneration = ({ therapist }) => {
       )}
 
       {/* HERO */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-app-ink to-slate-900 text-white p-6 md:p-8 shadow-2xl">
-        <div className="absolute -top-16 -right-10 w-56 h-56 bg-app-accent-bright/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-16 -left-10 w-56 h-56 bg-violet-500/15 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm md:p-6">
         <div className="relative flex items-center gap-3 mb-6">
-          <div className="w-9 h-9 rounded-app bg-white/10 backdrop-blur flex items-center justify-center">
-            <Sparkles className="w-4.5 h-4.5 text-app-soft/60" />
+          <div className="w-9 h-9 rounded-app bg-app-soft flex shrink-0 items-center justify-center">
+            <Sparkles className="w-5 h-5 text-app-accent" />
           </div>
           <div>
-            <p className="text-xs font-semibold tracking-widest text-app-soft/60 uppercase">Remunerasi Saya</p>
+            <p className="text-sm font-semibold text-slate-900">Remunerasi Saya</p>
             <p className="text-xs text-slate-500">
               Periode {format(new Date(period.start), 'dd MMM yyyy')} - {format(new Date(period.end), 'dd MMM yyyy')}
             </p>
@@ -284,11 +281,11 @@ const TherapistRemuneration = ({ therapist }) => {
           <CircularScore value={report.overallScore} active={report.isActive} />
           <div className="space-y-2">
             {report.isActive ? (
-              <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-400/30 gap-1.5 px-3 py-1 text-xs">
+              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1.5 px-3 py-1 text-xs">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Remunerasi Aktif
               </Badge>
             ) : (
-              <Badge className="bg-red-500/15 text-red-300 border-red-400/30 gap-1.5 px-3 py-1 text-xs">
+              <Badge className="bg-red-50 text-red-700 border-red-200 hover:bg-red-50 gap-1.5 px-3 py-1 text-xs">
                 <XCircle className="w-3.5 h-3.5" /> Belum Aktif
               </Badge>
             )}

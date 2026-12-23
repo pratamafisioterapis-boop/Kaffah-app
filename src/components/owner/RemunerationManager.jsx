@@ -224,8 +224,8 @@ const RemunerationManager = () => {
 
         {/* ================= PENILAIAN PERFORMA ================= */}
         <TabsContent value="performance" className="space-y-4 mt-4">
-          <div className="flex items-center gap-2 bg-white p-3 rounded-app border border-slate-200 shadow-sm text-xs text-slate-500">
-            <span>Dinilai per periode gaji masing-masing terapis.</span>
+          <div className="flex flex-wrap items-center gap-2 bg-white p-3 rounded-app border border-slate-200 shadow-sm text-xs text-slate-500">
+            <span className="w-full sm:w-auto">Dinilai per periode gaji masing-masing terapis.</span>
             {loadingReports && <Loader2 className="w-4 h-4 animate-spin text-slate-500 ml-auto" />}
             <div className={cn("flex items-center gap-1 shrink-0", !loadingReports && "ml-auto")}>
               <Button
@@ -266,14 +266,11 @@ const RemunerationManager = () => {
                 const active = !!report?.isActive;
                 return (
                   <div key={t.id} className="rounded-app-lg overflow-hidden shadow-lg shadow-slate-900/5 border border-slate-200/60">
-                    {/* Premium dark hero header */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-5">
-                      <div className="absolute -top-10 -right-6 w-40 h-40 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
-                      <div className="absolute -bottom-10 -left-6 w-32 h-32 bg-violet-500/15 rounded-full blur-3xl pointer-events-none" />
+                    <div className="bg-app-soft p-4">
                       <div className="relative flex items-center gap-4">
                         <CircularScore value={score} active={active} size={84} />
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-white text-sm break-words sm:truncate">{t.name}</p>
+                          <p className="font-semibold text-slate-900 text-sm break-words">{(t.name || '').replace(/,(?=\S)/g, ', ')}</p>
                           <p className="text-xs text-slate-500">{t.specialization || 'Fisioterapis'}</p>
                           {report && (
                             <p className="text-xs text-slate-500 mt-1">
@@ -282,11 +279,11 @@ const RemunerationManager = () => {
                           )}
                           <div className="mt-2">
                             {active ? (
-                              <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-400/30 gap-1 text-xs">
+                              <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-50 gap-1 text-xs">
                                 <CheckCircle2 className="w-3 h-3" /> Remunerasi Aktif
                               </Badge>
                             ) : (
-                              <Badge className="bg-red-500/15 text-red-300 border-red-400/30 gap-1 text-xs">
+                              <Badge className="bg-red-50 text-red-700 border-red-200 hover:bg-red-50 gap-1 text-xs">
                                 <XCircle className="w-3 h-3" /> Belum Aktif
                               </Badge>
                             )}
@@ -348,15 +345,14 @@ const RemunerationManager = () => {
 
         {/* ================= PROGRAM KERJA & BOBOT ================= */}
         <TabsContent value="criteria" className="space-y-4 mt-4">
-          <div className="relative overflow-hidden rounded-app-lg bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-5 shadow-lg">
-            <div className="absolute -top-10 -right-6 w-40 h-40 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm">
             <div className="relative flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-app bg-white/10 backdrop-blur flex items-center justify-center">
-                  <Scale className="w-5 h-5 text-indigo-300" />
+                <div className="w-10 h-10 rounded-app bg-app-soft flex shrink-0 items-center justify-center">
+                  <Scale className="w-5 h-5 text-app-accent" />
                 </div>
                 <div>
-                  <p className="text-white font-semibold text-sm">Program Kerja & Bobot Penilaian</p>
+                  <p className="text-slate-900 font-semibold text-sm">Program Kerja & Bobot Penilaian</p>
                   <p className="text-xs text-slate-500">
                     Total bobot: {totalWeight}% (idealnya 100%)
                   </p>

@@ -356,9 +356,9 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
           ))}
         </div>
 
-        <div className="rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 bg-slate-900">
-          <span className="text-xs font-bold text-white uppercase tracking-wider">Total Estimasi Gaji</span>
-          <span className="text-xl font-black tabular-nums text-emerald-300">{fmtRp(d.total)}</span>
+        <div className="rounded-2xl px-4 py-3.5 flex items-center justify-between gap-3 bg-app-soft">
+          <span className="text-xs font-bold text-app-ink uppercase tracking-wider">Total Estimasi Gaji</span>
+          <span className="text-xl font-black tabular-nums text-app-accent">{fmtRp(d.total)}</span>
         </div>
 
         <FinanceTile tone="acc" icon={Users} title="Per Tipe Pasien" action={<span className="text-xs text-slate-500">Ketuk untuk detail</span>}>

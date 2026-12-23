@@ -106,7 +106,7 @@ const PhysiotherapistManagementPage = () => {
 
         {/* ================= DATA TERAPIS ================= */}
         <TabsContent value="list">
-          <div className="bg-white rounded-app border border-slate-200 p-6 shadow-sm">
+          <div className="bg-white rounded-app border border-slate-200 p-3 sm:p-6 shadow-sm">
             <TherapistManager />
           </div>
         </TabsContent>

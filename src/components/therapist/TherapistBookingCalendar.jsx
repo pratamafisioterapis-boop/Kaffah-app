@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar"; 
+import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from "@/lib/utils";
 import { format, addDays } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -172,7 +173,9 @@ const [historyLoading, setHistoryLoading] = useState(false);
   }
 };
 
-  const isPWA = window.matchMedia('(display-mode: standalone)').matches ||
+  // Tampilan ringkas: aplikasi terpasang atau layar HP
+  const isMobile = useIsMobile();
+  const isPWA = isMobile || window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
 
   if (!therapist) return <div className="p-8 text-center text-slate-500">Memuat profil terapis…</div>;
@@ -211,15 +214,14 @@ const [historyLoading, setHistoryLoading] = useState(false);
 
       {/* ── Navigasi Tanggal PWA (compact) ── */}
       {!popup && isPWA && (
-        <div className="flex items-center gap-2 bg-white rounded-app-lg border border-slate-100 shadow-sm px-3 py-2.5">
+        <div className="flex items-center bg-white rounded-app-lg border border-slate-100 shadow-sm px-2 py-2">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-app" onClick={() => setDate(addDays(date, -1))}>
             <ChevronLeft className="w-4 h-4 text-slate-600" />
           </Button>
           <Popover>
             <PopoverTrigger asChild>
-              <button className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold text-slate-700">
-                <CalendarIcon className="w-4 h-4 text-app-accent-bright" />
-                {format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })}
+              <button className="flex-1 min-w-0 min-h-10 whitespace-nowrap text-center text-sm font-semibold text-slate-700" aria-label="Pilih tanggal">
+                {format(date, "EEE, d MMM yyyy", { locale: idLocale })}
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="center">
@@ -263,6 +265,7 @@ const [historyLoading, setHistoryLoading] = useState(false);
               )}
               
               <TherapistCard
+                terang
                 therapist={therapist}
                 scheduleSlots={scheduleSlots}
                 appointments={appointments}
