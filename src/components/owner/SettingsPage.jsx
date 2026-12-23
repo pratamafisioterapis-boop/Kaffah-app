@@ -70,6 +70,7 @@ const DiscountTypeManager = () => {
   const [loading, setLoading] = useState(true);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
 
   // Fetch on mount
   useEffect(() => {
@@ -85,7 +86,7 @@ const DiscountTypeManager = () => {
 
       const { data, error } = await supabase
         .from('operational_options')
-        .select('id, category, label, is_active, created_at, discount_value_type, discount_value')
+        .select('id, category, label, is_active, created_at, discount_value_type, discount_value, is_referral_reward')
         .eq('category', 'discount_type')
         .eq('clinic_id', userRow?.clinic_id)
         .order('created_at', { ascending: true });
@@ -123,7 +124,6 @@ const DiscountTypeManager = () => {
     const payload = {
       category: 'discount_type',
       label: labelTrimmed,
-      is_active: true,
       discount_value_type: discountTypeForm.discount_value_type,
       discount_value: valueNumber
     };
@@ -152,7 +152,7 @@ const DiscountTypeManager = () => {
 
         const { data, error } = await supabase
           .from('operational_options')
-          .insert({ ...payload, clinic_id: userRow?.clinic_id })
+          .insert({ ...payload, is_active: true, clinic_id: userRow?.clinic_id })
           .select()
           .single();
 
@@ -169,6 +169,27 @@ const DiscountTypeManager = () => {
       toast({ variant: "destructive", title: "Gagal Menyimpan", description: error.message });
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  // Nonaktif = tidak bisa dipilih lagi di rekap harian; rekap lama tidak berubah.
+  const handleToggleActive = async (item, isActive) => {
+    setTogglingId(item.id);
+    try {
+      const { data, error } = await supabase
+        .from('operational_options')
+        .update({ is_active: isActive })
+        .eq('id', item.id)
+        .select()
+        .single();
+      if (error) throw error;
+      setDiscountTypes(prev => prev.map(d => d.id === item.id ? data : d));
+      toast({ title: `${item.label} ${isActive ? 'diaktifkan' : 'dinonaktifkan'}` });
+    } catch (error) {
+      console.error('Gagal mengubah status jenis diskon:', error);
+      toast({ variant: "destructive", title: `Status ${item.label} gagal diubah`, description: error.message });
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -241,33 +262,50 @@ const DiscountTypeManager = () => {
               <Button variant="link" onClick={openAdd} className="text-app-accent mt-2">Tambahkan opsi pertama</Button>
             </div>
           ) : (
-            discountTypes.map((opt) => (
+            discountTypes.map((opt) => {
+              const aktif = opt.is_active !== false;
+              return (
               <motion.div
                 key={opt.id}
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="group flex items-center justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
+                className="group flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
               >
                 <div className="flex flex-col">
-                  <span className="font-medium text-slate-700 ml-2">{opt.label}</span>
+                  <span className={`font-medium ml-2 ${aktif ? 'text-slate-700' : 'text-slate-500'}`}>{opt.label}</span>
                   {opt.discount_value != null && (
-                    <span className="text-xs text-app-accent ml-2">
+                    <span className={`text-xs ml-2 tabular-nums ${aktif ? 'text-app-accent' : 'text-slate-500'}`}>
                       {opt.discount_value_type === 'percentage'
                         ? `${opt.discount_value}%`
                         : `Rp${new Intl.NumberFormat('id-ID').format(opt.discount_value)}`}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(opt)} className="h-8 w-8 text-slate-500 hover:text-app-accent hover:bg-app-soft">
+                <div className="flex items-center justify-between gap-4 pl-2 sm:pl-0">
+                  {/* Reward referral dibuat otomatis oleh sistem, jadi tidak punya saklar. */}
+                  {opt.is_referral_reward ? <span /> : (
+                    <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-slate-600">
+                      <Switch
+                        checked={aktif}
+                        disabled={togglingId === opt.id}
+                        onCheckedChange={(v) => handleToggleActive(opt, v)}
+                        aria-label={`Aktifkan ${opt.label}`}
+                      />
+                      <span className="w-16">{aktif ? 'Aktif' : 'Nonaktif'}</span>
+                    </label>
+                  )}
+                <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" aria-label={`Edit ${opt.label}`} onClick={() => openEdit(opt)} className="h-8 w-8 text-slate-500 hover:text-app-accent hover:bg-app-soft">
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openDelete(opt)} className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50">
+                  <Button variant="ghost" size="icon" aria-label={`Hapus ${opt.label}`} onClick={() => openDelete(opt)} className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50">
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
+                </div>
               </motion.div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
