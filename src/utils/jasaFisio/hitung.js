@@ -220,6 +220,13 @@ export function hitungJasa({ isi = {}, pdf = {}, aturan: a0, penerima = [], tabu
   };
 }
 
+// Angka yang benar-benar dipakai hitungan (ketikan, PDF, atau perkiraan), per kunci isian.
+export function angkaDipakai(isi = {}, otomatis = {}) {
+  const out = {};
+  new Set([...Object.keys(otomatis), ...Object.keys(isi)]).forEach((k) => { out[k] = n(isi[k] ?? otomatis[k]); });
+  return out;
+}
+
 export const rupiah = (x) => {
   const b = Math.round(n(x));
   return `${b < 0 ? '-' : ''}Rp${Math.abs(b).toLocaleString('id-ID')}`;

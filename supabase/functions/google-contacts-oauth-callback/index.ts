@@ -24,6 +24,12 @@ Deno.serve(async (req: Request) => {
     const state = url.searchParams.get("state");
     const oauthError = url.searchParams.get("error");
 
+    // Alamat callback ini juga dipakai sambungan spreadsheet Jasa fisioterapi.
+    if (state?.startsWith("jasa-")) {
+      const tujuan = `${Deno.env.get("SUPABASE_URL")}/functions/v1/jasa-spreadsheet${url.search}`;
+      return new Response(null, { status: 302, headers: { Location: tujuan } });
+    }
+
     if (oauthError) return redirectWithStatus("error", oauthError === "access_denied" ? "Izin dibatalkan" : oauthError);
     if (!code || !state) return redirectWithStatus("error", "Missing code or state");
     if (!CLIENT_ID || !CLIENT_SECRET) return redirectWithStatus("error", "OAuth client belum dikonfigurasi");
