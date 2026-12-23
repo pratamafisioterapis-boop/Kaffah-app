@@ -6,7 +6,7 @@ import { ATURAN_AWAL, PENERIMA_AWAL, porsiBulan } from './hitung';
 const TABEL = 'insentif_bulanan_laporan';
 
 const kosong = () => ({
-  isi: {}, berkas: {}, tabungan: [], diTf: null, tanpaPdf: false, pasienTumbang: null,
+  isi: {}, berkas: {}, tabungan: [], diTf: null, tanpaPdf: false, pasienTumbang: null, spreadsheetId: null,
   aturan: { ...ATURAN_AWAL }, penerima: PENERIMA_AWAL.map((p) => ({ ...p })), terapis: [],
 });
 
@@ -37,7 +37,7 @@ export async function muatBulan(userId, bulan) {
   if (e2) throw e2;
   const d = lalu?.data || {};
   const data = kosong();
-  ['aturan', 'penerima', 'terapis'].forEach((k) => { if (d[k]) data[k] = d[k]; });
+  ['aturan', 'penerima', 'terapis', 'spreadsheetId'].forEach((k) => { if (d[k]) data[k] = d[k]; });
   return { data, baris: {}, baru: true };
 }
 
@@ -45,4 +45,17 @@ export async function simpanBulan(userId, bulan, isi) {
   const { error } = await supabase.from(TABEL)
     .upsert({ owner_user_id: userId, periode_bulan: `${bulan}-01`, ...isi }, { onConflict: 'owner_user_id,periode_bulan' });
   if (error) throw error;
+}
+
+export const idSpreadsheet = (teks) => /\/d\/([\w-]{20,})/.exec(teks || '')?.[1] || (/^[\w-]{20,}$/.test((teks || '').trim()) ? teks.trim() : null);
+
+// Fungsi server yang menyalin format Desember 2026 ke tab bulan ini di spreadsheet utama.
+export async function panggilSpreadsheet(body) {
+  const { data, error } = await supabase.functions.invoke('jasa-spreadsheet', { body });
+  if (error) {
+    const isi = await error.context?.json?.().catch(() => null);
+    throw new Error(isi?.error || 'Tidak bisa menghubungi server.');
+  }
+  if (data?.error) throw Object.assign(new Error(data.error), { kode: data.kode });
+  return data;
 }

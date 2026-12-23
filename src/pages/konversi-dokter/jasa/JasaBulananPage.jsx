@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarDays, CheckCircle2, CloudOff, Loader2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, CheckCircle2, CloudOff, FileSpreadsheet, Loader2 } from 'lucide-react';
 import MonthYearSelect from '@/components/MonthYearSelect';
 import SegControl from '@/components/owner/finance/SegControl';
 import { Button } from '@/components/ui/button';
@@ -8,12 +8,13 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { cn } from '@/lib/utils';
 import { JENIS_SWASTA, bacaPdfJasa, ringkasPdf } from '@/utils/jasaFisio/pdf';
 import { bacaDaftarTerapis, cocokkan, hitungPerTerapis, pecahTindakan, unitDariDaftar } from '@/utils/jasaFisio/terapis';
-import { angkaDariPdf, hitungJasa, perkirakan, rupiah } from '@/utils/jasaFisio/hitung';
+import { angkaDariPdf, angkaDipakai, hitungJasa, perkirakan, rupiah } from '@/utils/jasaFisio/hitung';
 import { muatAcuan, muatBulan, simpanBulan } from '@/utils/jasaFisio/api';
 import { unduhPerTerapis } from '@/utils/jasaFisio/excel';
 import { bulanIni, bulanLabel } from './bulan';
 import TabBerkas from './TabBerkas';
 import TanpaPdf from './TanpaPdf';
+import DialogSpreadsheet from './DialogSpreadsheet';
 import TabHitungan from './TabHitungan';
 import TabPembagian from './TabPembagian';
 import TabTerapis from './TabTerapis';
@@ -41,6 +42,19 @@ const JasaBulananPage = () => {
   const [gagal, setGagal] = useState([]);
   const [penyesuaian, setPenyesuaian] = useState(false);
   const [acuan, setAcuan] = useState(null);
+  const [spreadsheet, setSpreadsheet] = useState(false);
+
+  // Kembali dari persetujuan Google (edge function jasa-spreadsheet).
+  useEffect(() => {
+    const hasil = new URLSearchParams(window.location.search).get('google');
+    if (!hasil) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    if (hasil === 'tersambung') { toast({ title: 'Akun Google tersambung' }); setSpreadsheet(true); return; }
+    toast({
+      variant: 'destructive', title: 'Akun Google belum tersambung',
+      description: { izin: 'Izin Google Spreadsheet belum dicentang. Ulangi dan centang izinnya.', batal: 'Persetujuan dibatalkan.', kedaluwarsa: 'Waktunya habis, ulangi lagi.' }[hasil] || 'Ulangi sekali lagi.',
+    });
+  }, [toast]);
 
   // ── Muat dan simpan otomatis ──
   const kini = useRef({ data: null, baris: {} });
@@ -271,7 +285,8 @@ const JasaBulananPage = () => {
         </div>
         <div className="flex items-center gap-2">
           <CalendarDays className="h-4 w-4 text-app-muted" />
-          <MonthYearSelect value={bulan} onChange={gantiBulan} className="w-44" />
+          <MonthYearSelect value={bulan} onChange={gantiBulan} className="w-40 sm:w-44" />
+          <Button variant="outline" size="sm" disabled={!data || kosong} onClick={() => setSpreadsheet(true)}><FileSpreadsheet className="mr-1.5 h-4 w-4" />Spreadsheet</Button>
         </div>
       </header>
 
@@ -334,6 +349,12 @@ const JasaBulananPage = () => {
               onNama={(id, oleh) => ubahBaris({ manual: { ...baris.manual, [id]: oleh } })}
               onTambahTerapis={(t) => { if (!data.terapis.includes(t)) ubahData({ terapis: [...data.terapis, t] }); }}
               onUnduh={() => unduhPerTerapis({ per: swasta.per, rows: swasta.rows, label: bulanLabel(bulan) })}
+            />
+          )}
+          {spreadsheet && (
+            <DialogSpreadsheet
+              onClose={() => setSpreadsheet(false)} bulan={bulan} h={h} data={data} onData={ubahData}
+              angka={angkaDipakai(data.isi, { ...pdf, ...kira })}
             />
           )}
           <DialogPenyesuaian open={penyesuaian} onOpenChange={setPenyesuaian} h={h} data={data} onData={ubahData} />

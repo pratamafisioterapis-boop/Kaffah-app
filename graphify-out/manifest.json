@@ -3990,8 +3990,8 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/KonversiDokterApp.jsx": {
-    "mtime": 1797983645.1906676,
-    "seen": 1797983864.1840641,
+    "mtime": 1797984429.5614417,
+    "seen": 1797984678.0384436,
     "ast_hash": "6505dfbc48095ff02b4aa2a92bb70188",
     "semantic_hash": ""
   },
@@ -4002,8 +4002,8 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/KonversiDokterLayout.jsx": {
-    "mtime": 1797983652.4142396,
-    "seen": 1797983864.1840663,
+    "mtime": 1797984429.5614417,
+    "seen": 1797984678.0384831,
     "ast_hash": "8b4f54c261571a1709c5bfef3218e07e",
     "semantic_hash": ""
   },
@@ -4362,8 +4362,8 @@
     "semantic_hash": ""
   },
   "src/utils/insentifDokterParser.js": {
-    "mtime": 1797983324.9596224,
-    "seen": 1797983864.18416,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0407526,
     "ast_hash": "1c3cf29fc4d77f923b1bdc132280033d",
     "semantic_hash": ""
   },
@@ -8550,9 +8550,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/google-contacts-oauth-callback/index.ts": {
-    "mtime": 1797982830.6177626,
-    "seen": 1797983864.184244,
-    "ast_hash": "2f7c1740349c7bba7562962693536870",
+    "mtime": 1797984564.7185655,
+    "seen": 1797984678.0423186,
+    "ast_hash": "5e1edff7b4714193228564a799485de1",
     "semantic_hash": ""
   },
   "supabase/functions/google-contacts-oauth-start/index.ts": {
@@ -8928,80 +8928,80 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/DialogPenyesuaian.jsx": {
-    "mtime": 1797983552.8148844,
-    "seen": 1797983864.1840682,
+    "mtime": 1797984429.5614417,
+    "seen": 1797984678.0384881,
     "ast_hash": "480ac9d8e8b7b1525ae3eff54a531d38",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/JasaBulananPage.jsx": {
-    "mtime": 1797984056.2798526,
-    "seen": 1797984158.9087577,
-    "ast_hash": "415423f46c83d47faa52f6dd79d1cb2e",
+    "mtime": 1797984564.7200906,
+    "seen": 1797984678.038496,
+    "ast_hash": "7411707f21ca399fe0c93de64d992098",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabBerkas.jsx": {
-    "mtime": 1797984056.2817466,
-    "seen": 1797984158.9087622,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0384998,
     "ast_hash": "aa35b59136546f8ad0386a18e37132df",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabHitungan.jsx": {
-    "mtime": 1797984056.278729,
-    "seen": 1797984158.9087648,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0385025,
     "ast_hash": "adefdbac6daef0a07ab733b025169fa8",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabPembagian.jsx": {
-    "mtime": 1797983748.5816298,
-    "seen": 1797983864.1840732,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0385063,
     "ast_hash": "3e28a600fde8a9cd6519ab764eb2d625",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabTerapis.jsx": {
-    "mtime": 1797984056.2823145,
-    "seen": 1797984158.9087973,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0385096,
     "ast_hash": "5c20f7f59d1fc1bcabb2a51d54bc9573",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/bulan.js": {
-    "mtime": 1797983552.8104076,
-    "seen": 1797983864.1840754,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0385165,
     "ast_hash": "909c842116de633d95dcf3861a00ebd3",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/ui.jsx": {
-    "mtime": 1797984056.2780802,
-    "seen": 1797984158.908834,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.0385196,
     "ast_hash": "b7360cebe64b380e0825310b607961d5",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/api.js": {
-    "mtime": 1797984056.2777143,
-    "seen": 1797984158.910885,
-    "ast_hash": "36371e6f45eb59f41f1c120f4c11c8e0",
+    "mtime": 1797984497.377061,
+    "seen": 1797984678.0407572,
+    "ast_hash": "aed88312c924185b0115c5c636e61f0a",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/excel.js": {
-    "mtime": 1797983645.006598,
-    "seen": 1797983864.1841624,
+    "mtime": 1797984429.565476,
+    "seen": 1797984678.04076,
     "ast_hash": "6544fc7cf9f74d96ac1a786fc76c494b",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/hitung.js": {
-    "mtime": 1797984056.1326077,
-    "seen": 1797984158.9109151,
-    "ast_hash": "9f489a224f938d04c08f33698b49d5a3",
+    "mtime": 1797984497.3782072,
+    "seen": 1797984678.040763,
+    "ast_hash": "652405ffefbce9f885d9637097e66221",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/pdf.js": {
-    "mtime": 1797983828.2435288,
-    "seen": 1797983864.184164,
+    "mtime": 1797984429.565476,
+    "seen": 1797984678.040766,
     "ast_hash": "03a463e28738372e896ec953986761d2",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/terapis.js": {
-    "mtime": 1797984056.2770145,
-    "seen": 1797984158.910945,
+    "mtime": 1797984429.565476,
+    "seen": 1797984678.0407686,
     "ast_hash": "290422e24ef0946bb167e51e4534902c",
     "semantic_hash": ""
   },
@@ -9048,9 +9048,27 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TanpaPdf.jsx": {
-    "mtime": 1797984056.286478,
-    "seen": 1797984158.9088004,
+    "mtime": 1797984429.5635333,
+    "seen": 1797984678.038513,
     "ast_hash": "7c98aa3d02ae94ffc4b97b9ed784220b",
+    "semantic_hash": ""
+  },
+  "src/pages/konversi-dokter/jasa/DialogSpreadsheet.jsx": {
+    "mtime": 1797984564.7190814,
+    "seen": 1797984678.0384917,
+    "ast_hash": "97edc812ffaa46f6c64d645cf971146b",
+    "semantic_hash": ""
+  },
+  "supabase/functions/jasa-spreadsheet/index.ts": {
+    "mtime": 1797984623.2762446,
+    "seen": 1797984678.0426311,
+    "ast_hash": "bb90c39699502d85e65c9c6509fc2f1f",
+    "semantic_hash": ""
+  },
+  "supabase/functions/jasa-spreadsheet/susun.ts": {
+    "mtime": 1797984497.3039331,
+    "seen": 1797984678.0426345,
+    "ast_hash": "519948805786b1c97580d8dfb73ede08",
     "semantic_hash": ""
   },
   "package-lock.json": {
