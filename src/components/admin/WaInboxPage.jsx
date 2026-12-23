@@ -660,7 +660,7 @@ const WaInboxPage = () => {
           />
           <DialogFooter className="gap-2">
             <Button variant="ghost" onClick={() => setRenameOpen(false)}>Batal</Button>
-            <Button onClick={saveRename} disabled={renaming} className="bg-neutral-900 hover:bg-black text-white">
+            <Button onClick={saveRename} disabled={renaming} className="bg-app-accent hover:bg-app-accent-hover text-white">
               {renaming && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}Simpan
             </Button>
           </DialogFooter>

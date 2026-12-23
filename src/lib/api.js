@@ -5845,14 +5845,15 @@ export const getClinicDriveUploads = async (limit = 100) => {
     if (therapistIds.length > 0) {
       const { data: therapists } = await supabase
         .from('physiotherapists')
-        .select('user_id, name')
+        .select('user_id, name, avatar_url')
         .in('user_id', therapistIds);
-      namesByUserId = Object.fromEntries((therapists || []).map(t => [t.user_id, t.name]));
+      namesByUserId = Object.fromEntries((therapists || []).map(t => [t.user_id, t]));
     }
 
     const enriched = (data || []).map(row => ({
       ...row,
-      therapist_name: namesByUserId[row.therapist_id] || 'Tidak diketahui',
+      therapist_name: namesByUserId[row.therapist_id]?.name || 'Tidak diketahui',
+      therapist_avatar: namesByUserId[row.therapist_id]?.avatar_url || null,
     }));
 
     return { data: enriched, success: true, error: null };

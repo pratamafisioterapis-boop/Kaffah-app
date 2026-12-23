@@ -52,7 +52,7 @@ const ProfitMarginTrendWidget = ({ monthly = [], loading = false, className }) =
           aria-pressed={months === opt}
           className={cn(
             'min-w-[36px] px-2.5 py-1 rounded-full border text-xs font-bold transition-colors',
-            months === opt ? 'bg-app-ink text-white border-app-ink' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+            months === opt ? 'bg-app-accent text-white border-app-accent' : 'border-slate-200 text-slate-500 hover:bg-slate-50'
           )}
         >
           {opt}b

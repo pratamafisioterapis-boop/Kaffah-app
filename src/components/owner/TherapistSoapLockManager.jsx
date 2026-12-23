@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { id as idLocale } from 'date-fns/locale';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import { motion } from 'framer-motion';
 import {
   Lock, Unlock, ShieldAlert, ShieldCheck, ShieldOff, Loader2, Save,
@@ -208,7 +210,7 @@ const TherapistSoapLockManager = () => {
         </div>
 
         <div className="flex justify-end">
-          <Button onClick={handleSaveSettings} disabled={saving} className="bg-slate-900 hover:bg-slate-800">
+          <Button onClick={handleSaveSettings} disabled={saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
             Simpan Aturan Klinik
           </Button>
@@ -234,20 +236,11 @@ const TherapistSoapLockManager = () => {
                   locked ? "bg-red-50 border-red-200" : "bg-white border-slate-200"
                 )}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className={cn(
-                      "w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-xs",
-                      locked ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-500"
-                    )}>
-                      {(t.name || 'T').charAt(0)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm text-slate-800 break-words sm:truncate">{t.name}</p>
-                      <p className="text-xs text-slate-500">{RULE_SOURCE_LABEL[source] || '-'}</p>
-                    </div>
-                  </div>
-
+                <div className="flex items-center gap-3">
+                  <AvatarOrang nama={t.name} foto={t.avatar_url} className="h-11 w-11" fallbackClassName={locked ? 'bg-red-100 text-red-600' : undefined} />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm leading-5 text-slate-800 break-words">{(t.name || '').replace(/,(?=\S)/g, ', ')}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                   {locked ? (
                     <span className="flex items-center gap-1 text-xs font-bold uppercase px-2 py-1 rounded-full bg-red-600 text-white shrink-0">
                       <Lock className="w-3 h-3" /> Terkunci
@@ -265,16 +258,23 @@ const TherapistSoapLockManager = () => {
                       <ShieldCheck className="w-3 h-3" /> Aman
                     </span>
                   )}
+                      {source !== 'exempt' && source !== 'manual_unlock' && RULE_SOURCE_LABEL[source] && (
+                        <span className="text-xs text-slate-500">{RULE_SOURCE_LABEL[source]}</span>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 rounded-app-sm px-3 py-2 border border-slate-100">
-                  <ShieldAlert className={cn("w-3.5 h-3.5", locked ? "text-red-500" : "text-slate-500")} />
+                  <ShieldAlert className={cn("w-3.5 h-3.5 shrink-0", locked ? "text-red-500" : "text-slate-500")} />
                   <span>
                     <strong className={locked ? "text-red-600" : "text-slate-700"}>{status?.unfilled_count ?? 0}</strong> SOAP kosong
                     {status?.threshold_count ? ` / ambang ${status.threshold_count}` : ''}
-                    {status?.period_start && status?.period_end
-                      ? ` (periode ${format(new Date(status.period_start), 'dd MMM')} - ${format(new Date(status.period_end), 'dd MMM')})`
-                      : ` (${formatTherapistPeriodLabel(t)})`}
+                    <span className="block font-normal text-slate-500">
+                      {status?.period_start && status?.period_end
+                        ? `Periode ${format(new Date(status.period_start), 'd MMM', { locale: idLocale })} – ${format(new Date(status.period_end), 'd MMM', { locale: idLocale })}`
+                        : formatTherapistPeriodLabel(t)}
+                    </span>
                   </span>
                 </div>
 
@@ -286,7 +286,7 @@ const TherapistSoapLockManager = () => {
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {status?.oldest_unfilled_age_days != null
-                        ? <>SOAP tertua menunggak <strong>{status.oldest_unfilled_age_days} hari</strong> / maks {status.max_age_days} hari</>
+                        ? <>Tunggakan tertua <strong>{status.oldest_unfilled_age_days} hari</strong> / maks {status.max_age_days} hari</>
                         : <>Aturan usia aktif, maks {status.max_age_days} hari</>}
                     </span>
                   </div>
@@ -416,7 +416,7 @@ const TherapistSoapLockManager = () => {
 
           <DialogFooter>
             <Button variant="outline" onClick={closeEdit}>Batal</Button>
-            <Button onClick={handleSaveOverride} disabled={savingOverride} className="bg-slate-900 hover:bg-slate-800">
+            <Button onClick={handleSaveOverride} disabled={savingOverride}>
               {savingOverride && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
             </Button>
           </DialogFooter>

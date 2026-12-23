@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import { motion } from 'framer-motion';
 import {
   User, Mail, Phone, Lock, Trash2,
@@ -127,19 +128,17 @@ const OwnerAccountManager = () => {
               animate={{ opacity: 1, scale: 1 }}
               className={`bg-white rounded-app border border-slate-200 shadow-sm overflow-hidden flex flex-col ${owner.is_active === false ? 'opacity-60' : ''}`}
             >
-              <div className="h-20 bg-slate-900 relative flex items-center justify-center">
-                <Crown className="text-amber-700 w-24 h-24 absolute -bottom-8 -right-8 opacity-20" />
+              <div className="h-20 bg-app-soft relative overflow-hidden flex items-center justify-center">
+                <Crown className="text-app-accent w-24 h-24 absolute -bottom-8 -right-8 opacity-10" />
                 <div className="z-10 flex flex-col items-center">
-                  <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">Owner{owner.is_active === false ? ' · Nonaktif' : ''}</span>
+                  <span className="text-xs font-bold text-app-accent uppercase tracking-widest">Owner{owner.is_active === false ? ' · Nonaktif' : ''}</span>
                 </div>
               </div>
 
               <div className="p-6 flex-1 flex flex-col gap-3">
-                <div className="-mt-12 mb-2 flex justify-center">
+                <div className="relative z-10 -mt-12 mb-2 flex justify-center">
                   <div className="w-16 h-16 rounded-full bg-white p-1 shadow-lg">
-                    <div className="w-full h-full rounded-full bg-slate-100 flex items-center justify-center">
-                      <User className="w-8 h-8 text-slate-500" />
-                    </div>
+                    <AvatarOrang nama={owner.full_name} foto={owner.avatar_url} className="h-full w-full" fallbackClassName="text-base" />
                   </div>
                 </div>
 

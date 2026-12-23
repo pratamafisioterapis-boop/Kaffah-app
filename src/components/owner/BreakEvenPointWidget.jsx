@@ -117,7 +117,7 @@ const BreakEvenPointWidget = ({ className }) => {
   const detailConfigs = useMemo(() => ({
     fixedCost: {
       title: 'Rincian Fixed Cost',
-      icon: <Wallet />, iconClassName: 'text-amber-400',
+      icon: <Wallet />, iconClassName: 'text-amber-600',
       totalAmount: totalFixedCost,
       emptyText: 'Belum ada fixed cost.',
       rows: [...items]
@@ -126,7 +126,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     expense: {
       title: 'Rincian Pengeluaran',
-      icon: <Receipt />, iconClassName: 'text-rose-400',
+      icon: <Receipt />, iconClassName: 'text-rose-600',
       periodLabel: expensePeriodLabel,
       totalAmount: ownerExpense + adminExpense,
       emptyText: 'Belum ada pengeluaran di periode ini.',
@@ -138,7 +138,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     transport: {
       title: 'Rincian Transport Terapis',
-      icon: <Bus />, iconClassName: 'text-cyan-400',
+      icon: <Bus />, iconClassName: 'text-cyan-600',
       periodLabel: expensePeriodLabel,
       totalAmount: transportTotal,
       emptyText: 'Belum ada transport terapis di periode ini.',
@@ -148,7 +148,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     incentive: {
       title: 'Rincian Insentif Terapis',
-      icon: <Coins />, iconClassName: 'text-emerald-400',
+      icon: <Coins />, iconClassName: 'text-emerald-600',
       periodLabel: expensePeriodLabel,
       totalAmount: incentiveTotal,
       emptyText: 'Belum ada insentif terapis di periode ini.',

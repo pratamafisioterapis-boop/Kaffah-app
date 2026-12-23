@@ -259,7 +259,7 @@ const OwnerPackageStatusManagement = () => {
 
       {/* Bulk Actions Bar */}
       {selectedIds.length > 0 && (
-        <div className="bg-slate-900 text-white p-3 rounded-app-sm flex items-center justify-between animate-in slide-in-from-top-2">
+        <div className="bg-app-soft text-app-ink p-3 rounded-app-sm flex items-center justify-between animate-in slide-in-from-top-2">
             <span className="text-sm font-medium pl-2">{selectedIds.length} paket dipilih</span>
             <div className="flex gap-2">
                 <Button 

@@ -130,7 +130,7 @@ const AdminChecklistManager = () => {
             Tampil di dashboard admin setiap hari.
           </p>
         </div>
-        <Button onClick={openAddDialog} className="bg-app-ink hover:bg-[#0b1830] gap-2 rounded-app">
+        <Button onClick={openAddDialog} className="bg-app-accent hover:bg-app-accent-hover gap-2 rounded-app">
           <Plus className="w-4 h-4" /> Tambah Task
         </Button>
       </div>
@@ -142,7 +142,7 @@ const AdminChecklistManager = () => {
           className={cn(
             "shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-app text-sm font-medium border transition-colors",
             scope === null
-              ? "bg-app-ink text-white border-app-ink"
+              ? "bg-app-accent text-white border-app-accent"
               : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
           )}
         >
@@ -156,7 +156,7 @@ const AdminChecklistManager = () => {
             className={cn(
               "shrink-0 px-3.5 py-2 rounded-app text-sm font-medium border transition-colors",
               scope === admin.id
-                ? "bg-app-ink text-white border-app-ink"
+                ? "bg-app-accent text-white border-app-accent"
                 : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
             )}
           >
@@ -255,7 +255,7 @@ const AdminChecklistManager = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
-            <Button onClick={() => handleSave(false)} disabled={isProcessing} className="bg-app-ink hover:bg-[#0b1830]">
+            <Button onClick={() => handleSave(false)} disabled={isProcessing} className="bg-app-accent hover:bg-app-accent-hover">
               {isProcessing && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
             </Button>
           </DialogFooter>
@@ -288,7 +288,7 @@ const AdminChecklistManager = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditOpen(false)}>Batal</Button>
-            <Button onClick={() => handleSave(true)} disabled={isProcessing} className="bg-app-ink hover:bg-[#0b1830]">
+            <Button onClick={() => handleSave(true)} disabled={isProcessing} className="bg-app-accent hover:bg-app-accent-hover">
               {isProcessing && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
             </Button>
           </DialogFooter>

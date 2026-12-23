@@ -639,27 +639,27 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
   return (
     <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden mt-6">
-      <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between md:items-center gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
           <p className="text-sm text-slate-500">{description}</p>
         </div>
-        <div className="flex gap-2">
+        <div className={isPackageType ? "flex gap-2" : "grid grid-cols-2 gap-2 sm:flex"}>
           {!isPackageType && (
-            <Button variant="outline" onClick={() => setIsPasteOpen(true)} className="text-slate-600 hover:text-app-accent">
+            <Button variant="outline" onClick={() => setIsPasteOpen(true)} className="px-3 text-slate-600 hover:text-app-accent">
               <ClipboardPaste className="w-4 h-4 mr-2" />
               Paste Banyak
             </Button>
           )}
-          <Button onClick={openAddDialog} className="bg-app-accent hover:bg-app-accent-hover">
+          <Button onClick={openAddDialog} className="px-3 bg-app-accent hover:bg-app-accent-hover">
             <Plus className="w-4 h-4 mr-2" />
             Tambah Baru
           </Button>
         </div>
       </div>
 
-      <div className="p-6">
-        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+      <div className="p-4 sm:p-6">
+        <div className="space-y-2 max-h-[500px] overflow-y-auto overflow-x-hidden pr-1">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-slate-300" /></div>
           ) : options.length === 0 ? (
@@ -704,11 +704,11 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center justify-between p-3 bg-white hover:bg-slate-50"
               >
-                <span className="text-slate-700 ml-4">
+                <span className="min-w-0 text-sm text-slate-700 ml-2 [overflow-wrap:anywhere]">
                   {opt.label}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -742,18 +742,18 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       key={opt.id}
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group flex items-center justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
+      className="group flex items-center justify-between gap-2 py-2 pl-4 pr-2 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
     >
-      <div className="flex flex-col">
-        <span className="font-medium text-slate-700 ml-2">{opt.label}</span>
+      <div className="flex min-w-0 flex-col">
+        <span className="text-sm font-medium text-slate-700 [overflow-wrap:anywhere]">{opt.label}</span>
         {isPackageType && opt.session_count && (
-          <span className="text-xs text-slate-500 ml-2 mt-1 flex items-center gap-2">
+          <span className="text-xs text-slate-500 mt-1 flex items-center gap-2">
             <Package className="w-3 h-3" />
             {opt.session_count} Sesi &bull; {opt.validity_days} Hari Aktif{opt.is_homecare && <> &bull; Homecare</>}
           </span>
         )}
         {isPaymentMethodType && (
-          <span className="text-xs text-slate-500 ml-2 mt-1 flex items-center gap-2">
+          <span className="text-xs text-slate-500 mt-1 flex items-center gap-2">
             <Building className="w-3 h-3" />
             {(() => {
               const acc = bankAccounts.find((b) => b.id === opt.bank_account_id);
@@ -762,7 +762,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
         <Button
           variant="ghost"
           size="icon"

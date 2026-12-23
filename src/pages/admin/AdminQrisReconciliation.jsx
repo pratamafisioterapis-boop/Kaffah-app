@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import PageHero from '@/components/shared/PageHero';
 import {
   UploadCloud, CheckCircle2, AlertTriangle, QrCode, Loader2, Trash2, Link2, Unlink,
   ChevronLeft, ChevronRight, ChevronDown, Clock, FileText, User, Hourglass,
@@ -669,7 +670,7 @@ const AdminQrisReconciliation = () => {
 
   return (
     <div
-      className="space-y-5 p-0 md:p-6 max-w-4xl mx-auto"
+      className="w-full space-y-5"
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(false); }}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
@@ -683,13 +684,15 @@ const AdminQrisReconciliation = () => {
         </div>
       )}
 
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Rekonsiliasi" highlight="QRIS" />
+
       {/* Header: navigasi tanggal + unggah */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-1 sm:justify-start">
           <Button size="icon" variant="outline" onClick={() => setDate(shiftDate(date, -1))} aria-label="Hari sebelumnya"><ChevronLeft className="w-4 h-4" /></Button>
           <Popover open={calOpen} onOpenChange={(o) => { if (o) setCalMonth(parseISO(date)); setCalOpen(o); }}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label="Pilih tanggal" className="px-2 sm:px-3 py-1.5 text-base sm:text-lg font-bold text-slate-900 hover:bg-slate-100 rounded-md leading-tight text-left">{fmtLong(date)}</button>
+              <button type="button" aria-label="Pilih tanggal" className="px-2 sm:px-3 py-1.5 text-[15px] sm:text-lg font-bold text-slate-900 hover:bg-slate-100 rounded-md leading-tight text-center whitespace-nowrap">{fmtLong(date)}</button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
               <Calendar
@@ -710,11 +713,13 @@ const AdminQrisReconciliation = () => {
             </PopoverContent>
           </Popover>
           <Button size="icon" variant="outline" onClick={() => setDate(shiftDate(date, 1))} disabled={date >= todayStr()} aria-label="Hari berikutnya"><ChevronRight className="w-4 h-4" /></Button>
-          {date !== todayStr() && <Button size="sm" variant="ghost" onClick={() => setDate(todayStr())}>Hari ini</Button>}
         </div>
-        <Button onClick={() => fileInputRef.current?.click()} disabled={busy} className="gap-2">
+        <div className="flex gap-2 sm:ml-auto">
+        {date !== todayStr() && <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setDate(todayStr())}>Hari ini</Button>}
+        <Button onClick={() => fileInputRef.current?.click()} disabled={busy} className="flex-1 gap-2 sm:flex-none">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />} Unggah PDF
         </Button>
+        </div>
       </div>
 
       {/* Konfirmasi bila PDF punya keanehan */}

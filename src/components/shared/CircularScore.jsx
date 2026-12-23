@@ -9,7 +9,7 @@ const CircularScore = ({ value, active, size = 112 }) => {
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
+        <circle cx="50" cy="50" r={radius} fill="none" className="stroke-slate-200" strokeWidth="8" />
         <circle
           cx="50" cy="50" r={radius} fill="none"
           stroke={active ? `url(#${gradientId})` : '#f59a00'}
@@ -27,7 +27,7 @@ const CircularScore = ({ value, active, size = 112 }) => {
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold text-white">{value}%</span>
+        <span className="text-2xl font-bold tabular-nums text-slate-900">{value}%</span>
         <span className="text-xs text-slate-500 uppercase tracking-wider">Skor</span>
       </div>
     </div>
