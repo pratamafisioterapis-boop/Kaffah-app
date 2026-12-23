@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "src/App.jsx": {
-    "mtime": 1797902003.6639626,
-    "seen": 1798045072.89155,
-    "ast_hash": "df592ebcd0a54cf05dc7b4ef7f5ca2a9",
+    "mtime": 1798044610.7829144,
+    "seen": 1798045737.5485058,
+    "ast_hash": "ee36eea0bc814057bb672ce45bee242f",
     "semantic_hash": ""
   },
   "src/components/AppointmentList.jsx": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "src/components/DashboardLayout.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915558,
-    "ast_hash": "3046cd8f2c38f8cb6d04ab42a618c4fc",
+    "mtime": 1798044610.2909143,
+    "seen": 1798045737.5485415,
+    "ast_hash": "eba03e170e728c22f5736b3009711b81",
     "semantic_hash": ""
   },
   "src/components/DashboardTopbar.jsx": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "src/components/KonversiDokterProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915656,
-    "ast_hash": "c54ebfe4cd7fc33306efab8ec86071ce",
+    "mtime": 1798044610.7869143,
+    "seen": 1798045737.5487025,
+    "ast_hash": "b66eb0d0539e21b6c3f29b7e124a8f39",
     "semantic_hash": ""
   },
   "src/components/MonthYearSelect.jsx": {
@@ -252,33 +252,33 @@
     "semantic_hash": ""
   },
   "src/components/PemilihDpcProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915699,
-    "ast_hash": "8983222210ac174c4accbbd5324b0d8b",
+    "mtime": 1798044610.7869143,
+    "seen": 1798045737.5487516,
+    "ast_hash": "2b64225b45e2dfb2e1c5492160eccf6b",
     "semantic_hash": ""
   },
   "src/components/PemilihProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915713,
-    "ast_hash": "01af09d264e6afc4ece7181c03c34699",
+    "mtime": 1798044610.7869143,
+    "seen": 1798045737.5487537,
+    "ast_hash": "84897fd0793b07e19969aff4d38425a3",
     "semantic_hash": ""
   },
   "src/components/PemilihRelawanProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915727,
-    "ast_hash": "962b1193f0f9801f9a8a7ecc4d0d326b",
+    "mtime": 1798044610.7869143,
+    "seen": 1798045737.5487556,
+    "ast_hash": "ead327e74fe676cfc80fadd42803cad6",
     "semantic_hash": ""
   },
   "src/components/ProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915744,
-    "ast_hash": "ba99d755b057fced659c38c45f9f7de5",
+    "mtime": 1798044663.3069162,
+    "seen": 1798045737.5487587,
+    "ast_hash": "d5cd2826d9d9b562ad706a446767c141",
     "semantic_hash": ""
   },
   "src/components/RotasiProtectedRoute.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915756,
-    "ast_hash": "571feadf8575cbaee6c62bdc900a3007",
+    "mtime": 1798044610.7909143,
+    "seen": 1798045737.5487611,
+    "ast_hash": "1b0d9663646b475b49f1092fefad782f",
     "semantic_hash": ""
   },
   "src/components/ScrollToTop.jsx": {
@@ -300,21 +300,21 @@
     "semantic_hash": ""
   },
   "src/components/admin/AdminAccountSettings.jsx": {
-    "mtime": 1797902003.6647713,
-    "seen": 1798045072.8915813,
-    "ast_hash": "fac0167b99423eff4df096c9dd6b3b6f",
+    "mtime": 1798044608.8109143,
+    "seen": 1798045737.5488207,
+    "ast_hash": "27980707f69e528db412dc5a92e29c4b",
     "semantic_hash": ""
   },
   "src/components/admin/AdminAccountingDashboard.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.8915832,
-    "ast_hash": "9f216786639e7c8e103a9f5b3f695c75",
+    "mtime": 1798044609.0909142,
+    "seen": 1798045737.5488236,
+    "ast_hash": "3533cddcc2c9ead3cb834ab6f1ac4822",
     "semantic_hash": ""
   },
   "src/components/admin/AdminAppointmentBooking.jsx": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8915844,
-    "ast_hash": "f5ebac82d54519554fa2c5ffc8016193",
+    "mtime": 1798045654.2629945,
+    "seen": 1798045737.5488255,
+    "ast_hash": "3bae0dc7e4d64e91558daf8f08ad9d44",
     "semantic_hash": ""
   },
   "src/components/admin/AdminAppointmentScheduler.jsx": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AdminDailyChecklistWidget.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.8915873,
-    "ast_hash": "e1a7d8fbdfcad00605407efc338afff8",
+    "mtime": 1798045136.1589332,
+    "seen": 1798045737.548851,
+    "ast_hash": "3f75625ba802e6a5d8c5f9d7c5dfae97",
     "semantic_hash": ""
   },
   "src/components/admin/AdminDashboardMetrics.jsx": {
@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AdminTherapistSwitcher.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.891591,
-    "ast_hash": "ec42e5e238f1c3b9b1d6a4ff7a6fa73d",
+    "mtime": 1798044610.2909143,
+    "seen": 1798045737.5488899,
+    "ast_hash": "cd3a70a41b4f207b438961e2a4ab7829",
     "semantic_hash": ""
   },
   "src/components/admin/AlkesInvoiceModal.jsx": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AlkesSalesDialog.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.8915937,
-    "ast_hash": "f039512284445792d374fdcf0f413966",
+    "mtime": 1798044608.2989142,
+    "seen": 1798045737.548911,
+    "ast_hash": "82e0050d88c1da69c11b3400ce53d862",
     "semantic_hash": ""
   },
   "src/components/admin/AppointmentDetailModal.jsx": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/AttendanceUploadModal.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.8915973,
-    "ast_hash": "791ca95d991b7c9c08bfa857f1cb59cc",
+    "mtime": 1798045062.001251,
+    "seen": 1798045737.5489485,
+    "ast_hash": "f297ecea1d3dd1cce720838ba8384b81",
     "semantic_hash": ""
   },
   "src/components/admin/CalendarView.jsx": {
@@ -414,9 +414,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/DailyEvaluationReadOnly.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.891606,
-    "ast_hash": "b213cbe8b1f26c9d30a9f1a7505d0d9e",
+    "mtime": 1798044608.638914,
+    "seen": 1798045737.5490556,
+    "ast_hash": "ef05b38a0261ec48158c35ea601a4124",
     "semantic_hash": ""
   },
   "src/components/admin/DailyEvaluationReportWidget.jsx": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/DailyRecap.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.89161,
-    "ast_hash": "5256b57007d19174463342703ee208e3",
+    "mtime": 1798044608.3349142,
+    "seen": 1798045737.5490937,
+    "ast_hash": "6f4ee6da1b4ce280541dfd33ef669142",
     "semantic_hash": ""
   },
   "src/components/admin/DailyRecapDetailModal.jsx": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/FollowUpCard.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.8916237,
-    "ast_hash": "48b72af5c5ad28147e729ab609dd8c15",
+    "mtime": 1798044609.3829143,
+    "seen": 1798045737.5493095,
+    "ast_hash": "2964ea55b079af0dd88203662636c575",
     "semantic_hash": ""
   },
   "src/components/admin/FollowUpCategory.jsx": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/FollowUpManagementPage.jsx": {
-    "mtime": 1797902003.6654415,
-    "seen": 1798045072.891627,
-    "ast_hash": "6e89197f5d374f9972cd457cb25ca220",
+    "mtime": 1798044609.3869143,
+    "seen": 1798045737.5493462,
+    "ast_hash": "9873812aa84ff5b0863cb240497b9f36",
     "semantic_hash": ""
   },
   "src/components/admin/FollowUpMessagePreview.jsx": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/InvoiceModal.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916316,
-    "ast_hash": "6a0e2e213d5ed474bb16164c002eb579",
+    "mtime": 1798045061.9908316,
+    "seen": 1798045737.5493712,
+    "ast_hash": "2c9ddf2865dc2ddb3be6307967eaa049",
     "semantic_hash": ""
   },
   "src/components/admin/InvoiceStatusButton.jsx": {
@@ -576,15 +576,15 @@
     "semantic_hash": ""
   },
   "src/components/admin/MedicalRecordsManagement.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.891638,
-    "ast_hash": "97b9cd8bd416ebffd3877f3168a16ea5",
+    "mtime": 1798045135.8291306,
+    "seen": 1798045737.549478,
+    "ast_hash": "aa83d0a4deeab29be35ccb0160891c01",
     "semantic_hash": ""
   },
   "src/components/admin/MedicalRecordsModal.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916388,
-    "ast_hash": "ecfbe4f65a6938c0551f2e4101610e63",
+    "mtime": 1798045149.1069336,
+    "seen": 1798045737.5494797,
+    "ast_hash": "05d26645ee70a6a8ba0c12de60b8f3f4",
     "semantic_hash": ""
   },
   "src/components/admin/OperationalDashboardUI.jsx": {
@@ -594,9 +594,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/PackagePaymentReceiptModal.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916407,
-    "ast_hash": "3258804f5ae0eb61c93ecf3342a99885",
+    "mtime": 1798044610.2949142,
+    "seen": 1798045737.5494986,
+    "ast_hash": "5c5cc4f1e9d0ce1801f6e74f2938bf5f",
     "semantic_hash": ""
   },
   "src/components/admin/PackageRecap.jsx": {
@@ -660,9 +660,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/PrepayPackagePanel.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916578,
-    "ast_hash": "b129c10d8125050d5fdda8d5a4a04c43",
+    "mtime": 1798045061.9901,
+    "seen": 1798045737.5496726,
+    "ast_hash": "1516e6bdc56b827e72d6e891efb808f9",
     "semantic_hash": ""
   },
   "src/components/admin/RecapRowMarks.jsx": {
@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/RenewPackageDialog.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916616,
-    "ast_hash": "c35258cfc1697a546c481c8bf0aaf15f",
+    "mtime": 1798044774.838517,
+    "seen": 1798045737.549694,
+    "ast_hash": "1a7815ec13c8dd890c645bdbbe21ce07",
     "semantic_hash": ""
   },
   "src/components/admin/SetDailyRecapTimeModal.jsx": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/TherapistWorkloadWidget.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.891665,
-    "ast_hash": "9fd2d9879bbfa1a1bd72a5d372e7d39f",
+    "mtime": 1798045061.9962196,
+    "seen": 1798045737.549731,
+    "ast_hash": "0c922c2fdc48be871a145cc437c30bb4",
     "semantic_hash": ""
   },
   "src/components/admin/TodaysOverviewWidget.jsx": {
@@ -708,105 +708,105 @@
     "semantic_hash": ""
   },
   "src/components/admin/WorkloadHint.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916728,
-    "ast_hash": "a196102993ed40504499a8fce9fe4242",
+    "mtime": 1798045583.2383857,
+    "seen": 1798045737.5497723,
+    "ast_hash": "add2963824dc7c8c78421a27db3b88a4",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminAccountingReport.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916743,
-    "ast_hash": "5fbe105a7f7ae684c6e9d7fdfb742390",
+    "mtime": 1798044609.0949142,
+    "seen": 1798045737.5497742,
+    "ast_hash": "a662386c29ee00458171ba82c911cfe2",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminExpenseDeleteConfirmationModal.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916767,
-    "ast_hash": "973e0b50ef66251e202ceb61b84e5b21",
+    "mtime": 1798044609.0949142,
+    "seen": 1798045737.5497754,
+    "ast_hash": "c23997bfa1acc1faecd8ff56f08311f7",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminExpenseEditModal.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.891678,
-    "ast_hash": "6178b420f1f66cd420fb0360671318a3",
+    "mtime": 1798044689.6082435,
+    "seen": 1798045737.5497773,
+    "ast_hash": "42f425369db9eb9c54b015a3a671db8d",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminExpenseForm.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916805,
-    "ast_hash": "5182f446caf2c87680c0a8c5d0f151e9",
+    "mtime": 1798045135.8304076,
+    "seen": 1798045737.5497785,
+    "ast_hash": "88db41310e1faac9d39d3c2a5ab5581c",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminExpenseList.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916821,
-    "ast_hash": "e4165c4844ce96397c9cb36b1ff173dc",
+    "mtime": 1798044609.1109142,
+    "seen": 1798045737.5497801,
+    "ast_hash": "1238c36ffc34ae986552b75464c4b2cb",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminIncomeDeleteConfirmationModal.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916833,
-    "ast_hash": "5a3838740bcc0fd3df347d3bd12ae14b",
+    "mtime": 1798044609.1109142,
+    "seen": 1798045737.5497816,
+    "ast_hash": "4d19118494d113cf64f77ba65d9ec68f",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminIncomeEditModal.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916843,
-    "ast_hash": "16690d09f531c68220108fc3daf07e24",
+    "mtime": 1798044609.1149142,
+    "seen": 1798045737.5497825,
+    "ast_hash": "23a060ff7e396b12f2ee115008d2a3a1",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminIncomeForm.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916857,
-    "ast_hash": "34df79f0fac051ee27482e8994a05a38",
+    "mtime": 1798045135.8305182,
+    "seen": 1798045737.549784,
+    "ast_hash": "f29a7c35ca70d3917f5e80e358a4f249",
     "semantic_hash": ""
   },
   "src/components/admin/accounting/AdminIncomeList.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.891687,
-    "ast_hash": "01e4312a6fc11bfd33ec09e48b688dc8",
+    "mtime": 1798044609.1229143,
+    "seen": 1798045737.5497859,
+    "ast_hash": "114c5853ff877467c1303b02f9f59703",
     "semantic_hash": ""
   },
   "src/components/admin/booking/BookedSlotDetailModal.jsx": {
-    "mtime": 1797902003.6700153,
-    "seen": 1798045072.8916886,
-    "ast_hash": "998e7fc9f588fd7a2519a1f8ecf0c984",
+    "mtime": 1798044608.2149143,
+    "seen": 1798045737.5497873,
+    "ast_hash": "01e879a05eeab34169abeca07f724964",
     "semantic_hash": ""
   },
   "src/components/admin/booking/HomecareShiftHint.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.89169,
-    "ast_hash": "1e449fbc42069dbf7e82c290cfbe2039",
+    "mtime": 1798044774.8396926,
+    "seen": 1798045737.549789,
+    "ast_hash": "d8b99011cd2434375f1a544cebd028e9",
     "semantic_hash": ""
   },
   "src/components/admin/booking/ManualBookingForm.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.8916929,
-    "ast_hash": "1d77ed592296e71153a8c462e41db6b8",
+    "mtime": 1798044656.9633725,
+    "seen": 1798045737.5497901,
+    "ast_hash": "5ad91a594aae4f4e617f1c452d2ffb1d",
     "semantic_hash": ""
   },
   "src/components/admin/booking/OwnerDiscountPanel.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.8916943,
-    "ast_hash": "515db05881ba778bc20d79504d35e7b2",
+    "mtime": 1798044774.8398914,
+    "seen": 1798045737.5497918,
+    "ast_hash": "ce32a7b5a0a41bf8cb0c0ad76db552df",
     "semantic_hash": ""
   },
   "src/components/admin/booking/RescheduleDragUI.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.891696,
-    "ast_hash": "b6f0af685ad59c3ab01f5a28bfaf39fc",
+    "mtime": 1798044636.9169066,
+    "seen": 1798045737.5497928,
+    "ast_hash": "09af77723f5548a8653c5f16dfb66685",
     "semantic_hash": ""
   },
   "src/components/admin/booking/ScheduleTemplateModal.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.891697,
-    "ast_hash": "671587b16fbe7328a850bf7df93d83f6",
+    "mtime": 1798044774.8400557,
+    "seen": 1798045737.5497947,
+    "ast_hash": "c07884df454fe062dfdc698324b769ed",
     "semantic_hash": ""
   },
   "src/components/admin/booking/SlotBookingForm.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.8916981,
-    "ast_hash": "7b0d60fc7536b1121b279267fd31efe1",
+    "mtime": 1798044608.2709143,
+    "seen": 1798045737.5497954,
+    "ast_hash": "bdfda3a64476b63fcd30868ebab69405",
     "semantic_hash": ""
   },
   "src/components/admin/booking/SlotGrid.jsx": {
@@ -816,9 +816,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/booking/TherapistCard.jsx": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8917034,
-    "ast_hash": "91a683a0dada179403c8b916483a2835",
+    "mtime": 1798044774.8404658,
+    "seen": 1798045737.5498216,
+    "ast_hash": "5f6eeb60573905eaf3f2d3f7ed1f230b",
     "semantic_hash": ""
   },
   "src/components/admin/booking/useAppointmentDrag.js": {
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/ClinicalDocumentHistory.jsx": {
-    "mtime": 1797902003.6705058,
-    "seen": 1798045072.8917058,
-    "ast_hash": "d54f6dce6041c51357d3a9f302aa8544",
+    "mtime": 1798044610.4509144,
+    "seen": 1798045737.5498433,
+    "ast_hash": "084c9d80ee9c7f353e5818d1d8cc51ab",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/ClinicalDocumentPreviewModal.jsx": {
@@ -840,21 +840,21 @@
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/DiagnosisServiceField.jsx": {
-    "mtime": 1797902003.6710496,
-    "seen": 1798045072.8917081,
-    "ast_hash": "f4e4a7aef7ea00c289c28bd702b3d78e",
+    "mtime": 1798044610.4549143,
+    "seen": 1798045737.5498657,
+    "ast_hash": "fb32f78c201c6a39ae06eb4ef153822c",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/ResumeMedisCpptDialog.jsx": {
-    "mtime": 1797902003.6710496,
-    "seen": 1798045072.8917124,
-    "ast_hash": "02c78012235bd1393b46dfdd4c1ebd62",
+    "mtime": 1798044608.6669142,
+    "seen": 1798045737.549889,
+    "ast_hash": "4056919323277dbe9d2d1a5d72ea57d0",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/ResumeMedisForm.jsx": {
-    "mtime": 1797902003.6710496,
-    "seen": 1798045072.8917143,
-    "ast_hash": "367dd9180abca2f7210498ff5b8ec2cf",
+    "mtime": 1798044774.840727,
+    "seen": 1798045737.5498905,
+    "ast_hash": "ec9fd9a147a7003320e6966946a55e42",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/ResumeMedisTemplate.jsx": {
@@ -870,9 +870,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/SuratKeteranganForm.jsx": {
-    "mtime": 1797902003.6710496,
-    "seen": 1798045072.8917196,
-    "ast_hash": "1862bed12312a5dc0b75fd15b736ffa4",
+    "mtime": 1798044610.4669142,
+    "seen": 1798045737.5499496,
+    "ast_hash": "05601e2cd2ab07b14d68a091b808abff",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/SuratKeteranganTemplate.jsx": {
@@ -882,9 +882,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/inventory/InventoryStockOverview.jsx": {
-    "mtime": 1797902003.6710496,
-    "seen": 1798045072.8917232,
-    "ast_hash": "9871523b3dcb97bfb49f5565daecd062",
+    "mtime": 1798044609.4629142,
+    "seen": 1798045737.54999,
+    "ast_hash": "d86cdebeb5176c8f2d6427c992f75de9",
     "semantic_hash": ""
   },
   "src/components/admin/inventory/InventoryTakeOutEditModal.jsx": {
@@ -894,15 +894,15 @@
     "semantic_hash": ""
   },
   "src/components/admin/inventory/InventoryTakeOutForm.jsx": {
-    "mtime": 1797902003.6717062,
-    "seen": 1798045072.8917253,
-    "ast_hash": "73ee5625a648385b123f4897dbb4f00b",
+    "mtime": 1798044609.4669142,
+    "seen": 1798045737.5500107,
+    "ast_hash": "349048c5f7fbd4c8aad0bded4b95a3df",
     "semantic_hash": ""
   },
   "src/components/admin/inventory/InventoryTakeOutHistory.jsx": {
-    "mtime": 1797902003.6717062,
-    "seen": 1798045072.891726,
-    "ast_hash": "9dda54d94711ef5afb6e4cff4e958a86",
+    "mtime": 1798044609.4709144,
+    "seen": 1798045737.5500124,
+    "ast_hash": "b7e3523d0ef80ee21f1cfc7d612c2311",
     "semantic_hash": ""
   },
   "src/components/admin/patients/PatientList.jsx": {
@@ -912,9 +912,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/patients/SendClinaraDialog.jsx": {
-    "mtime": 1797902003.671862,
-    "seen": 1798045072.8917282,
-    "ast_hash": "11b1c143a5ef2c48107347d86b91284a",
+    "mtime": 1798044774.8409512,
+    "seen": 1798045737.5500333,
+    "ast_hash": "fedee04e55677f2328eb8f3928289644",
     "semantic_hash": ""
   },
   "src/components/clinic-landing/ClinicLandingRenderer.jsx": {
@@ -1008,57 +1008,57 @@
     "semantic_hash": ""
   },
   "src/components/owner/AccountClinicManager.jsx": {
-    "mtime": 1797902003.6726832,
-    "seen": 1798045072.8917606,
-    "ast_hash": "8e6644c334b8ba4fbcf090b30cb8bf2b",
+    "mtime": 1798045136.078933,
+    "seen": 1798045737.550403,
+    "ast_hash": "70f970965ef14d1bedea09b29301a772",
     "semantic_hash": ""
   },
   "src/components/owner/AccountingCategoryManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891762,
-    "ast_hash": "b320d27e44d4aa0d57e913d584f00d1f",
+    "mtime": 1798045149.7509336,
+    "seen": 1798045737.5504048,
+    "ast_hash": "9b03331b0f3c1c5ff878fc0303f16a34",
     "semantic_hash": ""
   },
   "src/components/owner/AccountingReport.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891763,
-    "ast_hash": "5aec372a1fb89f5dfa930f721acf155c",
+    "mtime": 1798044609.1309142,
+    "seen": 1798045737.5504062,
+    "ast_hash": "6deb24d31e00cbf66ca66112306df920",
     "semantic_hash": ""
   },
   "src/components/owner/AdminChecklistHistory.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891764,
-    "ast_hash": "1f99dc6e6ece0038b6db7abc526d82b6",
+    "mtime": 1798044610.3829143,
+    "seen": 1798045737.5504076,
+    "ast_hash": "b6c69804d4782e03f49f3d9a8a532d11",
     "semantic_hash": ""
   },
   "src/components/owner/AdminChecklistManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917649,
-    "ast_hash": "7061cae9c92e41c99b9e666d7bb80c59",
+    "mtime": 1798045149.7989335,
+    "seen": 1798045737.5504093,
+    "ast_hash": "58c7df05e268f6a55d5b3a48475c9f9a",
     "semantic_hash": ""
   },
   "src/components/owner/AdminManagementPage.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891766,
-    "ast_hash": "94ac81f4743334713115f976a96a2306",
+    "mtime": 1798044610.3869143,
+    "seen": 1798045737.5504107,
+    "ast_hash": "a4d27ec93b3756486dc21ac76bf81bae",
     "semantic_hash": ""
   },
   "src/components/owner/AdminManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891767,
-    "ast_hash": "3903d3014a4b4c7d059a1529a52ff20d",
+    "mtime": 1798044774.8427906,
+    "seen": 1798045737.5504122,
+    "ast_hash": "73d73502ff5c4691ed4c396ab83bb88c",
     "semantic_hash": ""
   },
   "src/components/owner/BSIBelumMasukTab.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917758,
-    "ast_hash": "ef5ccd541e3d57ced3f3316e18518ded",
+    "mtime": 1798045061.9986618,
+    "seen": 1798045737.5504231,
+    "ast_hash": "06910b7f905c67006e2d746ca2911861",
     "semantic_hash": ""
   },
   "src/components/owner/BadgeManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917775,
-    "ast_hash": "7ab672b5e9e65d73356ddc34a1d15737",
+    "mtime": 1798045149.9149337,
+    "seen": 1798045737.5504243,
+    "ast_hash": "30f20b00068230e3e5c899210258caa1",
     "semantic_hash": ""
   },
   "src/components/owner/BepItemDetailModal.jsx": {
@@ -1068,15 +1068,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/BreakEvenPointWidget.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917804,
-    "ast_hash": "4ddaaaa80de2951f01099735931d3af8",
+    "mtime": 1798045061.9976916,
+    "seen": 1798045737.550446,
+    "ast_hash": "9c6048013b0a0401061aaf5d86129af3",
     "semantic_hash": ""
   },
   "src/components/owner/ClinicOperatingHoursSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917835,
-    "ast_hash": "bad585467a987a6925e99f3f7dc339df",
+    "mtime": 1798044608.8669143,
+    "seen": 1798045737.5504491,
+    "ast_hash": "a95958bd4987404ac14c2bbb6fcdeb8e",
     "semantic_hash": ""
   },
   "src/components/owner/CombinedFinanceReport.jsx": {
@@ -1092,15 +1092,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/DiagnosisServiceManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917878,
-    "ast_hash": "6e35b7708c5ba8751bcfa3803233b044",
+    "mtime": 1798045149.9989336,
+    "seen": 1798045737.5504866,
+    "ast_hash": "08630b9242f13d9b7dea4e23baa4066a",
     "semantic_hash": ""
   },
   "src/components/owner/DomainSettingsManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917887,
-    "ast_hash": "b4943c06818ee91833db87edbbf98882",
+    "mtime": 1798045136.0829332,
+    "seen": 1798045737.5504878,
+    "ast_hash": "ae240aa238849b1eae289ec0e5753831",
     "semantic_hash": ""
   },
   "src/components/owner/ExpenseCategoryWidget.jsx": {
@@ -1116,33 +1116,33 @@
     "semantic_hash": ""
   },
   "src/components/owner/FixedCostManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891795,
-    "ast_hash": "85f335aa67fe3469f4f300f447258e7d",
+    "mtime": 1798045150.0629337,
+    "seen": 1798045737.5505245,
+    "ast_hash": "97705898f3d013d09d1a74af16e118c9",
     "semantic_hash": ""
   },
   "src/components/owner/GoogleDriveSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917992,
-    "ast_hash": "e9e5f609efc0b2b7626ae9ea2324c72e",
+    "mtime": 1798044608.9069142,
+    "seen": 1798045737.5505292,
+    "ast_hash": "3df212df4cc61093803a3dd7a62fd797",
     "semantic_hash": ""
   },
   "src/components/owner/GoogleReviewSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918004,
-    "ast_hash": "b2595a4f7c7af25e3389310c7b85def0",
+    "mtime": 1798045136.0869331,
+    "seen": 1798045737.5505302,
+    "ast_hash": "de469ddb1b3c71fc8de7f210e154ac80",
     "semantic_hash": ""
   },
   "src/components/owner/GoogleSheetsSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918014,
-    "ast_hash": "da7847edd9d95cff7015a839dd515cf3",
+    "mtime": 1798044774.8451388,
+    "seen": 1798045737.5505316,
+    "ast_hash": "bf10e19dcc2e8bce28305b4dbe06d098",
     "semantic_hash": ""
   },
   "src/components/owner/HomecareTimeAudit.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918023,
-    "ast_hash": "e4e47ffd8193e57f87d3568f7571dfb7",
+    "mtime": 1798044609.1389143,
+    "seen": 1798045737.5505326,
+    "ast_hash": "a3f94d40a8372925775fbd251dc56653",
     "semantic_hash": ""
   },
   "src/components/owner/ImportPackageCSVModal.jsx": {
@@ -1152,63 +1152,63 @@
     "semantic_hash": ""
   },
   "src/components/owner/JournalKnowledgeBaseManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918061,
-    "ast_hash": "c4afe4511d79ff1cb2ef90c9cee76a8d",
+    "mtime": 1798044774.8454168,
+    "seen": 1798045737.5505528,
+    "ast_hash": "d9f6e997f27a22414f46d2b7c39c63bf",
     "semantic_hash": ""
   },
   "src/components/owner/LandingPageManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918073,
-    "ast_hash": "c71f554aa9f3c738990c7a9858e04853",
+    "mtime": 1798045136.094933,
+    "seen": 1798045737.5505545,
+    "ast_hash": "1baac34e10fe5fd59c5c0a97c6d6580d",
     "semantic_hash": ""
   },
   "src/components/owner/MediaAssetGallery.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918083,
-    "ast_hash": "63b0bcea421d047ae510a1594adcd4e6",
+    "mtime": 1798044662.4069161,
+    "seen": 1798045737.5505562,
+    "ast_hash": "c0e86165fbc8cb1c94c19dae6d22160f",
     "semantic_hash": ""
   },
   "src/components/owner/MediaAssetManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918092,
-    "ast_hash": "f7337b320c2bdf4b9d03f8e42e2015a6",
+    "mtime": 1798044608.9429142,
+    "seen": 1798045737.5505579,
+    "ast_hash": "d550daf5498160c568fc8c1298153440",
     "semantic_hash": ""
   },
   "src/components/owner/ModalAwalManagement.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891811,
-    "ast_hash": "418753d4574c8594bfdf84f68ca26834",
+    "mtime": 1798045150.2109337,
+    "seen": 1798045737.5505593,
+    "ast_hash": "d1c3acf5daac047b10fe98a20db5353e",
     "semantic_hash": ""
   },
   "src/components/owner/MouManagerModal.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918123,
-    "ast_hash": "2f16f87ee85bcb706e8371f6c63abb54",
+    "mtime": 1798045150.2429335,
+    "seen": 1798045737.5505605,
+    "ast_hash": "0c369e485d68c04863907a59498a290d",
     "semantic_hash": ""
   },
   "src/components/owner/NationalHolidayManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918133,
-    "ast_hash": "b0177cfb0ad0e8aa728e551ab2d84398",
+    "mtime": 1798044662.5349162,
+    "seen": 1798045737.550562,
+    "ast_hash": "905b0d12261f950d4e883deeb96ef110",
     "semantic_hash": ""
   },
   "src/components/owner/OnboardingChecklist.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918145,
-    "ast_hash": "145eca87f91e2b20466c0efb07e9b658",
+    "mtime": 1798044609.5069141,
+    "seen": 1798045737.550563,
+    "ast_hash": "b68e52751e934000a8072abc81f999b6",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerAccountManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918154,
-    "ast_hash": "f8834177341d6c560f9dd276d0b16ee5",
+    "mtime": 1798044610.7229142,
+    "seen": 1798045737.550564,
+    "ast_hash": "59462f34f696065359ca0add1b32baa4",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerAccountSwitcher.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8918164,
-    "ast_hash": "6991039327176abe4f237ea210e8c383",
+    "mtime": 1798044610.3069143,
+    "seen": 1798045737.5505655,
+    "ast_hash": "5a78565e4fb1e27ab1f9d1f791a20437",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerAppointmentList.jsx": {
@@ -1218,39 +1218,39 @@
     "semantic_hash": ""
   },
   "src/components/owner/OwnerBankAccountManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891819,
-    "ast_hash": "53b34ed8ac90433a2416b307e6dc6b0a",
+    "mtime": 1798045135.8298686,
+    "seen": 1798045737.550584,
+    "ast_hash": "00ed601d5f7b85b83da49870d8ef8971",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerBookingCalendar.jsx": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8918202,
-    "ast_hash": "aa99a501b0bbd4e79408b1ce5a7b6f14",
+    "mtime": 1798045627.592754,
+    "seen": 1798045737.550585,
+    "ast_hash": "79b0fa38dccd3710394f640faaef58ff",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerDailyRecap.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918214,
-    "ast_hash": "1ac6d549163d5e48f6f364e42d80db89",
+    "mtime": 1798044662.1069162,
+    "seen": 1798045737.5505862,
+    "ast_hash": "3099b6a27fd72cdbc68f256f04f75c11",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerFinanceDashboard.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918226,
-    "ast_hash": "a62933a9d240def8d297de049df68b99",
+    "mtime": 1798045135.8306885,
+    "seen": 1798045737.5505872,
+    "ast_hash": "87a6c9757d904aa3e341235f03a21ca0",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerFinanceForm.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918235,
-    "ast_hash": "3af9853d974b085a4a85b80769d977bf",
+    "mtime": 1798045148.4695418,
+    "seen": 1798045737.5505881,
+    "ast_hash": "2b65f261f6a2555e9deeb11e31463bc6",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerManagementPage.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918247,
-    "ast_hash": "416ab4eeaf00f79ef47bf86ae0cab8d6",
+    "mtime": 1798044610.7229142,
+    "seen": 1798045737.550589,
+    "ast_hash": "5b7f728a951d4053bbc0fc31a3fa31a5",
     "semantic_hash": ""
   },
   "src/components/owner/OwnerOperationalMetrics.jsx": {
@@ -1338,15 +1338,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/PayrollManagerModal.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918397,
-    "ast_hash": "6f666945586ba42e4e60a9e9442dfbc5",
+    "mtime": 1798045150.4269335,
+    "seen": 1798045737.550824,
+    "ast_hash": "a0e46c7263face28a2a43dae94f2d860",
     "semantic_hash": ""
   },
   "src/components/owner/PriceCatalogManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918421,
-    "ast_hash": "9d9554f56ba28395730f826ceb00339d",
+    "mtime": 1798044608.9749143,
+    "seen": 1798045737.5508416,
+    "ast_hash": "a01f5b82998ccc911bf73fd5cf97e336",
     "semantic_hash": ""
   },
   "src/components/owner/ProfitMarginTrendWidget.jsx": {
@@ -1356,15 +1356,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/PromoDiscountWidget.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918438,
-    "ast_hash": "90bb91942ce78d14a5b76cab851db281",
+    "mtime": 1798045061.9980173,
+    "seen": 1798045737.5508595,
+    "ast_hash": "ad0b44116bb6afadde6b5485a49d0af6",
     "semantic_hash": ""
   },
   "src/components/owner/RemunerationManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918445,
-    "ast_hash": "2d345b757d7fa70fd51c12a8564a3408",
+    "mtime": 1798045150.4829335,
+    "seen": 1798045737.550861,
+    "ast_hash": "7347f045a00ce622e1772212a5a0b0bc",
     "semantic_hash": ""
   },
   "src/components/owner/RevenueOverview.jsx": {
@@ -1374,63 +1374,63 @@
     "semantic_hash": ""
   },
   "src/components/owner/SalaryCalculator.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918464,
-    "ast_hash": "db32fcd385d0f7491bee247940e02c8b",
+    "mtime": 1798044774.8468125,
+    "seen": 1798045737.5508797,
+    "ast_hash": "d15c55191c803a05cf709a52dd317082",
     "semantic_hash": ""
   },
   "src/components/owner/ServiceRateManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918474,
-    "ast_hash": "f298c7881171361a8169bc0794676dc3",
+    "mtime": 1798045150.5269337,
+    "seen": 1798045737.5508814,
+    "ast_hash": "33179b550004251ed1576dea02dd41ed",
     "semantic_hash": ""
   },
   "src/components/owner/SettingsPage.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891848,
-    "ast_hash": "2b3701ab44695a755b5b1a4e88a715b6",
+    "mtime": 1798045150.5709336,
+    "seen": 1798045737.5508826,
+    "ast_hash": "23d02f104f8f053fb12a0caf391cbe21",
     "semantic_hash": ""
   },
   "src/components/owner/SoapFirstOverrides.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918493,
-    "ast_hash": "7c91b19f78fb039c5d70ff8454b8e5cf",
+    "mtime": 1798045136.374933,
+    "seen": 1798045737.550884,
+    "ast_hash": "d4aac4f69438ab1f87112a06b7eff279",
     "semantic_hash": ""
   },
   "src/components/owner/SoapFirstSettingsPanel.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.89185,
-    "ast_hash": "dd4d37ed15d2a989c5f1715af86a3f97",
+    "mtime": 1798044689.6098108,
+    "seen": 1798045737.5508854,
+    "ast_hash": "f0aef503639c6558e4b1ac7415fd4f31",
     "semantic_hash": ""
   },
   "src/components/owner/SubjectiveTemplateManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918507,
-    "ast_hash": "2f5aaf97de16b5c9466982ee62346713",
+    "mtime": 1798045136.114933,
+    "seen": 1798045737.5508866,
+    "ast_hash": "69484afc4f47e5a8b64ac2f01a7c44c0",
     "semantic_hash": ""
   },
   "src/components/owner/TargetFillReminder.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918517,
-    "ast_hash": "a404c15c7e61e0eb0ac30013a65c25db",
+    "mtime": 1798044609.5109143,
+    "seen": 1798045737.5508876,
+    "ast_hash": "5df95b4d25a62808c8f08ce00355dfe5",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistDriveUploadsManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918526,
-    "ast_hash": "f59c0035648a54e00c76118a2fe7cd15",
+    "mtime": 1798044609.0349143,
+    "seen": 1798045737.550889,
+    "ast_hash": "4605e2244282389b77a4f59d88053379",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918545,
-    "ast_hash": "570efaed76cfa69db8b66210ac0dce5b",
+    "mtime": 1798045150.7269337,
+    "seen": 1798045737.550892,
+    "ast_hash": "70e2f51465f5a5cf938eaf46092e2696",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistMonthlyReportManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918557,
-    "ast_hash": "1dd848032e3cc4067182e5114bcb28b6",
+    "mtime": 1798045150.7349336,
+    "seen": 1798045737.5508933,
+    "ast_hash": "45c86bbfd908a35d7f27302b34b121c0",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistPickerGrid.jsx": {
@@ -1440,81 +1440,81 @@
     "semantic_hash": ""
   },
   "src/components/owner/TherapistScheduleForm.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918574,
-    "ast_hash": "2750d553c276117502f4ea99bf64dd95",
+    "mtime": 1798045150.7629335,
+    "seen": 1798045737.5509117,
+    "ast_hash": "659e18f9d51cc1a9a8124748ecce89c8",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistScheduleManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918586,
-    "ast_hash": "14f9d453cd00fdcd1f285afebc05fcda",
+    "mtime": 1798044609.2949142,
+    "seen": 1798045737.550913,
+    "ast_hash": "77b33d5de7d26e1f05bf1ed65c4da4d1",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistScheduleOverrideForm.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918595,
-    "ast_hash": "ad18a216249dd1d3c0c3c8f65e2ca5a2",
+    "mtime": 1798044774.8612657,
+    "seen": 1798045737.550914,
+    "ast_hash": "e44c148d7b803f2879f5172271d5f660",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistScheduleOverrideList.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918605,
-    "ast_hash": "3ea740b18743de1b042c599ee11f0fd1",
+    "mtime": 1798044609.3029141,
+    "seen": 1798045737.5509152,
+    "ast_hash": "2e8f307b5e75716180bfab3a84713d81",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistScheduleOverrideManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918614,
-    "ast_hash": "491a892a640a63c92fa0abb091e079b8",
+    "mtime": 1798044609.3029141,
+    "seen": 1798045737.5509164,
+    "ast_hash": "9ac395bdb94433fd9ca1b2aca68e675d",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistSoapLockManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918622,
-    "ast_hash": "164cede109a1d5080bc81113b21272b4",
+    "mtime": 1798045150.8269336,
+    "seen": 1798045737.5509179,
+    "ast_hash": "bdd19eb2f05880ee57556ea3919c3e02",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistTargetManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891863,
-    "ast_hash": "1af2204d5369e798b37106dc4a0cb324",
+    "mtime": 1798045150.8469336,
+    "seen": 1798045737.5509195,
+    "ast_hash": "d94a564fa9032ee03a9770af48281d63",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistTimeOffForm.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891864,
-    "ast_hash": "c150ffd6be264e5343ee6f14e470f35e",
+    "mtime": 1798044609.3309143,
+    "seen": 1798045737.5509207,
+    "ast_hash": "f04c1635556869f4c3916d015f377d75",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistTimeOffList.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891865,
-    "ast_hash": "eac25e980e6dacddc09faf5bc93d68b7",
+    "mtime": 1798045150.8789337,
+    "seen": 1798045737.550922,
+    "ast_hash": "c23608bafdda7a04401353021ea6eeeb",
     "semantic_hash": ""
   },
   "src/components/owner/TherapistTimeOffManager.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891866,
-    "ast_hash": "59a5c01f958538688f098c21ff490122",
+    "mtime": 1798044609.3389142,
+    "seen": 1798045737.5509233,
+    "ast_hash": "ecffe281addc446f3bf952832c863823",
     "semantic_hash": ""
   },
   "src/components/owner/WarningLetterManagerModal.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918667,
-    "ast_hash": "867a9cc2a6c53d63ade64abd9a345adb",
+    "mtime": 1798045150.9149337,
+    "seen": 1798045737.5509243,
+    "ast_hash": "8be32cd4c94301c38936cd4244238e7d",
     "semantic_hash": ""
   },
   "src/components/owner/WeeklyScheduleView.jsx": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8918674,
-    "ast_hash": "7fcc3f9ea44ba2a67625f150596a743f",
+    "mtime": 1798044608.1829143,
+    "seen": 1798045737.5509253,
+    "ast_hash": "7eebe5366361d65c78893f00b57b262a",
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppCloudPanel.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918712,
-    "ast_hash": "ce18ecec2449b01255103a6f6f3ef509",
+    "mtime": 1798044774.8635678,
+    "seen": 1798045737.55093,
+    "ast_hash": "a931dfd2242a1ad43ff961f07fa29d50",
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppLogs.jsx": {
@@ -1530,15 +1530,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppScheduleConfig.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891874,
-    "ast_hash": "98436114156253d3ea930e9a0f5cd818",
+    "mtime": 1798044662.482916,
+    "seen": 1798045737.5509655,
+    "ast_hash": "a7b59f9a8037c50fb7fb9dac406c73c6",
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppSettings.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.891875,
-    "ast_hash": "e2a75634647ef7734674d11a2ae75575",
+    "mtime": 1798044662.4909163,
+    "seen": 1798045737.5509667,
+    "ast_hash": "51ccac6e7e469834c42c73b059104e42",
     "semantic_hash": ""
   },
   "src/components/owner/finance/AnimatedNumber.jsx": {
@@ -1590,15 +1590,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryItemForm.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.891883,
-    "ast_hash": "759ca2fcd8f305087643db8323a9e77a",
+    "mtime": 1798044689.6099715,
+    "seen": 1798045737.5511148,
+    "ast_hash": "e6019eb351be8422a0fbb1a2797e3934",
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryItemList.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.8918839,
-    "ast_hash": "00f67221d0a617b164555526ca61c66e",
+    "mtime": 1798044609.5189142,
+    "seen": 1798045737.5511158,
+    "ast_hash": "0c7e47a1700405ff1cead0eb3ac1f286",
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryMonthlyTakeOut.jsx": {
@@ -1608,21 +1608,21 @@
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryPendingOrders.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.8918858,
-    "ast_hash": "4fe6efc0cd0a898b8e32ce5e3214dd1d",
+    "mtime": 1798044609.5269144,
+    "seen": 1798045737.5511343,
+    "ast_hash": "d4e2e94e4e56946fe20a1d25f97b37f1",
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryPurchaseHistoryModal.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.891887,
-    "ast_hash": "659003807a22823d6dbff3f4ec6e64a8",
+    "mtime": 1798044609.5309143,
+    "seen": 1798045737.5511355,
+    "ast_hash": "442a5e96e1583a6248f6a7c3af1d4582",
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryRestockModal.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.8918877,
-    "ast_hash": "e1bafc1ed80be72c968c5b962202fb1b",
+    "mtime": 1798044689.6103544,
+    "seen": 1798045737.5511367,
+    "ast_hash": "f5d9c9bc39bffa3eb3bb0219d71c1796",
     "semantic_hash": ""
   },
   "src/components/owner/inventory/InventoryStockInEditModal.jsx": {
@@ -1632,9 +1632,9 @@
     "semantic_hash": ""
   },
   "src/components/owner/inventory/SellableToggle.jsx": {
-    "mtime": 1797902003.6795847,
-    "seen": 1798045072.8918893,
-    "ast_hash": "a673250321b15c7cbc40d9d2c37a51d4",
+    "mtime": 1798044609.5309143,
+    "seen": 1798045737.5511568,
+    "ast_hash": "641dbe5e320ff017df9b73af45413db1",
     "semantic_hash": ""
   },
   "src/components/owner/operational/BulletChartTargetVsRealization.jsx": {
@@ -1662,15 +1662,15 @@
     "semantic_hash": ""
   },
   "src/components/owner/operational/PromoUsageWidget.jsx": {
-    "mtime": 1797902003.6799576,
-    "seen": 1798045072.8918946,
-    "ast_hash": "c4612b4b1e4595579515025f3f02944a",
+    "mtime": 1798045136.162933,
+    "seen": 1798045737.551229,
+    "ast_hash": "b0c531b247f89784a551be9795eed07b",
     "semantic_hash": ""
   },
   "src/components/owner/operational/ServiceDistributionChart.jsx": {
-    "mtime": 1797902003.6799576,
-    "seen": 1798045072.8918953,
-    "ast_hash": "a9635cc9bfd6ba5f23394475953dbfff",
+    "mtime": 1798044609.5429142,
+    "seen": 1798045737.55123,
+    "ast_hash": "958f3944475cc39b894b39a23dbe3902",
     "semantic_hash": ""
   },
   "src/components/owner/operational/SessionTimelinessChart.jsx": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "src/components/owner/operational/TherapistStatusCards.jsx": {
-    "mtime": 1797902003.6799576,
-    "seen": 1798045072.891899,
-    "ast_hash": "26d49c7066e1fa82e0f65e2b3b05d21b",
+    "mtime": 1798044609.5469143,
+    "seen": 1798045737.55131,
+    "ast_hash": "d4fd894b1805b4f477905e8c194cba98",
     "semantic_hash": ""
   },
   "src/components/owner/operational/TrendSessionChart.jsx": {
@@ -1776,9 +1776,9 @@
     "semantic_hash": ""
   },
   "src/components/portal/ExerciseIllustrationViewer.jsx": {
-    "mtime": 1797902003.6805758,
-    "seen": 1798045072.8919125,
-    "ast_hash": "1e93ff3ca65aa45d440f4b3e2e03f122",
+    "mtime": 1798044610.3269143,
+    "seen": 1798045737.5515606,
+    "ast_hash": "ab57cf69441a1d21d8eb7834f0b8ee8f",
     "semantic_hash": ""
   },
   "src/components/public/BookingSuccessScreen.jsx": {
@@ -1890,15 +1890,15 @@
     "semantic_hash": ""
   },
   "src/components/shared/DailyRecapDetailModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.891934,
-    "ast_hash": "4d9d09895f77fb8d0b9eba67bd15abd2",
+    "mtime": 1798045151.1869335,
+    "seen": 1798045737.5518813,
+    "ast_hash": "0dd63d4a3f3f8f8fef86aa1ac21071b4",
     "semantic_hash": ""
   },
   "src/components/shared/DailyRecapModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919349,
-    "ast_hash": "effd9f40ec065a02c24369ad4b86b87d",
+    "mtime": 1798045151.3029337,
+    "seen": 1798045737.5518827,
+    "ast_hash": "3c5fdbb88da4116150591f97024d2d0d",
     "semantic_hash": ""
   },
   "src/components/shared/DateRangeFilter.jsx": {
@@ -1932,9 +1932,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/ImportPatientExcelModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919404,
-    "ast_hash": "0510202745b0ae6d1de42f756672b8a0",
+    "mtime": 1798044662.2949162,
+    "seen": 1798045737.551968,
+    "ast_hash": "3029d6c6d18a46bcaa0ab047b69a4652",
     "semantic_hash": ""
   },
   "src/components/shared/LazyOnVisible.jsx": {
@@ -1944,15 +1944,15 @@
     "semantic_hash": ""
   },
   "src/components/shared/LeaveRequestCard.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919418,
-    "ast_hash": "e3e7718d3f95f82696125ed7c045ede9",
+    "mtime": 1798044774.8668287,
+    "seen": 1798045737.5519857,
+    "ast_hash": "1be514eb71d23097f24073fef66bd5a3",
     "semantic_hash": ""
   },
   "src/components/shared/LeaveRequestReview.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.891943,
-    "ast_hash": "8cfa2a24311f6e8a93f092abf089e92f",
+    "mtime": 1798045136.154933,
+    "seen": 1798045737.5519876,
+    "ast_hash": "772f0864ec2888fdbe16d0231db950e5",
     "semantic_hash": ""
   },
   "src/components/shared/Loader.jsx": {
@@ -1974,15 +1974,15 @@
     "semantic_hash": ""
   },
   "src/components/shared/NotificationPreferencesCard.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919466,
-    "ast_hash": "cc20b67afc937e3bd68fcb73b6030120",
+    "mtime": 1798044609.0869143,
+    "seen": 1798045737.5520403,
+    "ast_hash": "c230d92df6bc925eab8f749e6a2b0ac8",
     "semantic_hash": ""
   },
   "src/components/shared/PackageHistoryModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919477,
-    "ast_hash": "ea9c7837edcf453ad88b9e18e74419fe",
+    "mtime": 1798044610.3109143,
+    "seen": 1798045737.5520415,
+    "ast_hash": "46697029fa9757eee2f4d30eec1ba62c",
     "semantic_hash": ""
   },
   "src/components/shared/PackageInfoCard.jsx": {
@@ -2010,21 +2010,21 @@
     "semantic_hash": ""
   },
   "src/components/shared/PatientModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.891952,
-    "ast_hash": "7a8d12c158eff13b99461150adb045d2",
+    "mtime": 1798045061.9925723,
+    "seen": 1798045737.5521102,
+    "ast_hash": "e1e4de120d84d54477bec379ab64082f",
     "semantic_hash": ""
   },
   "src/components/shared/PatientPortalInbox.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919535,
-    "ast_hash": "28a45580270bc92b4c3d00b9591fb00d",
+    "mtime": 1798044610.7629142,
+    "seen": 1798045737.5521116,
+    "ast_hash": "890e2e2abe6ef1f109a89620d2dfd64c",
     "semantic_hash": ""
   },
   "src/components/shared/PatientPreviewModal.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919542,
-    "ast_hash": "cb070fba980ee259193f7d56f4905167",
+    "mtime": 1798044608.7149143,
+    "seen": 1798045737.552113,
+    "ast_hash": "5408f9cf19e527c3e438307b9088eb96",
     "semantic_hash": ""
   },
   "src/components/shared/PdfPreviewModal.jsx": {
@@ -2034,27 +2034,27 @@
     "semantic_hash": ""
   },
   "src/components/shared/RecapInvoiceItems.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919559,
-    "ast_hash": "38386876e90af6bb07f92fdcedd35b6b",
+    "mtime": 1798044608.4709141,
+    "seen": 1798045737.5521312,
+    "ast_hash": "b5450dea5a830ba30e8f5663e8381138",
     "semantic_hash": ""
   },
   "src/components/shared/RecapSoapPreviewDialog.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.891957,
-    "ast_hash": "aaa7f549941b1575a0796c6a1455c4d4",
+    "mtime": 1798045151.4189336,
+    "seen": 1798045737.5521326,
+    "ast_hash": "e9675ffba2a48caec42fe68fa5cbfc1d",
     "semantic_hash": ""
   },
   "src/components/shared/RecapVitalsDialog.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919578,
-    "ast_hash": "a54a974f6cffcfdf1b54ffa5c3faad4d",
+    "mtime": 1798044774.8687289,
+    "seen": 1798045737.5521345,
+    "ast_hash": "43cbeffac6232c3354a4fd1417070bbd",
     "semantic_hash": ""
   },
   "src/components/shared/RevokeApprovalDialog.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.89196,
-    "ast_hash": "8051603a674fc93e6627649c544d30b9",
+    "mtime": 1798045136.154933,
+    "seen": 1798045737.5521371,
+    "ast_hash": "d442fdea805f2f8781c4e3931edde0b3",
     "semantic_hash": ""
   },
   "src/components/shared/ShiftSwapCard.jsx": {
@@ -2064,21 +2064,21 @@
     "semantic_hash": ""
   },
   "src/components/shared/ShiftSwapReview.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919616,
-    "ast_hash": "7f41158cc0c34b130b528435a46dc246",
+    "mtime": 1798045136.154933,
+    "seen": 1798045737.5521557,
+    "ast_hash": "4493c507bd3956fdc41c9de364e3ee3c",
     "semantic_hash": ""
   },
   "src/components/shared/SoapOverrideDialog.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919623,
-    "ast_hash": "9d7736ec736621c8e285fbd9017a89e3",
+    "mtime": 1798044774.8691034,
+    "seen": 1798045737.5521572,
+    "ast_hash": "a1aaf914be19a6ea24b1968b1f2023c5",
     "semantic_hash": ""
   },
   "src/components/shared/SoapPendingBanner.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919635,
-    "ast_hash": "607d37558e559a2baea2b333d9346297",
+    "mtime": 1798044774.869321,
+    "seen": 1798045737.5521579,
+    "ast_hash": "d75c7e5891f6d16994ddbdaa5b450fb9",
     "semantic_hash": ""
   },
   "src/components/shared/SoapViolationSessionsDialog.jsx": {
@@ -2088,15 +2088,15 @@
     "semantic_hash": ""
   },
   "src/components/shared/SundaySwapCard.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919654,
-    "ast_hash": "5b763e626f438643731cebe3ff5d040f",
+    "mtime": 1798044662.654916,
+    "seen": 1798045737.5521758,
+    "ast_hash": "9b77763f4a6ab5000d10ade73d495a77",
     "semantic_hash": ""
   },
   "src/components/shared/SundaySwapReview.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.891966,
-    "ast_hash": "28d0b1bb0f9faed1f47342b6837b1030",
+    "mtime": 1798044774.8699017,
+    "seen": 1798045737.5521772,
+    "ast_hash": "1ce01469e3aabc94cf3ca969e72b6a7a",
     "semantic_hash": ""
   },
   "src/components/shared/UnfilledMedicalRecords.jsx": {
@@ -2112,9 +2112,9 @@
     "semantic_hash": ""
   },
   "src/components/superadmin/ExerciseVideoManager.jsx": {
-    "mtime": 1797902003.68314,
-    "seen": 1798045072.8919778,
-    "ast_hash": "d243bc93a94545c9e7ba46ef91989206",
+    "mtime": 1798044609.8909142,
+    "seen": 1798045737.5523264,
+    "ast_hash": "56266b55834d8c081e4f222463d4753f",
     "semantic_hash": ""
   },
   "src/components/superadmin/SuperAdminLayout.jsx": {
@@ -2130,9 +2130,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/Anatomy3DExplorer.jsx": {
-    "mtime": 1797902003.6836,
-    "seen": 1798045072.8919823,
-    "ast_hash": "886e31fecb20e082a6798249ebe2ae21",
+    "mtime": 1798044774.870081,
+    "seen": 1798045737.5523658,
+    "ast_hash": "7484e9c410b7590b41b33eb94c1a5123",
     "semantic_hash": ""
   },
   "src/components/therapist/AvailableSlotsWidget.jsx": {
@@ -2148,27 +2148,27 @@
     "semantic_hash": ""
   },
   "src/components/therapist/ExerciseIllustrations.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.89199,
-    "ast_hash": "928785ea5ec2d62f6d04dc59c9939d12",
+    "mtime": 1798044663.298916,
+    "seen": 1798045737.552427,
+    "ast_hash": "6886e8114c7d54545f23439238463b11",
     "semantic_hash": ""
   },
   "src/components/therapist/ExerciseReview.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919919,
-    "ast_hash": "b639939ba80e9e9a3949ec6bbdc5c8c9",
+    "mtime": 1798045151.6549337,
+    "seen": 1798045737.5524302,
+    "ast_hash": "aa0f9eb6c833d1789318f15dc124e35e",
     "semantic_hash": ""
   },
   "src/components/therapist/FunctionalFormDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.891994,
-    "ast_hash": "973d325d413646ebfa786c422591e034",
+    "mtime": 1798044608.4949143,
+    "seen": 1798045737.5524333,
+    "ast_hash": "a03b5810d0354c193ed8a9cb4db20c57",
     "semantic_hash": ""
   },
   "src/components/therapist/GoalTreatment.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.891995,
-    "ast_hash": "e723de6c880ac1ec2272d93c485e437b",
+    "mtime": 1798044608.4989142,
+    "seen": 1798045737.5524347,
+    "ast_hash": "bfb3a215ee70e98d789a9c6a3c16de83",
     "semantic_hash": ""
   },
   "src/components/therapist/LabRadiologyUpload.jsx": {
@@ -2178,21 +2178,21 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MedicalRecordForm.jsx": {
-    "mtime": 1798044975.1219707,
-    "seen": 1798045072.8919964,
-    "ast_hash": "a5603347f37b00c7b74565465387a7f4",
+    "mtime": 1798045583.942949,
+    "seen": 1798045737.5524547,
+    "ast_hash": "633bd8a6a0ebe90b4118d09c6358b703",
     "semantic_hash": ""
   },
   "src/components/therapist/MonthlyReportWidget.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919973,
-    "ast_hash": "91d34a61fc83d02e1fa05eb006069c4b",
+    "mtime": 1798044609.5669143,
+    "seen": 1798045737.5524561,
+    "ast_hash": "a2a7c7fb72e054831ab92e7fd30f3919",
     "semantic_hash": ""
   },
   "src/components/therapist/MouAuthGate.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919985,
-    "ast_hash": "7a4dad16bdd8b2a5adeff3f547ec979b",
+    "mtime": 1798045136.334933,
+    "seen": 1798045737.5524576,
+    "ast_hash": "128b6b8a9b67c6459eb44055ed295947",
     "semantic_hash": ""
   },
   "src/components/therapist/MyTargets.jsx": {
@@ -2202,15 +2202,15 @@
     "semantic_hash": ""
   },
   "src/components/therapist/ObjectiveProgressUpdate.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892002,
-    "ast_hash": "f39488347aa4ba3e34f0327d3e967e44",
+    "mtime": 1798044608.5509143,
+    "seen": 1798045737.5524786,
+    "ast_hash": "5fe72b3e8a37922a1428d8d385de4df4",
     "semantic_hash": ""
   },
   "src/components/therapist/PatientClinicalHistoryDrawer.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920028,
-    "ast_hash": "4871e64d3f53b85a37e5687c5fa290e0",
+    "mtime": 1798045151.8109336,
+    "seen": 1798045737.55248,
+    "ast_hash": "abfe7c23e74019256063416997e43c63",
     "semantic_hash": ""
   },
   "src/components/therapist/PatientSOAPStatusModal.jsx": {
@@ -2220,27 +2220,27 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PayrollAuthGate.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920057,
-    "ast_hash": "1e75e7b4f28e4192265c67bf95252f64",
+    "mtime": 1798045136.338933,
+    "seen": 1798045737.5525172,
+    "ast_hash": "7fa95fe0112fb16453343bd55b93178e",
     "semantic_hash": ""
   },
   "src/components/therapist/PlanChecklist.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920066,
-    "ast_hash": "a7360cc52c9dcd50dc701b881d9c4180",
+    "mtime": 1798045136.054933,
+    "seen": 1798045737.5525184,
+    "ast_hash": "37e5a4faebd4aebff1b47488de5fd496",
     "semantic_hash": ""
   },
   "src/components/therapist/PortalInboxCard.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920074,
-    "ast_hash": "15858cbea01cf52cdbaae87dd67bdd03",
+    "mtime": 1798044609.5709143,
+    "seen": 1798045737.5525205,
+    "ast_hash": "e657810fdf1921d23a5982612414f605",
     "semantic_hash": ""
   },
   "src/components/therapist/SOAPHistoryModal.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920245,
-    "ast_hash": "4a1985c3a7b398e72aa57fb761ea055c",
+    "mtime": 1798045152.0589337,
+    "seen": 1798045737.5525923,
+    "ast_hash": "31570f11db2c331bc0f8559047de3083",
     "semantic_hash": ""
   },
   "src/components/therapist/SoapContinuation.jsx": {
@@ -2262,33 +2262,33 @@
     "semantic_hash": ""
   },
   "src/components/therapist/SoapViolationCard.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892028,
-    "ast_hash": "e923ad43b5b753e7e6cc792d841e1a17",
+    "mtime": 1798044609.5749142,
+    "seen": 1798045737.5526905,
+    "ast_hash": "6989b1baa550c51d68a271b0a118c5d5",
     "semantic_hash": ""
   },
   "src/components/therapist/SubjectiveTemplateBuilder.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920574,
-    "ast_hash": "5a77acf845cdd8c686d6f637e83daf75",
+    "mtime": 1798044774.8730073,
+    "seen": 1798045737.5526948,
+    "ast_hash": "5ba471f6b77eefa80e4f5ad6cfa84dc4",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistAppointmentScheduler.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920586,
-    "ast_hash": "0202949070f6b25d67b262009ad5518b",
+    "mtime": 1798044774.8738587,
+    "seen": 1798045737.552696,
+    "ast_hash": "6d385d09e93c3e17587bc548b92db651",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistBookingCalendar.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920598,
-    "ast_hash": "2121268a156cabda96e229a88da732ca",
+    "mtime": 1798045152.1389337,
+    "seen": 1798045737.552698,
+    "ast_hash": "4970b17579f430675718f443b30cda4f",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistDashboardWidget.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920612,
-    "ast_hash": "6cd2ce598d316ca5e6e2c2986b4f559c",
+    "mtime": 1798044609.5749142,
+    "seen": 1798045737.5526996,
+    "ast_hash": "573c43b2e340f1e9877fa8aac84cb0da",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistDocuments.jsx": {
@@ -2298,9 +2298,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistDriveUpload.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892064,
-    "ast_hash": "f6c5f2c3909e475515f3ddb3225aeda6",
+    "mtime": 1798044774.8741329,
+    "seen": 1798045737.5527194,
+    "ast_hash": "0599dea06f6528bb702133d925043de6",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistHero.jsx": {
@@ -2310,63 +2310,63 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistLeaveRequests.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920665,
-    "ast_hash": "7c2c10c94ebe40101d0477e6f135d0a5",
+    "mtime": 1798044774.8750489,
+    "seen": 1798045737.5527387,
+    "ast_hash": "d81f66d6efb41e7f7c8de4b509a6a5c0",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistMedicalRecords.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920677,
-    "ast_hash": "4130b8c21e4c5b050e498910b667976e",
+    "mtime": 1798044662.282916,
+    "seen": 1798045737.5527399,
+    "ast_hash": "e3b841133174582020f200bdc5d61943",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistMetrics.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920686,
-    "ast_hash": "959890e8a8df97aa06c443cd411a4e8f",
+    "mtime": 1798044609.5869143,
+    "seen": 1798045737.5527413,
+    "ast_hash": "a8d58297c7f847ea446c571e1374ca76",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistMouList.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920696,
-    "ast_hash": "99556aad6bcffbfaa4d8a3e819ef395a",
+    "mtime": 1798044610.5269144,
+    "seen": 1798045737.5527434,
+    "ast_hash": "9bb12354103cb658684be95678e9faa6",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPatientHistory.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920708,
-    "ast_hash": "ea1436249cb5385538c62fa24eaa1301",
+    "mtime": 1798044608.2029142,
+    "seen": 1798045737.5527446,
+    "ast_hash": "51eacc53f322b9d237bac277ca0ccbb6",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPatientTypeDistribution.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920717,
-    "ast_hash": "b7110627ac0e20c7bae4a6adf2511d6d",
+    "mtime": 1798045152.2829337,
+    "seen": 1798045737.552746,
+    "ast_hash": "b9947b9c5a6ec0b2f3f9dda3023ab944",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPatients.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920732,
-    "ast_hash": "97e258f720963d4f510ddb3f8b3971c7",
+    "mtime": 1798044608.7549143,
+    "seen": 1798045737.5527475,
+    "ast_hash": "911b713880b544a9fda477ac699d78a1",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPayrollList.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920748,
-    "ast_hash": "a9d1a61f5021016b008f9f6d169f6833",
+    "mtime": 1798044610.5309143,
+    "seen": 1798045737.5527492,
+    "ast_hash": "d93bfb8b7d474007573346b2b09f85b7",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPerformanceWidget.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920763,
-    "ast_hash": "b75ad82d6f55ba6b265bf4b6556f3d10",
+    "mtime": 1798044946.6354249,
+    "seen": 1798045737.5527503,
+    "ast_hash": "6e423ccb9f9b87f04dc4a377df6b472e",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistRemuneration.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920772,
-    "ast_hash": "b99cf930601c4ea2fb6fee13afed71f1",
+    "mtime": 1798045136.390933,
+    "seen": 1798045737.5527515,
+    "ast_hash": "ebbf301b69df332a487c148c838c2606",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistSchedule.jsx": {
@@ -2376,15 +2376,15 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistSettingsDrawer.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.89208,
-    "ast_hash": "8fba0d6b917fec1cc07bf2138646a576",
+    "mtime": 1798044662.7509162,
+    "seen": 1798045737.5527706,
+    "ast_hash": "523e6874a0d7190e4e7de0606ae33a93",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistSharedMedia.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920817,
-    "ast_hash": "8fc0eb34e80217b3eae84c623bf53d58",
+    "mtime": 1798044610.5309143,
+    "seen": 1798045737.5527723,
+    "ast_hash": "f27eef5617c4a0a49e85c310415cc8c2",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistShell.jsx": {
@@ -2394,21 +2394,21 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistShiftSwap.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892084,
-    "ast_hash": "e820c33507dfe0e99669cd7f1bcabe01",
+    "mtime": 1798044662.686916,
+    "seen": 1798045737.55279,
+    "ast_hash": "04170d389d3f078f23cfe10060f15766",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistSundaySwap.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892085,
-    "ast_hash": "d8fad4c555ae25550306140c5014004f",
+    "mtime": 1798044662.6949162,
+    "seen": 1798045737.552791,
+    "ast_hash": "984ca0769e12a05bcd10fcf354cdd66b",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistTargetRing.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920863,
-    "ast_hash": "51b918b275b1b2ba7871e9ee4951f761",
+    "mtime": 1798044609.6109142,
+    "seen": 1798045737.5527918,
+    "ast_hash": "75bd41227c30d5a228fe2564a6200995",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistTargetWidget.jsx": {
@@ -2418,15 +2418,15 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistTodayPatientHistory.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892089,
-    "ast_hash": "93f4e62c8fdc69448895da853b08635a",
+    "mtime": 1798045152.4349337,
+    "seen": 1798045737.5528102,
+    "ast_hash": "a7214218e0db6868420f8cb0928a623e",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistWarningLetterList.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.89209,
-    "ast_hash": "285cbf1f19c71dbd0b945eeee60b21a7",
+    "mtime": 1798044610.5309143,
+    "seen": 1798045737.5528116,
+    "ast_hash": "3629d3453d2d8a84166bb89b3f0d6a28",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistWeeklyBars.jsx": {
@@ -2844,9 +2844,9 @@
     "semantic_hash": ""
   },
   "src/contexts/AppointmentStateContext.jsx": {
-    "mtime": 1797902003.689514,
-    "seen": 1798045072.8921726,
-    "ast_hash": "a37149e0fcfdcff0b8c0689e82ddc266",
+    "mtime": 1798045135.8286612,
+    "seen": 1798045737.5540752,
+    "ast_hash": "22267400ad819c830d5f9cd6aa16196d",
     "semantic_hash": ""
   },
   "src/contexts/SupabaseAuthContext.jsx": {
@@ -3642,9 +3642,9 @@
     "semantic_hash": ""
   },
   "src/pages/AdminDashboard.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923855,
-    "ast_hash": "4caaa329847831b63c5c67559fc34eb3",
+    "mtime": 1798044608.7709143,
+    "seen": 1798045737.55685,
+    "ast_hash": "bba9ff0cd2401f95eb2abaa6e5fb633e",
     "semantic_hash": ""
   },
   "src/pages/AppointmentPage.jsx": {
@@ -3654,9 +3654,9 @@
     "semantic_hash": ""
   },
   "src/pages/AppointmentsPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923876,
-    "ast_hash": "894abb09c9cdb7fdc4e4ed42671a259e",
+    "mtime": 1798044608.2029142,
+    "seen": 1798045737.5568678,
+    "ast_hash": "cd87f1919ceedeacc792dc8a206264b9",
     "semantic_hash": ""
   },
   "src/pages/DashboardPage.jsx": {
@@ -3678,15 +3678,15 @@
     "semantic_hash": ""
   },
   "src/pages/FeedbackManagementPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923917,
-    "ast_hash": "5ca867af99a33c395faf9aa312858468",
+    "mtime": 1798044774.8754919,
+    "seen": 1798045737.5569186,
+    "ast_hash": "19daaf0ce575129dc3bf58bc1cb76f05",
     "semantic_hash": ""
   },
   "src/pages/ForgotPasswordPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923924,
-    "ast_hash": "57661768c77e311bc1eef2ea43e3a5ec",
+    "mtime": 1798045136.338933,
+    "seen": 1798045737.55692,
+    "ast_hash": "9529041fe08521d0e41af76cd3c89a06",
     "semantic_hash": ""
   },
   "src/pages/HomePage.jsx": {
@@ -3696,9 +3696,9 @@
     "semantic_hash": ""
   },
   "src/pages/InvoiceViewPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923943,
-    "ast_hash": "3dd55785bb9221279ea2f3a06f0618d8",
+    "mtime": 1798044610.8269143,
+    "seen": 1798045737.5569377,
+    "ast_hash": "4eff52cb60b7ed5d40d23913b8474406",
     "semantic_hash": ""
   },
   "src/pages/LandingPage.jsx": {
@@ -3714,27 +3714,27 @@
     "semantic_hash": ""
   },
   "src/pages/LoginPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923967,
-    "ast_hash": "a7bb51804626a3d23ce25817871b3495",
+    "mtime": 1798045136.3469331,
+    "seen": 1798045737.5569708,
+    "ast_hash": "ba7712fbcb54f25ea5e3272c365a594b",
     "semantic_hash": ""
   },
   "src/pages/MedicalRecordsPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923979,
-    "ast_hash": "06fc5c7d28154f165f98b0170d7a1c9f",
+    "mtime": 1798044608.6709142,
+    "seen": 1798045737.5569725,
+    "ast_hash": "d6cd8de8d60f5a60bbda9ffabe0fb39d",
     "semantic_hash": ""
   },
   "src/pages/OwnerAppointmentsPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923988,
-    "ast_hash": "2d48851bb911038a8603d19bd74da832",
+    "mtime": 1798045654.2633412,
+    "seen": 1798045737.5569746,
+    "ast_hash": "bebdb47f1f302fb9c96cf7b3300c1ed7",
     "semantic_hash": ""
   },
   "src/pages/OwnerDashboard.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8923995,
-    "ast_hash": "3387be49fefbb4238cd9031eb95890f9",
+    "mtime": 1798045135.8294747,
+    "seen": 1798045737.556976,
+    "ast_hash": "67a84ea4ebcafab5973afcd0a4fccc7d",
     "semantic_hash": ""
   },
   "src/pages/OwnerDatabasePatientsPage.jsx": {
@@ -3744,15 +3744,15 @@
     "semantic_hash": ""
   },
   "src/pages/PatientFeedbackPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924017,
-    "ast_hash": "6f79d1dbb1de7c33bae8a2761815fd50",
+    "mtime": 1798045136.394933,
+    "seen": 1798045737.556993,
+    "ast_hash": "3fc57732b58b3affa41e7c19f256c03d",
     "semantic_hash": ""
   },
   "src/pages/PhysiotherapistManagementPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924026,
-    "ast_hash": "1c1ea565ba1aee3dc62d646477dfe015",
+    "mtime": 1798044609.3749142,
+    "seen": 1798045737.556995,
+    "ast_hash": "59dfdefb627d2cd76c72866f587578dc",
     "semantic_hash": ""
   },
   "src/pages/PricingPage.jsx": {
@@ -3768,15 +3768,15 @@
     "semantic_hash": ""
   },
   "src/pages/RegisterClinicPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924057,
-    "ast_hash": "f68430202515887b5d7f40b9c9b000eb",
+    "mtime": 1798045152.7389336,
+    "seen": 1798045737.5570285,
+    "ast_hash": "8117f2850ce23f766372619b7c21833e",
     "semantic_hash": ""
   },
   "src/pages/ResetPasswordPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924067,
-    "ast_hash": "2ac6726de0f8938dfcc1b0292267a0b7",
+    "mtime": 1798045136.354933,
+    "seen": 1798045737.5570304,
+    "ast_hash": "b7a0bc7a836a4f9707c718fa844b4c7c",
     "semantic_hash": ""
   },
   "src/pages/SimpleTestPage.jsx": {
@@ -3786,51 +3786,51 @@
     "semantic_hash": ""
   },
   "src/pages/SmartBookingPage.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.892409,
-    "ast_hash": "e76ac2017090a03883674af78fcacb31",
+    "mtime": 1798044610.7669144,
+    "seen": 1798045737.5570488,
+    "ast_hash": "bd20f7e4f13470c49c8f4641d8134353",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminClinicViewer.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924098,
-    "ast_hash": "3890966038eea206dee9db273b6410a9",
+    "mtime": 1798044609.8989143,
+    "seen": 1798045737.5570502,
+    "ast_hash": "3083cf80b9cef4d386172b89c0b6d806",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminClinics.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924105,
-    "ast_hash": "75310a296212be9d926b58f9a4fc663d",
+    "mtime": 1798044774.8765857,
+    "seen": 1798045737.5570517,
+    "ast_hash": "1c612cd6db603e6d6c036d51d702efb5",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminDashboard.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924131,
-    "ast_hash": "93483745da2bd9dd39710784af045f4e",
+    "mtime": 1798044609.9389143,
+    "seen": 1798045737.5570545,
+    "ast_hash": "230771d6fba296a84f565ff4bd7f5e65",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminOverview.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924139,
-    "ast_hash": "a8d151f2eb728168cb4758bc7ab953bb",
+    "mtime": 1798044609.9389143,
+    "seen": 1798045737.5570555,
+    "ast_hash": "89e6f7a480d5e562d05d9cdb2c236c63",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminRegistrationLinks.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924155,
-    "ast_hash": "17f8d170c38fea4e64c2899eab13a8c7",
+    "mtime": 1798044609.9469142,
+    "seen": 1798045737.5570574,
+    "ast_hash": "d34f00f6ccb3bc131029d754a91f9c9d",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminSubscriptions.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924162,
-    "ast_hash": "4b9a8b99b8f10f1aeed772d823f6e447",
+    "mtime": 1798044609.9509144,
+    "seen": 1798045737.5570586,
+    "ast_hash": "0b5522851c7124934b3b84c7b8e4cf09",
     "semantic_hash": ""
   },
   "src/pages/SuperAdminUsers.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.892417,
-    "ast_hash": "3c847ac0c8e8746606855005acd14e3f",
+    "mtime": 1798044689.611308,
+    "seen": 1798045737.5570598,
+    "ast_hash": "daf53d61eb8192d4962b5b5f2c694ff1",
     "semantic_hash": ""
   },
   "src/pages/TeamPage.jsx": {
@@ -3840,9 +3840,9 @@
     "semantic_hash": ""
   },
   "src/pages/TherapistDashboard.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924198,
-    "ast_hash": "0a6924d5ec01541e85aaeeee85fd0864",
+    "mtime": 1798045135.8296182,
+    "seen": 1798045737.5570922,
+    "ast_hash": "083db16d8989ed77c938a653258d3c4b",
     "semantic_hash": ""
   },
   "src/pages/TherapistTargetsPage.jsx": {
@@ -3852,15 +3852,15 @@
     "semantic_hash": ""
   },
   "src/pages/admin/AdminAsTherapist.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924217,
-    "ast_hash": "dfa0a140fc9cd153887ca9efee6a7ddf",
+    "mtime": 1798044662.7789161,
+    "seen": 1798045737.5571094,
+    "ast_hash": "af9b26b3c5440c49e91311269f1740ea",
     "semantic_hash": ""
   },
   "src/pages/admin/AdminCashHolding.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924227,
-    "ast_hash": "ca4d84a41f36dee2a56098fceb1fb2a5",
+    "mtime": 1798044774.8771992,
+    "seen": 1798045737.5571105,
+    "ast_hash": "eca6308c421f113d0ddd623f8da88181",
     "semantic_hash": ""
   },
   "src/pages/admin/AdminCheckTransaksi.jsx": {
@@ -3870,21 +3870,21 @@
     "semantic_hash": ""
   },
   "src/pages/admin/AdminPhysiotherapistManagementPage.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924243,
-    "ast_hash": "cc88d702f963e7faac3a032f49e83a0d",
+    "mtime": 1798044609.3789144,
+    "seen": 1798045737.5571303,
+    "ast_hash": "89f6e9f7bb85e22d1943628259ac639d",
     "semantic_hash": ""
   },
   "src/pages/admin/AdminQrisReconciliation.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924255,
-    "ast_hash": "5cf8ead297063e461c27541e147b3d88",
+    "mtime": 1798044663.2389162,
+    "seen": 1798045737.5571315,
+    "ast_hash": "ad60a83ea0b803bd9ee8d9e9723a12d1",
     "semantic_hash": ""
   },
   "src/pages/admin/AttendanceManagement.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924265,
-    "ast_hash": "b281b60ea9123103228a7de8084960d2",
+    "mtime": 1798044774.8774285,
+    "seen": 1798045737.5571332,
+    "ast_hash": "f67c6ca68ccc4d132bf51739fd6593d0",
     "semantic_hash": ""
   },
   "src/pages/admin/ClinaraPatients.jsx": {
@@ -3894,9 +3894,9 @@
     "semantic_hash": ""
   },
   "src/pages/admin/ClinicalDocuments.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924284,
-    "ast_hash": "31fc2fa2b8fed3a2c31326dc0669da17",
+    "mtime": 1798044610.4709144,
+    "seen": 1798045737.5571535,
+    "ast_hash": "1f793d7ae36112133b6a5e7affc3a005",
     "semantic_hash": ""
   },
   "src/pages/admin/DailyRecap.jsx": {
@@ -3930,15 +3930,15 @@
     "semantic_hash": ""
   },
   "src/pages/admin/FollowUpManagementPage.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.892434,
-    "ast_hash": "814d8e8d0c22033019f9903751cb918b",
+    "mtime": 1798044662.782916,
+    "seen": 1798045737.5572422,
+    "ast_hash": "0a552e16354e1753e0b3969ce76671f9",
     "semantic_hash": ""
   },
   "src/pages/admin/InventoryTakeOut.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924346,
-    "ast_hash": "d3973290ec207bb2e2d2026d826c12af",
+    "mtime": 1798044609.6429143,
+    "seen": 1798045737.5572438,
+    "ast_hash": "af6fc645dc874541cc08dce1a2a816e7",
     "semantic_hash": ""
   },
   "src/pages/admin/OperationalDashboard.jsx": {
@@ -3948,9 +3948,9 @@
     "semantic_hash": ""
   },
   "src/pages/admin/PackageRecaps.jsx": {
-    "mtime": 1797902003.6987104,
-    "seen": 1798045072.8924367,
-    "ast_hash": "0a91b1c6ae898b6ea9321966e4a01719",
+    "mtime": 1798044610.3229144,
+    "seen": 1798045737.5572853,
+    "ast_hash": "6cbf20d2ddf580862606965ab9c4b65b",
     "semantic_hash": ""
   },
   "src/pages/artikel/BlogArticlePage.jsx": {
@@ -3972,38 +3972,38 @@
     "semantic_hash": ""
   },
   "src/pages/clinic/ClinicBookingPage.jsx": {
-    "mtime": 1797902003.6999106,
-    "seen": 1798045072.8924406,
-    "ast_hash": "aa96cebf57bea4d59ba91c77f85b29b0",
+    "mtime": 1798044774.8777595,
+    "seen": 1798045737.557345,
+    "ast_hash": "17ed531c8dab120f66e830e6428b4927",
     "semantic_hash": ""
   },
   "src/pages/clinic/ClinicTenantSitePage.jsx": {
-    "mtime": 1797902003.7004051,
-    "seen": 1798045072.8924415,
-    "ast_hash": "89323d0a51709d8d2e0a5b5e8122c1fa",
+    "mtime": 1798044610.5109143,
+    "seen": 1798045737.5573473,
+    "ast_hash": "888b9f28464996a99e89c44c1425a9fd",
     "semantic_hash": ""
   },
   "src/pages/dpc/PemilihDpcApp.jsx": {
-    "mtime": 1797902003.7004051,
-    "seen": 1798045072.892443,
-    "ast_hash": "04ded017c031179c92929ded660d960d",
+    "mtime": 1798044609.6509142,
+    "seen": 1798045737.5573492,
+    "ast_hash": "7395a2a6de1ca081474f05966ef43981",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/KonversiDokterApp.jsx": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8924437,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.557351,
     "ast_hash": "6505dfbc48095ff02b4aa2a92bb70188",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/KonversiDokterConverter.jsx": {
-    "mtime": 1797902003.700972,
-    "seen": 1798045072.8924448,
-    "ast_hash": "5ade4b2dbb93037c5ed7b579eb5ecbac",
+    "mtime": 1798044610.1029143,
+    "seen": 1798045737.5573533,
+    "ast_hash": "44292644a7ea8cb69ffdc31810762aaf",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/KonversiDokterLayout.jsx": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8924458,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.5573552,
     "ast_hash": "8b4f54c261571a1709c5bfef3218e07e",
     "semantic_hash": ""
   },
@@ -4020,9 +4020,9 @@
     "semantic_hash": ""
   },
   "src/pages/owner/BSIMutasiReconciliation.jsx": {
-    "mtime": 1797902003.701192,
-    "seen": 1798045072.8924615,
-    "ast_hash": "67eb0977c80d30200b2a90244d614a0c",
+    "mtime": 1798045061.9999228,
+    "seen": 1798045737.55741,
+    "ast_hash": "37828579b08ae5b89c0e123ed111e7de",
     "semantic_hash": ""
   },
   "src/pages/owner/ClinaraPatients.jsx": {
@@ -4056,9 +4056,9 @@
     "semantic_hash": ""
   },
   "src/pages/owner/InventoryStock.jsx": {
-    "mtime": 1797902003.7015831,
-    "seen": 1798045072.892467,
-    "ast_hash": "43074c6c98ab867e159c7f3caac0abe2",
+    "mtime": 1798044609.6469142,
+    "seen": 1798045737.557499,
+    "ast_hash": "a0682142c08ddf365c509c7b91f5049d",
     "semantic_hash": ""
   },
   "src/pages/owner/OperationalDashboard.jsx": {
@@ -4074,9 +4074,9 @@
     "semantic_hash": ""
   },
   "src/pages/owner/OwnerDecreesPage.jsx": {
-    "mtime": 1797902003.7015831,
-    "seen": 1798045072.8924701,
-    "ast_hash": "653af30918c35d92d702ebbe44af57bd",
+    "mtime": 1798045136.3629332,
+    "seen": 1798045737.5575328,
+    "ast_hash": "47f5cda20205562605aa4d1af88af434",
     "semantic_hash": ""
   },
   "src/pages/owner/OwnerExerciseReviews.jsx": {
@@ -4092,9 +4092,9 @@
     "semantic_hash": ""
   },
   "src/pages/owner/OwnerPresentationPage.jsx": {
-    "mtime": 1797902003.7015831,
-    "seen": 1798045072.892473,
-    "ast_hash": "11558e72232beec8c5c6965d7e76aae5",
+    "mtime": 1798044610.7749143,
+    "seen": 1798045737.5575686,
+    "ast_hash": "8f3a3f5009dd7490c9a9bdb215853971",
     "semantic_hash": ""
   },
   "src/pages/owner/PackageRecaps.jsx": {
@@ -4128,45 +4128,45 @@
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihDashboard.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924782,
-    "ast_hash": "97ddff8b943f501872d108e450dfde04",
+    "mtime": 1798044774.8790817,
+    "seen": 1798045737.5576556,
+    "ast_hash": "3da7273926ce79212ee71e0df6e23306",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihData.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.892479,
-    "ast_hash": "d7261ec1ce689b42f2b8a82d57c3878f",
+    "mtime": 1798045136.1789331,
+    "seen": 1798045737.557657,
+    "ast_hash": "02b2fc435ca9282301868864029f970f",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihDataDpt.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924804,
-    "ast_hash": "5893b6c566d89641193571dbe917f93f",
+    "mtime": 1798045136.182933,
+    "seen": 1798045737.5576584,
+    "ast_hash": "de93f19b9edc76c51e88e1d81e09da1d",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihDpcAkun.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924813,
-    "ast_hash": "ffb621a3697ec19217afbb657b9f0284",
+    "mtime": 1798045136.186933,
+    "seen": 1798045737.55766,
+    "ast_hash": "602d2094664bc29841df6632afda6dbc",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihExtractPdf.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924823,
-    "ast_hash": "e97963d267728d092a9558b8015ff1da",
+    "mtime": 1798044609.6909142,
+    "seen": 1798045737.5576615,
+    "ast_hash": "2143ea83f03343420806f6511aa8ae48",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihKategoriProgram.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924835,
-    "ast_hash": "0d8fb992bc5ea8816b14754708c7e2bc",
+    "mtime": 1798045136.190933,
+    "seen": 1798045737.5576634,
+    "ast_hash": "65784a28154f7114149757878fee04ae",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihKegiatan.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924847,
-    "ast_hash": "9b9f3b3ffad1d5f88b6ecbbda987c48d",
+    "mtime": 1798045136.1949332,
+    "seen": 1798045737.557665,
+    "ast_hash": "0ed4b4644d3577b40e90f42127bba8cc",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihLayout.jsx": {
@@ -4176,15 +4176,15 @@
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihManualInputByParty.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924866,
-    "ast_hash": "e43564e01c3c68b091c09ef864d0a5e6",
+    "mtime": 1798044609.7069142,
+    "seen": 1798045737.5576828,
+    "ast_hash": "a9da17eb57a71bb57399c46e5f03e8d1",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihRelawanAkun.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924875,
-    "ast_hash": "afa3e8378249baba7a47e3466720fd40",
+    "mtime": 1798045136.1989331,
+    "seen": 1798045737.5576844,
+    "ast_hash": "64e17c04ca1fc2cc16dcbcb85a43235e",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihSelect.jsx": {
@@ -4194,51 +4194,51 @@
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihSetup.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924892,
-    "ast_hash": "5be9cd55cf35c994a4b8d756cc0b64d0",
+    "mtime": 1798044609.7109144,
+    "seen": 1798045737.5577023,
+    "ast_hash": "7dd80abeca86c9774597283c2317147c",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihSetupTps.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.89249,
-    "ast_hash": "421c3fab5d2c127ce2ccc5d22408f910",
+    "mtime": 1798044662.8309162,
+    "seen": 1798045737.557704,
+    "ast_hash": "4105a1c030b24697610f9b5c75cc37ad",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihSuaraPks.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.892491,
-    "ast_hash": "1d6f11b98bb2dd72ff56da38fa4a09d4",
+    "mtime": 1798044774.8810437,
+    "seen": 1798045737.5577056,
+    "ast_hash": "7baf3ec757a317338f10631c158afcf8",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihSuaraPksSetup.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924918,
-    "ast_hash": "aeab56655474b11f64fa15d464b8bb80",
+    "mtime": 1798045136.2149332,
+    "seen": 1798045737.557707,
+    "ast_hash": "750908f13a798f69b9ddb81335389365",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihTimSukses.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924928,
-    "ast_hash": "b89b97fe3c332f15af95aee0f34ea030",
+    "mtime": 1798045136.218933,
+    "seen": 1798045737.557708,
+    "ast_hash": "51b5c6466b674ce8b28415bb81073768",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihTpsInputByParty.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924935,
-    "ast_hash": "bdb762e4d5a956595d8f27501025a891",
+    "mtime": 1798044774.8822172,
+    "seen": 1798045737.55771,
+    "ast_hash": "37fd904bc0e8d1d6822b4ecc6fc8d812",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihUploadKTP.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924944,
-    "ast_hash": "43b647031e294d5421f2b4a884202611",
+    "mtime": 1798044774.8826616,
+    "seen": 1798045737.5577114,
+    "ast_hash": "23beb9eb4995e433b838d2187cbe3917",
     "semantic_hash": ""
   },
   "src/pages/pemilih/PemilihWilayah.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.8924954,
-    "ast_hash": "e79ec426f2f6a5debe4f9282fc4ce98f",
+    "mtime": 1798045136.218933,
+    "seen": 1798045737.5577126,
+    "ast_hash": "59df063739e557a632c7b12bffa95fa0",
     "semantic_hash": ""
   },
   "src/pages/pemilih/pemilihSharedStyles.js": {
@@ -4248,15 +4248,15 @@
     "semantic_hash": ""
   },
   "src/pages/portal/PatientPortalPage.jsx": {
-    "mtime": 1797902003.7021413,
-    "seen": 1798045072.892497,
-    "ast_hash": "f5916aca86d9e7a6a677980533c25975",
+    "mtime": 1798045136.3229332,
+    "seen": 1798045737.5577312,
+    "ast_hash": "14a4b43b60551a2f817d0533aaea5968",
     "semantic_hash": ""
   },
   "src/pages/relawan/RelawanUploadKTP.jsx": {
-    "mtime": 1797902003.7037878,
-    "seen": 1798045072.8925128,
-    "ast_hash": "572262206765ff9f1ea39054b20749b3",
+    "mtime": 1798044774.8830261,
+    "seen": 1798045737.5579686,
+    "ast_hash": "5b6da89220a5716a18a708f7b4ded4fb",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiApp.jsx": {
@@ -4266,15 +4266,15 @@
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiDailySchedule.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925145,
-    "ast_hash": "2cf03c8b76f350a07656e699fb2771c5",
+    "mtime": 1798044774.8836703,
+    "seen": 1798045737.5579882,
+    "ast_hash": "a9e5de34474d9a5f4603e6d639cec63f",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiHistory.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925154,
-    "ast_hash": "f88a80710bf34d7eba4bec4f8123cc34",
+    "mtime": 1798044610.0109143,
+    "seen": 1798045737.5579896,
+    "ast_hash": "18d7f9cfd459c0b031ae13a9a0221b09",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiLayout.jsx": {
@@ -4284,9 +4284,9 @@
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiPatients.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925176,
-    "ast_hash": "61015383e3fc5c5829c86ef72983c869",
+    "mtime": 1798044610.0269144,
+    "seen": 1798045737.558009,
+    "ast_hash": "105f67d93aa42dabe38e8d6dcd669e01",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiPwaStyles.jsx": {
@@ -4296,27 +4296,27 @@
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiSetup.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925197,
-    "ast_hash": "0d4b8c02bca4ce3e63c0804f862df26e",
+    "mtime": 1798045136.246933,
+    "seen": 1798045737.5580273,
+    "ast_hash": "00beed088c27c951244fc1b714756dbd",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiTemplateWA.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925207,
-    "ast_hash": "8ea05726d6944edbc50035d1bf97c632",
+    "mtime": 1798044610.0629144,
+    "seen": 1798045737.5580287,
+    "ast_hash": "eb86f267bbf7ddf84ede39e6004e2919",
     "semantic_hash": ""
   },
   "src/pages/rotasi/RotasiTherapists.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925216,
-    "ast_hash": "4e8dd41b6214911d619842e93098c413",
+    "mtime": 1798044610.0669143,
+    "seen": 1798045737.5580304,
+    "ast_hash": "7f441117817c15e236e03f74a6e7923e",
     "semantic_hash": ""
   },
   "src/pages/shared/ClinicDecreesViewer.jsx": {
-    "mtime": 1797902003.7046647,
-    "seen": 1798045072.8925228,
-    "ast_hash": "b9459fb736a1d18423f179948f619f0e",
+    "mtime": 1798044610.6389143,
+    "seen": 1798045737.5580316,
+    "ast_hash": "90c4e7b0b802579ffa6028bdbe81f770",
     "semantic_hash": ""
   },
   "src/utils/attendanceExcelParser.js": {
@@ -4362,8 +4362,8 @@
     "semantic_hash": ""
   },
   "src/utils/insentifDokterParser.js": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8925316,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.5581665,
     "ast_hash": "1c3cf29fc4d77f923b1bdc132280033d",
     "semantic_hash": ""
   },
@@ -5004,9 +5004,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797902003.4247146,
-    "seen": 1798045072.892786,
-    "ast_hash": "55be64643e50d0a127114c4f1dc3ee20",
+    "mtime": 1798045583.2387512,
+    "seen": 1798045737.5614438,
+    "ast_hash": "5f2eb7efc888f75d455c34a3c67ff185",
     "semantic_hash": ""
   },
   "INVESTIGATION_REPORT_RM00995.md": {
@@ -7488,39 +7488,39 @@
     "semantic_hash": ""
   },
   "src/components/admin/GoogleReviewBulkMark.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916292,
-    "ast_hash": "ebbc64b3ff94d4d5551be140e2c88c19",
+    "mtime": 1798045168.481356,
+    "seen": 1798045737.5493677,
+    "ast_hash": "b3c93d11722e66c21c373fbdcca8a100",
     "semantic_hash": ""
   },
   "src/components/admin/GoogleReviewStatus.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916306,
-    "ast_hash": "aa52abab646620b80eb6aa6c9f17f9a9",
+    "mtime": 1798044608.6749141,
+    "seen": 1798045737.5493696,
+    "ast_hash": "c2074749096167fd5bfc63e2332cc551",
     "semantic_hash": ""
   },
   "src/components/admin/RecapRefundPanel.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916593,
-    "ast_hash": "9b49f5c7bc0f3cf70931c736da3b8519",
+    "mtime": 1798044774.8381388,
+    "seen": 1798045737.5496745,
+    "ast_hash": "07f45370fd51c6951617784a1cf9189c",
     "semantic_hash": ""
   },
   "src/components/admin/WaInboxPage.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916686,
-    "ast_hash": "bc77a3d95fa2ea9bbbe93e1b43e07483",
+    "mtime": 1798045061.993483,
+    "seen": 1798045737.5497675,
+    "ast_hash": "178d71257bc5cfa833571578591b0b31",
     "semantic_hash": ""
   },
   "src/components/admin/WaLeadsPage.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916698,
-    "ast_hash": "7a081178f42fab05b1186a922f990f7a",
+    "mtime": 1798045062.0016904,
+    "seen": 1798045737.5497694,
+    "ast_hash": "34326453f67cfd9e6fbeb2857a70b801",
     "semantic_hash": ""
   },
   "src/components/admin/WaitingListPage.jsx": {
-    "mtime": 1797902003.6657648,
-    "seen": 1798045072.8916712,
-    "ast_hash": "b2f9ba1cf03dff779ddf2a0b68fdb77a",
+    "mtime": 1798045136.386933,
+    "seen": 1798045737.549771,
+    "ast_hash": "30fdf4da560e475140b99f6b431b6e3d",
     "semantic_hash": ""
   },
   "src/components/admin/clinical-documents/KaffahDocParts.jsx": {
@@ -7542,9 +7542,9 @@
     "semantic_hash": ""
   },
   "src/components/clinara-cs/ClinaraCsPage.jsx": {
-    "mtime": 1797902003.671862,
-    "seen": 1798045072.8917289,
-    "ast_hash": "153a6d0e7498d609b0c3f90ee2f2e919",
+    "mtime": 1798045136.3789332,
+    "seen": 1798045737.550035,
+    "ast_hash": "39f9527896018eaf8911449d00f4f36a",
     "semantic_hash": ""
   },
   "src/components/clinara-cs/DictationButton.jsx": {
@@ -7566,21 +7566,21 @@
     "semantic_hash": ""
   },
   "src/components/family/FamilyDashboard.jsx": {
-    "mtime": 1797902003.6720946,
-    "seen": 1798045072.891738,
-    "ast_hash": "99cd5cc0f7f3e93b91dc7cd0526d8541",
+    "mtime": 1798045062.0006897,
+    "seen": 1798045737.5501459,
+    "ast_hash": "9ecd7b0e4cdeb44aa01fe19736a9f133",
     "semantic_hash": ""
   },
   "src/components/family/FamilyManage.jsx": {
-    "mtime": 1797902003.672291,
-    "seen": 1798045072.891739,
-    "ast_hash": "2ecc4200b74a5d63ca54e0862a5158ce",
+    "mtime": 1798045136.334933,
+    "seen": 1798045737.550147,
+    "ast_hash": "d1726f177fa9b127c86796f94ca0e9d8",
     "semantic_hash": ""
   },
   "src/components/family/FamilyTree.jsx": {
-    "mtime": 1797902003.672291,
-    "seen": 1798045072.8917398,
-    "ast_hash": "68b76b6bfc606a35511e5dad6cc5fcfe",
+    "mtime": 1798044610.4309144,
+    "seen": 1798045737.5501487,
+    "ast_hash": "d4bfe6ff8131fc5ba646e8387a25b136",
     "semantic_hash": ""
   },
   "src/components/family/familyUi.jsx": {
@@ -7590,99 +7590,99 @@
     "semantic_hash": ""
   },
   "src/components/feedback/QuestionnaireForm.jsx": {
-    "mtime": 1797902003.672291,
-    "seen": 1798045072.8917422,
-    "ast_hash": "144ca73d7d3e041b637e072e07b869c0",
+    "mtime": 1798044774.8415315,
+    "seen": 1798045737.5501704,
+    "ast_hash": "0ae5c4eccd04edd71a24bc05cad9a576",
     "semantic_hash": ""
   },
   "src/components/followup/FollowUpFeedbackPanel.jsx": {
-    "mtime": 1797902003.672291,
-    "seen": 1798045072.8917437,
-    "ast_hash": "6257ae9a4c149f7118e0963b5810ee35",
+    "mtime": 1798044609.3909142,
+    "seen": 1798045737.550172,
+    "ast_hash": "2f2b4f1c36a5bf7f7cfeae156d8dd620",
     "semantic_hash": ""
   },
   "src/components/followup/FollowUpProgressCard.jsx": {
-    "mtime": 1797902003.672629,
-    "seen": 1798045072.891745,
-    "ast_hash": "b712bc0f86f778cbd48a54ae7d663984",
+    "mtime": 1798044662.282916,
+    "seen": 1798045737.5501738,
+    "ast_hash": "013525bf52119b9c74c6c221a0cb2095",
     "semantic_hash": ""
   },
   "src/components/owner/AdminReplyPerformance.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891769,
-    "ast_hash": "1b6f7f7c9d74f0ecfd0c65caec99606e",
+    "mtime": 1798045061.997352,
+    "seen": 1798045737.5504138,
+    "ast_hash": "0d77336215bd8dce27b9d9a53d1a977d",
     "semantic_hash": ""
   },
   "src/components/owner/AiChannelToggles.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.89177,
-    "ast_hash": "af9c679de70ced0a0bf0660bc48646ba",
+    "mtime": 1798044608.8309143,
+    "seen": 1798045737.5504153,
+    "ast_hash": "79a83625e2661b837a51ed5b650d88fe",
     "semantic_hash": ""
   },
   "src/components/owner/AiExamplesManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917708,
-    "ast_hash": "a929c675562c14712d5ace6d4340617f",
+    "mtime": 1798044689.6092641,
+    "seen": 1798045737.550417,
+    "ast_hash": "92c98ecbdd25f25d2d0d52a86ab37e85",
     "semantic_hash": ""
   },
   "src/components/owner/AiHandoverEditor.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917725,
-    "ast_hash": "0dbdb3946c7be532bf4dc9b12ec5f194",
+    "mtime": 1798044689.609424,
+    "seen": 1798045737.5504184,
+    "ast_hash": "01b2412a0bfabd50dd9d0dfecca6f80a",
     "semantic_hash": ""
   },
   "src/components/owner/AiStyleEditor.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917735,
-    "ast_hash": "b62958dc31ff74aae0c2b6be2f35ad7d",
+    "mtime": 1798044608.8509142,
+    "seen": 1798045737.5504203,
+    "ast_hash": "ec9c7563015e281a7466536f4f73abbf",
     "semantic_hash": ""
   },
   "src/components/owner/AiVsAdminBookingCard.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917747,
-    "ast_hash": "d189a09928266ba74918ac5c4403ac9f",
+    "mtime": 1798045061.993906,
+    "seen": 1798045737.5504215,
+    "ast_hash": "171e3e5f3b393de8c8117b8de31ef992",
     "semantic_hash": ""
   },
   "src/components/owner/CaseExplanationReviewManager.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917816,
-    "ast_hash": "b1f4205e500d1c3fba11108f3739b4a3",
+    "mtime": 1798044608.8629143,
+    "seen": 1798045737.550448,
+    "ast_hash": "72a3ed40ca2a3a19434b272d3056aa55",
     "semantic_hash": ""
   },
   "src/components/owner/ClinicTimezoneSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917844,
-    "ast_hash": "8d0ad478ff3773b04270faf2fcfc0d26",
+    "mtime": 1798044608.8669143,
+    "seen": 1798045737.5504508,
+    "ast_hash": "8aa5e255e1c8fb0f356454e0c4e9343d",
     "semantic_hash": ""
   },
   "src/components/owner/FamilyManagerDialog.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891791,
-    "ast_hash": "df16bfabb45609033dec78d9892f8023",
+    "mtime": 1798045136.070933,
+    "seen": 1798045737.5505064,
+    "ast_hash": "39dc1cc6d3defb7ae94d6c4012063458",
     "semantic_hash": ""
   },
   "src/components/owner/FeedbackQuestionnaireSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891793,
-    "ast_hash": "72c0edf498867c1a63d3f0561baa0d37",
+    "mtime": 1798045136.0869331,
+    "seen": 1798045737.5505075,
+    "ast_hash": "041168ac05d8558923996cd6adea62dc",
     "semantic_hash": ""
   },
   "src/components/owner/GoogleBusinessSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891796,
-    "ast_hash": "b848bfa0184c90ad3d5abf81ab13bf8c",
+    "mtime": 1798044774.8447933,
+    "seen": 1798045737.550526,
+    "ast_hash": "eecb211aeaee488191a01ef0ef224158",
     "semantic_hash": ""
   },
   "src/components/owner/GoogleContactsSettings.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.8917975,
-    "ast_hash": "1eb34dd441928a9b31f588b4b31c4cfe",
+    "mtime": 1798044608.9069142,
+    "seen": 1798045737.5505278,
+    "ast_hash": "8ef33b84b706b7a5c6fff4dcb215ab04",
     "semantic_hash": ""
   },
   "src/components/owner/IgPublishQueue.jsx": {
-    "mtime": 1797902003.6730437,
-    "seen": 1798045072.891804,
-    "ast_hash": "aae3dd259f3e4298c9bb29a0ed6e6ed9",
+    "mtime": 1798044608.9229143,
+    "seen": 1798045737.5505347,
+    "ast_hash": "d4295b154c050530fc9d3160d7e9c14a",
     "semantic_hash": ""
   },
   "src/components/owner/PostopMonitorOwner.jsx": {
@@ -7692,33 +7692,33 @@
     "semantic_hash": ""
   },
   "src/components/owner/TherapistEmailNotifSettings.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918538,
-    "ast_hash": "b2f695642d5476e58c081471c39697ca",
+    "mtime": 1798044609.0349143,
+    "seen": 1798045737.5508904,
+    "ast_hash": "1db9d6bda2440ac160ec1b6761e59423",
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppAiAssistant.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918686,
-    "ast_hash": "ec3e543be0818933ffc2d4c77d86751b",
+    "mtime": 1798045061.9953804,
+    "seen": 1798045737.5509274,
+    "ast_hash": "9019b2cd1386039181cf29164691cb87",
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppAiChats.jsx": {
-    "mtime": 1797902003.673765,
-    "seen": 1798045072.8918703,
-    "ast_hash": "b5fe0e9034785e1da6384dbb0590c107",
+    "mtime": 1798044609.0549142,
+    "seen": 1798045737.5509286,
+    "ast_hash": "c982775a9724d36a8e45ceaf0026c417",
     "semantic_hash": ""
   },
   "src/components/portal/ExerciseTimer.jsx": {
-    "mtime": 1797902003.6807868,
-    "seen": 1798045072.8919132,
-    "ast_hash": "380a8f2aacd8ca88434b2877f305ebcb",
+    "mtime": 1798045136.2669332,
+    "seen": 1798045737.5515623,
+    "ast_hash": "6f111f3a086b1056ab85884934b5d7a0",
     "semantic_hash": ""
   },
   "src/components/portal/InstallApp.jsx": {
-    "mtime": 1797902003.6807868,
-    "seen": 1798045072.8919148,
-    "ast_hash": "b281bc4ef094d5d89255308d4a080615",
+    "mtime": 1798044774.8640559,
+    "seen": 1798045737.5515642,
+    "ast_hash": "c99422895a34010901682de33c6a1d90",
     "semantic_hash": ""
   },
   "src/components/portal/exerciseTimer.css": {
@@ -7728,15 +7728,15 @@
     "semantic_hash": ""
   },
   "src/components/shared/ReminderConfirmationWidget.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919587,
-    "ast_hash": "a306a967fdd3054293b07cc91230ea66",
+    "mtime": 1798044609.5509143,
+    "seen": 1798045737.5521357,
+    "ast_hash": "fd448ed6438d136578bb736afad69363",
     "semantic_hash": ""
   },
   "src/components/simple/PatientPicker.jsx": {
-    "mtime": 1797902003.6814394,
-    "seen": 1798045072.8919692,
-    "ast_hash": "7793723452cc0e10a03ce84672bce5d6",
+    "mtime": 1798044610.4309144,
+    "seen": 1798045737.5522125,
+    "ast_hash": "5352f5a3815a57edc57c4dc2faddf79b",
     "semantic_hash": ""
   },
   "src/components/simple/PatientQuickSearch.jsx": {
@@ -7758,9 +7758,9 @@
     "semantic_hash": ""
   },
   "src/components/simple/SimplePatientFormDialog.jsx": {
-    "mtime": 1797902003.68314,
-    "seen": 1798045072.8919737,
-    "ast_hash": "10258fb0d2a15bf5bda2c3f4155261e2",
+    "mtime": 1798044610.4349144,
+    "seen": 1798045737.552288,
+    "ast_hash": "7fecfa78d91a90a807c657b708a4ee76",
     "semantic_hash": ""
   },
   "src/components/simple/SimplePatientProfile.jsx": {
@@ -7776,21 +7776,21 @@
     "semantic_hash": ""
   },
   "src/components/simple/SimpleRecaps.jsx": {
-    "mtime": 1797902003.68314,
-    "seen": 1798045072.891976,
-    "ast_hash": "d8dca10279d08353bd891074e3c2aba4",
+    "mtime": 1798044610.4429142,
+    "seen": 1798045737.5523238,
+    "ast_hash": "057c3dc15e63df65779c08471a4f6eff",
     "semantic_hash": ""
   },
   "src/components/simple/SimpleSchedule.jsx": {
-    "mtime": 1797902003.68314,
-    "seen": 1798045072.891977,
-    "ast_hash": "6f6f1d52911fb6e45a16ac8500a28f3a",
+    "mtime": 1798044610.4469142,
+    "seen": 1798045737.552325,
+    "ast_hash": "296ffd077947100eacf92a31e7b89a2f",
     "semantic_hash": ""
   },
   "src/components/superadmin/SuperAdminAccountSwitcher.jsx": {
-    "mtime": 1797902003.6836,
-    "seen": 1798045072.8919787,
-    "ast_hash": "45ae4034cc205aa06560f279586c11e3",
+    "mtime": 1798044609.8949142,
+    "seen": 1798045737.5523276,
+    "ast_hash": "2273417b8a310e9cf649952466a96191",
     "semantic_hash": ""
   },
   "src/components/therapist/AutoGrowTextarea.jsx": {
@@ -7800,39 +7800,39 @@
     "semantic_hash": ""
   },
   "src/components/therapist/AutoProgramPanel.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919845,
-    "ast_hash": "83bb85ab39f30d31dc8c74d427579d25",
+    "mtime": 1798045061.9919488,
+    "seen": 1798045737.5523853,
+    "ast_hash": "1e79095d9576edf29349fd58988b562e",
     "semantic_hash": ""
   },
   "src/components/therapist/ClinicExerciseSessionDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919866,
-    "ast_hash": "dae58054e5b9b5fa02071ce5046cb4df",
+    "mtime": 1798044609.5549142,
+    "seen": 1798045737.5524058,
+    "ast_hash": "37887b4e6a97fb2a201c154bdf3ec29d",
     "semantic_hash": ""
   },
   "src/components/therapist/ClinicExerciseVideoDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.891988,
-    "ast_hash": "96f3881082ebd5e0f7fca47cd0cb0386",
+    "mtime": 1798044774.8703096,
+    "seen": 1798045737.5524077,
+    "ast_hash": "288fbdd460d1cdeeae0cbf2ede027d19",
     "semantic_hash": ""
   },
   "src/components/therapist/ExerciseProgramBar.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919911,
-    "ast_hash": "eb7900c153267159436d1aae69737316",
+    "mtime": 1798045136.0269332,
+    "seen": 1798045737.5524287,
+    "ast_hash": "034d108fb8513f238a84078fa924748c",
     "semantic_hash": ""
   },
   "src/components/therapist/ExerciseTimerConfigDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919928,
-    "ast_hash": "9372d3c8db30960eeb0380d0a369cce3",
+    "mtime": 1798044774.870516,
+    "seen": 1798045737.5524316,
+    "ast_hash": "4e62f95bd2a4beeea2ab9bffa80f7781",
     "semantic_hash": ""
   },
   "src/components/therapist/MuscleExerciseFinder.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8919997,
-    "ast_hash": "c37cae35875ad99d5c8aa62d5a331383",
+    "mtime": 1798044608.5429142,
+    "seen": 1798045737.552459,
+    "ast_hash": "8435b82f9988867b7f2a9d0134cd4dcf",
     "semantic_hash": ""
   },
   "src/components/therapist/PatientPainFeedbackCard.jsx": {
@@ -7848,63 +7848,63 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PostopEpisodeCard.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920093,
-    "ast_hash": "0814af4193ea0abcf54d9f2f828c158a",
+    "mtime": 1798044656.96271,
+    "seen": 1798045737.55254,
+    "ast_hash": "8fe982c6023ec98c5bba735bc8cdf5b2",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopEpisodeDetail.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.89201,
-    "ast_hash": "037be42b20621f7c03e97b0eeafb6526",
+    "mtime": 1798044608.7269142,
+    "seen": 1798045737.5525417,
+    "ast_hash": "048bf18f057ae04aaecf285f65d4cc32",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopEpisodeEditDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920114,
-    "ast_hash": "39caea1ca22f10a0b0459e35324400c1",
+    "mtime": 1798044608.582914,
+    "seen": 1798045737.5525434,
+    "ast_hash": "1a29f839e0eb379abbbd76fceaa75970",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopExerciseTab.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892013,
-    "ast_hash": "d89f9351d9284000830d8f3b2ecf3e61",
+    "mtime": 1798044774.872062,
+    "seen": 1798045737.5525458,
+    "ast_hash": "8f8cc0e416c1f4aa0721173566ee2ff6",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopMonitor.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.892014,
-    "ast_hash": "f322ddf0945f9f7117aef939f3e7f5c5",
+    "mtime": 1798045151.9589336,
+    "seen": 1798045737.552547,
+    "ast_hash": "38a4082069727ab88672436cf46ee6bd",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopObjectiveBuilder.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920155,
-    "ast_hash": "11c124a3846bcbfa4002d295130db881",
+    "mtime": 1798044608.5869143,
+    "seen": 1798045737.552549,
+    "ast_hash": "df74a043ffa280eb00a543106c25aaf3",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopPhaseEditor.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920164,
-    "ast_hash": "f257dd8879d66acf30628a9df90d5648",
+    "mtime": 1798044608.7469141,
+    "seen": 1798045737.5525503,
+    "ast_hash": "6843b9cc6c350a704018f09753422134",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopPhasePanel.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920174,
-    "ast_hash": "4154a5544d4d29ab8a124e538309b405",
+    "mtime": 1798044608.7509143,
+    "seen": 1798045737.5525517,
+    "ast_hash": "0d740adeb46527f9a59ff954a2200f44",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopScheduleVisitDialog.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920188,
-    "ast_hash": "535544fa557f8bb1a66f572914be85c6",
+    "mtime": 1798044774.8722584,
+    "seen": 1798045737.5525527,
+    "ast_hash": "373359712b4391c549b72de41cc71f3c",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopSession.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920197,
-    "ast_hash": "8ef56b04b7beb0cb759c14664c3ce159",
+    "mtime": 1798044774.872496,
+    "seen": 1798045737.5525537,
+    "ast_hash": "2bfbe95136b56aa49f2abaed32c41255",
     "semantic_hash": ""
   },
   "src/components/therapist/PostopSinceBanner.jsx": {
@@ -7920,21 +7920,21 @@
     "semantic_hash": ""
   },
   "src/components/therapist/QuickFollowUp.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920236,
-    "ast_hash": "4714fc70082519b74b403480e004428e",
+    "mtime": 1798044662.246916,
+    "seen": 1798045737.5525906,
+    "ast_hash": "870da9ed148ea86f793b5130ff9456a9",
     "semantic_hash": ""
   },
   "src/components/therapist/SubjectiveDictationBox.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920293,
-    "ast_hash": "415f8e9a1e725d790f2720102fa48ddc",
+    "mtime": 1798044608.5949142,
+    "seen": 1798045737.5526922,
+    "ast_hash": "85c6147ef37a76387e0408985ca1ca77",
     "semantic_hash": ""
   },
   "src/components/therapist/SubjectiveQuickFields.jsx": {
-    "mtime": 1797902003.6838114,
-    "seen": 1798045072.8920557,
-    "ast_hash": "e56e2d572142ea40862d9f7a038b2d59",
+    "mtime": 1798044662.2509162,
+    "seen": 1798045737.5526938,
+    "ast_hash": "33680518c719237729812341813d04d2",
     "semantic_hash": ""
   },
   "src/components/therapist/anatomy3dCases.css": {
@@ -7944,9 +7944,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/movement/LiveCapture.jsx": {
-    "mtime": 1797902003.6857648,
-    "seen": 1798045072.8920958,
-    "ast_hash": "1c03bbe962c13c4eedca4f014780beba",
+    "mtime": 1798044610.2389143,
+    "seen": 1798045737.5528617,
+    "ast_hash": "ba3d4b813f26133cada1062302657dd8",
     "semantic_hash": ""
   },
   "src/components/therapist/movement/MiniChart.jsx": {
@@ -7956,9 +7956,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/movement/MovementAnalysisPage.jsx": {
-    "mtime": 1797902003.6879218,
-    "seen": 1798045072.892098,
-    "ast_hash": "1ee3c973f040129113a1416431dab012",
+    "mtime": 1798045062.0004082,
+    "seen": 1798045737.5528822,
+    "ast_hash": "6c346d70896d8424278cfc9fcd1a88e1",
     "semantic_hash": ""
   },
   "src/components/therapist/movement/RepChart.jsx": {
@@ -7968,9 +7968,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/movement/ResultView.jsx": {
-    "mtime": 1797902003.6879218,
-    "seen": 1798045072.892101,
-    "ast_hash": "5d2fc0ed8f7ce600ffaa3e01318c59ba",
+    "mtime": 1798044610.2549143,
+    "seen": 1798045737.5529027,
+    "ast_hash": "36e4c04ff62c84fc10501751ba06575c",
     "semantic_hash": ""
   },
   "src/components/therapist/soapForm.css": {
@@ -8034,9 +8034,9 @@
     "semantic_hash": ""
   },
   "src/lib/clinicalDocWhatsApp.js": {
-    "mtime": 1797902003.690843,
-    "seen": 1798045072.8922246,
-    "ast_hash": "7433aa85b7c5a3385979b600b3259374",
+    "mtime": 1798044610.4709144,
+    "seen": 1798045737.5548291,
+    "ast_hash": "8af311b7d774b7d2ba0553ad268c67d8",
     "semantic_hash": ""
   },
   "src/lib/exerciseAutoProgram.js": {
@@ -8112,15 +8112,15 @@
     "semantic_hash": ""
   },
   "src/lib/poseAnalysis/exercises.js": {
-    "mtime": 1797902003.6946292,
-    "seen": 1798045072.8922923,
-    "ast_hash": "3809375f42ac8cf183bb8a5eb6f8d96f",
+    "mtime": 1798044610.2669144,
+    "seen": 1798045737.555871,
+    "ast_hash": "4dddc8a24512c9d32c7bcd4b48d79430",
     "semantic_hash": ""
   },
   "src/lib/poseAnalysis/gait.js": {
-    "mtime": 1797902003.6946292,
-    "seen": 1798045072.8922935,
-    "ast_hash": "6ab512b3097cebdfe752eecba21ddb4b",
+    "mtime": 1798044610.2749143,
+    "seen": 1798045737.5558734,
+    "ast_hash": "0b430d87faff4835583fec2b8c45fb72",
     "semantic_hash": ""
   },
   "src/lib/poseAnalysis/geometry.js": {
@@ -8220,9 +8220,9 @@
     "semantic_hash": ""
   },
   "src/pages/SuperAdminCsTickets.jsx": {
-    "mtime": 1797902003.6968842,
-    "seen": 1798045072.8924122,
-    "ast_hash": "6be6b6cfe1473dff98431282137aab5a",
+    "mtime": 1798044609.9349144,
+    "seen": 1798045737.557053,
+    "ast_hash": "3dc48fa115835e2783f8c6de528ef517",
     "semantic_hash": ""
   },
   "src/pages/SyaratLayananPage.jsx": {
@@ -8310,9 +8310,9 @@
     "semantic_hash": ""
   },
   "src/pages/shared/FamilyPatientsPage.jsx": {
-    "mtime": 1797902003.7052839,
-    "seen": 1798045072.8925235,
-    "ast_hash": "00a560855864545795efbc5ea1fb565c",
+    "mtime": 1798044610.4469142,
+    "seen": 1798045737.5580335,
+    "ast_hash": "a3b17db9b1f0d116d42de089b64769ff",
     "semantic_hash": ""
   },
   "src/pages/shared/PatientProgressPage.jsx": {
@@ -8550,8 +8550,8 @@
     "semantic_hash": ""
   },
   "supabase/functions/google-contacts-oauth-callback/index.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8926113,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5590687,
     "ast_hash": "5e1edff7b4714193228564a799485de1",
     "semantic_hash": ""
   },
@@ -8682,8 +8682,8 @@
     "semantic_hash": ""
   },
   "supabase/functions/wa-ai-reply/index.ts": {
-    "mtime": 1798044304.9303257,
-    "seen": 1798045072.8926814,
+    "mtime": 1798013658.2905126,
+    "seen": 1798045737.559654,
     "ast_hash": "2b2c7f637db136eb0284a12abe54c5ac",
     "semantic_hash": ""
   },
@@ -8736,8 +8736,8 @@
     "semantic_hash": ""
   },
   "docs/AI_KNOWLEDGE_KAFFAH.md": {
-    "mtime": 1798044304.8779857,
-    "seen": 1798045072.8927886,
+    "mtime": 1798013658.2105124,
+    "seen": 1798045737.561474,
     "ast_hash": "6c8268feff8ca0f242138157178939ab",
     "semantic_hash": ""
   },
@@ -8820,8 +8820,8 @@
     "semantic_hash": ""
   },
   "docs/WA_AI_ASSISTANT.md": {
-    "mtime": 1798044304.8779857,
-    "seen": 1798045072.892806,
+    "mtime": 1798013658.2105124,
+    "seen": 1798045737.5616963,
     "ast_hash": "5492bc9f28c0447708fae6bc3cf56f34",
     "semantic_hash": ""
   },
@@ -8832,9 +8832,9 @@
     "semantic_hash": ""
   },
   "docs/WA_PROVIDERS.md": {
-    "mtime": 1798044304.8779857,
-    "seen": 1798045072.8928084,
-    "ast_hash": "a31a1af03f01b9625916edf0b66d3f46",
+    "mtime": 1798045654.2636955,
+    "seen": 1798045737.5617132,
+    "ast_hash": "7640d1fe1fbe7db7d94a9839bd86cddd",
     "semantic_hash": ""
   },
   "public/demo/laporan/index.html": {
@@ -8910,8 +8910,8 @@
     "semantic_hash": ""
   },
   "scripts/test-wa-followup.ts": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8915331,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.5484185,
     "ast_hash": "80baac8e1c8abbc468dca48cb5dd1050",
     "semantic_hash": ""
   },
@@ -8928,80 +8928,80 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/DialogPenyesuaian.jsx": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8924472,
-    "ast_hash": "480ac9d8e8b7b1525ae3eff54a531d38",
+    "mtime": 1798044774.8780508,
+    "seen": 1798045737.5573568,
+    "ast_hash": "6bc70047d854d5ec754e47ec739c9288",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/JasaBulananPage.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924503,
-    "ast_hash": "a921e588643eeaa282cb88c68683d4ca",
+    "mtime": 1798044774.8784142,
+    "seen": 1798045737.5573604,
+    "ast_hash": "82efbd0ddef59b45973460b19f507fed",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabBerkas.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924513,
-    "ast_hash": "7546f7c3f42d04e3026f10281b135dcb",
+    "mtime": 1798044774.8785667,
+    "seen": 1798045737.5573618,
+    "ast_hash": "5d9dcf6cd687b1a8d7b43e8c9fd59368",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabHitungan.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.892453,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.557364,
     "ast_hash": "adefdbac6daef0a07ab733b025169fa8",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabPembagian.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924541,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.5573654,
     "ast_hash": "3e28a600fde8a9cd6519ab764eb2d625",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TabTerapis.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924549,
-    "ast_hash": "5c20f7f59d1fc1bcabb2a51d54bc9573",
+    "mtime": 1798044774.8787096,
+    "seen": 1798045737.557367,
+    "ast_hash": "59207990d7fc99988cd252f484abf3d6",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/bulan.js": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924577,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.5573704,
     "ast_hash": "909c842116de633d95dcf3861a00ebd3",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/ui.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.892459,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.557372,
     "ast_hash": "b7360cebe64b380e0825310b607961d5",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/api.js": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8925333,
+    "mtime": 1798013658.289066,
+    "seen": 1798045737.5581686,
     "ast_hash": "aed88312c924185b0115c5c636e61f0a",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/excel.js": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925343,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5581703,
     "ast_hash": "6544fc7cf9f74d96ac1a786fc76c494b",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/hitung.js": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925354,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.558172,
     "ast_hash": "652405ffefbce9f885d9637097e66221",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/pdf.js": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925364,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5581737,
     "ast_hash": "03a463e28738372e896ec953986761d2",
     "semantic_hash": ""
   },
   "src/utils/jasaFisio/terapis.js": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925378,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.558175,
     "ast_hash": "290422e24ef0946bb167e51e4534902c",
     "semantic_hash": ""
   },
@@ -9030,8 +9030,8 @@
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_followup.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.892568,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.558684,
     "ast_hash": "06e012c9fa2f5560980c4bfe30d77d99",
     "semantic_hash": ""
   },
@@ -9048,117 +9048,123 @@
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/TanpaPdf.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924565,
-    "ast_hash": "7c98aa3d02ae94ffc4b97b9ed784220b",
+    "mtime": 1798044689.6111083,
+    "seen": 1798045737.5573688,
+    "ast_hash": "541dca26aac61fdb48587301c58eb50d",
     "semantic_hash": ""
   },
   "src/pages/konversi-dokter/jasa/DialogSpreadsheet.jsx": {
-    "mtime": 1798044304.929152,
-    "seen": 1798045072.8924494,
-    "ast_hash": "97edc812ffaa46f6c64d645cf971146b",
+    "mtime": 1798044774.8782086,
+    "seen": 1798045737.5573587,
+    "ast_hash": "27902808f2dee5850f84925ad397c4a9",
     "semantic_hash": ""
   },
   "supabase/functions/jasa-spreadsheet/index.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.892625,
+    "mtime": 1798013658.2905126,
+    "seen": 1798045737.5592806,
     "ast_hash": "bb90c39699502d85e65c9c6509fc2f1f",
     "semantic_hash": ""
   },
   "supabase/functions/jasa-spreadsheet/susun.ts": {
-    "mtime": 1798044304.9303257,
-    "seen": 1798045072.8926265,
+    "mtime": 1798013658.2905126,
+    "seen": 1798045737.5592828,
     "ast_hash": "519948805786b1c97580d8dfb73ede08",
     "semantic_hash": ""
   },
   "scripts/test-anamnesis-story.mjs": {
-    "mtime": 1798045028.879336,
-    "seen": 1798045072.891523,
+    "mtime": 1798045583.942949,
+    "seen": 1798045737.548351,
     "ast_hash": "1ac4802e92b46a7730cf71c4191db364",
     "semantic_hash": ""
   },
   "scripts/test-wa-homecare.ts": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8915343,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.5484204,
     "ast_hash": "cedae08a6b2f87e2aec3392b709b1156",
     "semantic_hash": ""
   },
   "scripts/test-wa-late.ts": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8915355,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.5484223,
     "ast_hash": "e373de23eca238e12c3a794e70a173ac",
     "semantic_hash": ""
   },
   "scripts/test-wa-relay-therapist.ts": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.8915389,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.54844,
     "ast_hash": "2e3bb830d76d5425ab20bbedac09b48b",
     "semantic_hash": ""
   },
   "scripts/test-wa-slot-hold.ts": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.891544,
+    "mtime": 1798013658.2865124,
+    "seen": 1798045737.5484731,
     "ast_hash": "35e87115be35ae874d5a06a78881f445",
     "semantic_hash": ""
   },
   "src/components/admin/booking/SlotHoldForm.jsx": {
-    "mtime": 1798044304.9219856,
-    "seen": 1798045072.891701,
-    "ast_hash": "97e8d92023ac4e32b7791bcc99c112c9",
+    "mtime": 1798044608.2789142,
+    "seen": 1798045737.5498197,
+    "ast_hash": "d084aa8fab7c85b879d716e54c05ea7b",
     "semantic_hash": ""
   },
   "src/components/therapist/AnamnesisRecorder.jsx": {
-    "mtime": 1798045381.1898754,
-    "seen": 1798045406.3007305,
+    "mtime": 1798045583.942949,
+    "seen": 1798045737.5523646,
     "ast_hash": "6c042b255adcf4074ef331ba942c109a",
     "semantic_hash": ""
   },
   "src/hooks/useSpeechTranscript.js": {
-    "mtime": 1798045381.189289,
-    "seen": 1798045406.303734,
+    "mtime": 1798045583.942949,
+    "seen": 1798045737.5545533,
     "ast_hash": "c3cf2e62a9cb58d1a782e029d86dbbad",
     "semantic_hash": ""
   },
   "src/lib/anamnesisStory.js": {
-    "mtime": 1798045028.8787074,
-    "seen": 1798045072.8922157,
+    "mtime": 1798045583.9458592,
+    "seen": 1798045737.554714,
     "ast_hash": "c44f90e16f1189d88f81daddbb861510",
     "semantic_hash": ""
   },
   "src/lib/timeOffLabel.js": {
-    "mtime": 1798044304.9259856,
-    "seen": 1798045072.8923686,
+    "mtime": 1798032247.5868957,
+    "seen": 1798045737.5566475,
     "ast_hash": "34f3531d887f791c8f13188bc48e1a4e",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_homecare.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925688,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5586863,
     "ast_hash": "2e2e415322ea34429c103b1d6d87f883",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_late.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.8925698,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.558688,
     "ast_hash": "79da2240514dc939c7b332f85df3bde4",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_relay_therapist.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.892573,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5587256,
     "ast_hash": "d7e16723f14d4edfdc5eb1f1d9788812",
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_slot_hold.ts": {
-    "mtime": 1798044304.9297645,
-    "seen": 1798045072.892575,
+    "mtime": 1798013658.2899973,
+    "seen": 1798045737.5587437,
     "ast_hash": "2b60a5d69edc477a63988720d3946ae5",
     "semantic_hash": ""
   },
   "src/hooks/useWakeLock.js": {
-    "mtime": 1798045381.1938877,
-    "seen": 1798045406.303797,
+    "mtime": 1798045583.942949,
+    "seen": 1798045737.5546174,
     "ast_hash": "2440cc5e3e7c6b5e7a3cedb4243e4d5b",
+    "semantic_hash": ""
+  },
+  "src/components/ui/info-tip.jsx": {
+    "mtime": 1798045061.9709303,
+    "seen": 1798045737.5533974,
+    "ast_hash": "76544190e8026789febeef5edf38f57f",
     "semantic_hash": ""
   },
   "package-lock.json": {

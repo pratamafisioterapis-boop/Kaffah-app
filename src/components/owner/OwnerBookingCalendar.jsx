@@ -424,7 +424,7 @@ const OwnerBookingCalendar = () => {
               if (!error && data) {
                 setIsWatzapEnabled(data.enabled);
                 toast({
-                  title: data.enabled ? 'WhatsApp otomatis aktif' : 'WhatsApp otomatis mati'
+                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif'
                 });
               }
             }}

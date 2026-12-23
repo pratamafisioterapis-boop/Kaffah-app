@@ -78,6 +78,7 @@ const AdminAppointmentBooking = () => {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 const [patientHistory, setPatientHistory] = useState([]);
   const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
+  const [hasWaApiKey, setHasWaApiKey] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
@@ -92,15 +93,11 @@ const formattedDateFull = date
   const fetchWASettings = async () => {
     if (!userDetails?.clinic_id) return;
 
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('enabled')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
-
-    if (data) {
-      setIsWatzapEnabled(data.enabled);
-    }
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
+    if (data) setIsWatzapEnabled(data.enabled);
+    // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
   fetchWASettings();
@@ -141,7 +138,10 @@ const formattedDateFull = date
   const therapistsRef = useRef(therapists);
   therapistsRef.current = therapists;
   useCalendarAutoRefresh(() => {
-    if (therapistsRef.current.length > 0) fetchDayData(dateRef.current);
+    if (therapistsRef.current.length > 0) {
+      fetchDayData(dateRef.current);
+      setWeekRefreshKey((k) => k + 1);
+    }
   });
 
   // SOAP lock berbasis umur bisa berubah murni karena waktu berjalan (tanpa ada
@@ -529,6 +529,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   </div>
 
   {/* Saklar WhatsApp otomatis (Watzap) = wa_settings.enabled */}
+  {hasWaApiKey && (
   <div className="bg-slate-50 border border-slate-200 rounded-app px-3.5 py-2 space-y-0.5">
 
   <div className="flex items-center justify-between gap-2">
@@ -588,8 +589,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
     toast({
       title: data.enabled
-        ? 'WhatsApp otomatis aktif'
-        : 'WhatsApp otomatis mati'
+        ? 'Bablast Aktif'
+        : 'Bablast Nonaktif'
     });
 
   }
@@ -612,6 +613,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   </div>
   <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
   </div>
+  )}
 
   {/* Controls Row */}
   <div className={`items-center gap-1.5 w-full min-w-0 ${viewMode === 'day' ? 'flex' : 'hidden'}`}>
