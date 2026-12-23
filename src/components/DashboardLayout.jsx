@@ -9,8 +9,9 @@ import {
   User, Clock, Menu, ChevronRight, Bell, Search, LayoutDashboard,
   FileText, Package, ClipboardList, Database, DollarSign, ChevronDown,
   MessageSquare, Plus, Boxes, Wallet, FileSearch, FileSpreadsheet, ShieldCheck, Award,
-  UploadCloud, UserCog, MonitorPlay, ImagePlus, Bone, BookOpen, Star, Crown, Eye, Smartphone, QrCode, Scale
+  UploadCloud, UserCog, MonitorPlay, ImagePlus, Bone, BookOpen, Star, Crown, Eye, Smartphone, QrCode, Scale, Mic
 } from 'lucide-react';
+import { panggilSuara } from '@/suara/TombolSuara';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -632,7 +633,7 @@ const isPWA =
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
                 transition={{ duration: 0.18 }}
-                className="flex flex-col items-end gap-3 max-h-[38vh] overflow-y-auto pr-1 pb-1"
+                className="flex flex-col items-end gap-3 max-h-[60vh] overflow-y-auto pr-1 pb-1"
               >
                 {finalNavItems.map((item, idx) => {
                   const Icon = iconMap[item.icon] || Home;
@@ -742,6 +743,12 @@ const isPWA =
                     <LogOut className="w-4 h-4 text-red-500" />
                   </span>
                 </button>
+                {role === 'owner' && !location.pathname.startsWith('/admin') && (
+                  <button type="button" onClick={() => { panggilSuara(); setIsFabOpen(false); setFabExpandedParent(null); }} className="flex items-center gap-2 shrink-0 self-end">
+                    <span className="text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap bg-white text-slate-700 border-slate-200">Perintah suara</span>
+                    <span className="ts-buka ts-besar"><Mic /></span>
+                  </button>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

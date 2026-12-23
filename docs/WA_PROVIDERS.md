@@ -136,6 +136,11 @@ memengaruhi inbox, balasan manual (`wa-watzap-send`, `wa-watzap-status`) maupun 
 `api_key` dan `number_key`. Hidup-mati AI lewat saklar di akun owner (`wa_ai_settings.enabled`, `AiChannelToggles.jsx`).
 (Dulu `enabled=false` membuat AI gagal kirim dengan "Inbox WhatsApp belum aktif", 10 Des 2026.)
 
+## Booking lewat perintah suara (`src/suara/aksi.js`)
+
+Memanggil `createAppointment` / `updateAppointment` yang sama dengan kalender (termasuk `p_disable_whatsapp` dari
+`wa_settings_status`), jadi pesan booking, reschedule, dan pembatalan terkirim lewat jalur Watzap yang sama.
+
 ## Cara minta perubahan ke Claude (contoh)
 
 - "Ubah teks reminder terapi" → bagian A (Watzap).
