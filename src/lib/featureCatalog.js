@@ -86,6 +86,4 @@ export const SETUP_SUB_FEATURES = [
   { key: 'source', label: 'Referensi' },
   { key: 'type', label: 'Tipe Pasien' },
   { key: 'package', label: 'Tipe Paket' },
-  { key: 'design_style', label: 'Tampilan' },
-  { key: 'media_assets', label: 'Media' },
 ];
