@@ -52,7 +52,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
     onError: setError,
     onStopped: compose,
   });
-  const { listening, interim, seconds, stop } = speech;
+  const { listening, interim, seconds, screenAwake, stop } = speech;
 
   useEffect(() => { if (disabled) stop(); }, [disabled, stop]);
   useEffect(() => { if (liveRef.current) liveRef.current.scrollTop = liveRef.current.scrollHeight; }, [transcript, interim]);
@@ -118,6 +118,13 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
           <button type="button" onClick={stop} className={`${BTN} mt-2 border border-red-300 bg-red-50 text-red-700 hover:bg-red-100`}>
             <Square className="h-4 w-4 fill-current" /> Selesai dan susun
           </button>
+          {screenAwake === false ? (
+            <p role="alert" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Layar bisa mati sendiri dan menghentikan rekaman. Matikan mode hemat baterai, atau sentuh layar sesekali.
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-slate-500">Layar tetap menyala selama merekam. Jangan tekan tombol daya atau pindah aplikasi.</p>
+          )}
         </>
       )}
 

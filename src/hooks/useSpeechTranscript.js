@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWakeLock } from '@/hooks/useWakeLock';
 
 const getCtor = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
 const isAndroid = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
@@ -27,22 +28,14 @@ export const useSpeechTranscript = ({ onUtterance, onError, onStopped }) => {
   const rec = useRef(null);
   const timer = useRef(null);
   const fails = useRef(0);
-  const lock = useRef(null);
 
-  const releaseLock = () => { try { lock.current?.release(); } catch { /* noop */ } lock.current = null; };
   // Layar yang mati menghentikan mikrofon, jadi layar dijaga menyala selama merekam.
-  const acquireLock = async () => {
-    try {
-      const l = await navigator.wakeLock?.request('screen');
-      if (want.current) lock.current = l || null; else l?.release();
-    } catch { /* tidak didukung */ }
-  };
+  const screenAwake = useWakeLock(listening);
 
   const finish = useCallback(() => {
     want.current = false;
     clearTimeout(timer.current);
     rec.current = null;
-    releaseLock();
     setInterim('');
     setListening(false);
     cb.current.onStopped?.();
@@ -105,7 +98,6 @@ export const useSpeechTranscript = ({ onUtterance, onError, onStopped }) => {
     fails.current = 0;
     setSeconds(0);
     setListening(true);
-    acquireLock();
     open();
   }, [Ctor, open]);
 
@@ -127,9 +119,7 @@ export const useSpeechTranscript = ({ onUtterance, onError, onStopped }) => {
   useEffect(() => {
     if (!listening) return undefined;
     const tick = setInterval(() => setSeconds((s) => s + 1), 1000);
-    const onVisible = () => { if (document.visibilityState === 'visible' && want.current) acquireLock(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { clearInterval(tick); document.removeEventListener('visibilitychange', onVisible); };
+    return () => clearInterval(tick);
   }, [listening]);
 
   useEffect(() => () => {
@@ -138,8 +128,7 @@ export const useSpeechTranscript = ({ onUtterance, onError, onStopped }) => {
     const r = rec.current;
     rec.current = null;
     try { r?.abort(); } catch { /* noop */ }
-    releaseLock();
   }, []);
 
-  return { supported: !!Ctor, listening, interim, seconds, start, stop };
+  return { supported: !!Ctor, listening, interim, seconds, screenAwake, start, stop };
 };
