@@ -20,6 +20,11 @@ export function holdExpiresAt(createdAt: Date, start: Date): Date {
   return new Date(Math.min(day, start.getTime()));
 }
 
+/** Batas berlaku hold "sampai pasien membalas": sampai jam jadwalnya (lewat itu hold lepas sendiri). */
+export function holdUntilReplyExpiry(start: Date): Date {
+  return start;
+}
+
 /** Hold yang masih bisa dikonversi pada saat `now`. */
 export function isHoldUsable(h: Pick<SlotHoldRow, "status" | "expires_at" | "hold_start">, now: Date): boolean {
   return h.status === "active" && Date.parse(h.expires_at) > now.getTime() && Date.parse(h.hold_start) > now.getTime();

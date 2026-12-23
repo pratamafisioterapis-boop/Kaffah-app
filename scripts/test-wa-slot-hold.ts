@@ -1,7 +1,7 @@
 // Uji jadwal tahan (supabase/functions/_shared/wa_slot_hold.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-slot-hold.ts
 import assert from "node:assert/strict";
-import { describeHold, holdExpiresAt, holdPhoneMatches, isHoldUsable } from "../supabase/functions/_shared/wa_slot_hold.ts";
+import { describeHold, holdExpiresAt, holdPhoneMatches, holdUntilReplyExpiry, isHoldUsable } from "../supabase/functions/_shared/wa_slot_hold.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -42,6 +42,11 @@ t("nomor hold cocok dengan nomor chat walau format berbeda", () => {
 t("teks hold untuk prompt memuat jam, terapis, dan hold_id", () => {
   const txt = describeHold({ id: "h1", hold_start: "2026-12-24T07:00:00Z", duration_minutes: 60, patient_name: "Dhika", status: "active", expires_at: "x", therapist_name: "Annisa" } as any, () => "Kamis 24 Des 15:00 WITA");
   assert.equal(txt, "- Kamis 24 Des 15:00 WITA dengan Annisa (60 menit), hold_id=h1");
+});
+
+t("hold 'sampai pasien membalas' berlaku sampai jam jadwalnya, tidak 24 jam", () => {
+  const start = new Date("2026-12-26T08:00:00Z");
+  assert.equal(holdUntilReplyExpiry(start).toISOString(), "2026-12-26T08:00:00.000Z");
 });
 
 console.log(`\n${n} uji lulus`);
