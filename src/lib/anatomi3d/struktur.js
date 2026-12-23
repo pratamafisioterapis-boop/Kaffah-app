@@ -4,8 +4,12 @@
 const S = {};
 const isi = (jenis, daftar) => Object.entries(daftar).forEach(([id, v]) => { S[id] = Array.isArray(v) ? [v[0], jenis, v[1]] : [v, jenis]; });
 
-for (const n of ['l2', 'l3', 'l4', 'l5', 'c3', 'c4', 'c5', 'c6', 'c7', 't1']) S[`vertebra_${n}`] = [`Vertebra ${n.toUpperCase()}`, 'tulang'];
-for (const [a, b] of [['l2', 'l3'], ['l3', 'l4'], ['l4', 'l5'], ['l5', 's1'], ['c3', 'c4'], ['c4', 'c5'], ['c5', 'c6'], ['c6', 'c7'], ['c7', 't1']]) {
+for (let n = 1; n <= 12; n++) { S[`vertebra_t${n}`] = [`Vertebra T${n}`, 'tulang']; const b = n < 12 ? `t${n + 1}` : 'l1'; S[`intervertebral_disc_t${n}_${b}`] = [`Diskus intervertebralis T${n}–${b.toUpperCase()}`, 'diskus']; }
+['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'].forEach((n, i) => {
+  for (const [akhir, sisi] of [['', 'kanan'], ['_kiri', 'kiri']]) { S[`${n}_rib${akhir}`] = [`Iga ${i + 1} ${sisi}`, 'tulang']; if (i < 10) S[`costal_cartilage_of_${n}_rib${akhir}`] = [`Kartilago iga ${i + 1} ${sisi}`, 'ligamen']; }
+});
+for (const n of ['l1', 'l2', 'l3', 'l4', 'l5', 'c3', 'c4', 'c5', 'c6', 'c7', 't1']) S[`vertebra_${n}`] = [`Vertebra ${n.toUpperCase()}`, 'tulang'];
+for (const [a, b] of [['l1', 'l2'], ['l2', 'l3'], ['l3', 'l4'], ['l4', 'l5'], ['l5', 's1'], ['c3', 'c4'], ['c4', 'c5'], ['c5', 'c6'], ['c6', 'c7'], ['c7', 't1']]) {
   const r = `${a.toUpperCase()}–${b.toUpperCase()}`;
   S[`intervertebral_disc_${a}_${b}`] = [`Diskus intervertebralis ${r}`, 'diskus'];
   S[`nucleus_pulposus_${a}_${b}`] = [`Nukleus pulposus ${r}`, 'nukleus'];
@@ -26,8 +30,11 @@ isi('tulang', {
   hip_bone: 'Tulang panggul (os coxae)', femur: 'Femur', tibia: 'Tibia', fibula: 'Fibula', patella: 'Patela', talus: 'Talus', calcaneus: 'Kalkaneus',
   navicular_bone: 'Navikular', cuboid_bone: 'Kuboid', medial_cuneiform_bone: 'Kuneiform medial', intermediate_cuneiform_bone: 'Kuneiform intermedia', lateral_cuneiform_bone: 'Kuneiform lateral',
 });
-isi('diskus', { medial_meniscus: 'Meniskus medial', lateral_meniscus: 'Meniskus lateral', glenoid_labrum: 'Labrum glenoid', acetabular_labrum: 'Labrum asetabulum' });
+isi('tulang', { hip_bone_kiri: 'Tulang panggul kiri', body_of_sternum: 'Korpus sternum', manubrium_of_sternum: 'Manubrium sternum', sesamoid_bones_of_foot: 'Sesamoid hallux' });
+isi('diskus', { fragmen_diskus: 'Fragmen diskus lepas', articular_disc_of_distal_radio_ulnar_joint: 'Diskus artikularis TFCC', medial_meniscus: 'Meniskus medial', lateral_meniscus: 'Meniskus lateral', glenoid_labrum: 'Labrum glenoid', acetabular_labrum: 'Labrum asetabulum' });
 isi('ligamen', {
+  palmar_radio_ulnar_ligament: 'Lig. radioulnar palmar', dorsal_radio_ulnar_ligament: 'Lig. radioulnar dorsal', ulnar_collateral_ligament_of_wrist_joint: 'Lig. kolateral ulnar pergelangan',
+  anterior_sacro_iliac_ligament: 'Lig. sakroiliaka anterior', interosseous_sacro_iliac_ligament: 'Lig. sakroiliaka interosea', posterior_sacro_iliac_ligament: 'Lig. sakroiliaka posterior', posterior_tibiofibular_ligament: 'Lig. tibiofibular posterior',
   anterior_longitudinal_ligament: 'Lig. longitudinal anterior', posterior_longitudinal_ligament: 'Lig. longitudinal posterior', ligamenta_flava: 'Ligamentum flavum',
   supraspinous_ligament: 'Lig. supraspinosum', interspinous_ligaments: 'Lig. interspinosum', nuchal_ligament: 'Lig. nuchae',
   coraco_acromial_ligament: 'Lig. korakoakromial', coracohumeral_ligament: 'Lig. korakohumeral', acromioclavicular_ligament: 'Lig. akromioklavikular', conoid_ligament: 'Lig. konoid', trapezoid_ligament: 'Lig. trapezoid',
@@ -41,16 +48,20 @@ isi('ligamen', {
   anterior_tibiofibular_ligament: 'Lig. tibiofibular anterior', tibionavicular_ligament: 'Lig. deltoid (tibionavikular)', tibiocalcaneal_ligament: 'Lig. deltoid (tibiokalkaneal)', posterior_tibiotalar_ligament: 'Lig. deltoid (tibiotalar posterior)',
   interosseous_membrane_of_leg: 'Membran interosea kruris', plantar_aponeurosis: 'Fasia plantaris',
 });
-isi('kapsul', { articular_capsule_of_glenohumeral_joint: 'Kapsul sendi glenohumeral', articular_capsule_of_elbow_joint: 'Kapsul sendi siku', articular_capsule_of_hip_joint: 'Kapsul sendi panggul', articular_capsule_of_knee_joint: 'Kapsul sendi lutut' });
+isi('kapsul', { articular_capsule_of_acromioclavicular_joint: 'Kapsul sendi akromioklavikular', articular_capsule_of_glenohumeral_joint: 'Kapsul sendi glenohumeral', articular_capsule_of_elbow_joint: 'Kapsul sendi siku', articular_capsule_of_hip_joint: 'Kapsul sendi panggul', articular_capsule_of_knee_joint: 'Kapsul sendi lutut' });
 isi('tendon', {
   long_head_of_biceps_brachii: 'Biseps brakii kaput longum', calcaneal_tendon: 'Tendon Achilles', iliotibial_tract: 'Traktus iliotibialis',
   flexor_digitorum_profundus: 'M. fleksor digitorum profundus', humero_ulnar_head_of_flexor_digitorum_superficialis: 'M. fleksor digitorum superfisialis', flexor_pollicis_longus: 'M. fleksor polisis longus',
   abductor_pollicis_longus: 'M. abduktor polisis longus (APL)', extensor_pollicis_brevis: 'M. ekstensor polisis brevis (EPB)', extensor_pollicis_longus: 'M. ekstensor polisis longus',
 });
 isi('otot', {
+  multifidus_colli_muscle: 'M. multifidus servikal', semispinalis_colli_muscle: 'M. semispinalis servisis', short_head_of_biceps_brachii: 'Biseps brakii kaput breve',
+  long_head_of_biceps_femoris: 'M. biseps femoris kaput longum', short_head_of_biceps_femoris: 'M. biseps femoris kaput breve', semitendinosus_muscle: 'M. semitendinosus', semimembranosus_muscle: 'M. semimembranosus',
+  vastus_intermedius_muscle: 'M. vastus intermedius', adductor_longus: 'M. adduktor longus', adductor_magnus: 'M. adduktor magnus', gracilis_muscle: 'M. grasilis', sartorius_muscle: 'M. sartorius',
+  tibialis_posterior_muscle: ['M. tibialis posterior', [-6, 6.5, 2.4, 7]], flexor_digitorum_longus: 'M. fleksor digitorum longus',
   supraspinatus_muscle: ['M. supraspinatus', [-18.8, 139.4, 2.6, 3.6]], infraspinatus_muscle: ['M. infraspinatus', [-19.3, 138.6, 1.6, 3.2]], teres_minor_muscle: ['M. teres minor', [-19, 136.5, 0.8, 2.4]], subscapularis_muscle: ['M. subskapularis', [-17, 137.5, 4.5, 2.6]],
   acromial_part_of_deltoid_muscle: 'M. deltoid (akromial)', clavicular_part_of_deltoid_muscle: 'M. deltoid (klavikular)', scapular_spinal_part_of_deltoid_muscle: 'M. deltoid (spinal)',
-  extensor_carpi_radialis_brevis: ['M. ekstensor karpi radialis brevis (ECRB)', [-24.6, 111.2, 2.2, 5]], extensor_carpi_radialis_longus: 'M. ekstensor karpi radialis longus', extensor_digitorum: ['M. ekstensor digitorum', [-24.3, 111.4, 1.4, 3]], extensor_digiti_minimi: 'M. ekstensor digiti minimi',
+  extensor_carpi_radialis_brevis: ['M. ekstensor karpi radialis brevis (ECRB)', [-24.6, 111.2, 0.6, 5]], extensor_carpi_radialis_longus: 'M. ekstensor karpi radialis longus', extensor_digitorum: ['M. ekstensor digitorum', [-24, 111.4, 0.3, 3]], extensor_digiti_minimi: 'M. ekstensor digiti minimi',
   humeral_head_of_extensor_carpi_ulnaris: 'M. ekstensor karpi ulnaris', ulnar_head_of_extensor_carpi_ulnaris: 'M. ekstensor karpi ulnaris (kaput ulnare)', anconeus_muscle: 'M. ankoneus', supinator: 'M. supinator',
   superficial_head_of_pronator_teres: ['M. pronator teres', [-19.6, 111.8, 2.3, 3]], deep_head_of_pronator_teres: 'M. pronator teres (kaput ulnare)', flexor_carpi_radialis: ['M. fleksor karpi radialis', [-19.2, 111.4, 2.4, 3.4]], palmaris_longus_muscle: ['M. palmaris longus', [-19, 111, 2.2, 3]],
   humeral_head_of_flexor_carpi_ulnaris: 'M. fleksor karpi ulnaris', ulnar_head_of_flexor_carpi_ulnaris: 'M. fleksor karpi ulnaris (kaput ulnare)',
@@ -69,9 +80,16 @@ isi('saraf', {
   sciatic_nerve: 'N. iskiadikus', tibial_nerve: 'N. tibialis',
 });
 isi('bursa', {
+  intertubercular_tendon_sheath: 'Selubung tendon biseps', tendon_sheath_of_extensor_carpi_ulnaris: 'Selubung tendon ECU', synovial_sheaths_of_digits_of_hand: 'Selubung tendon fleksor jari',
   subacromial_bursa: 'Bursa subakromial', subdeltoid_bursa: 'Bursa subdeltoid', tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 'Selubung tendon APL dan EPB',
   trochanteric_bursa_of_gluteus_maximus_muscle: 'Bursa trokanterika', trochanteric_bursa_of_gluteus_medius_muscle: 'Bursa gluteus medius', subcutaneous_trochanteric_bursa: 'Bursa trokanterika subkutan',
   suprapatellar_bursa: 'Bursa suprapatelar', deep_infrapatellar_bursa: 'Bursa infrapatelar profunda', subcutaneous_prepatellar_bursa: 'Bursa prepatelar', anserine_bursa: 'Bursa pes anserinus', infrapatellar_fat_pad: 'Bantalan lemak infrapatelar', subtendinous_calcaneal_bursa: 'Bursa retrokalkaneal',
 });
 
 export const STRUKTUR = S;
+
+// Ada di berkas glb tetapi hanya tampil bila kasusnya menyebutnya di `tampil`, supaya kasus lain tidak penuh.
+export const EKSTRA = new Set(`multifidus_colli_muscle semispinalis_colli_muscle short_head_of_biceps_brachii intertubercular_tendon_sheath articular_capsule_of_acromioclavicular_joint
+  articular_disc_of_distal_radio_ulnar_joint palmar_radio_ulnar_ligament dorsal_radio_ulnar_ligament ulnar_collateral_ligament_of_wrist_joint tendon_sheath_of_extensor_carpi_ulnaris synovial_sheaths_of_digits_of_hand
+  anterior_sacro_iliac_ligament interosseous_sacro_iliac_ligament posterior_sacro_iliac_ligament gracilis_muscle sartorius_muscle semitendinosus_muscle
+  posterior_tibiofibular_ligament tibialis_posterior_muscle flexor_digitorum_longus sesamoid_bones_of_foot`.split(/\s+/));

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KASUS, REGIO, LAPISAN, namaLapisan } from '@/lib/anatomi3d/kasus';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade } from '@/lib/anatomi3d/kasus';
 import { STRUKTUR } from '@/lib/anatomi3d/struktur';
 import './anatomy3dCases.css';
 
@@ -56,7 +56,7 @@ const MiniSpine = ({ upper, lower }) => {
   );
 };
 
-const TITIK_TUBUH = { bahu: [29, 66], siku: [22, 100], tangan: [17, 132], panggul: [38, 126], lutut: [40, 170], kaki: [40, 222] };
+const TITIK_TUBUH = { bahu: [29, 66], siku: [22, 100], tangan: [17, 132], panggul: [38, 126], paha: [40, 146], lutut: [40, 170], kaki: [40, 222] };
 const MiniTubuh = ({ regio }) => {
   const [x, y] = TITIK_TUBUH[regio];
   return (
@@ -87,6 +87,7 @@ const Anatomy3DExplorer = () => {
   const regioRef = useRef(null);
 
   const [kasus, setKasus] = useState(KASUS[0]);
+  const [grade, setGrade] = useState(KASUS[0].grade?.awal ?? 0);
   const [sakit, setSakit] = useState(true);
   const [lapis, setLapis] = useState(() => lapisAwal(KASUS[0]));
   const [ada, setAda] = useState(KASUS[0].lapis); // lapisan yang tersedia pada kasus ini
@@ -98,7 +99,10 @@ const Anatomy3DExplorer = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | gagal | tidakDidukung
   const [ulang, setUlang] = useState(0);
 
-  const pilihKasus = useCallback((k) => { setKasus(k); setLapis(lapisAwal(k)); setSakit(true); setPilihan(null); }, []);
+  const pilihKasus = useCallback((k) => { setKasus(k); setGrade(k.grade?.awal ?? 0); setLapis(lapisAwal(k)); setSakit(true); setPilihan(null); }, []);
+
+  const pilihGrade = (i) => { setGrade(i); setSakit(true); };
+  const tampil = useMemo(() => padaGrade(kasus, grade), [kasus, grade]);
 
   // Buat penampil sekali; three.js dimuat terpisah agar bundel dashboard tetap kecil.
   useEffect(() => {
@@ -127,12 +131,12 @@ const Anatomy3DExplorer = () => {
     if (!siap) return undefined;
     let batal = false;
     const tunda = setTimeout(() => setStatus('loading'), 150); // model yang sudah diunduh tampil tanpa kedip
-    viewerRef.current.setKasus(kasus)
+    viewerRef.current.setKasus(tampil)
       .then((l) => { if (!batal && l) { setAda(l); setStatus('ready'); } })
       .catch((e) => { console.error('[Anatomi 3D] gagal memuat model', e); if (!batal) setStatus('gagal'); })
       .finally(() => clearTimeout(tunda));
     return () => { batal = true; clearTimeout(tunda); };
-  }, [siap, kasus, ulang]);
+  }, [siap, tampil, ulang]);
 
   // Regio aktif selalu terlihat di baris yang bisa digeser (HP), tanpa menggulir halaman.
   useEffect(() => {
@@ -140,7 +144,7 @@ const Anatomy3DExplorer = () => {
     if (b) baris.scrollTo({ left: b.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2 });
   }, [kasus.regio]);
 
-  const reset = () => { setLapis(lapisAwal(kasus)); setTembus(false); setAuto(false); setSakit(true); setPilihan(null); viewerRef.current?.sorot(null); viewerRef.current?.resetPandangan(); };
+  const reset = () => { setLapis(lapisAwal(kasus)); setGrade(kasus.grade?.awal ?? 0); setTembus(false); setAuto(false); setSakit(true); setPilihan(null); viewerRef.current?.sorot(null); viewerRef.current?.resetPandangan(); };
 
   return (
     <div className="space-y-3">
@@ -187,13 +191,22 @@ const Anatomy3DExplorer = () => {
 
           <div className="h3d-mini" aria-hidden="true">{kasus.mini ? <MiniSpine upper={kasus.mini[0]} lower={kasus.mini[1]} /> : <MiniTubuh regio={kasus.regio} />}</div>
 
-          <div className="h3d-seg h3d-mode" role="group" aria-label="Kondisi">
-            <button type="button" aria-pressed={!sakit} onClick={() => setSakit(false)}>Normal</button>
-            <button type="button" aria-pressed={sakit} onClick={() => setSakit(true)}>{kasus.sakit}</button>
+          <div className="h3d-bawah">
+            {kasus.grade && (
+              <div className="h3d-seg h3d-grade" role="group" aria-label={`Grade menurut ${kasus.grade.sistem}`}>
+                {kasus.grade.daftar.map((g, i) => (
+                  <button key={g.kode} type="button" aria-pressed={sakit && grade === i} title={g.arti} onClick={() => pilihGrade(i)}>{g.kode}</button>
+                ))}
+              </div>
+            )}
+            <div className="h3d-seg h3d-mode" role="group" aria-label="Kondisi">
+              <button type="button" aria-pressed={!sakit} onClick={() => setSakit(false)}>Normal</button>
+              <button type="button" aria-pressed={sakit} onClick={() => setSakit(true)}>{kasus.sakit}</button>
+            </div>
           </div>
           {pilihan
-            ? <div className="h3d-hint h3d-pilih" role="status">{STRUKTUR[pilihan][0]}</div>
-            : <div className={`h3d-hint${hintGone ? ' gone' : ''}`}>Seret untuk memutar · sentuh struktur untuk namanya</div>}
+            ? <div className={`h3d-hint h3d-pilih${kasus.grade ? ' naik' : ''}`} role="status">{STRUKTUR[pilihan][0]}</div>
+            : <div className={`h3d-hint${hintGone ? ' gone' : ''}${kasus.grade ? ' naik' : ''}`}>Seret untuk memutar · sentuh struktur untuk namanya</div>}
           {status === 'loading' && <div className="h3d-msg" role="status">Memuat model 3D…</div>}
           {status === 'gagal' && (
             <div className="h3d-msg" role="alert"><div><b>Model 3D gagal dimuat.</b><div className="h3d-seg h3d-ulang"><button type="button" aria-pressed="true" onClick={() => { setStatus('loading'); setUlang((n) => n + 1); }}>Coba lagi</button></div></div></div>
@@ -207,6 +220,19 @@ const Anatomy3DExplorer = () => {
             <p className="h3d-sub">{kasus.sub}</p>
             <p className="h3d-desc">{kasus.desc}</p>
           </section>
+
+          {kasus.grade && (
+            <section className="h3d-card">
+              <h2>Grade · {kasus.grade.sistem}</h2>
+              <ul className="h3d-daftar-grade">
+                {kasus.grade.daftar.map((g, i) => (
+                  <li key={g.kode}>
+                    <button type="button" aria-pressed={sakit && grade === i} onClick={() => pilihGrade(i)}><b>{g.kode}</b><span>{g.arti}</span></button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="h3d-card">
             <h2>Gambaran klinis</h2>

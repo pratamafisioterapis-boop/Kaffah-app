@@ -3,6 +3,9 @@
 // Segitiga di luar radius dibuang. halus = berapa kali segitiga dibelah agar perubahan patologi mulus.
 const s = (t) => t.trim().split(/\s+/);
 
+const RUAS_T = Array.from({ length: 12 }, (_, i) => i + 1);
+const IGA = s('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth');
+
 export const REGIO = {
   lumbal: {
     pusat: [0, 100.5, 2.5], radius: 11,
@@ -10,8 +13,9 @@ export const REGIO = {
       intervertebral_disc_l2_l3 intervertebral_disc_l3_l4 intervertebral_disc_l4_l5 intervertebral_disc_l5_s1
       nucleus_pulposus_l2_l3 nucleus_pulposus_l3_l4 nucleus_pulposus_l4_l5 nucleus_pulposus_l5_s1
       cauda_equina anterior_longitudinal_ligament posterior_longitudinal_ligament ligamenta_flava
-      supraspinous_ligament interspinous_ligaments`),
-    halus: { intervertebral_disc_l4_l5: 1, intervertebral_disc_l5_s1: 1 },
+      supraspinous_ligament interspinous_ligaments
+      `),
+    halus: { intervertebral_disc_l3_l4: 1, intervertebral_disc_l4_l5: 1, intervertebral_disc_l5_s1: 1 },
   },
   servikal: {
     pusat: [0, 147, 2.5], radius: 9,
@@ -20,7 +24,8 @@ export const REGIO = {
       nucleus_pulposus_c3_c4 nucleus_pulposus_c4_c5 nucleus_pulposus_c5_c6 nucleus_pulposus_c6_c7 nucleus_pulposus_c7_t1
       white_matter_of_spinal_cord_2 spinal_ganglion anterior_root_of_spinal_nerve posterior_root_of_spinal_nerve
       roots_of_brachial_plexus superior_trunk_of_brachial_plexus middle_trunk_of_brachial_plexus inferior_trunk_of_brachial_plexus
-      anterior_longitudinal_ligament posterior_longitudinal_ligament ligamenta_flava interspinous_ligaments nuchal_ligament`),
+      anterior_longitudinal_ligament posterior_longitudinal_ligament ligamenta_flava interspinous_ligaments nuchal_ligament
+      multifidus_colli_muscle semispinalis_colli_muscle`),
     halus: { intervertebral_disc_c5_c6: 1, intervertebral_disc_c6_c7: 1 },
   },
   bahu: {
@@ -29,7 +34,8 @@ export const REGIO = {
       coraco_acromial_ligament coracohumeral_ligament acromioclavicular_ligament conoid_ligament trapezoid_ligament
       supraspinatus_muscle infraspinatus_muscle teres_minor_muscle subscapularis_muscle long_head_of_biceps_brachii
       acromial_part_of_deltoid_muscle clavicular_part_of_deltoid_muscle scapular_spinal_part_of_deltoid_muscle
-      subacromial_bursa subdeltoid_bursa suprascapular_nerve axillary_nerve`),
+      subacromial_bursa subdeltoid_bursa suprascapular_nerve axillary_nerve
+      short_head_of_biceps_brachii intertubercular_tendon_sheath articular_capsule_of_acromioclavicular_joint`),
     halus: { supraspinatus_muscle: 1, subacromial_bursa: 1 },
   },
   siku: {
@@ -55,8 +61,10 @@ export const REGIO = {
       flexor_digitorum_profundus humero_ulnar_head_of_flexor_digitorum_superficialis flexor_pollicis_longus flexor_carpi_radialis
       abductor_pollicis_longus extensor_pollicis_brevis extensor_pollicis_longus tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis
       abductor_pollicis_brevis opponens_pollicis_muscle superficial_head_of_flexor_pollicis_brevis
-      superficial_branch_of_radial_nerve`),
-    halus: { flexor_retinaculum_of_wrist: 1, tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 1 },
+      superficial_branch_of_radial_nerve
+      articular_disc_of_distal_radio_ulnar_joint palmar_radio_ulnar_ligament dorsal_radio_ulnar_ligament
+      ulnar_collateral_ligament_of_wrist_joint tendon_sheath_of_extensor_carpi_ulnaris synovial_sheaths_of_digits_of_hand`),
+    halus: { articular_disc_of_distal_radio_ulnar_joint: 3, flexor_retinaculum_of_wrist: 1, tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 1 },
   },
   panggul: {
     pusat: [-8, 87.5, 1.5], radius: 15,
@@ -64,7 +72,8 @@ export const REGIO = {
       piriformis_muscle superior_gemellus_muscle inferior_gemellus_muscle obturator_internus quadratus_femoris_muscle
       gluteus_medius_muscle gluteus_minimus_muscle gluteus_maximus_muscle
       sciatic_nerve sacrotuberous_ligament sacrospinous_ligament
-      trochanteric_bursa_of_gluteus_maximus_muscle trochanteric_bursa_of_gluteus_medius_muscle subcutaneous_trochanteric_bursa`),
+      trochanteric_bursa_of_gluteus_maximus_muscle trochanteric_bursa_of_gluteus_medius_muscle subcutaneous_trochanteric_bursa
+      anterior_sacro_iliac_ligament interosseous_sacro_iliac_ligament posterior_sacro_iliac_ligament`),
     halus: { trochanteric_bursa_of_gluteus_maximus_muscle: 1 },
   },
   lutut: {
@@ -73,8 +82,9 @@ export const REGIO = {
       superficial_part_of_tibial_collateral_ligament deep_part_of_tibial_collateral_ligament fibular_collateral_ligament transverse_ligament_of_knee
       medial_patellar_retinaculum lateral_patellar_retinaculum articular_capsule_of_knee_joint infrapatellar_fat_pad
       rectus_femoris_muscle vastus_medialis_muscle vastus_lateralis_muscle iliotibial_tract
-      suprapatellar_bursa deep_infrapatellar_bursa subcutaneous_prepatellar_bursa anserine_bursa`),
-    halus: { medial_meniscus: 2, lateral_meniscus: 1, superficial_part_of_tibial_collateral_ligament: 1, rectus_femoris_muscle: 0 },
+      suprapatellar_bursa deep_infrapatellar_bursa subcutaneous_prepatellar_bursa anserine_bursa
+      gracilis_muscle sartorius_muscle semitendinosus_muscle`),
+    halus: { patella: 2, medial_meniscus: 2, lateral_meniscus: 1, superficial_part_of_tibial_collateral_ligament: 1, rectus_femoris_muscle: 0 },
   },
   kaki: {
     pusat: [-8.5, 7, 4], radius: 17,
@@ -87,7 +97,25 @@ export const REGIO = {
       tibionavicular_ligament tibiocalcaneal_ligament posterior_tibiotalar_ligament interosseous_membrane_of_leg
       calcaneal_tendon soleus_muscle lateral_head_of_gastrocnemius medial_head_of_gastrocnemius
       plantar_aponeurosis flexor_digitorum_brevis abductor_hallucis abductor_digiti_minimi_of_foot
-      fibularis_longus_muscle fibularis_brevis_muscle subtendinous_calcaneal_bursa tibial_nerve`),
-    halus: { anterior_talofibular_ligament: 3, calcaneofibular_ligament: 2, posterior_talofibular_ligament: 1, plantar_aponeurosis: 2 },
+      fibularis_longus_muscle fibularis_brevis_muscle subtendinous_calcaneal_bursa tibial_nerve
+      posterior_tibiofibular_ligament tibialis_posterior_muscle flexor_digitorum_longus sesamoid_bones_of_foot`),
+    halus: { anterior_tibiofibular_ligament: 1, anterior_talofibular_ligament: 3, calcaneofibular_ligament: 2, posterior_talofibular_ligament: 1, plantar_aponeurosis: 2 },
+  },
+  // cermin: struktur sisi kanan disalin ke kiri (akhiran _kiri) karena atlas hanya dipakai sisi kanannya
+  punggung: {
+    pusat: [0, 117, 4], radius: 38,
+    struktur: s(`vertebra_c7 ${RUAS_T.map((n) => `vertebra_t${n}`).join(' ')} vertebra_l1 vertebra_l2 vertebra_l3 vertebra_l4 vertebra_l5 sacrum
+      ${RUAS_T.slice(0, -1).map((n) => `intervertebral_disc_t${n}_t${n + 1}`).join(' ')} intervertebral_disc_t12_l1
+      intervertebral_disc_l1_l2 intervertebral_disc_l2_l3 intervertebral_disc_l3_l4 intervertebral_disc_l4_l5 intervertebral_disc_l5_s1
+      body_of_sternum manubrium_of_sternum white_matter_of_spinal_cord_2 cauda_equina hip_bone ${IGA.map((n) => `${n}_rib`).join(' ')}
+      ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
+    cermin: ['hip_bone', ...IGA.map((n) => `${n}_rib`), ...IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`)],
+    halus: { vertebra_l1: 1 },
+  },
+  paha: {
+    pusat: [-8, 63, 2], radius: 30,
+    struktur: s(`hip_bone femur tibia fibula patella long_head_of_biceps_femoris short_head_of_biceps_femoris semitendinosus_muscle semimembranosus_muscle
+      rectus_femoris_muscle vastus_medialis_muscle vastus_lateralis_muscle vastus_intermedius_muscle adductor_longus adductor_magnus gracilis_muscle sciatic_nerve`),
+    halus: { long_head_of_biceps_femoris: 1, rectus_femoris_muscle: 1 },
   },
 };

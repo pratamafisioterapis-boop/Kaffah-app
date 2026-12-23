@@ -79,8 +79,10 @@ for (const [regio, r] of Object.entries(REGIO)) {
   const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(regio), hilang = [];
   doc.getRoot().getAsset().copyright = 'Z-Anatomy, CC BY-SA 4.0; BodyParts3D (c) DBCLS, CC BY 4.0';
   let tri = 0;
-  for (const nama of r.struktur) {
-    let b = bentuk.get(nama);
+  const daftar = [...r.struktur.map((n) => [n, n]), ...(r.cermin || []).map((n) => [n, `${n}_kiri`])];
+  for (const [asal, nama] of daftar) {
+    let b = bentuk.get(asal);
+    if (b && asal !== nama) b = { pos: b.pos.map((v, i) => (i % 3 ? v : -v)), idx: b.idx.map((_, i, a) => a[i - (i % 3) + [0, 2, 1][i % 3]]) };
     if (!b) { hilang.push(nama); continue; }
     b = las(b);
     const dalam = (i) => Math.hypot(b.pos[i * 3] - r.pusat[0], b.pos[i * 3 + 1] - r.pusat[1], b.pos[i * 3 + 2] - r.pusat[2]) < r.radius;

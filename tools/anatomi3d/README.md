@@ -9,8 +9,8 @@ npm i --ignore-scripts @authorod/svitylo-3d-anatomy-data@1.2.0 @gltf-transform/c
 node bangun.mjs node_modules/@authorod/svitylo-3d-anatomy-data/releases/1.2.0 <repo>/public/anatomi3d
 ```
 
-Menambah kasus: `src/lib/anatomi3d/kasus.js` (penjelasan efek ada di awal berkas). Nama dan warna struktur: `struktur.js`.
-Struktur baru harus ada di `regio.mjs` **dan** `struktur.js`.
+Menambah kasus: `src/lib/anatomi3d/kasus/*.js` (penjelasan efek dan grade ada di awal `../kasus.js`). Grade hanya untuk diagnosis yang punya sistem baku. Nama dan warna struktur: `struktur.js`.
+Struktur baru harus ada di `regio.mjs` **dan** `struktur.js` (juga di `EKSTRA` bila hanya untuk kasus tertentu).
 
 Keterbatasan: satu tubuh pria dewasa, sisi kanan. Kondisi sakit adalah perubahan bentuk ilustratif pada model asli, bukan hasil pindaian pasien.
 

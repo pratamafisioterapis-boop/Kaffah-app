@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { STRUKTUR } from './struktur';
+import { STRUKTUR, EKSTRA } from './struktur';
 import { REGIO } from './kasus';
 
 // Mesin menu "Anatomi 3D". Bentuk berasal dari atlas Z-Anatomy (public/anatomi3d/<regio>.glb, satuan cm);
@@ -30,11 +30,13 @@ const JARINGAN = {
 const LAPIS = { tulang: 'tulang', diskus: 'diskus', nukleus: 'diskus', ligamen: 'ligamen', kapsul: 'kapsul', tendon: 'otot', otot: 'otot', saraf: 'saraf', bursa: 'bursa' };
 export const lapisDari = (id) => LAPIS[STRUKTUR[id]?.[1]];
 
+const ISI = { diskus: [0.42, 0.38, 0.6], nukleus: [0.2, 0.45, 0.85] }; // warna isi pada bidang potong; bawaan = spongiosa tulang
+
 const MAKS_ZONA = 3;
 const GLSL_UMUM = `
 varying vec3 vAsli;
 uniform float uT, uPola, uSorot, uPudar0, uPudar1;
-uniform vec3 uPusat, uSerat;
+uniform vec3 uPusat, uSerat, uIsi;
 uniform vec4 uZona[${MAKS_ZONA}]; uniform vec4 uZonaWarna[${MAKS_ZONA}];
 uniform vec4 uTendon;
 uniform vec4 uRobek; uniform vec4 uRobekArah; uniform float uPotongArah; uniform vec4 uPotong; // x, z, y bawah, y atas
@@ -57,7 +59,7 @@ function buatMaterial(jenis, pusat, radius) {
   const nol = () => Array.from({ length: MAKS_ZONA }, () => new THREE.Vector4(0, 0, 0, 0));
   const u = {
     uT: { value: 0 }, uPola: { value: j.pola }, uSorot: { value: 0 }, uPudar0: { value: radius * 0.74 }, uPudar1: { value: radius * 0.97 },
-    uPusat: { value: vek(pusat) }, uSerat: { value: new THREE.Vector3(0, 1, 0) },
+    uPusat: { value: vek(pusat) }, uIsi: { value: new THREE.Color(...(ISI[jenis] ?? [0.5, 0.3, 0.17])) }, uSerat: { value: new THREE.Vector3(0, 1, 0) },
     uZona: { value: nol() }, uZonaWarna: { value: nol() }, uTendon: { value: new THREE.Vector4(0, 0, 0, 0) },
     uRobek: { value: new THREE.Vector4(0, 0, 0, 0) }, uRobekArah: { value: new THREE.Vector4(0, 0, 0, 0) }, uPotong: { value: new THREE.Vector4(0, 0, 0, 0) }, uPotongArah: { value: -1 },
   };
@@ -82,21 +84,22 @@ function buatMaterial(jenis, pusat, radius) {
           diffuseColor.rgb *= mix(vec3(.8,.7,.56), vec3(1.1,1.09,1.06), b);
         }
         if (uTendon.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.75,.64) * (.8 + .4 * n3((vAsli - uSerat * dot(vAsli, uSerat) * .94) * 16.)), 1. - smoothstep(uTendon.w * .55, uTendon.w, distance(vAsli, uTendon.xyz)));
-        float panas = 0.;
+        float panas = 0.; vec3 isi = uIsi * (.8 + .45 * (n3(vAsli * 16.) * .6 + n3(vAsli * 34.) * .4));
         for (int i = 0; i < ${MAKS_ZONA}; i++) { if (uZona[i].w > 0.) {
           float z = (1. - smoothstep(uZona[i].w * .3, uZona[i].w, distance(vAsli, uZona[i].xyz))) * uZonaWarna[i].w * uT;
-          diffuseColor.rgb = mix(diffuseColor.rgb, uZonaWarna[i].rgb, z); panas = max(panas, z);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uZonaWarna[i].rgb, z); isi = mix(isi, uZonaWarna[i].rgb * .6, z);
+          panas = max(panas, z * smoothstep(.2, .5, uZonaWarna[i].r - uZonaWarna[i].b)); // warna kusam (degenerasi) tidak ikut menyala
         } }
         if (robek < 9.) { float e = (1. - smoothstep(0., .28, robek)) * uT; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.03,.02), e); panas = max(panas, e * .7); }
         if (!gl_FrontFacing) diffuseColor.rgb *= .6;
-        bool irisan = uPotong.w > 0. && !gl_FrontFacing; // isi tulang pada bidang potong: warna spongiosa rata`)
+        bool irisan = uPotong.w > 0. && !gl_FrontFacing; // isi pada bidang potong: warna rata`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(.5,.05,.02) * panas * .55 + vec3(.1,.28,.6) * uSorot;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (uPola > .5) { vec3 sp = uPola > 1.5 ? (vAsli - uSerat * dot(vAsli, uSerat) * .94) * 14. : vAsli * 11.;
           float a = n3(sp), k = uPola > 1.5 ? .16 : .12;
           normal = normalize(normal + k * (vec3(n3(sp + vec3(.35,0,0)), n3(sp + vec3(0,.35,0)), n3(sp + vec3(0,0,.35))) - a)); }`)
-      .replace('#include <opaque_fragment>', `if (irisan) outgoingLight = mix(vec3(.30,.13,.07), vec3(.62,.40,.24), n3(vAsli * 16.) * .6 + n3(vAsli * 34.) * .4) * .8;
+      .replace('#include <opaque_fragment>', `if (irisan) outgoingLight = isi * .8;
         #include <opaque_fragment>`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n#ifdef OPAQUE\ngl_FragColor *= pudar;\n#else\ngl_FragColor.a *= pudar;\n#endif');
   };
@@ -105,12 +108,21 @@ function buatMaterial(jenis, pusat, radius) {
 }
 
 // Pergeseran satu titik akibat semua efek bentuk pada struktur ini (keadaan sakit penuh, t = 1).
+const bertahap = (e, p) => (e.dariY ? halus(e.dariY[0], e.dariY[1], p.y) : e.dariX ? halus(e.dariX[0], e.dariX[1], p.x) : 1);
+const BENTUK = ['tonjol', 'dorong', 'geser', 'putar', 'lengkung', 'bengkak', 'osteofit'];
+const _q = new THREE.Vector3();
 function geserTitik(efek, p, n, out) {
   out.set(0, 0, 0);
   for (const e of efek) {
     const g = () => { const d = p.distanceTo(e._c) / e.radius; return Math.exp(-d * d * 2); };
     if (e.tipe === 'tonjol' || e.tipe === 'dorong') out.addScaledVector(e._v, g());
-    else if (e.tipe === 'geser') out.addScaledVector(e._v, e.dariY ? halus(e.dariY[0], e.dariY[1], p.y) : 1);
+    else if (e.tipe === 'geser') out.addScaledVector(e._v, bertahap(e, p));
+    else if (e.tipe === 'putar') { const w = bertahap(e, p); if (w) out.add(_q.copy(p).sub(e._c).applyAxisAngle(e._v, e.sudut * w * Math.PI / 180).add(e._c).sub(p)); }
+    else if (e.tipe === 'lengkung') for (const k of e.kurva) { // lengkung ke samping, ruas ikut miring dan berotasi
+      const u = (p.y - k.y) / k.tinggi; if (Math.abs(u) >= 1) continue;
+      const a = Math.PI * u / 2, w = Math.cos(a) ** 2, landai = -k.simpang * Math.PI / (2 * k.tinggi) * Math.sin(2 * a), r = k.rotasi * w * Math.PI / 180, z = p.z - e.z;
+      out.x += k.simpang * w - z * Math.sin(r) + p.x * (Math.cos(r) - 1); out.z += p.x * Math.sin(r) + z * (Math.cos(r) - 1); out.y -= landai * p.x;
+    }
     else if (e.tipe === 'bengkak' && n) out.addScaledVector(n, e.tebal * (e.radius ? g() : 1));
     else if (e.tipe === 'osteofit' && n) out.addScaledVector(n, e.tebal * g() * Math.max(0, riak(p.x * 0.8, p.y * 0.8, p.z * 0.8) + 0.25));
   }
@@ -195,11 +207,11 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
     const efek = kasus.efek.map((e) => ({ ...e, _c: e.titik && vek(e.titik), _v: e.arah && vek(e.arah) }));
     for (const [id, asal] of geos) {
       const jenis = STRUKTUR[id]?.[1];
-      if (!jenis || kasus.sembunyi?.includes(id)) continue;
+      if (!jenis || kasus.sembunyi?.includes(id) || (EKSTRA.has(id) && !kasus.tampil?.includes(id))) continue;
       const milik = efek.filter((e) => kena(e, id));
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', asal.attributes.position); geo.setAttribute('normal', asal.attributes.normal); geo.setIndex(asal.index);
-      const bentuk = milik.filter((e) => ['tonjol', 'dorong', 'geser', 'bengkak', 'osteofit'].includes(e.tipe));
+      const bentuk = milik.filter((e) => BENTUK.includes(e.tipe));
       if (bentuk.length) {
         const P = asal.attributes.position, N = asal.attributes.normal, d = new Float32Array(P.count * 3), jadi = new Float32Array(P.count * 3);
         const p = new THREE.Vector3(), n = new THREE.Vector3(), o = new THREE.Vector3();
@@ -209,7 +221,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
         geo.morphTargetsRelative = true;
         geo.morphAttributes.position = [new THREE.BufferAttribute(d, 3)]; geo.morphAttributes.normal = [new THREE.BufferAttribute(dn, 3)];
       }
-      const mat = buatMaterial(jenis, R.pusat, R.radius), u = mat.userData.u;
+      const mat = buatMaterial(jenis, R.pusat, kasus.jangkau ?? R.radius), u = mat.userData.u;
       if (JARINGAN[jenis].pola === 2) u.uSerat.value.copy(sumbuPanjang(asal));
       const td = STRUKTUR[id][2]; if (td) u.uTendon.value.set(...td);
       milik.filter((e) => e.warna).slice(0, MAKS_ZONA).forEach((e, i) => {
@@ -222,6 +234,18 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
       mesh.castShadow = !pt && !mat.transparent; mesh.receiveShadow = true;
       mesh.renderOrder = jenis === 'kapsul' ? 3 : jenis === 'bursa' ? 2 : 0;
       grup.add(mesh); S.mesh.set(id, mesh);
+    }
+    for (const e of efek.filter((x) => x.tipe === 'fragmen')) { // potongan diskus lepas: tumbuh dari `asal` ke `titik`
+      const bola = new THREE.IcosahedronGeometry(1, 5), P = bola.attributes.position, dasar = new Float32Array(P.count * 3), d = new Float32Array(P.count * 3), v = new THREE.Vector3(), a = vek(e.asal);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i); v.multiplyScalar(1 + 0.22 * riak(v.x * 0.45, v.y * 0.45, v.z * 0.45)).multiply(vek(e.ukuran));
+        a.toArray(dasar, i * 3); v.add(e._c).sub(a).toArray(d, i * 3); P.setXYZ(i, v.x, v.y, v.z);
+      }
+      bola.computeVertexNormals(); P.array.set(dasar); bola.morphTargetsRelative = true; bola.morphAttributes.position = [new THREE.BufferAttribute(d, 3)];
+      const mat = buatMaterial('diskus', R.pusat, R.radius), w = new THREE.Color(e.warna), u = mat.userData.u;
+      u.uZona.value[0].set(...e.asal, 9); u.uZonaWarna.value[0].set(w.r, w.g, w.b, 1);
+      const mesh = new THREE.Mesh(bola, mat); mesh.name = 'fragmen_diskus'; mesh.userData = { efek: [{ tipe: 'geser', _v: vek(e.titik).sub(vek(e.asal)) }], jenis: 'diskus', lahir: true };
+      mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; grup.add(mesh); S.mesh.set('fragmen_diskus', mesh);
     }
     scene.add(grup); S.grup = grup; S.kasus = kasus;
     terapkanT(); terapkanLapis(); buatLabel();
@@ -267,7 +291,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
   }
   const tmp = new THREE.Vector3();
   function susunLabel(W, H) {
-    const sempit = W < 700, atas = sempit ? 118 : 74, bawah = H - (sempit ? 74 : 84), kolom = [[], []];
+    const sempit = W < 700, atas = sempit ? 118 : 74, bawah = H - (sempit ? 74 : 84) - (S.kasus.grade ? 78 : 0), kolom = [[], []];
     for (const l of label) {
       const tampak = l.mesh?.visible && (!l.panas || S.t > 0.5);
       tmp.copy(l.p).addScaledVector(l.g, S.t).project(camera);
@@ -290,7 +314,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
       let batas = bawah; for (let i = k.length - 1; i >= 0; i--) { k[i].ty = Math.min(k[i].ty, batas - k[i].h); batas = k[i].ty - jeda; }
       for (const l of k) {
         const y0 = l.y ?? l.ty; l.y = y0 + (l.ty - y0) * 0.25; if (Math.abs(l.ty - l.y) > 0.4) bergerak = true; else l.y = l.ty;
-        const kiriBatas = sempit ? 80 : 112;
+        const kiriBatas = window.innerWidth < 1024 ? 80 : 118; // lebar bilah alat
         const x = s === 0 ? Math.max(kiriBatas, Math.min(l.ax - l.w - 40, W * 0.3 - l.w)) : Math.min(W - l.w - 10, Math.max(l.ax + 40, W * 0.7));
         l.el.style.transform = `translate(${x.toFixed(1)}px,${l.y.toFixed(1)}px)`;
         const lx = l.ax > x + l.w / 2 ? x + l.w : x;
@@ -349,16 +373,20 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
     if (susunLabel(panggung.clientWidth, panggung.clientHeight)) perlu = true;
   }
   ukur(); raf = requestAnimationFrame(detak);
+  const lapisanAda = () => [...new Set([...S.mesh.values()].map((m) => LAPIS[m.userData.jenis]))]; // lapisan yang ada di kasus ini
 
   return {
     async setKasus(kasus) {
-      const no = ++antrean, sama = S.kasus?.regio === kasus.regio;
+      const no = ++antrean, sama = S.kasus?.regio === kasus.regio, gantiGrade = S.kasus?.id === kasus.id;
       const geos = await muat(kasus.regio);
       if (mati || no !== antrean) return null;
-      bangun(kasus, geos);
+      if (gantiGrade && S.tuju === 1) S.t = 0.4; // grade lain pada kasus yang sama: bentuk berubah, sudut pandang tetap
+      const pilih = gantiGrade ? S.sorot : null;
+      bangun(kasus, geos); if (pilih) sorot(pilih);
+      if (gantiGrade) return lapisanAda();
       if (sama) terbang(kPos.clone(), kTuju.clone(), 700);
       else { tw = null; camera.position.copy(kPos); controls.target.copy(kTuju); controls.update(); }
-      return [...new Set([...S.mesh.values()].map((m) => LAPIS[m.userData.jenis]))]; // lapisan yang ada di kasus ini
+      return lapisanAda();
     },
     setSakit(on) { S.tuju = on ? 1 : 0; minta(); },
     setLapis(l) { S.lapis = { ...l }; if (S.kasus) terapkanLapis(); },
