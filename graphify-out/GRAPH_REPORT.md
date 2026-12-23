@@ -1,22 +1,22 @@
 # Graph Report - Kaffah-app  (2026-12-23)
 
 ## Corpus Check
-- 1703 files · ~1,678,028 words
+- 1704 files · ~1,678,778 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 7, .toml 4, .wasm 2)
 
 ## Summary
-- 9550 nodes · 34459 edges · 341 communities (300 shown, 41 thin omitted)
+- 9562 nodes · 34487 edges · 383 communities (337 shown, 46 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 311 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `effac49e`
+- Built from commit: `0efff708`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- DialogContent
+- Button
 - api.js
 - live-browser.js
 - PostopEpisodeDetail.jsx
@@ -32,34 +32,34 @@
 - PatientPortalPage.jsx
 - DashboardLayout.jsx
 - soapPatientPdf.js
-- usePresentationData.js
+- handleInbound
 - SuperAdminClinics.jsx
 - TherapistLeaveRequests.jsx
-- LandingPage.jsx
-- Button
+- utils.js
+- PreviewModal.jsx
 - pipeline.py
 - functionalFormsExtra.js
 - AdminQrisReconciliation.jsx
 - watzapHistory
 - toast
-- TherapistWarningLetterList.jsx
-- react
+- WarningLetterManagerModal.jsx
+- InventoryItemList.jsx
 - functionalFormsMore.js
 - modern-screenshot.umd.js
 - el
 - RotasiSetup.jsx
 - initPageChat
 - SupabaseAuthContext.jsx
-- framer-motion
+- react-router-dom
 - anamnesisStory.js
-- ui/use-toast.js
+- screens-main.jsx
 - components/admin/DailyRecap.jsx
 - OwnerDashboard.jsx
 - initGlobalBar
 - subjectiveTemplate.js
 - new-work.md
 - handleKeyDown
-- SimpleSchedule.jsx
+- WeeklyScheduleView.jsx
 - PayrollManagerModal.jsx
 - suara/data.js
 - InvoiceModal.jsx
@@ -71,30 +71,30 @@
 - impeccable/SKILL.md
 - mountSvelteComponentVariant
 - RecapVitalsDialog.jsx
-- Textarea
+- confirmAction
 - BSIBelumMasukTab.jsx
 - TherapistDashboard.jsx
 - MedicalRecordForm.jsx
 - Animation Recipes
-- OwnerBankAccountManager.jsx
+- aksi.js
 - clinicIds.js
 - Worst-Case Catalog
-- MouManagerModal.jsx
+- mouAgreementGenerator.js
 - stripSignatureBackground
 - icfAssessment.js
 - DashboardTopbar.jsx
 - Animation Standards Reference
 - OwnerDecreesPage.jsx
-- LandingPage.jsx
+- wa-ai-reply/index.ts
 - functionalForms.js
-- InvoiceModal.jsx
+- AlkesInvoiceModal.jsx
 - The Fixes
 - jasa-spreadsheet/index.ts
 - generate-clinara-shell.js
-- MovementAnalysisPage.jsx
+- gait.js
 - Animation Audit Playbook
-- screens-main.jsx
-- framer-motion
+- screens-care.jsx
+- LoginPage.jsx
 - handleManualEditActivity
 - FamilyManage.jsx
 - onboard.md
@@ -127,7 +127,7 @@
 - SubjectiveTemplateBuilder.jsx
 - therapistMonthlyReportPdf.js
 - Finding Animation Opportunities
-- AttendanceManagement.jsx
+- SmartBookingPage.jsx
 - SubjectiveTemplateManager.jsx
 - WaitingListPage.jsx
 - wa_contact.ts
@@ -135,15 +135,15 @@
 - animate.md
 - Handle `generate`
 - attendanceExcelParser.js
-- google-contacts-sync/index.ts
+- google_contacts_sync.ts
 - InvoiceTemplateKwitansi.jsx
 - SoapFirstOverrides.jsx
-- ref_node_assert
+- wa_relay.ts
 - Generate Report
 - New visual work
 - optimize.md
 - PemilihExtractPdf.jsx
-- DailyRecapModal.jsx
+- field.jsx
 - ANALISA STRUKTUR DATABASE - DAILY RECAPS
 - createHnpViewer
 - generate-llms.js
@@ -152,8 +152,8 @@
 - critique.md
 - Simplify the Design
 - Pulau.jsx
-- mesin.js
-- Textarea
+- Merkuri.jsx
+- BSIMutasiReconciliation.jsx
 - clarify.md
 - Nielsen's 10 Heuristics
 - Generate Combined Critique Report
@@ -164,7 +164,7 @@
 - The list
 - ExerciseTimer.jsx
 - input-group.jsx
-- PageSEO.jsx
+- MovementAnalysisPage.jsx
 - homecareIntake
 - ref_jsr_supabase
 - register-clinic/index.ts
@@ -173,8 +173,8 @@
 - Init flow
 - manifest.json
 - ObjectiveProgressUpdate.jsx
-- TherapistDashboardWidget.jsx
-- TherapistDocuments.jsx
+- TherapistMetrics.jsx
+- PayrollAuthGate.jsx
 - Design Engineering
 - Responsive Design
 - Common Cognitive Load Violations
@@ -184,7 +184,7 @@
 - 🔍 Detailed File Audit
 - AlkesInvoiceModal.jsx
 - DesignPreviewPage.jsx
-- TherapistsSection.jsx
+- ig_publish.ts
 - diagnosisSearch.js
 - manage-clinic-domain/index.ts
 - Component Building Principles
@@ -200,9 +200,9 @@
 - Impeccable Manual Edit Applier
 - live-browser-ignores.js
 - WhatsApp Cloud API (Meta) langsung
-- customSupabaseClient.js
+- react
 - AdminChecklistHistory.jsx
-- GoogleContactsSettings.jsx
+- Asisten.jsx
 - dedupeFetch.js
 - The Animation Decision Framework
 - clip-path for Animation
@@ -221,9 +221,9 @@
 - Core Philosophy
 - Debugging Animations
 - Heuristics Scoring Guide
-- Kaffah App — catatan untuk Claude
+- terapis.js
 - send-therapist-notifications/index.ts
-- ingest-journal-document/index.ts
+- TherapistManager.jsx
 - Clinara illustration worker
 - firebase-messaging-sw.js
 - vercel.json
@@ -233,15 +233,15 @@
 - chartMotion.js
 - pesanError.js
 - Asisten AI balasan WhatsApp (Kaffah)
-- runToolCore
-- lazyRetry.js
+- normalizePhone
+- LandingPage.jsx
 - GoogleBusinessSettings.jsx
 - Analisis Logika Package Recap (Admin vs Owner)
-- SoapPatientPdfButton.jsx
+- therapistScheduleValidation.js
 - steps
 - WaInboxPage.jsx
 - soapFirst.js
-- patientPortal.js
+- FeedbackManagementPage.jsx
 - ref_https
 - devDependencies
 - gbp_reviews.ts
@@ -260,7 +260,7 @@
 - ExceptionInfo
 - ExceptionInfo
 - ig_deletion.ts
-- InvoiceModal
+- stripSignatureBackground
 - compare-wa-models.mjs
 - watzapHistory
 - CS Clinara untuk klinik Praxis
@@ -281,6 +281,8 @@
 - Pratinjau desain portal pasien (Modern Clinical Minimalism)
 - postRun
 - postRun
+- posture.js
+- TherapistWorkloadWidget.jsx
 - portal-exercise-video/index.ts
 - Publikasi Instagram (Feed, Reels, Story)
 - threads.ts
@@ -300,7 +302,7 @@
 - makeVertexAttributes
 - AdminDailyChecklistWidget.jsx
 - wa-link.js
-- OwnerFinanceDashboard.jsx
+- RevenueOverview
 - portal-manifest.js
 - clinicTime.js
 - syncfs
@@ -315,8 +317,9 @@
 - PhysiotherapistManagementPage.jsx
 - custom_emscripten_dbgn
 - deferCall
+- PemilihApp.jsx
 - class-variance-authority
-- utils.js
+- Textarea
 - convertReturnValue
 - requestFullscreen
 - ClinaraLandingPage.jsx
@@ -324,35 +327,73 @@
 - vite.config.js
 - _emscripten_stack_snapshot
 - makeDepthStencilState
+- google-contacts-sync/index.ts
 - makeEntries
 - SplashScreen.jsx
 - Threads engagement semi-otomatis: cari keluhan, balas dengan persetujuan Telegram
+- PemilihDpcApp.jsx
 - carousel.jsx
 - registerType
+- PemilihSetup.jsx
 - PatientDialog.jsx
 - requestAnimationFrame
 - Home care otomatis: langkah deploy dan daftar uji
 - useSpeechTranscript.js
+- ResumeMedisTemplateKaffah.jsx
 - AppointmentStateContext.jsx
 - chart.jsx
 - send-telegram/index.ts
+- TherapistScheduleForm.jsx
+- fetchAllRows
 - Opsi B: Meta Cloud API langsung
+- google_contact_name.ts
+- postopSummaryPdf.js
+- admin/PackageRecaps.jsx
 - form.jsx
+- MouManagerModal
 - 2. Database Schema Analysis
+- Rancangan v2 (hasil tanya jawab dengan pemilik) — BELUM DIKERJAKAN
+- jspdf
+- pushNotifications.js
+- operational/OperationalDashboardUI.jsx
+- ResultView.jsx
 - KonversiDokterConverter.jsx
+- navigation-menu.jsx
+- PemilihSuaraPksSetup.jsx
+- AdminCashHolding.jsx
+- poseEngine.js
+- MouAuthGate.jsx
+- AdminChecklistHistory.jsx
+- PatientSourceChart.jsx
 - google-contacts-oauth-start/index.ts
 - pemilih-ocr-ktp/index.ts
+- NewDecreeBanner.jsx
 - scripts
+- PackageHistoryService.js
 - 1. Verifikasi Kode (Code Audit)
+- pwaUtils.js
+- KonversiDokterApp.jsx
+- clinic-media-drive-upload/index.ts
+- Zona waktu klinik
+- PemilihDashboard.jsx
+- RelawanUploadKTP.jsx
+- generate-therapy-reminder/index.ts
+- enrichRecapsWithOptions
+- readExerciseIllustrationZip
+- PemilihLayout.jsx
+- google-drive-oauth-start/index.ts
 - convertReturnValue
 - _emscripten_stack_snapshot
 - makeDepthStencilState
 - makeEntries
 - registerType
+- generate-package-expiry-alerts/index.ts
+- whatsapp-scheduler/index.ts
+- react-helmet
 
 ## God Nodes (most connected - your core abstractions)
 1. `Button` - 687 edges
-2. `react` - 683 edges
+2. `react` - 682 edges
 3. `cn()` - 604 edges
 4. `lucide-react` - 527 edges
 5. `useToast()` - 509 edges
@@ -363,8 +404,6 @@
 10. `DialogTitle` - 311 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `4. PART 4 & 5: RBAC & DATA INTEGRITY AUDIT` --references--> `ProtectedRoute()`  [INFERRED]
-  AUDIT_REPORT_MEDICAL_RECORDS_2026.md → src/components/ProtectedRoute.jsx
 - `Tombol` --references--> `confirmAction()`  [INFERRED]
   docs/UI_STYLE.md → src/lib/confirmAction.js
 - `Pitfalls` --references--> `Layout`  [INFERRED]
@@ -373,48 +412,50 @@
   docs/WA_PROVIDERS.md → src/lib/reminderTemplate.js
 - `3. Keamanan & Multi-Tenancy (Data Leak Risk)` --references--> `getAllPackageTrackings()`  [INFERRED]
   ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
+- `API Calls` --references--> `getAllPackageTrackings()`  [INFERRED]
+  ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
 
 ## Import Cycles
 - 2-file cycle: `src/components/therapist/PatientClinicalHistoryDrawer.jsx -> src/components/therapist/TherapistTodayPatientHistory.jsx -> src/components/therapist/PatientClinicalHistoryDrawer.jsx`
 - 2-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/aksi.js`
 
-## Communities (341 total, 41 thin omitted)
+## Communities (383 total, 46 thin omitted)
 
-### Community 0 - "DialogContent"
+### Community 0 - "Button"
 Cohesion: 0.05
-Nodes (122): AdminExpenseDeleteConfirmationModal(), AdminIncomeDeleteConfirmationModal(), ChangePackageNominalForm(), ChangePackageTypeForm(), DiagnosisServiceField(), getSessionDay(), isBlank(), makeByVisit() (+114 more)
+Nodes (161): AdminExpenseDeleteConfirmationModal(), AdminExpenseEditModal(), AdminExpenseForm(), AdminExpenseList(), AdminIncomeDeleteConfirmationModal(), AdminIncomeEditModal(), AdminIncomeForm(), computeFeePreview() (+153 more)
 
 ### Community 1 - "api.js"
-Cohesion: 0.03
-Nodes (137): OptionManager(), ANNUAL_LEAVE_PAYOUT_PER_DAY, ANNUAL_LEAVE_QUOTA_DAYS, bulkCreatePatients(), bulkUpsertAttendanceRecords(), chunkJournalText(), clinicIdCache, createAdminChecklistItem() (+129 more)
+Cohesion: 0.02
+Nodes (167): 1. PART 1: MEDICAL RECORDS AUDIT (Admin Side), formatDate(), InventoryPurchaseHistoryModal(), computeFeePreview(), OwnerFinanceForm(), OptionManager(), ANNUAL_LEAVE_PAYOUT_PER_DAY, ANNUAL_LEAVE_QUOTA_DAYS (+159 more)
 
 ### Community 2 - "live-browser.js"
 Cohesion: 0.03
 Nodes (145): applyGlobalBarLabelState(), applyLiveBarPreference(), applyPlaceholderDimensions(), applyPlaceholderSizingStyles(), averageRgb01(), beginEditPin(), bindEditBadgeProxy(), bufferToBase64() (+137 more)
 
 ### Community 3 - "PostopEpisodeDetail.jsx"
-Cohesion: 0.07
-Nodes (75): Dashboard lintas pasien (sudah dibuat), regionLabel(), sideText(), SimplePatientProfile(), dmy(), PatientPainFeedbackCard(), PostopAttentionBoard(), chartRows() (+67 more)
+Cohesion: 0.05
+Nodes (106): Dashboard lintas pasien (sudah dibuat), fmt(), SendClinaraDialog(), STATUS_LABEL, FollowUpProgressCard(), PatientList(), PostopMonitorOwner(), PatientPicker() (+98 more)
 
 ### Community 4 - "test-wa-slot-hold.ts"
-Cohesion: 0.35
-Nodes (8): describeHold(), holdChatMatches(), holdExpiresAt(), holdPhoneMatches(), holdUntilReplyExpiry(), isHoldUsable(), SlotHoldRow, slotHoldHint()
+Cohesion: 0.16
+Nodes (10): RelayKindForTherapist, relayTherapistChoice(), describeHold(), holdChatMatches(), holdExpiresAt(), holdPhoneMatches(), holdUntilReplyExpiry(), isHoldUsable() (+2 more)
 
 ### Community 5 - "TabsList"
-Cohesion: 0.26
-Nodes (15): PatientImportCSV(), AdminManagementPage(), TABS, OwnerAppointmentList(), TabsContent, TabsList, TabsTrigger, importPatientsFromCSV() (+7 more)
+Cohesion: 0.15
+Nodes (29): InventoryStockOverview(), InventoryTakeOutHistory(), AdminManagementPage(), TABS, getMonthRange(), InventoryMonthlyTakeOut(), OwnerAppointmentList(), OwnerManagementPage() (+21 more)
 
 ### Community 6 - "App.jsx"
 Cohesion: 0.04
-Nodes (100): Satu role: terapis (keputusan terbaru), react-router-dom, AboutPage, adaSesi(), AdminAsTherapist, AdminDashboard, App(), AppSplashGate() (+92 more)
+Nodes (90): Satu role: terapis (keputusan terbaru), pdfjs-dist@^4.10.38, pdfjs-dist, AboutPage, adaSesi(), AdminAsTherapist, AdminDashboard, App() (+82 more)
 
 ### Community 7 - "cn"
-Cohesion: 0.02
-Nodes (136): @radix-ui/react-slot@^1.0.2, @radix-ui/react-slot, Bulat, AccordionContent, AccordionItem, AccordionTrigger, Breadcrumb, BreadcrumbEllipsis() (+128 more)
+Cohesion: 0.03
+Nodes (103): AccordionContent, AccordionItem, AccordionTrigger, Breadcrumb, BreadcrumbEllipsis(), BreadcrumbItem, BreadcrumbLink, BreadcrumbList (+95 more)
 
 ### Community 8 - "package.json"
 Cohesion: 0.03
-Nodes (102): dependencies, class-variance-authority@^0.7.0, clsx@^2.1.0, cmdk@^0.2.0, date-fns@^3.3.1, embla-carousel-react@^8.6.0, @emotion/is-prop-valid@^1.4.0, file-saver@^2.0.5 (+94 more)
+Nodes (96): dependencies, class-variance-authority@^0.7.0, clsx@^2.1.0, cmdk@^0.2.0, date-fns@^3.3.1, @emotion/is-prop-valid@^1.4.0, file-saver@^2.0.5, framer-motion@^10.16.4 (+88 more)
 
 ### Community 9 - "OwnerPresentationPage.jsx"
 Cohesion: 0.19
@@ -425,44 +466,44 @@ Cohesion: 0.06
 Nodes (93): abortSvelteComponentInjection(), applyParamDefaults(), applyParamValue(), applySavedSessionMeta(), buildParamsPanel(), captureAndEmit(), checkpointPayload(), cleanupAcceptedSession() (+85 more)
 
 ### Community 11 - "OwnerFinanceDashboard.jsx"
-Cohesion: 0.09
-Nodes (51): BreakEvenPointWidget(), formatCurrency(), ExpenseCategoryWidget(), AnimatedNumber(), Donut(), Ring(), Spark(), CATEGORY_TONES (+43 more)
+Cohesion: 0.08
+Nodes (67): AccountingReport(), BreakEvenPointWidget(), formatCurrency(), ExpenseCategoryWidget(), Donut(), Ring(), Spark(), CATEGORY_TONES (+59 more)
 
 ### Community 12 - "components/admin/FollowUpManagementPage.jsx"
-Cohesion: 0.18
-Nodes (27): FollowUpCard(), FollowUpCategory(), FollowUpManagementPage(), deleteFollowUp(), deleteFollowUpQueue(), generateFollowUps(), getBirthdayPatients(), getFollowUpPatients() (+19 more)
+Cohesion: 0.15
+Nodes (31): FollowUpCard(), FollowUpCategory(), FollowUpManagementPage(), TAB_CONFIG, deleteFollowUp(), deleteFollowUpQueue(), deleteFollowUpQueueBulk(), getBirthdayPatients() (+23 more)
 
 ### Community 13 - "PatientPortalPage.jsx"
-Cohesion: 0.07
-Nodes (60): ExerciseIllustrationViewer(), dismissedRecently(), InstallApp(), formatOnsetAgo(), draftKey(), loadDraft(), rememberPortal(), saveDraft() (+52 more)
+Cohesion: 0.06
+Nodes (71): ExerciseIllustrationViewer(), dismissedRecently(), InstallApp(), formatOnsetAgo(), buildWhatsAppMessage(), clearSession(), draftKey(), greetingByHour() (+63 more)
 
 ### Community 14 - "DashboardLayout.jsx"
-Cohesion: 0.06
-Nodes (45): DashboardLayout(), iconMap, readClinicInfoCache(), ROLE_DEFAULT_NAMES, writeClinicInfoCache(), fmtTime(), nameOf(), PatientPortalInboxContent() (+37 more)
+Cohesion: 0.13
+Nodes (20): DashboardLayout(), iconMap, readClinicInfoCache(), ROLE_DEFAULT_NAMES, writeClinicInfoCache(), fmtTime(), nameOf(), PatientPortalInboxContent() (+12 more)
 
 ### Community 15 - "soapPatientPdf.js"
 Cohesion: 0.06
 Nodes (57): Component translation rules, Narrative mapping, Scan mode (approach C: auto-extract, then confirm descriptive language), Schema, Step 1: Find the design assets, Step 2: Auto-extract what can be auto-extracted, Step 2b: Stage the frontmatter, Step 3: Ask the user for qualitative language (+49 more)
 
-### Community 16 - "usePresentationData.js"
-Cohesion: 0.17
-Nodes (21): resolveClinicId(), sumAmount(), usePresentationData(), WEEKDAY_LABELS, fetchActiveTherapists, fetchCancellationRate(), fetchPatientMixForRange(), fetchTotalPackages() (+13 more)
+### Community 16 - "handleInbound"
+Cohesion: 0.08
+Nodes (38): Home care: pasien lama, Profil per klinik (multi-klinik), isLateNotice(), adminBookedSince(), bablastConfirmText(), bablastKey(), buildTranscript(), channelOff() (+30 more)
 
 ### Community 17 - "SuperAdminClinics.jsx"
-Cohesion: 0.07
-Nodes (72): ClinaraCsPage(), KINDS, fmtWhen(), STATUS_LABEL, STATUS_TONE, DictationButton(), getRecognition(), TicketThread() (+64 more)
+Cohesion: 0.06
+Nodes (74): EMPTY_FORM, ExerciseFields(), ExerciseVideoManager(), fmtDur(), fmtSize(), nz(), readDuration(), uploadPoster() (+66 more)
 
 ### Community 18 - "TherapistLeaveRequests.jsx"
-Cohesion: 0.09
-Nodes (57): LeaveRequestCard(), ShiftSwapCard(), shiftText(), SUNDAY_STATUS_META, SundaySwapCard(), emptyForm(), LeaveForm(), minutesToTime() (+49 more)
+Cohesion: 0.10
+Nodes (55): LeaveRequestCard(), LeaveRequestReview(), ShiftSwapCard(), shiftText(), SUNDAY_STATUS_META, SundaySwapCard(), emptyForm(), LeaveForm() (+47 more)
 
-### Community 19 - "LandingPage.jsx"
-Cohesion: 0.16
-Nodes (16): features, advantages, CTASection(), HeroSection(), PricingTeaser(), AboutSection, AdvantagesSection, CTASection (+8 more)
+### Community 19 - "utils.js"
+Cohesion: 0.07
+Nodes (26): SlotGrid(), CalendarView(), formatName(), formatShortDate(), isPWA, LEAVE_LABELS, TherapistStatusCards(), TherapistCard() (+18 more)
 
-### Community 20 - "Button"
-Cohesion: 0.05
-Nodes (106): AdminExpenseEditModal(), AdminExpenseForm(), AdminIncomeEditModal(), AdminIncomeForm(), computeFeePreview(), AlkesSalesDialog(), idr(), PAYMENT_METHODS (+98 more)
+### Community 20 - "PreviewModal.jsx"
+Cohesion: 0.31
+Nodes (8): PreviewModal(), getWhatsAppTemplates(), AVAILABLE_VARIABLES, extractVariables(), getDummyDataForCategory(), renderTemplate(), validateRenderedMessage(), WhatsAppAutomationSetup()
 
 ### Community 21 - "pipeline.py"
 Cohesion: 0.07
@@ -477,20 +518,20 @@ Cohesion: 0.08
 Nodes (59): asNumber(), fetchRecapHandlerEvents(), AdminQrisReconciliation(), fmtClock(), fmtLong(), fmtShort(), formatRp(), getIssues() (+51 more)
 
 ### Community 24 - "watzapHistory"
-Cohesion: 0.08
-Nodes (24): addEvalCaseFromLog(), dailyReport(), detectDelayChange(), evalTick(), evalTranscriptForLog(), fillAdminReplyTimes(), finalizeEvalRun(), fmtDelay() (+16 more)
+Cohesion: 0.16
+Nodes (10): dailyReport(), fillAdminReplyTimes(), humanRepliedSinceRelay(), inboundById(), lastMessageFromClinic(), staffRepliedSince(), watzapHistory(), msgs() (+2 more)
 
 ### Community 25 - "toast"
 Cohesion: 0.08
-Nodes (53): BroadcastRow(), BroadcastTab(), ConnectionTab(), fail(), STATUS_STYLE, TemplatesTab(), WhatsAppCloudPanel(), getClinicInitials() (+45 more)
+Nodes (55): BroadcastRow(), BroadcastTab(), ConnectionTab(), fail(), STATUS_STYLE, TemplatesTab(), WhatsAppCloudPanel(), getClinicInitials() (+47 more)
 
-### Community 26 - "TherapistWarningLetterList.jsx"
-Cohesion: 0.07
-Nodes (44): AdminChecklistHistory(), formatDateLabel(), formatTime(), parseTimeOffReason(), SectionCard(), TherapistManager(), TIME_OFF_LEAVE_TYPE, TIME_OFF_REASONS (+36 more)
+### Community 26 - "WarningLetterManagerModal.jsx"
+Cohesion: 0.11
+Nodes (30): emptyForm(), LEVEL_BADGE_CLASS, newViolationRow(), nextLetterNumber(), STATUS_BADGE_CLASS, STATUS_LABEL, WarningLetterManagerModal(), LEVEL_BADGE_CLASS (+22 more)
 
-### Community 27 - "react"
-Cohesion: 0.09
-Nodes (18): react, AdminExpenseList(), AdminIncomeList(), AdminAccountingDashboard(), TAB_CONFIG, InventoryStockOverview(), InventoryTakeOutHistory(), InventoryItemList() (+10 more)
+### Community 27 - "InventoryItemList.jsx"
+Cohesion: 0.60
+Nodes (5): InventoryItemList(), isEmptyStock(), isLowStock(), SORT_OPTIONS, deleteInventoryItem()
 
 ### Community 28 - "functionalFormsMore.js"
 Cohesion: 0.04
@@ -505,36 +546,36 @@ Cohesion: 0.07
 Nodes (55): actionLabel(), applyConfigureBarChrome(), bindConfigureCountPillTooltip(), bindConfigureInlineControlHover(), bindConfigureModifierPillHover(), buildConfigureActionControl(), buildConfigureCountControl(), buildConfigureRow() (+47 more)
 
 ### Community 31 - "RotasiSetup.jsx"
-Cohesion: 0.07
-Nodes (48): UI/UX halaman staf: gaya "kaca" (WAJIB dibaca sebelum menambah atau mengubah tampilan), beriTahu(), generateSchedule(), isWithinWorkingHours(), timeToMinutes(), RotasiApp(), RotasiDailySchedule(), todayStr() (+40 more)
+Cohesion: 0.06
+Nodes (54): Deploy edge function (WAJIB: selalu dari `main`), graphify, Kaffah App — catatan untuk Claude, Perintah suara (akun owner), Teks di UI (WAJIB dibaca sebelum menambah atau mengubah teks), UI/UX halaman staf: gaya "kaca" (WAJIB dibaca sebelum menambah atau mengubah tampilan), WhatsApp (WAJIB baca sebelum menyentuh apa pun yang berhubungan dengan WA), beriTahu() (+46 more)
 
 ### Community 32 - "initPageChat"
 Cohesion: 0.08
 Nodes (52): agentHasWorkInFlight(), armPageChatForTyping(), attachSteerFocusDebug(), attachSteerFocusGuard(), buildSteerQueueHint(), clearSteerAwaitTimer(), clearSteerFocusRecoverTimer(), collapsePageChat() (+44 more)
 
 ### Community 33 - "SupabaseAuthContext.jsx"
-Cohesion: 0.13
-Nodes (24): adjustPackage(), capFor(), computeHidden(), configureLightLoadMode(), ensureIdSelected(), fetchAllRaw(), FILTERED_TABLES, getAuth() (+16 more)
+Cohesion: 0.12
+Nodes (25): adjustPackage(), capFor(), computeHidden(), configureLightLoadMode(), ensureIdSelected(), fetchAllRaw(), FILTERED_TABLES, getAuth() (+17 more)
 
-### Community 34 - "framer-motion"
-Cohesion: 0.18
-Nodes (20): Footer(), LocationSection(), Navbar(), PageSEO(), BUSINESS, AboutPage(), features, BlogIndexPage() (+12 more)
+### Community 34 - "react-router-dom"
+Cohesion: 0.10
+Nodes (38): framer-motion, react-router-dom, Footer(), LocationSection(), Navbar(), services, initials(), TestimonialsSection() (+30 more)
 
 ### Community 35 - "anamnesisStory.js"
 Cohesion: 0.06
-Nodes (54): ACTIVITIES, answerOf(), BARE_NO, bareAnswer(), bodyOf(), bodyText(), breakQuestions(), BRIDGE (+46 more)
+Nodes (53): ACTIVITIES, answerOf(), BARE_NO, bareAnswer(), bodyOf(), bodyText(), breakQuestions(), BRIDGE (+45 more)
 
-### Community 36 - "ui/use-toast.js"
-Cohesion: 0.12
-Nodes (29): AdminAccountSettings(), AccountClinicManager(), AdminManager(), OwnerAccountManager(), SuperAdminAccountSwitcher(), ITEMS, NAV, SuperAdminLayout() (+21 more)
+### Community 36 - "screens-main.jsx"
+Cohesion: 0.13
+Nodes (35): portalApi, MeasureChart(), PainChart(), buildNotifications(), classifyMeasure(), daysUntil(), fmtDate(), fmtTime() (+27 more)
 
 ### Community 37 - "components/admin/DailyRecap.jsx"
-Cohesion: 0.11
-Nodes (50): DailyRecap(), formatShortDate(), getMakassarDateForOffset(), getMakassarDateStringForOffset(), getMakassarDayLabel(), getPortalPatient(), getTherapistName(), MONTH_SHORT_ID (+42 more)
+Cohesion: 0.09
+Nodes (60): DailyRecap(), formatShortDate(), getMakassarDateForOffset(), getMakassarDateStringForOffset(), getMakassarDayLabel(), getPortalPatient(), getTherapistName(), MONTH_SHORT_ID (+52 more)
 
 ### Community 38 - "OwnerDashboard.jsx"
-Cohesion: 0.06
-Nodes (48): react-helmet, formatName(), formatShortDate(), isPWA, LEAVE_LABELS, TherapistStatusCards(), PostopMonitorOwner(), LazyOnVisible() (+40 more)
+Cohesion: 0.09
+Nodes (39): LazyOnVisible(), AdminCashHolding, AdminManagementPage, AttendanceManagement, BSIMutasiReconciliation, ClinaraCsPage, ClinicalDocuments, DatabasePatients (+31 more)
 
 ### Community 39 - "initGlobalBar"
 Cohesion: 0.08
@@ -552,29 +593,29 @@ Nodes (30): Recommended Actions, Craft (deprecated alias), Monorepo notes, Optin
 Cohesion: 0.12
 Nodes (43): beginNewLiveConfiguration(), cancelEditing(), cancelEditingToPicking(), cancelInsertConfigure(), clearAnnotations(), clearInsertPicking(), closeTunePopover(), enterEditingMode() (+35 more)
 
-### Community 43 - "SimpleSchedule.jsx"
+### Community 43 - "WeeklyScheduleView.jsx"
 Cohesion: 0.12
-Nodes (38): PatientPicker(), PatientQuickSearch(), Avatar(), AVATAR_TONES, clock(), greeting(), initials(), SimpleHome() (+30 more)
+Nodes (29): AiVsAdminBookingCard(), buildStats(), Closer(), emptyBucket(), emptySegment(), Legend(), pct(), Segment() (+21 more)
 
 ### Community 44 - "PayrollManagerModal.jsx"
-Cohesion: 0.08
-Nodes (53): HomecareTimeAudit(), emptyForm(), formatCurrency(), PayrollManagerModal(), STATUS_BADGE_CLASS, STATUS_LABEL, SalaryCalculator(), TargetFillReminder() (+45 more)
+Cohesion: 0.10
+Nodes (47): HomecareTimeAudit(), emptyForm(), formatCurrency(), PayrollManagerModal(), STATUS_BADGE_CLASS, STATUS_LABEL, SalaryCalculator(), TargetFillReminder() (+39 more)
 
 ### Community 45 - "suara/data.js"
-Cohesion: 0.05
-Nodes (112): Cara memakai, receiptDayPhrase(), deleteAppointment(), clinicHm(), clinicParts(), clinicToday(), clinicWallToDate(), clinicYmd() (+104 more)
+Cohesion: 0.13
+Nodes (48): antre(), awalHari(), awalRekap(), bertugas(), booking(), cuti(), daftarPasien(), daftarTerapis() (+40 more)
 
 ### Community 46 - "InvoiceModal.jsx"
-Cohesion: 0.09
-Nodes (24): balanceGrid, colon, empty, fmtInvoiceDate(), infoRow, infoRowLeft, InvoiceTemplate, label (+16 more)
+Cohesion: 0.07
+Nodes (36): INVOICE_BASE_HEIGHT, InvoiceModal(), PDF_CASHIER_FIXED_AT, PDF_RENDER_FIXED_AT, receiptDayPhrase(), balanceGrid, colon, empty (+28 more)
 
 ### Community 47 - "applyEditing"
 Cohesion: 0.07
 Nodes (41): addManualContextText(), applyEditing(), buildLocatorForLeaf(), canRestoreManualEditElement(), collectEditableTextRows(), visit(), collectManualContextPieces(), walk() (+33 more)
 
 ### Community 48 - "getCachedClinicId"
-Cohesion: 0.09
-Nodes (42): AccountingCategoryManager(), AiChannelToggles(), FinanceInput(), autoPostFixedCosts(), createAccountingCategory(), createAccountingSubcategory(), createAdditionalIncome(), createBankAccount() (+34 more)
+Cohesion: 0.08
+Nodes (48): AiChannelToggles(), BulletChartTargetVsRealization(), getCurrentPeriod(), resolveClinicId(), sumAmount(), usePresentationData(), WEEKDAY_LABELS, fetchActiveTherapists (+40 more)
 
 ### Community 49 - "insentifDokterParser.js"
 Cohesion: 0.07
@@ -585,8 +626,8 @@ Cohesion: 0.06
 Nodes (33): Apply at system scale, Audit before choosing, Choose a strategy, Contrast and perception, Live-mode signature params, Verify, Visitor mode, Step 1: Parse the request (+25 more)
 
 ### Community 51 - "gerak.js"
-Cohesion: 0.15
-Nodes (23): Gaya(), asal(), calm, count(), counted, fresh(), glow(), guard() (+15 more)
+Cohesion: 0.12
+Nodes (27): Gaya(), asal(), calm, count(), counted, fresh(), glow(), guard() (+19 more)
 
 ### Community 52 - "impeccable/SKILL.md"
 Cohesion: 0.08
@@ -597,76 +638,76 @@ Cohesion: 0.10
 Nodes (35): acceptedDomAlreadyClean(), applyOriginalAttrsToSvelteAnchor(), clearHandledWrapperReloadStamp(), commitAcceptedSvelteComponentToDom(), componentModuleCandidates(), deferredRecoverySuperseded(), describeMountFailure(), detectDevServerBase() (+27 more)
 
 ### Community 54 - "RecapVitalsDialog.jsx"
-Cohesion: 0.16
-Nodes (33): AdminChecklistManager(), AKSI, ConfirmHost(), labelAksi(), RecapVitalsDialog(), AlertDialogAction, AlertDialogCancel, AlertDialogContent (+25 more)
+Cohesion: 0.15
+Nodes (36): VitalSignsFields(), AdminChecklistManager(), AKSI, ConfirmHost(), labelAksi(), RecapVitalsDialog(), AlertDialogAction, AlertDialogCancel (+28 more)
 
-### Community 55 - "Textarea"
-Cohesion: 0.05
-Nodes (101): AppointmentDetailModal(), BASE_HEIGHT, PackagePaymentReceiptModal(), displayLabel(), fmtDate(), idr(), isRegularVisit(), PrepayPackagePanel() (+93 more)
+### Community 55 - "confirmAction"
+Cohesion: 0.10
+Nodes (39): buildDraft(), CHANNELS, firstName(), fmtDate(), fmtDateTime(), hoursLeft(), WaLeadsPage(), AiExamplesManager() (+31 more)
 
 ### Community 56 - "BSIBelumMasukTab.jsx"
-Cohesion: 0.17
-Nodes (22): addMinutes(), applyGatewayReport(), buildUnits(), byDateTime(), dayNum(), daysBetween(), DEBIT_MDR_RATE, feasible() (+14 more)
+Cohesion: 0.12
+Nodes (33): BSIBelumMasukTab(), fetchAll(), fmtDate(), fmtDateTimeWita(), formatRp(), METHOD_LABEL, MONTHS, Stat() (+25 more)
 
 ### Community 57 - "TherapistDashboard.jsx"
-Cohesion: 0.08
-Nodes (38): SimpleModeSwitch(), GUIDE_STEPS, rotate(), useMedicalRecordsFilledBy(), useSimpleMode(), useTherapistSoapTemplateEdit(), getPhysiotherapistByUserId(), PRAXIS_CLINIC_ID (+30 more)
+Cohesion: 0.11
+Nodes (33): SimpleModeSwitch(), getPreviousPeriodIfFirstDay(), PreviousPeriodTipsWidget(), TherapistDashboardWidget(), useMedicalRecordsFilledBy(), useSimpleMode(), useTherapistSoapTemplateEdit(), getPhysiotherapistByUserId() (+25 more)
 
 ### Community 58 - "MedicalRecordForm.jsx"
-Cohesion: 0.08
-Nodes (47): SOAP pasca operasi (form SOAP klinik biasa, mis. Kaffah), addSentence(), AnamnesisRecorder(), clock(), AutoGrowTextarea(), LabRadiologyUpload(), openFile(), Section() (+39 more)
+Cohesion: 0.07
+Nodes (57): addSentence(), AnamnesisRecorder(), clock(), AutoGrowTextarea(), LabRadiologyUpload(), MedicalRecordForm(), normalizeDiagnosis(), SEC_HINT (+49 more)
 
 ### Community 59 - "Animation Recipes"
 Cohesion: 0.06
 Nodes (31): Accordion / collapse, Animation Recipes, Button press, Drag to dismiss, Drawer / sheet, Dropdown, popover, menu, select, Hold to confirm, Masking a crossfade that won't settle (+23 more)
 
-### Community 61 - "OwnerBankAccountManager.jsx"
-Cohesion: 0.20
-Nodes (20): AdjustmentForm(), AdjustmentManagerDialog(), BankAccountForm(), FeeForm(), FeeManagerDialog(), formatIDR(), OwnerBankAccountManager(), TransferManagerDialog() (+12 more)
+### Community 61 - "aksi.js"
+Cohesion: 0.13
+Nodes (35): deleteAppointment(), cache, clearSlotsByDateCache(), ANGKA, baca(), bacaJam(), cocok(), jalankan() (+27 more)
 
 ### Community 62 - "clinicIds.js"
-Cohesion: 0.12
-Nodes (30): idr(), MODES, OwnerDiscountPanel(), dotStyle(), fieldStyle(), Option(), optionStyle(), QuestionnaireForm() (+22 more)
+Cohesion: 0.17
+Nodes (21): dotStyle(), fieldStyle(), Option(), optionStyle(), QuestionnaireForm(), QuestionnaireMessage(), QuestionnaireShell(), themeFor() (+13 more)
 
 ### Community 63 - "Worst-Case Catalog"
 Cohesion: 0.06
 Nodes (29): Collections, Emails, URLs, identifiers, Environment, Images and media, Labels, titles, and copy from data, Numbers and money, People and names, States (+21 more)
 
-### Community 65 - "MouManagerModal.jsx"
-Cohesion: 0.13
-Nodes (30): buildDefaultPatientTypeRates(), computeNextPeriod(), daysBetween(), emptyForm(), MouManagerModal(), periodForNumber(), STATUS_BADGE_CLASS, STATUS_LABEL (+22 more)
+### Community 65 - "mouAgreementGenerator.js"
+Cohesion: 0.21
+Nodes (14): drawContinuationHeader(), drawFooterOn(), fileToScanImageDataUrl(), fmtDateLong(), fmtDateShort(), fmtMoney(), generateMouAgreementPDF(), loadImageDimensions() (+6 more)
 
 ### Community 66 - "stripSignatureBackground"
-Cohesion: 0.07
-Nodes (56): ClinicalDocumentHistory(), formatDate(), ClinicalDocumentPreviewModal(), collectLineRects(), normalizeClone(), waitForImages(), C, DocHeader() (+48 more)
+Cohesion: 0.10
+Nodes (43): ClinicalDocumentHistory(), formatDate(), ClinicalDocumentPreviewModal(), collectLineRects(), normalizeClone(), waitForImages(), getSessionDay(), isBlank() (+35 more)
 
 ### Community 67 - "icfAssessment.js"
 Cohesion: 0.09
-Nodes (40): ACTIVITY_PHRASE, add2(), detailOf(), halve(), lc(), painRegion(), parseObjective(), splitList() (+32 more)
+Nodes (39): ACTIVITY_PHRASE, add2(), detailOf(), halve(), lc(), painRegion(), parseObjective(), splitList() (+31 more)
 
 ### Community 68 - "DashboardTopbar.jsx"
-Cohesion: 0.08
-Nodes (40): react-dom, AdminTherapistSwitcher(), AppointmentManagement(), APPROVAL_LINKS, DashboardTopbar(), DetailField(), flattenNavItems(), formatActivityDateTime() (+32 more)
+Cohesion: 0.12
+Nodes (26): AdminTherapistSwitcher(), APPROVAL_LINKS, DashboardTopbar(), DetailField(), flattenNavItems(), formatActivityDateTime(), formatApptDate(), formatClock() (+18 more)
 
 ### Community 69 - "Animation Standards Reference"
 Cohesion: 0.07
 Nodes (26): Aggressive Escalation Triggers, Guidelines, Initial Response, Operating Posture, Part 1 — Findings table (REQUIRED), Part 2 — Verdict (REQUIRED), Remedial Preference Hierarchy, Required Output Format (+18 more)
 
 ### Community 70 - "OwnerDecreesPage.jsx"
-Cohesion: 0.11
-Nodes (30): NewDecreeBanner(), deleteClinicDecree(), getClinicDecrees(), setClinicDecreeStatus(), upsertClinicDecree(), decreeFileName(), fmtLong(), generateDecreePDF() (+22 more)
+Cohesion: 0.13
+Nodes (26): deleteClinicDecree(), getClinicDecrees(), setClinicDecreeStatus(), upsertClinicDecree(), decreeFileName(), fmtLong(), generateDecreePDF(), GOLD (+18 more)
 
-### Community 71 - "LandingPage.jsx"
+### Community 71 - "wa-ai-reply/index.ts"
 Cohesion: 0.03
-Nodes (123): Home care: pasien lama, Profil per klinik (multi-klinik), Pekerjaan yang masih dibutuhkan (AI belum bisa lewat Cloud API), C. Asisten AI balasan WhatsApp, igLabel(), isIgConv(), isThreadsConv(), KAFFAH_KNOWLEDGE (+115 more)
+Nodes (138): igLabel(), KAFFAH_KNOWLEDGE, AiMode, ALIAS_RE, bablastBookingNote(), one(), BULAN, BusinessHours (+130 more)
 
 ### Community 72 - "functionalForms.js"
-Cohesion: 0.08
-Nodes (22): answered(), BARTHEL, BERG_ITEMS, DASH_ITEMS, dashForm(), FESI_ITEMS, FORM_LIST, LEFS_ITEMS (+14 more)
+Cohesion: 0.07
+Nodes (26): FunctionalFormDialog(), answered(), BARTHEL, BERG_ITEMS, buildFormResult(), DASH_ITEMS, dashForm(), FESI_ITEMS (+18 more)
 
-### Community 73 - "InvoiceModal.jsx"
-Cohesion: 0.16
-Nodes (13): html2canvas, jspdf, AlkesInvoiceModal(), INVOICE_BASE_HEIGHT, INVOICE_BASE_HEIGHT, PDF_CASHIER_FIXED_AT, PDF_RENDER_FIXED_AT, canvasToPdf() (+5 more)
+### Community 73 - "AlkesInvoiceModal.jsx"
+Cohesion: 0.57
+Nodes (5): AlkesInvoiceModal(), INVOICE_BASE_HEIGHT, canvasToPdf(), printInvoiceCanvas(), rasterizeInvoice()
 
 ### Community 74 - "The Fixes"
 Cohesion: 0.09
@@ -680,21 +721,21 @@ Nodes (19): corsHeaders, google(), Pesan, selesaiSambung(), tokenGoogle(), tukar
 Cohesion: 0.09
 Nodes (18): EDIT_MODE_STYLES, POPUP_STYLES, __dirname, __filename, inlineEditDevPlugin(), dist, src, __dirname (+10 more)
 
-### Community 77 - "MovementAnalysisPage.jsx"
-Cohesion: 0.07
-Nodes (76): clock(), KEY_PTS, LiveCapture(), finishPosture(), pickMime(), stillDelta(), MiniChart(), GUIDE (+68 more)
+### Community 77 - "gait.js"
+Cohesion: 0.18
+Nodes (27): analyzeExercise(), detectReps(), flex(), levelTilt(), r1(), SIDE, up(), analyzeGait() (+19 more)
 
 ### Community 78 - "Animation Audit Playbook"
 Cohesion: 0.08
 Nodes (22): 1. Purpose & frequency, 2. Easing & duration, 3. Physicality & origin, 4. Interruptibility, 5. Performance, 6. Accessibility, 7. Cohesion & tokens, 8. Missed opportunities (+14 more)
 
-### Community 79 - "screens-main.jsx"
-Cohesion: 0.10
-Nodes (74): portalApi, MeasureChart(), PainChart(), buildNotifications(), classifyMeasure(), dayOf(), daysUntil(), dotTime() (+66 more)
+### Community 79 - "screens-care.jsx"
+Cohesion: 0.17
+Nodes (42): dayOf(), dotTime(), Btn(), Card(), CardHead(), Chip(), cx(), Dropdown() (+34 more)
 
-### Community 80 - "framer-motion"
-Cohesion: 0.21
-Nodes (8): framer-motion, ARTICLES, getArticleBySlug(), getServiceBySlug(), SERVICES, BlogArticlePage(), formatDate(), ServiceDetailPage()
+### Community 80 - "LoginPage.jsx"
+Cohesion: 0.10
+Nodes (29): DEFAULT_THEME_KEY, DESIGN_THEMES, AuthProvider(), loadPush(), readImpersonationOrigin(), withTimeout(), applyThemeVars(), ensureThemeFont() (+21 more)
 
 ### Community 81 - "handleManualEditActivity"
 Cohesion: 0.19
@@ -702,15 +743,15 @@ Nodes (24): clearStoredManualApplyState(), fetchPendingCount(), handleManualEdit
 
 ### Community 82 - "FamilyManage.jsx"
 Cohesion: 0.08
-Nodes (67): Bars(), FamilyDashboard(), Kpi(), FamilyManage(), ManualTab(), PatientPicker(), RelationChips(), SaranTab() (+59 more)
+Nodes (68): Bars(), FamilyDashboard(), Kpi(), FamilyManage(), ManualTab(), PatientPicker(), RelationChips(), SaranTab() (+60 more)
 
 ### Community 83 - "onboard.md"
 Cohesion: 0.09
 Nodes (22): Assess Onboarding Needs, Context Over Ceremony, Contextual Help, Design Onboarding Experiences, Documentation & Help, Empty State Design, Feature Discovery & Adoption, Guided Tours & Walkthroughs (+14 more)
 
 ### Community 84 - "PlanChecklist.jsx"
-Cohesion: 0.06
-Nodes (56): AutoProgramPanel(), CHIP, FOCUS, GROUPS, ExerciseProgramBar(), QUICK_DOSES, QuickDose(), GoalTreatment() (+48 more)
+Cohesion: 0.07
+Nodes (55): AutoProgramPanel(), CHIP, FOCUS, GROUPS, ExerciseProgramBar(), QUICK_DOSES, QuickDose(), GoalTreatment() (+47 more)
 
 ### Community 85 - "Apple Design"
 Cohesion: 0.09
@@ -749,12 +790,12 @@ Cohesion: 0.10
 Nodes (19): aliases, components, hooks, lib, ui, utils, iconLibrary, registries (+11 more)
 
 ### Community 94 - "GoogleSheetsSettings.jsx"
-Cohesion: 0.21
-Nodes (15): extractFolderId(), GoogleDriveSettings(), DEFAULT_ENABLED, formatDateTime(), GoogleSheetsSettings(), createGoogleSheetsBackup(), extractFunctionErrorMessage(), getGoogleDriveConnectionStatus() (+7 more)
+Cohesion: 0.18
+Nodes (18): D. Pengaturan & kredensial, extractFolderId(), GoogleDriveSettings(), DEFAULT_ENABLED, formatDateTime(), GoogleSheetsSettings(), createGoogleSheetsBackup(), extractFunctionErrorMessage() (+10 more)
 
 ### Community 95 - "wa.ts"
-Cohesion: 0.05
-Nodes (57): describe(), EXT, ExternalMedia, handleMessage(), handleStatus(), MEDIA_HOSTS, RANK, storeExternalMedia() (+49 more)
+Cohesion: 0.04
+Nodes (56): describe(), EXT, ExternalMedia, handleMessage(), handleStatus(), MEDIA_HOSTS, RANK, storeExternalMedia() (+48 more)
 
 ### Community 96 - "Glossary"
 Cohesion: 0.11
@@ -773,12 +814,12 @@ Cohesion: 0.22
 Nodes (17): ALLOWED_PARENT_ORIGINS, createDisabledTooltip(), disableEditMode(), enableEditMode(), findDisabledElementAtPoint(), findEditableElementAtPoint(), getParentOrigin(), handleDisabledElementHover() (+9 more)
 
 ### Community 100 - "DailyRecapForm.jsx"
-Cohesion: 0.16
-Nodes (22): computeFeePreview(), DailyRecapForm(), isUUID(), resolvePackageTypeValue(), DatePicker(), PackageInfoCard(), cleanDailyRecapPayload(), createDailyRecap() (+14 more)
+Cohesion: 0.09
+Nodes (44): 3. API/Query Investigation (`src/lib/api.js` & `src/lib/dailyRecapHelpers.js`), computeFeePreview(), DailyRecapForm(), isUUID(), resolvePackageTypeValue(), DatePicker(), DailyRecapModal(), useDebounce() (+36 more)
 
 ### Community 101 - "PatientClinicalHistoryDrawer.jsx"
-Cohesion: 0.14
-Nodes (26): Field(), MedicalRecordViewSheet(), Section(), formatVisitDate(), getDiagnosisList(), PatientClinicalHistoryDrawer(), SOAP_FIELDS, colorForLabel() (+18 more)
+Cohesion: 0.19
+Nodes (17): Field(), MedicalRecordViewSheet(), Section(), formatVisitDate(), getDiagnosisList(), PatientClinicalHistoryDrawer(), SOAP_FIELDS, colorForLabel() (+9 more)
 
 ### Community 102 - "threads-engagement/index.ts"
 Cohesion: 0.12
@@ -786,15 +827,15 @@ Nodes (36): clinicId(), keywordSearch(), ownRecentThreads(), publishingLimit(), 
 
 ### Community 103 - "package_reminder.ts"
 Cohesion: 0.11
-Nodes (27): ctx(), iso(), now, pkg(), daysSince(), daysUntil(), decideReminder(), defaultPacePerWeek() (+19 more)
+Nodes (28): ctx(), iso(), now, pkg(), daysSince(), daysUntil(), decideReminder(), defaultPacePerWeek() (+20 more)
 
 ### Community 104 - "PemilihSuaraPks.jsx"
-Cohesion: 0.05
-Nodes (82): BALIKPAPAN_KECAMATAN_DEFAULTS, PKS_ELECTION_YEARS, confirmAction(), bumpTpsCountIfNeeded(), fetchAllRows(), PemilihDpcApp(), PemilihApp(), CardHeader() (+74 more)
+Cohesion: 0.13
+Nodes (26): callOcrHalf(), canvasToBase64(), CardHeader(), chunkArray(), COMPARE_YEARS, computeDelta(), DeltaBadge(), describeFunctionError() (+18 more)
 
 ### Community 105 - "instagram.ts"
-Cohesion: 0.04
-Nodes (68): ACTIONS, cors, MANAGE_ROLES, admin(), process(), conversationFor(), ECHO_DEDUP_MS, ECHO_WAIT_MS (+60 more)
+Cohesion: 0.06
+Nodes (50): admin(), process(), conversationFor(), ECHO_DEDUP_MS, ECHO_WAIT_MS, handleEvent(), HandleOpts, fakeDb() (+42 more)
 
 ### Community 106 - "telegram-webhook/index.ts"
 Cohesion: 0.11
@@ -806,43 +847,43 @@ Nodes (15): createLiveBrowserSessionState(), clearHandled(), clearScrollY(), cle
 
 ### Community 108 - "vite.config.js"
 Cohesion: 0.06
-Nodes (54): ADIK, KAKAK, PAKDE, ALM, BU_ANI_DEWI, BU_SUKMA, EKA, EKA_SELF (+46 more)
+Nodes (60): ADIK, KAKAK, PAKDE, ALM, BU_ANI_DEWI, BU_SUKMA, EKA, EKA_SELF (+52 more)
 
 ### Community 109 - "JasaBulananPage.jsx"
-Cohesion: 0.09
-Nodes (56): bulanIni(), bulanLabel(), geserBulan(), JasaBulananPage(), TAB, tanpaKunci(), jumlah(), persen() (+48 more)
+Cohesion: 0.11
+Nodes (49): bulanIni(), bulanLabel(), geserBulan(), DialogPenyesuaian(), InputPersen(), NOMINAL, PERSEN, DialogSpreadsheet() (+41 more)
 
 ### Community 110 - "SubjectiveTemplateBuilder.jsx"
 Cohesion: 0.20
 Nodes (18): ChoiceChips(), DateInput(), DurationInput(), FormButtons(), FreeInput(), hasValue(), renderToken(), renderTokenList() (+10 more)
 
 ### Community 111 - "therapistMonthlyReportPdf.js"
-Cohesion: 0.13
-Nodes (19): jspdf-autotable@^5.0.7, jspdf-autotable, BRONZE, BRONZE_SOFT, CREAM, drawHBarList(), drawProgressBar(), drawVBarChart() (+11 more)
+Cohesion: 0.16
+Nodes (17): BRONZE, BRONZE_SOFT, CREAM, drawHBarList(), drawProgressBar(), drawVBarChart(), drawWarningBox(), ensureSpace() (+9 more)
 
 ### Community 112 - "Finding Animation Opportunities"
 Cohesion: 0.12
 Nodes (16): 1. Frequency — how often will a user see this?, 2. Purpose — why does this animate?, 3. Speed — can it stay inside budget?, 4. Function — does motion help or hinder here?, Finding Animation Opportunities, Hard Rules, Initial Response, Operating Posture (+8 more)
 
-### Community 113 - "AttendanceManagement.jsx"
-Cohesion: 0.27
-Nodes (15): getAttendanceEmployeeAliases(), getAttendanceRecords(), getAttendanceScheduleLookup(), getAttendanceShiftSettings(), getMyClinicIdForAttendance(), recalculateAllAttendanceRecords(), upsertAttendanceShiftSetting(), AttendanceManagement() (+7 more)
+### Community 113 - "SmartBookingPage.jsx"
+Cohesion: 0.11
+Nodes (25): BookingSuccessScreen(), SmartComplaintStep(), SmartPatientMatchConfirmStep(), SmartPatientStep(), SmartPatientTypeStep(), SmartReturningPatientStep(), SmartTimePreferenceStep(), getClinicLogo() (+17 more)
 
 ### Community 114 - "SubjectiveTemplateManager.jsx"
 Cohesion: 0.13
-Nodes (23): FIELD_LABEL, KIND_META, OBJECTIVE_SNIPPETS, RequestsReviewPanel(), slugify(), SNIPPETS, STATUS_META, SubjectiveTemplateManager() (+15 more)
+Nodes (27): ClinaraCsPage(), KINDS, fmtWhen(), STATUS_LABEL, STATUS_TONE, DictationButton(), getRecognition(), TicketThread() (+19 more)
 
 ### Community 115 - "WaitingListPage.jsx"
 Cohesion: 0.24
 Nodes (14): addDays(), dateText(), DAYS, emptyForm, GENDER_TEXT, hhmm(), LABEL_RANGES, LABEL_TEXT (+6 more)
 
 ### Community 116 - "wa_contact.ts"
-Cohesion: 0.15
-Nodes (21): Nomor terdaftar yang DIKETIK pengirim, BABLAST, rina, STATED_TX, TRANSCRIPT, CONTACT_PREFIX, ContactMatch, contactPhone() (+13 more)
+Cohesion: 0.14
+Nodes (21): Kartu kontak yang dibagikan ("share kontak"), Nomor terdaftar yang DIKETIK pengirim, BABLAST, rina, STATED_TX, TRANSCRIPT, CONTACT_PREFIX, ContactMatch (+13 more)
 
 ### Community 117 - "MonthlyReportWidget.jsx"
-Cohesion: 0.21
-Nodes (15): getReportPeriod(), MonthlyReportWidget(), actionTypes, addToRemoveQueue(), dispatch(), genId(), listeners, memoryState (+7 more)
+Cohesion: 0.23
+Nodes (14): getReportPeriod(), MonthlyReportWidget(), actionTypes, addToRemoveQueue(), dispatch(), genId(), listeners, memoryState (+6 more)
 
 ### Community 118 - "animate.md"
 Cohesion: 0.12
@@ -856,21 +897,21 @@ Nodes (16): 1. Read the screenshot (if present), 2. Wrap the element, 3. Load th
 Cohesion: 0.25
 Nodes (11): attendanceDateForDay(), buildAttendanceRecords(), findLabelValue(), parseAttendanceExcel(), parseTimeToken(), applyHomecareCheckInAdjustment(), resolveAttendanceStatus(), toMinutes() (+3 more)
 
-### Community 121 - "google-contacts-sync/index.ts"
-Cohesion: 0.07
-Nodes (43): Call, contact(), fakeGoogle(), f(), sinta, clientFor(), corsHeaders, linkFor() (+35 more)
+### Community 121 - "google_contacts_sync.ts"
+Cohesion: 0.11
+Nodes (17): Call, contact(), fakeGoogle(), f(), sinta, CONTACT_LABEL, normalizePhone(), PROTECTED_PHONES (+9 more)
 
 ### Community 122 - "InvoiceTemplateKwitansi.jsx"
-Cohesion: 0.27
-Nodes (14): dayKey(), fmtDate(), fmtDateTime(), getInvoiceDate(), getKwitansiItems(), idr(), InvoiceTemplateKwitansi, KWITANSI_CATEGORIES (+6 more)
+Cohesion: 0.21
+Nodes (17): dayKey(), fmtDate(), fmtDateTime(), getInvoiceDate(), getKwitansiItems(), idr(), InvoiceTemplateKwitansi, KWITANSI_CATEGORIES (+9 more)
 
 ### Community 123 - "SoapFirstOverrides.jsx"
-Cohesion: 0.29
-Nodes (14): describePayload(), discountedAmount(), fmtDate(), fmtDateTime(), OverrideQueue(), recapName(), SOAP_FIELDS, SoapAudit() (+6 more)
+Cohesion: 0.28
+Nodes (15): describePayload(), discountedAmount(), fmtDate(), fmtDateTime(), OverrideQueue(), recapName(), SOAP_FIELDS, SoapAudit() (+7 more)
 
-### Community 124 - "ref_node_assert"
-Cohesion: 0.06
-Nodes (36): Nada balasan untuk laporan kemajuan pasien (aturan prompt `LAPORAN KEMAJUAN & TAWARAN KONTROL`), Relay terapis (titipan pasien & keluhan pasca terapi) — hanya Kaffah, jalur Watzap, Terapis minta pesan diteruskan ke pasien, A, B, T, msgs, pts (+28 more)
+### Community 124 - "wa_relay.ts"
+Cohesion: 0.18
+Nodes (13): A, B, T, ambiguousPrompt(), ANSWERABLE_KINDS, CLINICAL_Q_RE, extractRelayCode(), isClinicalQuestion() (+5 more)
 
 ### Community 125 - "Generate Report"
 Cohesion: 0.13
@@ -885,12 +926,12 @@ Cohesion: 0.14
 Nodes (13): Animation Performance, Assess Performance Issues, Core Web Vitals Optimization, Cumulative Layout Shift (CLS < 0.1), Interaction to Next Paint (INP < 200ms), Largest Contentful Paint (LCP < 2.5s), Loading Performance, Network Optimization (+5 more)
 
 ### Community 128 - "PemilihExtractPdf.jsx"
-Cohesion: 0.26
-Nodes (13): pdfjs-dist@^4.10.38, pdfjs-dist, callOcrHalf(), canvasToBase64(), describeFunctionError(), mergePageHalves(), normalize(), PemilihExtractPdf() (+5 more)
+Cohesion: 0.33
+Nodes (11): callOcrHalf(), canvasToBase64(), describeFunctionError(), mergePageHalves(), normalize(), PemilihExtractPdf(), renderPageCanvas(), rowCompleteness() (+3 more)
 
-### Community 129 - "DailyRecapModal.jsx"
-Cohesion: 0.19
-Nodes (21): 3. API/Query Investigation (`src/lib/api.js` & `src/lib/dailyRecapHelpers.js`), DailyRecapModal(), useDebounce(), itemLineTotal(), itemsNetTotal(), RecapInvoiceItems(), stockStatus(), getActiveReferralRewards() (+13 more)
+### Community 129 - "field.jsx"
+Cohesion: 0.08
+Nodes (28): ButtonGroup(), ButtonGroupSeparator(), ButtonGroupText(), buttonGroupVariants, Field(), FieldContent(), FieldDescription(), FieldError() (+20 more)
 
 ### Community 130 - "ANALISA STRUKTUR DATABASE - DAILY RECAPS"
 Cohesion: 0.14
@@ -909,8 +950,8 @@ Cohesion: 0.15
 Nodes (11): Act on the receipt, Assemble and review, Plan and asset review, Plan, capture, serve, Core Rule, Decision Comps, Impeccable Asset Producer, Input Contract (+3 more)
 
 ### Community 134 - "WhatsAppAutomationSetup.jsx"
-Cohesion: 0.10
-Nodes (29): HeroClock(), PageSkeleton(), ReminderConfirmationWidget(), AdminCheckTransaksi(), BSIMutasiLazy, ErrorCatcher, AdminAccountingDashboard, AdminAccountSettings (+21 more)
+Cohesion: 0.11
+Nodes (28): HeroClock(), ReminderConfirmationWidget(), AdminCheckTransaksi(), BSIMutasiLazy, ErrorCatcher, AdminAccountingDashboard, AdminAccountSettings, AdminCashHolding (+20 more)
 
 ### Community 135 - "critique.md"
 Cohesion: 0.17
@@ -921,16 +962,16 @@ Cohesion: 0.17
 Nodes (11): Assess Current State, Code Simplification, Content Simplification, Document Removed Complexity, Information Architecture, Interaction Simplification, Layout Simplification, Plan Simplification (+3 more)
 
 ### Community 137 - "Pulau.jsx"
-Cohesion: 0.10
-Nodes (31): greetingFor(), MOTIVATIONS, motivationToday(), statusOf(), TherapistHero(), GROUP_ORDER, groupOf(), initialsOf() (+23 more)
+Cohesion: 0.14
+Nodes (22): greetingFor(), MOTIVATIONS, motivationToday(), statusOf(), TherapistHero(), alamat(), Angka(), HARI (+14 more)
 
-### Community 138 - "mesin.js"
-Cohesion: 0.32
-Nodes (9): diHalaman(), diPekerja(), matikan(), pasangMerkuri(), tampil(), titik, AWAL, buatPanggung() (+1 more)
+### Community 138 - "Merkuri.jsx"
+Cohesion: 0.16
+Nodes (20): HalamanMuat(), Logam(), Tunggu(), diHalaman(), diPekerja(), matikan(), pasangMerkuri(), tampil() (+12 more)
 
-### Community 139 - "Textarea"
-Cohesion: 0.05
-Nodes (106): API Calls, date-fns, lucide-react, AdminAccountingReport(), AdminAppointmentScheduler(), AdminDashboardMetrics(), MetricCard(), AdminMetrics() (+98 more)
+### Community 139 - "BSIMutasiReconciliation.jsx"
+Cohesion: 0.16
+Nodes (25): buildPresets(), DateRangePicker(), fmtShort(), parseDay(), toDateRange(), TRIGGER_VARIANTS, BSIMutasiReconciliation(), DebitSettlementDetail() (+17 more)
 
 ### Community 140 - "clarify.md"
 Cohesion: 0.18
@@ -966,23 +1007,23 @@ Nodes (10): Charts, Common mismatches to catch, How to use this, Initial Respons
 
 ### Community 148 - "ExerciseTimer.jsx"
 Cohesion: 0.11
-Nodes (39): ExerciseTimer(), FIELDS, kindInk, loadPrefs(), PHASE, QUICK, savePrefs(), buildSteps() (+31 more)
+Nodes (37): ExerciseTimer(), FIELDS, kindInk, loadPrefs(), PHASE, QUICK, savePrefs(), buildSteps() (+29 more)
 
 ### Community 149 - "input-group.jsx"
 Cohesion: 0.28
 Nodes (8): InputGroup(), InputGroupAddon(), inputGroupAddonVariants, InputGroupButton(), inputGroupButtonVariants, InputGroupInput(), InputGroupText(), InputGroupTextarea()
 
-### Community 150 - "PageSEO.jsx"
-Cohesion: 0.36
-Nodes (6): initials(), TestimonialsSection(), localBusinessSchema, FEATURED_TESTIMONIALS, GOOGLE_RATING_SUMMARY, TESTIMONIALS
+### Community 150 - "MovementAnalysisPage.jsx"
+Cohesion: 0.17
+Nodes (23): clock(), KEY_PTS, LiveCapture(), finishPosture(), pickMime(), stillDelta(), GUIDE, histLabel() (+15 more)
 
 ### Community 151 - "homecareIntake"
-Cohesion: 0.08
-Nodes (34): Home care: pengumpulan data (tahap 2, saklar `homecare_intake_enabled`), Home care: setelah owner Setuju (21 Des 2026), Home care: terapis, konfirmasi pasien, booking (tahap 4), SELVINIA, HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable(), homecareFullOnDay() (+26 more)
+Cohesion: 0.09
+Nodes (31): Home care: pengumpulan data (tahap 2, saklar `homecare_intake_enabled`), Home care: setelah owner Setuju (21 Des 2026), SELVINIA, HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable(), homecareFullOnDay(), sameDayClinicLines() (+23 more)
 
 ### Community 152 - "ref_jsr_supabase"
 Cohesion: 0.05
-Nodes (21): corsHeaders, corsHeaders, CLIENT_ID, CLIENT_SECRET, corsHeaders, MANAGE_ROLES, CLIENT_ID, CLIENT_SECRET (+13 more)
+Nodes (16): corsHeaders, corsHeaders, CLIENT_ID, CLIENT_SECRET, CLIENT_ID, CLIENT_SECRET, corsHeaders, corsHeaders (+8 more)
 
 ### Community 153 - "register-clinic/index.ts"
 Cohesion: 0.20
@@ -993,8 +1034,8 @@ Cohesion: 0.08
 Nodes (22): Assess Adaptation Challenge, Content Adaptation, Desktop Adaptation (Mobile → Desktop), Email Adaptation (Web → Email), Implement Adaptations, Layout Adaptation Techniques, Mobile Adaptation (Desktop → Mobile), Adaptation Strategies (+14 more)
 
 ### Community 155 - "PostopObjectiveBuilder.jsx"
-Cohesion: 0.27
-Nodes (14): nprsTone(), numeric(), PostopObjectiveBuilder(), fmtNum(), latestByMeasure(), MEASURE_HEADER, measureDelta(), measureLine() (+6 more)
+Cohesion: 0.16
+Nodes (24): addDaysIso(), PostopEpisodeCard(), nprsTone(), numeric(), PostopObjectiveBuilder(), formatSinceSurgery(), monthsSince(), entriesToRows() (+16 more)
 
 ### Community 156 - "Init flow"
 Cohesion: 0.20
@@ -1005,16 +1046,16 @@ Cohesion: 0.20
 Nodes (9): background_color, display, icons, id, name, scope, short_name, start_url (+1 more)
 
 ### Community 158 - "ObjectiveProgressUpdate.jsx"
-Cohesion: 0.15
-Nodes (23): applyProgressLine(), buildProgressLine(), Chip(), HOME_PROGRAM, ITEMS, ObjectiveProgressUpdate(), previousVas(), PROGRESS_LINE_RE (+15 more)
-
-### Community 159 - "TherapistDashboardWidget.jsx"
 Cohesion: 0.13
-Nodes (24): AvailableSlotsWidget(), PortalInboxCard(), getPreviousPeriodIfFirstDay(), PreviousPeriodTipsWidget(), TherapistDashboardWidget(), StatCard(), TherapistMetrics(), TherapistPerformanceWidget() (+16 more)
+Nodes (26): applyProgressLine(), buildProgressLine(), Chip(), currentProgressVas(), HOME_PROGRAM, ITEMS, ObjectiveProgressUpdate(), previousVas() (+18 more)
 
-### Community 160 - "TherapistDocuments.jsx"
-Cohesion: 0.22
-Nodes (18): isSessionValid(), lastSentKey(), maskEmail(), MouAuthGate(), remainingCooldown(), sessionKey(), isSessionValid(), lastSentKey() (+10 more)
+### Community 159 - "TherapistMetrics.jsx"
+Cohesion: 0.38
+Nodes (7): StatCard(), TherapistMetrics(), TherapistPerformanceWidget(), TherapistTargetRing(), getActiveTherapistTarget(), getTherapistApprovedSundaySwaps(), getTherapistRecaps()
+
+### Community 160 - "PayrollAuthGate.jsx"
+Cohesion: 0.29
+Nodes (9): isSessionValid(), lastSentKey(), maskEmail(), PayrollAuthGate(), remainingCooldown(), sessionKey(), payrollOtpClient, sendPayrollAccessCode() (+1 more)
 
 ### Community 161 - "Design Engineering"
 Cohesion: 0.22
@@ -1041,20 +1082,20 @@ Cohesion: 0.36
 Nodes (9): config, escapeHtml(), exists(), fetchInvoice(), handler(), isAllowedHost(), setTag(), sleep() (+1 more)
 
 ### Community 167 - "🔍 Detailed File Audit"
-Cohesion: 0.22
-Nodes (8): 1. PART 1: MEDICAL RECORDS AUDIT (Admin Side), 2. PART 2: EVALUASI HARIAN (SOAP) AUDIT (Therapist Side), 3. PART 3: DAILY RECAPS AUDIT, 4. PART 4 & 5: RBAC & DATA INTEGRITY AUDIT, COMPREHENSIVE AUDIT REPORT - Medical Records & Evaluasi Harian System, 🔍 Detailed File Audit, 📋 Executive Summary, 🚀 Recommended Next Steps (Prioritized)
+Cohesion: 0.25
+Nodes (7): 2. PART 2: EVALUASI HARIAN (SOAP) AUDIT (Therapist Side), 3. PART 3: DAILY RECAPS AUDIT, 4. PART 4 & 5: RBAC & DATA INTEGRITY AUDIT, COMPREHENSIVE AUDIT REPORT - Medical Records & Evaluasi Harian System, 🔍 Detailed File Audit, 📋 Executive Summary, 🚀 Recommended Next Steps (Prioritized)
 
 ### Community 168 - "AlkesInvoiceModal.jsx"
-Cohesion: 0.12
-Nodes (34): BULAN, db(), downloadTelegramFile(), handleCallback(), answer(), handleMessage(), reply(), HARI (+26 more)
+Cohesion: 0.11
+Nodes (36): BULAN, db(), downloadTelegramFile(), handleCallback(), answer(), handleMessage(), reply(), HARI (+28 more)
 
 ### Community 169 - "DesignPreviewPage.jsx"
 Cohesion: 0.08
-Nodes (30): clearSession(), loadSession(), saveSession(), sessionKey(), useExerciseMedia(), D, day(), DEMO_TOKEN (+22 more)
+Nodes (24): isEmpty(), useExerciseMedia(), usePreviewData(), D, day(), DEMO_TOKEN, demoApi, demoBranding (+16 more)
 
-### Community 170 - "TherapistsSection.jsx"
-Cohesion: 0.43
-Nodes (5): containerVariants, TherapistCardSkeleton(), TherapistsSection(), useSupabaseQuery(), TeamPage()
+### Community 170 - "ig_publish.ts"
+Cohesion: 0.15
+Nodes (17): ACTIONS, cors, MANAGE_ROLES, containerParams(), finish(), IG_MAX_CAPTION, IG_PUBLISH_TYPES, IgMediaType (+9 more)
 
 ### Community 171 - "diagnosisSearch.js"
 Cohesion: 0.50
@@ -1081,16 +1122,16 @@ Cohesion: 0.25
 Nodes (8): 1. Impatient Power User: "Alex", 2. Confused First-Timer: "Jordan", 3. Accessibility-Dependent User: "Sam", 4. Deliberate Stress Tester: "Riley", 5. Distracted Mobile User: "Casey", Persona-Based Design Testing, Project-Specific Personas, Selecting Personas
 
 ### Community 177 - "doctor.md"
-Cohesion: 0.12
-Nodes (32): ALL_SHEET_KEYS, boolLabel(), clearAndWriteSheet(), CLIENT_ID, CLIENT_SECRET, corsHeaders, createSpreadsheet(), ensureSheetsExist() (+24 more)
+Cohesion: 0.13
+Nodes (18): ALL_SHEET_KEYS, clearAndWriteSheet(), CLIENT_ID, CLIENT_SECRET, corsHeaders, createSpreadsheet(), ensureSheetsExist(), formatHeaderRows() (+10 more)
 
 ### Community 178 - "Extract Flow"
 Cohesion: 0.25
 Nodes (7): Extract Flow, Step 1: Discover the Design System, Step 2: Identify Patterns, Step 3: Plan Extraction, Step 4: Extract & Enrich, Step 5: Migrate, Step 6: Document
 
 ### Community 179 - "ClinicBookingPage.jsx"
-Cohesion: 0.05
-Nodes (66): SlotGrid(), ADVANTAGE_ICONS, ClinicLandingRenderer(), DOT_PATTERN, formatPrice(), SERVICE_ICONS, ADVANTAGE_ICONS, fadeUp (+58 more)
+Cohesion: 0.08
+Nodes (38): SlotGrid(), ADVANTAGE_ICONS, ClinicLandingRenderer(), DOT_PATTERN, formatPrice(), SERVICE_ICONS, ADVANTAGE_ICONS, fadeUp (+30 more)
 
 ### Community 180 - "Generate Report"
 Cohesion: 0.29
@@ -1116,17 +1157,17 @@ Nodes (6): globToRegex(), matchesScope(), normalizeIgnoreRule(), normalizeIgnore
 Cohesion: 0.29
 Nodes (6): Arsitektur, Aturan Meta yang berlaku, Coexistence (nomor yang tetap dipakai di aplikasi WhatsApp Business), Pengaktifan, WhatsApp Cloud API (Meta) langsung, Yang belum dialihkan
 
-### Community 186 - "customSupabaseClient.js"
-Cohesion: 0.05
-Nodes (51): @supabase/supabase-js, CHANNELS, ClinicOperatingHoursSettings(), ClinicTimezoneSettings(), callDomainFn(), DomainSettingsManager(), RESERVED, STATUS_BADGE (+43 more)
+### Community 186 - "react"
+Cohesion: 0.03
+Nodes (115): lucide-react, react, AdminAccountSettings(), MODES, DailyEvaluationAdmin(), DailyEvaluationAdminTab(), digits(), GoogleReviewBulkMark() (+107 more)
 
 ### Community 187 - "AdminChecklistHistory.jsx"
-Cohesion: 0.06
-Nodes (35): Alur klinik Sport Medicine (pasca operasi), Barcode Clinara, Beranda, Daftar Pasien = pemantauan pemulihan, Dialog bergaya Satu Tangan, Jadwalkan kunjungan dari detail episode (sudah dibuat), Kondisi sekarang (hasil pengecekan kode), Layar Sesi (sudah dibuat) (+27 more)
+Cohesion: 0.09
+Nodes (22): Alur klinik Sport Medicine (pasca operasi), Barcode Clinara, Daftar Pasien = pemantauan pemulihan, Dialog bergaya Satu Tangan, Jadwalkan kunjungan dari detail episode (sudah dibuat), Kondisi sekarang (hasil pengecekan kode), Layar Sesi (sudah dibuat), Layar Sesi (terapis) (+14 more)
 
-### Community 188 - "GoogleContactsSettings.jsx"
-Cohesion: 0.50
-Nodes (7): GoogleContactsSettings(), disconnectGoogleContacts(), getGoogleContactsStatus(), invokeGoogleContacts(), setGoogleContactsEnabled(), startGoogleContactsOAuth(), syncPatientGoogleContact()
+### Community 188 - "Asisten.jsx"
+Cohesion: 0.19
+Nodes (18): intiTanya(), Asisten(), jeda(), LABEL, pecah(), Bola(), derau(), RASA (+10 more)
 
 ### Community 189 - "dedupeFetch.js"
 Cohesion: 0.43
@@ -1200,13 +1241,17 @@ Nodes (4): Debugging Animations, Frame-by-frame inspection, Slow motion testing,
 Cohesion: 0.50
 Nodes (4): Heuristics Scoring Guide, Issue Severity (P0–P3), Reference Material, Score Summary
 
-### Community 208 - "Kaffah App — catatan untuk Claude"
-Cohesion: 0.29
-Nodes (6): Deploy edge function (WAJIB: selalu dari `main`), graphify, Kaffah App — catatan untuk Claude, Perintah suara (akun owner), Teks di UI (WAJIB dibaca sebelum menambah atau mengubah teks), WhatsApp (WAJIB baca sebelum menyentuh apa pun yang berhubungan dengan WA)
+### Community 208 - "terapis.js"
+Cohesion: 0.16
+Nodes (17): xlsx@^0.18.5, xlsx, LABEL, lembar(), unduhPerTerapis(), acak(), awal(), bacaDaftarTerapis() (+9 more)
 
 ### Community 209 - "send-therapist-notifications/index.ts"
-Cohesion: 0.11
-Nodes (13): Arti mengganti zona, Edge functions, Job harian per klinik (cron), Sengaja tetap WITA / UTC (milik Kaffah atau berjadwal global), Zona waktu klinik, corsHeaders, HARI_INDONESIA, isInternalCall() (+5 more)
+Cohesion: 0.19
+Nodes (7): Edge functions, isInternalCall(), safeEqual(), cache, DEFAULT_CLINIC_TZ, partsIn(), ymdIn()
+
+### Community 210 - "TherapistManager.jsx"
+Cohesion: 0.18
+Nodes (16): parseTimeOffReason(), SectionCard(), TherapistManager(), TIME_OFF_LEAVE_TYPE, TIME_OFF_REASONS, parseReason(), REASON_TO_LEAVE_TYPE, REASONS (+8 more)
 
 ### Community 211 - "Clinara illustration worker"
 Cohesion: 0.50
@@ -1221,48 +1266,48 @@ Cohesion: 0.27
 Nodes (13): bersih(), BUANG, cocok(), kata(), keKolom(), kolom(), kosong(), rapikanPesan() (+5 more)
 
 ### Community 224 - "Asisten AI balasan WhatsApp (Kaffah)"
-Cohesion: 0.07
-Nodes (29): Alur, Antarmuka di aplikasi, Asisten AI balasan WhatsApp (Kaffah), Aturan peringatan waiting list (diperbarui), Badge konfirmasi reminder terapi, Balasan admin dari HP/dasbor (nomor resmi/WABA) & pengaman balasan kosong, Deteksi home care hanya 2 hari terakhir, Follow-up kondisi -> ajakan review Google (khusus Kaffah) (+21 more)
+Cohesion: 0.06
+Nodes (34): Alur, Antarmuka di aplikasi, Asisten AI balasan WhatsApp (Kaffah), Aturan peringatan waiting list (diperbarui), Badge konfirmasi reminder terapi, Balasan admin dari HP/dasbor (nomor resmi/WABA) & pengaman balasan kosong, Deteksi home care hanya 2 hari terakhir, Follow-up jadwal: pemicu dan pengaman (23 Des 2026) (+26 more)
 
-### Community 225 - "runToolCore"
-Cohesion: 0.04
-Nodes (86): Follow-up jadwal: pemicu dan pengaman (23 Des 2026), Follow-up otomatis setelah pesan jadwal (`followupScan`, `_shared/wa_followup.ts`), Koreksi owner, skor harian, flyer, terapis langganan, Waiting list, AiMode, ALIAS_RE, one(), BULAN (+78 more)
+### Community 225 - "normalizePhone"
+Cohesion: 0.06
+Nodes (59): Follow-up otomatis setelah pesan jadwal (`followupScan`, `_shared/wa_followup.ts`), Nada balasan untuk laporan kemajuan pasien (aturan prompt `LAPORAN KEMAJUAN & TAWARAN KONTROL`), Relay terapis (titipan pasien & keluhan pasca terapi) — hanya Kaffah, jalur Watzap, Terapis minta pesan diteruskan ke pasien, Pekerjaan yang masih dibutuhkan (AI belum bisa lewat Cloud API), C. Asisten AI balasan WhatsApp, msgs, pts (+51 more)
 
-### Community 226 - "lazyRetry.js"
-Cohesion: 0.14
-Nodes (11): AuthErrorBoundary, ErrorBoundary, lazyRetry(), loadModule(), wait(), consumeSkipSplash(), hardRefresh(), isStaleChunkError() (+3 more)
+### Community 226 - "LandingPage.jsx"
+Cohesion: 0.08
+Nodes (29): ErrorBoundary, advantages, CTASection(), HeroSection(), PricingTeaser(), containerVariants, TherapistCardSkeleton(), TherapistsSection() (+21 more)
 
 ### Community 227 - "GoogleBusinessSettings.jsx"
 Cohesion: 0.60
 Nodes (5): GoogleBusinessSettings(), getGoogleBusinessStatus(), invokeGoogleBusiness(), startGoogleBusinessOAuth(), syncGoogleBusinessReviews()
 
 ### Community 228 - "Analisis Logika Package Recap (Admin vs Owner)"
-Cohesion: 0.14
-Nodes (13): 1. Konsistensi Data (Inconsistency Risk), 2. Kinerja (Performance), 3. Keamanan & Multi-Tenancy (Data Leak Risk), Analisis Logika Package Recap (Admin vs Owner), API Calls, BAGIAN 1: ADMIN PACKAGE RECAP (`src/components/admin/PackageRecap.jsx`), BAGIAN 2: OWNER PACKAGE RECAP (`src/components/owner/OwnerPackageRecap.jsx`), BAGIAN 3: PERBANDINGAN API CALLS (+5 more)
+Cohesion: 0.13
+Nodes (14): 1. Konsistensi Data (Inconsistency Risk), 2. Kinerja (Performance), 3. Keamanan & Multi-Tenancy (Data Leak Risk), Analisis Logika Package Recap (Admin vs Owner), API Calls, API Calls, BAGIAN 1: ADMIN PACKAGE RECAP (`src/components/admin/PackageRecap.jsx`), BAGIAN 2: OWNER PACKAGE RECAP (`src/components/owner/OwnerPackageRecap.jsx`) (+6 more)
 
-### Community 229 - "SoapPatientPdfButton.jsx"
-Cohesion: 0.24
-Nodes (14): loadLogo(), SoapPatientPdfButton(), toWaNumber(), getCaseExplanationForDiagnoses(), getDiagnosisSubjectiveTemplates(), getEducationForDiagnoses(), getPlanExercisesByIds(), validateClinicId() (+6 more)
+### Community 229 - "therapistScheduleValidation.js"
+Cohesion: 0.57
+Nodes (6): validateClinicId(), validateDayOfWeek(), validateSchedulePayload(), validateTherapistId(), validateTimeFormat(), validateTimeRange()
 
 ### Community 230 - "steps"
 Cohesion: 0.07
 Nodes (26): concurrency, cancel-in-progress, group, runs-on, steps, FUNCTIONS, SUPABASE_ACCESS_TOKEN, default (+18 more)
 
 ### Community 231 - "WaInboxPage.jsx"
-Cohesion: 0.08
-Nodes (45): firstName(), TAG, TherapistWorkloadWidget(), verdict(), AUTO_LABELS, autoLabel(), Avatar(), avatarGradient() (+37 more)
+Cohesion: 0.14
+Nodes (22): AUTO_LABELS, autoLabel(), Avatar(), avatarGradient(), channelOf(), CHANNELS, contactIdOf(), dayLabel() (+14 more)
 
 ### Community 232 - "soapFirst.js"
-Cohesion: 0.19
-Nodes (20): fmtClock(), SoapPendingBanner(), SoapViolationCard(), useRecapQuote(), useSoapFirstSettings(), diagnosisIds(), firstDiagnosis(), missingLabel() (+12 more)
+Cohesion: 0.10
+Nodes (38): fmtClock(), SoapPendingBanner(), fmtClock(), fmtDate(), SoapViolationSessionsDialog(), fmt(), UnpaidSessionsCard(), PortalInboxCard() (+30 more)
 
-### Community 233 - "patientPortal.js"
-Cohesion: 0.19
-Nodes (18): fmt(), SendClinaraDialog(), STATUS_LABEL, buildPortalUrl(), buildWhatsAppLink(), buildWhatsAppMessage(), createLink(), extractHonorific() (+10 more)
+### Community 233 - "FeedbackManagementPage.jsx"
+Cohesion: 0.30
+Nodes (12): buildResponsesCsv(), csvCell(), downloadTextFile(), labelFor(), parseAnswers(), buildPortalUrl(), patientDisplayName(), portalBaseUrl() (+4 more)
 
 ### Community 234 - "ref_https"
-Cohesion: 0.11
-Nodes (8): corsHeaders, corsHeaders, corsHeaders, corsHeaders, isInternalCall(), safeEqual(), cors, corsHeaders
+Cohesion: 0.15
+Nodes (6): corsHeaders, corsHeaders, corsHeaders, isInternalCall(), safeEqual(), cors
 
 ### Community 235 - "devDependencies"
 Cohesion: 0.09
@@ -1273,12 +1318,12 @@ Cohesion: 0.17
 Nodes (19): Aturan draf, callClaude(), makeDraft(), avoidOpenings(), buildSystemPrompt(), buildUserPrompt(), DRAFT_MAX_CHARS, DRAFT_MIN_CHARS (+11 more)
 
 ### Community 237 - "Badge"
-Cohesion: 0.07
-Nodes (98): xlsx, AttendanceUploadModal(), STATUS_LABEL, SlotGrid(), CalendarView(), DailyEvaluationReportWidget(), DailyRecapsDetailModal(), DebugPackagePanel() (+90 more)
+Cohesion: 0.05
+Nodes (162): date-fns, AdminAccountingReport(), AdminAppointmentScheduler(), AdminDashboardMetrics(), MetricCard(), AdminMetrics(), AttendanceUploadModal(), STATUS_LABEL (+154 more)
 
 ### Community 238 - "PatientProgressPage.jsx"
-Cohesion: 0.23
-Nodes (17): dmy(), FollowUpFeedbackPanel(), Stat(), dmy(), FollowUpProgressCard(), fetchFollowUpFeedback(), markFollowUpFeedbackHandled(), OUTCOME_LABEL (+9 more)
+Cohesion: 0.24
+Nodes (16): dmy(), FollowUpFeedbackPanel(), Stat(), dmy(), fetchFollowUpFeedback(), markFollowUpFeedbackHandled(), OUTCOME_LABEL, OUTCOME_TONE (+8 more)
 
 ### Community 239 - "InventoryPendingOrders.jsx"
 Cohesion: 0.60
@@ -1301,8 +1346,8 @@ Cohesion: 0.11
 Nodes (18): 10. Tahapan pengerjaan, 11. Pertanyaan yang perlu dijawab, 12. Risiko, 1. Tujuan, 2. Yang sudah ada dan dipakai ulang, 3. Peran, 4.1 Perubahan tabel lama, 4.2 Tabel baru (+10 more)
 
 ### Community 244 - "Peta provider WhatsApp Kaffah (Watzap & Bablast)"
-Cohesion: 0.10
-Nodes (20): A. Pesan OTOMATIS ke pasien (selalu lewat Watzap), B. Pesan MASUK & inbox, Balasan follow-up WA dicatat ke profil pasien (`follow_up_feedback`), Booking lewat perintah suara (`src/suara/aksi.js`), Cara minta perubahan ke Claude (contoh), D. Pengaturan & kredensial, Dua nomor WhatsApp resmi (WABA), Jebakan: `api_key` tidak bisa dibaca role `authenticated` (+12 more)
+Cohesion: 0.11
+Nodes (19): A. Pesan OTOMATIS ke pasien (selalu lewat Watzap), B. Pesan MASUK & inbox, Balasan follow-up WA dicatat ke profil pasien (`follow_up_feedback`), Booking lewat perintah suara (`src/suara/aksi.js`), Cara minta perubahan ke Claude (contoh), Dua nomor WhatsApp resmi (WABA), Jebakan: `api_key` tidak bisa dibaca role `authenticated`, Jebakan / hal yang membingungkan (+11 more)
 
 ### Community 245 - "gulirKunci.js"
 Cohesion: 0.29
@@ -1321,12 +1366,12 @@ Cohesion: 0.27
 Nodes (9): APP_DIR, COMPONENT_NAME_TO_INSTALLABLE_COMPONENT_NAME_MAP, componentExists(), FILES_UPDATED_BY_SHADCN_INIT, findImportedComponentNames(), pathExists(), run(), runCommand() (+1 more)
 
 ### Community 251 - "ig_deletion.ts"
-Cohesion: 0.27
+Cohesion: 0.24
 Nodes (9): b64urlToBytes(), confirmationCode(), dec, deleteIgUserData(), enc, parseSignedRequest(), b64url(), sign() (+1 more)
 
-### Community 252 - "InvoiceModal"
-Cohesion: 0.25
-Nodes (6): InvoiceModal(), FALLBACK_SESSIONS, kaffahServiceLine(), kaffahSessionLabel(), escapeHtml(), HTML_ESCAPES
+### Community 252 - "stripSignatureBackground"
+Cohesion: 0.22
+Nodes (15): cell, fmtAge(), fmtDate(), pad(), parseDate(), PROGRAM_TERAPI_LABELS, ResumeMedisTemplatePraxis, calcAge() (+7 more)
 
 ### Community 253 - "compare-wa-models.mjs"
 Cohesion: 0.17
@@ -1341,8 +1386,8 @@ Cohesion: 0.17
 Nodes (11): Alur awal, Alur (versi routine, hemat kuota), Bahasa untuk staf Praxis, CS Clinara untuk klinik Praxis, Dikte suara, Jenis tiket dan aturan, Key pengaturan yang sudah terpasang di UI, Pagar pengaman (+3 more)
 
 ### Community 256 - "Pemantauan Pasien Pasca Operasi Ortopedi"
-Cohesion: 0.17
-Nodes (11): Belum selesai / perlu verifikasi, Cara mengaktifkan untuk satu klinik, Keputusan arsitektur, Kode, Pemantauan Pasien Pasca Operasi Ortopedi, Pengukuran per regio (usulan), Prinsip klinis yang dipakai, Sumber (hasil riset awal, belum diverifikasi ke makalah primer) (+3 more)
+Cohesion: 0.15
+Nodes (12): Belum selesai / perlu verifikasi, Cara mengaktifkan untuk satu klinik, Keputusan arsitektur, Kode, Pemantauan Pasien Pasca Operasi Ortopedi, Pengukuran per regio (usulan), Prinsip klinis yang dipakai, SOAP pasca operasi (form SOAP klinik biasa, mis. Kaffah) (+4 more)
 
 ### Community 257 - "clinara-cs/index.ts"
 Cohesion: 0.27
@@ -1381,8 +1426,8 @@ Cohesion: 0.22
 Nodes (8): 1. Gambaran sistem, 2. Target pemulihan (usulan, sesuaikan dengan kebutuhan klinik), 3. Memulihkan database, 4. File Storage — **tidak ter-backup**, 5. Rahasia — **tidak ter-backup**, 6. Uji pemulihan (jadwalkan), 7. Pengaturan yang perlu dicek di dashboard (tidak bisa dilihat dari kode), Panduan Pemulihan (Backup & Disaster Recovery)
 
 ### Community 266 - "whatsappScheduler.js"
-Cohesion: 0.26
-Nodes (11): generateFollowUpQueue(), checkAppointments(), checkQueue(), checkTemplates(), debugFollowUp, logTable(), triggerGeneration(), getActiveConfigs() (+3 more)
+Cohesion: 0.39
+Nodes (7): generateFollowUpQueue(), checkAppointments(), checkQueue(), checkTemplates(), debugFollowUp, logTable(), triggerGeneration()
 
 ### Community 267 - "gbp-oauth/index.ts"
 Cohesion: 0.36
@@ -1393,8 +1438,8 @@ Cohesion: 0.29
 Nodes (6): Alur, API yang dipakai, Komponen, Setup (sekali, oleh owner / developer), Ulasan Google Business Profile → Kaffah, dengan persetujuan Telegram, Yang belum ada
 
 ### Community 269 - "RemunerationManager.jsx"
-Cohesion: 0.12
-Nodes (26): emptyForm, METRIC_ICONS, METRIC_LABELS, RemunerationManager(), TARGET_MODE_LABELS, CircularScore(), MANUAL_METRICS, ManualMetricUploader() (+18 more)
+Cohesion: 0.11
+Nodes (30): emptyForm, METRIC_ICONS, METRIC_LABELS, RemunerationManager(), TARGET_MODE_LABELS, CircularScore(), MANUAL_METRICS, ManualMetricUploader() (+22 more)
 
 ### Community 270 - "Pratinjau desain portal pasien (Modern Clinical Minimalism)"
 Cohesion: 0.29
@@ -1407,6 +1452,14 @@ Nodes (7): addOnPostRun(), addOnPreRun(), initRuntime(), postRun(), preRun(), ru
 ### Community 272 - "postRun"
 Cohesion: 0.29
 Nodes (7): addOnPostRun(), addOnPreRun(), initRuntime(), postRun(), preRun(), run(), doRun()
+
+### Community 273 - "posture.js"
+Cohesion: 0.22
+Nodes (15): BONES, valgusAt(), angleAt(), dist(), LM, mid(), inFrame(), liveChecks() (+7 more)
+
+### Community 274 - "TherapistWorkloadWidget.jsx"
+Cohesion: 0.27
+Nodes (14): firstName(), TAG, TherapistWorkloadWidget(), verdict(), WorkloadHint(), computeWorkload(), EXCLUDED_NAME_PATTERNS, fetchRecapsForWorkload() (+6 more)
 
 ### Community 275 - "portal-exercise-video/index.ts"
 Cohesion: 0.33
@@ -1461,20 +1514,20 @@ Cohesion: 0.40
 Nodes (5): makeVertexAttribute(), makeVertexAttributes(), makeVertexBuffer(), makeVertexBuffers(), makeVertexState()
 
 ### Community 292 - "AdminDailyChecklistWidget.jsx"
-Cohesion: 0.46
-Nodes (7): AdminDailyChecklistWidget(), formatTime(), getItemVisual(), NoteField(), getTodayAdminChecklist(), toggleAdminChecklistItem(), updateAdminChecklistNote()
+Cohesion: 0.26
+Nodes (13): AdminDailyChecklistWidget(), formatTime(), getItemVisual(), NoteField(), formatLogTime(), getTodayAdminChecklist(), toggleAdminChecklistItem(), updateAdminChecklistNote() (+5 more)
 
 ### Community 293 - "wa-link.js"
 Cohesion: 0.67
 Nodes (3): config, handler(), notFound()
 
-### Community 294 - "OwnerFinanceDashboard.jsx"
-Cohesion: 0.12
-Nodes (38): AccountingReport(), CombinedFinanceReport(), DetailedTable(), fmtRp(), SegControl(), Pill(), ACTIVE_CHIP, ADD_COLOR (+30 more)
+### Community 294 - "RevenueOverview"
+Cohesion: 0.22
+Nodes (20): CombinedFinanceReport(), DetailedTable(), SummaryCard(), FinanceReportSection(), BulanIni(), getPaymentMethodStyle(), RevenueOverview(), useMonthlyFinance() (+12 more)
 
 ### Community 296 - "clinicTime.js"
-Cohesion: 0.11
-Nodes (28): wita(), fmt(), UnpaidSessionsCard(), LEVEL_STYLE, SoapSessionReminder(), CLINIC_TIMEZONES, clinicShifted(), current (+20 more)
+Cohesion: 0.16
+Nodes (22): Cara memakai, CLINIC_TIMEZONES, clinicHm(), clinicParts(), clinicShifted(), clinicWallToDate(), clinicYmd(), current (+14 more)
 
 ### Community 297 - "syncfs"
 Cohesion: 1.00
@@ -1493,40 +1546,56 @@ Cohesion: 0.67
 Nodes (3): ___syscall_fcntl64(), ___syscall_openat(), syscallGetVarargI()
 
 ### Community 306 - "PhysiotherapistManagementPage.jsx"
-Cohesion: 0.23
-Nodes (16): getInitials(), TherapistPickerGrid(), DAYS, TherapistScheduleManager(), TherapistScheduleOverrideManager(), TherapistTimeOffManager(), AlertDescription, WaveBackground() (+8 more)
+Cohesion: 0.18
+Nodes (23): PatientImportCSV(), PatientManagement(), getInitials(), TherapistPickerGrid(), TherapistScheduleOverrideManager(), TherapistTimeOffManager(), Alert, AlertDescription (+15 more)
+
+### Community 309 - "PemilihApp.jsx"
+Cohesion: 0.26
+Nodes (13): PemilihApp(), PemilihData(), PemilihDataDpt(), StatPill(), PemilihKegiatan(), PemilihLayout(), PemilihSelect(), PemilihSuaraPks() (+5 more)
 
 ### Community 310 - "class-variance-authority"
-Cohesion: 0.13
-Nodes (21): class-variance-authority, NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle, NavigationMenuViewport (+13 more)
+Cohesion: 0.20
+Nodes (14): class-variance-authority, Toast, ToastAction, ToastClose, ToastDescription, ToastTitle, toastVariants, ToastViewport (+6 more)
 
-### Community 311 - "utils.js"
-Cohesion: 0.08
-Nodes (61): AdminAppointmentBooking(), BookedSlotDetailModal(), hhmm(), homecareExpected(), HomecareShiftHint(), useHomecareShift(), ManualBookingForm(), addMinutesToTime() (+53 more)
+### Community 311 - "Textarea"
+Cohesion: 0.07
+Nodes (65): AdminAppointmentBooking(), AppointmentDetailModal(), AppointmentManagement(), BookedSlotDetailModal(), hhmm(), homecareExpected(), HomecareShiftHint(), useHomecareShift() (+57 more)
 
 ### Community 314 - "ClinaraLandingPage.jsx"
-Cohesion: 0.11
-Nodes (23): CAVEAT_FONT_HREF, loadCaveatFont(), loadFontStylesheet(), loadSplashFonts(), SPLASH_FONT_HREF, CAPABILITIES, ClinaraLandingPage(), ClinaraNavbar() (+15 more)
+Cohesion: 0.08
+Nodes (35): Tahap 5 — Tampilan "Satu Tangan" (Opsi C), Tampilan desktop (≥1024px), GROUP_ORDER, groupOf(), initialsOf(), PRIMARY_TABS, SHORT_LABEL, TherapistShell() (+27 more)
 
 ### Community 316 - "vite.config.js"
 Cohesion: 0.16
-Nodes (8): vite@^5.0.8, __dirname, __filename, selectionModePlugin(), iframeRouteRestorationPlugin(), vite, addTransformIndexHtml, logger
+Nodes (8): @vitejs/plugin-react@^4.2.1, __dirname, __filename, selectionModePlugin(), iframeRouteRestorationPlugin(), @vitejs/plugin-react, addTransformIndexHtml, logger
+
+### Community 319 - "google-contacts-sync/index.ts"
+Cohesion: 0.18
+Nodes (13): clientFor(), corsHeaders, linkFor(), patientsOn(), processQueue(), saveLink(), Settings, sleep() (+5 more)
 
 ### Community 321 - "SplashScreen.jsx"
-Cohesion: 0.19
-Nodes (13): PWAInstallPrompt(), clinicCacheKey(), dailyQuotes, firstWord(), getPeriod(), getTodayQuote(), readCachedClinic(), SplashScreen() (+5 more)
+Cohesion: 0.42
+Nodes (8): clinicCacheKey(), dailyQuotes, firstWord(), getPeriod(), getTodayQuote(), readCachedClinic(), SplashScreen(), writeCachedClinic()
 
 ### Community 322 - "Threads engagement semi-otomatis: cari keluhan, balas dengan persetujuan Telegram"
 Cohesion: 0.25
 Nodes (7): Aturan, Kata kunci, Komponen, Masukkan manual ke antrean (komen tertentu), Setup (sekali, oleh owner / developer), Threads engagement semi-otomatis: cari keluhan, balas dengan persetujuan Telegram, Yang belum ada
 
+### Community 323 - "PemilihDpcApp.jsx"
+Cohesion: 0.34
+Nodes (10): PKS_ELECTION_YEARS, bumpTpsCountIfNeeded(), fetchAllRows(), PemilihDpcApp(), CardHeader(), PemilihManualInputByParty(), PksPartaiLain(), PASTEL_COLUMN_COLORS (+2 more)
+
 ### Community 324 - "carousel.jsx"
-Cohesion: 0.42
-Nodes (8): PresentationFullscreen(), Carousel, CarouselContent, CarouselContext, CarouselItem, CarouselNext, CarouselPrevious, useCarousel()
+Cohesion: 0.25
+Nodes (12): embla-carousel-react@^8.6.0, react-dom@^18.2.0, embla-carousel-react, react-dom, PresentationFullscreen(), Carousel, CarouselContent, CarouselContext (+4 more)
+
+### Community 326 - "PemilihSetup.jsx"
+Cohesion: 0.20
+Nodes (13): deriveDefaults(), deriveFirstName(), emptyForm, inputStyle, PemilihDpcAkun(), deriveDefaults(), deriveFirstName(), emptyForm (+5 more)
 
 ### Community 327 - "PatientDialog.jsx"
-Cohesion: 0.09
-Nodes (49): digits(), GoogleReviewBulkMark(), norm(), fmt(), GoogleReviewStatus(), calculatePackageSessionsFromRecaps(), PatientDialog(), RELIGION_OPTIONS (+41 more)
+Cohesion: 0.07
+Nodes (53): fmt(), GoogleReviewStatus(), calculatePackageSessionsFromRecaps(), PatientDialog(), RELIGION_OPTIONS, EMPTY_PHONE_OWNER, Nanti(), PatientModal() (+45 more)
 
 ### Community 329 - "Home care otomatis: langkah deploy dan daftar uji"
 Cohesion: 0.18
@@ -1535,6 +1604,10 @@ Nodes (10): 0. Sebelum mulai, 1. Migrasi database (berurutan), 2. Deploy fungsi,
 ### Community 330 - "useSpeechTranscript.js"
 Cohesion: 0.48
 Nodes (5): FATAL, getCtor(), isAndroid(), useSpeechTranscript(), useWakeLock()
+
+### Community 331 - "ResumeMedisTemplateKaffah.jsx"
+Cohesion: 0.37
+Nodes (11): C, DocHeader(), DocSignature(), formatDate(), InfoPanel(), trimWhitespace(), useTrimmedLogo(), PROGRAM_TERAPI_LABELS (+3 more)
 
 ### Community 332 - "AppointmentStateContext.jsx"
 Cohesion: 0.33
@@ -1548,21 +1621,93 @@ Nodes (8): ChartContainer, ChartContext, ChartLegendContent, ChartStyle(), Chart
 Cohesion: 0.22
 Nodes (4): BOT_TOKEN, CHAT_ID, EVENT_ROUTES, INTERNAL_SECRET
 
+### Community 335 - "TherapistScheduleForm.jsx"
+Cohesion: 0.24
+Nodes (12): CAPACITY_OPTIONS, DAYS, DURATION_OPTIONS, GAP_OPTIONS, generateSlotsFromWindow(), getErrorDisplay(), minutesToTime(), TherapistScheduleForm() (+4 more)
+
+### Community 336 - "fetchAllRows"
+Cohesion: 0.31
+Nodes (14): boolLabel(), fetchAccountingRows(), fetchAllRows(), fetchAppointmentsRows(), fetchDailyRecapRows(), fetchDiagnosisLabelMap(), fetchMedicalRecordsRows(), fetchPackageRows() (+6 more)
+
 ### Community 337 - "Opsi B: Meta Cloud API langsung"
 Cohesion: 0.20
 Nodes (9): Cara memeriksa setelah setup, Langkah developer, Langkah developer (sekali per klinik), Langkah owner, Langkah owner (di aplikasi, Pengaturan → WhatsApp), Menyiapkan WhatsApp Business resmi untuk klinik baru, Opsi A: BSP (Watzap atau Bablast), Opsi B: Meta Cloud API langsung (+1 more)
 
+### Community 338 - "google_contact_name.ts"
+Cohesion: 0.36
+Nodes (13): buildContactName(), byRecordNumber(), cleanName(), firstWord(), GELAR, isOwnNumber(), isSapaan(), listLabels() (+5 more)
+
+### Community 339 - "postopSummaryPdf.js"
+Cohesion: 0.24
+Nodes (9): ACCENT, buildPostopSummaryPdf(), dmy(), downloadPostopSummary(), exerciseIds(), fmtNum(), INK, loadProgram() (+1 more)
+
+### Community 340 - "admin/PackageRecaps.jsx"
+Cohesion: 0.35
+Nodes (9): BASE_HEIGHT, PackagePaymentReceiptModal(), wita(), getRenewalTerms(), isRenewalEnabled(), TERMS, PackageRecapsAdmin(), PackageRecapsContent() (+1 more)
+
 ### Community 341 - "form.jsx"
-Cohesion: 0.29
-Nodes (8): FormControl, FormDescription, FormFieldContext, FormItem, FormItemContext, FormLabel, FormMessage, useFormField()
+Cohesion: 0.23
+Nodes (10): @radix-ui/react-slot@^1.0.2, @radix-ui/react-slot, FormControl, FormDescription, FormFieldContext, FormItem, FormItemContext, FormLabel (+2 more)
+
+### Community 342 - "MouManagerModal"
+Cohesion: 0.21
+Nodes (11): buildDefaultPatientTypeRates(), computeNextPeriod(), daysBetween(), emptyForm(), MouManagerModal(), periodForNumber(), validateMouForm(), TherapistMouList() (+3 more)
 
 ### Community 343 - "2. Database Schema Analysis"
 Cohesion: 0.29
 Nodes (6): 1. Executive Summary, 2. Database Schema Analysis, `daily_recaps` Table, Investigation Report: Package Type Data Structure and Flow, `operational_options` Table, `package_tracking` Table
 
+### Community 344 - "Rancangan v2 (hasil tanya jawab dengan pemilik) — BELUM DIKERJAKAN"
+Cohesion: 0.18
+Nodes (11): Beranda, Menu terapis, Perubahan teknis yang diperkirakan, Profil pasien (pusat), Rancangan v2 (hasil tanya jawab dengan pemilik) — BELUM DIKERJAKAN, Sesi (satu layar, semua kolom opsional kecuali tanggal), Tahap 1 (sudah dikerjakan): menu + profil pasien sebagai pusat, Tahap 2 (sudah dikerjakan): layar Sesi (+3 more)
+
+### Community 345 - "jspdf"
+Cohesion: 0.24
+Nodes (7): jspdf@^4.1.0, jspdf-autotable@^5.0.7, jspdf, jspdf-autotable, formatCurrency(), generateModalAwalPDF(), SOURCE_ORDER
+
+### Community 346 - "pushNotifications.js"
+Cohesion: 0.31
+Nodes (6): firebase@^12.14.0, firebase, firebaseApp, firebaseConfig, getDeviceId(), registerPushNotifications()
+
+### Community 347 - "operational/OperationalDashboardUI.jsx"
+Cohesion: 0.42
+Nodes (6): AnimatedNumber(), formatInt(), OperationalDashboardUI(), pct(), prefersReducedMotion(), useCountUp()
+
+### Community 348 - "ResultView.jsx"
+Cohesion: 0.42
+Nodes (6): MiniChart(), RepChart(), fmt(), Metric(), ResultView(), STATUS
+
 ### Community 349 - "KonversiDokterConverter.jsx"
-Cohesion: 0.20
-Nodes (21): MONTH_NAMES_ID, AsuransiPanel(), BiayaTerapiSection(), BpjsTable(), CATEGORY_THEME, CategoryPanel(), DeskripsiTable(), formatDateTime() (+13 more)
+Cohesion: 0.18
+Nodes (23): buildMonthOptions(), MONTH_NAMES_ID, MonthYearSelect(), AsuransiPanel(), BiayaTerapiSection(), BpjsTable(), CATEGORY_THEME, CategoryPanel() (+15 more)
+
+### Community 350 - "navigation-menu.jsx"
+Cohesion: 0.32
+Nodes (7): NavigationMenu, NavigationMenuContent, NavigationMenuIndicator, NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle, NavigationMenuViewport
+
+### Community 351 - "PemilihSuaraPksSetup.jsx"
+Cohesion: 0.50
+Nodes (6): BALIKPAPAN_KECAMATAN_DEFAULTS, CalegSection(), DapilSection(), KelurahanTpsSection(), PemilihSuaraPksSetup(), SectionHeader()
+
+### Community 352 - "AdminCashHolding.jsx"
+Cohesion: 0.43
+Nodes (7): AdminCashHolding(), daysSince(), fmtDate(), formatRp(), Stat(), STATUS, todayStr()
+
+### Community 353 - "poseEngine.js"
+Cohesion: 0.57
+Nodes (5): analyzeVideo(), detectImage(), detectLive(), loadLandmarker(), toPixels()
+
+### Community 354 - "MouAuthGate.jsx"
+Cohesion: 0.62
+Nodes (6): isSessionValid(), lastSentKey(), maskEmail(), MouAuthGate(), remainingCooldown(), sessionKey()
+
+### Community 355 - "AdminChecklistHistory.jsx"
+Cohesion: 0.60
+Nodes (5): AdminChecklistHistory(), formatDateLabel(), formatTime(), getAdminChecklistHistory(), getAdmins()
+
+### Community 356 - "PatientSourceChart.jsx"
+Cohesion: 0.33
+Nodes (5): COLOR_PALETTE, GUEST_STYLE, OLD_PATIENT_STYLE, UNKNOWN_STYLE, PatientSourceChart
 
 ### Community 357 - "google-contacts-oauth-start/index.ts"
 Cohesion: 0.40
@@ -1572,31 +1717,75 @@ Nodes (3): CLIENT_ID, corsHeaders, SCOPES
 Cohesion: 0.40
 Nodes (3): ALLOWED_MEDIA_TYPES, corsHeaders, requirePemilihMember()
 
+### Community 359 - "NewDecreeBanner.jsx"
+Cohesion: 0.67
+Nodes (4): NewDecreeBanner(), getSeenDecreeIds(), key(), markDecreesSeen()
+
 ### Community 360 - "scripts"
 Cohesion: 0.40
 Nodes (5): scripts, build, dev, lint, preview
+
+### Community 361 - "PackageHistoryService.js"
+Cohesion: 0.67
+Nodes (5): finalizePackageStatus(), reconstructPackageHistory(), regeneratePackageHistory(), runPackageHistoryTests(), triggerPackageHistoryRegeneration()
 
 ### Community 362 - "1. Verifikasi Kode (Code Audit)"
 Cohesion: 0.50
 Nodes (3): 1. Verifikasi Kode (Code Audit), A. API Layer (`src/lib/api.js`), HASIL INVESTIGASI RM00995
 
+### Community 363 - "pwaUtils.js"
+Cohesion: 0.47
+Nodes (3): saveSubscriptionToDb(), subscribeUserToPush(), urlBase64ToUint8Array()
+
+### Community 365 - "KonversiDokterApp.jsx"
+Cohesion: 0.53
+Nodes (4): KonversiDokterApp(), KonversiDokterLayout(), NAV, Sidebar()
+
+### Community 366 - "clinic-media-drive-upload/index.ts"
+Cohesion: 0.33
+Nodes (4): CLIENT_ID, CLIENT_SECRET, corsHeaders, MANAGE_ROLES
+
+### Community 367 - "Zona waktu klinik"
+Cohesion: 0.40
+Nodes (4): Arti mengganti zona, Job harian per klinik (cron), Sengaja tetap WITA / UTC (milik Kaffah atau berjadwal global), Zona waktu klinik
+
+### Community 368 - "PemilihDashboard.jsx"
+Cohesion: 0.60
+Nodes (4): CardHeader(), KATEGORI_LABEL, PemilihDashboard(), StatCard()
+
+### Community 369 - "RelawanUploadKTP.jsx"
+Cohesion: 0.60
+Nodes (4): emptyForm, fileToBase64(), normalize(), RelawanUploadKTP()
+
+### Community 371 - "enrichRecapsWithOptions"
+Cohesion: 0.50
+Nodes (3): enrichRecapsWithOptions(), getOptionsMap(), store
+
+### Community 372 - "readExerciseIllustrationZip"
+Cohesion: 0.83
+Nodes (3): read16(), read32(), readExerciseIllustrationZip()
+
+### Community 374 - "google-drive-oauth-start/index.ts"
+Cohesion: 0.50
+Nodes (3): CLIENT_ID, corsHeaders, SCOPES
+
 ## Knowledge Gaps
-- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **46 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `DialogContent`, `PostopEpisodeDetail.jsx`, `TabsList`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `usePresentationData.js`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `LandingPage.jsx`, `Button`, `AdminQrisReconciliation.jsx`, `toast`, `TherapistWarningLetterList.jsx`, `RotasiSetup.jsx`, `framer-motion`, `ui/use-toast.js`, `components/admin/DailyRecap.jsx`, `OwnerDashboard.jsx`, `SimpleSchedule.jsx`, `PayrollManagerModal.jsx`, `suara/data.js`, `InvoiceModal.jsx`, `getCachedClinicId`, `gerak.js`, `RecapVitalsDialog.jsx`, `Textarea`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `OwnerBankAccountManager.jsx`, `clinicIds.js`, `MouManagerModal.jsx`, `stripSignatureBackground`, `DashboardTopbar.jsx`, `OwnerDecreesPage.jsx`, `InvoiceModal.jsx`, `The Fixes`, `MovementAnalysisPage.jsx`, `screens-main.jsx`, `framer-motion`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `GoogleSheetsSettings.jsx`, `DailyRecapForm.jsx`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `AttendanceManagement.jsx`, `SubjectiveTemplateManager.jsx`, `WaitingListPage.jsx`, `MonthlyReportWidget.jsx`, `InvoiceTemplateKwitansi.jsx`, `SoapFirstOverrides.jsx`, `PemilihExtractPdf.jsx`, `DailyRecapModal.jsx`, `createHnpViewer`, `WhatsAppAutomationSetup.jsx`, `Pulau.jsx`, `Textarea`, `ExerciseTimer.jsx`, `input-group.jsx`, `PageSEO.jsx`, `PostopObjectiveBuilder.jsx`, `ObjectiveProgressUpdate.jsx`, `TherapistDashboardWidget.jsx`, `TherapistDocuments.jsx`, `DesignPreviewPage.jsx`, `TherapistsSection.jsx`, `ClinicBookingPage.jsx`, `customSupabaseClient.js`, `GoogleContactsSettings.jsx`, `TherapistDriveUpload.jsx`, `lazyRetry.js`, `GoogleBusinessSettings.jsx`, `SoapPatientPdfButton.jsx`, `WaInboxPage.jsx`, `soapFirst.js`, `patientPortal.js`, `Badge`, `PatientProgressPage.jsx`, `InventoryPendingOrders.jsx`, `PricingSection.jsx`, `RemunerationManager.jsx`, `AdminDailyChecklistWidget.jsx`, `OwnerFinanceDashboard.jsx`, `clinicTime.js`, `PhysiotherapistManagementPage.jsx`, `class-variance-authority`, `utils.js`, `ClinaraLandingPage.jsx`, `SplashScreen.jsx`, `carousel.jsx`, `PatientDialog.jsx`, `useSpeechTranscript.js`, `AppointmentStateContext.jsx`, `chart.jsx`, `form.jsx`, `KonversiDokterConverter.jsx`?**
-  _High betweenness centrality (0.159) - this node is a cross-community bridge._
-- **Should `DialogContent` be split into smaller, more focused modules?**
-  _Cohesion score 0.052265673494723774 - nodes in this community are weakly interconnected._
-- **Why does `upsertWaApiSettings()` connect `api.js` to `Button`, `Peta provider WhatsApp Kaffah (Watzap & Bablast)`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **Why does `D. Pengaturan & kredensial` connect `GoogleSheetsSettings.jsx` to `handleInbound`, `Peta provider WhatsApp Kaffah (Watzap & Bablast)`?**
+  _High betweenness centrality (0.155) - this node is a cross-community bridge._
+- **Should `Button` be split into smaller, more focused modules?**
+  _Cohesion score 0.05204011065006916 - nodes in this community are weakly interconnected._
+- **Why does `upsertWaApiSettings()` connect `GoogleSheetsSettings.jsx` to `Button`, `api.js`, `react`?**
+  _High betweenness centrality (0.155) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.02905545159066286 - nodes in this community are weakly interconnected._
-- **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `LandingPage.jsx`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+  _Cohesion score 0.02399516063987095 - nodes in this community are weakly interconnected._
+- **Why does `bablastKey()` connect `handleInbound` to `wa-ai-reply/index.ts`, `GoogleSheetsSettings.jsx`, `normalizePhone`?**
+  _High betweenness centrality (0.154) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Should `PostopEpisodeDetail.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06613891726251277 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05175909361955874 - nodes in this community are weakly interconnected._
