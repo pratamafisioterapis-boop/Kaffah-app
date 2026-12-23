@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { tzLabel, wibHmInClinicTz } from '@/lib/clinicTime';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { getTherapistAnnualLeaveBalance } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
 import {
   Dialog,
@@ -17,7 +15,7 @@ import {
 } from '@/components/ui/select';
 
 import {
-  User, Bell, CalendarOff, KeyRound,
+  User, CalendarOff, KeyRound,
   Camera, Loader2, Plus, Trash2, ChevronRight,
   Check, X, Eye, EyeOff, Umbrella, PenTool
 } from 'lucide-react';
@@ -30,7 +28,6 @@ import { useSimpleMode } from '@/hooks/useSimpleMode';
 // ─── Tab konstanta ────────────────────────────────────────────────────────────
 const TABS = [
   { id: 'profil',    label: 'Profil',      icon: User },
-  { id: 'notifikasi',label: 'Notifikasi',  icon: Bell },
   { id: 'cuti',      label: 'Cuti',        icon: CalendarOff },
   { id: 'akun',      label: 'Akun',        icon: KeyRound },
 ];
@@ -299,95 +296,6 @@ const TabProfil = ({ therapist, onUpdated, simple }) => {
       </div>
         </>
       )}
-    </div>
-  );
-};
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// TAB: NOTIFIKASI
-// ═══════════════════════════════════════════════════════════════════════════════
-const TabNotifikasi = ({ userId }) => {
-  const [prefs, setPrefs] = useState({ notif_soap_enabled: true, notif_guest_enabled: true });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const fetch = async () => {
-      const { data } = await supabase
-        .from('fcm_tokens')
-        .select('notif_soap_enabled, notif_guest_enabled')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (data) setPrefs({ notif_soap_enabled: data.notif_soap_enabled, notif_guest_enabled: data.notif_guest_enabled });
-      setLoading(false);
-    };
-    fetch();
-  }, [userId]);
-
-  const handleToggle = async (key) => {
-    const newVal = !prefs[key];
-    setPrefs(p => ({ ...p, [key]: newVal }));
-    setSaving(true);
-    const { error } = await supabase
-      .from('fcm_tokens')
-      .update({ [key]: newVal })
-      .eq('user_id', userId);
-    setSaving(false);
-    if (error) {
-      setPrefs(p => ({ ...p, [key]: !newVal }));
-      toast({ variant: 'destructive', title: 'Gagal menyimpan preferensi' });
-    } else {
-      toast({ title: 'Preferensi notifikasi disimpan' });
-    }
-  };
-
-  if (loading) return <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-slate-500" /></div>;
-
-  const items = [
-    {
-      key: 'notif_soap_enabled',
-      icon: '📋',
-      title: 'SOAP Belum Terisi',
-      desc: 'Setiap 21:30 bila ada SOAP kosong.',
-    },
-    {
-      key: 'notif_guest_enabled',
-      icon: '👤',
-      title: 'Pasien Belum Terdaftar',
-      desc: 'Setiap 21:30 bila ada pasien guest.',
-    },
-  ];
-
-  return (
-    <div className="space-y-4">
-      <p className="text-xs text-slate-500">Dikirim setiap hari jam {wibHmInClinicTz('21:30')} {tzLabel()}.</p>
-
-      {saving && (
-        <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-app-sm">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Menyimpan...
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {items.map(item => (
-          <div key={item.key} className="flex items-start gap-3 p-4 rounded-app border border-slate-100 bg-slate-50">
-            <span className="text-xl mt-0.5">{item.icon}</span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-800">{item.title}</p>
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{item.desc}</p>
-            </div>
-            <Switch
-              checked={prefs[item.key]}
-              onCheckedChange={() => handleToggle(item.key)}
-              className="shrink-0 mt-0.5"
-            />
-          </div>
-        ))}
-      </div>
-
-      <div className="bg-amber-50 border border-amber-100 rounded-app p-3">
-        <p className="text-xs text-amber-700">Aktifkan izin notifikasi di perangkat ini dulu.</p>
-      </div>
     </div>
   );
 };
@@ -775,7 +683,7 @@ const TherapistSettingsDrawer = ({ open, onClose, therapist, onTherapistUpdated,
           </div>
 
           {/* Tab bar */}
-          <div className={`grid px-1 ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+          <div className={`grid px-1 ${tabs.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {tabs.map(tab => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -807,9 +715,6 @@ const TherapistSettingsDrawer = ({ open, onClose, therapist, onTherapistUpdated,
           <div className="px-5 pt-3 pb-8">
             {activeTab === 'profil' && (
               <TabProfil therapist={therapist} onUpdated={onTherapistUpdated} simple={simple} />
-            )}
-            {activeTab === 'notifikasi' && (
-              <TabNotifikasi userId={user?.id} />
             )}
             {activeTab === 'cuti' && !simple && (
               <TabCuti therapistId={therapist?.id} />
