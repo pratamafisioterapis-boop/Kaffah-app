@@ -103,6 +103,8 @@ html[data-kaca='on'] [data-kt] > [role='tab'] > span.absolute.bg-red-500 { posit
 html[data-kaca='on'] #root [data-kchips] { overflow-y: visible; }
 html[data-kaca='on'] #root [data-kchips] > button { min-height: 34px !important; height: auto !important; padding: 5px 13px !important; border: 0 !important; border-radius: 999px !important; font-size: 13px !important; line-height: 1.25; font-weight: 600 !important; background: rgb(255 255 255/.85) !important; color: #44576d !important; box-shadow: inset 0 0 0 1px rgb(28 84 145/.14) !important; }
 html[data-kaca='on'] #root [data-kchips] > button[aria-pressed='true'] { background: rgb(var(--app-accent-rgb)/.12) !important; color: #0f5fae !important; box-shadow: inset 0 0 0 1.5px rgb(var(--app-accent-rgb)/.55) !important; }
+/* Kisi dua kolom di HP: jarak dalam lebih kecil supaya label muat satu baris */
+@media (max-width:639px) { html[data-kaca='on'] #root [data-kchips='rata'] > button { padding-inline: 6px !important; white-space: normal; } }
 
 /* ---------- Setup: daftar berkelompok seperti Pengaturan di Mac dan iPhone ---------- */
 html[data-kaca='on'] .kset { scroll-margin-top: 12px; }

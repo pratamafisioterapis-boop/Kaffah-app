@@ -17,12 +17,12 @@ const PERIODS = [30, 45, 90, 180];
 
 const FILTERS = [
   { key: 'semua', label: 'Semua balasan' },
-  { key: 'perlu', label: 'Masih sakit, belum ada jadwal' },
+  { key: 'belum_balas', label: 'Belum membalas' },
   { key: 'membaik', label: 'Membaik' },
   { key: 'sama', label: 'Sama saja' },
   { key: 'memburuk', label: 'Memburuk' },
   { key: 'tidak_jelas', label: 'Tidak jelas' },
-  { key: 'belum_balas', label: 'Belum membalas' },
+  { key: 'perlu', label: 'Masih sakit, belum ada jadwal' },
 ];
 
 const dmy = (iso) => (iso
@@ -128,17 +128,17 @@ const PatientProgressPage = () => {
           </div>
 
           <div className="space-y-3 rounded-app-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
-            <div data-kchips="" className="flex flex-wrap gap-1.5">
+            <div data-kchips="rata" className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
               {FILTERS.map((f) => (
                 <Button
                   key={f.key}
                   size="sm"
                   variant={f.key === filter ? 'default' : 'outline'}
                   onClick={() => setFilter(f.key)} aria-pressed={f.key === filter}
-                  className="h-8 text-xs"
+                  className={`h-8 text-xs ${f.key === 'perlu' ? 'col-span-2' : ''}`}
                 >
                   {f.key === 'perlu' && <AlertTriangle className="mr-1 h-3.5 w-3.5" />}
-                  {f.label} ({counts[f.key] || 0})
+                  {f.label}<span className="ml-1.5 tabular-nums opacity-70">{counts[f.key] || 0}</span>
                 </Button>
               ))}
             </div>
