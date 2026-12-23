@@ -1,11 +1,15 @@
 -- Jadwal tahan (slot hold) atas nama pasien: admin/owner menahan satu slot untuk pasien tertentu
 -- (pasien lama dari data pasien, atau pasien baru cukup nama dan nomor WA) supaya tidak diambil orang lain.
--- Keputusan owner (23 Des 2026):
---   - hold lepas otomatis 24 jam sejak dibuat, atau begitu jam jadwalnya lewat (expires_at);
+-- Aturan (disetujui owner, 23 Des 2026):
+--   - hold 'timed' lepas otomatis 24 jam sejak dibuat, atau saat jam jadwalnya lewat;
+--   - hold 'until_reply' (p_until_reply = true) berlaku sampai jam jadwalnya, atau sampai dilepas (pasien menolak);
 --   - yang bisa membuat/melepas hold: admin dan owner;
 --   - hold TIDAK memicu pesan WA apa pun (tidak ada appointment, tidak ada trigger);
 --   - saat pasien setuju di chat, AI mengonversinya jadi appointment baru atau reschedule, lalu konfirmasi seperti biasa.
 -- Hold memblokir slot di tampilan (status 'terisi') dan di check_slot_availability, sehingga AI tidak menawarkannya.
+--
+-- Catatan: get_available_slots_with_status_by_date dan check_slot_availability di bawah disalin dari definisi
+-- yang sedang berjalan di produksi (termasuk clinic_tz / therapist_tz), lalu hanya ditambah satu cek hold.
 
 CREATE TABLE IF NOT EXISTS public.slot_holds (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -41,7 +45,8 @@ CREATE POLICY slot_holds_staff_read ON public.slot_holds
 REVOKE ALL ON public.slot_holds FROM PUBLIC, anon;
 GRANT SELECT ON public.slot_holds TO authenticated, service_role;
 
--- Hold yang masih berlaku pada rentang waktu [p_start, p_end).
+-- Hold yang masih berlaku dan bentrok dengan rentang [p_start, p_end). Membandingkan timestamptz (absolut),
+-- jadi tidak perlu zona waktu.
 CREATE OR REPLACE FUNCTION public.slot_hold_overlaps(p_therapist_id uuid, p_start timestamptz, p_end timestamptz)
 RETURNS boolean
 LANGUAGE sql
@@ -59,14 +64,13 @@ AS $fn$
   );
 $fn$;
 
--- Tampilan slot: hold yang menutup slot membuatnya 'terisi'. Selebihnya sama dengan
--- 20261119110000_booking_check_follows_slot_grid.sql.
+-- Tampilan slot: salinan definisi produksi + satu cabang 'terisi' untuk hold yang menutup slot.
 CREATE OR REPLACE FUNCTION public.get_available_slots_with_status_by_date(p_date date, p_clinic_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(therapist_id uuid, slot_start time without time zone, slot_end time without time zone, duration_minutes integer, status text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $fn$
+AS $function$
 BEGIN
   RETURN QUERY
   SELECT
@@ -89,8 +93,8 @@ BEGIN
 
       WHEN public.slot_hold_overlaps(
              ts.therapist_id,
-             (p_date + ts.slot_start_time) AT TIME ZONE 'Asia/Makassar',
-             (p_date + ts.slot_end_time) AT TIME ZONE 'Asia/Makassar')
+             (p_date + ts.slot_start_time) AT TIME ZONE public.clinic_tz(p_clinic_id),
+             (p_date + ts.slot_end_time) AT TIME ZONE public.clinic_tz(p_clinic_id))
       THEN 'terisi'
 
       WHEN (
@@ -98,24 +102,24 @@ BEGIN
         FROM appointments a
         WHERE a.therapist_id = ts.therapist_id
           AND a.status IN ('confirmed', 'pending', 'scheduled', 'rescheduled')
-          AND (a.appointment_date AT TIME ZONE 'Asia/Makassar')::date = p_date
+          AND (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::date = p_date
           AND (
-            (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time = ts.slot_start_time
+            (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::time = ts.slot_start_time
             OR
             (
-              (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time < ts.slot_end_time
+              (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::time < ts.slot_end_time
               AND (
-                (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time
+                (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::time
                 + (a.duration_minutes || ' minutes')::interval
               ) > ts.slot_start_time
-              AND (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time <> ts.slot_start_time
+              AND (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::time <> ts.slot_start_time
               AND NOT EXISTS (
                 SELECT 1
                 FROM therapist_slots ts2
                 WHERE ts2.therapist_id = ts.therapist_id
                   AND ts2.slot_date = p_date
                   AND ts2.is_available = true
-                  AND ts2.slot_start_time = (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time
+                  AND ts2.slot_start_time = (a.appointment_date AT TIME ZONE public.clinic_tz(p_clinic_id))::time
               )
             )
           )
@@ -136,9 +140,9 @@ BEGIN
 
   ORDER BY ts.therapist_id, ts.slot_start_time;
 END;
-$fn$;
+$function$;
 
--- Pengecekan booking: sama dengan 20261119110000, ditambah hold aktif sebagai bentrok.
+-- Pengecekan booking: salinan definisi produksi (therapist_tz) + cek hold aktif di awal.
 CREATE OR REPLACE FUNCTION public.check_slot_availability(p_therapist_id uuid, p_start_time timestamp with time zone, p_duration_minutes integer, p_exclude_id uuid DEFAULT NULL::uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -198,8 +202,8 @@ BEGIN
     v_capacity := 1;
   END IF;
 
-  v_local_date := (p_start_time AT TIME ZONE 'Asia/Makassar')::date;
-  v_local_time := (p_start_time AT TIME ZONE 'Asia/Makassar')::time;
+  v_local_date := (p_start_time AT TIME ZONE public.therapist_tz(p_therapist_id))::date;
+  v_local_time := (p_start_time AT TIME ZONE public.therapist_tz(p_therapist_id))::time;
 
   SELECT ts.slot_end_time, COALESCE(ts.capacity, 1)
     INTO v_slot_end, v_slot_capacity
@@ -211,26 +215,25 @@ BEGIN
   LIMIT 1;
 
   IF v_slot_end IS NOT NULL THEN
-    -- Booking tepat di awal slot: aturan sama dengan tampilan slot.
     SELECT COUNT(*) INTO v_conflict_count
     FROM appointments a
     WHERE a.therapist_id = p_therapist_id
       AND a.status IN ('scheduled', 'confirmed', 'pending', 'rescheduled')
       AND (p_exclude_id IS NULL OR a.id <> p_exclude_id)
-      AND (a.appointment_date AT TIME ZONE 'Asia/Makassar')::date = v_local_date
+      AND (a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::date = v_local_date
       AND (
-        (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time = v_local_time
+        (a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::time = v_local_time
         OR (
-          (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time < v_slot_end
-          AND ((a.appointment_date AT TIME ZONE 'Asia/Makassar')::time
+          (a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::time < v_slot_end
+          AND ((a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::time
                + (a.duration_minutes || ' minutes')::interval) > v_local_time
-          AND (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time <> v_local_time
+          AND (a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::time <> v_local_time
           AND NOT EXISTS (
             SELECT 1 FROM therapist_slots ts2
             WHERE ts2.therapist_id = p_therapist_id
               AND ts2.slot_date = v_local_date
               AND ts2.is_available = true
-              AND ts2.slot_start_time = (a.appointment_date AT TIME ZONE 'Asia/Makassar')::time
+              AND ts2.slot_start_time = (a.appointment_date AT TIME ZONE public.therapist_tz(p_therapist_id))::time
           )
         )
       );
@@ -269,7 +272,6 @@ SET search_path TO 'public'
 AS $fn$
 DECLARE
   v_id uuid;
-  v_end timestamptz := p_start + (p_duration_minutes || ' minutes')::interval;
 BEGIN
   IF NOT (auth.role() = 'service_role' OR get_my_role() IN ('admin', 'owner')) THEN
     RAISE EXCEPTION 'hanya admin atau owner yang bisa membuat jadwal tahan';
@@ -289,15 +291,14 @@ BEGIN
 
   INSERT INTO public.slot_holds (
     clinic_id, therapist_id, hold_start, duration_minutes, patient_id, patient_name, patient_phone,
-    note, status, expires_at, created_by_name, hold_mode, extra_phones
+    extra_phones, note, status, expires_at, created_by_name, hold_mode
   ) VALUES (
     p_clinic_id, p_therapist_id, p_start, p_duration_minutes, p_patient_id, BTRIM(p_patient_name),
-    NULLIF(BTRIM(COALESCE(p_patient_phone, '')), ''), NULLIF(BTRIM(COALESCE(p_note, '')), ''),
-    'active',
-    -- timed: 24 jam atau jam jadwal, mana yang lebih dulu. until_reply: sampai pasien menyetujui/menolak (atau jam jadwal lewat).
+    NULLIF(BTRIM(COALESCE(p_patient_phone, '')), ''), COALESCE(p_extra_phones, '{}'),
+    NULLIF(BTRIM(COALESCE(p_note, '')), ''), 'active',
+    -- timed: 24 jam atau jam jadwal, mana yang lebih dulu. until_reply: sampai jam jadwal (atau dilepas manual).
     CASE WHEN p_until_reply THEN p_start ELSE LEAST(now() + interval '24 hours', p_start) END,
-    p_created_by_name, CASE WHEN p_until_reply THEN 'until_reply' ELSE 'timed' END,
-    COALESCE(p_extra_phones, '{}')
+    p_created_by_name, CASE WHEN p_until_reply THEN 'until_reply' ELSE 'timed' END
   )
   RETURNING id INTO v_id;
   RETURN v_id;
@@ -322,8 +323,8 @@ END;
 $fn$;
 
 -- Konversi hold saat pasien setuju: hold ditandai 'converted' lebih dulu (jadi tidak bentrok dengan dirinya sendiri),
--- lalu booking baru (p_appointment_id NULL) atau reschedule jadwal lama. Semua dalam satu transaksi: bila booking
--- gagal, hold tetap aktif karena perubahan ikut di-rollback.
+-- lalu booking baru (p_appointment_id NULL) atau reschedule jadwal lama. Satu transaksi: bila booking gagal,
+-- perubahan hold ikut di-rollback dan hold tetap aktif.
 CREATE OR REPLACE FUNCTION public.slot_hold_convert(
   p_hold_id uuid,
   p_appointment_id uuid DEFAULT NULL,
@@ -373,8 +374,8 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[], text[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[], text[]) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[]) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.slot_hold_release(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.slot_hold_release(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.slot_hold_convert(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;
