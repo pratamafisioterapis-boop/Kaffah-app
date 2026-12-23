@@ -49,12 +49,15 @@ const scan = () => {
 };
 let q = 0, w = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(); }); if (!w) w = setTimeout(() => { w = 0; if (!buka && root.dataset.kaca === 'on') watch(); }, 90); };
 // Halaman baru: blok-blok teratas naik lembut berurutan, sekali saja.
-const page = () => {
+const page = (langsung) => {
   let n = 0; fresh();
-  const go = () => { const m = document.querySelector('main'); if (!m) return n++ < 40 && setTimeout(go, 50); let b = m.firstElementChild; while (b && b.children.length === 1) b = b.firstElementChild; if (!b) return; let ks = [...b.children].filter((e) => !e.matches('[data-kbar], .sticky')); if (ks.length === 1) ks = [...ks[0].children]; if (!ks.length) return n++ < 40 && setTimeout(go, 50);
+  // Isi halaman masih diunduh: geraknya dijalankan nanti oleh halamanMasuk.
+  const go = () => { const m = document.querySelector('main'); if (!m) return n++ < 40 && setTimeout(go, 50); if (m.querySelector('[data-mrk-halaman]')) return; let b = m.firstElementChild; while (b && b.children.length === 1) b = b.firstElementChild; if (!b) return; let ks = [...b.children].filter((e) => !e.matches('[data-kbar], .sticky')); if (ks.length === 1) ks = [...ks[0].children]; if (!ks.length) return n++ < 40 && setTimeout(go, 50);
     ks.slice(0, 8).forEach((e, i) => { if (e.classList.contains('fixed')) return; e.style.setProperty('--i', i); e.classList.remove('kx-in'); void e.offsetWidth; e.classList.add('kx-in'); e.addEventListener('animationend', (v) => v.target === e && e.classList.remove('kx-in')); }); };
-  setTimeout(go, 30);
+  if (langsung) go(); else setTimeout(go, 30);
 };
+/** Isi halaman baru saja menggantikan layar memuat: masuk lembut sejak gambar pertamanya. */
+export const halamanMasuk = () => queueMicrotask(() => { if (root.dataset.kaca === 'on') page(true); });
 
 // Gaya kaca hanya untuk halaman staf. Landing, booking pasien, login, dan portal pasien tetap seperti semula.
 let mulai = false;

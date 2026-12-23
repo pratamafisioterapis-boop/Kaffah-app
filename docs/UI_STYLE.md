@@ -126,6 +126,7 @@ jaringan. Supaya isian salah ditandai di kolomnya, tulis nama label yang sama pe
 | Kartu, tabel, isi dialog | `<Loader2 className="w-8 h-8 animate-spin" />` | logam cair 64px |
 | Tombol dan baris tulisan | `<Loader2 className="w-4 h-4 mr-2 animate-spin" />` | dua tetes sewarna tulisan |
 
+- Logam cair baru muncul setelah menunggu 1 detik (`JEDA` di `tunggu.js`). Yang lebih cepat hanya berganti dengan lembut, jadi jangan menampilkan pemuatan sendiri sebelum itu. Tetes di tombol langsung tampil.
 - `Loader2` tetap diimpor dari `lucide-react`; `src/gaya/lucide.js` yang menggantinya, hanya di halaman staf. Halaman publik memakai ikon asli.
 - Semua logam cair di layar memakai satu gambar yang dihitung di luar halaman utama, jadi menambah tempat tidak menambah beban.
 - HP tanpa WebGL atau yang tersendat, dan `prefers-reduced-motion`, otomatis memakai gambar diam `public/merkuri.webp`.
