@@ -6,7 +6,7 @@ import {
   Package, MessageCircle, Clock, Gift, CalendarCheck, UserCog,
   Check, ClipboardPaste, BookOpen, Image as ImageIcon,
   FileText, Upload, X, Tag, FolderTree, Building, HardDrive, FileSpreadsheet,
-  ChevronRight, Mail, Globe, LayoutTemplate, Bell, MapPin, Wand2, ClipboardList
+  ChevronRight, Mail, Globe, LayoutTemplate, MapPin, Wand2, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -48,7 +48,6 @@ import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager'
 import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
 import GoogleDriveSettings from '@/components/owner/GoogleDriveSettings';
 import GoogleContactsSettings from '@/components/owner/GoogleContactsSettings';
-import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
 import GoogleBusinessSettings from '@/components/owner/GoogleBusinessSettings';
@@ -1088,7 +1087,6 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'operating_hours', icon: Clock, label: 'Jam & Zona Waktu' },
       { value: 'domain', icon: Globe, label: 'Domain Klinik' },
       { value: 'landing_page', icon: LayoutTemplate, label: 'Landing Page' },
-      { value: 'notifications', icon: Bell, label: 'Notifikasi' },
       { value: 'therapist_email', icon: Mail, label: 'Email Terapis' },
     ],
   },
@@ -1145,7 +1143,7 @@ const SettingsPage = () => {
   const [showDetail, setShowDetail] = useState(() => !!new URLSearchParams(window.location.search).get('tab'));
   const [menuQuery, setMenuQuery] = useState('');
   const topRef = React.useRef(null);
-  const { userDetails, user } = useAuth();
+  const { userDetails } = useAuth();
   const routerLocation = useLocation();
   const [reloadGallery, setReloadGallery] = useState(0);
   const [disabledFeatures, setDisabledFeatures] = useState([]);
@@ -1304,12 +1302,6 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="landing_page">
             <LandingPageManager />
-          </TabsContent>
-          <TabsContent value="notifications">
-            <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4 max-w-xl">
-              <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Bell className="w-4 h-4" /> Notifikasi Push</h3>
-              <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.owner} />
-            </div>
           </TabsContent>
           <TabsContent value="therapist_email">
             <TherapistEmailNotifSettings />
