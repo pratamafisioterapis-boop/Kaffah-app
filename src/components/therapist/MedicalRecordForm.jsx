@@ -496,7 +496,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: "Gagal memuat data record."
     });
 

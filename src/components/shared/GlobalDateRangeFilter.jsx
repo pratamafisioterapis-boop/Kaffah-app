@@ -69,7 +69,7 @@ const saveToStorage = (range) => {
               )}
             >
               <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
-              {startDate ? format(getDate(startDate), 'dd/MM/yyyy', { locale: localeId }) : <span>Start Date</span>}
+              {startDate ? format(getDate(startDate), 'dd/MM/yyyy', { locale: localeId }) : <span>Tanggal Mulai</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
@@ -95,7 +95,7 @@ const saveToStorage = (range) => {
               )}
             >
               <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
-              {endDate ? format(getDate(endDate), 'dd/MM/yyyy', { locale: localeId }) : <span>End Date</span>}
+              {endDate ? format(getDate(endDate), 'dd/MM/yyyy', { locale: localeId }) : <span>Tanggal Selesai</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">

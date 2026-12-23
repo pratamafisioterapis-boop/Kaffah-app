@@ -75,7 +75,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
       if (data) setSchedules(data);
     } catch (error) {
       console.error("Failed to load schedules", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat jadwal terapis." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat jadwal terapis." });
     } finally {
       setLoading(false);
     }
@@ -213,7 +213,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
        const errorMsg = error.message || "Terjadi kesalahan sistem.";
        
        if (error.code === 'PGRST203') {
-           toast({ variant: "destructive", title: "System Error", description: "Konflik fungsi database (PGRST203). Hubungi admin." });
+           toast({ variant: "destructive", title: "Galat sistem", description: "Konflik fungsi database (PGRST203). Hubungi admin." });
        } else if (errorMsg.includes('Slot sudah di-booking') || error.code === 'P0001') {
            toast({ variant: "destructive", title: "Jadwal Bentrok", description: "Slot waktu ini sudah terisi. Silakan pilih waktu lain." });
        } else {

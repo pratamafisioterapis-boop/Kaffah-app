@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { Loader2, User, Phone, FileText, Clock, CalendarDays, AlertCircle, Search, ChevronDown, CheckCircle, XCircle } from 'lucide-react';
@@ -176,7 +177,7 @@ setPackageInfo(pkg);
   const handleSubmit = async () => {
     if (loading) return;
     if (!therapist?.id || !slot?.slot_start_time || !date || !isValid(date)) {
-        toast({ variant: "destructive", title: "Error", description: "Data tidak valid." });
+        toast({ variant: "destructive", title: "Gagal", description: "Data tidak valid." });
         return;
     }
 
@@ -206,7 +207,7 @@ setPackageInfo(pkg);
     }
 
     if (soapFirstSettings && formData.is_homecare && hcShift && formData.homecare_time_type !== homecareExpected(hcShift)
-        && !window.confirm('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?')) {
+        && !(await confirmAction('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?'))) {
       return;
     }
 
@@ -365,12 +366,12 @@ action_by: user?.id,
   return (
     <div className="space-y-5">
       <div className={cn("p-5 rounded-app-lg border flex flex-col gap-3 shadow-sm", isLeave ? "bg-red-50 border-red-100" : "bg-gradient-to-br from-app-ink/[0.03] to-white border-app-ink/10")}>
-         <div className="flex items-center justify-between">
+         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex items-center gap-2 text-slate-700">
                <CalendarDays className={cn("w-4 h-4", isLeave ? "text-red-500" : "text-app-ink")} />
                <span className="text-sm font-medium">{date && isValid(date) ? format(date, 'EEEE, dd MMMM yyyy', { locale: idLocale }) : 'Tanggal Invalid'}</span>
             </div>
-            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">{therapist.name}</div>
+            <div className="text-[13px] font-semibold text-slate-600">{therapist.name}</div>
          </div>
          <div className="flex items-center gap-2">
             <Clock className={cn("w-4 h-4", isLeave ? "text-red-500" : "text-app-ink")} />

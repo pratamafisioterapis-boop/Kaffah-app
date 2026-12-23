@@ -722,7 +722,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
       }
       setMutasiChecks(checkMap);
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: err.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: err.message });
     } finally {
       setLoadingAllRecaps(false);
     }
@@ -1275,7 +1275,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
       const matchedCount = result.filter(r => r.status === 'matched').length;
       toast({ title: 'Rekonsiliasi selesai', description: `${matchedCount} dari ${result.length} transaksi cocok.` });
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: err.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: err.message });
     } finally {
       setReconciling(false);
     }
@@ -1961,10 +1961,10 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
       />
 
       {/* Tabs */}
-      <div className="flex border-b gap-1">
+      <div data-kseg="" className="flex border-b gap-1">
         {!readOnly && (
           <button
-            onClick={() => setActiveTab('upload')}
+            onClick={() => setActiveTab('upload')} aria-pressed={activeTab === 'upload'}
             className={cn(
               'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
               activeTab === 'upload'
@@ -1977,7 +1977,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
           </button>
         )}
         <button
-          onClick={() => setActiveTab('check')}
+          onClick={() => setActiveTab('check')} aria-pressed={activeTab === 'check'}
           className={cn(
             'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
             activeTab === 'check'
@@ -1989,7 +1989,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
           Check Transaksi
         </button>
         <button
-          onClick={() => setActiveTab('debit')}
+          onClick={() => setActiveTab('debit')} aria-pressed={activeTab === 'debit'}
           className={cn(
             'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
             activeTab === 'debit'
@@ -2001,7 +2001,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
           Debit EDC
         </button>
         <button
-          onClick={() => setActiveTab('audit')}
+          onClick={() => setActiveTab('audit')} aria-pressed={activeTab === 'audit'}
           className={cn(
             'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
             activeTab === 'audit'
@@ -2014,7 +2014,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
         </button>
         {clinicId === KAFFAH_CLINIC_ID && (
           <button
-            onClick={() => setActiveTab('pending')}
+            onClick={() => setActiveTab('pending')} aria-pressed={activeTab === 'pending'}
             className={cn(
               'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
               activeTab === 'pending'

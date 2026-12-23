@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -185,9 +186,9 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
                       variant="ghost"
                       className="text-red-500 hover:bg-red-50 hover:text-red-600"
                       disabled={busy}
-                      onClick={() => {
+                      onClick={async () => {
                         // eslint-disable-next-line no-alert
-                        if (window.confirm(`Keluarkan ${m.name} dari ${fam.name}? Hubungannya di grup ini ikut terhapus.`)) {
+                        if ((await confirmAction(`Keluarkan ${m.name} dari ${fam.name}? Hubungannya di grup ini ikut terhapus.`))) {
                           run(() => removeMember(m.memberId), `${m.short} dikeluarkan dari grup`);
                         }
                       }}

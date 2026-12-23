@@ -422,7 +422,7 @@ end_time: r.end_time,
       }
     } catch (err) { 
       console.error("❌ Error fetching recaps:", err);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
     } finally { 
       if (isMounted.current) setLoadingRecaps(false); 
     }
@@ -527,7 +527,7 @@ setRecaps(prev =>
       }
     } catch (e) {
       console.error("[UI] Exception in handleStartRecap:", e);
-      toast({ variant: "destructive", title: "Error", description: e.message });
+      toast({ variant: "destructive", title: "Gagal", description: e.message });
     } finally { 
       setActionLoadingId(null); 
     }
@@ -568,7 +568,7 @@ setRecaps(prev =>
   } catch (e) {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: e.message
     });
   } finally {
@@ -578,24 +578,7 @@ setRecaps(prev =>
 const getPremiumPastelBadge = (text) => {
   if (!text) return 'bg-slate-100 text-slate-500 border-0';
 
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) {
-    hash = text.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  const premiumColors = [
-    'bg-app-soft text-app-accent-hover border-0',
-    'bg-emerald-50 text-emerald-700 border-0',
-    'bg-indigo-50 text-indigo-700 border-0',
-    'bg-rose-50 text-rose-700 border-0',
-    'bg-amber-50 text-amber-700 border-0',
-    'bg-teal-50 text-teal-700 border-0',
-    'bg-violet-50 text-violet-700 border-0',
-    'bg-cyan-50 text-cyan-700 border-0',
-  ];
-
-  const index = Math.abs(hash) % premiumColors.length;
-  return premiumColors[index];
+return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 border-0' : /free|gratis/i.test(text) ? 'bg-emerald-50 text-emerald-700 border-0' : 'bg-slate-100 text-slate-700 border-0';
 };
 
   const renderDiagnoses = (diagnosis) => {
@@ -991,7 +974,7 @@ const getPremiumPastelBadge = (text) => {
       <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden">
         <>
           {/* ── CARD LAYOUT (mobile/narrow) ── */}
-          <div className="lg:hidden space-y-2.5 p-2 bg-slate-50/60">
+          <div className="min-[1120px]:hidden space-y-2.5 p-2 bg-slate-50/60">
             {loadingRecaps ? (
               <div className="p-8 text-center"><Loader2 className="animate-spin mx-auto w-6 h-6 text-app-accent-bright"/></div>
             ) : recaps.length === 0 ? (
@@ -1028,7 +1011,7 @@ const getPremiumPastelBadge = (text) => {
                       {recap.end_time
                         ? <Badge className="gap-1 rounded-full bg-emerald-50 text-emerald-700 border-0 text-xs px-2 py-1 whitespace-nowrap"><CheckCircle2 className="h-3.5 w-3.5" />Selesai</Badge>
                         : recap.start_time
-                        ? <Badge className="rounded-full bg-app-soft text-app-accent-hover border-0 text-xs py-1">Berlangsung</Badge>
+                        ? <Badge className="rounded-full bg-amber-50 text-amber-700 border-0 text-xs py-1">Berlangsung</Badge>
                         : <Badge className="rounded-full bg-slate-100 text-slate-500 border-0 text-xs py-1">Belum</Badge>}
                     </div>
                   </div>
@@ -1060,7 +1043,7 @@ const getPremiumPastelBadge = (text) => {
                   {/* Tag baris 1: tipe pasien, paket, di luar paket */}
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     <span className={cn(tagCls, getPremiumPastelBadge(patientTypeLabel))}>{patientTypeLabel}</span>
-                    {packageLabel !== '-' && <span className={cn(tagCls, 'bg-blue-50 text-blue-600')}>{packageLabel}</span>}
+                    {packageLabel !== '-' && <span className={cn(tagCls, /paket/i.test(packageLabel) ? 'bg-violet-50 text-violet-700' : 'bg-slate-100 text-slate-700')}>{packageLabel}</span>}
                     {recap.session_number && <span className={cn(tagCls, 'bg-violet-50 text-violet-700')}>{recap.session_number === recap.package_total_sessions ? 'Sesi Terakhir' : `Sesi ${recap.session_number}`}</span>}
                     {recap.bypass_package_id && <span title={recap.bypass_reason || ''} className={cn(tagCls, 'bg-amber-50 text-amber-700')}>Di luar paket</span>}
                   </div>
@@ -1121,14 +1104,14 @@ const getPremiumPastelBadge = (text) => {
             })}
           </div>
           {/* ── TABLE LAYOUT (desktop/wide) ── */}
-          <div className="hidden lg:block w-full">
+          <div className="hidden min-[1120px]:block w-full">
           <table className="w-full text-left table-fixed text-xs xl:text-xs 2xl:text-sm [&_.text-sm]:text-xs xl:[&_.text-sm]:text-xs 2xl:[&_.text-sm]:text-sm [&_td]:[overflow-wrap:break-word] [&_td]:[word-break:normal]">
             <colgroup>
               {(isPraxis
                 ? [8, 11, 10, 10, 8, 13, 10, 9, 8, 6, 7]
                 : portalButtonEnabled
                   // Kaffah: tanpa kolom Layanan, lebar dialihkan ke Diagnosa/Nama/Terapis
-                  ? [10, 13, 15, 10, 8, 11, 9, 9, 7, 8]
+                  ? [8, 13, 13, 10, 7.5, 11.5, 9, 10.5, 8, 9.5]
                   : [9, 11, 10, 12, 9, 7, 10, 8, 9, 7, 8]
               ).map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}
             </colgroup>
@@ -1178,7 +1161,7 @@ const getPremiumPastelBadge = (text) => {
                     className={cn(idx % 2 === 0 ? "bg-white" : "bg-slate-50", "transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 cursor-pointer hover:bg-transparent")}
                     onClick={() => handleRowClick(recap)}
                   >
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-black font-normal whitespace-normal">
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-black font-normal whitespace-normal">
   {(() => {
     const [dow, ...rest] = formatDateIndonesian(recap.date).split(', ');
     return rest.length ? (
@@ -1189,25 +1172,25 @@ const getPremiumPastelBadge = (text) => {
     ) : dow;
   })()}
 </td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">{renderPatientName(recap)}</td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center whitespace-normal text-slate-600">{renderDiagnoses(recap.diagnosis)}</td>
-                     {!portalButtonEnabled && <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-slate-600">{serviceLabel}</td>}
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center">{renderPatientName(recap)}</td>
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center whitespace-normal text-slate-600">{renderDiagnoses(recap.diagnosis)}</td>
+                     {!portalButtonEnabled && <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-slate-600">{serviceLabel}</td>}
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center">
                         <div className="max-w-full" onClick={(e) => e.stopPropagation()}>
                           <Badge className={cn("!inline-block max-w-full text-sm font-medium px-1 xl:px-2 py-0.5 rounded-md border-0 transition-none whitespace-normal break-words [overflow-wrap:anywhere] text-center leading-tight", getPremiumPastelBadge(patientTypeLabel))}>
                             {patientTypeLabel}
                           </Badge>
                         </div>
                      </td>
-                     <td className={cn("px-1 py-3 xl:px-2 2xl:px-3 text-center text-app-accent font-semibold", isPraxis && "whitespace-normal [overflow-wrap:normal]")}>
+                     <td className={cn("px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-app-accent font-semibold", isPraxis && "whitespace-normal [overflow-wrap:normal]")}>
                        {packageLabel}
                        {packageSessionLabel(recap) && <div className="mt-0.5 text-xs font-medium text-violet-700">{packageSessionLabel(recap)}</div>}
                        {recap.bypass_package_id && (
                          <Badge title={recap.bypass_reason || ''} className="block mt-1 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-normal leading-tight">Di luar paket</Badge>
                        )}
                      </td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center text-slate-600">{recap.display_therapist_name}</td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-slate-600">{recap.display_therapist_name}</td>
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center">
                        <div className="font-semibold text-slate-800">Rp {(parseFloat(recap.amount || 0) + parseFloat(recap.goods_amount || 0)).toLocaleString('id-ID')}</div>
                        {parseFloat(recap.tips_amount) > 0 && (
                          <div className="text-xs font-semibold text-amber-600 whitespace-nowrap">Rp {parseFloat(recap.tips_amount).toLocaleString('id-ID')} (tips)</div>
@@ -1231,12 +1214,12 @@ const getPremiumPastelBadge = (text) => {
                          <div className="mt-0.5 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-600">Metode belum diisi</div>
                        )}
                      </td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center">
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center">
                        <div className="flex flex-col items-center gap-1">
                          {recap.end_time ? (
                            <Badge className="bg-emerald-50 text-emerald-700 border-0 px-1 xl:px-2 py-0.5 rounded-app-sm whitespace-normal text-center leading-tight">Selesai</Badge>
                          ) : recap.start_time ? (
-                           <Badge className="bg-blue-50 text-blue-700 border-0 px-1 xl:px-2 py-0.5 rounded-app-sm whitespace-normal text-center leading-tight">Berlangsung</Badge>
+                           <Badge className="bg-amber-50 text-amber-700 border-0 px-1 xl:px-2 py-0.5 rounded-app-sm whitespace-normal text-center leading-tight">Berlangsung</Badge>
                          ) : (
                            <Badge className="bg-slate-100 text-slate-500 border-0 px-1 xl:px-2 py-0.5 rounded-app-sm whitespace-normal text-center leading-tight">Belum</Badge>
                          )}
@@ -1244,15 +1227,15 @@ const getPremiumPastelBadge = (text) => {
                          {renderTtvMark(recap)}
                        </div>
                      </td>
-                     <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center" onClick={(e) => e.stopPropagation()}>
                       {recap.start_time == null ? (
-                                 <Button size="sm" className="h-7 w-full text-sm bg-app-accent hover:bg-app-accent-hover" onClick={(e) => handleStartRecap(e, recap.id)} disabled={actionLoadingId === recap.id}>
+                                 <Button size="sm" className="h-7 w-full px-1 text-xs bg-app-accent hover:bg-app-accent-hover" onClick={(e) => handleStartRecap(e, recap.id)} disabled={actionLoadingId === recap.id}>
                           {actionLoadingId === recap.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Mulai"}
                         </Button>
                       ) : !recap.end_time ? (
                         <div className="flex flex-col gap-1">
                                          <span className="text-sm font-mono text-blue-600 bg-blue-50 rounded px-1">{formatTime(new Date(recap.start_time))}</span>
-                                         <Button size="sm" className="h-6 w-full text-sm bg-green-600 hover:bg-green-700" onClick={(e) => handleEndRecap(e, recap.id)} disabled={actionLoadingId === recap.id}>
+                                         <Button size="sm" className="h-6 w-full px-1 text-xs bg-green-600 hover:bg-green-700" onClick={(e) => handleEndRecap(e, recap.id)} disabled={actionLoadingId === recap.id}>
                             {actionLoadingId === recap.id ? <Loader2 className="w-3 h-3 animate-spin" /> : "Selesai"}
                           </Button>
                         </div>
@@ -1264,7 +1247,7 @@ const getPremiumPastelBadge = (text) => {
                         </div>
                       )}
                     </td>
-                    <td className="px-1 py-3 xl:px-2 2xl:px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center" onClick={(e) => e.stopPropagation()}>
   <div className="flex flex-col items-center gap-1">
     <InvoiceStatusButton
       recap={recap}

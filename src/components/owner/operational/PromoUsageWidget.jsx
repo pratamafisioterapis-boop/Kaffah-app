@@ -13,14 +13,14 @@ import FinanceTile, { TileLoading } from '@/components/owner/finance/FinanceTile
 const UNCATEGORIZED_LABEL = 'Tanpa Kategori';
 
 const COLOR_PALETTE = [
-  { color: '#f59e0b', bg: 'bg-amber-50',   text: 'text-amber-600'   },
-  { color: '#6366f1', bg: 'bg-indigo-50',  text: 'text-indigo-600'  },
-  { color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-600' },
-  { color: '#ec4899', bg: 'bg-pink-50',    text: 'text-pink-600'    },
-  { color: '#06b6d4', bg: 'bg-cyan-50',    text: 'text-cyan-600'    },
-  { color: '#8b5cf6', bg: 'bg-violet-50',  text: 'text-violet-600'  },
-  { color: '#f43f5e', bg: 'bg-rose-50',    text: 'text-rose-600'    },
-  { color: '#84cc16', bg: 'bg-lime-50',    text: 'text-lime-600'    },
+  { color: '#0071e3', bg: 'bg-blue-50', text: 'text-blue-600'   },
+  { color: '#5eb5ff', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { color: '#0b3d75', bg: 'bg-blue-50', text: 'text-blue-500' },
+  { color: '#94a3b8', bg: 'bg-blue-100', text: 'text-blue-900'    },
+  { color: '#2f8ff0', bg: 'bg-blue-50', text: 'text-blue-600'    },
+  { color: '#475569', bg: 'bg-slate-100', text: 'text-slate-600'  },
+  { color: '#b5d7ff', bg: 'bg-blue-50', text: 'text-blue-700'    },
+  { color: '#cbd5e1', bg: 'bg-slate-100', text: 'text-slate-500'    },
 ];
 
 const PromoUsageWidget = ({ dateRange, className }) => {
@@ -183,7 +183,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
   const maxCount = data[0]?.count || 1;
 
   return (
-    <FinanceTile tone="warn" icon={Tag} title="Sesi Promo" className={className}>
+    <FinanceTile tone="acc" icon={Tag} title="Sesi Promo" className={className}>
       {loading ? (
         <TileLoading className="py-14" />
       ) : (

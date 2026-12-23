@@ -29,6 +29,14 @@ Peringatan cepat:
 - Bahasa Indonesia, istilah sama untuk hal yang sama. Jangan sebut detail teknis (nama tabel, cron, API) kepada user.
 - Dialog tanpa `DialogDescription`: beri `aria-describedby={undefined}` pada `DialogContent`.
 
+## Gaya tampilan halaman staf ("kaca")
+
+- Semua gaya ada di `src/gaya/`. `Gaya.jsx` menyalakannya (`html[data-kaca='on']`) hanya di halaman staf; landing, booking pasien, login, dan portal pasien tidak ikut. Selektor baru di `kaca.css` wajib diawali `html[data-kaca='on']`.
+- Warna Tailwind (`blue`, `green`, dst.) dan jarak `5`/`7` adalah variabel di `tailwind.config.js`: di halaman staf memakai palet kaca, di halaman publik memakai nilai bawaan. Jangan menulis warna hex baru.
+- Halaman berdaftar memakai `BilahHalaman` (cari, saring, menu lain, satu tombol utama). Tab memakai `data-kseg`.
+- Konfirmasi pakai `confirmAction`, pesan gagal pakai `toast` atau `beriTahu`; jangan `window.alert` / `window.confirm`.
+- Halaman appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`).
+
 ## Deploy edge function (WAJIB: selalu dari `main`)
 
 Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain

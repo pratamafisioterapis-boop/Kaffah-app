@@ -52,7 +52,7 @@ const SlotUtilizationChart = ({ className }) => {
    
 
     setData([
-      { name: 'Terisi', value: filled, color: '#6366f1' },
+      { name: 'Terisi', value: filled, color: '#0a84ff' },
       { name: 'Kosong', value: empty, color: '#e2e8f0' }
     ]);
 
@@ -88,9 +88,9 @@ const SlotUtilizationChart = ({ className }) => {
   // hijau → indigo (penuh), bukan lompatan 3 tingkat.
   const UTILIZATION_COLOR_STOPS = [
     { p: 0, rgb: [239, 68, 68] },   // red-500
-    { p: 50, rgb: [245, 158, 11] }, // amber-500
-    { p: 80, rgb: [16, 185, 129] }, // emerald-500
-    { p: 100, rgb: [99, 102, 241] } // indigo-500
+    { p: 50, rgb: [245, 154, 0] }, // amber-500
+    { p: 80, rgb: [40, 169, 90] }, // emerald-500
+    { p: 100, rgb: [40, 169, 90] } // indigo-500
   ];
   const getUtilizationColor = (pct) => {
     const clamped = Math.min(100, Math.max(0, pct));

@@ -149,11 +149,11 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
 
   return (
     <form onSubmit={handleSubmit} className={`space-y-4 ${!isEditMode ? 'bg-white p-6 rounded-app border border-slate-200' : ''}`}>
-      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Record Expense</h3>}
+      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Catat Pengeluaran</h3>}
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="date">Date</Label>
+          <Label htmlFor="date">Tanggal</Label>
           <Input 
             id="date" 
             type="date" 
@@ -163,7 +163,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="amount">Amount (IDR)</Label>
+          <Label htmlFor="amount">Jumlah (Rp)</Label>
           <Input 
             id="amount" 
             type="number" 
@@ -175,7 +175,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="sub_category">Sub Category</Label>
+        <Label htmlFor="sub_category">Sub Kategori</Label>
         <SearchableSelect
           options={subcategories}
           value={form.sub_category}
@@ -187,7 +187,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="category">Main Category (Auto-filled)</Label>
+        <Label htmlFor="category">Kategori Utama (otomatis)</Label>
         <Input 
           id="category" 
           value={form.category}
@@ -225,7 +225,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="description">Description</Label>
+        <Label htmlFor="description">Keterangan</Label>
         <Input 
           id="description" 
           placeholder="Mis. beli tisu"
@@ -237,12 +237,12 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       <div className="flex gap-3 pt-2">
         {isEditMode && (
           <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-            Cancel
+            Batal
           </Button>
         )}
         <Button type="submit" disabled={loading} className={`flex-1 ${isEditMode ? 'bg-app-accent hover:bg-app-accent-hover' : 'bg-red-600 hover:bg-red-700'}`}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-          {isEditMode ? 'Save Changes' : 'Record Expense'}
+          {isEditMode ? 'Simpan Perubahan' : 'Catat Pengeluaran'}
         </Button>
       </div>
     </form>

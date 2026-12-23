@@ -334,7 +334,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                                     {recap.end_time ? (
                                         <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none">Selesai</Badge>
                                     ) : recap.start_time ? (
-                                        <Badge className="bg-app-accent/15 text-app-accent-hover hover:bg-app-accent/15 border-none">Berlangsung</Badge>
+                                        <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 border-none">Berlangsung</Badge>
                                     ) : (
                                         <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 border-none">Belum Mulai</Badge>
                                     )}

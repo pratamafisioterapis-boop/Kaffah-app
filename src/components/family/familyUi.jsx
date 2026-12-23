@@ -12,8 +12,8 @@ export const scrollIntoViewOnMobile = (el) => {
 // (app-*), warna status tetap (hijau, kuning, abu).
 
 export const STATUS = {
-  aktif: { label: 'Masih terapi', dot: 'bg-emerald-500', text: 'text-emerald-700', soft: 'bg-emerald-50', hex: '#10B981' },
-  jeda: { label: 'Jeda 1 sampai 4 bulan', dot: 'bg-amber-400', text: 'text-amber-700', soft: 'bg-amber-50', hex: '#F59E0B' },
+  aktif: { label: 'Masih terapi', dot: 'bg-emerald-500', text: 'text-emerald-700', soft: 'bg-emerald-50', hex: '#28a95a' },
+  jeda: { label: 'Jeda 1 sampai 4 bulan', dot: 'bg-amber-400', text: 'text-amber-700', soft: 'bg-amber-50', hex: '#f59a00' },
   lama: { label: 'Lebih dari 4 bulan', dot: 'bg-slate-300', text: 'text-slate-500', soft: 'bg-slate-50', hex: '#CBD5E1' },
 };
 

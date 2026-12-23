@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { generateSchedule } from '@/lib/rotasiScheduler';
@@ -193,7 +195,7 @@ const RotasiDailySchedule = () => {
         setHistoryModal({ patientId, patientName: patient?.name || '', existingHistoryIds: recentHistory.map((r) => r.id) });
       }
     } else {
-      window.alert('Gagal menambah pasien: ' + error.message);
+      beriTahu('Gagal menambah pasien: ' + error.message);
     }
   };
 
@@ -291,7 +293,7 @@ const RotasiDailySchedule = () => {
 
   const handleCancelPatient = async () => {
     if (!cancelModal) return;
-    if (!window.confirm(`Batalkan kunjungan ${cancelModal.patientName} dari jadwal ini? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (!(await confirmAction(`Batalkan kunjungan ${cancelModal.patientName} dari jadwal ini? Tindakan ini tidak bisa dibatalkan.`))) return;
     setCancelSaving(true);
     try {
       const cancelledSlotId = dailySlotMap[cancelModal.patientId] || null;
@@ -380,7 +382,7 @@ const RotasiDailySchedule = () => {
         });
       }
     } catch (err) {
-      window.alert('Gagal membatalkan: ' + err.message);
+      beriTahu('Gagal membatalkan: ' + err.message);
     }
     setCancelSaving(false);
   };
@@ -390,7 +392,7 @@ const RotasiDailySchedule = () => {
   const handleRebalanceSlot = async (rowsInSlot, emptyTherapistId) => {
     const candidates = rowsInSlot.filter((r) => r.therapist_id !== emptyTherapistId);
     if (candidates.length === 0) {
-      window.alert('Tidak ada pasien lain di slot ini yang bisa dipindahkan.');
+      beriTahu('Tidak ada pasien lain di slot ini yang bisa dipindahkan.');
       return;
     }
 
@@ -429,10 +431,10 @@ const RotasiDailySchedule = () => {
     const toName = therapistMap2[emptyTherapistId]?.name || '-';
     const patientName = patientMap[chosen.patient_id]?.name || '-';
 
-    if (!window.confirm(
+    if (!(await confirmAction(
       `Pindahkan ${patientName} dari ${fromName} ke ${toName} di slot ini?` +
       (violatesRule1 ? '\n\nTerapis tujuan menangani pasien ini pada kunjungan terakhir.' : '')
-    )) return;
+    ))) return;
 
     const { error } = await supabase
       .from('rotasi_schedule')
@@ -442,7 +444,7 @@ const RotasiDailySchedule = () => {
       setSchedule((prev) => prev.map((s) => (s.id === chosen.id ? { ...s, therapist_id: emptyTherapistId, constraint_violated: violatesRule1 } : s)));
       setMessage({ type: 'success', text: `${patientName} berhasil dipindahkan dari ${fromName} ke ${toName}.` });
     } else {
-      window.alert('Gagal memindahkan: ' + error.message);
+      beriTahu('Gagal memindahkan: ' + error.message);
     }
   };
 
@@ -455,7 +457,7 @@ const RotasiDailySchedule = () => {
     if (!error) {
       setDailySlotMap((prev) => ({ ...prev, [patientId]: newSlotId || null }));
     } else {
-      window.alert('Gagal memindahkan slot: ' + error.message);
+      beriTahu('Gagal memindahkan slot: ' + error.message);
     }
   };
 
@@ -500,7 +502,7 @@ const RotasiDailySchedule = () => {
       } : null).filter(Boolean);
       if (filled.length > 0) {
         const { error } = await supabase.from('rotasi_schedule').insert(filled);
-        if (error) window.alert('Gagal menyimpan riwayat: ' + error.message);
+        if (error) beriTahu('Gagal menyimpan riwayat: ' + error.message);
       }
     }
 
@@ -679,7 +681,7 @@ const RotasiDailySchedule = () => {
       setConfirmed(true);
       setMessage({ type: 'success', text: 'Jadwal berhasil dikonfirmasi dan masuk ke Riwayat.' });
     } else {
-      window.alert('Gagal konfirmasi: ' + error.message);
+      beriTahu('Gagal konfirmasi: ' + error.message);
     }
     setConfirming(false);
   };
@@ -784,7 +786,7 @@ const RotasiDailySchedule = () => {
                 }}
                 onFocus={() => setShowPatientSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowPatientSuggestions(false), 150)}
-                placeholder={selectedSlotId ? 'Ketik nama pasien, klik untuk langsung menambahkan...' : 'Ketik nama pasien untuk mencari...'}
+                placeholder={selectedSlotId ? 'Cari nama, lalu klik' : 'Cari nama pasien'}
                 style={{
                   width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10,
                   border: '1px solid #dbe2ee', fontSize: 13.5, background: '#fff',

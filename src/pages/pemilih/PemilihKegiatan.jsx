@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -66,7 +67,7 @@ const PemilihKegiatan = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus log kegiatan ini?')) return;
+    if (!(await confirmAction('Hapus log kegiatan ini?'))) return;
     const { error } = await supabase.from('pemilih_kegiatan').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();

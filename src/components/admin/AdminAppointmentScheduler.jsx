@@ -185,7 +185,7 @@ action_by_role: 'TEST_ROLE'
 
     if (error) throw error;
 
-    toast({ title: "Appointment Created Successfully" });
+    toast({ title: "Janji temu dibuat" });
 
     setFormData(prev => ({
       ...prev,
@@ -199,7 +199,7 @@ action_by_role: 'TEST_ROLE'
   } catch (error) {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: error.message
     });
   } finally {
@@ -241,12 +241,12 @@ action_by_role: 'TEST_ROLE'
             <form onSubmit={handleSubmit} className="space-y-4">
                {/* Therapist */}
                <div className="space-y-2">
-                  <label className="text-sm font-medium">Therapist</label>
+                  <label className="text-sm font-medium">Terapis</label>
                   <SearchableSelect 
                      options={therapistOptions}
                      value={formData.therapist_id}
                      onChange={(v) => setFormData({...formData, therapist_id: v})}
-                     placeholder="Select therapist..."
+                     placeholder="Pilih terapis…"
                   />
                   {therapistStatus && therapistStatus !== 'aktif' && (
                      <div className="text-xs text-red-500 font-medium px-1">
@@ -258,7 +258,7 @@ action_by_role: 'TEST_ROLE'
                {/* Date Time */}
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                     <label className="text-sm font-medium">Date</label>
+                     <label className="text-sm font-medium">Tanggal</label>
                      <Input type="date" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} />
                   </div>
                   <div className="space-y-2">
@@ -270,7 +270,7 @@ action_by_role: 'TEST_ROLE'
     
                {/* Patient Type */}
                <div className="space-y-2">
-                  <label className="text-sm font-medium">Patient</label>
+                  <label className="text-sm font-medium">Pasien</label>
                   <div className="flex gap-4 mb-2">
                      <label className="flex items-center gap-2 text-sm cursor-pointer">
                         <input type="radio" name="ptype" checked={formData.patient_type === 'registered'} onChange={() => setFormData({...formData, patient_type: 'registered'})} />
@@ -287,7 +287,7 @@ action_by_role: 'TEST_ROLE'
                         options={patientOptions}
                         value={formData.patient_id}
                         onChange={(v) => setFormData({...formData, patient_id: v})}
-                        placeholder="Select patient..."
+                        placeholder="Pilih pasien…"
                      />
                   ) : (
                      <div className="grid grid-cols-2 gap-4">
@@ -298,7 +298,7 @@ action_by_role: 'TEST_ROLE'
                </div>
     
                <div className="space-y-2">
-                  <label className="text-sm font-medium">Notes / Complaint</label>
+                  <label className="text-sm font-medium">Catatan / Keluhan</label>
                   <Textarea value={formData.notes} onChange={(e) => setFormData({...formData, notes: e.target.value})} />
                </div>
     
@@ -315,7 +315,7 @@ action_by_role: 'TEST_ROLE'
             </CardHeader>
             <CardContent>
                 {!formData.therapist_id ? (
-                    <div className="text-center py-8 text-slate-500 text-sm">Select a therapist first</div>
+                    <div className="text-center py-8 text-slate-500 text-sm">Pilih terapis dulu</div>
                 ) : availableSlots.length > 0 ? (
                     <div className="grid grid-cols-3 gap-2">
                         {availableSlots.map((slot, idx) => (

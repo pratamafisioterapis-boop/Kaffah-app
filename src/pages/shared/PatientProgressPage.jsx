@@ -100,12 +100,12 @@ const PatientProgressPage = () => {
       />
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        {PERIODS.map((d) => (
-          <Button key={d} size="sm" variant={d === days ? 'default' : 'outline'} onClick={() => setDays(d)}>
+        <div data-kseg="" className="flex gap-2">{PERIODS.map((d) => (
+          <Button key={d} size="sm" variant={d === days ? 'default' : 'outline'} onClick={() => setDays(d)} aria-pressed={d === days}>
             {d} hari
           </Button>
-        ))}
-        <Button size="sm" variant="outline" onClick={load} disabled={rows === null}>
+        ))}</div>
+        <Button size="sm" variant="outline" className="h-11 rounded-[14px] px-4" onClick={load} disabled={rows === null}>
           <RefreshCw className="h-4 w-4" /><span className="ml-1">Muat ulang</span>
         </Button>
       </div>
@@ -128,13 +128,13 @@ const PatientProgressPage = () => {
           </div>
 
           <div className="space-y-3 rounded-app-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
-            <div className="flex flex-wrap gap-1.5">
+            <div data-kchips="" className="flex flex-wrap gap-1.5">
               {FILTERS.map((f) => (
                 <Button
                   key={f.key}
                   size="sm"
                   variant={f.key === filter ? 'default' : 'outline'}
-                  onClick={() => setFilter(f.key)}
+                  onClick={() => setFilter(f.key)} aria-pressed={f.key === filter}
                   className="h-8 text-xs"
                 >
                   {f.key === 'perlu' && <AlertTriangle className="mr-1 h-3.5 w-3.5" />}
@@ -147,7 +147,7 @@ const PatientProgressPage = () => {
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari nama pasien, No. RM, terapis atau diagnosa"
+                placeholder="Nama, RM, diagnosa"
                 className="pl-8"
               />
             </div>

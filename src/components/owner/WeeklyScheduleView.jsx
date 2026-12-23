@@ -27,14 +27,14 @@ const shortName = (name = '') => name.split(',')[0].trim();
 // Warna pembeda tiap terapis (kelas statis agar ikut ter-generate Tailwind).
 // Hijau (slot kosong) & amber (homecare) sengaja tidak dipakai.
 const PALETTE = [
-  { dot: 'bg-indigo-500', border: 'border-l-indigo-500', card: 'from-indigo-50 border-indigo-200/70', text: 'text-indigo-600', tag: 'bg-indigo-100 text-indigo-700', ring: 'ring-indigo-400' },
-  { dot: 'bg-sky-500', border: 'border-l-sky-500', card: 'from-sky-50 border-sky-200/70', text: 'text-sky-600', tag: 'bg-sky-100 text-sky-700', ring: 'ring-sky-400' },
-  { dot: 'bg-rose-500', border: 'border-l-rose-500', card: 'from-rose-50 border-rose-200/70', text: 'text-rose-600', tag: 'bg-rose-100 text-rose-700', ring: 'ring-rose-400' },
-  { dot: 'bg-violet-500', border: 'border-l-violet-500', card: 'from-violet-50 border-violet-200/70', text: 'text-violet-600', tag: 'bg-violet-100 text-violet-700', ring: 'ring-violet-400' },
-  { dot: 'bg-cyan-500', border: 'border-l-cyan-500', card: 'from-cyan-50 border-cyan-200/70', text: 'text-cyan-700', tag: 'bg-cyan-100 text-cyan-700', ring: 'ring-cyan-400' },
-  { dot: 'bg-fuchsia-500', border: 'border-l-fuchsia-500', card: 'from-fuchsia-50 border-fuchsia-200/70', text: 'text-fuchsia-600', tag: 'bg-fuchsia-100 text-fuchsia-700', ring: 'ring-fuchsia-400' },
+  { dot: 'bg-asli-indigo-500', border: 'border-l-asli-indigo-500', card: 'from-asli-indigo-50 border-asli-indigo-200/70', text: 'text-asli-indigo-600', tag: 'bg-asli-indigo-100 text-asli-indigo-700', ring: 'ring-asli-indigo-400' },
+  { dot: 'bg-asli-sky-500', border: 'border-l-asli-sky-500', card: 'from-asli-sky-50 border-asli-sky-200/70', text: 'text-asli-sky-600', tag: 'bg-asli-sky-100 text-asli-sky-700', ring: 'ring-asli-sky-400' },
+  { dot: 'bg-asli-rose-500', border: 'border-l-asli-rose-500', card: 'from-asli-rose-50 border-asli-rose-200/70', text: 'text-asli-rose-600', tag: 'bg-asli-rose-100 text-asli-rose-700', ring: 'ring-asli-rose-400' },
+  { dot: 'bg-asli-violet-500', border: 'border-l-asli-violet-500', card: 'from-asli-violet-50 border-asli-violet-200/70', text: 'text-asli-violet-600', tag: 'bg-asli-violet-100 text-asli-violet-700', ring: 'ring-asli-violet-400' },
+  { dot: 'bg-asli-cyan-500', border: 'border-l-asli-cyan-500', card: 'from-asli-cyan-50 border-asli-cyan-200/70', text: 'text-asli-cyan-700', tag: 'bg-asli-cyan-100 text-asli-cyan-700', ring: 'ring-asli-cyan-400' },
+  { dot: 'bg-asli-fuchsia-500', border: 'border-l-asli-fuchsia-500', card: 'from-asli-fuchsia-50 border-asli-fuchsia-200/70', text: 'text-asli-fuchsia-600', tag: 'bg-asli-fuchsia-100 text-asli-fuchsia-700', ring: 'ring-asli-fuchsia-400' },
   { dot: 'bg-app-accent', border: 'border-l-app-accent', card: 'from-app-soft border-blue-200/70', text: 'text-app-accent-hover', tag: 'bg-app-accent/15 text-app-accent-hover', ring: 'ring-app-accent-bright' },
-  { dot: 'bg-pink-500', border: 'border-l-pink-500', card: 'from-pink-50 border-pink-200/70', text: 'text-pink-600', tag: 'bg-pink-100 text-pink-700', ring: 'ring-pink-400' },
+  { dot: 'bg-asli-pink-500', border: 'border-l-asli-pink-500', card: 'from-asli-pink-50 border-asli-pink-200/70', text: 'text-asli-pink-600', tag: 'bg-asli-pink-100 text-asli-pink-700', ring: 'ring-asli-pink-400' },
 ];
 
 const Avatar = ({ t, size = 'h-7 w-7', className }) => {
@@ -287,7 +287,7 @@ const WeeklyScheduleView = ({
               </span>
             )}
             {a.is_new_patient && (
-              <span className="ml-1 inline-block translate-y-[-1px] rounded-full bg-emerald-100 px-1.5 text-[9px] font-bold uppercase tracking-wide text-emerald-700">Baru</span>
+              <span className="ml-1 inline-block translate-y-[-1px] rounded-full bg-blue-100 px-1.5 text-[9px] font-bold uppercase tracking-wide text-blue-700">Baru</span>
             )}
           </p>
           {tag && <div className="mt-1">{tag}</div>}

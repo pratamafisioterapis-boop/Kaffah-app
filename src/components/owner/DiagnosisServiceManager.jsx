@@ -312,7 +312,7 @@ setExpandedServices({});
 
   return (
     <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden mt-6">
-      <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col min-[1500px]:flex-row justify-between items-start min-[1500px]:items-center gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
             <FolderTree className="w-5 h-5 text-app-accent" />
@@ -323,8 +323,8 @@ setExpandedServices({});
             {diagnoses.some(d => d.icd10_code && !d.icd_verified) && ` (${diagnoses.filter(d => d.icd10_code && !d.icd_verified).length} saran otomatis perlu ditinjau)`}
           </p>
         </div>
-        <div className="flex gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
+        <div className="flex flex-wrap gap-2 w-full min-[1500px]:w-auto min-[1500px]:flex-nowrap">
+          <div className="relative w-full min-w-0 sm:w-auto sm:flex-1 min-[1500px]:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <Input 
               placeholder="Cari layanan atau diagnosa..." 

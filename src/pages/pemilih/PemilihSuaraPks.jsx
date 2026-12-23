@@ -1525,7 +1525,7 @@ const PksPartaiLain = ({
           <input
             className="p-input"
             style={{ flex: 1, minWidth: 200, maxWidth: 320 }}
-            placeholder="Nama partai baru... (mis. Partai Golkar)"
+            placeholder="Nama partai baru"
             value={newPartyName}
             onChange={(e) => setNewPartyName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addPartyDraft()}

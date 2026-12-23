@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -72,7 +73,7 @@ const SimplePatients = () => {
   }, [patients, search, casesByPatient, onlyAttention]);
 
   const remove = async (p) => {
-    if (!window.confirm(`Hapus pasien ${p.full_name}?`)) return;
+    if (!(await confirmAction(`Hapus pasien ${p.full_name}?`))) return;
     const { error } = await supabase.from('patients').delete().eq('id', p.id);
     if (error) {
       toast({ variant: 'destructive', title: 'Tidak bisa dihapus', description: 'Pasien ini sudah punya kunjungan atau catatan. ' + error.message });

@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Loader2, CheckCircle2, AlertTriangle, RefreshCw, Trash2, Send, Plug, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -171,7 +172,7 @@ const TemplatesTab = () => {
   };
 
   const remove = async (name) => {
-    if (!window.confirm(`Hapus template "${name}"? Semua bahasanya ikut terhapus.`)) return;
+    if (!(await confirmAction(`Hapus template "${name}"? Semua bahasanya ikut terhapus.`))) return;
     try { await waDeleteTemplate(name); await load(); } catch (e) { fail('Gagal menghapus', e); }
   };
 
@@ -290,7 +291,7 @@ const BroadcastTab = () => {
 
   const start = async () => {
     const recipients = parseRecipients();
-    if (!window.confirm(`Kirim "${tpl}" ke ${recipients.length} nomor?`)) return;
+    if (!(await confirmAction(`Kirim "${tpl}" ke ${recipients.length} nomor?`))) return;
     setBusy(true);
     try {
       const r = await waCreateBroadcast({ name, template: tpl, language: 'id', recipients });

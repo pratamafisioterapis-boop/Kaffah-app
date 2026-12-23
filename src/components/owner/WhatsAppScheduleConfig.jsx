@@ -73,7 +73,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
     }
 
     if (result.error) {
-        toast({ variant: "destructive", title: "Error", description: result.error.message });
+        toast({ variant: "destructive", title: "Gagal", description: result.error.message });
     } else {
         setConfig(nextConfig);
         toast({ title: 'Konfigurasi jadwal berhasil disimpan.' });

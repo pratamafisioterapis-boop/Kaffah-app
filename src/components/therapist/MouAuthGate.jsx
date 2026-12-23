@@ -140,7 +140,7 @@ const MouAuthGate = ({ therapist, children }) => {
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="Masukkan kode dari email"
+                placeholder="Kode dari email"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                 className="text-center text-lg tracking-[0.3em]"

@@ -31,12 +31,7 @@ const QUICK_FILTERS = [
 ];
 
 const TYPE_COLOR_PALETTE = [
-  'bg-app-soft text-app-accent-hover border-app-accent/25',
-  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'bg-amber-50 text-amber-700 border-amber-200',
-  'bg-rose-50 text-rose-700 border-rose-200',
-  'bg-sky-50 text-sky-700 border-sky-200',
-  'bg-violet-50 text-violet-700 border-violet-200',
+  'bg-slate-50 text-slate-700 border-slate-200',
 ];
 
 const colorForLabel = (label) => {
@@ -243,14 +238,14 @@ const TherapistPatientHistory = ({ therapist }) => {
     <div className="space-y-6">
 {/* Filter Toolbar */}
       <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap gap-2">
+        <div data-kchips="" className="flex flex-wrap gap-2">
           {QUICK_FILTERS.map((f) => (
             <Button
               key={f.key}
               size="sm"
               variant={activeQuickFilter === f.key ? 'default' : 'outline'}
               className={activeQuickFilter === f.key ? 'bg-app-accent hover:bg-app-accent-hover text-white' : ''}
-              onClick={() => handleQuickFilter(f.key)}
+              onClick={() => handleQuickFilter(f.key)} aria-pressed={activeQuickFilter === f.key}
             >
               {f.label}
             </Button>
@@ -316,7 +311,7 @@ const TherapistPatientHistory = ({ therapist }) => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
               <Input
-                placeholder="Nama pasien, No. RM, atau diagnosa..."
+                placeholder="Nama atau RM"
                 className="pl-10"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}

@@ -123,7 +123,7 @@ const FollowUpCategory = ({ category }) => {
       toast({ title: "Berhasil", description: "Pesan disiapkan dan status diperbarui." });
       setIsPreviewOpen(false);
     } else {
-      toast({ variant: "destructive", title: "Error", description: "Gagal mencatat log pengiriman." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal mencatat log pengiriman." });
     }
     setSending(false);
   };

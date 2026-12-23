@@ -32,9 +32,9 @@ const SuperAdminCsTickets = () => {
         title="Tiket CS Klinik"
         description={'Setujui lewat Telegram: "ok" / "ga", atau /cs.'}
       />
-      <div className="flex gap-2">
+      <div data-kchips="" className="flex gap-2">
         {['terbuka', 'selesai', 'semua'].map((f) => (
-          <button key={f} type="button" onClick={() => setFilter(f)}
+          <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f}
             className={`rounded-full border px-3 py-1 text-sm ${filter === f ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 bg-white text-gray-600'}`}>
             {f === 'terbuka' ? 'Terbuka' : f === 'selesai' ? 'Tertutup' : 'Semua'}
           </button>

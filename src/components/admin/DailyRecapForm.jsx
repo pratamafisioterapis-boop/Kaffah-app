@@ -711,7 +711,7 @@ onSuccess();
 }
 } catch (error) {
 console.error("Submit error:", error);
-toast({ variant: "destructive", title: "Error", description: error.message || "Gagal menyimpan data." });
+toast({ variant: "destructive", title: "Gagal", description: error.message || "Gagal menyimpan data." });
 } finally {
 setIsSubmitting(false);
 }

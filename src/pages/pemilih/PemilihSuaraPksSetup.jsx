@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { fetchAllRows } from '@/lib/supabasePaginate';
@@ -202,7 +203,7 @@ const DapilSection = ({ dapilList, selectedDapil, onSelectDapil, allKelurahanLis
   };
 
   const deleteDapil = async (d) => {
-    if (!window.confirm(`Hapus dapil "${d.nama}"? Ini hanya bisa dilakukan kalau dapil belum punya kelurahan/desa.`)) return;
+    if (!(await confirmAction(`Hapus dapil "${d.nama}"? Ini hanya bisa dilakukan kalau dapil belum punya kelurahan/desa.`))) return;
     const { error } = await supabase.from('pemilih_kecamatan').delete().eq('id', d.id);
     if (error) {
       toast({
@@ -470,7 +471,7 @@ const KelurahanTpsSection = ({ selectedDapil, kelurahanList, year, toast, onChan
   };
 
   const deleteKelurahan = async (k) => {
-    if (!window.confirm(`Hapus kelurahan "${k.nama}"? TPS dan data suaranya ikut terhapus.`)) return;
+    if (!(await confirmAction(`Hapus kelurahan "${k.nama}"? TPS dan data suaranya ikut terhapus.`))) return;
     const { error } = await supabase.from('pemilih_kelurahan').delete().eq('id', k.id);
     if (error) toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
     else { await onChanged(); await fetchCounts(); }
@@ -703,7 +704,7 @@ const CalegSection = ({
   };
 
   const deleteCaleg = async (c) => {
-    if (!window.confirm(`Hapus "${c.candidate_name}" dari caleg ${year}? Data suaranya tetap ada.`)) return;
+    if (!(await confirmAction(`Hapus "${c.candidate_name}" dari caleg ${year}? Data suaranya tetap ada.`))) return;
     const { error } = await supabase.from('pemilih_caleg_master').delete().eq('id', c.id);
     if (error) toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
     else await onChanged();
@@ -748,7 +749,7 @@ const CalegSection = ({
             <input
               className="p-input"
               style={{ flex: 1, minWidth: 200 }}
-              placeholder="Nama partai baru... (mis. Partai Golkar)"
+              placeholder="Nama partai baru"
               value={newPartyName}
               onChange={(e) => setNewPartyName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addPartyDraft()}
@@ -814,7 +815,7 @@ const CalegSection = ({
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4, borderTop: rowsForYear.length ? '1px dashed var(--p-border)' : 'none' }}>
         <input
           type="number" min="1" className="p-input" style={{ width: 100 }}
-          placeholder="No. urut"
+          placeholder="No." aria-label="No. urut"
           value={newNumber} onChange={(e) => setNewNumber(e.target.value)}
         />
         <input

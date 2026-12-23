@@ -10,12 +10,12 @@ import FinanceTile, { TileEmpty, TileLoading } from '@/components/owner/finance/
 import { Donut } from '@/components/owner/finance/charts';
 
 const SERVICE_CONFIG = [
-  { key: 'Musculoskeletal Treatment',         short: 'Musculo',   color: '#6366f1', bg: 'bg-indigo-50',  text: 'text-indigo-600'  },
-  { key: 'Neurological Rehabilitation',       short: 'Neuro',     color: '#8b5cf6', bg: 'bg-violet-50',  text: 'text-violet-600'  },
-  { key: 'Pre-Post Operative Rehabilitation', short: 'Pre-Post',  color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-600' },
-  { key: 'Sport Injury Treatment',            short: 'Sport',     color: '#f59e0b', bg: 'bg-amber-50',   text: 'text-amber-600'   },
-  { key: 'Recovery Treatment',                short: 'Recovery',  color: '#06b6d4', bg: 'bg-cyan-50',    text: 'text-cyan-600'    },
-  { key: 'Cardiorespiratory Physiotherapy',   short: 'Cardio',    color: '#f43f5e', bg: 'bg-rose-50',    text: 'text-rose-600'    },
+  { key: 'Musculoskeletal Treatment',         short: 'Musculo',   color: '#0071e3', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { key: 'Neurological Rehabilitation',       short: 'Neuro',     color: '#5eb5ff', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { key: 'Pre-Post Operative Rehabilitation', short: 'Pre-Post',  color: '#0b3d75', bg: 'bg-blue-50', text: 'text-blue-500' },
+  { key: 'Sport Injury Treatment',            short: 'Sport',     color: '#94a3b8', bg: 'bg-blue-100', text: 'text-blue-900'   },
+  { key: 'Recovery Treatment',                short: 'Recovery',  color: '#2f8ff0', bg: 'bg-blue-50', text: 'text-blue-600'    },
+  { key: 'Cardiorespiratory Physiotherapy',   short: 'Cardio',    color: '#475569', bg: 'bg-slate-100', text: 'text-slate-600'    },
 ];
 
 const ServiceDistributionChart = ({ dateRange, className }) => {
@@ -122,7 +122,7 @@ const ServiceDistributionChart = ({ dateRange, className }) => {
   };
 
   return (
-    <FinanceTile tone="vio" icon={PieChart} title="Distribusi Layanan" className={className}>
+    <FinanceTile tone="acc" icon={PieChart} title="Distribusi Layanan" className={className}>
       {loading ? (
         <TileLoading className="py-14" />
       ) : data.length === 0 ? (

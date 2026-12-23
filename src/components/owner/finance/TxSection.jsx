@@ -68,7 +68,7 @@ const TxSection = ({ tone, icon, title, items = [], kind = 'neutral', loading, o
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari deskripsi, kategori..."
+          placeholder="Cari catatan…"
           aria-label="Cari transaksi"
           className="w-full h-9 pl-9 pr-8 rounded-[10px] border border-slate-200 bg-white text-sm outline-none focus:border-slate-400"
         />

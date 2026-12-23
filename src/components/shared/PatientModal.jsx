@@ -58,6 +58,13 @@ const PHONE_OWNER_RELATIONS = [
 ];
 const PHONE_OWNER_DEFAULT_TITLE = { anak: 'Kak', saudara: 'Kak', cucu: 'Kak', suami: 'Bapak', istri: 'Ibu' };
 
+// Bagian bawah formulir (di luar layar) dipasang sesudah panel tampil, supaya modal langsung muncul.
+const Nanti = ({ children }) => {
+    const [ada, setAda] = useState(false);
+    useEffect(() => { const t = setTimeout(() => React.startTransition(() => setAda(true)), 120); return () => clearTimeout(t); }, []);
+    return ada ? children : <div aria-hidden="true" style={{ height: 900 }} />;
+};
+
 const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess, prefill = null }) => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
@@ -664,6 +671,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                         </div>
                     </div>
 
+                    <Nanti><div className="space-y-5">
                     {/* Row 4: Phone & NIK */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -945,6 +953,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                         )}
                         <input id="ktp" type="file" accept="image/*" className="hidden" onChange={handleKtpChange} />
                     </div>
+                    </div></Nanti>
                 </div>
 
                 <div className="sticky bottom-0 shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 bg-white sm:bg-slate-50/50">

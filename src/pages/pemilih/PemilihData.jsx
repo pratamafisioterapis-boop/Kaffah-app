@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -99,7 +100,7 @@ const PemilihData = () => {
   };
 
   const deleteRow = async (id) => {
-    if (!window.confirm('Hapus data pemilih ini secara permanen?')) return;
+    if (!(await confirmAction('Hapus data pemilih ini secara permanen?'))) return;
     const row = rows.find((r) => r.id === id);
     const { error } = await supabase.from('pemilih_data').delete().eq('id', id);
     if (error) { toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' }); return; }

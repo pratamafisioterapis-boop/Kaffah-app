@@ -25,14 +25,14 @@ import { TONES, CHART_COLORS, fmtShort, fmtRp, fmtPct } from '@/components/owner
 
 const getPaymentMethodStyle = (method = '') => {
   const key = method.toLowerCase();
-  if (key.includes('qris')) return { icon: QrCode, color: 'text-emerald-600', bg: 'bg-emerald-50' };
-  if (key.includes('cash') || key.includes('tunai')) return { icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50' };
-  if (key.includes('transfer') || key.includes('bank')) return { icon: Landmark, color: 'text-indigo-600', bg: 'bg-indigo-50' };
+  if (key.includes('qris')) return { icon: QrCode, color: 'text-blue-700', bg: 'bg-blue-50' };
+  if (key.includes('cash') || key.includes('tunai')) return { icon: Wallet, color: 'text-blue-700', bg: 'bg-blue-50' };
+  if (key.includes('transfer') || key.includes('bank')) return { icon: Landmark, color: 'text-blue-700', bg: 'bg-blue-50' };
   if (key.includes('paket') || key.includes('package')) return { icon: Package, color: 'text-violet-600', bg: 'bg-violet-50' };
   return { icon: HelpCircle, color: 'text-slate-500', bg: 'bg-slate-100' };
 };
 
-const THERAPIST_COLORS = ['#0d9488', '#2563eb', '#7c3aed', '#d97706', '#059669', '#e11d48'];
+const THERAPIST_COLORS = ['#0071e3'];
 
 const Delta = ({ value, inverse = false }) => {
   if (value == null || !Number.isFinite(value)) return null;
@@ -163,7 +163,7 @@ const RevenueOverview = ({ dateRange }) => {
       });
     } catch (error) {
       console.error('Error fetching finance overview:', error);
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat data finance.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat data finance.' });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -380,7 +380,7 @@ const RevenueOverview = ({ dateRange }) => {
           className="col-span-2 md:col-span-2 md:row-span-2"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <Ring pct={ringPct} color={showMargin ? '#059669' : '#d97706'} className="w-[132px] shrink-0 mx-auto sm:mx-0">
+            <Ring pct={ringPct} color={showMargin ? '#1a8443' : '#b96400'} className="w-[132px] shrink-0 mx-auto sm:mx-0">
               <b className="text-2xl font-black tabular-nums leading-none text-app-ink">
                 <AnimatedNumber value={ringPct} format={fmtPct} />
               </b>
@@ -391,8 +391,8 @@ const RevenueOverview = ({ dateRange }) => {
                 <span className="w-2 h-2 rounded-full bg-current" />
                 {isHealthy ? 'Sehat' : 'Waspada'}
               </span>
-              {miniBar('margin', 'Margin', metrics.margin, '#059669')}
-              {miniBar('ratio', 'Biaya / Pendapatan', metrics.ratio, '#d97706')}
+              {miniBar('margin', 'Margin', metrics.margin, '#1a8443')}
+              {miniBar('ratio', 'Biaya / Pendapatan', metrics.ratio, '#b96400')}
             </div>
           </div>
         </FinanceTile>
@@ -402,8 +402,8 @@ const RevenueOverview = ({ dateRange }) => {
         <KpiTile tone="neg" icon={TrendingDown} title="Biaya" value={metrics.totalExpenses} series={series('expense')} inverse className="col-span-1 md:col-span-2" />
 
         {/* Dana paket */}
-        <FinanceTile tone="warn" icon={Package} title="Dana Paket" className="col-span-1 md:col-span-2">
-          <p className="text-[26px] sm:text-3xl font-black tabular-nums leading-none text-amber-600" title={fmtRp(danaPacket.total)}>
+        <FinanceTile tone="vio" icon={Package} title="Dana Paket" className="col-span-1 md:col-span-2">
+          <p className="text-[26px] sm:text-3xl font-black tabular-nums leading-none text-violet-600" title={fmtRp(danaPacket.total)}>
             <AnimatedNumber value={danaPacket.total} format={fmtShort} />
           </p>
           <div className="flex flex-wrap gap-2 mt-3">
@@ -454,7 +454,7 @@ const RevenueOverview = ({ dateRange }) => {
                     >
                       <span className="flex items-center justify-between gap-2 text-[13px] font-bold">
                         <span className="min-w-0 break-words">{pm.method}</span>
-                        <st.icon className="w-4 h-4 shrink-0" />
+                        <st.icon className="w-4 h-4 shrink-0" style={{ color: pm.color }} />
                       </span>
                       <span className="text-lg font-black tabular-nums leading-none" title={fmtRp(pm.amount)}>{fmtShort(pm.amount)}</span>
                       <span className="text-xs opacity-80">{pm.pct}%</span>
@@ -507,7 +507,7 @@ const RevenueOverview = ({ dateRange }) => {
           ) : (
             <>
               <div className="flex h-8 gap-0.5 rounded-xl overflow-hidden bg-slate-100">
-                {[['paket', packageVsNonPackage.paket, '#7c3aed'], ['non', packageVsNonPackage.nonPaket, '#2563eb']].filter(([, v]) => v > 0).map(([k, v, c]) => (
+                {[['paket', packageVsNonPackage.paket, '#7540dc'], ['non', packageVsNonPackage.nonPaket, '#0071e3']].filter(([, v]) => v > 0).map(([k, v, c]) => (
                   <button
                     key={k}
                     type="button"

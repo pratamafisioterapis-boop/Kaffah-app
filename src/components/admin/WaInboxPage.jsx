@@ -41,7 +41,7 @@ const avatarGradient = (t) => {
   if (t.staff_role === 'terapis') return 'from-sky-400 to-blue-600'
   if (t.staff_role) return 'from-violet-400 to-purple-600'
   if (t.is_registered) return 'from-emerald-400 to-green-600'
-  return 'from-orange-400 to-orange-600'
+  return 'from-blue-400 to-blue-600'
 }
 const Avatar = ({ name, t, size = 'w-12 h-12 text-base' }) => (
   <div className={`${size} shrink-0 rounded-full bg-gradient-to-br ${avatarGradient(t)} text-white font-semibold flex items-center justify-center shadow-inner ring-1 ring-white/60`}>
@@ -137,7 +137,7 @@ const Media = ({ msg }) => {
 const StatusTags = ({ t }) => (
   <>
     {t.staff_role && (
-      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md bg-neutral-900 text-orange-400">
+      <span className="text-[10px] font-semibold px-1.5 py-px rounded-md bg-neutral-900 text-blue-400">
         {t.staff_role === 'terapis' ? 'Terapis' : t.staff_role === 'owner' ? 'Owner' : 'Admin'}
       </span>
     )}
@@ -442,23 +442,23 @@ const WaInboxPage = () => {
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
-            className="w-full h-9 rounded-xl bg-slate-900/[0.06] pl-9 pr-3 text-[15px] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-orange-500/40"
+            className="w-full h-9 rounded-xl bg-slate-900/[0.06] pl-9 pr-3 text-[15px] placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500/40"
             placeholder="Cari"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="flex p-0.5 rounded-xl bg-slate-900/[0.06]">
+        <div data-kseg="full" className="flex p-0.5 rounded-xl bg-slate-900/[0.06]">
           {[['all', 'Semua'], ['waba', 'Watzap'], ['bablast', 'Bablast'], ['instagram', 'IG']].map(([v, l]) => (
             <button
               key={v}
               type="button"
-              onClick={() => setFilter(v)}
+              onClick={() => setFilter(v)} aria-pressed={filter === v}
               className={`flex-1 h-7 rounded-[10px] text-[13px] font-medium transition ${filter === v ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
             >{l}</button>
           ))}
         </div>
-        <div className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div data-kchips="" className="flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {QUICK.map(([k, label]) => {
             const on = quick === k;
             const hot = k === 'followup' && quickCounts[k] > 0;
@@ -466,7 +466,7 @@ const WaInboxPage = () => {
               <button
                 key={k}
                 type="button"
-                onClick={() => setQuick(k)}
+                onClick={() => setQuick(k)} aria-pressed={on}
                 className={`shrink-0 h-8 px-3 rounded-full text-[13px] font-medium flex items-center gap-1.5 transition ${on
                   ? 'bg-neutral-900 text-white'
                   : hot ? 'bg-orange-500/15 text-orange-700 ring-1 ring-orange-500/30' : 'bg-white/80 text-neutral-700 ring-1 ring-black/5'}`}
@@ -494,13 +494,13 @@ const WaInboxPage = () => {
               key={`${t.conversation_id}-${t.channel}`}
               type="button"
               onClick={() => openThread(t)}
-              className={`w-full text-left px-4 py-2.5 flex items-center gap-3 transition active:bg-white/70 ${sel ? 'bg-orange-500/10' : 'hover:bg-white/40'}`}
+              className={`w-full text-left px-4 py-2.5 flex items-center gap-3 transition active:bg-white/70 ${sel ? 'bg-blue-500/10' : 'hover:bg-white/40'}`}
             >
               <Avatar name={nameOf(t)} t={t} />
               <div className="min-w-0 flex-1 border-b border-slate-900/[0.06] pb-2.5 -mb-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`text-[16px] truncate ${unread ? 'font-semibold' : 'font-medium'} text-slate-900`}>{nameOf(t)}</span>
-                  <span className={`text-[12px] shrink-0 ${unread ? 'text-orange-600 font-medium' : 'text-slate-500'}`}>{fmtTime(t.last_at)}</span>
+                  <span className={`text-[12px] shrink-0 ${unread ? 'text-blue-600 font-medium' : 'text-slate-500'}`}>{fmtTime(t.last_at)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   {t.last_direction === 'out' && <StatusIcon status={t.last_status} />}
@@ -509,7 +509,7 @@ const WaInboxPage = () => {
                   </span>
                   <span className={`text-[10px] font-semibold px-1.5 py-px rounded-md ${channelOf(t.channel).cls}`}>{channelOf(t.channel).short}</span>
                   {unread && (
-                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-orange-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
+                    <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-white text-[11px] font-semibold flex items-center justify-center">{t.unread_count}</span>
                   )}
                 </div>
                 {(t.staff_role || !t.is_registered || t.lead_status) && (
@@ -533,14 +533,14 @@ const WaInboxPage = () => {
       ) : (
         <>
           <div className={`px-2 pt-[max(env(safe-area-inset-top),0.5rem)] pb-2 flex items-center gap-1 ${GLASS} rounded-none ring-0 border-b border-white/50`}>
-            <button type="button" onClick={closeThread} aria-label="Kembali" className="md:hidden h-10 pl-1 pr-2 flex items-center text-orange-600 active:opacity-60">
+            <button type="button" onClick={closeThread} aria-label="Kembali" className="md:hidden h-10 pl-1 pr-2 flex items-center text-blue-600 active:opacity-60">
               <ChevronLeft className="w-7 h-7" />
             </button>
             <Avatar name={nameOf(active)} t={active} size="w-10 h-10 text-sm" />
             <button type="button" onClick={openRename} className="min-w-0 flex-1 text-left ml-1.5 group" aria-label="Ubah nama">
               <span className="flex items-center gap-1.5">
                 <span className="font-semibold text-[16px] text-slate-900 truncate">{nameOf(active)}</span>
-                <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-orange-600" />
+                <Pencil className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-blue-600" />
               </span>
               <span className="block text-[12px] text-slate-500 truncate">
                 {contactIdOf(active)} • {channelOf(active.channel).label}
@@ -614,14 +614,14 @@ const WaInboxPage = () => {
                 onKeyDown={onKeyDown}
                 disabled={!canReply || sending}
                 placeholder={canReply ? `Pesan lewat ${channelOf(active.channel).label}` : 'Tidak bisa membalas'}
-                className="flex-1 resize-none rounded-[22px] bg-white/80 ring-1 ring-white/70 px-4 py-2 text-[16px] leading-6 outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 max-h-[132px]"
+                className="flex-1 resize-none rounded-[22px] bg-white/80 ring-1 ring-white/70 px-4 py-2 text-[16px] leading-6 outline-none focus:ring-2 focus:ring-blue-500/40 disabled:opacity-50 max-h-[132px]"
               />
               <button
                 type="button"
                 onClick={send}
                 disabled={!canReply || sending || !text.trim()}
                 aria-label="Kirim"
-                className="w-10 h-10 shrink-0 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-md disabled:opacity-40 active:scale-95 transition"
+                className="w-10 h-10 shrink-0 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md disabled:opacity-40 active:scale-95 transition"
               >
                 {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 -ml-0.5" />}
               </button>

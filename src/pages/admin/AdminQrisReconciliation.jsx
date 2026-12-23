@@ -669,7 +669,7 @@ const AdminQrisReconciliation = () => {
 
   return (
     <div
-      className="space-y-5 p-4 md:p-6 max-w-4xl mx-auto"
+      className="space-y-5 p-0 md:p-6 max-w-4xl mx-auto"
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(false); }}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}

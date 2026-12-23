@@ -90,8 +90,8 @@ const OwnerPackageStatusManagement = () => {
       console.error("Error fetching package data:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Failed to load package data."
+        title: "Gagal",
+        description: "Gagal memuat data paket."
       });
     } finally {
       setLoading(false);
@@ -176,7 +176,7 @@ const OwnerPackageStatusManagement = () => {
         if (error) throw error;
 
         toast({
-            title: "Success",
+            title: "Berhasil",
             description: `Deleted ${idsToDelete.length} package(s).`
         });
         fetchData();
@@ -184,7 +184,7 @@ const OwnerPackageStatusManagement = () => {
     } catch (error) {
         toast({
             variant: "destructive",
-            title: "Delete Failed",
+            title: "Gagal Menghapus",
             description: error.message
         });
     } finally {
@@ -279,7 +279,7 @@ const OwnerPackageStatusManagement = () => {
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
             <RefreshCw className="w-6 h-6 animate-spin mb-2" />
-            <p>Loading package data...</p>
+            <p>Memuat data paket…</p>
           </div>
         ) : filteredPackages.length === 0 ? (
           <div className="py-16 text-center text-slate-500 italic bg-white rounded-md border">
@@ -393,7 +393,7 @@ const OwnerPackageStatusManagement = () => {
                     <TableCell colSpan={7} className="h-32 text-center">
                         <div className="flex flex-col items-center justify-center text-slate-500">
                             <RefreshCw className="w-6 h-6 animate-spin mb-2" />
-                            <p>Loading package data...</p>
+                            <p>Memuat data paket…</p>
                         </div>
                     </TableCell>
                 </TableRow>

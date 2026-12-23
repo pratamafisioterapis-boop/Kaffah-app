@@ -261,7 +261,7 @@ export const FeedbackManagementContent = () => {
                 <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <Input
                   className="pl-9"
-                  placeholder="Cari pasien (nama / no. HP / no. RM)"
+                  placeholder="Nama, HP, atau RM"
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
                 />
@@ -369,7 +369,7 @@ export const FeedbackManagementContent = () => {
                   <p className="text-xs text-slate-500 break-words">
                     {[row.nickname && `Panggilan: ${row.nickname}`, row.phone, row.rm && `RM ${row.rm}`].filter(Boolean).join(' · ') || 'Identitas pasien tidak tertaut'}
                   </p>
-                  <div className="flex items-center gap-1.5 mt-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                     <div className="flex items-center gap-0.5">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
@@ -378,7 +378,7 @@ export const FeedbackManagementContent = () => {
                         />
                       ))}
                     </div>
-                    <span className="text-xs text-slate-500">{formatDateIndonesian(response.created_at)}</span>
+                    <span className="whitespace-nowrap text-xs text-slate-500">{formatDateIndonesian(response.created_at)}</span>
                   </div>
                   {clinicId !== KAFFAH_CLINIC_ID && (isQuestionnaire || response.rating >= 4) && (
                     response.google_review_clicked_at ? (

@@ -410,7 +410,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
 
         <div className="space-y-1.5">
           <Label>Alasan</Label>
-          <div className="flex flex-wrap gap-1.5">
+          <div data-kchips="" className="flex flex-wrap gap-1.5">
             {LEAVE_TYPES.map((t) => {
               const locked = t.value === 'annual' && firstYear;
               return (
@@ -418,7 +418,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
                   key={t.value}
                   type="button"
                   disabled={locked}
-                  onClick={() => setForm((f) => ({ ...f, leaveType: t.value }))}
+                  onClick={() => setForm((f) => ({ ...f, leaveType: t.value }))} aria-pressed={form.leaveType === t.value}
                   className={cn(
                     'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors',
                     form.leaveType === t.value ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300',

@@ -38,24 +38,24 @@ const OperationalDashboardUI = ({
     {
       label: 'Total Sesi', value: totalSessions, badge: 'Periode', icon: Activity, tone: 'acc', wide: true,
       breakdown: [
-        { label: 'Paket', value: packageSessions, percent: pct(packageSessions, totalSessions), bar: 'bg-emerald-500', text: 'text-emerald-600' },
-        { label: 'Non Paket', value: nonPackageSessions, percent: pct(nonPackageSessions, totalSessions), bar: 'bg-amber-500', text: 'text-amber-600' },
+        { label: 'Paket', value: packageSessions, percent: pct(packageSessions, totalSessions), bar: 'bg-violet-500', text: 'text-violet-600' },
+        { label: 'Non Paket', value: nonPackageSessions, percent: pct(nonPackageSessions, totalSessions), bar: 'bg-blue-400', text: 'text-blue-600' },
       ],
     },
-    { label: 'Total Pasien', value: totalPatients, badge: 'Unik', icon: Users, tone: 'ind' },
+    { label: 'Total Pasien', value: totalPatients, badge: 'Unik', icon: Users, tone: 'acc' },
     { label: 'Total Paket', value: totalPackages, badge: 'Aktif', icon: Package, tone: 'vio' },
   ];
 
   const patientsToday = newPatientsToday + returningPatientsToday;
   const todayKPIs = [
-    { key: 'sess', label: 'Sesi Hari Ini', value: todaySessions, icon: Calendar, tone: 'pos', detail: `Selesai ${completedSessions}, berjalan ${ongoingSessions}` },
+    { key: 'sess', label: 'Sesi Hari Ini', value: todaySessions, icon: Calendar, tone: 'acc', detail: `Selesai ${completedSessions}, berjalan ${ongoingSessions}` },
     { key: 'ongoing', label: 'Sedang Berjalan', value: ongoingSessions, icon: PlayCircle, tone: 'warn', detail: `${pct(ongoingSessions, todaySessions)}% dari sesi hari ini` },
     { key: 'done', label: 'Selesai', value: completedSessions, icon: CheckCircle, tone: 'pos', detail: `${pct(completedSessions, todaySessions)}% dari sesi hari ini` },
     { key: 'cancel', label: 'Dibatalkan', value: cancelledAppointments, icon: XCircle, tone: 'neg', valueCls: 'text-rose-600', detail: `${pct(cancelledAppointments, todaySessions)}% dari sesi hari ini` },
     { key: 'therapists', label: 'Terapis Aktif', value: activeTherapists, icon: UserCheck, tone: 'acc', detail: 'Bertugas hari ini' },
-    { key: 'empty', label: 'Slot Kosong', value: emptySlots, icon: Clock, tone: 'warn', valueCls: 'text-orange-600', detail: 'Masih bisa diisi hari ini' },
-    { key: 'new', label: 'Pasien Baru', value: newPatientsToday, icon: UserPlus, tone: 'sky', detail: `${pct(newPatientsToday, patientsToday)}% pasien hari ini` },
-    { key: 'old', label: 'Pasien Lama', value: returningPatientsToday, icon: UserCog, tone: 'ind', detail: `${pct(returningPatientsToday, patientsToday)}% pasien hari ini` },
+    { key: 'empty', label: 'Slot Kosong', value: emptySlots, icon: Clock, tone: 'pos', detail: 'Masih bisa diisi hari ini' },
+    { key: 'new', label: 'Pasien Baru', value: newPatientsToday, icon: UserPlus, tone: 'acc', detail: `${pct(newPatientsToday, patientsToday)}% pasien hari ini` },
+    { key: 'old', label: 'Pasien Lama', value: returningPatientsToday, icon: UserCog, tone: 'net', detail: `${pct(returningPatientsToday, patientsToday)}% pasien hari ini` },
   ];
 
   if (isLoading) {
@@ -118,7 +118,7 @@ const OperationalDashboardUI = ({
 
       {/* Hari ini */}
       <FinanceTile
-        tone="pos"
+        tone="acc"
         icon={Calendar}
         title="Hari Ini"
         className="col-span-2 md:col-span-4 lg:col-span-4"
@@ -139,15 +139,15 @@ const OperationalDashboardUI = ({
                 onClick={() => setSelected(active ? null : key)}
                 aria-pressed={active}
                 className={cn(
-                  'flex items-center gap-2.5 p-3 rounded-2xl text-left min-w-0 border transition-[transform,border-color] active:scale-[0.97]',
+                  'flex items-center gap-2 p-2.5 min-[1280px]:gap-2.5 min-[1280px]:p-3 rounded-2xl text-left min-w-0 border transition-[transform,border-color] active:scale-[0.97]',
                   t.soft, t.text, active ? 'border-current' : 'border-transparent'
                 )}
               >
-                <span className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 min-[1280px]:w-9 min-[1280px]:h-9 rounded-xl bg-white flex items-center justify-center shrink-0">
                   <Icon className="w-[18px] h-[18px]" />
                 </span>
                 <span className="min-w-0">
-                  <b className={cn('block text-2xl font-black leading-none tabular-nums', valueCls || 'text-slate-900')}>{formatInt(value)}</b>
+                  <b className={cn('block text-xl min-[1280px]:text-2xl font-black leading-none tabular-nums', valueCls || 'text-slate-900')}>{formatInt(value)}</b>
                   <span className="block text-xs font-medium mt-1 break-words">{label}</span>
                   {active && <span className="block text-[10.5px] opacity-80 mt-0.5 break-words">{detail}</span>}
                 </span>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Plus, Upload, Trash2, AlertTriangle
+  Plus, Upload, Trash2, AlertTriangle, Star
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
@@ -32,6 +32,7 @@ const PatientManagement = () => {
   const { toast } = useToast();
   const [clinicId, setClinicId] = useState(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("list");
   
   // Dialog States
@@ -64,7 +65,7 @@ const PatientManagement = () => {
 
   const handleSavePatient = async (patientData) => {
     if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "Anda harus login untuk melakukan aksi ini." });
+      toast({ variant: "destructive", title: "Gagal", description: "Anda harus login untuk melakukan aksi ini." });
       return;
     }
 
@@ -146,7 +147,7 @@ const PatientManagement = () => {
           }
         } catch (err) {
           console.error("Delete error:", err);
-          toast({ variant: "destructive", title: "Error", description: "Terjadi kesalahan saat menghapus data." });
+          toast({ variant: "destructive", title: "Gagal", description: "Terjadi kesalahan saat menghapus data." });
         } finally {
           setDeleteDialogOpen(false);
           setPatientToDelete(null);
@@ -194,7 +195,15 @@ const PatientManagement = () => {
             
             {activeTab === "list" && (
                <div className="flex flex-wrap gap-2">
-                 {userDetails?.clinic_id === KAFFAH_CLINIC_ID && <GoogleReviewBulkMark />}
+                 {userDetails?.clinic_id === KAFFAH_CLINIC_ID && (
+                   <>
+                     <Button variant="outline" onClick={() => setIsReviewOpen(true)}>
+                       <Star className="w-4 h-4 mr-2" />
+                       Tandai Sudah Review Google
+                     </Button>
+                     <GoogleReviewBulkMark open={isReviewOpen} setOpen={setIsReviewOpen} />
+                   </>
+                 )}
                  <Button onClick={handleAddNewClick} className="bg-app-accent hover:bg-app-accent-hover">
                    <Plus className="w-4 h-4 mr-2" />
                    Tambah Pasien Manual

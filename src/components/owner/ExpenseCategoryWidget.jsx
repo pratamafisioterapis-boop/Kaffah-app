@@ -58,7 +58,7 @@ const ExpenseCategoryWidget = ({ dateRange, className }) => {
   const current = categories.find(c => c.key === selected);
 
   return (
-    <FinanceTile tone="warn" icon={PieIcon} title="Pengeluaran per Kategori" className={className}>
+    <FinanceTile tone="neg" icon={PieIcon} title="Pengeluaran per Kategori" className={className}>
       {loading ? (
         <TileLoading />
       ) : categories.length === 0 ? (

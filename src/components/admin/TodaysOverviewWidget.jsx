@@ -144,7 +144,7 @@ const TodaysOverviewWidget = () => {
         title="Total Slot Kosong" 
         value={metrics.emptySlots} 
         icon={Clock} 
-        colorClass="bg-amber-500" 
+        colorClass="bg-emerald-500" 
         loading={loading} 
       />
     </div>

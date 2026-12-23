@@ -19,14 +19,14 @@ const PreviewModal = ({ isOpen, onClose, template }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-sm p-0 overflow-hidden bg-[#E5DDD5]">
+      <DialogContent hideClose className="max-w-sm p-0 overflow-hidden bg-[#E5DDD5]">
         <div className="bg-[#075E54] p-4 text-white flex justify-between items-center shadow-md">
           <div className="flex items-center gap-3">
              <div className="w-8 h-8 rounded-full bg-slate-200/20 flex items-center justify-center">
                 <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/1200px-WhatsApp.svg.png" className="w-5 h-5" alt="WA" />
              </div>
              <div>
-                <h3 className="font-bold text-sm">WhatsApp Preview</h3>
+                <h3 className="font-bold text-sm">Pratinjau WhatsApp</h3>
                 <p className="text-xs text-green-100">Simulasi Pesan</p>
              </div>
           </div>

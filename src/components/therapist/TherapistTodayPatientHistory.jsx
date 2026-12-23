@@ -9,12 +9,7 @@ import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
 import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
 
 const TYPE_COLOR_PALETTE = [
-  'bg-app-soft text-app-accent-hover border-app-accent/25',
-  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'bg-amber-50 text-amber-700 border-amber-200',
-  'bg-rose-50 text-rose-700 border-rose-200',
-  'bg-sky-50 text-sky-700 border-sky-200',
-  'bg-violet-50 text-violet-700 border-violet-200',
+  'bg-slate-50 text-slate-700 border-slate-200',
 ];
 
 export const colorForLabel = (label) => {
@@ -122,7 +117,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
           : r)));
       }
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: err.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: err.message });
     } finally {
       setActionLoadingId(null);
     }
@@ -179,12 +174,12 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-3 pt-4 lg:px-5">
         <h3 className="text-[17px] font-extrabold text-app-ink">Pasien hari ini</h3>
-        <div className="grid flex-1 grid-flow-col auto-cols-fr gap-[3px] rounded-[11px] border border-app-border bg-[#F5F9FC] p-[3px] max-sm:basis-full sm:flex-none" role="group" aria-label="Filter pasien">
+        <div data-kseg="" className="grid flex-1 grid-flow-col auto-cols-fr gap-[3px] rounded-[11px] border border-app-border bg-[#F5F9FC] p-[3px] max-sm:basis-full sm:flex-none" role="group" aria-label="Filter pasien">
           {[['all', 'Semua'], ['wait', 'Menunggu'], ['done', 'Selesai']].map(([k, l]) => (
             <button
               key={k}
               type="button"
-              onClick={() => setFilter(k)}
+              onClick={() => setFilter(k)} aria-pressed={filter === k}
               className={cn('min-h-8 rounded-lg px-3 text-[13px] font-bold transition', filter === k ? 'bg-white text-app-ink shadow-[0_1px_3px_rgba(10,40,60,.2)]' : 'text-app-muted')}
             >
               {l}

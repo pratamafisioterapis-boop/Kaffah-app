@@ -343,16 +343,16 @@ const rawMonthlyRecaps = recapsRes.data || [];
       </div>
 
       {/* ── Row 1: stat cards ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div data-kmet className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <StatCard
           label="Hari Ini"
           value={metrics.todayAppointments}
           sub="Sesi terapi hari ini"
           Icon={Calendar}
-          iconBox="bg-emerald-50"
-          iconColor="text-emerald-600"
+          iconBox="bg-blue-50"
+          iconColor="text-blue-600"
           barTrack="bg-slate-100"
-          barColor="bg-emerald-400"
+          barColor="bg-blue-400"
           progress={Math.min(metrics.todayAppointments * 10, 100)}
         />
 
@@ -413,7 +413,7 @@ const rawMonthlyRecaps = recapsRes.data || [];
       </div>
 
       {/* ── Row 2: hari kerja & ketidakhadiran periode (kartu absensi hanya muncul bila ada) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div data-kmet className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {absenceCards.map(({ key, label, value, sub, Icon, box, icon, onClick }, i) => (
           <StatCard
             key={key}

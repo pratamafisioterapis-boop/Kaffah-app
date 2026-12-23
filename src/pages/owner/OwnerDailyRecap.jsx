@@ -315,7 +315,7 @@ const OwnerDailyRecap = () => {
           fetchRecaps();
           toast({ title: "Started", description: "Waktu mulai sesi berhasil disimpan." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Error", description: "Gagal menyimpan waktu mulai." });
+          toast({ variant: "destructive", title: "Gagal", description: "Gagal menyimpan waktu mulai." });
       } finally { setActionLoadingId(null); }
   };
 
@@ -328,7 +328,7 @@ const OwnerDailyRecap = () => {
           fetchRecaps();
           toast({ title: "Ended", description: "Waktu selesai sesi berhasil disimpan." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Error", description: "Gagal menyimpan waktu selesai." });
+          toast({ variant: "destructive", title: "Gagal", description: "Gagal menyimpan waktu selesai." });
       } finally { setActionLoadingId(null); }
   };
 

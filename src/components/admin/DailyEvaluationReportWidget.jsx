@@ -128,7 +128,7 @@ const DailyEvaluationReportWidget = () => {
             <Table>
               <TableHeader className="sticky top-0 bg-white z-10 shadow-sm">
                 <TableRow>
-                  <TableHead className="w-[70%]">Physiotherapist Name</TableHead>
+                  <TableHead className="w-[70%]">Nama Fisioterapis</TableHead>
                   <TableHead className="text-right">Unfilled Count</TableHead>
                 </TableRow>
               </TableHeader>

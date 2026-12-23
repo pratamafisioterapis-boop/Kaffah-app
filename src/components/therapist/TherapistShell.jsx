@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
+import { JudulPulau } from '@/gaya/Pulau';
+import { Dock, MenuBar, warna } from '@/gaya/Dock';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
@@ -31,7 +33,6 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   const location = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [railPinned, setRailPinned] = useState(false);
   const iconFor = (item) => iconMap[item.icon] || iconMap.Home;
 
   useEffect(() => { loadFontStylesheet('therapist-fonts', THERAPIST_FONTS); }, []);
@@ -72,13 +73,6 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
     .map((g) => ({ name: g, items: navItems.filter((i) => groupOf(i) === g) }))
     .filter((g) => g.items.length > 0);
 
-  const railItemClass = (active) => cn(
-    'relative flex h-11 shrink-0 items-center gap-3.5 rounded-app px-[15px] text-sm font-semibold transition-colors',
-    active ? 'bg-app-soft text-app-accent' : 'text-app-muted hover:bg-slate-50 hover:text-app-accent',
-  );
-  const railLabel = 'whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100';
-  const pinned = railPinned ? 'w-[248px] shadow-2xl [&_.rail-label]:opacity-100' : 'w-[76px]';
-
   const renderTab = (item) => {
     const Icon = iconFor(item);
     const active = isActive(item);
@@ -99,63 +93,15 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
 
   return (
     <div className={cn('tv2 min-h-screen w-full overflow-x-hidden', sport ? 'tv2-sport bg-[#EDF3F7]' : 'bg-[#EDF3F7]')}>
-      {/* Rail desktop */}
-      <aside
-        className={cn('group fixed inset-y-0 left-0 z-50 hidden flex-col gap-1 overflow-hidden border-r border-app-border bg-white px-3 py-3.5 transition-[width,box-shadow] duration-300 lg:flex hover:w-[248px] hover:shadow-2xl focus-within:w-[248px]', pinned)}
-        aria-label="Menu utama"
-      >
-        <button type="button" onClick={() => setRailPinned((v) => !v)} className="mb-2 flex h-12 shrink-0 items-center gap-3 rounded-app text-left" aria-label="Lebarkan atau ciutkan menu" aria-pressed={railPinned}>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-app border border-app-border bg-white">
-            {clinicInfo?.logo_url
-              ? <img src={clinicInfo.logo_url} alt="" className="h-full w-full object-contain p-1" />
-              : <span className="text-lg font-extrabold text-app-accent">{(clinicInfo?.name || 'K').charAt(0)}</span>}
-          </span>
-          <span className={cn('rail-label min-w-0', railLabel)}>
-            <span className="block truncate text-sm font-extrabold leading-tight text-app-ink">{clinicInfo?.name || 'Klinik'}</span>
-            <span className="block text-xs font-medium text-app-muted">Akun terapis</span>
-          </span>
-        </button>
-
-        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {navItems.map((item) => {
-            const Icon = iconFor(item);
-            const active = isActive(item);
-            const inner = (
-              <>
-                {active && <span className="absolute -left-3 bottom-2.5 top-2.5 w-1 rounded-r bg-app-accent" />}
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className={cn('rail-label', railLabel)}>{item.label}</span>
-              </>
-            );
-            return item.onClick ? (
-              <button key={item.label} type="button" title={item.label} onClick={() => item.onClick()} className={cn(railItemClass(false), 'text-left')}>{inner}</button>
-            ) : (
-              <NavLink key={item.path} to={item.path} end={item.path === '/therapist'} title={item.label} className={railItemClass(active)} aria-current={active ? 'page' : undefined}>{inner}</NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="mt-1 flex shrink-0 flex-col gap-1 border-t border-app-border pt-2">
-          <div className="flex h-11 items-center gap-3.5 px-1.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-accent text-xs font-extrabold text-white">{initialsOf(userName)}</span>
-            <span className={cn('rail-label min-w-0', railLabel)}>
-              <span className="block truncate text-[13px] font-bold leading-tight text-app-ink">{typeof userName === 'string' ? userName.split(',')[0] : 'Terapis'}</span>
-              <span className="block text-xs text-app-muted">Fisioterapis</span>
-            </span>
-          </div>
-          <button type="button" onClick={onLogout} title="Keluar Aplikasi" className={cn(railItemClass(false), 'text-red-500 hover:bg-red-50 hover:text-red-600')}>
-            <LogOut className="h-5 w-5 shrink-0" />
-            <span className={cn('rail-label', railLabel)}>Keluar Aplikasi</span>
-          </button>
-        </div>
-      </aside>
-
+      <MenuBar clinic={clinicInfo?.name || 'Klinik'} nama={typeof userName === 'string' ? userName.split(',')[0] : 'Terapis'} />
+      <Dock items={navItems} iconFor={iconFor} isActive={isActive} go={go} onLogout={onLogout} />
       <main className="min-h-screen w-full max-w-full lg:pl-[76px]">
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
-            <DashboardTopbar variant="v2" minimal={sport} role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
+            <DashboardTopbar variant="v2" minimal role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
             {topSlot}
           </div>
+          <JudulPulau path={location.pathname} />
           {children}
         </div>
       </main>
@@ -203,7 +149,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
                           onClick={() => go(item)}
                           className={cn('flex items-center gap-2.5 rounded-app border p-2.5 text-left text-[13.5px] font-semibold leading-tight active:scale-95', active ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-[#F5F9FC] text-app-ink')}
                         >
-                          <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-app-sm', active ? 'bg-app-accent text-white' : 'bg-app-soft text-app-accent')}><Icon className="h-[19px] w-[19px]" /></span>
+                          <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-app-sm', active ? 'bg-app-accent text-white' : 'bg-app-soft text-app-accent')} style={warna(navItems.indexOf(item))}><Icon className="h-[19px] w-[19px]" /></span>
                           {item.label}
                         </motion.button>
                       );

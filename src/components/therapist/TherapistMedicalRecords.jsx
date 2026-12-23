@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { id as idLoc } from 'date-fns/locale';
 import { getMedicalRecords } from '@/lib/api';
 import { getTherapistVisits, isSoapOpenForVisit } from '@/lib/therapistDataUtils';
 import { Card } from '@/components/ui/card';
@@ -325,6 +326,7 @@ const paginatedList = sortedList.slice(
               Reset Tanggal
             </Button>
           )}
+          <div data-kstep className="inline-flex shrink-0 items-center gap-1">
           <Button
             variant="outline"
             size="icon"
@@ -348,12 +350,13 @@ const paginatedList = sortedList.slice(
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </Button>
+          </div>
         </div>
       </div>
 
       <div className={cn("bg-white rounded-app-sm border shadow-sm flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-end", isOwnerView ? "p-2" : "p-4")}>
          <div className="w-full sm:w-48 space-y-1"><label className="text-xs font-semibold text-slate-500">Status Kelengkapan</label><Select value={statusFilter} onValueChange={handleFilterChange}><SelectTrigger><SelectValue placeholder="Filter Status" /></SelectTrigger><SelectContent><SelectItem value="all">Semua Pasien</SelectItem><SelectItem value="unfilled">Belum Diisi + Belum Lengkap</SelectItem><SelectItem value="empty">Belum Diisi</SelectItem><SelectItem value="incomplete">Belum Lengkap</SelectItem><SelectItem value="complete">Sudah Lengkap</SelectItem></SelectContent></Select></div>
-         <div className="flex-1 w-full space-y-1"><label className="text-xs font-semibold text-slate-500">Cari Pasien</label><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" /><Input placeholder="Ketik nama pasien untuk cari di semua periode..." className="pl-10" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div></div>
+         <div className="flex-1 w-full space-y-1"><label className="text-xs font-semibold text-slate-500">Cari Pasien</label><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" /><Input placeholder="Cari di semua periode" className="pl-10" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div></div>
       </div>
 
       {/* ── Tampilan Mobile (narrow) ── */}
@@ -405,7 +408,7 @@ const paginatedList = sortedList.slice(
                   <p className="text-xs text-slate-500">{item.medical_record_number || '-'}</p>
                   {latestVisit && (
                     <p className="text-xs text-slate-500 mt-1">
-                      Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy')}</span>
+                      Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc })}</span>
                     </p>
                   )}
                 </div>
@@ -458,7 +461,7 @@ const paginatedList = sortedList.slice(
                           <span className="text-xs text-slate-500">{item.medical_record_number || '-'}</span>
                         </div>
                       </TableCell>
-                      <TableCell><span className="text-slate-600 font-medium text-sm">{latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy') : '-'}</span></TableCell>
+                      <TableCell><span className="text-slate-600 font-medium text-sm">{latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc }) : '-'}</span></TableCell>
                       <TableCell>
                         {item.status === 'complete' && (<div className="flex items-center gap-2"><Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100 font-medium shadow-none"><CheckCircle2 className="w-3 h-3 mr-1" /> Lengkap</Badge><span className="text-xs text-slate-500">Semua kunjungan tercatat</span></div>)}
                         {item.status === 'incomplete' && (<div className="flex items-center gap-2"><Badge variant="secondary" className="bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100 font-medium shadow-none"><AlertCircle className="w-3 h-3 mr-1" /> Belum Lengkap</Badge><span className="text-xs font-medium text-amber-600">{item.missingCount} kunjungan belum di-SOAP</span></div>)}
@@ -481,7 +484,7 @@ const paginatedList = sortedList.slice(
       disabled={currentPage === 1}
       onClick={() => setCurrentPage(prev => prev - 1)}
     >
-      Previous
+      Sebelumnya
     </Button>
 
     <div className="text-sm text-slate-600 px-2">
@@ -494,7 +497,7 @@ const paginatedList = sortedList.slice(
       disabled={currentPage === totalPages}
       onClick={() => setCurrentPage(prev => prev + 1)}
     >
-      Next
+      Berikutnya
     </Button>
 
   </div>

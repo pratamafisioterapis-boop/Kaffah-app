@@ -5,7 +5,7 @@ import { fmtShort, fmtPct } from '@/components/owner/finance/financeTheme';
 import { cn } from '@/lib/utils';
 
 const MONTH_OPTIONS = [3, 6, 12];
-const VIOLET = '#7c3aed';
+const VIOLET = '#0071e3';
 
 // Data bulanan (`monthly`, 12 bulan) dihitung di useMonthlyFinance dan dipakai
 // bersama KPI di RevenueOverview; widget ini hanya mengiris 3/6/12 bulan.
@@ -62,7 +62,7 @@ const ProfitMarginTrendWidget = ({ monthly = [], loading = false, className }) =
   );
 
   return (
-    <FinanceTile tone="vio" icon={LineChartIcon} title="Tren Margin" action={rangeChips} className={className}>
+    <FinanceTile tone="acc" icon={LineChartIcon} title="Tren Margin" action={rangeChips} className={className}>
       {loading && monthly.length === 0 ? (
         <TileLoading />
       ) : !hasAnyData || !cur ? (

@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 
@@ -139,14 +141,14 @@ const RotasiHistory = () => {
   }, [groupedByDate, search, filterTherapist, patientMap, therapistMap]);
 
   const handleDelete = async (date) => {
-    if (!window.confirm(`Hapus riwayat ${new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}? Pembagian terapis hari itu hilang permanen.`)) return;
+    if (!(await confirmAction(`Hapus riwayat ${new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}? Pembagian terapis hari itu hilang permanen.`))) return;
     setDeletingDate(date);
     const { error } = await supabase.from('rotasi_schedule').delete().eq('visit_date', date).eq('confirmed', true);
     if (!error) {
       setAllSchedule((prev) => prev.filter((s) => s.visit_date !== date));
       if (expandedDate === date) setExpandedDate(null);
     } else {
-      window.alert('Gagal menghapus: ' + error.message);
+      beriTahu('Gagal menghapus: ' + error.message);
     }
     setDeletingDate(null);
   };

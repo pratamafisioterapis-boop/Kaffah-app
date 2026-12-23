@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 // Cincin progres (0-100). Isi tengah diberikan lewat children.
-export const Ring = ({ pct = 0, color = '#059669', className, children }) => {
+export const Ring = ({ pct = 0, color = '#1a8443', className, children }) => {
   const C = 2 * Math.PI * 48;
   const dash = (Math.min(Math.abs(pct), 100) / 100) * C;
   return (
@@ -21,7 +21,7 @@ export const Ring = ({ pct = 0, color = '#059669', className, children }) => {
 };
 
 // Sparkline dengan area & titik akhir.
-export const Spark = ({ values = [], color = '#059669', className, label = 'Tren' }) => {
+export const Spark = ({ values = [], color = '#1a8443', className, label = 'Tren' }) => {
   if (values.length < 2) return null;
   const w = 200, h = 44, pad = 4;
   const mn = Math.min(...values), mx = Math.max(...values), rng = mx - mn || 1;

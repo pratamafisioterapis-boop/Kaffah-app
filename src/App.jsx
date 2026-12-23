@@ -5,6 +5,7 @@ import Loader from "@/components/shared/Loader";
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { AuthProvider, useAuth } from '@/contexts/SupabaseAuthContext';
+import Gaya from '@/gaya/Gaya';
 import { Toaster } from '@/components/ui/toaster';
 import ConfirmHost from '@/components/shared/ConfirmHost';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -446,6 +447,7 @@ function App() {
             </Helmet>
           )}
           <Router>
+            <Gaya />
             <DomainGuard />
             <AppSplashGate />
             <ImpersonationBanner />

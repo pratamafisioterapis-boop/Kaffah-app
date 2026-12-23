@@ -33,7 +33,7 @@ const WhatsAppAutomationSetup = () => {
       const { data } = await getWhatsAppTemplates();
       if (data) setTemplates(data);
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to load templates" });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat template" });
     } finally {
       setLoading(false);
     }
@@ -63,10 +63,10 @@ const WhatsAppAutomationSetup = () => {
       
       setTemplates(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
       setEditModalOpen(false);
-      toast({ title: "Success", description: "Template updated successfully" });
+      toast({ title: "Berhasil", description: "Template diperbarui" });
     } catch (error) {
       console.error(error);
-      toast({ variant: "destructive", title: "Error", description: "Failed to update template" });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memperbarui template" });
     } finally {
       setSaving(false);
     }
@@ -78,7 +78,7 @@ const WhatsAppAutomationSetup = () => {
       await runDailyWhatsAppAutomation();
       toast({ title: "Automation Triggered", description: "Generated queue items for today." });
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to run automation" });
+      toast({ variant: "destructive", title: "Gagal", description: "Failed to run automation" });
     } finally {
       setGenerating(false);
     }

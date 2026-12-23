@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import { id as idLocale } from 'date-fns/locale';
 import React, { useState, useEffect } from 'react';
 import {
@@ -228,7 +229,7 @@ if (pkg) {
     }
 
     if (soapFirstSettings && isHomecare && hcShift && homecareTimeType !== homecareExpected(hcShift)
-        && !window.confirm('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?')) {
+        && !(await confirmAction('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?'))) {
       return;
     }
 
@@ -333,7 +334,7 @@ console.log({
       onClose();
 
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Gagal", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -460,7 +461,7 @@ const handleConfirmRecurring = async () => {
         "p-5 rounded-app-lg border flex flex-col gap-3 shadow-sm",
         isLeave ? "bg-red-50 border-red-100" : "bg-gradient-to-br from-white to-slate-50 border-slate-200"
       )}>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <div className="flex items-center gap-2 text-slate-700">
             <CalendarDays className={cn("w-4 h-4", isLeave ? "text-red-500" : "text-app-accent")} />
             <span className="text-sm font-medium">
@@ -469,7 +470,7 @@ const handleConfirmRecurring = async () => {
                 : 'Tanggal Invalid'}
             </span>
           </div>
-          <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <div className="text-[13px] font-semibold text-slate-600">
             {therapist?.name}
           </div>
         </div>

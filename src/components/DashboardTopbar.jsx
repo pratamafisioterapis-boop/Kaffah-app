@@ -750,7 +750,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
 
   return (
     <>
-    <div className={cn(
+    <div data-kmin={minimal || undefined} className={cn(
         'relative sticky top-0 z-40 mb-4 -mx-4 sm:mx-0 px-4 sm:px-0 pt-2.5 sm:pt-0 pb-2 sm:pb-0 backdrop-blur-sm rounded-b-[20px] sm:rounded-none',
         variant === 'v2'
           ? 'bg-gradient-to-b from-app-soft/80 via-[#EDF3F7]/95 to-[#EDF3F7]/95 sm:bg-none sm:bg-[#EDF3F7]/95'
@@ -764,7 +764,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
       </div>
       <div className="relative flex items-center gap-2 sm:gap-3">
         {!minimal && (
-        <div className="relative flex-1 min-w-0 max-w-md" ref={searchRef}>
+        <div data-kcari="" className="relative flex-1 min-w-0 max-w-md" ref={searchRef}>
           <div
             className={cn(
               'flex items-center gap-1.5 bg-white border rounded-full sm:rounded-app px-2.5 h-9 transition-colors shadow-sm',
@@ -777,7 +777,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
               value={query}
               onChange={(e) => { setQuery(e.target.value); setIsSearchOpen(true); }}
               onFocus={() => setIsSearchOpen(true)}
-              placeholder="Cari pasien, appointment..."
+              placeholder="Cari pasien, jadwal…"
               className="flex-1 min-w-0 bg-transparent outline-none text-[13px] sm:text-sm text-app-ink placeholder:text-app-muted placeholder:truncate"
             />
             {query && (
@@ -975,11 +975,11 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
               <div className="px-4 pt-3 pb-2 border-b border-app-border">
                 <p className="text-sm font-bold text-app-ink">Aktivitas</p>
                 <p className="text-xs text-app-muted">Aktivitas terbaru klinik</p>
-                <div className="flex items-center gap-1.5 mt-2">
+                <div data-kchips="" className="flex items-center gap-1.5 mt-2">
                   {[['all', 'Semua'], ['admin', 'Admin'], ['therapist', 'Terapis']].map(([key, label]) => (
                     <button
                       key={key}
-                      onClick={() => setActivityFilter(key)}
+                      onClick={() => setActivityFilter(key)} aria-pressed={activityFilter === key}
                       className={cn(
                         'px-2.5 py-1 rounded-full text-xs font-medium transition-colors',
                         activityFilter === key ? 'bg-app-soft text-app-accent' : 'text-app-muted hover:bg-[#F5F9FC]'

@@ -42,7 +42,7 @@ const PatientPicker = ({ clinicId, value, onChange }) => {
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-          <Input className="pl-8" placeholder="Cari nama pasien" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input className="pl-8" placeholder="Nama pasien" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <Button type="button" variant="outline" onClick={() => setShowNew(true)}>
           <UserPlus className="mr-2 h-4 w-4" />Baru

@@ -171,7 +171,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
 
     } catch (error) {
       console.error(error);
-      toast({ variant: "destructive", title: "Calculation Error", description: error.message });
+      toast({ variant: "destructive", title: "Gagal menghitung", description: error.message });
     } finally {
       setCalculating(false);
     }
@@ -314,7 +314,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
       const results = await Promise.all(therapists.map(t => calcOneTherapist(t)));
       setAllResults(results.sort((a, b) => b.total - a.total));
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: err.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: err.message });
     } finally {
       setCalculatingAll(false);
     }
@@ -361,7 +361,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
           <span className="text-xl font-black tabular-nums text-emerald-300">{fmtRp(d.total)}</span>
         </div>
 
-        <FinanceTile tone="vio" icon={Users} title="Per Tipe Pasien" action={<span className="text-xs text-slate-500">Ketuk untuk detail</span>}>
+        <FinanceTile tone="acc" icon={Users} title="Per Tipe Pasien" action={<span className="text-xs text-slate-500">Ketuk untuk detail</span>}>
           {Object.keys(d.breakdownByType).length === 0 ? (
             <p className="text-sm text-slate-500 text-center py-6">Tidak ada jasa untuk skema ini.</p>
           ) : (
@@ -436,7 +436,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
     <div className="space-y-4">
       <HomecareTimeAudit startDate={dateRange?.startDate} endDate={dateRange?.endDate} />
       {/* Periode + hitung */}
-      <FinanceTile tone="vio" icon={Calendar} title="Periode">
+      <FinanceTile tone="acc" icon={Calendar} title="Periode">
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
             <Switch checked={useAutoPeriod} onCheckedChange={setUseAutoPeriod} aria-label="Periode otomatis" />
@@ -475,8 +475,8 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
       </FinanceTile>
 
       {allResults.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-14 rounded-[22px] border border-dashed border-violet-200 bg-violet-50/40 text-center px-4">
-          <div className="w-12 h-12 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-3">
+        <div className="flex flex-col items-center justify-center py-14 rounded-[22px] border border-dashed border-blue-200 bg-blue-50/40 text-center px-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
             <Calculator className="w-6 h-6" />
           </div>
           <p className="text-sm font-semibold text-slate-700">Belum ada hitungan</p>
@@ -497,7 +497,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
             ))}
           </div>
 
-          <FinanceTile tone="vio" icon={Users} title="Ranking Gaji">
+          <FinanceTile tone="acc" icon={Users} title="Ranking Gaji">
             <div className="grid gap-0.5">
               {allResults.map((r, idx) => (
                 <button

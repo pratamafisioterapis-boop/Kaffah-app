@@ -12,7 +12,7 @@ const CircularScore = ({ value, active, size = 112 }) => {
         <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
         <circle
           cx="50" cy="50" r={radius} fill="none"
-          stroke={active ? `url(#${gradientId})` : '#f59e0b'}
+          stroke={active ? `url(#${gradientId})` : '#f59a00'}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -22,7 +22,7 @@ const CircularScore = ({ value, active, size = 112 }) => {
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#a5b4fc" />
-            <stop offset="100%" stopColor="#6366f1" />
+            <stop offset="100%" stopColor="#0a84ff" />
           </linearGradient>
         </defs>
       </svg>

@@ -71,7 +71,7 @@ export default function AiChannelToggles() {
         <Bot className="h-4 w-4 text-app-accent" aria-hidden="true" />
         AI Agent WhatsApp & Instagram
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {CHANNELS.map(({ key, label, hint, defaultOff }) => {
           // Kolom Instagram belum ada (migrasi belum dipasang): saklarnya tidak ditampilkan.
           if (defaultOff && !(key in values)) return null;
@@ -84,7 +84,7 @@ export default function AiChannelToggles() {
             >
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-slate-800">{label}</span>
-                <span className="block truncate text-xs text-app-muted">{on ? 'Aktif' : 'Nonaktif'} · {hint}</span>
+                <span className="block text-xs text-app-muted">{on ? 'Aktif' : 'Nonaktif'} · {hint}</span>
               </span>
               <Switch
                 id={`ai-toggle-${key}`}

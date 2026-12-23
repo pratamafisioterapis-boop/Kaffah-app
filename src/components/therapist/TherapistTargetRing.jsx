@@ -58,7 +58,7 @@ const TherapistTargetRing = ({ therapist }) => {
         <div className="min-w-0">
           {info && info.target > 0 ? (
             <>
-              <b className="tv2-display block text-[19px] leading-tight text-app-ink">{info.actual} dari {info.target} kunjungan</b>
+              <b className="tv2-display block text-[17px] leading-tight [overflow-wrap:anywhere] min-[1280px]:text-[19px] text-app-ink">{info.actual} dari {info.target} kunjungan</b>
               <p className="mt-0.5 text-[13.5px] leading-snug text-app-muted">
                 {remaining > 0 ? `${remaining} kunjungan lagi.` : 'Target tercapai.'}
               </p>

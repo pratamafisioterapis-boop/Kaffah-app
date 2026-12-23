@@ -57,7 +57,7 @@ const ImportPackageCSVModal = ({ isOpen, onClose, onSuccess }) => {
       setPackageTypes(pkgTypesRes.data || []);
     } catch (error) {
       console.error("Failed to load reference data", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data referensi." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data referensi." });
     } finally {
       setLoadingRefs(false);
     }

@@ -218,7 +218,7 @@ const DailyRecap = ({ hideControls = false }) => {
       }
     } catch (err) { 
       console.error("❌ Error fetching recaps:", err);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
     } finally { 
       if (isMounted.current) setLoadingRecaps(false); 
     }
@@ -273,7 +273,7 @@ const DailyRecap = ({ hideControls = false }) => {
       }
     } catch (e) {
       console.error("[UI] Exception in handleStartRecap:", e);
-      toast({ variant: "destructive", title: "Error", description: e.message });
+      toast({ variant: "destructive", title: "Gagal", description: e.message });
     } finally { 
       setActionLoadingId(null); 
     }
@@ -315,7 +315,7 @@ const DailyRecap = ({ hideControls = false }) => {
   } catch (e) {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: e.message
     });
   } finally {

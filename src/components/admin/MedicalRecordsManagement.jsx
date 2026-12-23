@@ -1,3 +1,4 @@
+import BilahHalaman from '@/components/shared/BilahHalaman';
 import { TABLE_FIT } from '@/lib/tableStyles';
 import { TableCols } from '@/components/ui/table-cols';
 import React, { useState, useEffect, useRef } from 'react';
@@ -362,39 +363,11 @@ const handleViewRecord = (record) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 p-4 rounded-app-lg bg-app-soft ring-1 ring-inset ring-app-border/60 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold tracking-tight text-app-ink">Medical Records</h2>
-        </div>
-
-        <div className="relative flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full sm:w-52">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-slate-500" />
-            <input
-              placeholder="Cari nama atau RM..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-7 pr-3 h-8 text-xs rounded-app-sm border border-app-border bg-white outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            {!readOnly && (<>
-            <button onClick={handleOpenCreateModal}
-              className="flex flex-1 sm:flex-none items-center justify-center h-9 px-3 rounded-app gap-1.5 text-xs sm:text-sm font-semibold shadow-none active:scale-[0.97] transition-[color,background-color,border-color,box-shadow,transform,opacity] [&_svg]:w-4 [&_svg]:h-4 [&_svg]:mr-0 [&_svg]:shrink-0 bg-[#1683F4] hover:bg-app-accent-hover text-white shadow-sm shadow-app-accent/25">
-              <Plus className="w-3.5 h-3.5" /> Tambah
-            </button>
-            <button onClick={() => setImportDialogOpen(true)}
-              className="flex flex-1 sm:flex-none items-center justify-center h-9 px-3 rounded-app gap-1.5 text-xs sm:text-sm font-semibold shadow-none active:scale-[0.97] transition-[color,background-color,border-color,box-shadow,transform,opacity] [&_svg]:w-4 [&_svg]:h-4 [&_svg]:mr-0 [&_svg]:shrink-0 border border-[#DCE6EF] bg-white text-app-ink hover:bg-[#F5F9FC]">
-              <Upload className="w-3.5 h-3.5" /> Import
-            </button>
-            </>)}
-            <button onClick={handleExportCSV}
-              className="flex flex-1 sm:flex-none items-center justify-center h-9 px-3 rounded-app gap-1.5 text-xs sm:text-sm font-semibold shadow-none active:scale-[0.97] transition-[color,background-color,border-color,box-shadow,transform,opacity] [&_svg]:w-4 [&_svg]:h-4 [&_svg]:mr-0 [&_svg]:shrink-0 border border-[#DCE6EF] bg-white text-app-ink hover:bg-[#F5F9FC]">
-              <Download className="w-3.5 h-3.5" /> Export
-            </button>
-          </div>
-        </div>
-      </div>
+      <BilahHalaman
+        cari={{ label: 'Cari nama atau RM', nilai: searchTerm, onUbah: setSearchTerm }}
+        aksi={[!readOnly && { label: 'Import', ikon: Upload, onClick: () => setImportDialogOpen(true) }, { label: 'Export', ikon: Download, onClick: handleExportCSV }]}
+        utama={readOnly ? null : { label: 'Tambah', onClick: handleOpenCreateModal }}
+      />
 
       {readOnly && (
         <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-app text-xs">
@@ -423,7 +396,7 @@ const handleViewRecord = (record) => {
               </div>
               <p className="text-sm font-semibold text-slate-500">Belum ada data rekam medis</p>
               {!readOnly && (
-              <button onClick={handleOpenCreateModal} className="mt-3 text-xs font-semibold px-3 py-1.5 rounded-app-sm" style={{ background: '#eef2ff', color: '#4f46e5' }}>
+              <button onClick={handleOpenCreateModal} className="mt-3 text-xs font-semibold px-3 py-1.5 rounded-app-sm" style={{ background: '#eef2ff', color: '#0071e3' }}>
                 Buat sekarang
               </button>
               )}
@@ -439,7 +412,7 @@ const handleViewRecord = (record) => {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-bold"
-                        style={{ background: '#eef2ff', color: '#4f46e5' }}>
+                        style={{ background: '#eef2ff', color: '#0071e3' }}>
                         {(record.patient?.full_name || '?').charAt(0).toUpperCase()}
                       </div>
                       <div>
@@ -449,7 +422,7 @@ const handleViewRecord = (record) => {
                     </div>
                     <span className="px-2 py-0.5 rounded-md text-xs font-bold shrink-0" style={{
                       background: isCompleted ? '#f0fdf4' : '#fffbeb',
-                      color: isCompleted ? '#059669' : '#d97706',
+                      color: isCompleted ? '#1a8443' : '#b96400',
                       border: `1px solid ${isCompleted ? '#bbf7d0' : '#fde68a'}`
                     }}>
                       {statusLabel}
@@ -462,7 +435,7 @@ const handleViewRecord = (record) => {
                     {record.therapist_name && (
                       <div className="flex items-center gap-1.5">
                         <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
-                          style={{ background: '#f0fdf4', color: '#059669' }}>
+                          style={{ background: '#f0fdf4', color: '#1a8443' }}>
                           {record.therapist_name.charAt(0).toUpperCase()}
                         </div>
                         <span className="break-words sm:truncate max-w-[120px]">{record.therapist_name.split(',')[0]}</span>
@@ -475,12 +448,12 @@ const handleViewRecord = (record) => {
                   <div className="flex gap-2" onClick={e => e.stopPropagation()}>
                     <button onClick={() => handleOpenEditModal(record)}
                       className="flex-1 flex items-center justify-center gap-1.5 h-8 rounded-app text-xs font-semibold"
-                      style={{ background: '#eef2ff', color: '#4f46e5', border: '1px solid #c7d2fe' }}>
+                      style={{ background: '#eef2ff', color: '#0071e3', border: '1px solid #c7d2fe' }}>
                       <Pencil className="w-3.5 h-3.5" /> Edit
                     </button>
                     <button onClick={() => handleDelete(record.id)}
                       className="flex items-center justify-center w-8 h-8 rounded-app"
-                      style={{ background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3' }}>
+                      style={{ background: '#fff1f2', color: '#d92d27', border: '1px solid #fecdd3' }}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -537,7 +510,7 @@ const handleViewRecord = (record) => {
                       {!readOnly && (
                       <button onClick={handleOpenCreateModal}
                         className="text-xs font-semibold px-3 py-1.5 rounded-app-sm"
-                        style={{ background: '#eef2ff', color: '#4f46e5' }}>
+                        style={{ background: '#eef2ff', color: '#0071e3' }}>
                         Buat sekarang
                       </button>
                       )}
@@ -555,13 +528,13 @@ const handleViewRecord = (record) => {
                       onMouseEnter={e => e.currentTarget.style.background = '#eef2ff'}
                       onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? 'white' : '#fafafa'}
                       onClick={() => handleViewRecord(record)}>
-                      <td className="py-3 font-mono font-semibold" style={{ color: '#4f46e5' }}>
+                      <td className="py-3 font-mono font-semibold" style={{ color: '#0071e3' }}>
                         {record.patient?.medical_record_number || '-'}
                       </td>
                       <td className="py-3">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                            style={{ background: '#eef2ff', color: '#4f46e5' }}>
+                            style={{ background: '#eef2ff', color: '#0071e3' }}>
                             {(record.patient?.full_name || '?').charAt(0).toUpperCase()}
                           </div>
                           <span className="font-semibold text-slate-700">{record.patient?.full_name || 'Unknown Patient'}</span>
@@ -573,7 +546,7 @@ const handleViewRecord = (record) => {
                       <td className="py-3">
                         <span className="px-2 py-0.5 rounded-md text-xs font-bold" style={{
                           background: isCompleted ? '#f0fdf4' : '#fffbeb',
-                          color: isCompleted ? '#059669' : '#d97706',
+                          color: isCompleted ? '#1a8443' : '#b96400',
                           border: `1px solid ${isCompleted ? '#bbf7d0' : '#fde68a'}`
                         }}>
                           {statusLabel}
@@ -583,7 +556,7 @@ const handleViewRecord = (record) => {
                         {record.therapist_name
                           ? <div className="flex items-center gap-2">
                               <div className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-                                style={{ background: '#f0fdf4', color: '#059669' }}>
+                                style={{ background: '#f0fdf4', color: '#1a8443' }}>
                                 {record.therapist_name.charAt(0).toUpperCase()}
                               </div>
                               <span className="text-xs text-slate-600 break-words">
@@ -648,7 +621,7 @@ const handleViewRecord = (record) => {
           <div className="p-5 pb-4">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-app flex items-center justify-center shrink-0" style={{ background: '#fff1f2' }}>
-                <Trash2 className="w-5 h-5" style={{ color: '#e11d48' }} />
+                <Trash2 className="w-5 h-5" style={{ color: '#d92d27' }} />
               </div>
               <div>
                 <DialogTitle className="text-sm font-bold text-slate-800 mb-1">Hapus Rekam Medis</DialogTitle>
@@ -666,7 +639,7 @@ const handleViewRecord = (record) => {
             </button>
             <button onClick={confirmDelete}
               className="flex-1 h-9 rounded-app text-xs font-bold text-white transition-[color,background-color,border-color,box-shadow,transform,opacity]"
-              style={{ background: '#e11d48' }}>
+              style={{ background: '#d92d27' }}>
               Hapus Permanen
             </button>
           </div>
@@ -683,7 +656,7 @@ const handleViewRecord = (record) => {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-             <div className="bg-slate-50 p-4 rounded-app-sm border border-slate-100 flex items-center justify-between">
+             <div className="bg-slate-50 p-4 rounded-app-sm border border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-sm text-slate-600">
                    <p className="font-medium">Belum punya format?</p>
                    <p className="text-xs">Download template CSV</p>

@@ -94,7 +94,7 @@ const RemunerationManager = () => {
         setCommissionRateInput(String(clinicRes.data.remuneration_commission_rate_percent ?? 2));
       }
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat data remunerasi.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat data remunerasi.' });
     } finally {
       setLoading(false);
     }

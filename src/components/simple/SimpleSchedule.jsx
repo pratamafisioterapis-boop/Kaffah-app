@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -101,7 +102,7 @@ const SimpleSchedule = ({ therapist }) => {
 
   const remove = async (r) => {
     const name = patientsById[r.patient_id]?.full_name || 'pasien ini';
-    if (!window.confirm(`Hapus ${name} dari jadwal ${shortDate(date)}?`)) return;
+    if (!(await confirmAction(`Hapus ${name} dari jadwal ${shortDate(date)}?`))) return;
     const { error } = await supabase.from('daily_recaps').delete().eq('id', r.id);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
     setRows((list) => list.filter((x) => x.id !== r.id));

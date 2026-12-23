@@ -50,7 +50,7 @@ const DatabasePatientsPage = () => {
             </div>
             <div>
               <p className="text-amber-300/80 text-xs font-semibold uppercase tracking-widest mb-1">{clinicName || ''}</p>
-              <h1 className="text-lg md:text-2xl font-bold tracking-tight">Database Patients</h1>
+              <h1 className="text-lg md:text-2xl font-bold tracking-tight">Database Pasien</h1>
               <p className="text-slate-500 text-xs mt-1">Kelola data pasien dan riwayat paket perawatan secara terpusat.</p>
             </div>
           </div>

@@ -64,9 +64,9 @@ const UnpaidSessionsCard = ({ days = 7 }) => {
       </div>
       <div className="max-h-56 overflow-y-auto space-y-1">
         {items.map((r) => (
-          <div key={r.id} className="flex items-center justify-between rounded-app-sm bg-white px-3 py-2 text-sm border border-orange-200">
+          <div key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-app-sm bg-white px-3 py-2 text-sm border border-orange-200">
             <span className="font-medium text-slate-800">{r.full_name || r.guest_name || 'Pasien'}</span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs leading-snug text-slate-500">
               {fmt(r.appointment.appointment_date)} · {r.therapist_name || '-'} · {r.soap_completed_at ? 'SOAP selesai' : 'SOAP belum'}
             </span>
           </div>

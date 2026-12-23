@@ -56,11 +56,11 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
   const total = Object.values(patientTypeStats).reduce((s, v) => s + v, 0);
   const colors = [
     { bar: 'bg-app-accent-bright', light: 'bg-app-soft', text: 'text-app-accent' },
-    { bar: 'bg-violet-500', light: 'bg-violet-50', text: 'text-violet-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
     { bar: 'bg-app-accent-bright',   light: 'bg-app-soft',   text: 'text-app-accent'   },
-    { bar: 'bg-cyan-500',   light: 'bg-cyan-50',   text: 'text-cyan-600'   },
-    { bar: 'bg-teal-500',   light: 'bg-teal-50',   text: 'text-teal-600'   },
-    { bar: 'bg-emerald-500',light: 'bg-emerald-50',text: 'text-emerald-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
   ];
 
   const sortedTypes = Object.entries(patientTypeStats).sort((a, b) => b[1] - a[1]);

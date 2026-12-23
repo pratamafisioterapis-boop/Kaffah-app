@@ -159,13 +159,13 @@ const AdminDailyChecklistWidget = () => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <div className="min-w-[170px]">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-x-6">
+            <div className="min-w-[230px] shrink-0">
               <div className="flex items-center justify-between gap-4 mb-1.5">
                 <span className="text-xs sm:text-sm text-slate-500 font-semibold whitespace-nowrap">Progress Hari Ini</span>
                 <span className="text-xs sm:text-sm text-slate-500 font-medium whitespace-nowrap">{doneCount} / {total} selesai</span>
               </div>
-              <div className="h-2.5 w-full sm:w-48 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${percent}%` }}

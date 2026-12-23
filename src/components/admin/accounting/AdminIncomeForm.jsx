@@ -171,11 +171,11 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
 
   return (
     <form onSubmit={handleSubmit} className={`space-y-4 ${!isEditMode ? 'bg-white p-6 rounded-app border border-slate-200' : ''}`}>
-      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Record Income</h3>}
+      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Catat Pemasukan</h3>}
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="income-date">Date</Label>
+          <Label htmlFor="income-date">Tanggal</Label>
           <Input 
             id="income-date" 
             type="date" 
@@ -185,7 +185,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="income-amount">Amount (IDR)</Label>
+          <Label htmlFor="income-amount">Jumlah (Rp)</Label>
           <Input 
             id="income-amount" 
             type="number" 
@@ -197,7 +197,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="sub_category">Sub Category</Label>
+        <Label htmlFor="sub_category">Sub Kategori</Label>
         <SearchableSelect
           options={subcategories}
           value={form.sub_category}
@@ -209,7 +209,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="source">Main Category (Auto-filled)</Label>
+        <Label htmlFor="source">Kategori Utama (otomatis)</Label>
         <Input 
           id="source" 
           value={form.category}
@@ -240,7 +240,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
             const opt = paymentMethods.find(o => o.value === val);
             setForm({...form, payment_method: opt?.label || val});
           }}
-          placeholder="Pilih metode pembayaran..."
+          placeholder="Pilih metode…"
           allowCreate={true}
         />
         {feePreview && (
@@ -251,7 +251,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="income-desc">Description</Label>
+        <Label htmlFor="income-desc">Keterangan</Label>
         <Input 
           id="income-desc" 
           placeholder="Mis. sewa alat"
@@ -263,12 +263,12 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       <div className="flex gap-3 pt-2">
         {isEditMode && (
           <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-            Cancel
+            Batal
           </Button>
         )}
         <Button type="submit" disabled={loading} className={`flex-1 ${isEditMode ? 'bg-app-accent hover:bg-app-accent-hover' : 'bg-green-600 hover:bg-green-700'}`}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-          {isEditMode ? 'Save Changes' : 'Record Income'}
+          {isEditMode ? 'Simpan Perubahan' : 'Catat Pemasukan'}
         </Button>
       </div>
     </form>
