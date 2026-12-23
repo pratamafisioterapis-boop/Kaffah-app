@@ -5760,6 +5760,11 @@ async function followupScan(admin: Admin) {
       await setStatus("stopped", "pasien sudah punya jadwal sejak pesan pemicu");
       continue;
     }
+    // Pasien sudah punya jadwal hari ini (sebelum pemicu sekalipun) atau sudah dikirimi kwitansi hari ini: tidak ada follow-up.
+    if (await sudahJadwalAtauKwitansiHariIni(admin, conv.clinic_id, conv.wa_id, now)) {
+      await setStatus("stopped", "pasien sudah punya jadwal atau kwitansi hari ini");
+      continue;
+    }
     const st = await settingsOf(conv.clinic_id);
     if (!liveOn(st) || !isOpenAt(now, st.business_hours)) continue; // tunggu jam buka / fitur dinyalakan
     if (conv.ai_paused || conv.ai_handoff) { await setStatus("skipped", "dijeda atau diserahkan ke admin"); continue; }
@@ -5941,6 +5946,37 @@ async function sudahAdaJadwalSejak(admin: Admin, clinicId: string, waId: string,
     return pids.some((id: string) => mine.has(id));
   } catch (e) {
     console.error("[wa-ai-reply] cek jadwal sejak pemicu follow-up gagal", e);
+    return true;
+  }
+}
+
+/** Pasien sudah punya jadwal pada hari WITA ini (dibuat kapan pun, termasuk sebelum pemicu follow-up), atau sudah
+ *  dikirimi kwitansi hari ini. Kwitansi dikirim lewat Watzap otomatis dan tidak tercatat di wa_inbox_messages, jadi
+ *  pemeriksaan "klinik mengirim pesan lain" tidak melihatnya (kasus Leni/Hafsah, 23 Des 2026: sudah hadir dan
+ *  dikirimi kwitansi, tetapi follow-up jadwal tetap dikirim). Error = true (aman: tidak mengirim). */
+async function sudahJadwalAtauKwitansiHariIni(admin: Admin, clinicId: string, waId: string, now: Date): Promise<boolean> {
+  try {
+    const tail = normalizePhone(waId).slice(-9);
+    const startToday = witaTimestamp(witaParts(now).date, "00:00");
+    const endToday = witaTimestamp(witaParts(new Date(now.getTime() + 24 * 3600e3)).date, "00:00");
+    const { data: appts, error: e1 } = await admin.from("appointments")
+      .select("guest_phone, patient_id")
+      .eq("clinic_id", clinicId).gte("appointment_date", startToday).lt("appointment_date", endToday)
+      .neq("status", "cancelled").limit(200);
+    if (e1) throw new Error(e1.message);
+    const rows = appts || [];
+    if (rows.some((a: any) => String(a.guest_phone || "").replace(/\D/g, "").endsWith(tail))) return true;
+    const pids = rows.map((a: any) => a.patient_id).filter(Boolean);
+    if (pids.length) {
+      const mine = new Set(await patientIdsByPhone(admin, clinicId, waId));
+      if (pids.some((id: string) => mine.has(id))) return true;
+    }
+    const { data: inv, error: e2 } = await admin.from("invoice_wa_sends")
+      .select("phone").eq("clinic_id", clinicId).gte("created_at", startToday).limit(200);
+    if (e2) throw new Error(e2.message);
+    return (inv || []).some((r: any) => String(r.phone || "").replace(/\D/g, "").endsWith(tail));
+  } catch (e) {
+    console.error("[wa-ai-reply] cek jadwal/kwitansi hari ini untuk follow-up gagal", e);
     return true;
   }
 }
