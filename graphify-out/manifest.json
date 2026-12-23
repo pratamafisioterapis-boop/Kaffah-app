@@ -9108,15 +9108,15 @@
     "semantic_hash": ""
   },
   "src/components/therapist/AnamnesisRecorder.jsx": {
-    "mtime": 1798045040.5658972,
-    "seen": 1798045072.8919814,
-    "ast_hash": "a9f82d3a89b81f5355f9c0d1acfce841",
+    "mtime": 1798045381.1898754,
+    "seen": 1798045406.3007305,
+    "ast_hash": "6c042b255adcf4074ef331ba942c109a",
     "semantic_hash": ""
   },
   "src/hooks/useSpeechTranscript.js": {
-    "mtime": 1798044975.1097722,
-    "seen": 1798045072.8922033,
-    "ast_hash": "cc2e70bd7e81f47f1cefa3ba225de7ee",
+    "mtime": 1798045381.189289,
+    "seen": 1798045406.303734,
+    "ast_hash": "c3cf2e62a9cb58d1a782e029d86dbbad",
     "semantic_hash": ""
   },
   "src/lib/anamnesisStory.js": {
@@ -9153,6 +9153,12 @@
     "mtime": 1798044304.9297645,
     "seen": 1798045072.892575,
     "ast_hash": "2b60a5d69edc477a63988720d3946ae5",
+    "semantic_hash": ""
+  },
+  "src/hooks/useWakeLock.js": {
+    "mtime": 1798045381.1938877,
+    "seen": 1798045406.303797,
+    "ast_hash": "2440cc5e3e7c6b5e7a3cedb4243e4d5b",
     "semantic_hash": ""
   },
   "package-lock.json": {
