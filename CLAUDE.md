@@ -37,7 +37,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 **Cara kerjanya**
 - Semua gaya ada di `src/gaya/`. `Gaya.jsx` menyalakannya (`html[data-kaca='on']`) hanya di halaman staf; landing, booking pasien, login, dan portal pasien tidak ikut. Selektor baru di `kaca.css` wajib diawali `html[data-kaca='on']`.
 - Kaca, bayangan, sudut, dan gerak terpasang otomatis pada kelas biasa (`bg-white` + `rounded-app-lg` + `border`). Jadi tulis Tailwind biasa; jangan membuat efek kaca, `backdrop-blur`, atau gradien sendiri.
-- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/staf.js` dan daftar yang sama di `index.html`.
+- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/kaca.js`.
 
 **Susunan halaman:** `PageHero` (sampul) → `BilahHalaman` (tab, cari, saring, menu lain, satu tombol utama) → isi. Satu halaman satu tombol utama; aksi lain masuk menu "…".
 
@@ -68,7 +68,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 **Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
 
-**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi. Memuat selalu gaya Merkuri: `LayarMuat`, `PageSkeleton`, atau `Loader2` dengan `animate-spin`; jangan membuat pemutar sendiri.
+**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
 
 **Halaman bersama:** appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`). Akun terapis memakai kerangka sendiri (`TherapistShell.jsx`, `Pulau.jsx`): tanpa kolom cari dan lonceng.
 
@@ -76,15 +76,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Perintah suara (akun owner)
 
-- Semua di `src/suara/`; hanya dimuat di `/owner/...` saat login sebagai owner. Suara memakai kemampuan browser.
-- Yang menjawab adalah Claude lewat edge function `owner-voice` (bawaan hanya klinik Kaffah; klinik lain lewat secret `OWNER_VOICE_CLINICS`). Fungsi itu tidak menyentuh data: Claude memilih alat, `alat.js` menjalankannya di browser dengan login owner, `obrol.js` mengurus riwayatnya (hanya boleh ditambah di belakang). Alat baru harus ditulis di kedua tempat.
-- Data ke AI terbatas nama, jadwal, sisa paket, dan angka. Jangan menambahkan nomor telepon, rekam medis, atau isi SOAP.
-- Bila AI gagal atau belum aktif, otomatis kembali ke penjawab tanpa AI: `lokal.js` (pertanyaan) dan `aksi.js` (booking).
-- AI tidak pernah mengubah jadwal: `siapkan_booking` hanya membuka persetujuan, dan "ya"-nya dibaca kode tetap di `aksi.js`. Jangan dipindah ke AI.
+- Semua di `src/suara/`; hanya dimuat di `/owner/...` untuk **owner Kaffah** (`KAFFAH_CLINIC_ID`), klinik lain tidak. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan dasar, `bank.js` bank pertanyaan, `aksi.js` booking), suara memakai kemampuan browser.
+- Pertanyaan baru ditambahkan di `bank.js`: pola dan jawaban di `BANK`, contohnya di `DAFTAR` (tampil dan bisa diketuk di aplikasi). Semua contoh di `DAFTAR` wajib terjawab.
 - `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
 - Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
 - Ragam ucapan (logat, "-nya", "batalin", salah dengar, angka) disamakan dulu di `bahasa.js`; kata baru ditambahkan di sana, bukan di tiap aturan. Kata pelengkap yang boleh diabaikan ada di `ISIAN` (`lokal.js`).
-- Penjawab tanpa AI: tidak paham = bilang tidak paham, jangan menebak. Semua perubahan jadwal wajib disetujui dengan ucapan, dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
+- Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib disetujui dengan ucapan, dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
 ## Deploy edge function (WAJIB: selalu dari `main`)
 

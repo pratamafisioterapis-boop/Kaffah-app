@@ -8,6 +8,7 @@ import {
   Package as PackageIcon, FileText as FileTextIcon, Award, Loader2, ClipboardCheck
 } from 'lucide-react';
 import { TombolSuara } from '@/suara/TombolSuara';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { supabase } from '@/lib/customSupabaseClient';
 import { OVERRIDE_KIND_LABELS } from '@/lib/soapFirst';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -790,7 +791,7 @@ const DashboardTopbar = ({ role, userName, clinicName, navItems = [], clinicId, 
                 <X className="w-3 h-3" />
               </button>
             )}
-            {role === 'owner' && !isAdminSwitcherContext && <TombolSuara />}
+            {role === 'owner' && clinicId === KAFFAH_CLINIC_ID && !isAdminSwitcherContext && <TombolSuara />}
           </div>
 
           {isSearchOpen && hasQuery && (
