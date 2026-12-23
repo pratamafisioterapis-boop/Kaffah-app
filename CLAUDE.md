@@ -29,13 +29,50 @@ Peringatan cepat:
 - Bahasa Indonesia, istilah sama untuk hal yang sama. Jangan sebut detail teknis (nama tabel, cron, API) kepada user.
 - Dialog tanpa `DialogDescription`: beri `aria-describedby={undefined}` pada `DialogContent`.
 
-## Gaya tampilan halaman staf ("kaca")
+## UI/UX halaman staf: gaya "kaca" (WAJIB dibaca sebelum menambah atau mengubah tampilan)
 
+Contoh kode tiap pola ada di **`docs/UI_STYLE.md`**. Tujuannya satu: halaman baru terlihat seperti sudah ada sejak awal.
+Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengarang bentuk baru.
+
+**Cara kerjanya**
 - Semua gaya ada di `src/gaya/`. `Gaya.jsx` menyalakannya (`html[data-kaca='on']`) hanya di halaman staf; landing, booking pasien, login, dan portal pasien tidak ikut. Selektor baru di `kaca.css` wajib diawali `html[data-kaca='on']`.
-- Warna Tailwind (`blue`, `green`, dst.) dan jarak `5`/`7` adalah variabel di `tailwind.config.js`: di halaman staf memakai palet kaca, di halaman publik memakai nilai bawaan. Jangan menulis warna hex baru.
-- Halaman berdaftar memakai `BilahHalaman` (cari, saring, menu lain, satu tombol utama). Tab memakai `data-kseg`.
-- Konfirmasi pakai `confirmAction`, pesan gagal pakai `toast` atau `beriTahu`; jangan `window.alert` / `window.confirm`.
-- Halaman appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`).
+- Kaca, bayangan, sudut, dan gerak terpasang otomatis pada kelas biasa (`bg-white` + `rounded-app-lg` + `border`). Jadi tulis Tailwind biasa; jangan membuat efek kaca, `backdrop-blur`, atau gradien sendiri.
+- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/kaca.js`.
+
+**Susunan halaman:** `PageHero` (sampul) → `BilahHalaman` (tab, cari, saring, menu lain, satu tombol utama) → isi. Satu halaman satu tombol utama; aksi lain masuk menu "…".
+
+**Warna punya arti tetap**, jangan dipakai sebagai hiasan:
+
+| Warna | Arti |
+|---|---|
+| Biru (`app-accent`) | aksi utama, yang sedang aktif, tautan |
+| Hijau | berhasil, lunas, slot tersedia |
+| Kuning / oranye | perlu perhatian, menunggu, slot penuh |
+| Merah | gagal, hapus, terlambat |
+| Ungu | paket |
+| Abu (`slate`) | netral, tidak aktif |
+
+- Jangan menulis hex baru. Pakai kelas Tailwind atau `app-accent`, `app-soft`, `app-ink`, `app-muted`, `app-border`. Palet dan jarak `5`/`7` adalah variabel di `tailwind.config.js`; halaman publik memakai nilai bawaan.
+- Status selalu disertai kata, tidak hanya warna.
+
+**Komponen: pakai yang ada**
+- Tombol `Button`, status `Badge`, dialog `Dialog`, saklar `Switch`, info `InfoTip`. Tab `Tabs` atau `data-kseg` (dengan `aria-pressed`). Pilihan cepat `data-kchips`.
+- Konfirmasi `confirmAction`; hasil dan kegagalan `toast` atau `beriTahu`. Jangan `window.alert` / `window.confirm`. Isian yang salah otomatis ditandai di kolomnya bila pesan toast menyebut nama labelnya.
+- Ikon hanya dari `lucide-react`, 16px di tombol. Tombol berisi ikon saja wajib punya `aria-label`.
+
+**HP dulu, lalu desktop**
+- Tabel di desktop menjadi kartu di HP (`sm:hidden` / `hidden sm:block`). Halaman tidak boleh melebar melebihi layar.
+- Nama, nominal, dan tanggal tidak boleh terpotong atau bertumpuk: turun baris, bukan `truncate`. Nominal memakai `tabular-nums`.
+- Target sentuh minimal 40px, tombol utama 48px, jarak antartombol 8px. Jarak memakai kelipatan 8 (`2`, `4`, `6`, `8`).
+- Dialog panjang: `max-h-[90vh] overflow-y-auto`, tombol simpan tetap terjangkau, satu tombol tutup saja.
+
+**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
+
+**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
+
+**Halaman bersama:** appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`). Akun terapis memakai kerangka sendiri (`TherapistShell.jsx`, `Pulau.jsx`): tanpa kolom cari dan lonceng.
+
+**Sebelum selesai**, buka halaman di lebar 390, 768, dan 1280, termasuk dialog dan setelah tombol simpan, dengan nama panjang dan data kosong. Cek juga satu halaman publik bila menyentuh `kaca.css` atau `tailwind.config.js`.
 
 ## Perintah suara (akun owner)
 
