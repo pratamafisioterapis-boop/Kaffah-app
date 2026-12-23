@@ -8,8 +8,8 @@ import { bulanLabel, geserBulan } from './bulan';
 const persen = (r) => `${(r * 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 const jumlah = (d, k) => rupiah(d.reduce((s, x) => s + x[k], 0));
 
-const TabHitungan = ({ h, bulan, isi, pdf, onIsi }) => {
-  const isian = (kunci, label) => <IsianPdf kunci={kunci} isi={isi} pdf={pdf} onChange={onIsi} label={label} />;
+const TabHitungan = ({ h, bulan, isi, pdf, kira, onIsi }) => {
+  const isian = (kunci, label) => <IsianPdf kunci={kunci} isi={isi} pdf={pdf} kira={kira} onChange={onIsi} label={label} />;
   const kunciSwasta = { bpjs: 'swasta.bpjs', ranap: 'swasta.ranap' };
   return (
     <div className="space-y-4">

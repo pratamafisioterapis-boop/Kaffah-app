@@ -37,8 +37,9 @@ export const InputRp = ({ value, onChange, placeholder = '0', minus = false, cla
 
 // Isian yang bisa terisi sendiri dari PDF. Yang diketik mengalahkan PDF, dan
 // angka PDF tetap terlihat supaya bisa dikembalikan.
-export const IsianPdf = ({ kunci, isi, pdf, onChange, label }) => {
-  const dariPdf = pdf[kunci] ?? null;
+export const IsianPdf = ({ kunci, isi, pdf, kira = {}, onChange, label }) => {
+  const perkiraan = (pdf[kunci] ?? null) === null;
+  const dariPdf = pdf[kunci] ?? kira[kunci] ?? null;
   const ketik = isi[kunci] ?? null;
   const beda = ketik !== null && dariPdf !== null && Math.abs(ketik - dariPdf) > 2;
   return (
@@ -48,10 +49,10 @@ export const IsianPdf = ({ kunci, isi, pdf, onChange, label }) => {
         <p className="mt-1 text-right text-[11px] leading-tight text-app-muted">
           {beda ? (
             <>
-              PDF {rupiah(dariPdf)}{' '}
+              {perkiraan ? 'Perkiraan' : 'PDF'} {rupiah(dariPdf)}{' '}
               <button type="button" onClick={() => onChange(kunci, null)} className="font-semibold text-app-accent underline-offset-2 hover:underline">pakai</button>
             </>
-          ) : 'dari PDF'}
+          ) : perkiraan ? <span className="font-medium text-amber-700">perkiraan</span> : 'dari PDF'}
         </p>
       )}
     </div>

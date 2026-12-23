@@ -69,7 +69,11 @@ export function bacaDaftarTerapis(buffer, dikenal = []) {
     const bawaan = /FISIOTERAPI\s*:\s*[^:]+/i.exec(data.slice(0, idx).flat().filter((c) => /FISIOTERAPI\s*:/i.test(String(c ?? ''))).join(' '))?.[0] || '';
     let tgl = ''; let nama = ''; let reg = ''; let ket = bawaan;
     const rows = hasil[jenis] || (hasil[jenis] = []);
+    let kelompok = [];
     for (const r of data.slice(idx + 1)) {
+      // Penjamin ditulis di bawah nama pasien; "CASH" berarti bayar sendiri.
+      const barisReg = !!r[cReg];
+      if (barisReg) kelompok = [];
       const tind = String(r[cTind] ?? '').trim();
       if (!tind || /^TOTAL$/i.test(tind)) continue;
       if (r[cTgl]) tgl = bacaTanggal(r[cTgl]) || tgl;
@@ -77,7 +81,10 @@ export function bacaDaftarTerapis(buffer, dikenal = []) {
       if (r[cReg]) { reg = String(r[cReg]).trim().toUpperCase(); nama = String(r[cNama] ?? '').trim(); }
       const oleh = pecahNama(ket, terapis).filter((n) => n !== TANPA_NAMA);
       oleh.forEach((n) => { if (!terapis.includes(n)) terapis.push(n); });
-      rows.push({ tgl, nama, reg, tindakan: tind, oleh });
+      const baris = { tgl, nama, reg, tindakan: tind, oleh };
+      if (kelompok[0]?.cash) baris.cash = true;
+      rows.push(baris); kelompok.push(baris);
+      if (!barisReg && /\b(CASH|TUNAI)\b/i.test(String(r[cNama] ?? ''))) kelompok.forEach((k) => { k.cash = true; });
     }
   }
   return { daftar: hasil, terapis };
@@ -92,6 +99,24 @@ export function pecahTindakan(rows, sumber) {
     }
   });
   return out;
+}
+
+// Tarif jasa per tindakan (100%), dipakai saat tidak ada PDF.
+const TARIF = { CPT: 90000, EXA: 90000, LASER: 100000, TRAKSI: 100000 };
+const tarif = (t) => TARIF[kodeTindakan(t)] || 67500;
+
+// Ranap dihitung dari tarif: bagian dokter 70% (asuransi) atau 80% (CASH).
+// Swasta: total tindakannya sudah pasti, jadi dibagi menurut bobot tarif.
+export function unitDariDaftar(daftar, sumber, totalTindakan = 0) {
+  const ranap = sumber === 'ranap';
+  const bobot = daftar.reduce((s, d) => s + tarif(d.tindakan), 0);
+  return daftar.map((d, i) => ({
+    id: `kira-${sumber}-${i}`, sumber, reg: d.reg, nama: d.nama, tgl: d.tgl, tindakan: d.tindakan,
+    oleh: d.oleh, cocok: 'daftar',
+    ...(ranap
+      ? { hak: tarif(d.tindakan) * (d.cash ? 0.8 : 0.7), asal: d.cash ? 'tunaiPagi' : 'asuransiPagi' }
+      : { hak: bobot ? (totalTindakan * tarif(d.tindakan)) / bobot : 0 }),
+  }));
 }
 
 const awal = (s) => String(s || '').toUpperCase().split(/[\s.,]+/).find((w) => w.length > 1) || '';

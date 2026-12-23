@@ -56,6 +56,44 @@ export function angkaDariPdf(berkas = {}, ranapCocok = null) {
   return out;
 }
 
+// ── Tanpa PDF per pasien ──
+// Laporan bertanda tangan hanya memuat total dan tindakan. Pecahannya (swasta,
+// tumbang) diperkirakan dari porsi bulan terakhir yang datanya asli, ranap dari
+// tarif di daftar terapis.
+const PORSI = [
+  { kunci: 'swasta.bpjs', dari: 'tindakan.bpjs', label: 'BPJS swasta', sumber: 'BPJS' },
+  { kunci: 'tumbang.bpjs', dari: 'tindakan.bpjs', label: 'BPJS tumbang', sumber: 'BPJS' },
+  { kunci: 'tumbang.ot', dari: 'tindakan.bpjs', label: 'BPJS OT Pertama', sumber: 'BPJS' },
+  { kunci: 'tumbang.asuransi', dari: 'tindakan.asuransiPagi', label: 'Asuransi tumbang', sumber: 'asuransi pagi' },
+  { kunci: 'tumbang.tunai', dari: 'tindakan.tunaiPagi', label: 'Tunai tumbang', sumber: 'tunai pagi' },
+];
+const PER_PASIEN = { 'tumbang.bpjs': 33000, 'tumbang.ot': 11000 };
+
+export function porsiBulan({ isi = {}, berkas = {} }) {
+  const pdf = angkaDariPdf(berkas);
+  const v = (k) => isi[k] ?? pdf[k] ?? null;
+  const out = {};
+  PORSI.forEach(({ kunci, dari }) => {
+    if (n(v(dari)) > 0 && v(kunci) !== null) out[kunci] = n(v(kunci)) / n(v(dari));
+  });
+  return out;
+}
+
+export function perkirakan({ isi = {}, pdf = {}, acuan = null, pasienTumbang = null, ranap = null }) {
+  const daftar = PORSI.map((p) => {
+    const pasien = n(pasienTumbang);
+    if (PER_PASIEN[p.kunci] && pasien > 0) {
+      return { ...p, nilai: pasien * PER_PASIEN[p.kunci], pasien };
+    }
+    const dasar = isi[p.dari] ?? pdf[p.dari];
+    const porsi = acuan?.porsi?.[p.kunci];
+    return { ...p, porsi, nilai: porsi === undefined || !n(dasar) ? null : Math.round(n(dasar) * porsi) };
+  });
+  daftar.push({ kunci: 'swasta.ranap', label: 'Ranap', nilai: ranap });
+  // Yang sudah ada PDF-nya tidak perlu diperkirakan.
+  return daftar.filter((d) => (pdf[d.kunci] ?? null) === null);
+}
+
 export function hitungJasa({ isi = {}, pdf = {}, aturan: a0, penerima = [], tabungan = [], diTf = null }) {
   const a = { ...ATURAN_AWAL, ...a0 };
   // Yang diketik mengalahkan yang dari PDF.

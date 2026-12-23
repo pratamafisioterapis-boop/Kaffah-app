@@ -7,12 +7,13 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { cn } from '@/lib/utils';
 import { JENIS_SWASTA, bacaPdfJasa, ringkasPdf } from '@/utils/jasaFisio/pdf';
-import { bacaDaftarTerapis, cocokkan, hitungPerTerapis, pecahTindakan } from '@/utils/jasaFisio/terapis';
-import { angkaDariPdf, hitungJasa, rupiah } from '@/utils/jasaFisio/hitung';
-import { muatBulan, simpanBulan } from '@/utils/jasaFisio/api';
+import { bacaDaftarTerapis, cocokkan, hitungPerTerapis, pecahTindakan, unitDariDaftar } from '@/utils/jasaFisio/terapis';
+import { angkaDariPdf, hitungJasa, perkirakan, rupiah } from '@/utils/jasaFisio/hitung';
+import { muatAcuan, muatBulan, simpanBulan } from '@/utils/jasaFisio/api';
 import { unduhPerTerapis } from '@/utils/jasaFisio/excel';
 import { bulanIni, bulanLabel } from './bulan';
 import TabBerkas from './TabBerkas';
+import TanpaPdf from './TanpaPdf';
 import TabHitungan from './TabHitungan';
 import TabPembagian from './TabPembagian';
 import TabTerapis from './TabTerapis';
@@ -39,6 +40,7 @@ const JasaBulananPage = () => {
   const [sibuk, setSibuk] = useState('');
   const [gagal, setGagal] = useState([]);
   const [penyesuaian, setPenyesuaian] = useState(false);
+  const [acuan, setAcuan] = useState(null);
 
   // ── Muat dan simpan otomatis ──
   const kini = useRef({ data: null, baris: {} });
@@ -88,8 +90,8 @@ const JasaBulananPage = () => {
     setData(null); setGalat(''); setStatus(''); setGagal([]);
     mentah.current = {};
     try {
-      const hasil = await muatBulan(user.id, bulan);
-      return hasil;
+      const [hasil, a] = await Promise.all([muatBulan(user.id, bulan), muatAcuan(user.id, bulan)]);
+      return { ...hasil, acuan: a };
     } catch (e) {
       return { galat: e.message || 'Tidak bisa memuat data.' };
     }
@@ -99,7 +101,7 @@ const JasaBulananPage = () => {
     if (!hasil) return;
     if (hasil.galat) { setGalat(hasil.galat); return; }
     kini.current = { data: hasil.data, baris: hasil.baris };
-    setData(hasil.data); setBaris(hasil.baris);
+    setData(hasil.data); setBaris(hasil.baris); setAcuan(hasil.acuan);
   }, []);
 
   useEffect(() => {
@@ -192,6 +194,7 @@ const JasaBulananPage = () => {
   };
 
   // ── Hitungan ──
+  const tanpaPdf = !!data?.tanpaPdf;
   const cocok = useMemo(() => {
     const manual = baris.manual || {};
     const daftar = baris.daftar || {};
@@ -217,17 +220,41 @@ const JasaBulananPage = () => {
   }, [baris]);
 
   const pdf = useMemo(() => angkaDariPdf(data?.berkas, cocok.ranap), [data?.berkas, cocok.ranap]);
-  const h = useMemo(() => data && hitungJasa({ ...data, pdf }), [data, pdf]);
+  // Tanpa PDF: ranap dihitung dari tarif di daftar terapis, sisanya dari porsi bulan acuan.
+  const ranapKira = useMemo(
+    () => (tanpaPdf && baris.daftar?.ranap?.length ? unitDariDaftar(baris.daftar.ranap, 'ranap') : []),
+    [tanpaPdf, baris.daftar]
+  );
+  const taksiran = useMemo(() => (tanpaPdf ? perkirakan({
+    isi: data.isi, pdf, acuan, pasienTumbang: data.pasienTumbang,
+    ranap: ranapKira.length ? ranapKira.reduce((s, r) => s + r.hak, 0) : null,
+  }) : []), [tanpaPdf, data?.isi, data?.pasienTumbang, pdf, acuan, ranapKira]);
+  const kira = useMemo(() => Object.fromEntries(taksiran.map((t) => [t.kunci, t.nilai])), [taksiran]);
+  const h = useMemo(() => {
+    if (!data) return null;
+    const otomatis = { ...pdf };
+    Object.entries(kira).forEach(([k, v]) => { otomatis[k] = v; });
+    return hitungJasa({ ...data, pdf: otomatis });
+  }, [data, pdf, kira]);
+  const semuaBaris = useMemo(() => {
+    if (!tanpaPdf || !h) return cocok.rows;
+    const nilai = { bpjsSwasta: h.swasta[0].sebelum, asuransiSwasta: h.swasta[1].sebelum, tunaiSwasta: h.swasta[2].sebelum };
+    const kiraan = JENIS_SWASTA.filter((j) => !baris.unit?.[j] && baris.daftar?.[j]?.length)
+      .flatMap((j) => unitDariDaftar(baris.daftar[j], j, nilai[j]));
+    if (cocok.ranap === null) kiraan.push(...ranapKira);
+    return cocok.rows.concat(kiraan.map((r) => (baris.manual?.[r.id] ? { ...r, oleh: baris.manual[r.id] } : r)));
+  }, [tanpaPdf, h, cocok, baris, ranapKira]);
   const swasta = useMemo(() => {
     if (!h) return { rows: [], per: [] };
     const rasio = { ...h.rasio, bpjsSwasta: h.rasio.bpjs };
     const { pajak } = data.aturan;
     return {
-      rows: cocok.rows.map((r) => ({ ...r, nilai: (r.hak * (rasio[r.asal || r.sumber] || 0) * (1 - pajak)) / 2 })),
-      per: hitungPerTerapis(cocok.rows, rasio, { pajak }),
+      rows: semuaBaris.map((r) => ({ ...r, nilai: (r.hak * (rasio[r.asal || r.sumber] || 0) * (1 - pajak)) / 2 })),
+      per: hitungPerTerapis(semuaBaris, rasio, { pajak }),
     };
-  }, [h, cocok.rows, data?.aturan]);
+  }, [h, semuaBaris, data?.aturan]);
 
+  const dipakaiKira = taksiran.filter((t) => t.nilai !== null && (data.isi[t.kunci] ?? null) === null);
   const kosong = h && h.totalMasuk === 0;
 
   return (
@@ -265,6 +292,9 @@ const JasaBulananPage = () => {
                 ? <><CheckCircle2 className="h-4 w-4 shrink-0" />Klop, semua pembagian sama dengan total masuk</>
                 : <><AlertTriangle className="h-4 w-4 shrink-0" />Belum klop, selisih {rupiah(h.selisih)}</>}
             </div>
+            {dipakaiKira.length > 0 && !kosong && (
+              <p className="-mt-2 mb-4 text-sm text-amber-800">Masih memakai perkiraan: {dipakaiKira.map((t) => t.label).join(', ')}.</p>
+            )}
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
               {[['Total masuk', h.totalMasuk], ['Fisioterapi di-TF', h.totalTf], ['Dokter', h.dokter], ['Terapis swasta dan ranap', h.terapisSwasta], ['Terapis tumbang', h.terapisTumbang], ['Sisa tabungan pajak', h.tabunganSisa]].map(([l, v]) => (
                 <div key={l} className="min-w-0">
@@ -278,12 +308,25 @@ const JasaBulananPage = () => {
           <SegControl items={TAB} value={tab} onChange={setTab} />
 
           {tab === 'berkas' && (
+            <SegControl
+              value={tanpaPdf ? 'tanpa' : 'pdf'} onChange={(v) => ubahData({ tanpaPdf: v === 'tanpa' })}
+              items={[{ value: 'pdf', label: 'Ada PDF per pasien' }, { value: 'tanpa', label: 'Tanpa PDF per pasien' }]}
+            />
+          )}
+          {tab === 'berkas' && tanpaPdf && (
+            <TanpaPdf
+              h={h} bulan={bulan} data={data} pdf={pdf} taksiran={taksiran} acuan={acuan} onData={ubahData}
+              onIsi={(k, v) => ubahData({ isi: v === null ? tanpaKunci(data.isi, k) : { ...data.isi, [k]: v } })}
+            />
+          )}
+          {tab === 'berkas' && (
             <TabBerkas
+              tanpaPdf={tanpaPdf}
               bulan={bulan} berkas={data.berkas} daftarTerapis={baris.daftar} sibuk={sibuk} gagal={gagal}
               onUnggah={unggah} onHapus={hapusPdf} onGantiJenis={gantiJenis} onHapusDaftar={() => ubahBaris({ daftar: {} })}
             />
           )}
-          {tab === 'hitungan' && <TabHitungan h={h} bulan={bulan} isi={data.isi} pdf={pdf} onIsi={(k, v) => ubahData({ isi: v === null ? tanpaKunci(data.isi, k) : { ...data.isi, [k]: v } })} />}
+          {tab === 'hitungan' && <TabHitungan h={h} bulan={bulan} isi={data.isi} pdf={pdf} kira={kira} onIsi={(k, v) => ubahData({ isi: v === null ? tanpaKunci(data.isi, k) : { ...data.isi, [k]: v } })} />}
           {tab === 'pembagian' && <TabPembagian h={h} data={data} onData={ubahData} onPenyesuaian={() => setPenyesuaian(true)} />}
           {tab === 'terapis' && (
             <TabTerapis

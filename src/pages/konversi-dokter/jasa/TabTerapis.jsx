@@ -31,7 +31,7 @@ const TabTerapis = ({ h, rows, per, belumCair, terapis, onNama, onTambahTerapis,
   const tambah = () => { if (namaBaru.trim()) { onTambahTerapis(namaBaru.trim().toUpperCase()); setNamaBaru(''); } };
 
   if (!rows.length) {
-    return <FinanceTile icon={UserCheck} tone="ind" title="Pembagian per terapis"><TileEmpty>Masukkan PDF swasta di Berkas, nanti pembagian per terapis muncul di sini.</TileEmpty></FinanceTile>;
+    return <FinanceTile icon={UserCheck} tone="ind" title="Pembagian per terapis"><TileEmpty>Masukkan PDF swasta atau daftar dari terapis di Berkas, nanti pembagian per terapis muncul di sini.</TileEmpty></FinanceTile>;
   }
 
   return (

@@ -8,7 +8,7 @@ import { JENIS } from '@/utils/jasaFisio/pdf';
 import { rupiah } from '@/utils/jasaFisio/hitung';
 import { bulanLabel, geserBulan } from './bulan';
 
-const TabBerkas = ({ bulan, berkas, daftarTerapis, sibuk, gagal, onUnggah, onHapus, onGantiJenis, onHapusDaftar }) => {
+const TabBerkas = ({ tanpaPdf, bulan, berkas, daftarTerapis, sibuk, gagal, onUnggah, onHapus, onGantiJenis, onHapusDaftar }) => {
   const ref = useRef(null);
   const [seret, setSeret] = useState(false);
   const kirim = (files) => { if (files?.length) onUnggah([...files]); };
@@ -25,9 +25,11 @@ const TabBerkas = ({ bulan, berkas, daftarTerapis, sibuk, gagal, onUnggah, onHap
         <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-app-soft text-app-accent">
           {sibuk ? <Loader2 className="h-6 w-6 animate-spin" /> : <UploadCloud className="h-6 w-6" />}
         </span>
-        <p className="font-semibold text-app-ink">{sibuk ? `Membaca ${sibuk}` : 'Masukkan semua berkas bulan ini sekaligus'}</p>
+        <p className="font-semibold text-app-ink">{sibuk ? `Membaca ${sibuk}` : (tanpaPdf ? 'Daftar tindakan dari terapis swasta' : 'Masukkan semua berkas bulan ini sekaligus')}</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-app-muted">
-          PDF jasa dokter per pasien dan Excel daftar tindakan dari terapis swasta. Jenisnya dikenali dari judul.
+          {tanpaPdf
+            ? 'Excel yang biasa, untuk membagi swasta dan ranap per terapis. Kalau ada sebagian PDF, masukkan juga, angkanya menggantikan perkiraan.'
+            : 'PDF jasa dokter per pasien dan Excel daftar tindakan dari terapis swasta. Jenisnya dikenali dari judul.'}
         </p>
         <input ref={ref} type="file" multiple accept=".pdf,.xlsx,.xls" className="hidden" onChange={(e) => { kirim(e.target.files); e.target.value = ''; }} />
         <Button className="mt-4" disabled={!!sibuk} onClick={() => ref.current?.click()}>Pilih berkas</Button>
@@ -40,7 +42,7 @@ const TabBerkas = ({ bulan, berkas, daftarTerapis, sibuk, gagal, onUnggah, onHap
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        {Object.entries(JENIS).map(([jenis, { label, jeda }]) => {
+        {Object.entries(JENIS).filter(([jenis]) => !tanpaPdf || berkas[jenis]).map(([jenis, { label, jeda }]) => {
           const b = berkas[jenis];
           const harus = geserBulan(bulan, -jeda);
           const salahBulan = b?.bulan && b.bulan !== harus;
@@ -94,7 +96,7 @@ const TabBerkas = ({ bulan, berkas, daftarTerapis, sibuk, gagal, onUnggah, onHap
           <p className="text-sm text-slate-600">
             {[['bpjsSwasta', 'BPJS'], ['asuransiSwasta', 'asuransi'], ['tunaiSwasta', 'tunai'], ['ranap', 'ranap']]
               .filter(([k]) => daftarTerapis[k]?.length).map(([k, l]) => `${daftarTerapis[k].length} ${l}`).join(', ')}
-            . Sudah dicocokkan dengan PDF, hasilnya di Terapis swasta.
+            . {tanpaPdf ? 'Dibagi menurut tarif tindakan' : 'Sudah dicocokkan dengan PDF'}, hasilnya di Terapis swasta.
           </p>
         ) : (
           <p className="text-sm text-app-muted">

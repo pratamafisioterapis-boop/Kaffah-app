@@ -1,14 +1,27 @@
 // Simpan dan muat Jasa Bulanan. Satu baris per akun per bulan (RLS: pemilik saja).
 
 import { supabase } from '@/lib/customSupabaseClient';
-import { ATURAN_AWAL, PENERIMA_AWAL } from './hitung';
+import { ATURAN_AWAL, PENERIMA_AWAL, porsiBulan } from './hitung';
 
 const TABEL = 'insentif_bulanan_laporan';
 
 const kosong = () => ({
-  isi: {}, berkas: {}, tabungan: [], diTf: null,
+  isi: {}, berkas: {}, tabungan: [], diTf: null, tanpaPdf: false, pasienTumbang: null,
   aturan: { ...ATURAN_AWAL }, penerima: PENERIMA_AWAL.map((p) => ({ ...p })), terapis: [],
 });
+
+// Bulan sebelumnya yang datanya asli (bukan perkiraan), untuk porsi tanpa PDF.
+export async function muatAcuan(userId, bulan) {
+  const { data, error } = await supabase.from(TABEL).select('periode_bulan, data')
+    .eq('owner_user_id', userId).lt('periode_bulan', `${bulan}-01`).not('data->penerima', 'is', null)
+    .order('periode_bulan', { ascending: false }).limit(12);
+  if (error) throw error;
+  for (const b of data || []) {
+    const porsi = b.data.tanpaPdf ? {} : porsiBulan(b.data);
+    if (Object.keys(porsi).length) return { bulan: b.periode_bulan.slice(0, 7), porsi };
+  }
+  return null;
+}
 
 export async function muatBulan(userId, bulan) {
   const tgl = `${bulan}-01`;
