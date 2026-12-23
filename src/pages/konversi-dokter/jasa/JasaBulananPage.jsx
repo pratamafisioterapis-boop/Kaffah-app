@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { cn } from '@/lib/utils';
-import { JENIS_SWASTA, bacaPdfJasa, ringkasPdf } from '@/utils/jasaFisio/pdf';
+import { JENIS, JENIS_SWASTA, bacaPdfJasa, ringkasPdf } from '@/utils/jasaFisio/pdf';
 import { bacaDaftarTerapis, cocokkan, hitungPerTerapis, pecahTindakan, unitDariDaftar } from '@/utils/jasaFisio/terapis';
 import { angkaDariPdf, angkaDipakai, hitungJasa, perkirakan, rupiah } from '@/utils/jasaFisio/hitung';
 import { muatAcuan, muatBulan, simpanBulan } from '@/utils/jasaFisio/api';
 import { unduhPerTerapis } from '@/utils/jasaFisio/excel';
-import { bulanIni, bulanLabel } from './bulan';
+import { bulanIni, bulanLabel, geserBulan } from './bulan';
 import TabBerkas from './TabBerkas';
 import TanpaPdf from './TanpaPdf';
 import DialogSpreadsheet from './DialogSpreadsheet';
@@ -40,6 +40,9 @@ const JasaBulananPage = () => {
   const [status, setStatus] = useState('');
   const [sibuk, setSibuk] = useState('');
   const [gagal, setGagal] = useState([]);
+  // PDF yang bulan pelayanannya bukan untuk bulan cair yang dipilih, menunggu keputusan.
+  const [tertahan, setTertahan] = useState([]);
+  const setelahMuat = useRef(null);
   const [penyesuaian, setPenyesuaian] = useState(false);
   const [acuan, setAcuan] = useState(null);
   const [spreadsheet, setSpreadsheet] = useState(false);
@@ -101,11 +104,11 @@ const JasaBulananPage = () => {
 
   const muat = useCallback(async () => {
     if (!user?.id) return undefined;
-    setData(null); setGalat(''); setStatus(''); setGagal([]);
+    setData(null); setGalat(''); setStatus(''); setGagal([]); setTertahan([]);
     mentah.current = {};
     try {
       const [hasil, a] = await Promise.all([muatBulan(user.id, bulan), muatAcuan(user.id, bulan)]);
-      return { ...hasil, acuan: a };
+      return { ...hasil, acuan: a, bulan };
     } catch (e) {
       return { galat: e.message || 'Tidak bisa memuat data.' };
     }
@@ -114,7 +117,7 @@ const JasaBulananPage = () => {
   const terapkan = useCallback((hasil) => {
     if (!hasil) return;
     if (hasil.galat) { setGalat(hasil.galat); return; }
-    kini.current = { data: hasil.data, baris: hasil.baris };
+    kini.current = { bulan: hasil.bulan, data: hasil.data, baris: hasil.baris };
     setData(hasil.data); setBaris(hasil.baris); setAcuan(hasil.acuan);
   }, []);
 
@@ -131,12 +134,13 @@ const JasaBulananPage = () => {
   }, [simpan]);
 
   const gantiBulan = async (b) => {
-    if (b === bulan || sibuk) return;
+    if (b === bulan || sibuk) return false;
     if (!(await simpan())) {
       toast({ variant: 'destructive', title: 'Belum tersimpan', description: 'Periksa koneksi dulu, baru pindah bulan.' });
-      return;
+      return false;
     }
     setBulan(b);
+    return true;
   };
 
   // ── Berkas ──
@@ -160,6 +164,26 @@ const JasaBulananPage = () => {
     }
   };
 
+  // Setelah pindah bulan cair, PDF yang tadi ditahan langsung dimasukkan di bulan itu.
+  useEffect(() => {
+    // kini.bulan memastikan data yang tampil sudah milik bulan tujuan, bukan sisa bulan lama.
+    if (!data || setelahMuat.current?.bulan !== bulan || kini.current.bulan !== bulan) return;
+    const { pdf: daftar } = setelahMuat.current;
+    setelahMuat.current = null;
+    daftar.forEach((h) => pasangPdf(h.jenis, h));
+    toast({ title: `${daftar.length} PDF masuk ke ${bulanLabel(bulan)}` });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, bulan]);
+
+  const pindahkanTertahan = async (cair) => {
+    setelahMuat.current = { bulan: cair, pdf: tertahan.filter((t) => t.cair === cair).map((t) => t.h) };
+    if (!(await gantiBulan(cair))) setelahMuat.current = null;
+  };
+  const pakaiTertahan = (i) => {
+    pasangPdf(tertahan[i].h.jenis, tertahan[i].h);
+    setTertahan(tertahan.filter((_, x) => x !== i));
+  };
+
   const hapusPdf = (jenis) => {
     delete mentah.current[jenis];
     ubahData({ berkas: tanpaKunci(kini.current.data.berkas, jenis) });
@@ -177,8 +201,10 @@ const JasaBulananPage = () => {
     pasangPdf(ke, { ...h, yakin: true });
   };
 
-  const unggah = async (files) => {
+  // `slot`: berkas pengganti untuk satu kotak tertentu.
+  const unggah = async (files, slot = null) => {
     const salah = [];
+    const tahan = [];
     const masuk = {};
     setGagal([]);
     for (const f of files) {
@@ -188,14 +214,26 @@ const JasaBulananPage = () => {
       try {
         if (/\.pdf$/i.test(f.name)) {
           const h = await bacaPdfJasa(f);
+          if (slot && slot !== h.jenis) {
+            const penjamin = (j) => j.replace(/Pagi$|Swasta$/, '');
+            if (penjamin(slot) !== penjamin(h.jenis) || h.jenis.startsWith('bpjs')) throw new Error(`ini ${JENIS[h.jenis].label}, bukan ${JENIS[slot].label}. Berkas lama tidak diganti.`);
+            h.jenis = slot; h.yakin = true;
+          }
           if (masuk[h.jenis]) throw new Error(`jenisnya sama dengan ${masuk[h.jenis]}, jadi tidak dipakai. Masukkan terpisah kalau ini yang benar.`);
           masuk[h.jenis] = f.name;
-          pasangPdf(h.jenis, h);
+          const cair = h.periode && geserBulan(`${h.periode.awal.slice(6)}-${h.periode.awal.slice(3, 5)}`, JENIS[h.jenis].jeda);
+          if (cair && cair !== bulan) tahan.push({ h, cair });
+          else pasangPdf(h.jenis, h);
         } else {
+          if (slot) throw new Error('kotak ini untuk PDF.');
           const { daftar, terapis } = bacaDaftarTerapis(await f.arrayBuffer(), kini.current.data.terapis);
           if (!Object.keys(daftar).length) throw new Error('kolom registrasi dan tindakan tidak ditemukan.');
           ubahData({ terapis });
-          ubahBaris({ daftar: { ...kini.current.baris.daftar, ...daftar } });
+          const br = kini.current.baris;
+          ubahBaris({
+            daftar: { ...br.daftar, ...daftar },
+            daftarNama: { ...br.daftarNama, ...Object.fromEntries(Object.keys(daftar).map((k) => [k, f.name])) },
+          });
         }
       } catch (e) {
         salah.push({ nama: f.name, pesan: e.message || 'tidak bisa dibaca.' });
@@ -203,7 +241,8 @@ const JasaBulananPage = () => {
     }
     setSibuk('');
     setGagal(salah);
-    const ok = files.length - salah.length;
+    setTertahan((t) => [...t.filter((x) => !tahan.some((y) => y.h.jenis === x.h.jenis)), ...tahan]);
+    const ok = files.length - salah.length - tahan.length;
     if (ok) toast({ title: `${ok} berkas terbaca` });
   };
 
@@ -337,8 +376,10 @@ const JasaBulananPage = () => {
           {tab === 'berkas' && (
             <TabBerkas
               tanpaPdf={tanpaPdf}
-              bulan={bulan} berkas={data.berkas} daftarTerapis={baris.daftar} sibuk={sibuk} gagal={gagal}
-              onUnggah={unggah} onHapus={hapusPdf} onGantiJenis={gantiJenis} onHapusDaftar={() => ubahBaris({ daftar: {} })}
+              bulan={bulan} onBulan={gantiBulan} berkas={data.berkas} daftarTerapis={baris.daftar} daftarNama={baris.daftarNama} sibuk={sibuk} gagal={gagal}
+              tertahan={tertahan} onPindah={pindahkanTertahan} onPakai={pakaiTertahan} onBuang={(i) => setTertahan(tertahan.filter((_, x) => x !== i))}
+              bisaGantiJenis={(j) => !!mentah.current[j]}
+              onUnggah={unggah} onHapus={hapusPdf} onGantiJenis={gantiJenis} onHapusDaftar={(j) => ubahBaris({ daftar: tanpaKunci(baris.daftar, j), daftarNama: tanpaKunci(baris.daftarNama, j) })}
             />
           )}
           {tab === 'hitungan' && <TabHitungan h={h} bulan={bulan} isi={data.isi} pdf={pdf} kira={kira} onIsi={(k, v) => ubahData({ isi: v === null ? tanpaKunci(data.isi, k) : { ...data.isi, [k]: v } })} />}
