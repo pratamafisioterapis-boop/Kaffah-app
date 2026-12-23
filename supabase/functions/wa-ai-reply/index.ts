@@ -25,6 +25,7 @@ import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscri
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
+import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -988,6 +989,30 @@ const RELAY_LABEL: Record<RelayKind, string> = { titipan: "Titipan pasien", kelu
 const relayParam = (t: unknown, max: number, fallback = "-") =>
   (String(t ?? "").normalize("NFKC").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim().slice(0, max)) || fallback;
 
+/** Terapis dari jadwal pasien hari itu (WITA); bila tidak ada, jadwal aktif terdekat. Dibaca langsung dari database,
+ *  tidak bergantung pada get_my_appointments (kasus Bu Yayuk, 23 Des 2026: titipan ke terapis sesi terakhir padahal
+ *  jadwal hari itu dipegang terapis lain). Null bila tidak ada jadwal aktif. */
+async function scheduleTherapistFor(ctx: Ctx, patientId: string | null): Promise<{ therapist_id: string; patient_id: string | null } | null> {
+  const startToday = witaTimestamp(witaParts(ctx.now).date, "00:00");
+  const cols = "therapist_id, patient_id, appointment_date, status";
+  const { data: byPatient } = patientId
+    ? await ctx.admin.from("appointments").select(cols).eq("clinic_id", ctx.clinicId).eq("patient_id", patientId)
+      .gte("appointment_date", startToday).neq("status", "cancelled").order("appointment_date").limit(5)
+    : { data: [] as any[] };
+  const { data: gid } = await ctx.admin.rpc("ai_guest_appointment_ids", { p_clinic_id: ctx.clinicId, p_wa_id: ctx.conv.wa_id, p_since: startToday });
+  const idsG = ((gid || []) as any[]).map((x) => (typeof x === "string" ? x : Object.values(x)[0] as string));
+  const { data: byGuest } = idsG.length
+    ? await ctx.admin.from("appointments").select(cols).eq("clinic_id", ctx.clinicId).in("id", idsG).neq("status", "cancelled").order("appointment_date").limit(5)
+    : { data: [] as any[] };
+  const rows = [...((byPatient || []) as any[]), ...((byGuest || []) as any[])]
+    .filter((a) => a.therapist_id && a.appointment_date)
+    .sort((a, b) => Date.parse(a.appointment_date) - Date.parse(b.appointment_date));
+  if (!rows.length) return null;
+  const today = witaParts(ctx.now).date;
+  const pick = rows.find((a) => witaParts(new Date(a.appointment_date)).date === today) || rows[0];
+  return { therapist_id: pick.therapist_id, patient_id: pick.patient_id ?? null };
+}
+
 /** Kirim titipan/keluhan/pertanyaan klinis pasien ke terapis (template Watzap) + ringkasan ke admin. Hanya klinik ini, jalur Watzap. */
 async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
   const kind: RelayKind | null = (["titipan", "keluhan_pasca", "pertanyaan_klinis"] as const).find((k) => k === input?.kind) ?? null;
@@ -1013,9 +1038,10 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
   // Terapis: pertanyaan klinis -> terapis kunjungan terakhir pasien (yang paling tahu kondisinya);
   // jenis lain -> pilihan agent. Bila agent tidak mengisi / pilihannya tidak valid, pakai kunjungan terakhir.
   const lastVisitTid: string | null = patient?.recent_visits?.find((v: any) => v.therapist_id)?.therapist_id ?? null;
-  let therapistId = String(input?.therapist_id || "");
-  if (kind === "pertanyaan_klinis" && lastVisitTid) therapistId = lastVisitTid;
-  else if (!therapistId || !linked.has(therapistId)) therapistId = lastVisitTid || therapistId;
+  // Titipan/keluhan: terapis jadwal hari itu (atau terdekat) dulu, lalu pilihan agent, lalu kunjungan terakhir.
+  const sched = kind === "pertanyaan_klinis" ? null : await scheduleTherapistFor(ctx, patient?.id ?? null).catch((e) => { console.error("[wa-ai-reply] jadwal terapis untuk titipan", e); return null; });
+  if (sched) linked.add(sched.therapist_id);
+  const therapistId = relayTherapistChoice(kind, { scheduled: sched?.therapist_id ?? null, agent: String(input?.therapist_id || ""), lastVisit: lastVisitTid, linked });
   if (!therapistId) return { ok: false, error: "terapis yang menangani pasien ini tidak diketahui. Panggil handoff_to_admin." };
   let { data: th } = await ctx.admin.from("physiotherapists").select("id, name, phone, is_active")
     .eq("id", therapistId).eq("clinic_id", ctx.clinicId).maybeSingle();
@@ -1053,7 +1079,7 @@ async function notifyTherapist(ctx: Ctx, input: any): Promise<unknown> {
   const topic = kind === "pertanyaan_klinis" ? relayTopic(input?.topic) : null;
   const base = {
     clinic_id: ctx.clinicId, kind, conversation_id: ctx.conv.id, patient_wa_id: ctx.conv.wa_id,
-    patient_id: patient?.id ?? null, patient_name: patientName, therapist_id: th.id, therapist_name: th.name,
+    patient_id: patient?.id ?? sched?.patient_id ?? null, patient_name: patientName, therapist_id: th.id, therapist_name: th.name,
     therapist_phone: phone || null, summary, template_name: RELAY_TEMPLATES[kind], topic,
   };
   // Simulasi/review/replay: hanya dicatat sebagai rencana aksi, tidak ada pesan terkirim.
