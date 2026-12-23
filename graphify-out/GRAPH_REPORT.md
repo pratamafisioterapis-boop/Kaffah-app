@@ -1,7 +1,7 @@
 # Graph Report - Kaffah-app  (2026-12-23)
 
 ## Corpus Check
-- 1697 files · ~1,678,254 words
+- 1697 files · ~1,678,234 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 7, .toml 4, .wasm 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `eb732745`
+- Built from commit: `4933e50b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -405,8 +405,8 @@
   ANALISIS_PACKAGE_RECAP.md → src/lib/api.js
 
 ## Import Cycles
-- 2-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 2-file cycle: `src/components/therapist/PatientClinicalHistoryDrawer.jsx -> src/components/therapist/TherapistTodayPatientHistory.jsx -> src/components/therapist/PatientClinicalHistoryDrawer.jsx`
+- 2-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/aksi.js`
 
 ## Communities (371 total, 37 thin omitted)
 
@@ -1753,15 +1753,15 @@ Nodes (3): PricingCard(), PricingSection(), valueProps
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `DialogContent`, `AdminAppointmentBooking.jsx`, `TabsList`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `PatientDialog.jsx`, `Label`, `AdminQrisReconciliation.jsx`, `toast`, `TherapistWarningLetterList.jsx`, `OwnerDecreesPage.jsx`, `RotasiSetup.jsx`, `framer-motion`, `components/admin/DailyRecap.jsx`, `OwnerDashboard.jsx`, `admin/PackageRecaps.jsx`, `utils.js`, `suara/data.js`, `InvoiceModal.jsx`, `OwnerFinanceDashboardWidget.jsx`, `gerak.js`, `RecapVitalsDialog.jsx`, `TherapistDashboardWidget.jsx`, `BSIBelumMasukTab.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `framer-motion`, `clinicIds.js`, `MouManagerModal.jsx`, `react-helmet`, `DashboardTopbar.jsx`, `OwnerDecreesPage.jsx`, `PostopEpisodeDetail.jsx`, `The Fixes`, `screens-main.jsx`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `PremiumClinicLanding.jsx`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `TherapistWorkloadWidget.jsx`, `SubjectiveTemplateManager.jsx`, `BSIMutasiReconciliation.jsx`, `LandingPage.jsx`, `MonthlyReportWidget.jsx`, `InvoiceTemplateKwitansi.jsx`, `LoginPage.jsx`, `SoapPatientPdfButton.jsx`, `createHnpViewer`, `WhatsAppAutomationSetup.jsx`, `Pulau.jsx`, `AppointmentStateContext.jsx`, `Textarea`, `ExerciseTimer.jsx`, `class-variance-authority`, `clinicTime.js`, `PostopObjectiveBuilder.jsx`, `ObjectiveProgressUpdate.jsx`, `PayrollManagerModal.jsx`, `TherapistDocuments.jsx`, `DesignPreviewPage.jsx`, `sidebar.jsx`, `ClinicBookingPage.jsx`, `LoginPage.jsx`, `DailyRecapModal.jsx`, `WhatsAppAutomationSetup.jsx`, `TherapistManager.jsx`, `MovementAnalysisPage.jsx`, `useAuth`, `TherapistDriveUpload.jsx`, `TabPembagian.jsx`, `lazyRetry.js`, `SoapFirstOverrides.jsx`, `WaInboxPage.jsx`, `shared/DailyRecapDetailModal.jsx`, `patientPortal.js`, `Badge`, `PatientProgressPage.jsx`, `CombinedFinanceReport.jsx`, `KonversiDokterConverter.jsx`, `InvoiceModal.jsx`, `SubjectiveDictationBox.jsx`, `InventoryPendingOrders.jsx`, `AutoProgramPanel.jsx`, `OwnerBankAccountManager.jsx`, `input-group.jsx`, `WaitingListPage.jsx`, `RemunerationManager`, `useTherapistToday.js`, `PatientManagement.jsx`, `ImportPatientExcelModal.jsx`, `date-range-picker.jsx`, `ClinaraLandingPage.jsx`, `GoogleSheetsSettings.jsx`, `PemilihDpcApp.jsx`, `SplashScreen.jsx`, `PemilihApp.jsx`, `PemilihSetup.jsx`, `carousel.jsx`, `useSpeechTranscript.js`, `ResultView.jsx`, `chart.jsx`, `PemilihExtractPdf.jsx`, `AiVsAdminBookingCard.jsx`, `usePatientList.js`, `ManualBookingForm.jsx`, `form.jsx`, `PemilihSelect`, `KonversiDokterApp.jsx`, `AdminDailyChecklistWidget.jsx`, `pagination.jsx`, `PemilihSuaraPksSetup.jsx`, `GoogleBusinessSettings.jsx`, `TherapistStatusCards.jsx`, `RelawanUploadKTP.jsx`, `PricingSection.jsx`, `AvailableSlotsWidget.jsx`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
+  _High betweenness centrality (0.141) - this node is a cross-community bridge._
 - **Should `DialogContent` be split into smaller, more focused modules?**
   _Cohesion score 0.05466727577280341 - nodes in this community are weakly interconnected._
 - **Why does `upsertWaApiSettings()` connect `api.js` to `Label`, `react`, `Peta provider WhatsApp Kaffah (Watzap & Bablast)`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
+  _High betweenness centrality (0.112) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
   _Cohesion score 0.025483258985797057 - nodes in this community are weakly interconnected._
 - **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `handleInbound`?**
-  _High betweenness centrality (0.122) - this node is a cross-community bridge._
+  _High betweenness centrality (0.112) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Should `ref_node_assert` be split into smaller, more focused modules?**
