@@ -40,6 +40,7 @@ import {
 
 import TherapistCard from './booking/TherapistCard';
 import SlotBookingForm from './booking/SlotBookingForm';
+import SlotHoldForm from '@/components/admin/booking/SlotHoldForm';
 import ManualBookingForm from './booking/ManualBookingForm';
 import BookedSlotDetailModal from './booking/BookedSlotDetailModal';
 import ScheduleTemplateModal from './booking/ScheduleTemplateModal';
@@ -80,6 +81,7 @@ const [patientHistory, setPatientHistory] = useState([]);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
+  const [holds, setHolds] = useState([]); // jadwal tahan (hold) aktif untuk tanggal yang dibuka
 const formattedDateFull = date
   ? format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })
   : '';
@@ -318,9 +320,19 @@ const formattedDateFull = date
         reasonMap[row.therapist_id] = label;
       });
 
+      // Jadwal tahan aktif pada hari ini (WITA). Hanya admin/owner yang bisa membacanya (RLS).
+      const { data: holdRows } = await supabase
+        .from('slot_holds')
+        .select('id, therapist_id, patient_name, patient_phone, hold_start, duration_minutes, hold_mode, expires_at')
+        .eq('status', 'active')
+        .gt('expires_at', new Date().toISOString())
+        .gte('hold_start', `${dateStr}T00:00:00+08:00`)
+        .lt('hold_start', `${dateStr}T23:59:59+08:00`);
+
       if (seq !== fetchSeqRef.current) return;
 
       setAppointments(mappedApps);
+      setHolds(holdRows || []);
       setSchedulesMap(newSchedulesMap);
       setTherapistLeaveStatus(statusMap);
       setTherapistLeaveReason(reasonMap);
@@ -419,6 +431,15 @@ const formattedDateFull = date
   const handleSuccess = () => {
     setTimeout(() => fetchDayData(date), 200);
     setWeekRefreshKey((k) => k + 1);
+  };
+const handleHoldRelease = async (hold) => {
+    const { error } = await supabase.rpc('slot_hold_release', { p_hold_id: hold.id });
+    if (error) {
+      toast({ variant: 'destructive', title: 'Gagal melepas jadwal tahan', description: error.message });
+      return;
+    }
+    toast({ title: 'Jadwal tahan dilepas', description: `${hold.patient_name} · slot kembali kosong.` });
+    handleSuccess();
   };
 const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
@@ -786,6 +807,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
                 onSlotClick={(slot, t) => setActiveModal({ type: 'slot', data: { slot, therapist: t } })}
                 onManualBooking={(t) => setActiveModal({ type: 'manual', data: { therapist: t } })}
                 onAppointmentClick={(app) => setActiveModal({ type: 'detail', data: app })}
+                holds={holds.filter((h) => h.therapist_id === therapist.id)}
+                onHoldRelease={handleHoldRelease}
                 onPatientClick={handleViewHistory}
                 onAppointmentPointerDown={onAppointmentPointerDown}
                 dragActive={!!dragApp}
@@ -826,17 +849,40 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
           <DialogHeader className="mb-4">
             <DialogTitle>
               {activeModal?.type === 'slot' && 'Booking Slot'}
+              {activeModal?.type === 'hold' && 'Tahan Jadwal'}
               {activeModal?.type === 'manual' && 'Booking Manual'}
               {activeModal?.type === 'detail' && 'Detail Appointment'}
             </DialogTitle>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (
-            <SlotBookingForm
+            <>
+              <div className="mb-4 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveModal({ type: 'hold', data: activeModal.data, date: activeModal.date })}
+                >
+                  Tahan jadwal ini (tanpa booking)
+                </Button>
+              </div>
+              <SlotBookingForm
+                slot={activeModal.data.slot}
+                therapist={activeModal.data.therapist}
+                date={activeModal.date || date}
+                leaveStatus={getModalLeaveStatus()}
+                onClose={closeModal}
+                onSuccess={handleSuccess}
+              />
+            </>
+          )}
+
+          {activeModal?.type === 'hold' && (
+            <SlotHoldForm
               slot={activeModal.data.slot}
               therapist={activeModal.data.therapist}
               date={activeModal.date || date}
-              leaveStatus={getModalLeaveStatus()}
               onClose={closeModal}
               onSuccess={handleSuccess}
             />

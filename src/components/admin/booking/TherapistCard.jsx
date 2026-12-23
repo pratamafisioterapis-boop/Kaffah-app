@@ -16,6 +16,8 @@ import {
 const TherapistCard = ({ 
   therapist, 
   appointments = [], 
+  holds = [], 
+  onHoldRelease, 
   scheduleSlots = [], // Raw slots with 'status'
   onSlotClick, 
   onManualBooking,
@@ -354,6 +356,33 @@ const TherapistCard = ({
             </div>
 
             <div className="space-y-1.5">
+              {holds.map((h) => (
+                <div
+                  key={`hold-${h.id}`}
+                  className="flex items-center gap-2 md:gap-4 p-2 md:p-3 rounded-app border border-dashed border-amber-400 bg-amber-50"
+                >
+                  <div className="shrink-0 font-mono text-xs md:text-sm font-semibold text-slate-800 bg-white/80 px-3 py-1.5 rounded-app-sm border border-white/40 shadow-sm">
+                    {formatTimeIndonesia(h.hold_start) || "--:--"}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 break-words sm:truncate">
+                      <span className="text-amber-700 mr-1">Ditahan</span>{h.patient_name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {h.hold_mode === 'until_reply'
+                        ? 'sampai pasien membalas'
+                        : `sampai ${formatTimeIndonesia(h.expires_at) || '--:--'}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onHoldRelease?.(h)}
+                    className="shrink-0 text-xs font-semibold text-amber-800 hover:underline px-2 py-1"
+                  >
+                    Lepas
+                  </button>
+                </div>
+              ))}
               {sortedAppointments.length > 0 ? (
                 sortedAppointments.map((app) => {
                   const timeString = formatTimeIndonesia(app.appointment_date) || "--:--";
@@ -437,9 +466,9 @@ const TherapistCard = ({
                     </div>
                   );
                 })
-              ) : (
+              ) : holds.length === 0 ? (
                 <span className="text-xs text-slate-500 italic pl-1">Belum ada booking</span>
-              )}
+              ) : null}
             </div>
           </div>
         </CardContent>
