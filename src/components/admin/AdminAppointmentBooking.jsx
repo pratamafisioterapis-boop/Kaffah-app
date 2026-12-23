@@ -16,8 +16,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription
+  DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -79,6 +78,7 @@ const AdminAppointmentBooking = () => {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 const [patientHistory, setPatientHistory] = useState([]);
   const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
+  const [hasWaApiKey, setHasWaApiKey] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
@@ -93,15 +93,11 @@ const formattedDateFull = date
   const fetchWASettings = async () => {
     if (!userDetails?.clinic_id) return;
 
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('enabled')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
-
-    if (data) {
-      setIsWatzapEnabled(data.enabled);
-    }
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
+    if (data) setIsWatzapEnabled(data.enabled);
+    // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
   fetchWASettings();
@@ -142,7 +138,10 @@ const formattedDateFull = date
   const therapistsRef = useRef(therapists);
   therapistsRef.current = therapists;
   useCalendarAutoRefresh(() => {
-    if (therapistsRef.current.length > 0) fetchDayData(dateRef.current);
+    if (therapistsRef.current.length > 0) {
+      fetchDayData(dateRef.current);
+      setWeekRefreshKey((k) => k + 1);
+    }
   });
 
   // SOAP lock berbasis umur bisa berubah murni karena waktu berjalan (tanpa ada
@@ -400,7 +399,7 @@ const formattedDateFull = date
       });
       if (updateError) throw updateError;
 
-      toast({ title: 'Berhasil reschedule', description: 'Appointment dipindahkan.' });
+      toast({ title: 'Berhasil reschedule' });
       setPendingMove(null);
 
       if (to.dateKey !== format(dateRef.current, 'yyyy-MM-dd')) {
@@ -427,7 +426,7 @@ const handleHoldRelease = async (hold) => {
       toast({ variant: 'destructive', title: 'Gagal melepas jadwal tahan', description: error.message });
       return;
     }
-    toast({ title: 'Jadwal tahan dilepas', description: `${hold.patient_name} · slot kembali kosong.` });
+    toast({ title: 'Jadwal tahan dilepas' });
     handleSuccess();
   };
 const handleViewHistory = async (patientId, guestName, guestPhone) => {
@@ -505,9 +504,6 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     <h1 className="text-2xl font-bold text-slate-800">
       Booking Appointment
     </h1>
-    <p className="text-slate-500 text-sm">
-      Kelola jadwal dan booking pasien secara real-time
-    </p>
   </div>
 
   {/* View Mode Toggle */}
@@ -533,6 +529,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   </div>
 
   {/* Saklar WhatsApp otomatis (Watzap) = wa_settings.enabled */}
+  {hasWaApiKey && (
   <div className="bg-slate-50 border border-slate-200 rounded-app px-3.5 py-2 space-y-0.5">
 
   <div className="flex items-center justify-between gap-2">
@@ -593,11 +590,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     toast({
       title: data.enabled
         ? 'Bablast Aktif'
-        : 'Bablast Nonaktif',
-
-      description: data.enabled
-        ? 'WhatsApp otomatis diaktifkan'
-        : 'WhatsApp otomatis dimatikan'
+        : 'Bablast Nonaktif'
     });
 
   }
@@ -618,8 +611,9 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     />
   </button>
   </div>
-  <p className="text-xs text-slate-500 leading-snug pl-9">Otomatis kirim notifikasi via WhatsApp</p>
+  <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
   </div>
+  )}
 
   {/* Controls Row */}
   <div className={`items-center gap-1.5 w-full min-w-0 ${viewMode === 'day' ? 'flex' : 'hidden'}`}>
@@ -834,7 +828,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
       />
 
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogTitle>
               {activeModal?.type === 'slot' && 'Booking Slot'}
@@ -902,12 +896,9 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         open={showHistoryModal}
         onOpenChange={setShowHistoryModal}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Riwayat Appointment</DialogTitle>
-            <DialogDescription>
-              History appointment pasien
-            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">

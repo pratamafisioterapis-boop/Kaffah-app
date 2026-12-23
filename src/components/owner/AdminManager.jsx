@@ -190,7 +190,7 @@ const AdminManager = () => {
           return;
         }
       }
-      toast({ title: "Admin Diperbarui", description: "Data admin berhasil disimpan." });
+      toast({ title: "Admin Diperbarui" });
       fetchAdmins();
       setIsDialogOpen(false);
     } else {
@@ -223,7 +223,7 @@ const AdminManager = () => {
         toast({ variant: "destructive", title: "Gagal Mengganti Password", description: message });
         return;
       }
-      toast({ title: "Password Diganti", description: `Password baru untuk ${resetAdmin.email} telah diset.` });
+      toast({ title: "Password Diganti" });
       closeResetDialog();
     } catch (err) {
       toast({ variant: "destructive", title: "Gagal Mengganti Password", description: err.message });
@@ -267,7 +267,7 @@ const AdminManager = () => {
           toast({ variant: "destructive", title: "Akun dibuat, foto gagal diupload", description: `${err.message}. Anda bisa menambahkan foto lewat tombol Edit.` });
         }
       }
-      if (!photoFailed) toast({ title: "Admin Berhasil Dibuat", description: `Akun untuk ${formData.email} telah aktif.` });
+      if (!photoFailed) toast({ title: "Admin Berhasil Dibuat" });
       fetchAdmins();
       setIsDialogOpen(false);
     } else {
@@ -304,7 +304,6 @@ const AdminManager = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Admin & Staff</h2>
-          <p className="text-sm text-slate-500">Buat akun untuk resepsionis atau admin klinik.</p>
         </div>
         <Button onClick={handleOpenDialog} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" /> Tambah Admin
@@ -378,7 +377,7 @@ const AdminManager = () => {
                       <p className="text-xs text-slate-500">
                         {admin.is_active === false
                           ? 'Admin nonaktif tidak bisa dipilih.'
-                          : 'Penanda saja. Semua admin aktif tetap bisa menyetor cash atas namanya sendiri ke keuangan.'}
+                          : 'Hanya penanda. Semua admin aktif tetap bisa menyetor cash.'}
                       </p>
                     </div>
                     <Switch
@@ -414,7 +413,7 @@ const AdminManager = () => {
           <DialogHeader>
             <DialogTitle>{editingId ? 'Edit Akun Admin' : 'Buat Akun Admin Baru'}</DialogTitle>
             <DialogDescription>
-              User ini akan memiliki akses penuh ke Dashboard Admin.
+              Akses penuh ke dashboard admin.
             </DialogDescription>
           </DialogHeader>
           
@@ -429,7 +428,7 @@ const AdminManager = () => {
                   </span>
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
                </label>
-               <p className="text-xs text-slate-500">Foto profil (tampil di splash screen akun ini)</p>
+               <p className="text-xs text-slate-500">Tampil di splash screen akun ini.</p>
             </div>
 
             <div className="space-y-2">
@@ -482,7 +481,7 @@ const AdminManager = () => {
           <DialogHeader>
             <DialogTitle>Ganti Password Admin</DialogTitle>
             <DialogDescription>
-              Set password baru untuk {resetAdmin?.full_name} ({resetAdmin?.email}). Password lama tidak bisa dilihat.
+              Password baru untuk {resetAdmin?.full_name} ({resetAdmin?.email}). Password lama tidak bisa dilihat.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">

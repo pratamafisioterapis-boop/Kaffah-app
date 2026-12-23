@@ -64,7 +64,7 @@ const TherapistEmailNotifSettings = () => {
     <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4 max-w-xl">
       <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Mail className="w-4 h-4" /> Email Notifikasi Terapis</h3>
       <p className="text-sm text-slate-500">
-        Aktifkan atau matikan email notifikasi booking dan jadwal besok untuk tiap terapis. Notifikasi push tidak terpengaruh.
+        Notifikasi push tidak ikut berubah.
       </p>
       {therapists.length === 0 ? (
         <p className="text-sm text-slate-500">Belum ada terapis.</p>

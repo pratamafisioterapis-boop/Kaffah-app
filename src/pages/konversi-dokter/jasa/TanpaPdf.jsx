@@ -46,7 +46,7 @@ const TanpaPdf = ({ h, bulan, data, pdf, taksiran, acuan, onIsi, onData }) => {
           })}
         </ul>
         <label className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-sm text-slate-600">
-          <span className="min-w-0 flex-1 basis-56">Jumlah pasien tumbang BPJS<span className="block text-xs text-app-muted">Boleh kosong. Kalau diisi, tumbang dan OT Pertama dihitung per pasien.</span></span>
+          <span className="min-w-0 flex-1 basis-56">Jumlah pasien tumbang BPJS<span className="block text-xs text-app-muted">Opsional. Bila diisi, dihitung per pasien.</span></span>
           <span className="w-32"><InputRp value={data.pasienTumbang} onChange={(v) => onData({ pasienTumbang: v })} /></span>
         </label>
       </FinanceTile>

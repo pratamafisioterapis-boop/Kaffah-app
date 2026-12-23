@@ -142,7 +142,7 @@ const DiscountTypeManager = () => {
 
         if (error) throw error;
         
-        toast({ title: "Berhasil", description: "Jenis diskon diperbarui." });
+        toast({ title: 'Jenis diskon diperbarui.' });
         setDiscountTypes(prev => prev.map(item => item.id === editingDiscountType.id ? data : item));
       } else {
         // INSERT
@@ -159,7 +159,7 @@ const DiscountTypeManager = () => {
 
         if (error) throw error;
 
-        toast({ title: "Berhasil", description: "Jenis diskon ditambahkan." });
+        toast({ title: 'Jenis diskon ditambahkan.' });
         setDiscountTypes(prev => [...prev, data]);
       }
       setShowDiscountTypeModal(false);
@@ -186,7 +186,7 @@ const DiscountTypeManager = () => {
 
       if (error) throw error;
 
-      toast({ title: "Terhapus", description: "Jenis diskon dihapus." });
+      toast({ title: 'Jenis diskon dihapus.' });
       setDiscountTypes(prev => prev.filter(item => item.id !== editingDiscountType.id));
       setIsDeleteOpen(false);
       setEditingDiscountType(null);
@@ -224,7 +224,7 @@ const DiscountTypeManager = () => {
       <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">Jenis Diskon</h2>
-          <p className="text-sm text-slate-500">Kelola label diskon beserta nominal atau persentase potongannya (Misal: Promo Merdeka, Diskon Teman).</p>
+          <p className="text-sm text-slate-500">Mis. Promo Merdeka, Diskon Teman.</p>
         </div>
         <Button onClick={openAdd} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" />
@@ -275,7 +275,7 @@ const DiscountTypeManager = () => {
 
       {/* Add/Edit Modal */}
       <Dialog open={showDiscountTypeModal} onOpenChange={setShowDiscountTypeModal}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader><DialogTitle>{editingDiscountType ? 'Edit' : 'Tambah'} Jenis Diskon</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="flex flex-col gap-2">
@@ -523,7 +523,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
       if (result.error) throw result.error;
 
-      toast({ title: isEdit ? "Berhasil Diperbarui" : "Berhasil Ditambahkan", description: `Opsi "${formData.label}" telah disimpan.` });
+      toast({ title: isEdit ? "Berhasil Diperbarui" : "Berhasil Ditambahkan" });
 
       if (isEdit) {
         setOptions(options.map(opt => opt.id === selectedOption.id ? result.data : opt));
@@ -554,7 +554,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
       if (result.error) throw result.error;
 
-      toast({ title: "Terhapus", description: "Opsi telah dihapus dari sistem." });
+      toast({ title: 'Opsi telah dihapus dari sistem.' });
       setOptions(options.filter(opt => opt.id !== selectedOption.id));
       setIsDeleteOpen(false);
     } catch (error) {
@@ -578,7 +578,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       const newItems = uniqueLines.filter(l => !existingLabels.includes(l.toLowerCase()));
 
       if (newItems.length === 0) {
-        toast({ title: "Info", description: "Semua item sudah ada atau duplikat." });
+        toast({ title: 'Semua item sudah ada atau duplikat.' });
         setIsProcessing(false);
         return;
       }
@@ -591,7 +591,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       await Promise.all(promises);
       await fetchOptions();
       
-      toast({ title: "Berhasil", description: `${newItems.length} item berhasil ditambahkan.` });
+      toast({ title: `${newItems.length} item ditambahkan` });
       setPasteContent("");
       setIsPasteOpen(false);
 
@@ -755,7 +755,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       
      {/* Add Dialog */}
 <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-  <DialogContent className="sm:max-w-[425px]">
+  <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
     <DialogHeader>
       <DialogTitle>Tambah {title}</DialogTitle>
     </DialogHeader>
@@ -819,7 +819,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
               </option>
             ))}
           </select>
-          <p className="text-xs text-slate-500">Pembayaran dengan metode ini akan tercatat masuk ke akun bank yang dipilih.</p>
+          <p className="text-xs text-slate-500">Pembayaran masuk ke akun bank ini.</p>
         </div>
       )}
 
@@ -870,7 +870,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
             />
             <span>
               Paket homecare
-              <span className="block text-xs text-slate-500">Harga flat dari harga paket (sama untuk dalam/luar jam kerja), hanya untuk appointment homecare.</span>
+              <span className="block text-xs text-slate-500">(digabung dengan baris di atas)</span>
             </span>
           </label>
         </div>
@@ -894,7 +894,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
      {/* Edit Dialog */}
 <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-  <DialogContent className="sm:max-w-[425px]">
+  <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
     <DialogHeader>
       <DialogTitle>Edit {title}</DialogTitle>
     </DialogHeader>
@@ -957,7 +957,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
               </option>
             ))}
           </select>
-          <p className="text-xs text-slate-500">Pembayaran dengan metode ini akan tercatat masuk ke akun bank yang dipilih.</p>
+          <p className="text-xs text-slate-500">Pembayaran masuk ke akun bank ini.</p>
         </div>
       )}
 
@@ -1008,7 +1008,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
             />
             <span>
               Paket homecare
-              <span className="block text-xs text-slate-500">Harga flat dari harga paket (sama untuk dalam/luar jam kerja), hanya untuk appointment homecare.</span>
+              <span className="block text-xs text-slate-500">(digabung dengan baris di atas)</span>
             </span>
           </label>
         </div>
@@ -1055,7 +1055,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
           <DialogHeader>
             <DialogTitle>Paste Banyak Item</DialogTitle>
             <DialogDescription>
-              Paste daftar item (satu per baris). Sistem akan otomatis melewati duplikat.
+              Satu item per baris. Duplikat dilewati.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -1066,9 +1066,6 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
                placeholder={`Contoh:\nDiagnosa A\nDiagnosa B\nDiagnosa C`}
                className="font-mono text-sm"
              />
-             <p className="text-xs text-slate-500">
-               *Item yang sudah ada di database tidak akan ditambahkan lagi.
-             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsPasteOpen(false)}>Batal</Button>
@@ -1209,7 +1206,7 @@ const SettingsPage = () => {
     <div className="space-y-6 animate-in fade-in duration-200 ease-out">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Sistem" description="Kelola konfigurasi, opsi dropdown, dan preferensi aplikasi." />
+      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Sistem" />
 
       <Tabs key={routerLocation.search} defaultValue={initialTab} className="w-full">
         <TabsList className="flex flex-col h-auto gap-3 bg-transparent p-0 border-none items-stretch w-full">
@@ -1267,7 +1264,6 @@ const SettingsPage = () => {
           <TabsContent value="notifications">
             <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4 max-w-xl">
               <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Bell className="w-4 h-4" /> Notifikasi Push</h3>
-              <p className="text-sm text-slate-500">Pilih jenis notifikasi push yang ingin Anda terima sebagai owner.</p>
               <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.owner} />
             </div>
           </TabsContent>
@@ -1316,16 +1312,16 @@ const SettingsPage = () => {
             <SubjectiveTemplateManager />
           </TabsContent>
           <TabsContent value="source">
-            <OptionManager title="Referensi Pasien" description="Opsi Informasi Tambahan" isLegacy={true} />
+            <OptionManager title="Referensi Pasien" isLegacy={true} />
           </TabsContent>
           <TabsContent value="type">
-            <OptionManager title="Kategori Tipe Pasien" description="Kategori pasien (Normal, Homecare, dll)." category="patient_type" />
+            <OptionManager title="Kategori Tipe Pasien" category="patient_type" />
           </TabsContent>
           <TabsContent value="package">
-            <OptionManager title="Tipe Paket" description="Jenis paket perawatan." category="tipe_paket" />
+            <OptionManager title="Tipe Paket" category="tipe_paket" />
           </TabsContent>
           <TabsContent value="payment">
-            <OptionManager title="Metode Pembayaran" description="Opsi pembayaran." category="payment_method" />
+            <OptionManager title="Metode Pembayaran" category="payment_method" />
           </TabsContent>
           <TabsContent value="discount">
             <DiscountTypeManager />

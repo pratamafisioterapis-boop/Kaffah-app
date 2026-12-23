@@ -11,8 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription
+  DialogTitle
 } from "@/components/ui/dialog";
 import SearchableSelect from '@/components/ui/searchable-select';
 import { rankDiagnosisOptions } from '@/lib/diagnosisSearch';
@@ -299,7 +298,7 @@ onClose();
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
+      <DialogContent aria-describedby={undefined} className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0">
         <div className="px-5 py-4 flex-shrink-0" style={{ borderBottom: '1px solid #f1f5f9', background: 'white' }}>
           <DialogHeader>
             <div className="flex items-center gap-3">
@@ -310,9 +309,6 @@ onClose();
                 <DialogTitle className="text-sm font-bold text-slate-800">
                   {recordData ? 'Edit Rekam Medis' : 'Input Rekam Medis'}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  Lengkapi data rekam medis pasien di bawah ini
-                </DialogDescription>
               </div>
             </div>
           </DialogHeader>
@@ -537,7 +533,7 @@ onClose();
                         placeholder="Cari Terapis..."
                       />
                       <p className="text-xs text-slate-500 mt-1">
-                        ℹ️ Nama fisioterapis akan disimpan bersama rekam medis
+                        Nama fisioterapis ikut tersimpan.
                       </p>
                     </div>
                     <div className="space-y-2">

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import WeeklyScheduleView from '@/components/owner/WeeklyScheduleView';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -353,7 +353,6 @@ const OwnerBookingCalendar = () => {
       <div className="bg-white rounded-app shadow-sm border border-slate-100 p-4 sm:p-6 sticky top-4 z-20 overflow-hidden space-y-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Booking Calendar</h1>
-          <p className="text-slate-500 text-sm">Owner View: Manage Appointments</p>
         </div>
 
         <div className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
@@ -425,8 +424,7 @@ const OwnerBookingCalendar = () => {
               if (!error && data) {
                 setIsWatzapEnabled(data.enabled);
                 toast({
-                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif',
-                  description: data.enabled ? 'WhatsApp otomatis diaktifkan' : 'WhatsApp otomatis dimatikan'
+                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif'
                 });
               }
             }}
@@ -441,7 +439,7 @@ const OwnerBookingCalendar = () => {
             />
           </button>
           </div>
-          <p className="text-xs text-slate-500 leading-snug pl-9">Otomatis kirim notifikasi via WhatsApp</p>
+          <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
         </div>
         )}
 
@@ -594,18 +592,13 @@ const OwnerBookingCalendar = () => {
       )}
 
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
           <DialogHeader className="mb-4">
              <DialogTitle>
                 {activeModal?.type === 'slot' && 'Booking Slot'}
                 {activeModal?.type === 'manual' && 'Booking Manual'}
                 {activeModal?.type === 'detail' && 'Detail Appointment'}
              </DialogTitle>
-             <DialogDescription>
-                {activeModal?.type === 'slot' && 'Isi data pasien untuk konfirmasi slot ini.'}
-                {activeModal?.type === 'manual' && 'Buat jadwal manual di luar slot tersedia.'}
-                {activeModal?.type === 'detail' && 'Informasi detail jadwal yang sudah di-booking.'}
-             </DialogDescription>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (
@@ -641,12 +634,9 @@ const OwnerBookingCalendar = () => {
       </Dialog>
 
       <Dialog open={showHistoryModal} onOpenChange={setShowHistoryModal}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Riwayat Appointment</DialogTitle>
-            <DialogDescription>
-              History appointment pasien
-            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">

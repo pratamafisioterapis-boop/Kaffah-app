@@ -9,7 +9,7 @@ const SellableToggle = ({ id = 'is_sellable', isSellable, sellCategory, onChange
       <div>
         <Label htmlFor={id} className="cursor-pointer">Barang ini juga dijual</Label>
         <p className="text-xs text-slate-500">
-          Muncul di Katalog Harga; stok gudang berkurang otomatis saat terjual di invoice.
+          Tampil di Katalog Harga; stok berkurang saat terjual.
         </p>
       </div>
       <Switch id={id} checked={!!isSellable} onCheckedChange={(v) => onChange({ is_sellable: v })} />

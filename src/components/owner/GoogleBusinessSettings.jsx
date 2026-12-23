@@ -26,7 +26,7 @@ const GoogleBusinessSettings = () => {
     if (!result) return;
 
     if (result === 'success') {
-      toast({ title: 'Berhasil', description: 'Google Business Profile berhasil terhubung.' });
+      toast({ title: 'Google Business Profile berhasil terhubung.' });
     } else if (result === 'error') {
       toast({ variant: 'destructive', title: 'Gagal Menghubungkan', description: params.get('gbp_message') || 'Terjadi kesalahan.' });
     }
@@ -71,7 +71,7 @@ const GoogleBusinessSettings = () => {
     } else {
       toast({
         title: 'Tarik ulasan selesai',
-        description: `Ulasan ditarik: ${data.fetched ?? 0}. Draf untuk ${data.drafts_queued ?? 0} ulasan dibuat di latar. Tekan lagi beberapa menit kemudian bila masih ada yang belum berdraf. Balasan tidak dikirim sebelum disetujui.`,
+        description: `${data.fetched ?? 0} ulasan ditarik, ${data.drafts_queued ?? 0} draf dibuat. Belum ada yang dikirim.`,
       });
     }
     fetchStatus();
@@ -85,7 +85,7 @@ const GoogleBusinessSettings = () => {
         <MapPin className="w-4 h-4" /> Google Business Profile
       </h3>
       <p className="text-sm text-slate-500">
-        Dipakai untuk menarik ulasan Google klinik. Balasan ulasan hanya tayang setelah disetujui lewat Telegram.
+        Balasan ulasan tayang setelah disetujui lewat Telegram.
       </p>
 
       {loading ? (
@@ -117,7 +117,7 @@ const GoogleBusinessSettings = () => {
       ) : (
         <div className="flex items-start gap-2 bg-app-soft text-app-accent-hover text-sm p-3 rounded-app-sm">
           <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
-          <span>Belum terhubung. Hubungkan dengan akun Google yang mengelola profil bisnis klinik.</span>
+          <span>Belum terhubung. Pakai akun Google pengelola profil klinik.</span>
         </div>
       )}
 

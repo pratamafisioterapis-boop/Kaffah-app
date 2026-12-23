@@ -65,7 +65,7 @@ const SoapViolationCard = ({ therapistId }) => {
           {ok ? 'Tidak ada pelanggaran SOAP bulan ini' : `${result.total} sesi melanggar aturan SOAP bulan ini`}
         </div>
         <div className="text-xs text-slate-600">
-          {ok ? 'Pertahankan, SOAP selalu terisi tepat waktu.' : 'SOAP terlambat atau tidak diisi; insentif sesi tersebut tidak dihitung.'}
+          {ok ? 'Selalu tepat waktu.' : 'Insentif sesi tersebut tidak dihitung.'}
         </div>
       </div>
       <div className={`ml-auto text-2xl font-extrabold ${ok ? 'text-emerald-600' : 'text-red-600'}`}>{result.total}</div>
@@ -76,7 +76,7 @@ const SoapViolationCard = ({ therapistId }) => {
       onOpenChange={(v) => { if (!v) setRestoreTarget(null); }}
       kind="incentive_restore"
       recapId={restoreTarget?.id ?? null}
-      description={`Ajukan pemulihan insentif untuk sesi ${restoreTarget?.patient || ''} (mis. sesi molor atau pasien terlambat). Diajukan langsung ke owner.`}
+      description={`Alasan untuk sesi ${restoreTarget?.patient || ''}. Diajukan ke owner.`}
       onDone={() => setReloadKey((k) => k + 1)}
     />
     </>

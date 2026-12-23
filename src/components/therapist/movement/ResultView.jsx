@@ -89,7 +89,7 @@ const ResultView = ({ result, media }) => {
         <div className="space-y-1 rounded-[24px] bg-app-soft/60 p-4 text-xs leading-relaxed text-app-muted">
           {quality?.fps ? <p>Rekaman {quality.duration} dtk, {quality.fps} frame/dtk, {Math.round((quality.used / quality.total) * 100)}% frame terbaca.</p> : null}
           {notes.slice(metrics.length === 0 ? 1 : 0).map((n) => <p key={n}>{n}</p>)}
-          <p>Alat bantu skrining, bukan diagnosis. Pengukuran dari satu kamera bersifat dua dimensi.</p>
+          <p>Alat skrining, bukan diagnosis. Pengukuran dua dimensi.</p>
         </div>
       )}
     </div>

@@ -55,7 +55,7 @@ const ClinicOperatingHoursSettings = () => {
       <div>
         <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Clock className="w-4 h-4" /> Jam Buka Klinik</h3>
         <p className="text-xs text-slate-500 mt-1">
-          Atur jam buka dan tutup untuk tiap hari. Dipakai pada pengajuan izin terapis: jam izin dan jam pengganti harus di dalam jam buka hari itu, dan hari yang ditandai tutup tidak bisa dipilih sebagai hari pengganti.
+          Jam izin dan jam pengganti terapis harus di dalam jam buka.
         </p>
       </div>
 

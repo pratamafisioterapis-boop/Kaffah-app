@@ -16,7 +16,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import {
-  Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Plus, Search, AlertTriangle } from 'lucide-react';
@@ -148,10 +148,9 @@ export const NewEpisodeDialog = ({ open, onClose, therapist, onCreated, patient 
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
+      <DialogContent aria-describedby={undefined} className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Kasus pemulihan baru</DialogTitle>
-          <DialogDescription>Pilih pasien, jenis kasus, lalu isi datanya.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -335,7 +334,7 @@ const PostopMonitor = ({ therapist }) => {
         <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div>
       ) : visible.length === 0 ? (
         <div className="rounded-[24px] border border-dashed border-app-border bg-white/60 p-10 text-center text-sm text-app-muted">
-          {episodes.length === 0 ? 'Belum ada kasus pemulihan. Klik "Kasus baru".' : 'Tidak ada yang cocok.'}
+          {episodes.length === 0 ? 'Belum ada kasus.' : 'Tidak ada yang cocok.'}
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">

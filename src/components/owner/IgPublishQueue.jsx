@@ -110,7 +110,7 @@ export default function IgPublishQueue() {
         scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
       });
       setForm(EMPTY);
-      toast({ title: 'Draft ditambahkan', description: 'Setujui dulu agar bisa diterbitkan.' });
+      toast({ title: 'Draft ditambahkan' });
       await load();
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal menambah draft', description: err.message });

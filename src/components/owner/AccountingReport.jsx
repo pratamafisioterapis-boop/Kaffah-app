@@ -406,7 +406,7 @@ combinedExpenses.sort((a, b) => {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleExportExcel('cash')} className="flex flex-col items-start gap-0.5 py-2">
                 <span className="text-xs font-semibold">Real-time (Kas Masuk)</span>
-                <span className="text-xs text-slate-500">Nominal hanya dicatat saat uang benar-benar diterima; sesi lanjutan tertulis 0</span>
+                <span className="text-xs text-slate-500">Dicatat saat uang diterima; sesi lanjutan 0.</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

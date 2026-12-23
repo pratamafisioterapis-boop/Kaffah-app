@@ -28,7 +28,7 @@ const SubjectiveDictationBox = ({ disabled = false, onApply }) => {
         <Mic className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
         <h4 className="text-sm font-bold text-slate-800">Dikte atau tulis keluhan</h4>
       </div>
-      <p className="mt-0.5 text-xs text-slate-500">Bicara bebas, tanpa memilih diagnosa atau template dulu.</p>
+      <p className="mt-0.5 text-xs text-slate-500">Bicara bebas, diagnosa bisa menyusul.</p>
       <label htmlFor="soap-dictation-draft" className="sr-only">Keluhan pasien</label>
       <Textarea
         id="soap-dictation-draft"

@@ -85,7 +85,7 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
         p_extra_phones: extraPhone.trim() ? [extraPhone.trim()] : [],
       });
       if (error) throw error;
-      toast({ title: 'Jadwal ditahan', description: `${startTime} atas nama ${name}. Tidak ada pesan WA yang dikirim.` });
+      toast({ title: 'Jadwal ditahan' });
       if (onSuccess) onSuccess();
       onClose();
     } catch (e) {
@@ -147,7 +147,7 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
       <div className="space-y-2">
         <Label className="text-xs font-semibold text-slate-500 uppercase">No. WA lain (opsional)</Label>
         <Input placeholder="mis. nomor keluarga yang biasa chat untuk pasien ini" value={extraPhone} onChange={(e) => setExtraPhone(e.target.value)} />
-        <p className="text-[11px] text-slate-500">Bila pasien atau keluarga chat dari nomor ini, AI tetap mengenali jadwal tahan ini.</p>
+        <p className="text-[11px] text-slate-500">AI tetap mengenali jadwal ini bila nomor ini chat.</p>
       </div>
 
       <div className="space-y-2">
@@ -159,7 +159,7 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
           </button>
           <button type="button" onClick={() => setUntilReply(true)} className={cn('text-left p-3 rounded-app-sm border text-sm', untilReply ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200')}>
             <div className="font-semibold">Sampai pasien membalas</div>
-            <div className="text-xs text-slate-500">Tahan sampai pasien setuju atau menolak. Bila menolak, lepas manual di bawah.</div>
+            <div className="text-xs text-slate-500">Tahan sampai pasien menjawab. Lepas manual bila menolak.</div>
           </button>
         </div>
       </div>

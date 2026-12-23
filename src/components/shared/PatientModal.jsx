@@ -1,4 +1,5 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { InfoTip } from '@/components/ui/info-tip';
 import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect } from 'react';
 import { 
@@ -449,11 +450,11 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 const { data: created, error } = await createPatient(payload);
                 if (error) throw error;
                 createdPatient = created;
-                toast({ title: "Berhasil", description: "Data pasien baru berhasil disimpan." });
+                toast({ title: 'Data pasien baru berhasil disimpan.' });
             } else {
                 const { error } = await updatePatient(patient.id, payload);
                 if (error) throw error;
-                toast({ title: "Berhasil", description: "Data pasien berhasil diperbarui." });
+                toast({ title: 'Data pasien berhasil diperbarui.' });
             }
             // Hapus file KTP lama yang sudah diganti/dihapus
             if (originalKtpPath && originalKtpPath !== finalKtpPath) {
@@ -481,7 +482,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         try {
             const { error } = await deletePatient(patient.id);
             if (error) throw error;
-            toast({ title: "Berhasil", description: "Data pasien berhasil dihapus." });
+            toast({ title: 'Data pasien berhasil dihapus.' });
             onSuccess();
             onClose();
         } catch (error) {
@@ -513,7 +514,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     <DialogHeader>
                         <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 pr-6">{mode === 'add' ? 'Tambah Pasien Baru' : 'Edit Data Pasien'}</DialogTitle>
                         <DialogDescription className="text-xs sm:text-sm text-slate-500">
-                            Lengkapi informasi pasien di bawah ini. Field dengan tanda (*) wajib diisi.
+                            Tanda * wajib diisi.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -691,9 +692,9 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
 
                     {/* Row 4b: Pemilik nomor HP (nomor milik keluarga yang mendaftarkan, bukan pasien sendiri) */}
                     <div className="space-y-3 rounded-app border border-slate-200 p-3">
-                        <div className="space-y-1">
+                        <div className="flex items-center gap-1.5">
                             <Label className="text-sm font-medium text-slate-700">Pemilik Nomor HP</Label>
-                            <p className="text-xs text-slate-500">Pilih "Pasien sendiri" bila sudah pasti nomor ini milik pasien, supaya agent WhatsApp tidak menanyakan siapa yang chat. Pilih "Keluarga" bila nomor ini milik keluarga yang mendaftarkan pasien, supaya agent menyapa pemilik nomor, bukan pasien. Tekan lagi pilihan yang aktif untuk mengosongkan (belum dipastikan).</p>
+                            <InfoTip>Pilih "Keluarga" bila nomor milik keluarga, agar agent menyapa pemilik nomor. Tekan lagi untuk mengosongkan.</InfoTip>
                         </div>
                         <div className="flex gap-2">
                             <Button
@@ -714,7 +715,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                             </Button>
                         </div>
                         {formData.phone_owner_mode === '' && (
-                            <p className="text-xs text-amber-600">Belum dipastikan: bila nama profil WhatsApp berbeda dengan nama pasien, agent akan bertanya sekali siapa yang chat.</p>
+                            <p className="text-xs text-amber-600">Agent akan bertanya sekali siapa yang chat.</p>
                         )}
                         {formData.phone_owner_mode === 'family' && (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -862,7 +863,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                             </button>
                         )}
                         <p className="text-xs text-slate-500">
-                            Jika pasien ini direferensikan oleh pasien lama, cari &amp; pilih nama pasien tersebut agar reward WhatsApp otomatis terkirim ke pasien lama saat terapi pertama pasien ini selesai.
+                            Pasien lama mendapat reward setelah terapi pertama selesai.
                         </p>
                     </div>
 

@@ -116,7 +116,6 @@ const Anatomy3DExplorer = () => {
     <div className="space-y-3">
       <div>
         <h1 className="text-2xl font-extrabold text-app-ink">Anatomi 3D</h1>
-        <p className="text-sm text-app-muted">Peraga 3D per kasus untuk menjelaskan ke pasien lokasi dan penyebab keluhan.</p>
       </div>
 
       <div className="h3d">
@@ -161,7 +160,7 @@ const Anatomy3DExplorer = () => {
           </div>
           <div className={`h3d-hint${hintGone ? ' gone' : ''}`}>Seret untuk memutar · scroll atau cubit untuk zoom</div>
           {status === 'loading' && <div className="h3d-msg">Memuat model 3D…</div>}
-          {status === 'error' && <div className="h3d-msg"><div><b>Model 3D tidak dapat ditampilkan.</b><br />Peramban ini tidak mendukung WebGL atau pustaka 3D gagal dimuat.</div></div>}
+          {status === 'error' && <div className="h3d-msg"><div><b>Model 3D tidak didukung peramban ini.</b></div></div>}
         </section>
 
         <aside className="h3d-panel" aria-live="polite">
@@ -207,7 +206,7 @@ const Anatomy3DExplorer = () => {
               {D.clin.map(([k, v]) => <li key={k}><b>{k}</b><span>{v}</span></li>)}
             </ul>
           </section>
-          <p className="h3d-note">Ilustrasi edukasi dengan model yang disederhanakan. Bukan pengganti pemeriksaan dan diagnosis klinis.</p>
+          <p className="h3d-note">Ilustrasi edukasi, bukan pengganti pemeriksaan klinis.</p>
         </aside>
       </div>
     </div>

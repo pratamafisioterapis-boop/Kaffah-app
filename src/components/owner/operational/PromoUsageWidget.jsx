@@ -73,7 +73,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
           .sort((a, b) => b.count - a.count);
       });
 
-      toast({ title: 'Jenis diskon disimpan', description: `Sesi ditandai sebagai "${label}".` });
+      toast({ title: 'Jenis diskon disimpan' });
     } catch (err) {
       console.error('handleAssignDiscountLabel error:', err);
       toast({ title: 'Gagal menyimpan', description: 'Tidak dapat menyimpan jenis diskon. Coba lagi.', variant: 'destructive' });
@@ -254,7 +254,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
                 Sesi Tanpa Kategori Diskon
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                {uncategorizedRecaps.length} sesi punya diskon tapi belum diisi "Jenis Diskon"-nya. Buka rekap harian pasien ini untuk melengkapi kategorinya.
+                {uncategorizedRecaps.length} sesi belum diisi Jenis Diskon.
               </DialogDescription>
               <DialogClose className="absolute right-4 top-4 before:absolute before:-inset-2 before:content-[''] rounded-full p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
                 <X className="w-4 h-4" />
@@ -285,7 +285,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <SearchableSelect
+                    <SearchableSelect aria-label="Jenis diskon"
                       options={discountOptions}
                       value=""
                       onChange={(val) => handleAssignDiscountLabel(r.id, val)}

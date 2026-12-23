@@ -51,9 +51,6 @@ const TherapistMouList = () => {
           <ScrollText className="w-6 h-6 text-emerald-600" />
           MOU Kemitraan
         </h2>
-        <p className="text-slate-500 mt-1">
-          Dokumen Perjanjian Kerjasama Kemitraan yang telah ditandatangani, per periode tahunan.
-        </p>
       </div>
 
       <div className="bg-white p-4 rounded-app-sm border border-slate-200">

@@ -86,7 +86,7 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-md">
         <DialogHeader>
           <DialogTitle>{patient?.id ? 'Ubah data pasien' : 'Pasien baru'}</DialogTitle>
-          <DialogDescription>Nama, tanggal lahir, dan jenis kelamin dipakai untuk sapaan otomatis.</DialogDescription>
+          <DialogDescription>Dipakai untuk sapaan otomatis.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
@@ -115,7 +115,7 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
               <Label>Berat (kg)</Label>
               <Input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={form.weight_kg} onChange={(e) => setForm({ ...form, weight_kg: e.target.value })} placeholder="65" />
             </div>
-            <p className="col-span-2 text-xs text-app-muted">Dipakai Analisis Gerak untuk menyesuaikan siluet panduan kamera.</p>
+            <p className="col-span-2 text-xs text-app-muted">Untuk siluet kamera Analisis Gerak.</p>
           </div>
           <div className="space-y-1">
             <Label>No. HP</Label>
@@ -124,7 +124,7 @@ const SimplePatientFormDialog = ({ open, onClose, patient, clinicId, onSaved }) 
           <div className="space-y-1">
             <Label>Sapaan</Label>
             <Input value={form.nickname} onChange={(e) => { setNickTouched(true); setForm({ ...form, nickname: e.target.value }); }} placeholder="Contoh: Bapak Budi" />
-            <p className="text-xs text-app-muted">Dipakai di pesan ke pasien. Terisi otomatis; boleh diubah.</p>
+            <p className="text-xs text-app-muted">Terisi otomatis, bisa diubah.</p>
           </div>
         </div>
         <DialogFooter className="dlg-foot">

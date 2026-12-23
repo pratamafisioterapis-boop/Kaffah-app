@@ -82,7 +82,7 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
       if (error) throw error;
       if (!data || data.length === 0) { toast({ title: "Tidak ada data", description: "Belum ada data evaluasi harian untuk diekspor." }); return; }
       exportDailyRecapsToCSV(await fillTherapistNames(supabase, data));
-      toast({ title: "Export Berhasil", description: "File CSV evaluasi harian telah diunduh." });
+      toast({ title: "Export Berhasil" });
     } catch (err) { console.error(err); toast({ variant: "destructive", title: "Gagal Export", description: err.message }); } finally { setIsExporting(false); }
   };
 
@@ -99,9 +99,6 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
             <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5 text-app-accent" />
             <h2 className="text-base sm:text-lg font-bold text-slate-900">SOAP Saya</h2>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mb-2 sm:mb-4">
-            Input SOAP untuk pasien yang Anda tangani sendiri sebagai terapis. Klik pasien lalu pilih kunjungan yang mau diisi.
-          </p>
           <TherapistMedicalRecords therapist={therapistProfile} isOwnerView={true} basePath={basePath} />
         </div>
       )}
@@ -111,7 +108,6 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2 sm:gap-4">
           <div className="flex-1">
             {!isPWA && <h2 className="text-base sm:text-xl font-bold text-slate-900 flex items-center gap-2"><ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-app-accent" />{title || (therapistProfile ? 'Evaluasi Harian Semua Pasien (Lihat Saja)' : 'Daftar Evaluasi Harian (SOAP)')}</h2>}
-            {!isPWA && <p className="hidden sm:block text-sm text-slate-500 mt-1">Pantau perkembangan pasien melalui catatan SOAP dari terapis.</p>}
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full lg:w-auto">
             {!isPWA && (

@@ -117,7 +117,7 @@ const SoapFirstSettingsPanel = () => {
         <CardHeader>
           <CardTitle>SOAP sebelum pembayaran</CardTitle>
           <CardDescription>
-            Bila aktif, pembayaran pasien non-paket (dan sesi 1 paket) terkunci sampai terapis menyelesaikan SOAP. Tipe pasien & nominal dihitung otomatis dari SOAP dan daftar harga di bawah.
+            Pembayaran non-paket dan sesi 1 paket terkunci sampai SOAP selesai.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -131,7 +131,7 @@ const SoapFirstSettingsPanel = () => {
               <span>
                 Wajibkan NPRS untuk diagnosa yang ditandai
                 <span className="block text-xs font-normal text-slate-500">
-                  SOAP tidak bisa disimpan sebelum skala nyeri diisi: di Objective pada sesi pertama, dan NPRS hari ini pada sesi lanjutan diagnosa yang sama.
+                  SOAP tidak bisa disimpan sebelum skala nyeri diisi.
                 </span>
               </span>
             </label>
@@ -148,22 +148,22 @@ const SoapFirstSettingsPanel = () => {
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Harga dasar nebulizer (Rp)</Label>
               <Input type="number" min="0" value={num(form.nebulizer_base_price)} onChange={(e) => setF('nebulizer_base_price', e.target.value)} />
-              <p className="text-[11px] text-slate-500">Tanpa masker & obat. Dipakai bila diagnosa hanya satu dan tindakan SOAP memuat Nebulizer. Kosong/0 = pakai harga tipe pasien biasa.</p>
+              <p className="text-[11px] text-slate-500">Tanpa masker & obat. Kosong: memakai harga tipe pasien.</p>
             </div>
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Harga masker nebulizer (Rp)</Label>
               <Input type="number" min="0" value={num(form.nebulizer_mask_price)} onChange={(e) => setF('nebulizer_mask_price', e.target.value)} />
-              <p className="text-[11px] text-slate-500">Otomatis ditambahkan ke nominal Rekap Harian bila terapis memilih masker dari klinik di SOAP.</p>
+              <p className="text-[11px] text-slate-500">Ditambahkan ke rekap bila terapis memilih masker klinik.</p>
             </div>
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Harga obat nebulizer (Rp)</Label>
               <Input type="number" min="0" value={num(form.nebulizer_drug_price)} onChange={(e) => setF('nebulizer_drug_price', e.target.value)} />
-              <p className="text-[11px] text-slate-500">Otomatis ditambahkan ke nominal Rekap Harian bila terapis memilih obat dari klinik di SOAP.</p>
+              <p className="text-[11px] text-slate-500">Ditambahkan ke rekap bila terapis memilih obat klinik.</p>
             </div>
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Toleransi SOAP setelah slot berakhir (menit)</Label>
               <Input type="number" value={num(form.incentive_grace_minutes)} onChange={(e) => setF('incentive_grace_minutes', e.target.value)} />
-              <p className="text-[11px] text-slate-500">Lewat batas ini jasa insentif sesi dihitung nol (tidak ditampilkan ke terapis).</p>
+              <p className="text-[11px] text-slate-500">Lewat batas ini jasa sesi jadi nol.</p>
             </div>
             <div className="space-y-1">
               <Label className="sm:min-h-[2.5rem] flex items-end leading-tight">Pengingat SOAP setelah slot mulai (menit)</Label>
@@ -179,7 +179,7 @@ const SoapFirstSettingsPanel = () => {
       <Card>
         <CardHeader>
           <CardTitle>Harga per tipe pasien</CardTitle>
-          <CardDescription>Harga yang ditagihkan ke pasien. Admin tidak dapat mengubah nominal ini.</CardDescription>
+          <CardDescription>Admin tidak bisa mengubah nominal ini.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -199,7 +199,7 @@ const SoapFirstSettingsPanel = () => {
       <Card>
         <CardHeader>
           <CardTitle>Harga paket</CardTitle>
-          <CardDescription>Paket tanpa harga tidak dapat dijual. Tambahan 2 keluhan dihitung otomatis (tarif per sesi × jumlah sesi).</CardDescription>
+          <CardDescription>Paket tanpa harga tidak bisa dijual.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -216,7 +216,7 @@ const SoapFirstSettingsPanel = () => {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-slate-500">Jenis diskon dan nilainya diatur di tab “Jenis Diskon”. Diskon tidak berlaku untuk paket; diskon homecare hanya lewat persetujuan owner.</p>
+      <p className="text-xs text-slate-500">Paket tidak bisa diskon; homecare perlu persetujuan owner.</p>
     </div>
   );
 };

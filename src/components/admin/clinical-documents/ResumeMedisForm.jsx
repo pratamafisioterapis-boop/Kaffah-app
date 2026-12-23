@@ -115,7 +115,7 @@ const ResumeMedisForm = ({ onSaved }) => {
       }));
       toast({
         title: 'Riwayat resume medis ditemukan',
-        description: `Data dari resume terakhir (${lastDoc.document_date}) otomatis diisi. Silakan sesuaikan jika perlu.`,
+        description: `Diisi dari resume ${lastDoc.document_date}. Periksa lagi.`,
       });
     }
   };
@@ -199,7 +199,7 @@ const ResumeMedisForm = ({ onSaved }) => {
       });
       if (error) throw error;
 
-      toast({ title: 'Berhasil', description: 'Resume medis berhasil disimpan.' });
+      toast({ title: 'Resume medis berhasil disimpan.' });
       setPreviewData(documentData);
       onSaved?.();
       resetForm();

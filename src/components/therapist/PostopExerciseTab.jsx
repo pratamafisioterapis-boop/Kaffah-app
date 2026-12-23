@@ -121,7 +121,7 @@ const PostopExerciseTab = ({ episode, today }) => {
           ))}
         </ul>
         <div>
-          <div className="mb-1 text-xs text-slate-500">{DAYS} hari terakhir (hijau = semua latihan dikerjakan, termasuk sesi di klinik)</div>
+          <div className="mb-1 text-xs text-slate-500">{DAYS} hari terakhir (hijau = selesai semua)</div>
           <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))` }}>
             {adherence.days.map((d) => (
               <div key={d.date} title={`${dmy(d.date)}: ${d.counted ? `${d.done}/${program.length}` : 'sebelum program'}`}
@@ -132,8 +132,7 @@ const PostopExerciseTab = ({ episode, today }) => {
           </div>
         </div>
         <p className="text-xs text-slate-500">
-          {adherence.lastDone ? `Terakhir dicentang pasien di Clinara: ${dmy(adherence.lastDone)}.` : 'Pasien belum pernah mencentang latihan ini.'}
-          {' '}Hari sesi di klinik dihitung otomatis; di luar itu datanya dari centang Clinara, jadi pasien yang tidak membuka Clinara tampak tidak latihan.
+          {adherence.lastDone ? `Terakhir dicentang pasien ${dmy(adherence.lastDone)}.` : 'Pasien belum pernah mencentang latihan.'}
         </p>
       </Card>
 

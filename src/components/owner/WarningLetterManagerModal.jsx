@@ -198,7 +198,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
     }
     setSaving(false);
 
-    toast({ title: 'Berhasil', description: `${WARNING_LEVEL_LABEL[record.level]} tersimpan & diterbitkan.` });
+    toast({ title: `${WARNING_LEVEL_LABEL[record.level]} diterbitkan` });
     setForm((prev) => ({ ...prev, id: record.id }));
     setRecords((prev) => {
       const exists = prev.some((r) => r.id === record.id);
@@ -214,7 +214,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction('Yakin ingin menghapus Surat Peringatan ini?')) return;
+    if (!await confirmAction('Hapus Surat Peringatan ini?')) return;
     const { success, error } = await deleteWarningLetter(id);
     if (success) {
       const remaining = records.filter((r) => r.id !== id);
@@ -222,7 +222,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
       setRecords(remaining);
       setClinicLetters(remainingClinicLetters);
       if (form?.id === id) setForm(emptyForm(remainingClinicLetters));
-      toast({ title: 'Terhapus', description: 'Surat Peringatan telah dihapus.' });
+      toast({ title: 'Surat Peringatan telah dihapus.' });
     } else {
       toast({ variant: 'destructive', title: 'Gagal', description: error?.message });
     }
@@ -244,7 +244,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
       return;
     }
     setRecords((prev) => prev.map((r) => (r.id === record.id ? updated : r)));
-    toast({ title: 'Berhasil', description: 'Bukti tanda tangan tersimpan — surat kini tampil di akun terapis.' });
+    toast({ title: 'Bukti tanda tangan tersimpan', description: 'surat kini tampil di akun terapis.' });
   };
 
   const handleView = async (record) => {
@@ -290,7 +290,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
   if (!form) {
     return (
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[700px]">
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-slate-300" /></div>
         </DialogContent>
       </Dialog>
@@ -305,13 +305,13 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
             <AlertTriangle className="w-5 h-5 text-red-600" /> Surat Peringatan: {therapist?.name}
           </DialogTitle>
           <DialogDescription>
-            Buat Surat Peringatan (SP) atas pelanggaran yang dilakukan terapis, unduh PDF untuk dicetak & ditandatangani, lalu unggah kembali bukti tanda tangannya.
+            Buat, unduh untuk ditandatangani, lalu unggah buktinya.
           </DialogDescription>
         </DialogHeader>
 
         {!clinic?.owner_full_name && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-app-sm p-2.5">
-            Nama & jabatan pimpinan klinik belum diisi, sehingga kolom tanda tangan "Pihak Yang Menerbitkan" pada PDF akan kosong. Isi dulu di menu <span className="font-semibold">Pengaturan &gt; Akun &amp; Klinik</span>.
+            Isi nama & jabatan pimpinan di Akun & Klinik dulu.
           </p>
         )}
 
@@ -368,7 +368,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
                 </Button>
               </div>
               <p className="text-xs text-slate-500">
-                Tambahkan lebih dari satu tanggal bila pelanggaran terjadi berulang, baik dengan jenis pelanggaran yang sama maupun berbeda. Tanggal boleh dikosongkan kalau hanya ingin menjelaskan pelanggarannya saja.
+                Tambah tanggal bila berulang. Boleh dikosongkan.
               </p>
               <div className="space-y-3">
                 {form.violations.map((v, idx) => (
@@ -422,7 +422,7 @@ const WarningLetterManagerModal = ({ open, onClose, therapist }) => {
             </Button>
           </div>
           <p className="text-xs text-slate-500 -mt-1">
-            Cetak surat yang sudah diterbitkan, minta terapis membubuhkan tanda tangan, lalu unggah foto/scan halaman bertanda tangan pada baris riwayat di bawah supaya tersimpan sebagai bukti dan tampil di menu Dokumen milik terapis.
+            Unggah scan bertanda tangan pada riwayat di bawah.
           </p>
         </div>
 

@@ -38,8 +38,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h2>
           <p className="text-slate-600 mb-6">
-            You don't have the required permissions to access this page. 
-            Your current role is <span className="font-semibold text-slate-800">{userRole}</span>.
+            Akun Anda (<span className="font-semibold text-slate-800">{userRole}</span>) tidak punya akses ke halaman ini.
           </p>
           <a 
             href="/" 

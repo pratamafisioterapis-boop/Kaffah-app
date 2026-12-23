@@ -190,7 +190,7 @@ const ServiceDistributionChart = ({ dateRange, className }) => {
                 Sesi Belum Terklasifikasi
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                {unclassifiedRecaps.length} sesi pada periode ini belum diisi tipe layanannya dengan benar.
+                {unclassifiedRecaps.length} sesi belum diisi tipe layanannya.
               </DialogDescription>
               <DialogClose className="absolute right-4 top-4 before:absolute before:-inset-2 before:content-[''] rounded-full p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
                 <X className="w-4 h-4" />

@@ -167,7 +167,7 @@ const ServiceRateManager = () => {
         if (error) throw error;
         setRates((prev) => [...prev, data]);
       }
-      toast({ title: 'Berhasil', description: `Tarif "${label}" disimpan.` });
+      toast({ title: `Tarif "${label}" disimpan` });
     } catch (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: error.message });
     } finally {
@@ -222,7 +222,7 @@ const ServiceRateManager = () => {
           .single();
         if (error) throw error;
         setRates(prev => prev.map(r => r.id === editingRate.id ? data : r));
-        toast({ title: 'Berhasil', description: 'Tarif diperbarui.' });
+        toast({ title: 'Tarif diperbarui.' });
       } else {
         const { data, error } = await supabase
           .from('service_rates')
@@ -237,7 +237,7 @@ const ServiceRateManager = () => {
           .single();
         if (error) throw error;
         setRates(prev => [...prev, data]);
-        toast({ title: 'Berhasil', description: 'Tarif ditambahkan.' });
+        toast({ title: 'Tarif ditambahkan.' });
       }
       setIsFormOpen(false);
     } catch (error) {
@@ -254,7 +254,7 @@ const ServiceRateManager = () => {
       const { error } = await supabase.from('service_rates').delete().eq('id', deletingRate.id);
       if (error) throw error;
       setRates(prev => prev.filter(r => r.id !== deletingRate.id));
-      toast({ title: 'Terhapus', description: 'Tarif dihapus.' });
+      toast({ title: 'Tarif dihapus.' });
       setIsDeleteOpen(false);
     } catch (error) {
       toast({ variant: 'destructive', title: 'Gagal Menghapus', description: error.message });
@@ -268,7 +268,7 @@ const ServiceRateManager = () => {
       <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">Tarif Jasa Terapis per Tipe Pasien</h2>
-          <p className="text-sm text-slate-500">Nilai insentif yang diterima terapis untuk setiap tipe pasien/layanan. Nama harus sama/mirip dengan Tipe Pasien di Setup.</p>
+          <p className="text-sm text-slate-500">Nama harus sama dengan Tipe Pasien di Setup.</p>
         </div>
         <Button onClick={openAdd} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" />
@@ -291,8 +291,8 @@ const ServiceRateManager = () => {
         </Select>
         <p className="text-xs text-slate-500">
           {isGeneralScope
-            ? 'Tarif umum berlaku untuk semua terapis, kecuali terapis tsb punya tarif custom sendiri.'
-            : 'Tarif di bawah ini hanya berlaku untuk terapis yang dipilih dan akan menimpa tarif umum untuk Tipe Pasien yang sama.'}
+            ? 'Berlaku untuk semua, kecuali yang punya tarif custom.'
+            : 'Hanya untuk terapis ini, menggantikan tarif umum.'}
         </p>
       </div>
 
@@ -304,7 +304,7 @@ const ServiceRateManager = () => {
             <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-slate-300" /></div>
           ) : patientTypes.length === 0 ? (
             <div className="text-center py-8 text-slate-500 bg-slate-50 rounded-app-sm border border-dashed border-slate-200 text-sm">
-              Belum ada Tipe Pasien di Setup. Tambahkan dulu di tab "Tipe Pasien".
+              Tambahkan Tipe Pasien dulu.
             </div>
           ) : (
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
@@ -330,13 +330,13 @@ const ServiceRateManager = () => {
                           {rateRow
                             ? `${formatCurrency(rateRow.rate)} / sesi`
                             : (!isGeneralScope && generalRateByTypeId[id] != null)
-                              ? `Belum di-custom — pakai tarif umum ${formatCurrency(generalRateByTypeId[id])} / sesi`
+                              ? `Pakai tarif umum ${formatCurrency(generalRateByTypeId[id])}`
                               : 'Belum diatur'}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                      <Input
+                      <Input aria-label="Tarif"
                         type="number"
                         value={currentValue}
                         onChange={(e) => setTypeRateInputs((prev) => ({ ...prev, [id]: e.target.value }))}
@@ -397,7 +397,7 @@ const ServiceRateManager = () => {
 
       {/* Add/Edit Modal */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader><DialogTitle>{editingRate ? 'Edit' : 'Tambah'} Tarif Jasa</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="flex flex-col gap-2">
@@ -409,7 +409,7 @@ const ServiceRateManager = () => {
                 placeholder="Pilih satu atau lebih tipe pasien..."
               />
               <p className="text-xs text-slate-500">
-                Pilih lebih dari satu untuk tarif gabungan, mis. XTRATIME + DUA KELUHAN.
+                Pilih lebih dari satu untuk tarif gabungan.
               </p>
             </div>
             <div className="flex flex-col gap-2">

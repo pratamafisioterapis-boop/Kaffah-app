@@ -24,9 +24,6 @@ const PemilihSetup = () => {
   return (
     <div>
       <h1 className="p-page-title">Setup</h1>
-      <p className="p-page-subtitle">
-        Semua pengaturan modul Data Pemilih ada di sini: wilayah, kategori program, dan jumlah TPS.
-      </p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, flexWrap: 'wrap', borderBottom: '1.5px solid var(--p-border)', paddingBottom: 12 }}>
         {TABS.map((t) => {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { tzLabel } from '@/lib/clinicTime';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,9 +34,9 @@ const DAYS = [
 ];
 
 const MODES = [
-  { value: 'both', label: 'Jam buka + jam tutup', hint: 'Jam buka: AI membalas bila admin diam. Jam tutup: AI membalas langsung.' },
-  { value: 'closed_only', label: 'Hanya saat jam tutup', hint: 'AI tidak menyentuh chat selama klinik buka.' },
-  { value: 'silent_only', label: 'Aktif terus (tanpa jam tertentu)', hint: 'AI membalas kapan pun, bila admin tidak menjawab dalam waktu tunggu sejak pesan pasien terakhir. Bila admin sudah menjawab, AI diam sampai pasien membalas lagi.' },
+  { value: 'both', label: 'Jam buka + jam tutup', hint: 'Jam buka: menunggu admin. Jam tutup: langsung membalas.' },
+  { value: 'closed_only', label: 'Hanya saat jam tutup', hint: 'AI diam selama klinik buka.' },
+  { value: 'silent_only', label: 'Aktif terus (tanpa jam tertentu)', hint: 'Membalas bila admin tidak menjawab dalam waktu tunggu.' },
 ];
 
 const OUTCOME = {
@@ -147,7 +148,7 @@ const WhatsAppAiAssistant = () => {
     // Hati-hati dengan dua perubahan yang berdampak langsung ke pasien.
     if (form.enabled && form.mode === 'live' && !(row.enabled && row.mode === 'live')) {
       const ok = await confirmAction(
-        'AI akan MENGIRIM balasan WhatsApp sungguhan dan MEMBUAT booking di aplikasi. Pastikan simulasi sudah sesuai. Lanjutkan?',
+        'AI akan mengirim balasan sungguhan dan membuat booking. Lanjutkan?',
       );
       if (!ok) return;
     }
@@ -228,8 +229,7 @@ const WhatsAppAiAssistant = () => {
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-800">Asisten AI Balasan WhatsApp</h3>
                 <p className="text-sm text-slate-500">
-                  Membalas pertanyaan jadwal, harga, dan lokasi, serta membuat booking. Kasus berisiko, home care, dan
-                  komplain selalu diserahkan ke admin.
+                  Kasus berisiko, homecare, dan komplain diserahkan ke admin.
                 </p>
               </div>
             </div>
@@ -255,7 +255,7 @@ const WhatsAppAiAssistant = () => {
               <div className="text-sm text-indigo-900">
                 <div className="font-semibold">Pengaturan cepat: aktif terus, tunggu admin 65 → 45 → 30 detik</div>
                 <div className="text-xs text-indigo-700">
-                  Live, tanpa batas jam, semua pasien. Setelah menekan tombol, klik &quot;Simpan pengaturan&quot;.
+                  Membalas semua pasien tanpa batas jam. Klik "Simpan pengaturan" sesudahnya.
                 </div>
               </div>
               <Button
@@ -325,7 +325,7 @@ const WhatsAppAiAssistant = () => {
                 disabled={!canEdit || form.ai_mode === 'closed_only'}
                 onChange={(e) => setForm((f) => ({ ...f, delaySeconds: e.target.value }))}
               />
-              <p className="text-xs text-slate-500">Balasan tiba ±25 detik setelah jeda (penyapu + AI menyusun jawaban).</p>
+              <p className="text-xs text-slate-500">Balasan tiba ±25 detik setelah jeda.</p>
             </div>
 
             <div className="space-y-2">
@@ -354,7 +354,7 @@ const WhatsAppAiAssistant = () => {
                 disabled={!canEdit}
                 onChange={(e) => setForm((f) => ({ ...f, delay3Seconds: e.target.value }))}
               />
-              <p className="text-xs text-slate-500">Balasan admin mengulang hitungan dari tahap pertama. Minimal 30 detik.</p>
+              <p className="text-xs text-slate-500">Minimal 30 detik. Balasan admin mengulang hitungan.</p>
             </div>
 
             <div className="space-y-2">
@@ -372,8 +372,10 @@ const WhatsAppAiAssistant = () => {
           </div>
 
           <div className="space-y-2">
-            <Label>Jam operasional klinik ({tzLabel()})</Label>
-            <p className="text-xs text-slate-500">Di luar jam ini dihitung sebagai jam tutup.</p>
+            <div className="flex items-center gap-1.5">
+              <Label>Jam operasional klinik ({tzLabel()})</Label>
+              <InfoTip>Di luar jam ini dihitung jam tutup.</InfoTip>
+            </div>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {DAYS.map((d) => {
                 const h = form.hours[d.key];
@@ -421,7 +423,7 @@ const WhatsAppAiAssistant = () => {
               onChange={(e) => setForm((f) => ({ ...f, testPhones: e.target.value }))}
             />
             <p className="text-xs text-slate-500">
-              Bila diisi, AI HANYA melayani nomor-nomor ini (masa uji). Kosongkan untuk melayani semua pasien.
+              Bila diisi, AI hanya melayani nomor ini. Kosong: semua pasien.
             </p>
           </div>
 
@@ -436,7 +438,7 @@ const WhatsAppAiAssistant = () => {
               onChange={(e) => setForm((f) => ({ ...f, ignoredPhones: e.target.value }))}
             />
             <p className="text-xs text-slate-500">
-              AI tidak pernah membalas dan tidak membuat draf untuk nomor-nomor ini (mis. nomor admin sendiri).
+              AI tidak pernah membalas nomor ini.
             </p>
           </div>
 
@@ -454,7 +456,6 @@ const WhatsAppAiAssistant = () => {
           <div className="space-y-3">
             <div>
               <Label className="text-base">Format balasan klinik</Label>
-              <p className="text-xs text-slate-500">Isi sesuai cara klinik Anda membalas pasien. Semua balasan AI mengikuti pengaturan ini.</p>
             </div>
             <AiStyleEditor
               value={form.styleCfg}
@@ -474,14 +475,13 @@ const WhatsAppAiAssistant = () => {
               onChange={(e) => setForm((f) => ({ ...f, aiStyle: e.target.value }))}
             />
             <p className="text-xs text-slate-500">
-              Untuk aturan yang tidak tercakup di atas. Diutamakan setelah format di atas.
+              Diutamakan setelah format di atas.
             </p>
           </div>
 
           <div className="space-y-3">
             <div>
               <Label className="text-base">Handover ke admin</Label>
-              <p className="text-xs text-slate-500">Atur kapan AI menyerahkan chat ke admin dan apa yang dilakukan AI saat itu.</p>
             </div>
             <AiHandoverEditor
               value={form.handover}
@@ -502,7 +502,7 @@ const WhatsAppAiAssistant = () => {
               onChange={(e) => setForm((f) => ({ ...f, knowledge: e.target.value }))}
             />
             <p className="text-xs text-slate-500">
-              Satu-satunya sumber fakta AI tentang klinik ini. Kosong = AI tidak menjawab soal tarif, jadwal, atau kebijakan dan menyerahkannya ke admin. Perubahan berlaku untuk balasan berikutnya dan memicu uji regresi otomatis (hasil ke Telegram owner).
+              Satu-satunya sumber fakta AI. Kosong: tarif dan jadwal diserahkan ke admin.
             </p>
           </div>
 

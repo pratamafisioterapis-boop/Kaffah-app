@@ -167,7 +167,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
               <input type="file" accept=".pdf" className="hidden" onChange={handleFile} disabled={busy} />
             </label>
             <p className="text-xs text-slate-500">
-              Unduh "Mutasi Rekening" (PDF) dari BSINet lalu upload di sini. File hanya dibaca di browser dan tidak disimpan. Semua jam ditampilkan {tzLabel()} (jam asli mutasi dan laporan QRIS adalah WIB, sudah dikonversi).
+              Unggah PDF Mutasi Rekening dari BSINet. File tidak disimpan. Jam dalam {tzLabel()}.
             </p>
           </div>
           {error && (
@@ -178,7 +178,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
 
       {!data && !busy && !error && (
         <p className="text-sm text-slate-500 text-center py-6">
-          Upload mutasi untuk melihat pembayaran QRIS, debit, dan transfer yang belum masuk ke rekening.
+          Unggah mutasi untuk melihat pembayaran yang belum masuk.
         </p>
       )}
 
@@ -220,17 +220,16 @@ const BSIBelumMasukTab = ({ clinicId }) => {
 
           <div className="rounded-lg border bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
             <p>
-              <span className="font-semibold">QRIS</span> dicocokkan dengan <span className="font-medium">Laporan Transaksi QRIS</span> yang sudah dicocokkan di Admin → Rekonsiliasi QRIS
+              <span className="font-semibold">QRIS</span> dicocokkan dengan Laporan QRIS
               {gw?.trxCount > 0
                 ? ` (${gw.trxCount} transaksi, ${fmtDate(gw.firstDate)} – ${fmtDate(gw.lastDate)}; ${gw.linkedByAdmin} dari admin${gw.linkedAuto ? `, ${gw.linkedAuto} otomatis` : ''}${gw.unlinked ? `, ${gw.unlinked} belum dicocokkan ke recap` : ''}).`
-                : ' — belum ada laporan pada periode ini.'}
-              {' '}<span className="font-semibold">Transfer dan debit</span> dicocokkan otomatis dari recap.
+                : ', belum ada laporan pada periode ini.'}
+              {' '}<span className="font-semibold">Transfer dan debit</span> dari recap.
             </p>
             {s.unverifiedQrisCount > 0 && (
               <p className="text-amber-700 flex items-start gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                {s.unverifiedQrisCount} pembayaran QRIS ({formatRp(s.unverifiedQrisGross)}) belum ada di Laporan QRIS, jadi hanya dicocokkan dari nominal recap
-                (kurang pasti). Unggah dan cocokkan laporan hari itu di halaman admin agar hasilnya terverifikasi.
+                {s.unverifiedQrisCount} pembayaran QRIS ({formatRp(s.unverifiedQrisGross)}) belum ada di laporan. Unggah laporan hari itu.
               </p>
             )}
           </div>
@@ -271,7 +270,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
                               <p className="text-xs text-slate-400">Dari recap saja (belum ada di Laporan QRIS)</p>
                             ) : null}
                             {u.ambiguous && (
-                              <p className="text-xs text-slate-400">Ada transaksi lain dengan nominal sama di hari itu, jadi nama bisa tertukar.</p>
+                              <p className="text-xs text-slate-400">Ada nominal sama di hari itu, nama bisa tertukar.</p>
                             )}
                           </td>
                           <td className="py-2 pr-3">{METHOD_LABEL[u.method]}</td>
@@ -290,8 +289,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
               )}
               <p className="mt-3 text-xs text-slate-500 flex items-start gap-1.5">
                 <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-                Perkiraan net sudah dikurangi MDR (QRIS di atas Rp500.000 = 0,3%, debit = 0,15%). QRIS biasanya masuk sore hari yang sama atau pagi
-                hari berikutnya; debit sampai beberapa hari. Transaksi sebelum {fmtDate(parsed.meta.periodStart)} ({s.assumedCount} pembayaran,
+                Net sudah dikurangi MDR (QRIS di atas Rp500.000 0,3%, debit 0,15%). Debit bisa masuk beberapa hari. Transaksi sebelum {fmtDate(parsed.meta.periodStart)} ({s.assumedCount} pembayaran,
                 {' '}{formatRp(s.assumedGross)}) dianggap sudah masuk.
               </p>
             </CardContent>
@@ -316,11 +314,11 @@ const BSIBelumMasukTab = ({ clinicId }) => {
                           <td className="py-2 pr-3 break-words">{c.desc}</td>
                           <td className="py-2 pr-3 text-right whitespace-nowrap">{formatRp(c.amount)}</td>
                           <td className="py-2 text-xs text-slate-500">
-                            {c.beforePeriod ? 'Transaksi periode sebelumnya (diabaikan)' : 'Tidak ada pembayaran non-tunai yang cocok — cek apakah dicatat Cash atau belum di-input'}
+                            {c.beforePeriod ? 'Transaksi periode sebelumnya' : 'Tidak ada recap yang cocok. Cek apakah tercatat Cash atau belum diinput.'}
                             {!c.beforePeriod && c.suggestions?.length > 0 && (
                               <p className="mt-1 text-amber-700">
                                 Kemungkinan: {c.suggestions.map((u) => `${u.name} (${fmtDate(u.date)}, tercatat ${METHOD_LABEL[u.method]} ${formatRp(u.amount)})`).join('; ')}.
-                                {' '}Kalau benar, ubah metode pembayaran di recap-nya ke {c.type === 'debit' ? 'Debit' : 'metode yang sesuai'}, lalu upload ulang.
+                                {' '}Bila benar, ubah metode bayarnya ke {c.type === 'debit' ? 'Debit' : 'metode yang sesuai'}, lalu unggah ulang.
                               </p>
                             )}
                           </td>
@@ -380,7 +378,7 @@ const BSIBelumMasukTab = ({ clinicId }) => {
                       <td className="py-2 break-words">
                         {m.units.map((u) => `${u.name} (${fmtDate(u.date)}, ${formatRp(u.amount)})`).join(' + ')}
                         {m.units.length > 1 && <span className="ml-1 text-xs text-slate-400">dibayar sekaligus</span>}
-                        {m.ambiguous && <span className="ml-1 text-xs text-slate-400">· mutasi tidak memuat nama; ada nominal sama di hari itu, nama bisa tertukar (jumlah uang tetap benar)</span>}
+                        {m.ambiguous && <span className="ml-1 text-xs text-slate-400">· nominal sama di hari itu, nama bisa tertukar</span>}
                       </td>
                     </tr>
                   ))}

@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils';
 import { confirmAction } from '@/lib/confirmAction';
 
 const KIND_META = {
-  choice: { label: 'Pilihan', icon: ListChecks, hint: 'Terapis tinggal klik salah satu / beberapa pilihan' },
+  choice: { label: 'Pilihan', icon: ListChecks, hint: 'Pilih dari daftar' },
   free: { label: 'Teks bebas', icon: Type, hint: 'Terapis mengetik sendiri' },
   number: { label: 'Angka', icon: Braces, hint: 'Isian angka (mis. skor VAS)' },
   date: { label: 'Tanggal', icon: CalendarDays, hint: 'Pemilih tanggal' },
@@ -92,7 +92,7 @@ const VariableDialog = ({ open, onClose, variable, onSaved }) => {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{variable ? 'Edit Variabel' : 'Variabel Baru'}</DialogTitle>
-          <DialogDescription>Variabel bisa dipakai di banyak template sebagai {'{{kode}}'}.</DialogDescription>
+          <DialogDescription>Pakai di template dengan {'{'}{'{'}kode{'}'}{'}'}.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div>
@@ -113,7 +113,7 @@ const VariableDialog = ({ open, onClose, variable, onSaved }) => {
             />
             <p className="mt-1 text-xs text-slate-500">
               Tulis <code className="rounded bg-slate-100 px-1">{`{{${form.key || 'kode'}}}`}</code> di template. Huruf kecil, angka, garis bawah.
-              {variable && ' Kode tidak bisa diubah agar template lama tidak rusak.'}
+              {variable && ' Kode tidak bisa diubah lagi.'}
             </p>
           </div>
           <div>
@@ -192,7 +192,7 @@ const RequestsReviewPanel = ({ requests, diagnoses, onReviewed }) => {
     <div className="space-y-3 rounded-app-lg border border-amber-200 bg-amber-50/60 p-4 shadow-sm">
       <div>
         <div className="text-sm font-semibold text-amber-900">Pengajuan dari Terapis ({pending.length})</div>
-        <div className="text-xs text-amber-800/80">Template baru berlaku untuk semua terapis setelah Anda setujui.</div>
+        <div className="text-xs text-amber-800/80">Berlaku setelah Anda setujui.</div>
       </div>
       {pending.map((r) => {
         const diagnosis = diagnoses.find((d) => d.id === r.diagnosis_id);
@@ -216,7 +216,7 @@ const RequestsReviewPanel = ({ requests, diagnoses, onReviewed }) => {
                 <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-app-sm bg-emerald-50 p-2 text-xs text-slate-700">{r.proposed_template || '(dihapus / kosong)'}</pre>
               </div>
             </div>
-            <Input
+            <Input aria-label="Catatan"
               value={notes[r.id] || ''}
               onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))}
               placeholder="Catatan untuk terapis (opsional)"
@@ -362,7 +362,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
       toast({ variant: 'destructive', title: 'Gagal mengajukan perubahan', description: error.message });
       return;
     }
-    toast({ title: 'Pengajuan terkirim', description: 'Menunggu persetujuan owner.' });
+    toast({ title: 'Pengajuan terkirim' });
     const r = await getSoapTemplateRequests();
     setRequests(r.data || []);
   };
@@ -396,7 +396,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
   };
 
   const removeVariable = async (v) => {
-    if (!await confirmAction(`Hapus variabel "${v.label}"? Template yang memakai {{${v.key}}} akan menampilkan isian teks biasa.`)) return;
+    if (!await confirmAction(`Hapus variabel "${v.label}"? Di template akan jadi isian biasa.`)) return;
     const { error } = await deleteSubjectiveVariable(v.id);
     if (error) toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
     else load();
@@ -415,10 +415,8 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
       <div>
           <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900"><Wand2 className="h-5 w-5 text-app-accent" /> Template SOAP</h3>
           <p className="text-sm text-slate-500">
-            {requestMode
-              ? 'Usulkan perubahan template Subjective dan Objective. Perubahan baru berlaku setelah disetujui owner.'
-              : 'Atur template Subjective dan Objective tiap diagnosa. Titik-titik dan pilihan otomatis menjadi isian klik-pilih bagi terapis; bagian yang tidak diisi tidak ikut tampil.'}
-            <span className="ml-1 text-slate-500">({withTemplate}/{diagnoses.length} diagnosa punya template)</span>
+            {requestMode && 'Berlaku setelah disetujui owner. '}
+            {withTemplate}/{diagnoses.length} diagnosa punya template
           </p>
         </div>
 
@@ -464,7 +462,6 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold text-slate-800">Variabel</div>
-            <div className="text-xs text-slate-500">Isian yang bisa dipakai ulang di banyak template.</div>
           </div>
           {!requestMode && (
             <Button size="sm" className="gap-1.5 rounded-app bg-app-accent hover:bg-app-accent-hover" onClick={() => setVarDialog({ open: true, variable: null })}>
@@ -537,7 +534,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
             {filtered.length === 0 && (
               <p className="p-4 text-center text-sm text-slate-500">
                 {showMine && !query && !onlyEmpty
-                  ? 'Belum ada diagnosa yang tercatat di rekap Anda. Lihat tab "Semua diagnosa".'
+                  ? 'Belum ada diagnosa di rekap Anda.'
                   : 'Tidak ada diagnosa.'}
               </p>
             )}
@@ -569,7 +566,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
           {!selected ? (
             <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 rounded-app-lg border border-dashed border-slate-200 p-8 text-center text-slate-500">
               <FileText className="h-8 w-8" />
-              <p className="text-sm">Pilih diagnosa di sebelah kiri untuk mengedit template-nya.</p>
+              <p className="text-sm">Pilih diagnosa di kiri.</p>
             </div>
           ) : (
             <>
@@ -586,7 +583,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
 
                 {requestMode && pendingRequest && (
                   <p className="mb-2 rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                    Pengajuan Anda untuk template ini sedang menunggu persetujuan owner. Mengirim ulang akan memperbarui pengajuan tersebut.
+                    Menunggu persetujuan owner. Kirim ulang untuk memperbarui.
                   </p>
                 )}
                 <div className="mb-2 flex flex-wrap gap-1.5">
@@ -643,15 +640,15 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
                 />
                 <ul className="mt-2 space-y-0.5 text-xs text-slate-500">
                   <li>Satu bagian per baris, diawali <code className="rounded bg-slate-100 px-1">**Judul:**</code></li>
-                  {isObjective && <li><code className="rounded bg-slate-100 px-1">(+/-)</code> positif/negatif · <code className="rounded bg-slate-100 px-1">(.....)/10</code> skala klik · <code className="rounded bg-slate-100 px-1">[ ... ]</code> kelompok opsional · <code className="rounded bg-slate-100 px-1">{'{{form:barthel}}'}</code> pop-up formulir · <code className="rounded bg-slate-100 px-1">|</code> pemisah item</li>}
-                  <li><code className="rounded bg-slate-100 px-1">(.....)</code> isian teks · <code className="rounded bg-slate-100 px-1">(a/b/c)</code> pilihan · <code className="rounded bg-slate-100 px-1">(ada/tidak)</code> ya/tidak · <code className="rounded bg-slate-100 px-1">hari/minggu/bulan</code> durasi · <code className="rounded bg-slate-100 px-1">{'{{kode}}'}</code> variabel</li>
+                  {isObjective && <li><code className="rounded bg-slate-100 px-1">(+/-)</code> positif/negatif · <code className="rounded bg-slate-100 px-1">(.....)/10</code> skala · <code className="rounded bg-slate-100 px-1">[ ... ]</code> opsional · <code className="rounded bg-slate-100 px-1">{'{{form:barthel}}'}</code> formulir</li>}
+                  <li><code className="rounded bg-slate-100 px-1">(.....)</code> teks · <code className="rounded bg-slate-100 px-1">(a/b/c)</code> pilihan · <code className="rounded bg-slate-100 px-1">(ada/tidak)</code> · <code className="rounded bg-slate-100 px-1">{'{{kode}}'}</code> variabel</li>
                 </ul>
                 {draft.trim() && !hasSections && (
-                  <p className="mt-2 rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-700">Belum ada judul bagian. Awali baris dengan **Keluhan Utama:** agar template terbaca.</p>
+                  <p className="mt-2 rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-700">Belum ada judul bagian. Mulai dengan **Keluhan Utama:**.</p>
                 )}
                 {missingKeys.length > 0 && (
                   <p className="mt-2 rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                    Variabel belum dibuat: {missingKeys.map((k) => `{{${k}}}`).join(', ')}. Sementara tampil sebagai isian teks.
+                    Variabel belum dibuat: {missingKeys.map((k) => `{{${k}}}`).join(', ')}.
                   </p>
                 )}
 
@@ -687,7 +684,7 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
                     compact
                   />
                 ) : (
-                  <p className="p-6 text-center text-sm text-slate-500">Tulis template di atas untuk melihat pratinjau.</p>
+                  null
                 )}
               </div>
             </>

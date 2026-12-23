@@ -59,8 +59,8 @@ const TherapistPatients = ({ therapist }) => {
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 bg-slate-50 rounded-app border border-dashed border-slate-300">
            <User className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-           <p className="text-slate-500 font-medium">Belum ada pasien yang ditemukan.</p>
-           <p className="text-xs text-slate-500">Pasien akan muncul di sini setelah Anda memiliki riwayat pelayanan (Recap) dengan mereka.</p>
+           <p className="text-slate-500 font-medium">Belum ada pasien.</p>
+           <p className="text-xs text-slate-500">Muncul setelah pasien punya recap dengan Anda.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

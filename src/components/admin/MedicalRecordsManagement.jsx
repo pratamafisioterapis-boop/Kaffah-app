@@ -180,7 +180,7 @@ const handleViewRecord = (record) => {
       const { deleteMedicalRecord } = await import('@/lib/api');
       const { error } = await deleteMedicalRecord(deleteTargetId);
       if (error) throw error;
-      toast({ title: "Berhasil", description: "Rekam medis berhasil dihapus." });
+      toast({ title: 'Rekam medis berhasil dihapus.' });
       fetchInitialData();
     } catch (err) {
       toast({ variant: "destructive", title: "Gagal menghapus", description: err.message || "Terjadi kesalahan." });
@@ -296,7 +296,7 @@ const handleViewRecord = (record) => {
 
       } catch (err) {
         console.error("Import error:", err);
-        toast({ variant: "destructive", title: "Import Failed", description: err.message });
+        toast({ variant: "destructive", title: "Import gagal", description: err.message });
       } finally {
         setImporting(false);
         setImportFile(null);
@@ -365,7 +365,6 @@ const handleViewRecord = (record) => {
       <div className="flex flex-col gap-3 p-4 rounded-app-lg bg-app-soft ring-1 ring-inset ring-app-border/60 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-tight text-app-ink">Medical Records</h2>
-          <p className="text-xs text-app-muted">Kelola data rekam medis pasien secara terpusat</p>
         </div>
 
         <div className="relative flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
@@ -399,7 +398,7 @@ const handleViewRecord = (record) => {
 
       {readOnly && (
         <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-app text-xs">
-          Di klinik ini rekam medis diisi oleh terapis. Admin hanya dapat melihat data.
+          Rekam medis diisi terapis. Admin hanya melihat.
         </div>
       )}
 
@@ -654,7 +653,7 @@ const handleViewRecord = (record) => {
               <div>
                 <DialogTitle className="text-sm font-bold text-slate-800 mb-1">Hapus Rekam Medis</DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 leading-relaxed">
-                  Data rekam medis ini akan dihapus permanen dan tidak bisa dikembalikan. Yakin ingin melanjutkan?
+                  Rekam medis ini dihapus permanen dan tidak bisa dikembalikan.
                 </DialogDescription>
               </div>
             </div>
@@ -680,7 +679,7 @@ const handleViewRecord = (record) => {
           <DialogHeader>
             <DialogTitle>Import Data Rekam Medis (CSV)</DialogTitle>
             <DialogDescription>
-              Upload file CSV. Gunakan template untuk format yang benar.
+              Unggah CSV sesuai template.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">

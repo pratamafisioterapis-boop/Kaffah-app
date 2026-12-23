@@ -47,7 +47,7 @@ const InstallApp = ({ clinicName }) => {
     <section className="card install" aria-label="Pasang aplikasi">
       <button className="install-x" onClick={dismiss} aria-label="Tutup ajakan"><X size={18} /></button>
       <div className="install-t"><Download size={20} aria-hidden="true" /><b>Pasang aplikasi {clinicName || 'Clinara'}</b></div>
-      <p className="muted small">Buka portal dari ikon di layar utama, tanpa mengisi tanggal lahir lagi, dan latihan lebih mudah dicari.</p>
+      <p className="muted small">Buka portal dari layar utama, tanpa tanggal lahir lagi.</p>
       {event && <button className="btn" onClick={install}>Pasang aplikasi</button>}
       {!event && canGuideAndroid && (
         <>
@@ -74,7 +74,7 @@ const InstallApp = ({ clinicName }) => {
         </>
       )}
       {!event && !canGuideIos && plat.inApp && (
-        <p className="small">Buka link ini di <b>{plat.ios ? 'Safari' : 'Chrome'}</b> dulu (menu titik tiga atau ikon kompas), lalu pasang aplikasinya dari sana.</p>
+        <p className="small">Buka link ini di <b>{plat.ios ? 'Safari' : 'Chrome'}</b> dulu.</p>
       )}
     </section>
   );

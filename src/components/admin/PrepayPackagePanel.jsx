@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Wallet, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -157,7 +158,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
         p_cancel_appointment: true,
       });
       if (error) throw error;
-      toast({ title: 'Refund dicatat', description: `${idr(recap.amount)} dikembalikan penuh. Paket dibatalkan dan appointment dibatalkan.` });
+      toast({ title: 'Refund dicatat' });
       setRefundOpen(false);
       setReason('');
       await load();
@@ -183,9 +184,8 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
             {recap.receipt_number ? ` · ${recap.receipt_number}` : ''}
           </p>
           <p className="text-xs text-emerald-800">
-            {isRegularVisit(recap)
-              ? `Kunjungan reguler 1x, bukan paket. Terapi ${fmtDate(recap.recap_date)}.`
-              : `Sesi terhitung terpakai pada hari terapi (${fmtDate(recap.recap_date)}). Masa berlaku paket dihitung dari sesi pertama.`}
+            Terapi {fmtDate(recap.recap_date)}{' '}
+            <InfoTip>{isRegularVisit(recap) ? 'Kunjungan reguler, bukan paket.' : 'Terhitung pada hari terapi. Masa berlaku mulai sesi pertama.'}</InfoTip>
           </p>
           {isOwner && !started && (
             <Button type="button" variant="outline" size="sm" onClick={() => setRefundOpen(true)}>
@@ -193,13 +193,13 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
             </Button>
           )}
           {!isOwner && !started && (
-            <p className="text-xs text-emerald-800">Pembatalan/refund hanya dapat dilakukan owner.</p>
+            <p className="text-xs text-emerald-800">Refund hanya oleh owner.</p>
           )}
         </>
       ) : (
         <>
           <p className="text-xs text-emerald-800">
-            Pasien membayar paket sebelum terapi. Invoice terbit hari ini; kuota sesi baru terpotong pada hari terapi.
+            Invoice terbit hari ini. Kuota sesi terpotong pada hari terapi.
           </p>
           <Button type="button" size="sm" onClick={() => { setPayDate(today); setPayOpen(true); }}>
             Bayar di muka
@@ -273,7 +273,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           <DialogHeader>
             <DialogTitle>Refund penuh</DialogTitle>
             <DialogDescription>
-              {recap ? `${idr(recap.amount)} dikembalikan penuh. Paket dan appointment ini dibatalkan, recap berbayar dihapus, dan tercatat di log refund.` : ''}
+              {recap ? `${idr(recap.amount)} dikembalikan penuh. Paket, appointment, dan recap berbayar dibatalkan.` : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1">

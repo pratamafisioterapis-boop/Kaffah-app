@@ -307,7 +307,7 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
                   </div>
                 </>
               )}
-              <textarea value={note} maxLength={500} rows={2} placeholder={clinicMode ? 'Catatan sesi (opsional), misal: kompensasi pinggul' : 'Catatan untuk terapis (opsional), misal: lutut terasa tarikan'}
+              <textarea aria-label="Catatan sesi" value={note} maxLength={500} rows={2} placeholder={clinicMode ? 'Catatan sesi (opsional), misal: kompensasi pinggul' : 'Catatan untuk terapis (opsional), misal: lutut terasa tarikan'}
                 onChange={(e) => setNote(e.target.value)} />
             </div>
           )}

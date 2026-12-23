@@ -26,7 +26,7 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
   const [stockFilter, setStockFilter] = useState('all');
 
   const handleDelete = async (item) => {
-    if (!await confirmAction(`Hapus barang "${item.item_name}" dari daftar? Riwayat pengambilan sebelumnya tidak akan terhapus.`)) return;
+    if (!await confirmAction(`Hapus "${item.item_name}"? Riwayat pengambilannya tetap ada.`)) return;
     setDeletingId(item.id);
     try {
       const { error } = await deleteInventoryItem(item.id);
@@ -137,7 +137,7 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
         <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50/50">
           <div className="bg-slate-100 p-4 rounded-full mb-3"><Boxes className="w-8 h-8 text-slate-500" /></div>
           <h3 className="text-lg font-medium text-slate-900">Belum ada barang di gudang</h3>
-          <p className="text-slate-500 max-w-sm mt-1">Tambahkan barang baru melalui formulir di samping.</p>
+          <p className="text-slate-500 max-w-sm mt-1">Belum ada barang.</p>
         </div>
       ) : filteredItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50/50">

@@ -52,7 +52,7 @@ const RotasiProtectedRoute = ({ children }) => {
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-2">Akses Ditolak</h2>
           <p className="text-slate-600 mb-6">
-            Akun ini tidak terdaftar sebagai admin sistem Rotasi Jadwal Terapis.
+            Akun ini tidak punya akses Rotasi Jadwal.
           </p>
           <a href="/" className="inline-block px-6 py-2.5 bg-app-accent text-white font-medium rounded-app hover:bg-app-accent-hover transition-colors w-full">
             Kembali ke Beranda

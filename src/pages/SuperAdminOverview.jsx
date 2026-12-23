@@ -64,7 +64,7 @@ const SuperAdminOverview = () => {
 
   return (
     <>
-      <PageHead title="Ringkasan Sistem" description={`Gambaran seluruh klinik dalam sistem, ${today}.`} />
+      <PageHead title="Ringkasan Sistem" />
 
       <Panel className="overflow-hidden grid grid-cols-2 min-[760px]:grid-cols-4 gap-px bg-app-border" aria-label="Statistik">
         <Stat label="Total klinik" value={fmt(clinics.length)} hint={`${clinics.filter((c) => c.subscription_status === 'active').length} aktif`} />

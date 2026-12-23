@@ -223,7 +223,7 @@ const PostopSession = ({ therapist }) => {
     setSaving(false);
     if (result?.error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: result.error.message }); return; }
     window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: recap.patient_id } }));
-    toast({ title: 'Sesi tersimpan', description: hasExercises ? 'Latihan sudah tampil di Clinara pasien.' : undefined });
+    toast({ title: 'Sesi tersimpan' });
     navigate('/therapist/booking');
   };
 
@@ -252,10 +252,10 @@ const PostopSession = ({ therapist }) => {
           </p>
         ) : (
           <p className="text-sm text-amber-700">
-            Pasien ini belum punya kasus pemulihan aktif, jadi pengukuran tidak tersedia. Keluhan dan exercise tetap bisa dicatat; buat kasus di Pemantauan pemulihan.
+            Belum ada kasus aktif. Buat di Pemantauan pemulihan.
           </p>
         )}
-        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' · sudah tersimpan, simpan akan memperbarui' : ''}</p>
+        <p className="text-xs text-slate-400">Kunjungan {recap.recap_date}{existing ? ' sudah tersimpan. Simpan untuk memperbarui.' : ''}</p>
       </div>
 
       <div className="contents">
@@ -267,7 +267,7 @@ const PostopSession = ({ therapist }) => {
 
       {episode && (
         <Card className="space-y-3 rounded-[24px] border-app-border bg-white p-4">
-          <div className="font-medium text-slate-800">Pemeriksaan hari ini <span className="text-xs font-normal text-slate-500">(opsional, isi bila hari ini diperiksa)</span></div>
+          <div className="font-medium text-slate-800">Pemeriksaan hari ini (opsional)</div>
           {measures.length > 0 && (
             <ul className="divide-y rounded-app border text-sm">
               {measures.map((m) => (

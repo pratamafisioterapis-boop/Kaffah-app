@@ -259,8 +259,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                         Keluarga — {patient?.full_name}
                     </DialogTitle>
                     <DialogDescription>
-                        Sesama anggota grup bisa saling mendaftarkan lewat WhatsApp. Isi hubungan
-                        dan panggilan supaya agent paham siapa yang dimaksud ("Mama", "istri saya").
+                        Anggota satu grup bisa saling mendaftarkan lewat WhatsApp.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -293,7 +292,7 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
                                     Pasien ini belum masuk grup keluarga mana pun.
                                 </p>
                                 <div className="flex gap-2">
-                                    <Input
+                                    <Input aria-label="Nama grup"
                                         value={newGroupName}
                                         onChange={e => setNewGroupName(e.target.value)}
                                         placeholder="Nama grup, mis. Keluarga Bu Ani"
@@ -406,7 +405,7 @@ const GroupCard = ({
                 </ul>
                 {members.length >= 2 && (
                     <div className="flex flex-wrap items-center gap-2">
-                        <MemberSelect members={members} value={rel.a} onChange={v => setRel({ ...rel, a: v })} placeholder="Anggota" />
+                        <MemberSelect aria-label="Anggota" members={members} value={rel.a} onChange={v => setRel({ ...rel, a: v })} placeholder="Anggota" />
                         <span className="text-sm text-slate-500">adalah</span>
                         <Select value={rel.relation} onValueChange={v => setRel({ ...rel, relation: v })}>
                             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
@@ -432,8 +431,7 @@ const GroupCard = ({
             <div className="space-y-2">
                 <h4 className="text-xs uppercase tracking-wider text-slate-500">Panggilan</h4>
                 <p className="text-xs text-slate-500">
-                    Opsional. Panggilan umum berlaku untuk semua pembicara. Pilih pembicara bila
-                    kata itu hanya dipakai orang tertentu (mis. "Mama" dari Pak Budi = Ibu Siti).
+                    Pilih pembicara bila panggilan hanya dipakai orang tertentu.
                 </p>
                 <ul className="flex flex-wrap gap-2">
                     {aliases.map(a => (
@@ -454,12 +452,12 @@ const GroupCard = ({
                     ))}
                 </ul>
                 <div className="flex flex-wrap items-center gap-2">
-                    <Input
+                    <Input aria-label="Panggilan"
                         className="w-36" placeholder="Mama, Dik Rafi…"
                         value={al.word} onChange={e => setAl({ ...al, word: e.target.value })}
                     />
                     <span className="text-sm text-slate-500">=</span>
-                    <MemberSelect members={members} value={al.target} onChange={v => setAl({ ...al, target: v })} placeholder="Siapa" />
+                    <MemberSelect aria-label="Pembicara" members={members} value={al.target} onChange={v => setAl({ ...al, target: v })} placeholder="Siapa" />
                     <Select value={al.speaker} onValueChange={v => setAl({ ...al, speaker: v })}>
                         <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
                         <SelectContent>

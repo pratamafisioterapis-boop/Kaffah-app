@@ -110,7 +110,7 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2" delay={0.15}>
-          <CardTitle hint="12 bulan terakhir, satu sesi = satu anggota datang di satu hari">Sesi anggota keluarga per bulan</CardTitle>
+          <CardTitle hint="12 bulan terakhir. Satu anggota datang sehari = satu sesi.">Sesi anggota keluarga per bulan</CardTitle>
           <div className="h-56 sm:h-64">
             {chart.length ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -133,7 +133,7 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center text-sm text-app-muted">Grafik muncul setelah perubahan database dijalankan.</div>
+              <div className="flex h-full items-center justify-center text-sm text-app-muted">Grafik belum tersedia.</div>
             )}
           </div>
         </Card>
@@ -220,7 +220,7 @@ const FamilyDashboard = ({ families, monthly, onOpenFamily }) => {
       </div>
 
       <Card delay={0.4}>
-        <CardTitle hint="Ada anggota yang masih terapi, tapi anggota lain sudah lebih dari 4 bulan tidak datang">Bisa diajak kembali</CardTitle>
+        <CardTitle hint="Ada yang masih terapi, anggota lain lebih dari 4 bulan tidak datang.">Bisa diajak kembali</CardTitle>
         {comeBack.length === 0 ? (
           <p className="text-sm text-app-muted">Belum ada.</p>
         ) : (

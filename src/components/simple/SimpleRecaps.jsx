@@ -81,7 +81,7 @@ const SimpleRecaps = () => {
         <h1 className="text-xl font-semibold text-slate-800 flex items-center gap-2">
           <FileText className="h-5 w-5 text-app-accent" /> Daily Recaps
         </h1>
-        <p className="text-sm text-slate-500">Daftar pasien dan diagnosa per hari. Diagnosa dari SOAP, atau nama kasus pemulihan yang aktif.</p>
+        <p className="text-sm text-slate-500">Diagnosa dari SOAP atau kasus aktif.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

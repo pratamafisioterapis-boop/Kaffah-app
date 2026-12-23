@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar"; 
@@ -253,7 +253,7 @@ const [historyLoading, setHistoryLoading] = useState(false);
                       <div className="bg-white p-6 rounded-app shadow-lg border border-slate-200 text-center max-w-sm">
                           <CalendarOff className="w-12 h-12 text-slate-500 mx-auto mb-3" />
                           <h3 className="text-lg font-bold text-slate-800">Sedang Cuti</h3>
-                          <p className="text-slate-500 mt-1">Anda tidak dapat menerima booking pada tanggal ini.</p>
+                          <p className="text-slate-500 mt-1">Tidak menerima booking di tanggal ini.</p>
                           {leaveStatus.reason && (
                              <p className="text-xs text-slate-500 mt-2 italic">"{leaveStatus.reason}"</p>
                           )}
@@ -278,7 +278,7 @@ const [historyLoading, setHistoryLoading] = useState(false);
 
       {/* Global Modal Container */}
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
           <DialogHeader className="mb-4">
              <DialogTitle>
                 {activeModal?.type === 'slot' && 'Booking Slot'}
@@ -286,12 +286,6 @@ const [historyLoading, setHistoryLoading] = useState(false);
                 {activeModal?.type === 'detail' && 'Detail Appointment'}
 {activeModal?.type === 'history' && 'Riwayat Appointment'}
              </DialogTitle>
-             <DialogDescription>
-                {activeModal?.type === 'slot' && 'Isi data pasien untuk konfirmasi slot ini.'}
-                {activeModal?.type === 'manual' && 'Buat jadwal manual di luar slot tersedia.'}
-                {activeModal?.type === 'detail' && 'Informasi detail jadwal yang sudah di-booking.'}
-{activeModal?.type === 'history' && 'Riwayat appointment pasien.'}
-             </DialogDescription>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (

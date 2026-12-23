@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -110,13 +110,12 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[88vh] flex flex-col p-0 gap-0 rounded-app-lg overflow-hidden">
+      <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[88vh] flex flex-col p-0 gap-0 rounded-app-lg overflow-hidden">
 
         {/* Header */}
         <div className="p-5 border-b bg-white shrink-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Riwayat Klinis {patient.name}</DialogTitle>
-            <DialogDescription>Riwayat diagnosa, terapis, dan SOAP pasien.</DialogDescription>
           </DialogHeader>
 
           <div className="flex items-center gap-3 mb-4">

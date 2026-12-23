@@ -122,9 +122,9 @@ const TherapistTimeOffList = ({ therapist, refreshTrigger }) => {
                   <CalendarCheck className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
                   <div className="text-sm text-rose-900">
                      <span className="font-semibold">{format(new Date(`${w.off_date}T00:00:00`), 'EEEE, dd MMM yyyy', { locale: id })}</span>
-                     {' '}— jatah libur mingguan dibatalkan, terapis tetap masuk.
+                     : tetap masuk, jatah libur mingguan dibatalkan.
                      <span className="block text-xs text-rose-700 mt-0.5">
-                        {WAIVER_REASON_LABEL[w.reason] || w.reason} ({format(new Date(`${w.sunday_date}T00:00:00`), 'dd MMM yyyy', { locale: id })}). Jatah libur dikembalikan otomatis bila izin / libur nasional itu dihapus.
+                        {WAIVER_REASON_LABEL[w.reason] || w.reason} ({format(new Date(`${w.sunday_date}T00:00:00`), 'dd MMM yyyy', { locale: id })})
                      </span>
                   </div>
                </div>
@@ -215,10 +215,9 @@ const TherapistTimeOffList = ({ therapist, refreshTrigger }) => {
       )}
 
       <Dialog open={!!editItem} onOpenChange={(open) => !open && setEditItem(null)}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
            <DialogHeader>
               <DialogTitle>Edit Cuti / Izin</DialogTitle>
-              <DialogDescription>Ubah jenis izin dan catatan.</DialogDescription>
            </DialogHeader>
            <div className="space-y-4">
               <div className="space-y-2">
@@ -254,7 +253,7 @@ const TherapistTimeOffList = ({ therapist, refreshTrigger }) => {
         <DialogContent>
            <DialogHeader>
               <DialogTitle>Hapus Data Cuti?</DialogTitle>
-              <DialogDescription>Data yang dihapus tidak dapat dikembalikan.</DialogDescription>
+              <DialogDescription>Tidak bisa dikembalikan.</DialogDescription>
            </DialogHeader>
            <DialogFooter>
               <Button variant="ghost" onClick={() => setDeleteId(null)}>Batal</Button>

@@ -137,7 +137,7 @@ const BiayaTerapiSection = ({ data }) => {
       <div>
         <p className="font-bold text-slate-800">Detail Biaya Terapi Wicara / Okupasi</p>
         <p className="text-xs text-slate-500">
-          Pasien yang di hari yang sama mendapat Biaya Terapi Wicara/Okupasi, beserta tindakan lain di hari itu.
+          Pasien dengan Terapi Wicara/Okupasi di hari yang sama.
         </p>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -349,7 +349,7 @@ const InsentifLaporan = ({ report, meta }) => {
     return (
       <div className="py-14 text-center text-slate-500">
         <Sparkles className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-        <p className="text-sm">Belum ada data. Upload PDF di tab "Konversi", lalu simpan ke riwayat di sini.</p>
+        <p className="text-sm">Belum ada data. Unggah PDF di tab "Konversi".</p>
       </div>
     );
   }
@@ -541,8 +541,7 @@ const KonversiDokterConverter = () => {
         });
       } else if (res.verification.isMinorRounding) {
         toast({
-          title: `ℹ️ Selisih pembulatan kecil: ${res.fileName}`,
-          description: `Selisih Rp ${new Intl.NumberFormat('id-ID').format(Math.abs(res.verification.selisih))} — ini pembulatan internal dari PDF sumber (bukan kesalahan ekstraksi), data baris tetap akurat.`,
+          title: `Selisih pembulatan Rp ${res.fileName} dari PDF.`,
         });
       }
     });
@@ -595,7 +594,7 @@ const KonversiDokterConverter = () => {
         report: liveReport,
       });
       setHistory((prev) => [saved, ...prev]);
-      toast({ title: 'Riwayat tersimpan', description: `Laporan periode ${periodeLabel} berhasil disimpan.` });
+      toast({ title: 'Riwayat tersimpan' });
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal menyimpan riwayat', description: err.message });
     } finally {
@@ -653,9 +652,6 @@ const KonversiDokterConverter = () => {
           <div>
             <p className={`${isPWA ? 'text-[10px]' : 'text-xs'} font-bold tracking-widest text-amber-300/80 uppercase mb-1`}>{accountLabel}</p>
             <h2 className={`${isPWA ? 'text-base' : 'text-lg sm:text-xl'} font-bold text-white leading-tight`}>Konversi & Laporan Insentif Dokter</h2>
-            <p className={`${isPWA ? 'text-xs' : 'text-sm'} text-slate-400 mt-0.5`}>
-              Upload PDF "Perincian Insentif Dokter" (PWTT/PWT atau BPJS Individu), konversi ke Excel, dan simpan laporannya sebagai riwayat bulanan
-            </p>
           </div>
         </div>
       </div>
@@ -698,7 +694,7 @@ const KonversiDokterConverter = () => {
                   {processing ? 'Memproses PDF...' : 'Klik atau drag & drop PDF di sini'}
                 </h3>
                 <p className="text-slate-500 text-sm mt-1">
-                  Bisa upload banyak file sekaligus &mdash; format terdeteksi otomatis: Praktek Swasta (Pasien Jaminan / Pasien Tunai) & BPJS Individu
+                  Bisa banyak file. Format dikenali otomatis.
                 </p>
                 <input
                   ref={fileInputRef}
@@ -758,8 +754,7 @@ const KonversiDokterConverter = () => {
                               <>
                                 <AlertTriangle className="w-4 h-4 text-amber-600" />
                                 <span className="text-amber-700 font-medium">
-                                  Selisih pembulatan kecil Rp {new Intl.NumberFormat('id-ID').format(Math.abs(res.verification.selisih))}
-                                  {' '}(dari PDF sumber, bukan kesalahan ekstraksi — data baris tetap akurat).
+                                  Selisih pembulatan Rp {new Intl.NumberFormat('id-ID').format(Math.abs(res.verification.selisih))} dari PDF.
                                 </span>
                               </>
                             ) : (

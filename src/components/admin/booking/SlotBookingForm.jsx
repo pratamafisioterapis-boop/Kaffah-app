@@ -206,7 +206,7 @@ setPackageInfo(pkg);
     }
 
     if (soapFirstSettings && formData.is_homecare && hcShift && formData.homecare_time_type !== homecareExpected(hcShift)
-        && !window.confirm('Pilihan waktu homecare tidak sesuai jadwal aktif terapis. Ini memengaruhi tarif & insentif. Tetap lanjutkan?')) {
+        && !window.confirm('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?')) {
       return;
     }
 
@@ -439,7 +439,7 @@ action_by: user?.id,
               disabled={isLeave || loading}
               className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
             />
-            <p className="text-xs text-slate-500">Pasien anak atau yang tidak memegang HP sendiri: konfirmasi booking dikirim ke nomor ini.</p>
+            <p className="text-xs text-slate-500">Untuk pasien tanpa HP. Konfirmasi dikirim ke nomor ini.</p>
           </div>
         </div>
       ) : (
@@ -542,7 +542,7 @@ action_by: user?.id,
                   const selected = startOfDay(new Date(extendDate));
                   const diffDays = Math.ceil((selected - today) / (1000 * 60 * 60 * 24));
                   await extendPackage(packageInfo.id, diffDays);
-                  toast({ title: "Berhasil", description: "Paket diperpanjang" });
+                  toast({ title: 'Paket diperpanjang' });
                   const { data } = await getPatientLatestPackage(formData.patient_id);
 setPackageInfo(data);
                   setIsJustActivated(true);

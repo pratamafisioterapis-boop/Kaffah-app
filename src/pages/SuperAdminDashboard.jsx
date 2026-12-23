@@ -28,7 +28,7 @@ const SuperAdminDashboard = () => (
         path="/exercise-videos"
         element={
           <>
-            <PageHead title="Video Latihan" description="Satu video per kode latihan di Plan SOAP. Hanya terlihat di klinik yang mengaktifkan Link Clinara ke pasien." />
+            <PageHead title="Video Latihan" description="Tampil di klinik dengan Link Clinara aktif." />
             <ExerciseVideoManager />
           </>
         }
@@ -37,7 +37,7 @@ const SuperAdminDashboard = () => (
         path="/journal-knowledge-base"
         element={
           <>
-            <PageHead title="Basis Jurnal AI" description="Jurnal dan ebook yang dipakai asisten AI sebagai rujukan saran klinis." />
+            <PageHead title="Basis Jurnal AI" description="Rujukan saran klinis AI." />
             <JournalKnowledgeBaseManager />
           </>
         }

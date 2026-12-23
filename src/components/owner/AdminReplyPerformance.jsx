@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, ChevronLeft, ChevronRight, Moon, Sun, User } from 'lucide-react';
 import FinanceTile, { TileEmpty, TileLoading } from '@/components/owner/finance/FinanceTile';
+import { InfoTip } from '@/components/ui/info-tip';
 import { ADMIN_SHIFTS, fetchAdminReplyPerformance, formatDuration, speedGrade, witaParts } from '@/lib/adminReplyPerformance';
 
 const TONE = {
@@ -184,10 +185,10 @@ const AdminReplyPerformance = () => {
       {/* Ringkasan satu kalimat */}
       <FinanceTile title={view === 'day' ? (anchor === today ? 'Ringkasan hari ini' : `Ringkasan ${fmtShort(anchor)}`) : view === 'week' ? 'Ringkasan minggu ini' : view === 'month' ? `Ringkasan ${fmtMonth(anchor)}` : 'Ringkasan rentang terpilih'} icon={User}>
         <p className="text-base leading-relaxed text-slate-700">
-          Ada <b>{all.total} pesan pasien</b> pada jam kerja admin.{' '}
-          <b className="text-emerald-600">{all.ai}</b> dijawab AI sendiri,{' '}
-          <b className="text-indigo-600">{all.adminFirst}</b> dijawab admin lebih dulu,{' '}
-          <b className="text-amber-600">{all.handoff}</b> diserahkan AI ke admin
+          <b>{all.total} pesan</b> pada jam kerja:{' '}
+          <b className="text-emerald-600">{all.ai}</b> dijawab AI,{' '}
+          <b className="text-indigo-600">{all.adminFirst}</b> dijawab admin,{' '}
+          <b className="text-amber-600">{all.handoff}</b> diserahkan ke admin
           {all.ack ? <>, dan {all.ack} tidak perlu dibalas</> : null}.
         </p>
         <div className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label="Pembagian siapa yang menjawab pesan">
@@ -205,7 +206,7 @@ const AdminReplyPerformance = () => {
           ))}
         </div>
         {outside > 0 && (
-          <p className="mt-3 text-xs text-slate-400">{outside} pesan masuk di luar jam kerja admin dan tidak dinilai.</p>
+          <p className="mt-3 text-xs text-slate-400">{outside} pesan di luar jam kerja tidak dinilai.</p>
         )}
       </FinanceTile>
 
@@ -217,14 +218,11 @@ const AdminReplyPerformance = () => {
           {all.ai === 0 ? <TileEmpty>AI belum menjawab pesan pada periode ini.</TileEmpty> : (
             <>
               <div className="mb-3">
-                <div className="text-xs text-slate-500">AI menjawab sendiri</div>
+                <div className="flex items-center gap-1 text-xs text-slate-500">AI menjawab sendiri <InfoTip>AI menunggu sebentar agar admin bisa menjawab lebih dulu.</InfoTip></div>
                 <div className="text-3xl font-extrabold text-slate-800 tabular-nums">{all.ai} <span className="text-base font-semibold text-slate-400">pesan</span></div>
               </div>
               <Row label="Menjawab setelah rata-rata" value={formatDuration(all.aiAvg)} />
               <Row label="Dari seluruh pesan" value={`${totalPct(all.ai)}%`} />
-              <p className="pt-2 text-xs text-slate-400">
-                AI sengaja menunggu sebentar supaya admin sempat menjawab lebih dulu, jadi waktu ini bukan kecepatan maksimalnya.
-              </p>
             </>
           )}
         </FinanceTile>
@@ -268,12 +266,12 @@ const AdminReplyPerformance = () => {
       <details className="rounded-2xl border border-slate-100 bg-white p-4 text-sm text-slate-600">
         <summary className="cursor-pointer font-semibold text-slate-700">Cara membaca angka ini</summary>
         <ul className="mt-2 list-disc space-y-1.5 pl-5">
-          <li>Sila bertugas jam 09.00–17.00. Dinda bertugas dari 17.00 sampai tombol <em>Akhiri Sesi</em> pasien terakhir malam itu; jika tidak ada, sampai 21.00.</li>
-          <li>Pesan dinilai milik admin yang bertugas saat pesan itu masuk. Pesan di luar jam kerja tidak dinilai.</li>
-          <li>&quot;Rata-rata admin membalas&quot; dihitung dari pesan pasien masuk sampai balasan admin pertama di WhatsApp, hanya untuk pesan yang dijawab admin (dijawab lebih dulu dari AI atau diserahkan AI).</li>
-          <li>Pesan yang dijawab AI tidak punya waktu balas admin, karena memang tidak dijawab admin.</li>
-          <li>Pesan beruntun dari pasien yang sama dihitung satu kali. &quot;Ok&quot;, &quot;siap&quot;, dan sejenisnya dihitung terpisah sebagai tidak perlu dibalas.</li>
-          <li>Waktu balasan admin diperbarui tiap 20 menit, jadi pesan yang baru masuk bisa tampil &quot;–&quot; sebentar.</li>
+          <li>Jam jaga: Sila 09.00–17.00, Dinda 17.00 sampai sesi terakhir.</li>
+          <li>Dinilai untuk admin yang bertugas saat pesan masuk.</li>
+          <li>Waktu balas dihitung sampai balasan admin pertama.</li>
+          <li>Pesan yang dijawab AI tidak dihitung.</li>
+          <li>Pesan beruntun dihitung sekali. &quot;Ok&quot; dan &quot;siap&quot; tidak dinilai.</li>
+          <li>Diperbarui tiap 20 menit.</li>
         </ul>
       </details>
     </div>

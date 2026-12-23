@@ -57,7 +57,7 @@ const MediaAssetGallery = () => {
       : await deleteAsset(deleteId, deletePath);
 
     if (result.success) {
-      toast({ title: "Terhapus", description: "File telah berhasil dihapus." });
+      toast({ title: 'File telah berhasil dihapus.' });
       setDeleteId(null);
       setDeletePath(null);
     } else {
@@ -90,7 +90,7 @@ const MediaAssetGallery = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan Akses', description: error.message });
     } else {
-      toast({ title: 'Akses Diperbarui', description: 'Pengaturan akses berhasil disimpan.' });
+      toast({ title: 'Akses Diperbarui' });
       if (data) {
         setAssets?.((prev) =>
           prev.map((a) => (a.id === data.id ? { ...a, blocked_therapist_ids: data.blocked_therapist_ids } : a))
@@ -118,7 +118,6 @@ const MediaAssetGallery = () => {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h3 className="text-lg font-semibold text-slate-900 mb-1">Galeri Media</h3>
-          <p className="text-sm text-slate-500">Kelola semua aset media yang telah diunggah.</p>
         </div>
         <Button
           variant="outline"
@@ -232,7 +231,7 @@ const MediaAssetGallery = () => {
           </div>
           <h3 className="text-lg font-medium text-slate-900">Belum ada media</h3>
           <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
-            Mulai dengan mengunggah gambar logo, banner, atau aset visual lainnya untuk klinik Anda.
+            Belum ada media.
           </p>
         </div>
       )}
@@ -246,7 +245,7 @@ const MediaAssetGallery = () => {
               Hapus Aset Media
             </DialogTitle>
             <DialogDescription className="pt-2">
-              Apakah Anda yakin ingin menghapus file ini secara permanen? Tindakan ini tidak dapat dibatalkan dan mungkin mempengaruhi tampilan website jika file sedang digunakan.
+              File dihapus permanen. Situs bisa berubah bila file masih dipakai.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -275,7 +274,7 @@ const MediaAssetGallery = () => {
               Pengaturan Akses
             </DialogTitle>
             <DialogDescription className="pt-1">
-              Centang terapis yang <span className="font-semibold text-red-600">TIDAK BOLEH</span> melihat "<span className="font-medium text-slate-700">{accessTarget?.name}</span>" di tab Sharing Media. Kosongi semua agar semua terapis dapat melihatnya.
+              Centang terapis yang tidak boleh melihat "<span className="font-medium text-slate-700">{accessTarget?.name}</span>".
             </DialogDescription>
           </DialogHeader>
 

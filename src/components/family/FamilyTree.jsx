@@ -327,7 +327,7 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
               </div>
               {scrolls && <p className="mt-2 px-2 text-[11px] text-app-muted lg:hidden">Geser ke samping untuk melihat semua anggota.</p>}
               {tree.loose.length > 0 && (
-                <p className="mt-2 px-2 text-[11px] text-app-muted">Kartu bergaris putus belum punya hubungan. Isi di tab Kelola.</p>
+                <p className="mt-2 px-2 text-[11px] text-app-muted">Garis putus: hubungan belum diisi. Isi di tab Kelola.</p>
               )}
             </Card>
             <div ref={detailRef} className="scroll-mt-4">
@@ -335,9 +335,7 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
               {member ? (
                 <MemberDetail key={member.memberId} member={member} fam={fam} onClose={() => setPicked(null)} />
               ) : (
-                <motion.div key="hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-[20px] border border-dashed border-app-border p-5 text-sm text-app-muted">
-                  Ketuk salah satu anggota untuk melihat kunjungan, paket, dan terapisnya.
-                </motion.div>
+                null
               )}
             </AnimatePresence>
             </div>

@@ -62,19 +62,19 @@ const LeaveRequestCard = ({ request, showTherapist = false, footer = null }) => 
 
         {isSundayDate(request.leave_date) && !request.is_partial && request.status !== 'rejected' && (
           <p className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-app-sm px-3 py-2">
-            <b>Izin hari Minggu:</b> jatah libur mingguan setelahnya (Senin / Selasa) {request.status === 'approved' ? 'dibatalkan' : 'akan dibatalkan bila disetujui'}, terapis tetap masuk.
+            <b>Izin Minggu:</b> jatah libur mingguan sesudahnya {request.status === 'approved' ? 'dibatalkan' : 'akan dibatalkan bila disetujui'}.
           </p>
         )}
 
         {request.leave_type === 'event' && request.status === 'pending' && showTherapist && (
           <p className="text-xs text-violet-800 bg-violet-50 border border-violet-200 rounded-app-sm px-3 py-2">
-            Event: tentukan apakah event ini memerlukan jadwal pengganti. Bila diperlukan, tolak pengajuan dengan catatan agar terapis mengajukan kembali beserta jadwal pengganti.
+            Perlu jadwal pengganti? Tolak dengan catatan agar diajukan ulang.
           </p>
         )}
 
         {request.leave_type === 'organization' && request.status === 'pending' && showTherapist && (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-app-sm px-3 py-2">
-            Kegiatan organisasi: tentukan apakah kegiatan ini memerlukan jadwal pengganti. Bila diperlukan, tolak pengajuan dengan catatan agar terapis mengajukan kembali beserta jadwal pengganti.
+            Perlu jadwal pengganti? Tolak dengan catatan agar diajukan ulang.
           </p>
         )}
 
@@ -104,9 +104,9 @@ const LeaveRequestCard = ({ request, showTherapist = false, footer = null }) => 
 
         {request.revoked_at && (
           <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-app-sm px-3 py-2">
-            Persetujuan dibatalkan{request.revoked_by_name ? ` oleh ${request.revoked_by_name}` : ''}
+            Dibatalkan{request.revoked_by_name ? ` oleh ${request.revoked_by_name}` : ''}
             {request.revoke_note ? `: ${request.revoke_note}` : ''}. {isSundayDate(request.leave_date) && !request.is_partial
-              ? 'Jadwal pengganti dikembalikan; periksa libur mingguan Senin / Selasa terapis di Jadwal Libur.'
+              ? 'Periksa libur mingguan terapis di Jadwal Libur.'
               : 'Libur dan jadwal pengganti sudah dikembalikan.'}
           </p>
         )}

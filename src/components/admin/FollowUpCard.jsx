@@ -560,7 +560,7 @@ const packageRisk = getPackageRisk();
                 ))}
               </div>
               <p className="mt-1.5 text-[11px] text-slate-400">
-                Dikirim sebagai template WhatsApp dengan 3 tombol balasan.
+                Dikirim sebagai template dengan 3 tombol balasan.
               </p>
             </div>
           )}

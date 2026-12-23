@@ -85,7 +85,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
         .select('*, patient:patients(full_name, medical_record_number)')
         .single();
       if (error) throw error;
-      toast({ title: 'Tersimpan', description: 'Penjualan alkes dicatat. Invoice siap dicetak.' });
+      toast({ title: 'Penjualan alkes dicatat. Invoice siap dicetak.' });
       setPatientId('');
       setItems([]);
       setNotes('');
@@ -117,7 +117,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
           <DialogHeader>
             <DialogTitle>Penjualan Alkes</DialogTitle>
             <DialogDescription>
-              Pembelian alat kesehatan oleh pasien. Dicatat terpisah dari rekap: tidak memotong sesi paket dan tidak masuk insentif terapis.
+              Dicatat terpisah: tidak memotong sesi paket atau insentif terapis.
             </DialogDescription>
           </DialogHeader>
 

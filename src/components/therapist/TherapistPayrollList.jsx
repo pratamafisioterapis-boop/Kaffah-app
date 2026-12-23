@@ -55,9 +55,6 @@ const TherapistPayrollList = ({ therapist }) => {
           <Receipt className="w-6 h-6 text-emerald-600" />
           Payroll
         </h2>
-        <p className="text-slate-500 mt-1">
-          Slip gaji Anda. Lihat rincian dan unduh dokumen PDF untuk setiap periode.
-        </p>
       </div>
 
       <div className="bg-white p-4 rounded-app-sm border border-slate-200">

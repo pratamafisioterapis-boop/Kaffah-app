@@ -50,8 +50,8 @@ const LeaveRequestReview = ({ onChanged, className = '' }) => {
     }
     toast({
       title: approve ? 'Izin disetujui' : 'Izin ditolak',
-      description: approve
-        ? `${request.therapist_name || 'Terapis'} sudah tercatat izin, slot booking tanggal izin ditutup dan jadwal pengganti dibuka.`
+        description: approve
+          ? `Slot ${request.therapist_name || 'terapis'} sudah disesuaikan.`
         : `${request.therapist_name || 'Terapis'} akan diberi tahu.`,
     });
     await load();
@@ -185,11 +185,10 @@ const LeaveRequestReview = ({ onChanged, className = '' }) => {
           <DialogHeader>
             <DialogTitle>Batalkan izin yang sudah disetujui?</DialogTitle>
             <DialogDescription>
-              Hari libur {revoking?.therapist_name || 'terapis'} akan dihapus dan jadwal masuk pengganti
-              yang terlanjur dibuka akan ditutup, sehingga jadwalnya kembali seperti semula. Terapis akan diberi tahu.
+              Libur dan jadwal pengganti {revoking?.therapist_name || 'terapis'} dihapus. Terapis akan diberi tahu.
             </DialogDescription>
           </DialogHeader>
-          <Textarea
+          <Textarea aria-label="Alasan pembatalan"
             value={revokeNote}
             onChange={(e) => setRevokeNote(e.target.value)}
             placeholder="Alasan pembatalan (opsional)"
@@ -210,10 +209,10 @@ const LeaveRequestReview = ({ onChanged, className = '' }) => {
           <DialogHeader>
             <DialogTitle>Tolak pengajuan izin?</DialogTitle>
             <DialogDescription>
-              Beri alasan singkat agar {rejecting?.therapist_name || 'terapis'} paham (opsional).
+              Alasan untuk {rejecting?.therapist_name || 'terapis'} (opsional).
             </DialogDescription>
           </DialogHeader>
-          <Textarea
+          <Textarea aria-label="Alasan"
             value={rejectNote}
             onChange={(e) => setRejectNote(e.target.value)}
             placeholder="Contoh: jadwal pasien hari itu penuh, mohon pilih tanggal lain."

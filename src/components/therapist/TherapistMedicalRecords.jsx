@@ -301,8 +301,8 @@ const paginatedList = sortedList.slice(
       <div className={cn("flex flex-col md:flex-row md:items-center gap-2 bg-white rounded-app border border-slate-200 shadow-sm text-xs text-slate-500", isOwnerView ? "p-2" : "p-3")}>
         <span className={isOwnerView ? "hidden sm:inline" : undefined}>
           {isSearchMode
-            ? 'Mode pencarian: menampilkan hasil dari semua periode.'
-            : `Menampilkan kunjungan ${periodRange ? `${format(periodRange.startDate, 'dd MMM yyyy')} - ${format(periodRange.endDate, 'dd MMM yyyy')}` : '...'}.`}
+            ? 'Hasil dari semua periode.'
+            : `Kunjungan ${periodRange ? `${format(periodRange.startDate, 'dd MMM yyyy')} - ${format(periodRange.endDate, 'dd MMM yyyy')}` : '...'}.`}
         </span>
         {loading && <Loader2 className="w-4 h-4 animate-spin text-slate-500 md:ml-auto" />}
         <div className={cn("flex items-center gap-1 shrink-0 flex-wrap", !loading && "md:ml-auto")}>
@@ -446,7 +446,7 @@ const paginatedList = sortedList.slice(
                 {loading ? (
                   <TableRow><TableCell colSpan={4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
                 ) : sortedList.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-12 text-slate-500">{patients.length === 0 ? "Belum ada riwayat kunjungan (Daily Recaps)." : "Tidak ada pasien yang cocok."}</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="text-center py-12 text-slate-500">{patients.length === 0 ? 'Belum ada riwayat kunjungan.' : 'Tidak ada pasien yang cocok.'}</TableCell></TableRow>
                 ) : paginatedList.map((item) => {
                   const visits = patientVisits[item.id] || [];
                   const latestVisit = visits.length > 0 ? visits.reduce((latest, current) => current.recap_date > latest ? current.recap_date : latest, '') : '-';

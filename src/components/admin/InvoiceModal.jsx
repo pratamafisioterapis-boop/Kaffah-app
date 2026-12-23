@@ -631,7 +631,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         await uploadPDF(pdf, decodeURIComponent(match[1]), { persist: false, cacheControl: '60' });
         await supabase.from('invoice_records').update({ generated_at: new Date().toISOString() }).eq('daily_recap_id', recapId);
         pdfRefreshedRef.current.add(recapId);
-        toast({ title: 'PDF invoice diperbarui', description: 'PDF tersimpan sudah disesuaikan dengan preview (termasuk kasir).' });
+        toast({ title: 'PDF invoice diperbarui' });
       } catch (err) {
         console.error('Gagal memperbarui PDF tersimpan:', err);
       } finally {
@@ -826,7 +826,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         if (final?.status === 'terkirim') {
           toast({
             title: "✅ Invoice Terkirim",
-            description: `Invoice PDF diterima Watzap untuk dikirim ke ${rawPhone}${sent?.via === 'template' ? ' (lewat template, karena di luar 24 jam)' : ''}. Catatan: status berdasarkan respons API, bukan konfirmasi pasien menerima pesan.`,
+            description: `Diterima Watzap untuk ${rawPhone}. Cek WhatsApp pasien bila ragu.`,
           });
         } else if (final?.status === 'gagal') {
           toast({
@@ -836,8 +836,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
           });
         } else {
           toast({
-            title: "Masih diproses",
-            description: "Watzap belum membalas. Status badge akan diperbarui otomatis; cek WhatsApp pasien sebelum mengirim ulang agar tidak terkirim dobel.",
+            title: 'Watzap belum membalas. Cek WhatsApp pasien sebelum kirim ulang.',
           });
         }
         onSent?.();
@@ -861,7 +860,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
       // Balasan Watzap kadang lebih lambat dari batas tunggu fungsi database (~6 dtk). Permintaan sudah
       // terkirim, jadi tunggu balasannya (maks ~30 dtk) agar status tetap tercatat, bukan dibiarkan kosong.
       if (rpcResult?.pending && rpcResult?.request_id) {
-        toast({ title: "Menunggu respons Watzap...", description: "Watzap membalas lebih lambat dari biasanya." });
+        toast({ title: 'Menunggu balasan Watzap.' });
         for (let attempt = 0; attempt < 10 && rpcResult?.pending; attempt += 1) {
           await new Promise((resolve) => setTimeout(resolve, 3000));
           const { data: polled } = await supabase.rpc('invoice_wa_poll', { p_request_id: rpcResult.request_id });
@@ -888,7 +887,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
 
         toast({
           title: "✅ Invoice Terkirim",
-          description: `Invoice PDF diterima Watzap untuk dikirim ke ${rawPhone}. Catatan: status berdasarkan respons API, bukan konfirmasi pasien menerima pesan.`,
+          description: `Diterima Watzap untuk ${rawPhone}. Cek WhatsApp pasien bila ragu.`,
         });
 
         onSent?.();
@@ -898,8 +897,7 @@ const InvoiceModal = ({ isOpen, onClose, data, onSent }) => {
         // Permintaan sudah diteruskan ke Watzap tetapi balasannya belum datang. Bukan kegagalan:
         // jangan tandai merah; status dibiarkan agar tidak menyesatkan, staf diminta memeriksa.
         toast({
-          title: "Menunggu respons Watzap",
-          description: `Permintaan sudah dikirim ke ${rawPhone} tetapi Watzap belum membalas. Cek WhatsApp pasien sebelum mengirim ulang agar tidak terkirim dobel.`,
+          title: 'Watzap belum membalas. Cek WhatsApp pasien sebelum kirim ulang.',
         });
       } else {
         throw new Error(body?.message || String(rpcResult.content || 'Gagal mengirim invoice otomatis').slice(0, 200));
@@ -1160,7 +1158,7 @@ const handleSendManualWA = async () => {
             />
             {isOneOff && (
               <p className="text-[11px] text-amber-800 mt-1">
-                Mode kirim sekali: Download/Kirim tidak menyimpan invoice, nomor kwitansi, atau status kirim. Kirim Manual akan mengunduh PDF untuk dilampirkan sendiri.
+                Mode kirim sekali: invoice, nomor kwitansi, dan status kirim tidak disimpan.
               </p>
             )}
           </div>

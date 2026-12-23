@@ -268,7 +268,7 @@ const TabProfil = ({ therapist, onUpdated, simple }) => {
         </div>
         <div>
           <p className="text-sm font-semibold text-slate-800">Tanda Tangan Digital</p>
-          <p className="text-xs text-slate-500 mt-0.5">Dipakai otomatis di invoice &amp; dokumen klinis (resume medis, surat keterangan, dll).</p>
+          <p className="text-xs text-slate-500 mt-0.5">Dipakai di invoice dan dokumen klinis.</p>
           <p className="text-xs text-app-accent-bright mt-1.5 cursor-pointer" onClick={() => signatureFileRef.current?.click()}>
             {form.signature_url ? 'Ganti tanda tangan' : 'Upload tanda tangan'}
           </p>
@@ -290,7 +290,7 @@ const TabProfil = ({ therapist, onUpdated, simple }) => {
         </div>
         <div>
           <p className="text-sm font-semibold text-slate-800">Foto Splash Screen</p>
-          <p className="text-xs text-slate-500 mt-0.5">Tampil saat kamu membuka aplikasi. Jika kosong, memakai foto di therapist card.</p>
+          <p className="text-xs text-slate-500 mt-0.5">Kosong: memakai foto profil terapis.</p>
           <p className="text-xs text-app-accent-bright mt-1.5 cursor-pointer" onClick={() => splashFileRef.current?.click()}>
             Ganti foto splash screen
           </p>
@@ -348,19 +348,19 @@ const TabNotifikasi = ({ userId }) => {
       key: 'notif_soap_enabled',
       icon: '📋',
       title: 'SOAP Belum Terisi',
-      desc: 'Notifikasi setiap malam jam 21:30 jika masih ada kunjungan yang belum diisi SOAP-nya di periode ini.',
+      desc: 'Setiap 21:30 bila ada SOAP kosong.',
     },
     {
       key: 'notif_guest_enabled',
       icon: '👤',
       title: 'Pasien Belum Terdaftar',
-      desc: 'Notifikasi setiap malam jam 21:30 jika ada pasien hari ini yang masih berstatus guest di Daily Recap.',
+      desc: 'Setiap 21:30 bila ada pasien guest.',
     },
   ];
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-slate-500">Notifikasi dikirim setiap hari jam <span className="font-semibold text-slate-700">{wibHmInClinicTz('21:30')} {tzLabel()}</span>. Kamu bisa matikan jenis notifikasi tertentu di sini.</p>
+      <p className="text-xs text-slate-500">Dikirim setiap hari jam {wibHmInClinicTz('21:30')} {tzLabel()}.</p>
 
       {saving && (
         <div className="flex items-center gap-2 text-xs text-blue-600 bg-blue-50 px-3 py-2 rounded-app-sm">
@@ -386,7 +386,7 @@ const TabNotifikasi = ({ userId }) => {
       </div>
 
       <div className="bg-amber-50 border border-amber-100 rounded-app p-3">
-        <p className="text-xs text-amber-700">Notifikasi hanya terkirim ke perangkat yang sudah mengaktifkan izin notifikasi di browser/PWA.</p>
+        <p className="text-xs text-amber-700">Aktifkan izin notifikasi di perangkat ini dulu.</p>
       </div>
     </div>
   );
@@ -509,7 +509,7 @@ const TabCuti = ({ therapistId }) => {
             </p>
             {balance.isFirstYear && (
               <p className="text-xs text-amber-700 mt-1">
-                Tahun pertama bergabung belum mendapat jatah cuti tahunan (hanya izin tidak hadir).
+                Cuti tahunan mulai tahun kedua.
               </p>
             )}
           </div>
@@ -679,7 +679,7 @@ const TabAkun = ({ user }) => {
           {emailForm.saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
           Kirim Konfirmasi Email
         </Button>
-        <p className="text-xs text-slate-500">Setelah disimpan, link konfirmasi akan dikirim ke email baru.</p>
+        <p className="text-xs text-slate-500">Link konfirmasi dikirim ke email baru.</p>
       </div>
 
       {/* Ganti Password */}

@@ -73,7 +73,7 @@ const OwnerAccountManager = () => {
     const { error } = await createAdminAccount(payload, password);
 
     if (!error) {
-      toast({ title: "Akun Owner Berhasil Dibuat", description: `Akun untuk ${formData.email} telah aktif.` });
+      toast({ title: "Akun Owner Berhasil Dibuat" });
       fetchOwners();
       setIsDialogOpen(false);
     } else {
@@ -110,7 +110,6 @@ const OwnerAccountManager = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Akun Owner</h2>
-          <p className="text-sm text-slate-500">Tambahkan owner lain yang memiliki akses penuh ke klinik ini.</p>
         </div>
         <Button onClick={handleOpenDialog} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" /> Tambah Owner
@@ -178,7 +177,7 @@ const OwnerAccountManager = () => {
           <DialogHeader>
             <DialogTitle>Buat Akun Owner Baru</DialogTitle>
             <DialogDescription>
-              User ini akan memiliki akses penuh sebagai Owner klinik ini, setara dengan akun Anda.
+              Akses penuh, setara akun Anda.
             </DialogDescription>
           </DialogHeader>
 

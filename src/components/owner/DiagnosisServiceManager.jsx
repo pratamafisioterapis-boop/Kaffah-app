@@ -217,7 +217,7 @@ setExpandedServices({});
       const newItems = uniqueLines.filter(l => !existingLabels.includes(l.toLowerCase()));
 
       if (newItems.length === 0) {
-        toast({ title: "Info", description: "Semua diagnosa sudah ada." });
+        toast({ title: 'Semua diagnosa sudah ada.' });
         setIsBulkPasteOpen(false);
         setIsProcessing(false);
         return;
@@ -230,7 +230,7 @@ setExpandedServices({});
 
       await Promise.all(promises);
       
-      toast({ title: "Berhasil", description: `${newItems.length} diagnosa berhasil ditambahkan.` });
+      toast({ title: `${newItems.length} diagnosa ditambahkan` });
       fetchData();
       setIsBulkPasteOpen(false);
     } catch (error) {
@@ -256,7 +256,7 @@ setExpandedServices({});
       const result = await deleteOperationalOption(editingItem.id);
       if (result.error) throw result.error;
 
-      toast({ title: "Terhapus", description: "Item berhasil dihapus." });
+      toast({ title: 'Item berhasil dihapus.' });
       
       // Optimistic update
       if (editingItem.type === 'service') {
@@ -318,8 +318,7 @@ setExpandedServices({});
             <FolderTree className="w-5 h-5 text-app-accent" />
             Manajemen Layanan & Diagnosa
           </h2>
-          <p className="text-sm text-slate-500">Atur struktur layanan klinik dan diagnosa terkait.</p>
-          <p className="text-xs text-slate-500 mt-1" title="Kode ICD-10 diperlukan untuk bridging SATUSEHAT">
+          <p className="text-xs text-slate-500 mt-1" title="Kode ICD-10 untuk SATUSEHAT">
             Kode ICD-10 terverifikasi: {diagnoses.filter(d => d.icd10_code && d.icd_verified).length} dari {diagnoses.length} diagnosa
             {diagnoses.some(d => d.icd10_code && !d.icd_verified) && ` (${diagnoses.filter(d => d.icd10_code && !d.icd_verified).length} saran otomatis perlu ditinjau)`}
           </p>
@@ -507,12 +506,9 @@ setExpandedServices({});
 
       {/* Service Modal */}
       <Dialog open={isServiceModalOpen} onOpenChange={setIsServiceModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Edit Layanan' : 'Tambah Layanan Baru'}</DialogTitle>
-            <DialogDescription>
-              Buat kategori layanan baru untuk mengelompokkan diagnosa.
-            </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <label className="text-sm font-medium text-slate-700 mb-2 block">Nama Layanan</label>
@@ -529,7 +525,7 @@ setExpandedServices({});
               placeholder="Contoh: 93.39 (opsional)"
               maxLength={6}
             />
-            <p className="text-xs text-slate-500 mt-1">Kode prosedur untuk layanan ini. Tetapkan bersama terapis/dokter penanggung jawab.</p>
+            <p className="text-xs text-slate-500 mt-1">Tetapkan bersama penanggung jawab klinis.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsServiceModalOpen(false)}>Batal</Button>
@@ -543,12 +539,9 @@ setExpandedServices({});
 
       {/* Diagnosis Modal */}
       <Dialog open={isDiagnosisModalOpen} onOpenChange={setIsDiagnosisModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>{editingItem ? 'Edit Diagnosa' : 'Tambah Diagnosa'}</DialogTitle>
-            <DialogDescription>
-              Tambahkan diagnosa spesifik untuk layanan ini.
-            </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <label className="text-sm font-medium text-slate-700 mb-2 block">Nama Diagnosa</label>
@@ -565,7 +558,7 @@ setExpandedServices({});
               placeholder="Contoh: M54.5 (opsional)"
               maxLength={8}
             />
-            <p className="text-xs text-slate-500 mt-1">Menyimpan kode menandainya sebagai terverifikasi oleh klinik.</p>
+            <p className="text-xs text-slate-500 mt-1">Menyimpan kode berarti klinik sudah memverifikasinya.</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDiagnosisModalOpen(false)}>Batal</Button>
@@ -583,7 +576,7 @@ setExpandedServices({});
           <DialogHeader>
             <DialogTitle>Paste Banyak Diagnosa</DialogTitle>
             <DialogDescription>
-              Masukkan daftar diagnosa (satu per baris). Duplikat akan diabaikan otomatis.
+              Satu diagnosa per baris. Duplikat dilewati.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -615,8 +608,7 @@ setExpandedServices({});
                 Hapus Semua Diagnosa Duplikat
               </DialogTitle>
               <DialogDescription>
-                {inactiveDiagnosisCount} diagnosa nonaktif (hasil penggabungan duplikat) akan dihapus permanen.
-                Diagnosa yang masih dipakai rekap pasien otomatis dilewati. Tindakan ini tidak bisa dibatalkan.
+                {inactiveDiagnosisCount} diagnosa nonaktif dihapus permanen. Yang masih dipakai rekap dilewati.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -639,10 +631,10 @@ setExpandedServices({});
               Konfirmasi Hapus
             </DialogTitle>
             <DialogDescription>
-              Apakah Anda yakin ingin menghapus <strong>{editingItem?.label}</strong>?
+              <strong>{editingItem?.label}</strong> akan dihapus permanen.
               {editingItem?.type === 'service' && (
                 <div className="mt-2 p-3 bg-red-50 text-red-700 rounded-md border border-red-200 text-xs font-medium">
-                   Peringatan: Menghapus layanan ini juga akan menghapus semua diagnosa yang ada di dalamnya jika tidak dipindahkan.
+                   Semua diagnosa di dalamnya ikut terhapus bila tidak dipindahkan.
                 </div>
               )}
             </DialogDescription>

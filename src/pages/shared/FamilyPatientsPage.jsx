@@ -103,7 +103,7 @@ const FamilyPatientsPage = () => {
       {data && !data.schemaReady && (
         <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          Perubahan database untuk menu ini belum dijalankan. Data dasar tetap tampil, tapi jenis grup, hubungan baru, saran otomatis, dan statistik kunjungan belum tersedia.
+          Jenis grup, saran otomatis, dan statistik belum tersedia.
         </div>
       )}
 

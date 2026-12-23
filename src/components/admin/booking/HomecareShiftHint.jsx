@@ -30,12 +30,12 @@ const HomecareShiftHint = ({ info, value }) => {
   return (
     <div className="space-y-0.5">
       <p className="text-[11px] text-slate-500">
-        {window ? `Jadwal aktif terapis hari itu ${window}. ` : 'Terapis tidak punya jadwal aktif hari itu. '}
+        {window ? `Jadwal terapis ${window}. ` : 'Terapis tidak punya jadwal aktif hari itu. '}
         Jam ini {info.inside ? 'di dalam' : 'di luar'} jadwal.
       </p>
       {mismatch && (
         <p className="text-[11px] font-semibold text-red-600">
-          Pilihan tidak sesuai jadwal terapis (seharusnya {expected === 'dalam' ? 'Dalam' : 'Luar'} jam kerja). Periksa kembali.
+          Tidak sesuai jadwal terapis (seharusnya {expected === 'dalam' ? 'Dalam' : 'Luar'} jam kerja).
         </p>
       )}
     </div>

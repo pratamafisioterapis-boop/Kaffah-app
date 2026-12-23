@@ -82,7 +82,7 @@ const MuscleExerciseFinder = ({
           ))}
         </div>
       )}
-      {searchMode && matched.length === 0 && <p className="text-xs text-slate-500">Teks ini bukan nama otot, jadi dicari berdasarkan nama latihan.</p>}
+      {searchMode && matched.length === 0 && <p className="text-xs text-slate-500">Bukan nama otot, dicari berdasarkan nama latihan.</p>}
 
       {active && (
         <div className="space-y-2 border-t border-slate-100 pt-2.5">
@@ -95,7 +95,7 @@ const MuscleExerciseFinder = ({
             </div>
           )}
           {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat latihan {active}...</div>}
-          {!loading && error && <p className="text-xs text-rose-600">Data otot target belum tersedia. Pastikan migrasi kolom otot sudah dijalankan.</p>}
+          {!loading && error && <p className="text-xs text-rose-600">Data otot belum tersedia.</p>}
           {!loading && !error && shown.length === 0 && <p className="text-xs text-slate-500">Belum ada latihan {type === 'Semua' ? '' : `${type.toLowerCase()} `}untuk otot {active}.</p>}
           {main.length > 0 && (
             <div className="space-y-1.5">

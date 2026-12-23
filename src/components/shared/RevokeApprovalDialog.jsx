@@ -14,7 +14,7 @@ const RevokeApprovalDialog = ({ open, title, description, note, onNoteChange, bu
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
-      <Textarea
+      <Textarea aria-label="Alasan pembatalan"
         value={note}
         onChange={(e) => onNoteChange(e.target.value)}
         placeholder="Alasan pembatalan (opsional)"

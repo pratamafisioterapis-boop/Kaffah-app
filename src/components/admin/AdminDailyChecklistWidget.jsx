@@ -70,7 +70,7 @@ const NoteField = ({ item, onSave }) => {
       className="overflow-hidden"
     >
       <div className="mt-2.5 relative">
-        <textarea
+        <textarea aria-label="Catatan"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onBlur={handleBlur}
@@ -155,7 +155,7 @@ const AdminDailyChecklistWidget = () => {
             </div>
             <div>
               <h3 className="text-slate-900 font-extrabold text-lg sm:text-xl tracking-tight">Checklist Admin Harian</h3>
-              <p className="text-slate-500 text-xs sm:text-sm">Tugas operasional yang wajib diselesaikan hari ini</p>
+              <p className="text-slate-500 text-xs sm:text-sm">Wajib selesai hari ini</p>
             </div>
           </div>
 
@@ -194,7 +194,6 @@ const AdminDailyChecklistWidget = () => {
               <PartyPopper className="w-7 h-7 text-emerald-500" />
             </div>
             <p className="text-slate-900 font-bold text-sm sm:text-base">Semua tugas hari ini selesai 🎉</p>
-            <p className="text-slate-500 text-xs sm:text-sm mt-1">Kerja bagus, pertahankan konsistensinya.</p>
           </div>
         ) : (
           <div className="space-y-3">

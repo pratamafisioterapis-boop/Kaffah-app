@@ -86,7 +86,7 @@ const TherapistDashboard = () => {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'USER_UPDATED') {
-        toast({ title: 'Email berhasil diubah', description: 'Email login kamu sudah diperbarui.' });
+        toast({ title: 'Email berhasil diubah' });
         // Kolom email di tabel physiotherapists cuma dipakai untuk tampilan
         // (mis. daftar terapis di panel owner) — sinkronkan supaya tidak basi
         // dibanding email login yang baru saja dikonfirmasi di auth.users.
@@ -112,7 +112,7 @@ const TherapistDashboard = () => {
         
         if (error) {
           console.error("❌ [TherapistDashboard] Failed to fetch therapist profile:", error);
-          toast({ variant: "destructive", title: "Profile Fetch Error", description: "Could not load therapist profile." });
+          toast({ variant: "destructive", title: "Profil terapis gagal dimuat" });
         } else {
           setTherapistProfile(data);
         }
@@ -171,7 +171,7 @@ const TherapistDashboard = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 text-center bg-gray-50">
          <h2 className="text-2xl font-bold text-red-600">Profil Terapis Tidak Ditemukan</h2>
-         <p className="text-slate-700 mt-2 text-lg">Akun Anda terdaftar ({user?.email}), namun data profil Fisioterapis belum terhubung.</p>
+         <p className="text-slate-700 mt-2 text-lg">Akun Anda ({user?.email}) belum terhubung ke profil terapis.</p>
          <button onClick={signOut} className="mt-6 px-6 py-3 bg-red-500 text-white rounded-app-sm hover:bg-red-600 transition-colors shadow-md">Logout</button>
       </div>
     );

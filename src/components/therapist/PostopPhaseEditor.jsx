@@ -158,7 +158,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
   };
   const removeClinicTemplate = async () => {
     if (!clinicOwn) return;
-    if (!(await confirmAction('Hapus template klinik ini? Kasus akan kembali memakai template bawaan.'))) return;
+    if (!(await confirmAction('Hapus template ini? Kasus kembali memakai template bawaan.'))) return;
     setSaving(true);
     const { error } = await supabase.from('postop_protocol_templates').delete().eq('id', baseTemplate.id);
     setSaving(false);
@@ -172,7 +172,7 @@ const PostopPhaseEditor = ({ open, onClose, episode, basePhases, templatePhases 
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto overflow-x-hidden max-w-xl [&_*]:min-w-0">
         <DialogHeader>
           <DialogTitle>Atur fase &amp; tonggak</DialogTitle>
-          <DialogDescription>"Simpan untuk kasus ini" hanya mengubah kasus ini; "Simpan sebagai template klinik" dipakai semua kasus prosedur yang sama di klinik Anda. Satu baris = satu tujuan / kriteria. Isi "Minggu mulai" dan "Sampai" bila fase punya perkiraan waktu; kosongkan bila fase hanya ditentukan oleh kriteria (fase itu tidak akan muncul sebagai "Menurut jadwal").</DialogDescription>
+          <DialogDescription>Satu baris satu tujuan. Kosongkan minggu bila fase memakai kriteria.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

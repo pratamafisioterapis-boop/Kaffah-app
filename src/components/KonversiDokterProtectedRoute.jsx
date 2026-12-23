@@ -52,7 +52,7 @@ const KonversiDokterProtectedRoute = ({ children }) => {
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-2">Akses Ditolak</h2>
           <p className="text-slate-600 mb-6">
-            Akun ini tidak terdaftar sebagai admin aplikasi Konversi Jasa/Tindakan Dokter.
+            Akun ini tidak punya akses Konversi Dokter.
           </p>
           <a href="/" className="inline-block px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-app hover:bg-indigo-700 transition-colors w-full">
             Kembali ke Beranda

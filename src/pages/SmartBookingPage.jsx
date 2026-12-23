@@ -212,7 +212,7 @@ const SmartBookingPage = () => {
     return (
       <BookingSuccessScreen
         title="Smart Booking Berhasil!"
-        description="Terima kasih! Terapis dan jadwal terbaik sudah kami siapkan. Admin kami akan segera menghubungi Anda via WhatsApp untuk konfirmasi."
+        description="Admin akan mengonfirmasi lewat WhatsApp."
       />
     );
   }
@@ -274,7 +274,7 @@ const SmartBookingPage = () => {
                         Biar Kami Carikan Terapis &amp; Jadwal Terbaik
                       </h1>
                       <p className="text-slate-300 text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-10">
-                        Ceritakan keluhan dan waktu favorit Anda — sistem kami akan merekomendasikan fisioterapis yang paling sesuai beserta jadwal yang tersedia.
+                        Isi keluhan dan waktu, kami carikan terapis dan jadwalnya.
                       </p>
 
                       <Button onClick={() => goTo('patientType')} className="h-13 sm:h-14 px-8 sm:px-10 rounded-full bg-gradient-to-r from-[#b8935f] to-[#d4b378] hover:from-[#a8825a] hover:to-[#c4a368] text-[#0f1e3d] font-bold shadow-lg shadow-[#b8935f]/25 text-base sm:text-lg hover:scale-[1.02] transition-transform">
@@ -287,9 +287,9 @@ const SmartBookingPage = () => {
                   <div className="max-w-4xl mx-auto px-4 -mt-8 sm:-mt-10 relative z-10 mb-12 sm:mb-16">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
                       {[
-                        { icon: Stethoscope, title: 'Ceritakan Keluhan', desc: 'Pilih kondisi yang Anda rasakan' },
-                        { icon: CalendarClock, title: 'Pilih Waktu Favorit', desc: 'Kapan & jam berapa Anda mau terapi' },
-                        { icon: Wand2, title: 'Dapatkan Rekomendasi', desc: 'Terapis & slot jam terbaik otomatis' },
+                        { icon: Stethoscope, title: 'Ceritakan Keluhan' },
+                        { icon: CalendarClock, title: 'Pilih Waktu Favorit' },
+                        { icon: Wand2, title: 'Dapatkan Rekomendasi' },
                       ].map((f, i) => (
                         <div key={i} className="bg-white rounded-2xl border border-slate-200/70 p-5 sm:p-6 shadow-[0_20px_45px_-25px_rgba(15,30,61,0.35)] text-left">
                           <div className="w-11 h-11 rounded-xl bg-[#0f1e3d]/5 flex items-center justify-center mb-4">
@@ -318,7 +318,7 @@ const SmartBookingPage = () => {
                             Layanan Fisioterapi Homecare
                           </h4>
                           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                            Untuk reservasi layanan fisioterapi homecare, kami sarankan menghubungi Admin Kaffah Physiotherapy secara langsung agar penjadwalan dapat disesuaikan dengan kebutuhan dan ketersediaan terapis.
+                            Untuk homecare, hubungi admin langsung.
                           </p>
                         </div>
 
@@ -420,7 +420,7 @@ const SmartBookingPage = () => {
                           <ClipboardCheck className="w-6 h-6" />
                         </div>
                         <h2 className="text-2xl font-bold tracking-tight">Review Booking</h2>
-                        <p className="text-blue-100 text-sm mt-1">Pastikan data berikut sudah benar sebelum konfirmasi</p>
+                        <p className="text-blue-100 text-sm mt-1">Periksa data sebelum konfirmasi.</p>
                       </div>
                     </div>
                     <div className="p-6 sm:p-8 space-y-1">

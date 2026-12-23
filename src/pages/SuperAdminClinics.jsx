@@ -254,7 +254,7 @@ const SuperAdminClinics = () => {
           description: `${result.error} — gunakan tombol "Tambah Owner" untuk mencoba lagi.`,
         });
       } else {
-        toast({ title: 'Klinik & akun owner berhasil dibuat', description: `${form.owner_email} kini owner ${form.name}` });
+        toast({ title: 'Klinik & akun owner berhasil dibuat' });
       }
     } catch (err) {
       toast({
@@ -443,7 +443,7 @@ const SuperAdminClinics = () => {
       if (!res.ok) {
         toast({ variant: 'destructive', title: 'Gagal membuat owner', description: result.error });
       } else {
-        toast({ title: 'Owner berhasil dibuat', description: `${ownerForm.email} kini owner ${ownerClinic.name}` });
+        toast({ title: 'Owner berhasil dibuat' });
         setOwnerOpen(false);
         fetchClinics();
       }
@@ -488,7 +488,7 @@ const SuperAdminClinics = () => {
         toast({ variant: 'destructive', title: 'Gagal menggabungkan profil terapis', description: error.message });
         return;
       }
-      toast({ title: 'Berhasil', description: `Profil terapis dipindah ke ${owner.full_name}. Login terpisah terapis lama sudah dinonaktifkan.` });
+      toast({ title: `Profil terapis dipindah ke ${owner.full_name}`, description: 'Login terapis lama dinonaktifkan.' });
       setOwnerTherapists((prev) => ({ ...prev, [owner.id]: data }));
       setMergeOpen(false);
       return;
@@ -508,7 +508,7 @@ const SuperAdminClinics = () => {
       toast({ variant: 'destructive', title: 'Gagal menjadikan owner sebagai terapis', description: error.message });
       return;
     }
-    toast({ title: 'Berhasil', description: `${owner.full_name} kini juga terapis di ${clinic.name}. Menu SOAP akan muncul di sidebar owner.` });
+    toast({ title: `${owner.full_name} kini juga terapis di ${clinic.name}` });
     setOwnerTherapists((prev) => ({ ...prev, [owner.id]: data }));
     setMergeOpen(false);
   };
@@ -549,7 +549,7 @@ const SuperAdminClinics = () => {
       toast({ variant: 'destructive', title: 'Gagal memisahkan profil terapis', description: error.message });
       return;
     }
-    toast({ title: 'Berhasil', description: `Profil terapis dipisahkan dari ${owner.full_name} dan dikembalikan ke login terapisnya.` });
+    toast({ title: `Profil terapis dipisahkan dari ${owner.full_name}` });
     setOwnerTherapists((prev) => {
       const next = { ...prev };
       delete next[owner.id];
@@ -586,7 +586,6 @@ const SuperAdminClinics = () => {
     <>
       <PageHead
         title="Manajemen Klinik"
-        description="Kelola seluruh klinik yang terdaftar di sistem."
         actions={(
           <Button onClick={openCreate} className="bg-app-accent hover:bg-app-accent-hover min-h-11 justify-center whitespace-nowrap">
             <Plus className="w-4 h-4 mr-2 shrink-0" /> Tambah Klinik
@@ -667,7 +666,7 @@ const SuperAdminClinics = () => {
                                 type="button"
                                 onClick={() => openEditOwner(o)}
                                 className="text-slate-400 hover:text-blue-600"
-                                title="Edit owner ini"
+                                title="Edit owner"
                               >
                                 <Pencil className="w-3 h-3" />
                               </button>
@@ -676,7 +675,7 @@ const SuperAdminClinics = () => {
                                   type="button"
                                   onClick={() => openMergeTherapist(o, clinic)}
                                   className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full border border-slate-200 text-slate-500 hover:border-blue-300 hover:text-blue-600"
-                                  title="Jadikan owner ini juga sebagai terapis (satu akun, menu SOAP muncul di sidebar owner)"
+                                  title="Jadikan terapis"
                                 >
                                   <Stethoscope className="w-3 h-3" /> Jadikan Terapis
                                 </button>
@@ -690,7 +689,7 @@ const SuperAdminClinics = () => {
                                       ? "border-green-200 bg-green-50 text-green-700"
                                       : "border-slate-200 bg-slate-50 text-slate-400"
                                   )}
-                                  title={physio.is_active ? 'Klik untuk nonaktifkan profil terapis owner ini' : 'Klik untuk aktifkan kembali'}
+                                  title={physio.is_active ? 'Nonaktifkan profil terapis' : 'Aktifkan profil terapis'}
                                 >
                                   <Stethoscope className="w-3 h-3" /> {physio.is_active ? 'Terapis Aktif' : 'Terapis Nonaktif'}
                                 </button>
@@ -700,7 +699,7 @@ const SuperAdminClinics = () => {
                                   type="button"
                                   onClick={() => openSeparateTherapist(o, clinic)}
                                   className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-full border border-slate-200 text-slate-500 hover:border-amber-300 hover:text-amber-600"
-                                  title="Pisahkan profil terapis dari akun owner dan kembalikan ke login terapisnya sendiri"
+                                  title="Pisahkan profil terapis"
                                 >
                                   <Unlink className="w-3 h-3" /> Pisahkan
                                 </button>
@@ -768,7 +767,7 @@ const SuperAdminClinics = () => {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1.5">
-                  Jika "Terapis": menu Rekam Medis muncul di dashboard terapis, admin hanya bisa melihat.
+                  "Terapis": admin hanya melihat rekam medis.
                 </p>
               </div>
 
@@ -797,7 +796,7 @@ const SuperAdminClinics = () => {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1.5">
-                  "ICF": Assessment disusun otomatis format ICF. "Diagnosis": Assessment berisi diagnosa fisioterapi yang dipilih.
+                  "ICF": otomatis. "Diagnosis": dipilih terapis.
                 </p>
               </div>
 
@@ -826,7 +825,7 @@ const SuperAdminClinics = () => {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1.5">
-                  Jika "Aktif": terapis klinik ini punya menu Template SOAP untuk mengajukan perubahan template. Perubahan baru berlaku setelah disetujui owner.
+                  Perubahan berlaku setelah disetujui owner.
                 </p>
               </div>
 
@@ -855,7 +854,7 @@ const SuperAdminClinics = () => {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1.5">
-                  Jika "Aktif": terapis klinik ini punya menu Izin untuk mengajukan izin (seharian / jam tertentu) beserta jadwal pengganti. Harus disetujui owner atau terapis kepala.
+                  Disetujui owner atau terapis kepala.
                 </p>
               </div>
 
@@ -884,7 +883,7 @@ const SuperAdminClinics = () => {
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1.5">
-                  Jika "Aktif": admin dan owner klinik ini bisa mengirim tautan aplikasi pasien (progres, latihan, keluhan, chat) dan pasien bisa memutar video latihan. Jika dimatikan, semua tautan klinik ini berhenti bisa dipakai dan video tidak terlihat di klinik ini.
+                  Bila mati, semua tautan pasien klinik ini berhenti.
                 </p>
               </div>
 
@@ -1049,11 +1048,11 @@ const SuperAdminClinics = () => {
           <DialogHeader><DialogTitle>{form.id ? 'Edit Klinik' : 'Tambah Klinik'}</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2"><label className="text-sm font-medium">Nama Klinik</label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nama Klinik" /></div>
+              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">Alamat</label>
-              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Alamat" /></div>
+              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">No. Telepon</label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="No. Telepon" /></div>
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
             <div className="space-y-2"><label className="text-sm font-medium">Subdomain</label>
               <div className="flex items-center border border-slate-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-blue-500">
                 <Input
@@ -1071,15 +1070,14 @@ const SuperAdminClinics = () => {
               )}
             </div>
             <div className="space-y-2"><label className="text-sm font-medium">Label "Pemilik Klinik"</label>
-              <Input value={form.owner_role_label} onChange={(e) => setForm({ ...form, owner_role_label: e.target.value })} placeholder="Pemilik Klinik" />
-              <p className="text-xs text-slate-500">Teks yang tampil di badge peran owner pada layar sambutan (splash screen). Kosongkan untuk memakai default "Pemilik Klinik".</p>
+              <Input value={form.owner_role_label} onChange={(e) => setForm({ ...form, owner_role_label: e.target.value })} />
+              <p className="text-xs text-slate-500">Kosong: "Pemilik Klinik".</p>
             </div>
 
             {!form.id && (
               <>
                 <div className="pt-2 border-t">
                   <p className="text-sm font-semibold text-slate-700">Akun Owner</p>
-                  <p className="text-xs text-slate-500">Dibuat langsung bersamaan dengan klinik.</p>
                 </div>
                 <div className="space-y-2"><label className="text-sm font-medium">Nama Lengkap Owner</label>
                   <Input value={form.owner_full_name} onChange={(e) => setForm({ ...form, owner_full_name: e.target.value })} placeholder="Nama Owner" /></div>
@@ -1145,9 +1143,7 @@ const SuperAdminClinics = () => {
           <DialogHeader><DialogTitle>Jadikan {mergeTarget?.owner?.full_name} sebagai Terapis</DialogTitle></DialogHeader>
           <div className="space-y-4 py-2">
             <p className="text-sm text-slate-500">
-              Dipakai untuk klinik yang ownernya juga langsung menangani pasien sebagai terapis.
-              Tidak ada akun login baru yang dibuat — owner tetap login dengan akun yang sama, dan
-              menu SOAP/Booking terapis akan otomatis muncul di sidebar owner-nya.
+              Owner memakai login yang sama.
             </p>
 
             <div className="flex gap-1.5">
@@ -1183,9 +1179,7 @@ const SuperAdminClinics = () => {
             ) : (
               <div className="space-y-2">
                 <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">
-                  Riwayat SOAP, appointment, jadwal, dan payroll dari profil terapis yang dipilih akan
-                  tetap terhubung, hanya kepemilikan login-nya yang dipindah ke owner. Kalau profil ini
-                  masih punya login terpisah, login tersebut otomatis dinonaktifkan.
+                  Riwayat tetap ada. Login terpisah profil ini dinonaktifkan.
                 </p>
                 {loadingExistingTherapists ? (
                   <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
@@ -1233,9 +1227,7 @@ const SuperAdminClinics = () => {
           <DialogHeader><DialogTitle>Pisahkan Terapis dari {separateTarget?.owner?.full_name}</DialogTitle></DialogHeader>
           <div className="space-y-3 py-2">
             <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">
-              Profil terapis <b>{separateTarget?.physio?.name}</b> (beserta riwayat SOAP, appointment, jadwal, dan
-              payroll) dipindah kembali ke login terapis yang dipilih, lalu login itu diaktifkan. Akun owner tetap
-              aktif, tapi menu terapisnya hilang dari sidebar owner.
+              Profil <b>{separateTarget?.physio?.name}</b> kembali ke login terapis. Akun owner tetap aktif.
             </p>
             {loadingTherapistLogins ? (
               <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-blue-600" /></div>
@@ -1281,11 +1273,11 @@ const SuperAdminClinics = () => {
           <div className="space-y-3 text-sm">
             <div className="rounded-lg border p-3">
               <p className="font-semibold">Nonaktifkan</p>
-              <p className="text-muted-foreground">Klinik tidak bisa dipakai, tetapi semua data tetap tersimpan dan bisa diaktifkan lagi.</p>
+              <p className="text-muted-foreground">Klinik tidak bisa dipakai. Data tetap ada.</p>
             </div>
             <div className="rounded-lg border border-red-200 p-3">
               <p className="font-semibold text-red-600">Hapus permanen</p>
-              <p className="text-muted-foreground">Klinik beserta semua datanya (pasien, rekam medis, keuangan, dll) dihapus dan tidak bisa dibatalkan.</p>
+              <p className="text-muted-foreground">Pasien, rekam medis, dan keuangan ikut terhapus permanen.</p>
             </div>
           </div>
           <DialogFooter>

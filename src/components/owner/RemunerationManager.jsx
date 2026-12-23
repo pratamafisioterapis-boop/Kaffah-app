@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -225,7 +225,7 @@ const RemunerationManager = () => {
         {/* ================= PENILAIAN PERFORMA ================= */}
         <TabsContent value="performance" className="space-y-4 mt-4">
           <div className="flex items-center gap-2 bg-white p-3 rounded-app border border-slate-200 shadow-sm text-xs text-slate-500">
-            <span>Setiap terapis dinilai berdasarkan periode gajinya masing-masing (lihat label periode di tiap kartu).</span>
+            <span>Dinilai per periode gaji masing-masing terapis.</span>
             {loadingReports && <Loader2 className="w-4 h-4 animate-spin text-slate-500 ml-auto" />}
             <div className={cn("flex items-center gap-1 shrink-0", !loadingReports && "ml-auto")}>
               <Button
@@ -256,7 +256,7 @@ const RemunerationManager = () => {
 
           {criteria.length === 0 ? (
             <div className="text-center py-12 text-slate-500 text-sm">
-              Belum ada program kerja. Tambahkan di tab "Program Kerja & Bobot".
+              Belum ada program kerja.
             </div>
           ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
@@ -358,7 +358,7 @@ const RemunerationManager = () => {
                 <div>
                   <p className="text-white font-semibold text-sm">Program Kerja & Bobot Penilaian</p>
                   <p className="text-xs text-slate-500">
-                    Total bobot saat ini: <span className={cn("font-semibold", totalWeight === 100 ? "text-emerald-400" : "text-amber-400")}>{totalWeight}%</span> (idealnya 100%)
+                    Total bobot: {totalWeight}% (idealnya 100%)
                   </p>
                 </div>
               </div>
@@ -373,7 +373,7 @@ const RemunerationManager = () => {
               <div className="min-w-0 flex-1">
                 <Label className="text-xs font-semibold text-slate-700">Tarif Komisi Remunerasi (%)</Label>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Nilai komisi terapis = tarif ini × profit periode (omzet − take home pay) × skor performa. Dipakai otomatis saat membuat slip gaji.
+                  Komisi = tarif × profit periode × skor performa.
                 </p>
               </div>
               <div className="flex items-end gap-2 shrink-0">
@@ -440,10 +440,9 @@ const RemunerationManager = () => {
 
       {/* ================= DIALOG FORM ================= */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{editingCriteria ? 'Edit Program Kerja' : 'Tambah Program Kerja'}</DialogTitle>
-            <DialogDescription>Atur nama, target, bobot, dan satuan penilaian performa terapis.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">

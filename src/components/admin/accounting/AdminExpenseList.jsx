@@ -50,7 +50,7 @@ const AdminExpenseList = ({ expenses = [], onRefresh, onEdit, onDelete, canEdit:
             </div>
             <h3 className="text-lg font-medium text-slate-900">Belum ada data pengeluaran</h3>
             <p className="text-slate-500 max-w-sm mt-1">
-              Silakan tambahkan data pengeluaran baru melalui formulir di samping.
+              Belum ada pengeluaran.
             </p>
           </div>
         ) : (

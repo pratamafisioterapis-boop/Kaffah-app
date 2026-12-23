@@ -128,7 +128,7 @@ const WhatsAppAiChats = () => {
           <div>
             <h3 className="text-lg font-bold text-slate-800">Kontrol per percakapan</h3>
             <p className="text-sm text-slate-500">
-              Chat yang diserahkan AI perlu dibalas admin. AI diam di chat itu sampai Anda mengembalikannya.
+              Perlu dibalas admin. AI diam sampai dikembalikan.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={() => load(clinicId)} disabled={loading}>

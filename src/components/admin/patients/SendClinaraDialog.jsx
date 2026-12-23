@@ -134,13 +134,13 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
         <DialogHeader>
           <DialogTitle>Kirim Clinara ke pasien</DialogTitle>
           <DialogDescription>
-            {patient?.full_name}. Pasien membuka tautan lalu memasukkan tanggal lahirnya untuk melihat progres, latihan, keluhan, dan chat.
+            {patient?.full_name}. Pasien membuka tautan dengan tanggal lahirnya.
           </DialogDescription>
         </DialogHeader>
 
         {missingBirth ? (
           <p className="text-sm text-amber-700 bg-amber-50 rounded-lg p-3">
-            Tanggal lahir pasien belum diisi, jadi tautan belum bisa dibuat. Lengkapi lewat Edit Pasien dulu.
+            Isi tanggal lahir pasien dulu di Edit Pasien.
           </p>
         ) : loading ? (
           <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
@@ -185,7 +185,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                     {qrSrc ? (
                       <>
                         <img src={qrSrc} alt="Barcode tautan Clinara pasien" className="w-56 h-56" />
-                        <p className="text-xs text-slate-500 text-center">Minta pasien membuka kamera HP lalu arahkan ke barcode ini.</p>
+                        <p className="text-xs text-slate-500 text-center">Arahkan kamera HP pasien ke barcode ini.</p>
                         <Button variant="ghost" size="sm" onClick={handleDownloadQr}><Download className="h-4 w-4 mr-2" /> Simpan gambar</Button>
                       </>
                     ) : (
@@ -194,7 +194,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                   </div>
                 )}
                 {patient && !hasPhone && (
-                  <p className="text-xs text-slate-500">Nomor HP pasien kosong, jadi tombol WhatsApp nonaktif. Gunakan barcode atau Salin, atau lengkapi nomor HP lewat Edit Pasien.</p>
+                  <p className="text-xs text-slate-500">Nomor HP kosong. Gunakan barcode atau Salin.</p>
                 )}
                 <p className="text-xs text-slate-500">
                   Tautan ini bisa dikirim ulang kapan saja selama masih aktif.
@@ -209,7 +209,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
                   {link ? 'Buat tautan baru untuk dikirim ulang' : 'Buat tautan pasien'}
                 </Button>
                 {link && (
-                  <p className="text-xs text-slate-500">Tautan yang lama berhenti berlaku, dan pasien perlu membuka tautan baru ini.</p>
+                  <p className="text-xs text-slate-500">Tautan lama mati. Pasien perlu membuka tautan baru.</p>
                 )}
               </div>
             )}

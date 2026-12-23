@@ -132,7 +132,7 @@ const AttendanceUploadModal = ({ isOpen, onClose, onSuccess, shiftSettingsByDept
 
     setLocalAliases((prev) => [...prev.filter((a) => a.employee_name.trim().toLowerCase() !== employeeName.trim().toLowerCase()), data]);
     onAliasesChanged?.();
-    toast({ title: 'Berhasil Dihubungkan', description: `"${employeeName}" akan dipakai jadwalnya mulai sekarang.` });
+    toast({ title: 'Berhasil Dihubungkan' });
   };
 
   const handleImport = async () => {
@@ -151,7 +151,7 @@ const AttendanceUploadModal = ({ isOpen, onClose, onSuccess, shiftSettingsByDept
 
     setResultSummary({ imported: data?.imported || records.length });
     setStep('done');
-    toast({ title: "Import Selesai", description: `${data?.imported || records.length} data absensi berhasil disimpan.` });
+    toast({ title: "Import Selesai" });
     onSuccess?.();
   };
 
@@ -163,7 +163,7 @@ const AttendanceUploadModal = ({ isOpen, onClose, onSuccess, shiftSettingsByDept
             <Upload className="w-5 h-5" /> Upload Absensi Karyawan
           </DialogTitle>
           <DialogDescription>
-            Upload file Excel (.xls/.xlsx) hasil export dari mesin absensi untuk memantau kedisiplinan jam masuk &amp; pulang karyawan.
+            Unggah file Excel (.xls/.xlsx) dari mesin absensi.
           </DialogDescription>
         </DialogHeader>
 
@@ -174,11 +174,7 @@ const AttendanceUploadModal = ({ isOpen, onClose, onSuccess, shiftSettingsByDept
                 <Info className="h-4 w-4 text-app-accent" />
                 <AlertTitle className="text-app-accent-hover">Format File</AlertTitle>
                 <AlertDescription className="text-app-accent-hover text-sm mt-1">
-                  Gunakan file "Employee Attendance Record" asli dari mesin fingerprint/absensi (berisi User ID, Name, Department,
-                  dan jam masuk-pulang per tanggal). Data akan dicocokkan otomatis dengan nama fisioterapis yang terdaftar bila cocok.
-                  Jam masuk yang diharapkan mengikuti jadwal praktik fisioterapis pada hari itu di kalender booking; bila fisioterapis
-                  tidak punya jadwal pada hari tersebut atau karyawan bukan fisioterapis, sistem memakai jam default per departemen.
-                  Upload ulang periode yang sama akan menimpa data sebelumnya, bukan menduplikasi.
+                  Pakai file "Employee Attendance Record" asli. Upload ulang periode yang sama menimpa data lama.
                 </AlertDescription>
               </Alert>
 
@@ -222,8 +218,7 @@ const AttendanceUploadModal = ({ isOpen, onClose, onSuccess, shiftSettingsByDept
                   <AlertTitle className="text-slate-800">Karyawan Belum Terhubung ke Fisioterapis</AlertTitle>
                   <AlertDescription className="text-slate-600 text-xs mt-1">
                     <p className="mb-2">
-                      Nama berikut tidak otomatis cocok dengan data fisioterapis (mis. panggilan yang beda jauh dari nama lengkap).
-                      Hubungkan manual sekali agar jadwal booking-nya terpakai — otomatis dipakai untuk upload berikutnya juga.
+                      Nama belum dikenali. Hubungkan sekali, unggahan berikutnya otomatis.
                     </p>
                     <div className="space-y-2">
                       {unmatchedEmployeeNames.map(({ employee_name, department }) => (

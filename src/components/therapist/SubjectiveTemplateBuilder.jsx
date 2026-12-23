@@ -515,9 +515,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-slate-800">Isi {noun} Cepat</span>
-            <span className="block break-words sm:truncate text-xs text-slate-500">
-              {open ? 'Klik pilihan & isi titik-titik, bagian kosong tidak ikut tampil' : `Template ${active.label}`}
-            </span>
+            {!open && <span className="block break-words sm:truncate text-xs text-slate-500">Template {active.label}</span>}
           </span>
         </span>
         <ChevronDown className={cn('h-5 w-5 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')} />

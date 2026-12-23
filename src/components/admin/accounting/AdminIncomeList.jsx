@@ -49,7 +49,7 @@ const AdminIncomeList = ({ income = [], onRefresh, onEdit, onDelete, canEdit: pr
             </div>
             <h3 className="text-lg font-medium text-slate-900">Belum ada data pemasukan</h3>
             <p className="text-slate-500 max-w-sm mt-1">
-              Silakan tambahkan data pemasukan baru melalui formulir di samping.
+              Belum ada pemasukan.
             </p>
           </div>
         ) : (

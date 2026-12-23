@@ -53,7 +53,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
          result = await createBankAccount(formData);
       }
       if (result.error) throw result.error;
-      toast({ title: "Success", description: "Bank account saved successfully." });
+      toast({ title: 'Bank account saved successfully.' });
       onSuccess();
     } catch (error) {
       toast({ variant: "destructive", title: "Error", description: error.message });
@@ -71,7 +71,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
               required
               value={formData.bank_name}
               onChange={e => setFormData({...formData, bank_name: e.target.value})}
-              placeholder="e.g. BCA, Mandiri, CASH, QRIS Merchant"
+              placeholder="Mis. BCA, Mandiri, CASH"
               className="rounded-app border-slate-200 focus:border-cyan-500 focus:ring-cyan-200"
             />
          </div>
@@ -90,7 +90,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
           <Input
             value={formData.holder_name}
             onChange={e => setFormData({...formData, holder_name: e.target.value})}
-            placeholder="Name on card"
+            placeholder="Nama di rekening"
             className="rounded-app border-slate-200 focus:border-cyan-500 focus:ring-cyan-200"
           />
        </div>
@@ -102,7 +102,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
             onChange={e => setFormData({...formData, balance: e.target.value})}
             className="rounded-app border-slate-200 focus:border-cyan-500 focus:ring-cyan-200 font-medium"
           />
-          <p className="text-xs text-slate-500">Saldo sebelum sistem mulai mencatat transaksi. Saldo saat ini dihitung otomatis dari transaksi yang terhubung ke akun ini.</p>
+          <p className="text-xs text-slate-500">Saldo sebelum pencatatan di aplikasi dimulai.</p>
        </div>
        <div className="flex justify-end gap-3 mt-6 pt-2 border-t border-slate-100">
           <Button type="button" variant="outline" onClick={onCancel} className="rounded-app hover:bg-slate-50">Cancel</Button>
@@ -145,7 +145,7 @@ const FeeForm = ({ bankAccountId, initialData, paymentMethodOptions, onSuccess, 
         ? await updateBankAccountFee(initialData.id, payload)
         : await createBankAccountFee(payload);
       if (result.error) throw result.error;
-      toast({ title: "Berhasil", description: "Aturan potongan disimpan." });
+      toast({ title: 'Aturan potongan disimpan.' });
       onSuccess();
     } catch (error) {
       toast({ variant: "destructive", title: "Gagal", description: error.message || "Metode pembayaran ini mungkin sudah punya aturan potongan." });
@@ -168,7 +168,7 @@ const FeeForm = ({ bankAccountId, initialData, paymentMethodOptions, onSuccess, 
           placeholder="Contoh: Qris"
           allowCreate={true}
         />
-        <p className="text-xs text-slate-500">Misal: pasien bayar dengan QRIS, bank memotong biaya transaksi.</p>
+        <p className="text-xs text-slate-500">Mis. potongan QRIS oleh bank.</p>
       </div>
 
       <div className="space-y-2">
@@ -234,7 +234,7 @@ const FeeManagerDialog = ({ account, open, onOpenChange, paymentMethodOptions })
       toast({ variant: "destructive", title: "Gagal", description: "Gagal menghapus aturan." });
       return;
     }
-    toast({ title: "Terhapus", description: "Aturan potongan dihapus." });
+    toast({ title: 'Aturan potongan dihapus.' });
     fetchFees();
   };
 
@@ -260,7 +260,7 @@ const FeeManagerDialog = ({ account, open, onOpenChange, paymentMethodOptions })
           <div className="space-y-4">
             <div className="flex items-start gap-2 p-3 rounded-app bg-blue-50 border border-blue-100 text-xs text-blue-700">
               <Info className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>Atur berapa persen atau berapa rupiah potongan bank untuk tiap metode pembayaran (mis. QRIS). Potongan ini otomatis dihitung saat mencatat pemasukan (daily recap pasien maupun pemasukan lainnya) yang memilih akun &amp; metode pembayaran ini.</p>
+              <p>Dihitung otomatis saat mencatat pemasukan.</p>
             </div>
 
             {loading ? (
@@ -329,7 +329,7 @@ const AdjustmentForm = ({ bankAccountId, onSuccess, onCancel }) => {
         description: form.description
       });
       if (error) throw error;
-      toast({ title: "Berhasil", description: "Saldo disesuaikan." });
+      toast({ title: 'Saldo disesuaikan.' });
       onSuccess();
     } catch (error) {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -429,7 +429,7 @@ const AdjustmentManagerDialog = ({ account, open, onOpenChange }) => {
           <div className="space-y-4">
             <div className="flex items-start gap-2 p-3 rounded-app bg-blue-50 border border-blue-100 text-xs text-blue-700">
               <Info className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>Gunakan ini untuk koreksi saldo manual (mis. ambil kas, selisih fisik) yang bukan bagian dari pemasukan/pengeluaran biasa.</p>
+              <p>Untuk koreksi saldo, bukan pemasukan atau pengeluaran biasa.</p>
             </div>
 
             {loading ? (
@@ -503,7 +503,7 @@ const TransferForm = ({ accounts, onSuccess, onCancel }) => {
         description: form.description
       });
       if (error) throw error;
-      toast({ title: "Berhasil", description: "Transfer antar akun tercatat." });
+      toast({ title: 'Transfer antar akun tercatat.' });
       onSuccess();
     } catch (error) {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -673,14 +673,14 @@ const OwnerBankAccountManager = () => {
   }, []);
 
   const handleDelete = async (id) => {
-    if (!await confirmAction("Delete this bank account?")) return;
+    if (!await confirmAction('Hapus rekening ini?')) return;
     try {
       const { error } = await deleteBankAccount(id);
       if (error) throw error;
-      toast({ title: "Success", description: "Account deleted." });
+      toast({ title: 'Account deleted.' });
       fetchAccounts();
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete account." });
+      toast({ variant: "destructive", title: "Akun gagal dihapus" });
     }
   };
 
@@ -689,7 +689,6 @@ const OwnerBankAccountManager = () => {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
          <div>
            <h3 className="text-xl font-bold text-teal-900">Bank Accounts</h3>
-           <p className="text-teal-700/70">Kelola rekening bank/kas owner &amp; potongan biaya per metode pembayaran.</p>
          </div>
          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
            <Button

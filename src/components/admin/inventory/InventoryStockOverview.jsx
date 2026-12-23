@@ -8,7 +8,7 @@ const InventoryStockOverview = ({ items = [] }) => {
         <div className="flex flex-col items-center justify-center p-10 text-center bg-slate-50/50">
           <div className="bg-slate-100 p-4 rounded-full mb-3"><Boxes className="w-8 h-8 text-slate-500" /></div>
           <h3 className="text-lg font-medium text-slate-900">Belum ada barang di gudang</h3>
-          <p className="text-slate-500 max-w-sm mt-1">Owner belum menambahkan barang ke stok gudang.</p>
+          <p className="text-slate-500 max-w-sm mt-1">Belum ada barang di stok gudang.</p>
         </div>
       ) : (
         <>

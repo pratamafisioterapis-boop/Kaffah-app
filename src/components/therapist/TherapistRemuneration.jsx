@@ -34,7 +34,7 @@ const ManualMetricUploader = ({ row, draft, onChange, onSave, saving }) => {
   return (
     <div className="space-y-3 pt-3 border-t border-slate-100">
       <div className="flex items-center gap-2">
-        <Input
+        <Input aria-label="Realisasi"
           type="number"
           value={draft.value}
           onChange={(e) => onChange({ ...draft, value: e.target.value })}
@@ -215,7 +215,7 @@ const TherapistRemuneration = ({ therapist }) => {
   if (therapist && therapist.remuneration_enabled === false) {
     return (
       <div className="bg-white rounded-app-lg border border-slate-200 p-10 text-center text-slate-500 text-sm max-w-md mx-auto">
-        Program remunerasi belum diaktifkan untuk akun Anda. Hubungi owner klinik untuk informasi lebih lanjut.
+        Remunerasi belum aktif. Hubungi owner.
       </div>
     );
   }
@@ -223,7 +223,7 @@ const TherapistRemuneration = ({ therapist }) => {
   if (!report || (report.rows || []).length === 0) {
     return (
       <div className="bg-white rounded-app-lg border border-slate-200 p-10 text-center text-slate-500 text-sm">
-        Belum ada program kerja remunerasi yang diatur oleh owner.
+        Belum ada program kerja.
       </div>
     );
   }
@@ -235,7 +235,7 @@ const TherapistRemuneration = ({ therapist }) => {
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-amber-800">Hari terakhir mengisi realisasi periode sebelumnya</p>
             <p className="text-xs text-amber-600">
-              Periode {format(new Date(previousPeriod.start), 'dd MMM')} - {format(new Date(previousPeriod.end), 'dd MMM yyyy')} bisa diisi sampai hari ini saja.
+              {format(new Date(previousPeriod.start), 'dd MMM')} - {format(new Date(previousPeriod.end), 'dd MMM yyyy')} bisa diisi sampai hari ini.
             </p>
           </div>
           <div className="flex rounded-app border border-amber-200 bg-white p-0.5 shrink-0">
@@ -293,7 +293,7 @@ const TherapistRemuneration = ({ therapist }) => {
               </Badge>
             )}
             <p className="text-xs text-slate-500 max-w-xs">
-              Remunerasi aktif otomatis setiap bulan jika target pasien tercapai.
+              Aktif otomatis bila target pasien tercapai.
             </p>
           </div>
         </div>

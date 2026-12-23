@@ -53,7 +53,6 @@ const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone 
         await requestOverride({ kind: 'vitals_edit', recapId: recap.id, reason: reason.trim(), payload: { vitals: vitalsToRow(vitals) } });
         toast({
           title: isOwner ? 'TTV diperbarui' : 'Pengajuan terkirim',
-          description: isOwner ? 'Perubahan disetujui otomatis karena diajukan oleh owner.' : 'Perubahan TTV berlaku setelah disetujui owner.',
         });
       } else {
         const { error } = await insertRecapVitals(recap.id, recap.actual_patient_id || recap.patient_id, vitals, { id: user?.id, name: userDetails?.name || userDetails?.full_name });
@@ -86,8 +85,8 @@ const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone 
             <DialogTitle>{isEdit ? 'Ajukan Perubahan TTV' : 'Input Tanda-Tanda Vital'}</DialogTitle>
             <DialogDescription>
               {isEdit
-                ? 'TTV sudah terkunci. Perubahan baru berlaku setelah disetujui owner.'
-                : (bpRequired ? 'Isi tekanan darah, nadi, SpO2, dan tanda vital lain.' : 'Isi nadi, SpO2, dan tanda vital lain (tekanan darah boleh kosong).') + ' Data ini terhubung ke SOAP pasien.'}
+                ? 'Terkunci. Perubahan perlu persetujuan owner.'
+                : (bpRequired ? '' : 'Tekanan darah boleh kosong.')}
             </DialogDescription>
           </DialogHeader>
 
@@ -95,8 +94,8 @@ const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone 
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
               {isEdit
-                ? 'Perubahan wajib disertai alasan dan menunggu persetujuan owner. Nilai lama tetap berlaku sampai disetujui.'
-                : 'Pastikan data yang diisi sudah benar. Setelah disimpan, TTV terkunci; mengubahnya nanti perlu persetujuan owner beserta alasannya.'}
+                ? 'Perlu alasan dan persetujuan owner.'
+                : 'Setelah disimpan, TTV terkunci.'}
             </p>
           </div>
 
@@ -124,8 +123,8 @@ const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone 
             <AlertDialogTitle>Pastikan data sudah benar</AlertDialogTitle>
             <AlertDialogDescription>
               {isEdit
-                ? 'Pengajuan perubahan akan dikirim ke owner beserta alasan Anda. Periksa kembali nilai TTV sebelum mengirim.'
-                : 'Setelah disimpan, TTV tidak bisa diubah langsung. Perubahan hanya bisa lewat pengajuan ke owner dengan alasan. Periksa kembali semua nilai sebelum menyimpan.'}
+                ? 'Periksa nilai TTV sebelum dikirim ke owner.'
+                : 'Setelah disimpan, TTV hanya bisa diubah lewat owner.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

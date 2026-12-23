@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 const LABEL = 'block text-sm font-medium text-slate-700 mb-1';
 const BUCKET = 'exercise-videos';
@@ -119,8 +119,7 @@ const ExerciseReview = ({ therapist }) => {
     <div className="space-y-4">
       <div className="rounded-app-lg border border-slate-200 bg-white p-4 space-y-3">
         <p className="text-sm text-slate-600">
-          Tonton video, lalu periksa nama, jenis, cara melakukan, dan dosisnya. Antrean tiap terapis dimulai dari bagian yang berbeda,
-          dan latihan yang sudah direview terapis mana pun tidak perlu direview lagi. Latihan yang sudah direview tetap bisa diedit bila ada yang salah. Kode latihan tidak bisa diubah.
+          Periksa nama, cara, dan dosis tiap video.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setGuideOpen(true)}><Info className="w-4 h-4 mr-1" /> Panduan</Button>
@@ -161,10 +160,9 @@ const ExerciseReview = ({ therapist }) => {
       )}
 
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Cara mereview video latihan</DialogTitle>
-            <DialogDescription>Ikuti langkah berikut untuk setiap latihan.</DialogDescription>
           </DialogHeader>
           <ol className="space-y-3">
             {GUIDE_STEPS.map(([title, text], i) => (
@@ -186,7 +184,7 @@ const ExerciseReview = ({ therapist }) => {
           <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 sm:p-6 space-y-4">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">{activeReview ? 'Edit review' : 'Review latihan'} <span className="font-mono text-slate-500">{active.id}</span></h2>
-              {activeReview && <p className="text-sm text-emerald-700">Sudah direview oleh {activeReview.reviewer_name}. Jika ada yang salah, perbaiki lalu simpan ulang.</p>}
+              {activeReview && <p className="text-sm text-emerald-700">Direview oleh {activeReview.reviewer_name}. Bisa diperbaiki.</p>}
             </div>
             {videoUrl
               ? <video src={videoUrl} controls playsInline className="w-full rounded-lg bg-black" />

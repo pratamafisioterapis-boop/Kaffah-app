@@ -16,13 +16,13 @@ import GrowthRetentionSlide from '@/components/owner/presentation/slides/GrowthR
 import StaffFinanceHealthSlide from '@/components/owner/presentation/slides/StaffFinanceHealthSlide';
 
 const SLIDE_PREVIEWS = [
-  { title: 'Cover', desc: 'Ringkasan headline: total sesi, pendapatan, dan pertumbuhan.' },
-  { title: 'Operational', desc: 'Sesi, pasien, paket, terapis aktif, kapasitas vs permintaan, dan sesi gratis vs berbayar.' },
-  { title: 'Finance', desc: 'Pendapatan, pengeluaran, laba bersih, margin, dan Break Even Point (mengikuti periode terpilih).' },
-  { title: 'Revenue Detail', desc: 'Pemasukan per metode pembayaran, pengeluaran per kategori, revenue per terapis, dan distribusi diagnosa pasien.' },
-  { title: 'Appointment', desc: 'Kepadatan per hari & jam, status appointment, dan tingkat no-show.' },
-  { title: 'Growth & Retention', desc: 'Pertumbuhan vs periode sebelumnya, pasien baru/lama, dan perpanjangan paket.' },
-  { title: 'Staff & Financial Health', desc: 'Kedisiplinan kehadiran, kelengkapan SOAP, piutang outstanding, dan ranking terapis.' },
+  { title: 'Cover', desc: 'Sesi, pendapatan, dan pertumbuhan.' },
+  { title: 'Operational', desc: 'Sesi, pasien, paket, dan kapasitas.' },
+  { title: 'Finance', desc: 'Pendapatan, pengeluaran, laba, dan BEP.' },
+  { title: 'Revenue Detail', desc: 'Metode bayar, kategori, terapis, dan diagnosa.' },
+  { title: 'Appointment', desc: 'Hari, jam ramai, dan no-show.' },
+  { title: 'Growth & Retention', desc: 'Pertumbuhan, pasien baru, dan perpanjangan paket.' },
+  { title: 'Staff & Financial Health', desc: 'Kehadiran, SOAP, piutang, dan ranking terapis.' },
 ];
 
 const OwnerPresentationPage = () => {
@@ -70,7 +70,6 @@ const OwnerPresentationPage = () => {
                 <MonitorPlay className="h-5 w-5 md:h-6 md:w-6 text-amber-300" />
                 Presentasi Direksi
               </h1>
-              <p className="text-slate-500 text-xs mt-1">Ringkasan kinerja klinik untuk dipresentasikan ke jajaran direksi.</p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -92,7 +91,7 @@ const OwnerPresentationPage = () => {
 
         {error && (
           <div className="rounded-app border border-red-200 bg-red-50 text-red-600 p-4 text-sm">
-            Gagal memuat data presentasi. Silakan coba muat ulang.
+            Gagal memuat presentasi. Muat ulang.
           </div>
         )}
 

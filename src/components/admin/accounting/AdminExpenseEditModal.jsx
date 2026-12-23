@@ -81,8 +81,7 @@ const AdminExpenseEditModal = ({ isOpen, onClose, expense, onSuccess }) => {
       if (error) throw error;
 
       toast({
-        title: "Berhasil",
-        description: "Data pengeluaran berhasil diperbarui.",
+        title: 'Data pengeluaran berhasil diperbarui.',
         variant: "default",
         className: "bg-green-50 border-green-200 text-green-900"
       });
@@ -222,7 +221,7 @@ const AdminExpenseEditModal = ({ isOpen, onClose, expense, onSuccess }) => {
               />
               <span>
                 <span className="font-medium">Dibayar dari kas kecil</span>
-                <span className="block text-xs text-slate-600">Mengurangi sisa kas kecil, lalu dipotong dari setoran pendapatan berikutnya.</span>
+                <span className="block text-xs text-slate-600">Mengurangi kas kecil, lalu dipotong dari setoran berikutnya.</span>
               </span>
             </label>
           )}

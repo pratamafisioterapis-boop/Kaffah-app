@@ -76,7 +76,6 @@ const PostopEpisodeCard = ({ patientId, disabled = false, onChange }) => {
       <div className="mb-3 flex items-center gap-2">
         <Bone className="h-4 w-4 text-teal-700" aria-hidden="true" />
         <h3 className="text-sm font-semibold text-slate-900">Data operasi</h3>
-        <span className="text-xs text-slate-500">Cukup diisi sekali, sesi berikutnya otomatis.</span>
       </div>
       <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Sisi operasi</div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">

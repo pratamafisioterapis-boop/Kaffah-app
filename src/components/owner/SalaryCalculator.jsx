@@ -497,7 +497,7 @@ const SalaryCalculator = ({ dateRange, setDateRange }) => {
             ))}
           </div>
 
-          <FinanceTile tone="vio" icon={Users} title="Ranking Gaji" action={<span className="text-xs text-slate-500">Ketuk nama untuk detail</span>}>
+          <FinanceTile tone="vio" icon={Users} title="Ranking Gaji">
             <div className="grid gap-0.5">
               {allResults.map((r, idx) => (
                 <button

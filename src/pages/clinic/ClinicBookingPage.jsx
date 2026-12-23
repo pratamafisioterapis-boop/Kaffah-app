@@ -392,7 +392,7 @@ const ClinicBookingPage = () => {
     if (!bookingRef) return;
     try {
       await navigator.clipboard.writeText(bookingRef);
-      toast({ title: 'Disalin', description: 'Nomor booking disalin ke clipboard.' });
+      toast({ title: 'Nomor booking disalin ke clipboard.' });
     } catch {
       // Clipboard access can be blocked (permissions, non-secure context) -
       // the number is already visible on screen, so failing silently is fine.
@@ -443,7 +443,7 @@ const ClinicBookingPage = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-center px-4">
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Domain belum terhubung</h1>
         <p className="text-slate-500 max-w-md">
-          Domain ini belum dihubungkan ke klinik manapun, atau proses verifikasinya belum selesai.
+          Domain ini belum terhubung ke klinik.
         </p>
       </div>
     );
@@ -588,8 +588,8 @@ const ClinicBookingPage = () => {
                       <CheckCircle2 className="w-10 h-10 text-white" />
                     </motion.div>
                     <h1 className="text-2xl font-bold text-slate-900 mb-2">Booking Berhasil!</h1>
-                    <p className="text-slate-500">Jadwal terapi Anda telah berhasil dibuat.</p>
-                    <p className="text-slate-500">Kami menantikan kedatangan Anda di <strong>{clinic.name}</strong>.</p>
+                    <p className="text-slate-500">Jadwal terapi Anda sudah dibuat.</p>
+                    <p className="text-slate-500">Sampai jumpa di <strong>{clinic.name}</strong>.</p>
                   </div>
 
                   <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3 mb-4">
@@ -767,11 +767,10 @@ const ClinicBookingPage = () => {
                     {content?.hero?.title || 'Mulai Perjalanan Pemulihan Anda'}
                   </h1>
                   <p className="text-slate-500 text-sm mb-6">
-                    {content?.services?.subtitle || 'Pilih layanan yang sesuai dengan kebutuhan Anda. Jika masih bingung, kami dapat membantu merekomendasikan pilihan yang tepat.'}
+                    {content?.services?.subtitle || 'Bingung? Kami bantu pilihkan.'}
                   </p>
 
                   <h2 className="text-base font-bold text-slate-900 mb-1">{content?.services?.title || 'Pilih Layanan Terapi'}</h2>
-                  <p className="text-slate-500 text-xs mb-4">Pilih jenis layanan yang Anda butuhkan.</p>
 
                   <div className="grid sm:grid-cols-2 gap-3.5">
                     {services.map((s, i) => {
@@ -820,7 +819,6 @@ const ClinicBookingPage = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-slate-800 text-sm">Belum yakin memilih layanan?</p>
-                      <p className="text-xs text-slate-500 mt-0.5 mb-3">Pilih keluhan Anda dan kami bantu rekomendasikan layanan yang paling sesuai.</p>
                       {!helperOpen ? (
                         <button
                           onClick={() => setHelperOpen(true)}
@@ -884,7 +882,6 @@ const ClinicBookingPage = () => {
                     Langkah {stepIndex + 1} dari {STEPS.length}
                   </p>
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Pilih Terapis</h1>
-                  <p className="text-slate-500 text-sm mb-6">Anda dapat memilih fisioterapis tertentu atau membiarkan kami mencarikan jadwal tercepat.</p>
 
                   {loadingTherapists ? (
                     <div className="flex flex-col items-center gap-3 py-12 text-sm text-slate-400">
@@ -908,7 +905,7 @@ const ClinicBookingPage = () => {
                             <p className="font-semibold text-slate-800 text-sm">Siapa Saja yang Tersedia</p>
                             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white" style={{ color: primary }}>Direkomendasikan</span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5">Biarkan kami mencarikan jadwal tercepat dengan terapis yang sesuai.</p>
+                          <p className="text-xs text-slate-500 mt-0.5">Kami carikan jadwal tercepat.</p>
                         </div>
                         <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </button>
@@ -939,11 +936,11 @@ const ClinicBookingPage = () => {
 
                       {therapists.length === 0 ? (
                         <div className="text-center py-10 text-slate-500 text-sm bg-white rounded-2xl border border-slate-100">
-                          Belum ada terapis tersedia. Anda tetap dapat lanjut dengan jadwal tercepat di atas.
+                          Belum ada terapis. Lanjut dengan jadwal tercepat.
                         </div>
                       ) : filteredTherapists.length === 0 ? (
                         <div className="text-center py-10 text-slate-500 text-sm bg-white rounded-2xl border border-slate-100">
-                          Tidak ada terapis yang cocok dengan pencarian Anda.
+                          Tidak ada terapis yang cocok.
                         </div>
                       ) : (
                         <div className="space-y-3">
@@ -1012,7 +1009,7 @@ const ClinicBookingPage = () => {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-slate-800 text-sm">Tidak menemukan waktu yang sesuai?</p>
-                          <p className="text-xs text-slate-500 mt-0.5 mb-3">Coba gunakan fitur jadwal otomatis, atau pilih tanggal lain pada langkah berikutnya.</p>
+                          <p className="text-xs text-slate-500 mt-0.5 mb-3">Pakai jadwal otomatis atau pilih tanggal lain.</p>
                           <button
                             onClick={handleFindBestSchedule}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border bg-white min-h-[36px]"
@@ -1080,7 +1077,6 @@ const ClinicBookingPage = () => {
                         Langkah {stepIndex + 1} dari {STEPS.length}
                       </p>
                       <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Pilih Tanggal &amp; Waktu</h1>
-                      <p className="text-slate-500 text-sm">Pilih jadwal yang paling nyaman untuk Anda.</p>
                     </div>
                     <div className="hidden sm:flex w-12 h-12 rounded-2xl items-center justify-center shrink-0" style={{ background: `${primary}14` }}>
                       <CalendarClock className="w-6 h-6" style={{ color: primary }} />
@@ -1189,7 +1185,7 @@ const ClinicBookingPage = () => {
                         </div>
                       ) : slots.length === 0 ? (
                         <div className="text-center py-10 px-4 text-slate-500 text-sm bg-white rounded-2xl border border-slate-100">
-                          Belum ada jadwal tersedia pada tanggal ini. Silakan pilih tanggal lain.
+                          Belum ada jadwal. Pilih tanggal lain.
                         </div>
                       ) : (
                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
@@ -1217,7 +1213,7 @@ const ClinicBookingPage = () => {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-slate-800 text-sm">Tidak ada waktu yang sesuai?</p>
-                          <p className="text-xs text-slate-500 mt-0.5 mb-3">Coba lihat tanggal lain, atau gunakan fitur jadwal otomatis dari Clinara.</p>
+                          <p className="text-xs text-slate-500 mt-0.5 mb-3">Pakai jadwal otomatis atau pilih tanggal lain.</p>
                           <button
                             onClick={handleFindBestSchedule}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full border bg-white min-h-[36px]"
@@ -1232,7 +1228,6 @@ const ClinicBookingPage = () => {
                         <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
                         <div>
                           <p className="font-semibold text-emerald-800 text-sm">Jadwal real-time</p>
-                          <p className="text-xs text-emerald-700/80 mt-0.5">Slot waktu ditampilkan sesuai ketersediaan terbaru dari jadwal terapis.</p>
                         </div>
                       </div>
                     </>
@@ -1291,7 +1286,6 @@ const ClinicBookingPage = () => {
                     Langkah {stepIndex + 1} dari {STEPS.length}
                   </p>
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Lengkapi Data Diri</h1>
-                  <p className="text-slate-500 text-sm mb-5">Data ini digunakan untuk memproses booking Anda dan memberikan pelayanan yang lebih baik.</p>
 
                   <div className="bg-slate-50 rounded-2xl border border-slate-100 p-4 mb-6">
                     <div className="flex items-center justify-between mb-3">
@@ -1332,7 +1326,6 @@ const ClinicBookingPage = () => {
                         id="name"
                         value={form.name}
                         onChange={(e) => updateFormField('name', e.target.value)}
-                        placeholder="Masukkan nama lengkap"
                         className={`mt-1.5 h-[52px] rounded-xl ${detailErrors.name ? 'border-red-400' : ''}`}
                       />
                       {detailErrors.name && <p className="text-xs text-red-500 mt-1">{detailErrors.name}</p>}
@@ -1478,7 +1471,7 @@ const ClinicBookingPage = () => {
                     Langkah {stepIndex + 1} dari {STEPS.length}
                   </p>
                   <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Konfirmasi Booking</h1>
-                  <p className="text-slate-500 text-sm mb-5">Pastikan semua informasi berikut sudah sesuai sebelum melanjutkan.</p>
+                  <p className="text-slate-500 text-sm mb-5">Periksa sebelum melanjutkan.</p>
 
                   <div className="bg-white rounded-2xl border border-slate-100 shadow-sm mb-4">
                     <div className="p-4 flex items-center justify-between border-b border-slate-100">
@@ -1623,8 +1616,8 @@ const ClinicBookingPage = () => {
 
                   {slotConflict ? (
                     <div className="bg-red-50 border border-red-100 rounded-2xl p-4 mt-3 mb-2">
-                      <p className="font-semibold text-red-700 text-sm">Maaf, jadwal tersebut baru saja tidak tersedia.</p>
-                      <p className="text-xs text-red-600/80 mt-0.5 mb-3">Slot ini baru saja diambil pasien lain. Silakan pilih jadwal lain yang masih tersedia.</p>
+                      <p className="font-semibold text-red-700 text-sm">Jadwal itu baru saja terisi.</p>
+                      <p className="text-xs text-red-600/80 mt-0.5 mb-3">Pilih jadwal lain yang masih tersedia.</p>
                       <button
                         onClick={handlePickAnotherSchedule}
                         className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-full bg-white border border-red-200 text-red-700 min-h-[36px]"
@@ -1729,7 +1722,7 @@ const ClinicBookingPage = () => {
                 <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{clinic.name}</p>
                 <p className="text-sm font-bold text-slate-900 mb-4">Ringkasan Booking</p>
                 {summaryRows.length <= 1 ? (
-                  <p className="text-sm text-slate-400">Pilihan Anda akan muncul di sini.</p>
+                  null
                 ) : (
                   <div className="space-y-3">
                     {summaryRows.map((row) => (

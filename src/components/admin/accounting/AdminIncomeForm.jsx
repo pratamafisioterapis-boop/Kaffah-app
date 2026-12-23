@@ -81,7 +81,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch subcategories:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load categories." });
+      toast({ variant: "destructive", title: "Kategori gagal dimuat" });
     }
   };
 
@@ -97,7 +97,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch bank accounts:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load bank accounts." });
+      toast({ variant: "destructive", title: "Rekening gagal dimuat" });
     }
   };
 
@@ -126,7 +126,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.amount || !form.category || !form.sub_category || !form.transaction_date || !form.bank_account_id || !form.payment_method) {
-      toast({ variant: "destructive", title: "Missing Fields", description: "Please fill in all required fields including Bank Account and Metode Pembayaran." });
+      toast({ variant: "destructive", title: "Data belum lengkap", description: "Isi semua yang wajib, termasuk rekening dan metode pembayaran." });
       return;
     }
 
@@ -136,7 +136,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (isEditMode) {
         const { error } = await updateAdminIncome(initialData.id, form);
         if (error) throw error;
-        toast({ title: "Income Updated", description: "Income record updated successfully." });
+        toast({ title: 'Pemasukan diperbarui.' });
       } else {
         const currentTime = format(new Date(), 'HH:mm:ss');
         const payload = {
@@ -146,7 +146,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
 };
         const { error } = await createAdminIncome(payload);
         if (error) throw error;
-        toast({ title: "Income Recorded", description: "Successfully added new income record." });
+        toast({ title: 'Pemasukan tercatat.' });
       }
 
       if (!isEditMode) {
@@ -163,7 +163,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (onSuccess) onSuccess();
 
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: error.message || "Failed to save income." });
+      toast({ variant: "destructive", title: "Pemasukan gagal disimpan", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -202,7 +202,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
           options={subcategories}
           value={form.sub_category}
           onChange={handleSubCategoryChange}
-          placeholder="Select sub category..."
+          placeholder="Pilih sub kategori"
           allowCreate={false}
           notFoundText="No sub category found."
         />
@@ -215,7 +215,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
           value={form.category}
           readOnly
           className="bg-slate-50 text-slate-500 cursor-not-allowed"
-          placeholder="Main category will appear here..."
+          placeholder="Terisi otomatis"
         />
       </div>
 
@@ -225,7 +225,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
           options={bankAccounts}
           value={form.bank_account_id}
           onChange={(val) => setForm({...form, bank_account_id: val})}
-          placeholder="Select bank account..."
+          placeholder="Pilih rekening"
           allowCreate={false}
           notFoundText="No bank account found."
         />
@@ -254,7 +254,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
         <Label htmlFor="income-desc">Description</Label>
         <Input 
           id="income-desc" 
-          placeholder="Enter description..."
+          placeholder="Mis. sewa alat"
           value={form.description}
           onChange={(e) => setForm({...form, description: e.target.value})}
         />

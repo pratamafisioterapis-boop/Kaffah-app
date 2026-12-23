@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
+import { InfoTip } from '@/components/ui/info-tip';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { applyInboxPwaIdentity } from '@/lib/inboxPwa';
 import { isOnInboxDomain } from '@/lib/domainRouting';
@@ -600,8 +601,8 @@ const WaInboxPage = () => {
             {!canReply && (
               <p className="text-xs text-amber-800 bg-amber-100/70 rounded-xl p-2.5 mb-2">
                 {active.channel === 'instagram'
-                  ? 'Jendela 24 jam DM Instagram sudah tertutup. Balasan baru bisa dikirim setelah pasien menulis lagi di Instagram.'
-                  : `Jendela 24 jam di nomor ${channelOf(active.channel).label} sudah tertutup. WhatsApp hanya mengizinkan template yang disetujui Meta; balasan baru bisa dikirim setelah pasien menulis lagi di nomor ini.`}
+                  ? 'Sudah lewat 24 jam. Tunggu pasien menulis lagi di Instagram.'
+                  : `Sudah lewat 24 jam di nomor ${channelOf(active.channel).label}. Kirim template, atau tunggu pasien menulis lagi.`}
               </p>
             )}
             <div className="flex gap-2 items-end">
@@ -647,7 +648,7 @@ const WaInboxPage = () => {
         <DialogContent className="rounded-3xl bg-white/80 backdrop-blur-2xl border-white/60 max-w-sm">
           <DialogHeader>
             <DialogTitle>Ubah nama chat</DialogTitle>
-            <DialogDescription>Nama ini hanya tampil di inbox. Kosongkan untuk kembali ke nama otomatis.</DialogDescription>
+            <DialogDescription>Hanya tampil di inbox. Kosong: memakai nama otomatis.</DialogDescription>
           </DialogHeader>
           <Input
             autoFocus
@@ -672,10 +673,7 @@ const WaInboxPage = () => {
   return (
     <div className="space-y-3">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Inbox WhatsApp</h1>
-        <p className="text-sm text-slate-600">
-          Chat pasien dari kedua nomor. Balasan dikirim lewat nomor tempat pasien menghubungi.
-        </p>
+        <h1 className="flex items-center gap-1.5 text-xl sm:text-2xl font-bold text-slate-900">Inbox WhatsApp <InfoTip>Balasan dikirim lewat nomor yang dihubungi pasien.</InfoTip></h1>
       </div>
       {shell}
     </div>

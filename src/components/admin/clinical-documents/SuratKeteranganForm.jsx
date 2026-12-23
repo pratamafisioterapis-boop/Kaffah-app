@@ -145,7 +145,7 @@ const SuratKeteranganForm = ({ onSaved }) => {
       });
       if (error) throw error;
 
-      toast({ title: 'Berhasil', description: 'Surat keterangan berhasil disimpan.' });
+      toast({ title: 'Surat keterangan berhasil disimpan.' });
       setPreviewData(documentData);
       onSaved?.();
       resetForm();

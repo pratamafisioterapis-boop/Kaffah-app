@@ -553,7 +553,6 @@ setRecaps(prev =>
 
       toast({
         title: "Sesi Selesai",
-        description: "Waktu selesai tercatat",
         className: "bg-green-600 text-white border-none"
       });
 
@@ -630,9 +629,9 @@ const getPremiumPastelBadge = (text) => {
       {!hideControls && (
         <>
         {/* Hero Banner */}
-        <PageHero image="/hero/clinara-recap-hero.webp" title="Rekap" highlight="Harian" description="Kelola data kunjungan dan pendapatan harian klinik." />
+        <PageHero image="/hero/clinara-recap-hero.webp" title="Rekap" highlight="Harian" />
         <div className="flex flex-col gap-2 bg-white p-2.5 sm:p-3 rounded-[20px] border border-slate-100 shadow-sm">
-          {!isPWA && <div className="hidden"><h1 className="text-2xl font-bold text-slate-900">Rekap Harian</h1><p className="text-slate-500 text-sm mt-1">Kelola data kunjungan dan pendapatan</p></div>}
+          {!isPWA && <div className="hidden"><h1 className="text-2xl font-bold text-slate-900">Rekap Harian</h1></div>}
 
           {alkesEnabled && (
             <div className="flex justify-end">

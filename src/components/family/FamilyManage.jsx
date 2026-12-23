@@ -150,7 +150,7 @@ const SilsilahTab = ({ families, clinicId, schemaReady, reload, focusId }) => {
 
           {fam.kind !== 'keluarga' && (
             <p className="mb-4 rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Grup teman dan kolega tidak dibaca agent WA, jadi anggotanya tidak bisa saling mendaftarkan lewat WA.
+              Anggota grup teman tidak bisa saling mendaftarkan lewat WA.
             </p>
           )}
 
@@ -303,7 +303,7 @@ const SaranTab = ({ families, suggestions, rules, clinicId, schemaReady, reload,
   };
 
   if (suggestions === null) {
-    return <Card><p className="text-sm text-app-muted">Saran otomatis muncul setelah perubahan database untuk menu ini dijalankan.</p></Card>;
+    return <Card><p className="text-sm text-app-muted">Saran otomatis belum tersedia.</p></Card>;
   }
 
   const RULES = [
@@ -363,7 +363,7 @@ const SaranTab = ({ families, suggestions, rules, clinicId, schemaReady, reload,
 
         <div className="space-y-5">
           <Card>
-            <CardTitle hint="Berjalan saat pasien dibuat atau datanya diubah, termasuk pasien yang didaftarkan agent WA">Otomatis dari data pasien dan WA</CardTitle>
+            <CardTitle hint="Berjalan saat pasien dibuat atau diubah, termasuk oleh agent WA.">Otomatis dari data pasien dan WA</CardTitle>
             <div className="space-y-4">
               {RULES.map((r) => (
                 <label key={r.key} className="flex items-start justify-between gap-3 text-sm text-app-ink">
@@ -569,7 +569,7 @@ const ManualTab = ({ families, clinicId, schemaReady, reload, onSaved }) => {
           <div className="space-y-5">
             <div>
               <div className="mb-1.5 text-xs font-semibold text-app-muted">Nama grup</div>
-              <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Mis. Keluarga Ibu Sumayah" />
+              <Input aria-label="Nama grup" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Mis. Keluarga Ibu Sumayah" />
             </div>
             {schemaReady && (
               <div>

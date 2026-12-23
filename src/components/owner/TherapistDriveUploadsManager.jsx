@@ -50,7 +50,7 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
     setIsDeleting(true);
     const { success, error } = await deleteDriveUpload(deleteTarget.id);
     if (success) {
-      toast({ title: 'Terhapus', description: 'Konten terapis telah dihapus dari Drive.' });
+      toast({ title: 'Konten terapis telah dihapus dari Drive.' });
       setUploads((prev) => prev.filter((u) => u.id !== deleteTarget.id));
       setDeleteTarget(null);
     } else {
@@ -66,7 +66,6 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
           <h3 className="text-lg font-semibold text-slate-900 mb-1 flex items-center gap-2">
             <FolderOpen className="w-5 h-5 text-app-accent" /> Konten Upload Terapis
           </h3>
-          <p className="text-sm text-slate-500">Pantau dan kelola konten yang diunggah terapis ke Google Drive klinik.</p>
         </div>
         <Button variant="outline" size="sm" onClick={fetchUploads} disabled={loading} className="gap-2">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -131,7 +130,7 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
                 <Trash2 className="w-5 h-5" /> Hapus Konten Terapis
               </DialogTitle>
               <DialogDescription className="pt-2">
-                Hapus "{deleteTarget?.file_name}" milik {deleteTarget?.therapist_name} secara permanen dari Google Drive? Tindakan ini tidak dapat dibatalkan.
+                Hapus "{deleteTarget?.file_name}" milik {deleteTarget?.therapist_name} dari Google Drive? Tidak bisa dibatalkan.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2 sm:gap-0">

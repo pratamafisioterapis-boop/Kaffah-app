@@ -161,8 +161,7 @@ const AiExamplesManager = ({ clinicId, canEdit, prefill, onPrefillConsumed }) =>
           <div>
             <h3 className="text-base sm:text-lg font-bold text-slate-800">Contoh percakapan AI</h3>
             <p className="text-xs text-slate-500">
-              Ajarkan AI dengan contoh nyata dari klinik Anda. Contoh aktif ikut dibaca AI pada setiap balasan.
-              Koreksi tidak menarik pesan yang sudah terkirim; kirim balasan yang benar ke pasien secara manual bila perlu.
+              Contoh aktif dibaca AI pada setiap balasan.
             </p>
           </div>
         </div>
@@ -220,7 +219,7 @@ const AiExamplesManager = ({ clinicId, canEdit, prefill, onPrefillConsumed }) =>
             <div className="border-t border-slate-200 pt-4 space-y-2">
               <Label htmlFor="ex-import">Impor dari chat WhatsApp</Label>
               <p className="text-xs text-slate-500">
-                Tempel percakapan dengan tiap baris diawali <code>Pasien:</code> dan <code>Klinik:</code>. Pasangan berurutan dibaca otomatis.
+                Awali tiap baris dengan <code>Pasien:</code> atau <code>Klinik:</code>.
               </p>
               <Textarea id="ex-import" rows={5} placeholder={'Pasien: Besok masih ada jadwal kosong kak?\nKlinik: Masih ada kak, jam 14.00 tersedia.'}
                 value={importText} onChange={(e) => setImportText(e.target.value)} />

@@ -144,7 +144,7 @@ const QuestionnaireForm = ({
             {isHomecare ? 'Bagaimana terapi di rumah Anda hari ini?' : 'Bagaimana terapi Anda hari ini?'}
           </h1>
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: t.lead }}>
-            {questions.length} pertanyaan singkat, sekitar 2 menit. Jawaban Anda menjadi dasar kami memperbaiki layanan.
+            {questions.length} pertanyaan, sekitar 2 menit.
           </p>
         </div>
 
@@ -248,13 +248,13 @@ export const QuestionnaireMessage = ({ clinicId, clinicName, kind }) => {
       {kind === 'already' ? (
         <>
           <h2 style={{ margin: 0, fontFamily: SERIF, fontSize: 30, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-0.015em' }}>Kuesioner ini sudah terisi.</h2>
-          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: t.muted }}>Terima kasih, jawaban untuk link ini sudah kami terima sebelumnya.</p>
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: t.muted }}>Jawaban untuk link ini sudah kami terima.</p>
         </>
       ) : (
         <>
           <h2 style={{ margin: 0, fontFamily: SERIF, fontSize: 32, lineHeight: 1.12, fontWeight: 600, letterSpacing: '-0.015em' }}>Terima kasih atas masukan Anda.</h2>
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, color: t.muted }}>
-            Terima kasih telah mempercayakan pemulihan Anda kepada <strong style={{ color: t.ink }}>{name}</strong>. Semoga lekas membaik dan sehat selalu.
+            Terima kasih. Semoga lekas pulih.
           </p>
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5, fontWeight: 600 }}>Salam Sehat,<br />{name}</p>
         </>

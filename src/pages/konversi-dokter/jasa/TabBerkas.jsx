@@ -53,8 +53,8 @@ const TabBerkas = ({
         <p className="font-semibold text-app-ink">{sibuk ? `Membaca ${sibuk}` : (tanpaPdf ? 'Daftar tindakan dari terapis swasta' : `Masukkan semua berkas ${bulanLabel(bulan)} sekaligus`)}</p>
         <p className="mx-auto mt-1 max-w-md text-sm text-app-muted">
           {tanpaPdf
-            ? 'Excel yang biasa, untuk membagi swasta dan ranap per terapis. Kalau ada sebagian PDF, masukkan juga, angkanya menggantikan perkiraan.'
-            : 'PDF jasa dokter per pasien dan Excel daftar tindakan dari terapis swasta. Jenisnya dikenali dari judul.'}
+            ? 'Dibagi per terapis dari Excel. PDF menggantikan perkiraan.'
+            : 'PDF jasa dokter dan Excel tindakan terapis swasta.'}
         </p>
         <input ref={ref} type="file" multiple accept=".pdf,.xlsx,.xls" className="hidden" onChange={(e) => { kirim(e.target.files); e.target.value = ''; }} />
         <Button className="mt-4" disabled={!!sibuk} onClick={() => ref.current?.click()}>Pilih berkas</Button>
@@ -155,11 +155,11 @@ const TabBerkas = ({
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-sm text-app-muted">{tanpaPdf ? 'Dibagi menurut tarif tindakan' : 'Sudah dicocokkan dengan PDF'}, hasilnya di Terapis swasta. Untuk mengganti, masukkan Excel yang baru.</p>
+            <p className="mt-2 text-sm text-app-muted">{tanpaPdf ? 'Dibagi menurut tarif tindakan' : 'Sudah dicocokkan dengan PDF'}.</p>
           </>
         ) : (
           <p className="text-sm text-app-muted">
-            Belum ada. Pakai Excel yang biasa: satu lembar per jenis (BPJS, non BPJS, tunai, ranap) dengan kolom registrasi, tindakan, dan keterangan nama fisioterapis. Tanpa Excel, nama bisa dipilih satu per satu di Terapis swasta.
+            Belum ada. Kolom wajib: registrasi, tindakan, nama fisioterapis.
           </p>
         )}
       </FinanceTile>

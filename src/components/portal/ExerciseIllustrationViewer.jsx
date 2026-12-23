@@ -6,7 +6,7 @@ export default function ExerciseIllustrationViewer({ title, images }) {
   const [failedUrl, setFailedUrl] = useState(null);
   const touch = useRef(null);
   if (!images) return <p role="status">Memuat ilustrasi...</p>;
-  if (!images.length) return <p role="status">Ilustrasi belum bisa dimuat. Ikuti instruksi di bawah.</p>;
+  if (!images.length) return <p role="status">Ilustrasi belum bisa dimuat.</p>;
   const index = Math.min(active, images.length - 1);
   const image = images[index];
   const move = (delta) => setActive(Math.max(0, Math.min(images.length - 1, index + delta)));
@@ -21,7 +21,7 @@ export default function ExerciseIllustrationViewer({ title, images }) {
           touch.current = null;
         }}>
         {loadedUrl !== image.url && failedUrl !== image.url && <p role="status">Memuat gambar...</p>}
-        {failedUrl === image.url ? <p role="alert">Gambar belum bisa dimuat. Buka kembali halaman latihan untuk mencoba lagi.</p> :
+        {failedUrl === image.url ? <p role="alert">Gambar belum bisa dimuat. Buka lagi halaman ini.</p> :
           <img key={image.url} src={image.url} alt={`${title}, tahap ${image.step_number}`}
             decoding="async" style={{ display: 'block', width: '100%', maxHeight: '65vh', objectFit: 'contain' }}
             onLoad={() => setLoadedUrl(image.url)} onError={() => setFailedUrl(image.url)} />}
