@@ -322,9 +322,6 @@ const RotasiPatients = () => {
       <div className="rotasi-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Data Pasien</h1>
-          <p style={{ color: '#64748b', margin: '4px 0 0' }}>
-            Semua pasien yang pernah/akan ikut rotasi. Pasien baru bisa ditambahkan kapan saja.
-          </p>
         </div>
         <button onClick={openAdd} style={S.btnPrimary}>+ Tambah Pasien</button>
       </div>

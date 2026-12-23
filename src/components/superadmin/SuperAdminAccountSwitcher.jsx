@@ -115,7 +115,6 @@ const SuperAdminAccountSwitcher = () => {
         >
           <div className="px-4 pt-3 pb-2 border-b border-app-border">
             <p className="text-sm font-bold text-app-ink">Pindah Akun</p>
-            <p className="text-xs text-app-muted">Lihat tampilan sebagai owner klinik</p>
             <div className="relative mt-2">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-app-muted" />
               <input

@@ -337,7 +337,6 @@ const UnmatchedRecapPicker = ({ row, allRecaps, mutasiChecks, onCheck, onLoad, m
       <div className="space-y-2">
         <p className="text-xs font-semibold text-amber-700">Pilih transaksi daily recap yang cocok:</p>
         <p className="text-xs text-slate-500">Tidak ada recap di tanggal {row.tgl_masuk} / {row.tgl_transaksi}.</p>
-        <p className="text-xs text-slate-500">Cari di panel "Semua Transaksi Daily Recap" di bawah.</p>
       </div>
     );
   }
@@ -470,7 +469,7 @@ const DebitSettlementDetail = ({ settlement, mutasiNominal, selisih, clinicId })
         {loading ? (
           <p className="text-xs text-slate-500">Memuat...</p>
         ) : !patients?.length ? (
-          <p className="text-xs text-slate-500">Belum ada pasien yang di-Auto Match untuk settlement ini. Buka tab Debit EDC untuk cocokkan.</p>
+          <p className="text-xs text-slate-500">Belum ada pasien cocok. Buka tab Debit EDC.</p>
         ) : (
           <table className="w-full text-xs">
             <thead>
@@ -509,7 +508,6 @@ const MonthStatusGrid = ({ uploadedMonths, onSelectMonth, selectedMonth }) => {
           <Calendar className="w-4 h-4 text-app-accent-bright" />
           Status Upload per Bulan
         </CardTitle>
-        <p className="text-xs text-slate-500">Klik bulan untuk melihat transaksi yang sudah tersimpan</p>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -1034,9 +1032,6 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
 
       toast({
         title: 'Berhasil disimpan',
-        description: skippedCount > 0
-          ? `${insertedCount} transaksi baru tersimpan, ${csvRows.length - insertedCount} transaksi duplikat dilewati.`
-          : `${insertedCount} transaksi tersimpan ke database.`,
       });
       setCsvRows([]);
       setFileName('');
@@ -1057,7 +1052,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
 
   // Delete upload
   const handleDeleteUpload = async (uploadId) => {
-    if (!await confirmAction('Hapus data upload ini beserta semua transaksinya?')) return;
+    if (!await confirmAction('Hapus unggahan ini dan semua transaksinya?')) return;
     const { error } = await supabase.from('bsi_mutasi_uploads').delete().eq('id', uploadId).eq('clinic_id', clinicId);
     if (error) { toast({ variant: 'destructive', title: 'Gagal hapus', description: error.message }); return; }
     toast({ title: 'Berhasil dihapus' });
@@ -1935,8 +1930,8 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
             </h2>
             <p className="text-sm text-slate-500 mt-0.5">
               {readOnly
-                ? 'Crosscheck transaksi mutasi BSI dengan Daily Recap.'
-                : 'Upload dan simpan mutasi rekening BSI, lalu cocokkan dengan Daily Recap.'}
+                ? 'Cocokkan mutasi BSI dengan Daily Recap.'
+                : 'Unggah mutasi BSI, lalu cocokkan.'}
             </p>
           </div>
         </div>
@@ -2180,7 +2175,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
                   </div>
                 ) : (
                   <div className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-app-sm px-3 py-2">
-                    Pilih bulan di grid atas untuk melihat transaksi tersimpan, atau upload CSV baru di tab Upload.
+                    Pilih bulan, atau unggah CSV di tab Upload.
                   </div>
                 )}
 
@@ -2446,7 +2441,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
           {reconciled.length === 0 && savedTransactions.length === 0 && (
             <div className="text-center py-12 text-slate-500">
               <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p>Pilih bulan di grid atas untuk mulai crosscheck.</p>
+              <p>Pilih bulan di atas.</p>
             </div>
           )}
         </div>
@@ -2479,8 +2474,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
                 </label>
               </div>
               <p className="text-xs text-slate-500 mt-2">
-                Menampilkan settlement bulan <strong>{MONTH_NAMES[parseInt(debitFilterMonth.split('-')[1]) - 1]} {debitFilterMonth.split('-')[0]}</strong>.
-                {' '}Upload PDF "Ringkasan Tagihan" atau CSV "Merchant Statement" EDC BSI. Bisa pilih banyak file sekaligus, boleh campur PDF & CSV.
+                {MONTH_NAMES[parseInt(debitFilterMonth.split('-')[1]) - 1]} {debitFilterMonth.split('-')[0]}. PDF "Ringkasan Tagihan" atau CSV "Merchant Statement", bisa banyak.
               </p>
             </CardContent>
           </Card>
@@ -2608,7 +2602,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
                                       )}
                                       onClick={async () => {
                                         if (!isChecked && isUsedElsewhere) {
-                                          if (!await confirmAction(`Pasien ini sudah dicentang di settlement tanggal ${usage.reportDate || '-'}. Pindahkan ke settlement ini?`)) return;
+                                          if (!await confirmAction(`Sudah dicentang di settlement ${usage.reportDate || '-'}. Pindahkan ke sini?`)) return;
                                         }
                                         handleDebitCheck(entry, recap, !isChecked);
                                       }}
@@ -2688,7 +2682,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
                   </select>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-2">Cek daily recap (QRIS/Debit/Transfer) mana yang belum ketemu pasangannya di mutasi rekening BSI ataupun settlement EDC.</p>
+              <p className="text-xs text-slate-500 mt-2">Recap yang belum ketemu di mutasi atau settlement.</p>
             </CardContent>
           </Card>
 
@@ -2787,9 +2781,7 @@ const BSIMutasiReconciliation = ({ readOnly = false }) => {
       <div className="flex items-start gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-app-sm px-3 py-2.5">
         <Info className="w-4 h-4 shrink-0 text-slate-500 mt-0.5" />
         <span>
-          <strong>Catatan:</strong> QRIS dicocokkan berdasarkan tanggal scan QR (dari deskripsi) +/-Rp 15.000.
-          Debit dicocokkan berdasarkan nominal +/-Rp 20.000 tanpa filter tanggal.
-          Transfer dicocokkan berdasarkan tanggal masuk rekening dengan nominal exact.
+          QRIS: tanggal scan, ±Rp 15.000. Debit: ±Rp 20.000. Transfer: nominal persis.
         </span>
       </div>
     </div>

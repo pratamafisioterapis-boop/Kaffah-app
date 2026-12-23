@@ -71,7 +71,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch subcategories:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load categories." });
+      toast({ variant: "destructive", title: "Kategori gagal dimuat" });
     }
   };
 
@@ -88,7 +88,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch bank accounts:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load bank accounts." });
+      toast({ variant: "destructive", title: "Rekening gagal dimuat" });
     }
   };
 
@@ -106,7 +106,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.amount || !form.category || !form.sub_category || !form.transaction_date || !form.bank_account_id) {
-      toast({ variant: "destructive", title: "Missing Fields", description: "Please fill in all required fields including Sub Category and Bank Account." });
+      toast({ variant: "destructive", title: "Data belum lengkap", description: "Isi semua yang wajib, termasuk sub kategori dan rekening." });
       return;
     }
 
@@ -116,13 +116,13 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (isEditMode) {
         const { error } = await updateAdminExpense(initialData.id, form);
         if (error) throw error;
-        toast({ title: "Expense Updated", description: "Expense record updated successfully." });
+        toast({ title: 'Pengeluaran diperbarui.' });
       } else {
         const currentTime = format(new Date(), 'HH:mm:ss');
         const payload = { ...form, input_time: currentTime };
         const { error } = await createAdminExpense(payload);
         if (error) throw error;
-        toast({ title: "Expense Recorded", description: "Successfully added new expense record." });
+        toast({ title: 'Pengeluaran tercatat.' });
       }
 
       if (!isEditMode) {
@@ -141,7 +141,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (onSuccess) onSuccess();
 
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: error.message || "Failed to save expense." });
+      toast({ variant: "destructive", title: "Pengeluaran gagal disimpan", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -180,7 +180,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
           options={subcategories}
           value={form.sub_category}
           onChange={handleSubCategoryChange}
-          placeholder="Select sub category..."
+          placeholder="Pilih sub kategori"
           allowCreate={false} 
           notFoundText="No sub category found."
         />
@@ -193,7 +193,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
           value={form.category}
           readOnly
           className="bg-slate-50 text-slate-500 cursor-not-allowed"
-          placeholder="Main category will appear here..."
+          placeholder="Terisi otomatis"
         />
       </div>
 
@@ -203,7 +203,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
           options={bankAccounts}
           value={form.bank_account_id}
           onChange={(val) => setForm({...form, bank_account_id: val, paid_from_petty: /cash|tunai/i.test(bankNames[val] || '') ? form.paid_from_petty : false})}
-          placeholder="Select bank account..."
+          placeholder="Pilih rekening"
           allowCreate={false} 
           notFoundText="No bank account found."
         />
@@ -219,7 +219,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
           />
           <span>
             <span className="font-medium">Dibayar dari kas kecil</span>
-            <span className="block text-xs text-slate-600">Mengurangi sisa kas kecil, lalu dipotong dari setoran pendapatan berikutnya.</span>
+            <span className="block text-xs text-slate-600">Mengurangi kas kecil, lalu dipotong dari setoran berikutnya.</span>
           </span>
         </label>
       )}
@@ -228,7 +228,7 @@ const AdminExpenseForm = ({ onSuccess, onCancel, initialData = null }) => {
         <Label htmlFor="description">Description</Label>
         <Input 
           id="description" 
-          placeholder="Enter description..."
+          placeholder="Mis. beli tisu"
           value={form.description}
           onChange={(e) => setForm({...form, description: e.target.value})}
         />

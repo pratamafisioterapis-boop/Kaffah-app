@@ -395,7 +395,7 @@ export const PackageRecapsContent = () => {
 
     return (
         <div className="space-y-6">
-            <PageHero image="/hero/clinara-package-hero.webp" title="Rekap" highlight="Paket" description="Kelola status dan riwayat paket pasien." />
+            <PageHero image="/hero/clinara-package-hero.webp" title="Rekap" highlight="Paket" />
 
             {renewalOn && (
                 <div className="flex justify-end">

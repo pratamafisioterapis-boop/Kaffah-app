@@ -57,7 +57,7 @@ const FollowUpFeedbackPanel = ({ days = 30 }) => {
     <div className="space-y-3 rounded-app-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
       <div>
         <h3 className="font-semibold text-slate-900">Hasil follow-up WA · {days} hari terakhir</h3>
-        <p className="text-xs text-slate-500">Dibaca otomatis dari balasan pasien. Tidak ada pesan yang dikirim dari sini.</p>
+        <p className="text-xs text-slate-500">Dibaca otomatis dari balasan pasien.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -59,7 +59,7 @@ export const AppointmentStateProvider = ({ children }) => {
 
     } catch (err) {
       console.error("Update failed:", err);
-      toast({ variant: "destructive", title: "Update Failed", description: err.message });
+      toast({ variant: "destructive", title: "Booking gagal diperbarui", description: err.message });
       return { success: false, error: err };
     } finally {
       setIsSyncing(false);
@@ -86,7 +86,7 @@ export const AppointmentStateProvider = ({ children }) => {
       return { success: true };
     } catch (err) {
       console.error("Delete failed:", err);
-      toast({ variant: "destructive", title: "Delete Failed", description: err.message });
+      toast({ variant: "destructive", title: "Booking gagal dihapus", description: err.message });
       return { success: false, error: err };
     } finally {
       setIsSyncing(false);
@@ -101,7 +101,7 @@ export const AppointmentStateProvider = ({ children }) => {
       setLastSyncTime(new Date());
     } catch (err) {
       console.error("Manual sync failed:", err);
-      toast({ variant: "destructive", title: "Sync Failed", description: "Could not synchronize appointment data." });
+      toast({ variant: "destructive", title: "Jadwal gagal dimuat" });
     } finally {
       setIsSyncing(false);
     }

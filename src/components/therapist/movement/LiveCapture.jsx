@@ -325,7 +325,7 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
           <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-6 text-center text-white">
             <Camera className="h-10 w-10 text-app-accent-soft" />
             <p className="text-lg font-extrabold">Kamera langsung</p>
-            <p className="max-w-xs text-sm text-slate-300">Taruh HP di penyangga setinggi pinggul. Aplikasi akan menunjukkan apakah posisi dan sudutnya sudah pas sebelum merekam.</p>
+            <p className="max-w-xs text-sm text-slate-300">Taruh HP di penyangga setinggi pinggul.</p>
             <Button className="mt-1 h-12 rounded-2xl px-6 font-extrabold" onClick={() => openCamera()}>Buka kamera</Button>
           </div>
         )}
@@ -345,7 +345,7 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
           <div className="absolute inset-x-0 bottom-0 bg-emerald-100/95 p-3 text-center text-sm font-bold text-emerald-900">Posisi sudah pas{kind === 'posture' ? ', mengambil otomatis…' : ''}</div>
         )}
         {phase === 'recording' && hud.fps > 0 && hud.fps < 20 && (
-          <div className="absolute inset-x-0 bottom-0 bg-amber-100/95 p-2 text-center text-xs font-bold text-amber-900">Perangkat terbaca {hud.fps} frame/dtk; hasil kurang rinci.</div>
+          <div className="absolute inset-x-0 bottom-0 bg-amber-100/95 p-2 text-center text-xs font-bold text-amber-900">Hanya {hud.fps} frame/dtk, hasil kurang rinci.</div>
         )}
       </div>
 

@@ -16,6 +16,19 @@ Peringatan cepat:
 - Jangan menulis API key/token ke repo.
 - Ubah nomor/provider/alur WA → perbarui `docs/WA_PROVIDERS.md` di commit yang sama.
 
+## Teks di UI (WAJIB dibaca sebelum menambah atau mengubah teks)
+
+**Jangan tambahkan teks penjelasan di UI kecuali tanpa teks itu user bisa salah mengisi atau salah bertindak.**
+
+- **Hapus** deskripsi yang hanya mengulang judul, label, atau tombol (halaman, kartu, dialog, toast).
+- **Ringkas** yang masih perlu: satu kalimat, sekitar 10 kata.
+- **Pindahkan** penjelasan yang jarang dibutuhkan ke ikon "i": `<InfoTip>…</InfoTip>` dari `@/components/ui/info-tip` (diketuk di HP).
+- **Pertahankan** peringatan yang tidak bisa dibatalkan, syarat isian, dan keterangan yang mencegah salah bayar, salah kirim, atau salah pasien.
+- Setiap isian punya label. Placeholder hanya contoh isi, bukan pengganti label. Jangan hapus `aria-label`.
+- Toast sukses cukup judul yang menyebut hasilnya ("Tarif disimpan"), tanpa "Berhasil" ditambah kalimat yang sama. Toast gagal menyebut apa yang gagal.
+- Bahasa Indonesia, istilah sama untuk hal yang sama. Jangan sebut detail teknis (nama tabel, cron, API) kepada user.
+- Dialog tanpa `DialogDescription`: beri `aria-describedby={undefined}` pada `DialogContent`.
+
 ## Deploy edge function (WAJIB: selalu dari `main`)
 
 Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain

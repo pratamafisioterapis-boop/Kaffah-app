@@ -76,7 +76,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
         toast({ variant: "destructive", title: "Error", description: result.error.message });
     } else {
         setConfig(nextConfig);
-        toast({ title: "Tersimpan", description: successMessage || "Konfigurasi jadwal berhasil disimpan." });
+        toast({ title: 'Konfigurasi jadwal berhasil disimpan.' });
         if (onSave) onSave();
     }
     setSaving(false);
@@ -106,7 +106,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
 
        <div className="pt-2 border-t border-slate-200">
            {category === 'booking_appointment' && (
-               <p className="text-sm text-slate-500 italic">Pesan akan dikirim segera setelah booking dibuat.</p>
+               <p className="text-sm text-slate-500 italic">Dikirim segera setelah booking.</p>
            )}
 
            {category === 'follow_up' && (
@@ -141,7 +141,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           <Trash2 className="w-3 h-3 mr-1" />
                           Hapus Jadwal
                        </Button>
-                       <span className="text-xs text-slate-500 w-full">Pesan follow up dibuat & masuk antrian pada jam ini setiap hari</span>
+                       <span className="text-xs text-slate-500 w-full">Dibuat setiap hari pada jam ini.</span>
                    </div>
                    <div className="flex items-center gap-3">
                        <Label>Jam Kirim ke Watzpad ({tz})</Label>
@@ -151,7 +151,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           value={config.timing_value?.send_time || "07:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, send_time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan follow up dikirim otomatis pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dikirim otomatis pada jam ini.</span>
                    </div>
                </div>
            )}
@@ -187,7 +187,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           value={config.timing_value?.time || "08:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan masuk antrian pada jam ini, kirim manual</span>
+                       <span className="text-xs text-slate-500">Masuk antrian pada jam ini, kirim manual.</span>
                    </div>
                </div>
            )}
@@ -202,7 +202,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           value={config.timing_value?.time || "06:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan dibuat & masuk antrian pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dibuat pada jam ini.</span>
                    </div>
                    <div className="flex items-center gap-3">
                        <Label>Jam Kirim ke Watzpad ({tz})</Label>
@@ -212,7 +212,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           value={config.timing_value?.send_time || "07:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, send_time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan dikirim otomatis via WhatsApp pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dikirim otomatis pada jam ini.</span>
                    </div>
                </div>
            )}

@@ -86,7 +86,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-xl">
         <DialogHeader>
           <DialogTitle>Ubah data kasus</DialogTitle>
-          <DialogDescription>Perbaiki tanggal atau nama kasus yang salah. Pengukuran yang sudah dicatat tidak berubah.</DialogDescription>
+          <DialogDescription>Pengukuran yang tercatat tidak berubah.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -131,7 +131,7 @@ const PostopEpisodeEditDialog = ({ open, onClose, episode, onSaved }) => {
           </div>
           {form.procedure_code !== episode.procedure_code && (
             <p className="col-span-2 rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Prosedur berganti: template fase ikut diganti dan fase aktual direset. Tetapkan lagi fase aktual setelah ini.
+              Template fase diganti. Tetapkan lagi fase aktual.
             </p>
           )}
         </div>

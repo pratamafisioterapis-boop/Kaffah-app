@@ -78,7 +78,6 @@ const PackageHistoryModal = ({ isOpen, onClose, packageData }) => {
                     <DialogHeader className="flex flex-row items-center justify-between">
                         <div>
                             <DialogTitle className="text-base sm:text-xl font-bold text-slate-900">Riwayat Penggunaan Paket</DialogTitle>
-                            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1">Detail penggunaan sesi paket perawatan.</p>
                         </div>
                         {/* Native Close is used by DialogContent but we can hide it via CSS if needed, usually it's absolute top-right */}
                     </DialogHeader>
@@ -162,7 +161,7 @@ const PackageHistoryModal = ({ isOpen, onClose, packageData }) => {
                                     </div>
                                     <div>
                                         <p className="font-semibold text-slate-900 text-base">Tidak ada riwayat penggunaan</p>
-                                        <p className="text-sm text-slate-500 mt-1 max-w-xs mx-auto">Paket ini belum pernah digunakan untuk kunjungan perawatan.</p>
+                                        <p className="text-sm text-slate-500 mt-1 max-w-xs mx-auto">Belum pernah dipakai.</p>
                                     </div>
                                 </div>
                             ) : (
@@ -222,7 +221,7 @@ const PackageHistoryModal = ({ isOpen, onClose, packageData }) => {
                                                     </div>
                                                     <div>
                                                         <p className="font-semibold text-slate-900 text-base">Tidak ada riwayat penggunaan</p>
-                                                        <p className="text-sm text-slate-500 mt-1 max-w-xs mx-auto">Paket ini belum pernah digunakan untuk kunjungan perawatan.</p>
+                                                        <p className="text-sm text-slate-500 mt-1 max-w-xs mx-auto">Belum pernah dipakai.</p>
                                                     </div>
                                                 </div>
                                             </td>

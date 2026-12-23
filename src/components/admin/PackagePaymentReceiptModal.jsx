@@ -221,7 +221,7 @@ const PackagePaymentReceiptModal = ({ isOpen, onClose, paymentId, clinicId, onCh
               <div className="space-y-2 rounded-md border border-red-200 bg-red-50 p-3">
                 <Label>Alasan pembatalan (wajib)</Label>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Mis. salah input nominal" />
-                <p className="text-xs text-red-800">Hanya bisa selama paket baru belum dipakai pada kunjungan. Paket baru akan dihapus.</p>
+                <p className="text-xs text-red-800">Hanya bila paket baru belum dipakai. Paket baru akan dihapus.</p>
                 <Button type="button" variant="destructive" size="sm" onClick={handleVoid} disabled={busy}>Batalkan pembayaran</Button>
               </div>
             )}

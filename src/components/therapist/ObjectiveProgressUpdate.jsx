@@ -128,7 +128,7 @@ const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
   return (
     <div className="space-y-4 pb-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">Klik perubahan kondisi pasien dibanding terapi sebelumnya. Yang tidak diklik tidak ikut ditulis.</p>
+        <p className="text-xs text-slate-500">Yang tidak diklik tidak ditulis.</p>
         <button type="button" onClick={reset} disabled={count === 0} className="flex shrink-0 items-center gap-1 text-xs text-slate-500 hover:text-rose-600 disabled:opacity-40">
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -198,7 +198,7 @@ const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
           placeholder="Klik perubahan di atas, barisnya muncul di sini."
           className="block w-full resize-y rounded-app border border-app-accent/15 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-800 outline-none focus:ring-2 focus:ring-app-accent/25"
         />
-        <p className="mt-1 text-xs text-slate-500">Ditambahkan sebagai baris "Update Kondisi" di akhir Objective (menggantikan baris lama bila sudah ada).</p>
+        <p className="mt-1 text-xs text-slate-500">Ditambahkan di akhir Objective.</p>
       </div>
 
       <Button type="button" onClick={apply} disabled={!finalLine.trim()} className="h-11 w-full gap-2 rounded-app bg-app-accent text-sm font-semibold hover:bg-app-accent-hover">

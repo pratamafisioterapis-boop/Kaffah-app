@@ -92,7 +92,7 @@ const MouAuthGate = ({ therapist, children }) => {
     setCode('');
     setCooldown(RESEND_COOLDOWN_S);
     runCooldownTimer();
-    toast({ title: 'Kode Terkirim', description: `Kode verifikasi telah dikirim ke ${maskEmail(verifyEmail)}. Gunakan kode dari email terbaru — kode sebelumnya tidak berlaku lagi.` });
+    toast({ title: `Kode dikirim ke ${maskEmail(verifyEmail)}`, description: 'Pakai email terbaru.' });
   };
 
   const handleVerify = async () => {
@@ -109,7 +109,7 @@ const MouAuthGate = ({ therapist, children }) => {
 
     localStorage.setItem(sessionKey(therapist.id), String(Date.now() + SESSION_TTL_MS));
     setVerified(true);
-    toast({ title: 'Terverifikasi', description: 'Dokumen MOU Anda sudah bisa diakses.' });
+    toast({ title: 'Terverifikasi' });
   };
 
   if (verified) return children;
@@ -125,7 +125,7 @@ const MouAuthGate = ({ therapist, children }) => {
             <div>
               <h3 className="font-semibold text-slate-800">Verifikasi Diperlukan</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Untuk membuka dokumen MOU, masukkan kode verifikasi yang dikirim ke email Anda
+                Masukkan kode yang dikirim ke email Anda
                 {verifyEmail && <> (<span className="font-medium text-slate-600">{maskEmail(verifyEmail)}</span>)</>}.
               </p>
             </div>
@@ -136,7 +136,7 @@ const MouAuthGate = ({ therapist, children }) => {
             </Button>
 
             <div className="space-y-3">
-              <Input
+              <Input aria-label="Kode verifikasi"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"

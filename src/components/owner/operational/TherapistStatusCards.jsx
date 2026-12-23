@@ -113,7 +113,7 @@ const TherapistStatusCards = ({
           {dateRange?.startDate && dateRange?.endDate && (
             <p
               className="text-xs text-slate-500 mt-0.5 whitespace-nowrap"
-              title="SOAP & data pasien mengikuti periode ini"
+              title="Mengikuti periode ini"
             >
               Periode {formatShortDate(dateRange.startDate)} – {formatShortDate(dateRange.endDate)}
             </p>

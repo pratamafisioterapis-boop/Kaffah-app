@@ -158,7 +158,7 @@ const ReminderConfirmationWidgetInner = () => {
           <DialogHeader>
             <DialogTitle>Tanpa Konfirmasi ({unconfirmed.length})</DialogTitle>
             <DialogDescription>
-              Pasien yang sudah dikirimi reminder hari ini tetapi belum membalas.
+              Sudah dikirimi reminder, belum membalas.
             </DialogDescription>
           </DialogHeader>
           {unconfirmed.length === 0 ? (

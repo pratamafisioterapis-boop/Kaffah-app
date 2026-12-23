@@ -97,7 +97,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
     return (
       <div className="text-center py-10 bg-slate-50 rounded-app border border-slate-200">
         <p className="text-red-500 font-medium">{error}</p>
-        <p className="text-sm text-slate-500 mt-2">Pastikan akun Anda terhubung dengan data terapis.</p>
+        <p className="text-sm text-slate-500 mt-2">Akun ini belum terhubung ke data terapis.</p>
         <Button onClick={loadData} variant="outline" className="mt-4">
             <RefreshCcw className="w-4 h-4 mr-2" /> Coba Lagi
         </Button>

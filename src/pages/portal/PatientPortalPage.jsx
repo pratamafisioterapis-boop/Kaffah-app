@@ -127,7 +127,7 @@ const Gate = ({ branding, onVerify, notice, install }) => {
       <Topo />
       <div className="logo"><Mark clinic={branding} />{branding.clinic_name}</div>
       <h1>Pemulihan Anda punya peta.</h1>
-      <p className="lead">Lihat fase pemulihan Anda, target yang sedang dikejar, dan latihan hari ini, langsung dari terapis Anda.</p>
+      <p className="lead">Fase pemulihan, target, dan latihan dari terapis Anda.</p>
       <ul className="gate-points">
         {['Fase dan target terapi yang jelas', 'Grafik nyeri dari sesi ke sesi', 'Chat langsung dengan terapis'].map((t) => (
           <li key={t}><i><Check size={16} strokeWidth={2.6} aria-hidden="true" /></i>{t}</li>
@@ -270,7 +270,6 @@ const HomeTab = ({ home, goals, go, onLogout, install, canBook }) => {
           ) : canBook ? (
             <section className="card">
               <h3>Belum ada jadwal sesi</h3>
-              <p className="muted" style={{ margin: '6px 0 16px' }}>Pilih hari dan jam terapi berikutnya.</p>
               <button className="btn" onClick={() => go('book')}><CalendarPlus size={20} aria-hidden="true" />Booking jadwal</button>
             </section>
           ) : null}
@@ -415,7 +414,7 @@ const PhaseTimeline = ({ goals }) => {
           );
         })}
       </div>
-      <p className="muted small" style={{ marginTop: 14 }}>Fase dihitung dari rata-rata progres target terapi yang dicatat terapis.</p>
+      <p className="muted small" style={{ marginTop: 14 }}>Dari rata-rata progres target terapi.</p>
     </section>
   );
 };
@@ -557,7 +556,7 @@ const PostopRecovery = ({ data }) => {
           })}
         </ul>
       )}
-      {measures.length === 0 && <p className="muted" style={{ margin: '12px 0 0' }}>Hasil pengukuran akan tampil di sini setelah terapis mencatatnya.</p>}
+      {measures.length === 0 && <p className="muted" style={{ margin: '12px 0 0' }}>Tampil setelah terapis mencatatnya.</p>}
     </section>
   );
 };
@@ -586,7 +585,7 @@ const ProgressTab = ({ data, goals, complaint, postop }) => {
                   <div className="vas-big"><b className="num">{last.vas}</b><span className="muted">/10 terakhir</span></div></div>
                 {vasPts.length > 1 && first.vas > last.vas && <span className="pill ok">Turun {first.vas - last.vas} poin</span>}
               </div>
-            ) : <p className="muted" style={{ margin: 0 }}>Nilai nyeri akan tampil setelah terapis mencatatnya saat sesi.</p>}
+            ) : <p className="muted" style={{ margin: 0 }}>Tampil setelah terapis mencatatnya.</p>}
             <VasChart entries={entries} />
           </section>
         </div>
@@ -598,7 +597,7 @@ const ProgressTab = ({ data, goals, complaint, postop }) => {
       {history.length > 0 && (
         <section className="card">
           <h3 style={{ marginBottom: 4 }}>Riwayat diagnosa</h3>
-          <p className="muted" style={{ margin: '0 0 16px' }}>Setiap diagnosa baru mencatat perkembangan dari awal.</p>
+          <p className="muted" style={{ margin: '0 0 16px' }}>Perkembangan dihitung per diagnosa.</p>
           <ul className="tl">
             {history.map((h) => (
               <li key={h.no}>
@@ -698,7 +697,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
   return (
     <div className="pp-pad" style={{ paddingTop: TOP_PAD }}>
       <PageHead title="Program latihan" sub={therapist ? `Dari ${shortName(therapist)}. Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.` : 'Berhenti jika nyeri lebih dari 5/10 dan kabari terapis.'} />
-      {items.length === 0 && <div className="card muted">Terapis belum memberi latihan. Latihan akan tampil di sini setelah sesi berikutnya.</div>}
+      {items.length === 0 && <div className="card muted">Terapis belum memberi latihan.</div>}
       {items.length > 0 && (
         <section className="card row ring-card">
           <svg className="pp-ring" viewBox="0 0 84 84" role="img" aria-label={`${doneCount} dari ${items.length} latihan selesai`}>
@@ -707,7 +706,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
             <text x="42" y="48" textAnchor="middle">{doneCount}/{items.length}</text>
           </svg>
           <div className="sp"><b className="ring-title">{left === 0 ? 'Program hari ini tuntas' : `${left} latihan lagi`}</b>
-            <p className="muted small">Lakukan 1× sehari. Ketuk bulatan setelah selesai, ketuk nama latihan untuk cara melakukannya.</p></div>
+            <p className="muted small">1× sehari. Ketuk bulatan setelah selesai.</p></div>
         </section>
       )}
       <div className="ex-grid">
@@ -731,7 +730,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
                   {e.has_video && (
                     <div className="player">
                       {url ? <video key={url} src={url} controls playsInline preload="metadata" onError={() => loadUrl(e.exercise_id, true)} />
-                        : url === null ? <span>Video belum bisa diputar. Ikuti langkah di bawah ini.</span>
+                        : url === null ? <span>Video belum bisa diputar.</span>
                         : <span>Memuat video...</span>}
                     </div>
                   )}
@@ -760,7 +759,7 @@ const ProgramTab = ({ session, items, therapist, onToggle }) => {
               ))}
             </div>
             <div className="fb-l"><span>Tidak nyeri</span><span>Nyeri hebat</span></div>
-            <textarea value={fbNote} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional)" onChange={(ev) => setFbNote(ev.target.value)} />
+            <textarea aria-label="Catatan" value={fbNote} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional)" onChange={(ev) => setFbNote(ev.target.value)} />
             <button className="ex-timer" onClick={() => submitFb(true)}>Simpan &amp; tandai selesai</button>
             <button className="fb-skip" onClick={() => submitFb(false)}>Lewati</button>
           </div>
@@ -805,7 +804,7 @@ const FeedbackTab = ({ token, history, onSubmit }) => {
           <section className="card ok-card">
             <span className="done-mark"><Check size={30} strokeWidth={2.6} aria-hidden="true" /></span>
             <h3>Laporan terkirim</h3>
-            <p className="muted">Terapis akan membacanya sebelum sesi berikutnya. Bila nyeri memburuk, kabari lewat Chat.</p>
+            <p className="muted">Dibaca terapis sebelum sesi berikutnya. Memburuk? Kabari lewat Chat.</p>
             <button className="btn ghost" onClick={() => setSent(false)}>Kirim laporan lain</button>
           </section>
         ) : (
@@ -889,7 +888,7 @@ const BookingTab = ({ token, session, onBack, onBooked, onUnauthorized }) => {
           <span className="done-mark"><CalendarCheck size={30} strokeWidth={2} aria-hidden="true" /></span>
           <h2>Jadwal terbooking</h2>
           <p className="done-when">{fmtDate(done.appointment_date, { weekday: 'long', day: 'numeric', month: 'long' })}, {fmtTime(done.appointment_date)}</p>
-          <p className="muted">Bersama {shortName(done.therapist)}. Klinik menerima pemberitahuan booking Anda.</p>
+          <p className="muted">Bersama {shortName(done.therapist)}. Klinik sudah diberi tahu.</p>
           <button className="btn" onClick={onBooked}>Kembali ke beranda</button>
         </section>
       </div>
@@ -962,7 +961,7 @@ const BookingTab = ({ token, session, onBack, onBooked, onUnauthorized }) => {
           </div>
         </div>
         {!tid || !date ? (
-          <section className="card"><h3>Belum ada jadwal kosong</h3><p className="muted" style={{ margin: '6px 0 0' }}>Semua slot dua minggu ke depan terisi. Hubungi klinik lewat Chat agar dicarikan jadwal.</p></section>
+          <section className="card"><h3>Belum ada jadwal kosong</h3><p className="muted" style={{ margin: '6px 0 0' }}>Dua minggu ke depan penuh. Hubungi klinik lewat Chat.</p></section>
         ) : (
           <div>
             <div className="row" style={{ marginBottom: 10 }}><b className="sp">{fmtDate(date, { weekday: 'long', day: 'numeric', month: 'short' })}</b><span className="muted small">{onDay.length ? `${onDay.length} jam tersedia` : 'Tidak ada jam'}</span></div>
@@ -1027,10 +1026,10 @@ const ChatTab = ({ token, session, therapist, clinicName, onUnauthorized }) => {
     <>
       <div className="chat-head">
         <span className="avatar brand">{initials(shortName(therapist || clinicName || '').replace(/^Ft\.?\s*/i, ''))}</span>
-        <div className="sp"><b>{therapist ? shortName(therapist) : 'Terapis Anda'}</b><div className="muted small">Terapis Anda · balasan datang saat terapis bertugas</div></div>
+        <div className="sp"><b>{therapist ? shortName(therapist) : 'Terapis Anda'}</b><div className="muted small">Dibalas saat terapis bertugas</div></div>
       </div>
       <div className="msgs" ref={box}>
-        {msgs.length === 0 ? <p className="muted" style={{ textAlign: 'center' }}>Belum ada pesan. Tulis pertanyaan Anda di bawah.</p> : <div className="day">Percakapan</div>}
+        {msgs.length === 0 ? <p className="muted" style={{ textAlign: 'center' }}>Belum ada pesan.</p> : <div className="day">Percakapan</div>}
         {msgs.map((m, i) => (
           <div key={i} className={`m ${m.sender === 'patient' ? 'me' : 'them'}`}>{m.body}<small className="num">{fmtTime(m.at)}</small></div>
         ))}
@@ -1224,7 +1223,7 @@ const PatientPortalPage = () => {
       <div className="pp">{head}
         <div className="center"><div style={{ maxWidth: 380 }}>
           <h2 style={{ marginBottom: 8 }}>Belum bisa terhubung</h2>
-          <p className="muted" style={{ margin: '0 0 16px' }}>Periksa koneksi internet Anda. Data Anda tetap aman tersimpan.</p>
+          <p className="muted" style={{ margin: '0 0 16px' }}>Cek internet. Data Anda tetap aman.</p>
           <button className="btn" onClick={() => { setPhase('loading'); setAttempt((n) => n + 1); }}>Coba lagi</button>
         </div></div>
       </div>

@@ -17,8 +17,8 @@ import { bodyModel, bodyLabel } from '@/lib/poseAnalysis/bodyModel';
 
 const KINDS = {
   posture: { label: 'Postur', desc: 'Berdiri diam, dari depan, samping, atau belakang. Foto atau video pendek.', views: ['front', 'side', 'back'], accept: 'image/*,video/*' },
-  exercise: { label: 'Latihan', desc: 'Hitung repetisi dan nilai kualitas tiap repetisi: kedalaman, tempo, valgus, kemiringan badan, asimetri, dan penurunan kecepatan.', views: ['side', 'front', 'back'], accept: 'video/*' },
-  gait: { label: 'Jalan / lari', desc: 'Jalan atau lari treadmill. Jenisnya dikenali otomatis: lari bila ada fase melayang (kedua kaki lepas dari lantai), jalan bila selalu ada satu kaki menapak.', views: ['side', 'back', 'front'], accept: 'video/*' },
+  exercise: { label: 'Latihan', desc: 'Repetisi, kedalaman, tempo, valgus, dan asimetri.', views: ['side', 'front', 'back'], accept: 'video/*' },
+  gait: { label: 'Jalan / lari', desc: 'Jenisnya dikenali otomatis.', views: ['side', 'back', 'front'], accept: 'video/*' },
 };
 const VIEW_LABEL = { front: 'Depan', side: 'Samping', back: 'Belakang' };
 const KIND_LABEL = { posture: 'Postur', walk: 'Jalan', run: 'Lari treadmill', exercise: 'Latihan' };
@@ -274,7 +274,7 @@ const MovementAnalysisPage = () => {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
       <div className="px-1">
-        <p className="text-sm font-semibold text-app-muted">Dibaca di perangkat ini, video tidak diunggah</p>
+        <p className="text-sm font-semibold text-app-muted">Video tidak diunggah, dibaca di perangkat ini</p>
         <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Analisis Gerak</h1>
       </div>
 
@@ -306,7 +306,7 @@ const MovementAnalysisPage = () => {
                 </div>
               )}
               <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-extrabold text-app-ink">Target repetisi <span className="font-normal text-app-muted">(kamera langsung berhenti otomatis)</span></span>
+                <span className="text-sm font-extrabold text-app-ink">Target repetisi (berhenti otomatis)</span>
                 <span className="flex items-center gap-1">
                   <button type="button" aria-label="Kurangi" onClick={() => setTargetReps((n) => Math.max(1, n - 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">−</button>
                   <span className="w-8 text-center text-base font-extrabold text-app-ink">{targetReps}</span>
@@ -342,7 +342,7 @@ const MovementAnalysisPage = () => {
                     <input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={size.w} onChange={(e) => setSize({ ...size, w: e.target.value })} onBlur={saveSize} placeholder="65" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
                   </label>
                 </div>
-                <p className="text-xs text-app-muted">Siluet panduan kamera disesuaikan dengan usia, tinggi, dan berat pasien{bodyLabel(bodyModel(patient)) ? ` (${bodyLabel(bodyModel(patient))})` : ''}.</p>
+                <p className="text-xs text-app-muted">Siluet mengikuti usia, tinggi, dan berat pasien{bodyLabel(bodyModel(patient)) ? ` (${bodyLabel(bodyModel(patient))})` : ''}.</p>
               </div>
             )}
           </div>
@@ -386,7 +386,7 @@ const MovementAnalysisPage = () => {
               {mediaType === 'video' && (
                 <>
                   <div className="h-2 overflow-hidden rounded-full bg-app-soft"><div className="h-full bg-app-accent transition-[width]" style={{ width: `${progress.pct}%` }} /></div>
-                  <p className="text-xs text-app-muted">{progress.pct}% · {progress.found} dari {progress.frames} frame terbaca. Biarkan layar tetap menyala.</p>
+                  <p className="text-xs text-app-muted">{progress.pct}% · {progress.found} dari {progress.frames} frame. Biarkan layar menyala.</p>
                 </>
               )}
               <Button variant="outline" className="h-11 rounded-2xl font-bold" onClick={reset}>Batal</Button>

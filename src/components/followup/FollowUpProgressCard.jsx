@@ -30,7 +30,7 @@ const FollowUpProgressCard = ({ patientId, compact = false, showEmpty = false })
     if (!showEmpty || !loaded) return null;
     return (
       <div className="rounded-app border border-dashed border-app-border px-3 py-2 text-sm text-slate-500">
-        <span className="font-medium text-slate-700">Progres dari follow-up WA:</span> belum ada balasan pasien yang tercatat.
+        Belum ada balasan follow-up dari pasien.
       </div>
     );
   }

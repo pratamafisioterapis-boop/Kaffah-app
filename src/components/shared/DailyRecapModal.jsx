@@ -170,8 +170,7 @@ const DailyRecapModal = ({ isOpen, onClose, mode = 'add', initialData = null, on
         setSelectedParentService('');
 
         toast({
-          title: "Berhasil",
-          description: "Diagnosa berhasil ditambahkan."
+          title: 'Diagnosa berhasil ditambahkan.'
         });
 
       } catch (err) {
@@ -1339,7 +1338,7 @@ setFormData({
                 kind: 'package_extend',
                 packageId: selectedPackage.id,
                 payload: { new_end_date: String(newEndDate).slice(0, 10) },
-                description: `Perpanjang masa aktif paket sampai ${String(newEndDate).slice(0, 10)}. Berlaku setelah disetujui owner.`,
+                description: `Diperpanjang sampai ${String(newEndDate).slice(0, 10)} setelah disetujui owner.`,
             });
             return;
         }
@@ -1356,7 +1355,7 @@ setFormData({
             const { error } = await extendPackage(selectedPackage.id, diffDays);
             if (error) throw error;
             
-            toast({ title: "Berhasil", description: "Paket berhasil diperpanjang" });
+            toast({ title: 'Paket berhasil diperpanjang' });
             setShowExtendModal(false);
             
             // Refresh package info
@@ -1796,7 +1795,7 @@ setFormData({
                     }
                 }
             }
-            toast({ title: "Berhasil", description: `Data berhasil ${mode === 'add' ? 'disimpan' : 'diperbarui'}.` });
+            toast({ title: mode === 'add' ? 'Data disimpan' : 'Data diperbarui' });
             if (sfEdit) { loadRecapMeta(); refreshQuote(); }
             if (onSuccess) onSuccess();
             onClose();
@@ -1816,7 +1815,7 @@ setFormData({
                                         <Input value={formData.recap_date || ''} onChange={(e) => handleChange('recap_date', e.target.value)} disabled={sfDateLocked} />
                                         <Button variant="outline" size="icon" disabled={sfDateLocked} onClick={() => setShowDatePicker(p => !p)}><CalendarIcon className="w-4 h-4" /></Button>
                                     </div>
-                                    {sfDateLocked && <p className="text-xs text-slate-500">Tanggal sesi mengikuti appointment dan tidak dapat diubah di sini. Ubah jadwal lewat appointment.</p>}
+                                    {sfDateLocked && <p className="text-xs text-slate-500">Ubah tanggal lewat appointment.</p>}
                                     {errors.recap_date && <p className="text-xs text-red-500">{errors.recap_date}</p>}
                                     {showDatePicker && <div className="absolute z-50 mt-1"><DatePicker value={parseDateFromDisplay(formData.recap_date)} onChange={handleDateSelect} onClose={() => setShowDatePicker(false)} /></div>}
                                 </div>
@@ -1848,7 +1847,7 @@ setFormData({
                                             Pasien Baru: {formData.guest_name}
                                         </p>
                                         <p className="text-xs text-amber-700 mt-1">
-                                            Pilih pasien database di atas untuk menghubungkan data pasien.
+                                            Pilih pasien di atas.
                                         </p>
                                     </div>
                                 )}
@@ -1938,7 +1937,7 @@ setFormData({
         <div className="space-y-1">
             <Label>Tipe Layanan (otomatis dari diagnosa)</Label>
             <div className="rounded-app-sm border bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800">
-                {serviceOptions.find(o => o.value === formData.service_type)?.label || formData.service_type || 'Terisi otomatis setelah terapis memilih diagnosa'}
+                {serviceOptions.find(o => o.value === formData.service_type)?.label || formData.service_type || 'Terisi otomatis dari diagnosa'}
             </div>
         </div>
     ) : fServiceEditable;
@@ -1998,7 +1997,7 @@ setFormData({
                                             <div className="flex h-10 items-center rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700">
                                                 {therapists.find(t => t.value === formData.therapist_id)?.label || initialData?.therapist_name || '-'}
                                             </div>
-                                            <p className="text-[11px] text-slate-500">Ubah fisioterapis lewat appointment.</p>
+                                            <p className="text-[11px] text-slate-500">Ubah lewat appointment.</p>
                                         </>
                                     ) : (
                                         <>
@@ -2026,7 +2025,7 @@ setFormData({
                         placeholder="Cari metode..."
                         isLoading={loadingPaymentMethods}
                     />
-                    <p className="text-[11px] text-slate-500">Sesi paket tidak ada pembayaran terapi, jadi barang dibayar dengan metode ini.</p>
+                    <p className="text-[11px] text-slate-500">Untuk membayar barang; sesinya memakai paket.</p>
                     {goodsPaymentMethod && methodNeedsProof(goodsPaymentMethod) && renderProofPicker({
                         file: goodsProofFile,
                         savedPath: savedGoodsProofPath,
@@ -2041,7 +2040,7 @@ setFormData({
                     <p className="flex justify-between"><span>Nominal terapi</span><span>Rp {Math.round(effectiveAmount).toLocaleString('id-ID')}</span></p>
                     <p className="flex justify-between"><span>Barang</span><span>Rp {goodsTotal.toLocaleString('id-ID')}</span></p>
                     <p className="flex justify-between font-semibold text-slate-900"><span>Total dibayar pasien</span><span>Rp {(Math.round(effectiveAmount) + goodsTotal).toLocaleString('id-ID')}</span></p>
-                    <p className="text-[11px] text-slate-500">Tercatat terpisah di akuntansi dari pendapatan terapi, tampil sebagai item di invoice, dan stok gudang berkurang otomatis.</p>
+                    <p className="text-[11px] text-slate-500">Terpisah dari pendapatan terapi. Stok berkurang otomatis.</p>
                 </div>
             )}
         </div>
@@ -2091,7 +2090,7 @@ setFormData({
                                             max={todayWitaYmd}
                                             onChange={e => setPaidOn(e.target.value)}
                                         />
-                                        <p className="text-[11px] text-slate-500">Ubah bila pasien membayar di hari terapi tetapi data baru diinput belakangan.</p>
+                                        <p className="text-[11px] text-slate-500">Ubah bila pasien membayar di hari lain.</p>
                                     </div>
                                 )}
                                 {showCashierPick && (
@@ -2104,12 +2103,12 @@ setFormData({
                                             </SelectContent>
                                         </Select>
                                         {errors.cashier && <p className="text-xs text-red-500">{errors.cashier}</p>}
-                                        <p className="text-[11px] text-slate-500">Uang tunai tercatat dipegang admin ini sampai disetor.</p>
+                                        <p className="text-[11px] text-slate-500">Uang dipegang admin ini sampai disetor.</p>
                                     </div>
                                 )}
                                 {payLocked && (
                                     <p className="text-xs text-slate-500 -mt-1">
-                                        Sesi ini memakai kuota paket (Rp 0) sehingga nominal &amp; metode pembayaran dikunci. Kalau pasien batal memakai paket, ajukan “Lepas dari paket” ke owner lewat Detail recap > Pengajuan Perubahan.
+                                        Memakai kuota paket (Rp 0). Batal? Ajukan "Lepas dari paket" di Detail.
                                     </p>
                                 )}
                                 {!payLocked && (
@@ -2185,7 +2184,7 @@ setFormData({
                                         disabled={payLocked}
                                     />
                                     <p className="text-[11px] text-slate-500">
-                                        Opsional, isi manual. Tidak tercantum di invoice/kwitansi, tetap tercatat sebagai pemasukan dan otomatis masuk payroll terapis. Metode pembayaran tips mengikuti metode pembayaran terapi{useSplitPayment ? ' (pada split: metode dengan nominal terbesar)' : ''}.
+                                        Tidak tercantum di invoice. Masuk payroll terapis.
                                     </p>
                                     {errors.tips_amount && <p className="text-xs text-red-500">{errors.tips_amount}</p>}
                                 </div>
@@ -2205,20 +2204,20 @@ setFormData({
                                         const rp = (n) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
                                         return (
                                             <p className="text-xs rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900">
-                                                <b>Diskon Owner terjadwal:</b> {m === 'percentage' ? `${v}%` : m === 'nominal' ? `potongan ${rp(v)}` : `dibayar ${rp(v)}`}
+                                                <b>Diskon Owner:</b> {m === 'percentage' ? `${v}%` : m === 'nominal' ? `potongan ${rp(v)}` : `dibayar ${rp(v)}`}
                                                 {disc != null ? <> — pasien membayar <b>{rp(b - disc)}</b> (diskon {rp(disc)})</> : null}.
-                                                Sudah dihitung pada Nominal di atas dan dikunci saat invoice dibuat (tombol Simpan).
+                                                Sudah dihitung pada Nominal.
                                             </p>
                                         );
                                     })()}
                                     {discountBlockedByPackage && (
-                                        <p className="text-xs text-amber-700">Paket dengan lebih dari 1 sesi tidak boleh mendapat diskon.</p>
+                                        <p className="text-xs text-amber-700">Paket tidak bisa diskon.</p>
                                     )}
                                     {sfEdit && quote?.student_promo && !quote?.invoice_locked && !sfDiscountChosen && (
-                                        <p className="text-xs text-amber-700">Promo pelajar sedang dipakai. Bila diskon/reward di bawah diterapkan, promo pelajar gugur dan yang berlaku harga normal dikurangi diskon tersebut.</p>
+                                        <p className="text-xs text-amber-700">Diskon ini menggantikan promo pelajar.</p>
                                     )}
                                     {sfEdit && quote?.student_promo && !quote?.invoice_locked && sfDiscountChosen && (
-                                        <p className="text-xs text-amber-700">Promo pelajar tidak dipakai karena diskon dipilih (tidak bisa digabung).</p>
+                                        <p className="text-xs text-amber-700">Promo pelajar tidak bisa digabung diskon.</p>
                                     )}
                                     {/* Diskon tersedia otomatis (ultah & referral) */}
                                     {!discountBlockedByPackage && (birthdayStatus || welcomeStatus || activeRewards.length > 0 || sfSettings) && (
@@ -2375,7 +2374,6 @@ setFormData({
                                             <Input
                                                 value={formData.discount_referral_code || ''}
                                                 onChange={e => { handleChange('discount_referral_code', e.target.value.toUpperCase()); setErrors(prev => ({ ...prev, discount_referral_code: undefined })); }}
-                                                placeholder="Masukkan kode referral"
                                                 className={errors.discount_referral_code ? 'border-red-500' : ''}
                                             />
                                             {errors.discount_referral_code && <p className="text-xs text-red-500">{errors.discount_referral_code}</p>}
@@ -2383,7 +2381,7 @@ setFormData({
                                     )}
                                     {sfManualDiscount && (
                                         <div className="space-y-2 rounded-app-sm border border-amber-200 bg-amber-50 p-3">
-                                            <p className="text-xs text-amber-800">Diskon “{formData.discount_label}” diisi manual dan baru berlaku setelah disetujui owner.</p>
+                                            <p className="text-xs text-amber-800">Diskon manual berlaku setelah disetujui owner.</p>
                                             {manualOverride?.status === 'approved' ? (
                                                 <p className="text-xs font-semibold text-emerald-700">
                                                     Disetujui: {manualOverride.payload?.discount_type === 'percentage' ? `${manualOverride.payload?.discount_value}%` : `Rp ${Number(manualOverride.payload?.discount_value || 0).toLocaleString('id-ID')}`}
@@ -2404,7 +2402,7 @@ setFormData({
                                                         <Input type="number" className="h-9 text-xs bg-white" value={manualInput.value} onChange={e => setManualInput(prev => ({ ...prev, value: e.target.value }))} placeholder={manualInput.type === 'percentage' ? 'Contoh: 10' : 'Contoh: 50000'} />
                                                     </div>
                                                     <Button type="button" size="sm" className="h-8 text-xs" disabled={!(Number(manualInput.value) > 0)}
-                                                        onClick={() => openOverride({ kind: 'manual_discount', payload: { discount_type: manualInput.type, discount_value: Number(manualInput.value), discount_label: formData.discount_label }, description: `Ajukan diskon "${formData.discount_label}" sebesar ${manualInput.type === 'percentage' ? `${manualInput.value}%` : `Rp ${Number(manualInput.value).toLocaleString('id-ID')}`}. Berlaku setelah disetujui owner.` })}>
+                                                        onClick={() => openOverride({ kind: 'manual_discount', payload: { discount_type: manualInput.type, discount_value: Number(manualInput.value), discount_label: formData.discount_label }, description: `Diskon "${formData.discount_label}" ${manualInput.type === 'percentage' ? `${manualInput.value}%` : `Rp ${Number(manualInput.value).toLocaleString('id-ID')}`}, berlaku setelah disetujui owner.` })}>
                                                         Ajukan persetujuan owner
                                                     </Button>
                                                 </>
@@ -2470,7 +2468,7 @@ setFormData({
             )}
             {quote?.error && !sfInvoiceLocked && !sfIsPayment && !sfSoapDone && quote?.needs_soap && (
                 <div className="rounded-app-sm border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                    Pembayaran baru bisa disimpan setelah SOAP selesai. Minta {sfTherapistName} mengisi SOAP lebih dulu{ttvRequiredFor(sfSettings, recapMeta) ? ', dan pastikan TTV (tanda vital) sudah diisi karena TTV bagian dari SOAP' : ''}.
+                    Terkunci. Minta {sfTherapistName} melengkapi SOAP{ttvRequiredFor(sfSettings, recapMeta) ? ' dan TTV' : ''} dulu.
                 </div>
             )}
 
@@ -2517,10 +2515,10 @@ setFormData({
                             <>
                                 {freeOverride?.status === 'rejected' && <p className="text-xs font-semibold text-red-600">Pengajuan sebelumnya ditolak{freeOverride.decision_note ? `: ${freeOverride.decision_note}` : ''}.</p>}
                                 <Button type="button" size="sm" className="h-8 text-xs" disabled={(formData.free_reason || '').trim().length < 5}
-                                    onClick={() => openOverride({ kind: 'free_patient', payload: { free_reason: (formData.free_reason || '').trim() }, description: `Ajukan pasien Free dengan alasan "${(formData.free_reason || '').trim()}". Berlaku setelah disetujui owner.` })}>
+                                    onClick={() => openOverride({ kind: 'free_patient', payload: { free_reason: (formData.free_reason || '').trim() }, description: `Alasan: "${(formData.free_reason || '').trim()}". Berlaku setelah disetujui owner.` })}>
                                     Ajukan persetujuan owner
                                 </Button>
-                                {(formData.free_reason || '').trim().length < 5 && <p className="text-[11px] text-amber-700">Isi alasan Free (minimal 5 karakter) untuk mengajukan.</p>}
+                                {(formData.free_reason || '').trim().length < 5 && <p className="text-[11px] text-amber-700">Isi alasan minimal 5 karakter.</p>}
                             </>
                         )}
                     </div>
@@ -2529,7 +2527,7 @@ setFormData({
         </div>
     ) : (sfActive && mode === 'add' ? (
         <div className="mx-6 mt-6 rounded-app border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            Di klinik ini recap dibuat otomatis dari appointment dan pembayaran hanya bisa disimpan setelah terapis menyelesaikan SOAP. Buat appointment terlebih dahulu, lalu buka recap-nya di sini.
+            Buat appointment dulu, lalu buka recap-nya di sini.
         </div>
     ) : null);
 
@@ -2538,11 +2536,10 @@ setFormData({
     return (
         <>
             <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onClose()}>
-                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-app shadow-lg p-0">
+                <DialogContent aria-describedby={undefined} className="max-w-4xl max-h-[90vh] overflow-y-auto rounded-app shadow-lg p-0">
                     <div className="px-6 py-6 border-b border-slate-100">
                         <DialogHeader>
                             <DialogTitle className="text-xl font-bold text-slate-900">{mode === 'add' ? 'Tambah Recap Harian' : 'Edit Recap Harian'}</DialogTitle>
-                            <DialogDescription className="text-slate-500">Lengkapi data kunjungan pasien berikut.</DialogDescription>
                         </DialogHeader>
                     </div>
                     {fSoapPanel}
@@ -2585,7 +2582,7 @@ setFormData({
                                         <span>Total barang{methodLabel(goodsPaymentMethod) ? ` · ${methodLabel(goodsPaymentMethod)}` : ''}</span>
                                         <span>Rp {Math.round(itemsNetTotal(savedGoodsItems)).toLocaleString('id-ID')}</span>
                                     </p>
-                                    <p className="text-[11px] text-slate-500">Tercatat terpisah dari nominal terapi dan tetap tersimpan saat rekap ini disimpan.</p>
+                                    <p className="text-[11px] text-slate-500">Terpisah dari nominal terapi.</p>
                                 </div>
                             )}
                             <div className="space-y-3">
@@ -2678,7 +2675,7 @@ setFormData({
                     </DialogDescription>
                     </DialogHeader>
 
-                    <SearchableSelect
+                    <SearchableSelect aria-label="Layanan"
                     options={serviceOptions}
                     value={selectedParentService}
                     onChange={setSelectedParentService}

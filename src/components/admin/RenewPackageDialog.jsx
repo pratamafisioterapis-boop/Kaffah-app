@@ -181,8 +181,7 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
                 ))}
               </ul>
               <p>
-                Recap di atas memuat paket tetapi belum tertaut ke paket pasien. Perbaiki lewat Edit Data recap
-                (isi Jenis Paket) agar paket terbentuk otomatis. Bila pasien memang membayar lagi, centang di bawah.
+                Recap memuat paket yang belum tertaut. Isi Jenis Paket di Edit Data.
               </p>
               <label className="flex items-start gap-2 font-medium">
                 <input type="checkbox" className="mt-0.5" checked={confirmDouble} onChange={(e) => setConfirmDouble(e.target.checked)} />
@@ -229,7 +228,7 @@ const RenewPackageDialog = ({ isOpen, onClose, clinicId, onDone }) => {
 
           {selected && (
             <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
-              {selected.session_count} sesi · {isNoExpiryPackage(selected.label) ? 'tanpa masa berlaku' : `berlaku ${selected.validity_days || 30} hari sejak sesi pertama`}. Masa berlaku dan sesi baru mulai saat pasien datang.
+              {selected.session_count} sesi · {isNoExpiryPackage(selected.label) ? 'tanpa masa berlaku' : `berlaku ${selected.validity_days || 30} hari sejak sesi pertama`}
             </p>
           )}
         </div>

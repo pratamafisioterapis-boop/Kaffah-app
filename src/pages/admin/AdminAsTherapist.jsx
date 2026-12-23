@@ -25,7 +25,7 @@ const TherapistSession = () => {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-app-sm bg-amber-50 border border-amber-200 text-amber-800 text-sm">
-        <span>Mode admin: bertindak sebagai <strong>{therapist.name}</strong>. Pengisian SOAP ditandai "Diisi via Admin".</span>
+        <span>Bertindak sebagai <strong>{therapist.name}</strong>. SOAP ditandai "Diisi via Admin".</span>
         <Link to="/admin" className="underline font-medium">Kembali ke Admin</Link>
       </div>
       <Routes>

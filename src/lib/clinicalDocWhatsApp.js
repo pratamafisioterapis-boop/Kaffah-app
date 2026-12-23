@@ -72,16 +72,14 @@ export async function sendClinicalDocViaWa({ docType, patientId, phone, pdf, fil
     throw new Error(final.detail || 'Watzap menolak pengiriman dokumen.');
   }
   if (final?.status === 'terkirim') {
-    toast({ title: 'Dokumen Terkirim', description: `Dikirim via WhatsApp ke ${phone}.` });
+    toast({ title: 'Dokumen Terkirim' });
   } else if (final?.status === 'menunggu_tombol') {
     toast({
-      title: 'Template Terkirim',
-      description: `Pasien di luar 24 jam, jadi dikirim template. Dokumen akan terkirim otomatis begitu pasien menekan tombol "Kirim Dokumen" (${phone}).`,
+      title: 'Template dikirim. Dokumen menyusul setelah pasien menekan "Kirim Dokumen".',
     });
   } else {
     toast({
-      title: 'Masih diproses',
-      description: 'Watzap belum membalas. Cek WhatsApp pasien sebelum mengirim ulang agar tidak terkirim dobel.',
+      title: 'Watzap belum membalas. Cek WhatsApp pasien sebelum kirim ulang.',
     });
   }
   return { via: sent.via, status: final?.status || 'mengirim' };

@@ -18,7 +18,7 @@ const InventoryTakeOutHistory = ({ history = [], onEdit, onRefresh }) => {
 
   const handleDelete = async (row) => {
     const itemName = row.inventory_items?.item_name || 'barang ini';
-    if (!await confirmAction(`Hapus riwayat pengambilan "${itemName}"? Stok akan dikembalikan dan pengeluaran terkait akan dihapus.`)) return;
+    if (!await confirmAction(`Hapus pengambilan "${itemName}"? Stok kembali dan pengeluarannya terhapus.`)) return;
     setDeletingId(row.id);
     try {
       const { error } = await deleteInventoryStockOut(row.id);

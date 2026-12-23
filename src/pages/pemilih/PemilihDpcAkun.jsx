@@ -121,13 +121,12 @@ const PemilihDpcAkun = () => {
     <div>
       <h1 className="p-page-title">Akun DPC</h1>
       <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Buat akun login untuk pengurus DPC per dapil. Akun ini hanya bisa mengatur kelurahan, jumlah TPS, dan daftar caleg
-        untuk dapilnya sendiri di modul Suara PKS, serta mengisi/mengoreksi/menghapus nilai suara per TPS — tanpa akses ke dashboard/grafik.
+        Pengurus DPC hanya mengelola dapilnya sendiri.
       </p>
 
       <div className="p-card" style={{ padding: 20, marginBottom: 20 }}>
         <div className="p-grid-collapse" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-          <input
+          <input aria-label="Nama"
             style={inputStyle}
             placeholder="Nama"
             value={form.nama}
@@ -136,22 +135,22 @@ const PemilihDpcAkun = () => {
               setForm((prev) => ({ ...prev, nama, ...deriveDefaults(nama) }));
             }}
           />
-          <input style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
-          <PemilihSelect
+          <input aria-label="No. HP" style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
+          <PemilihSelect aria-label="Dapil"
             value={form.kecamatan_id}
             onChange={(v) => setForm({ ...form, kecamatan_id: v })}
             options={dapilList.map((d) => ({ value: d.id, label: d.nama }))}
             placeholder="Pilih Dapil/Kecamatan"
             title="Dapil/Kecamatan untuk akun ini"
           />
-          <input
+          <input aria-label="Username"
             style={inputStyle}
             placeholder="Username, atau email lengkap"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._@-]/g, '') })}
           />
           <div style={{ position: 'relative' }}>
-            <input
+            <input aria-label="Password"
               style={{ ...inputStyle, width: '100%', paddingRight: 34 }}
               type={showPassword ? 'text' : 'password'}
               placeholder="Password (min. 8 karakter)"
@@ -168,7 +167,7 @@ const PemilihDpcAkun = () => {
           </div>
         </div>
         <p style={{ margin: '10px 0 0', fontSize: 11.5, color: '#94a3b8' }}>
-          Username & password otomatis mengikuti nama depan selama diketik (mis. "Umi Sari" → username <code>umi@dpc.com</code>, password <code>umi123</code>). Kalau diedit manual, isikan Nama dulu sampai selesai baru sesuaikan username/password — karena mengubah Nama lagi akan menimpanya ulang.
+          Username dan password mengikuti nama depan.
         </p>
         <button className="p-btn-primary" style={{ marginTop: 14 }} onClick={handleAdd} disabled={saving}>
           {saving ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />} Tambah Akun DPC
@@ -242,7 +241,7 @@ const PemilihDpcAkun = () => {
             <p style={{ margin: '0 0 14px', color: '#64748b', fontSize: 13 }}>
               Untuk akun DPC <b>{resetTarget.nama}</b> (@{resetTarget.username})
             </p>
-            <input
+            <input aria-label="Password baru"
               className="p-input"
               type="text"
               placeholder="Password baru (min. 8 karakter)"
@@ -265,8 +264,7 @@ const PemilihDpcAkun = () => {
           <div className="p-modal" style={{ width: 400, maxWidth: '92vw', padding: 22 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 15 }}>Hapus Akun DPC</h3>
             <p style={{ margin: '0 0 14px', color: '#64748b', fontSize: 13 }}>
-              Hapus akun DPC <b>{deleteTarget.nama}</b> (@{deleteTarget.username})? Login akun ini akan dinonaktifkan permanen.
-              Data dapil yang sudah diinput tidak ikut terhapus.
+              Hapus akun DPC <b>{deleteTarget.nama}</b> (@{deleteTarget.username})? Login nonaktif permanen, data dapil tetap ada.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button className="p-btn-ghost" onClick={() => setDeleteTarget(null)} disabled={deleteSaving}>Batal</button>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Bot, UserCog } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { InfoTip } from '@/components/ui/info-tip';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getCachedClinicId } from '@/lib/api';
 import { format } from 'date-fns';
@@ -187,11 +188,10 @@ const AiVsAdminBookingCard = () => {
               seg={stats.baru}
             />
             <div className="space-y-2 pt-1">
-              <Legend />
-              <p className="text-[11px] leading-relaxed text-slate-500">
-                Murni: hanya satu pihak yang membalas chat sebelum jadwal dibuat. Campuran: pihak lain sudah membalas
-                lebih dulu (dalam 24 jam sebelum jadwal).
-              </p>
+              <div className="flex items-center gap-1.5">
+                <Legend />
+                <InfoTip>Murni: satu pihak yang membalas. Campuran: keduanya, dalam 24 jam sebelum jadwal.</InfoTip>
+              </div>
             </div>
           </>
         )}

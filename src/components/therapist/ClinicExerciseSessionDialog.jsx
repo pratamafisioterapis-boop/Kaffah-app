@@ -76,12 +76,12 @@ const ClinicExerciseSessionDialog = ({ open, onClose, patient }) => {
         <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg max-h-[88vh] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pr-6 text-left"><Dumbbell className="w-4 h-4 shrink-0" /><span className="min-w-0 break-words">Latihan sesi: {patient?.name}</span></DialogTitle>
-            <DialogDescription className="text-left">Program dari SOAP terbaru. Mengubah dosis ikut mengubah SOAP dan program di portal pasien.</DialogDescription>
+            <DialogDescription className="text-left">Mengubah dosis ikut mengubah SOAP dan portal pasien.</DialogDescription>
           </DialogHeader>
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="animate-spin w-5 h-5" /></div>
           ) : items.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">Pasien ini belum punya latihan di SOAP. Tambahkan latihan di bagian Plan SOAP terlebih dahulu.</p>
+            <p className="py-6 text-center text-sm text-slate-500">Tambahkan latihan di Plan SOAP dulu.</p>
           ) : (
             <ul className="space-y-3">
               {items.map((i) => {

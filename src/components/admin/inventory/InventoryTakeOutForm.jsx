@@ -34,7 +34,7 @@ const InventoryTakeOutForm = ({ items = [], onSuccess }) => {
     try {
       const { error } = await takeInventoryStock(form);
       if (error) throw error;
-      toast({ title: 'Barang berhasil diambil', description: 'Stok gudang berkurang dan pengeluaran tercatat otomatis.' });
+      toast({ title: 'Barang berhasil diambil' });
       setForm({ item_id: '', quantity: '', taken_date: format(new Date(), 'yyyy-MM-dd'), notes: '' });
       if (onSuccess) onSuccess();
     } catch (err) {

@@ -207,9 +207,9 @@ export const analyzeExercise = (rawFrames, { exercise, view = 'side', side = 'R'
   metrics.push({ key: 'tempo_up', label: ex.concentric === 'toBottom' ? 'Waktu turun (rata-rata)' : 'Waktu naik (rata-rata)', value: r1(mean(reps.map((r) => r.up))), unit: 'dtk', status: 'info', hint: '' });
   if (ex.timed && reps.length >= 5) {
     const t5 = T[found[4].end] - T[found[0].start];
-    metrics.push({ key: 'sts5', label: 'Waktu 5 repetisi', value: r1(t5), unit: 'dtk', status: 'info', hint: 'Uji 5× sit-to-stand: di atas ±12 dtk pada lansia menandakan penurunan kekuatan tungkai. Nilai pembanding bergantung usia.' });
+    metrics.push({ key: 'sts5', label: 'Waktu 5 repetisi', value: r1(t5), unit: 'dtk', status: 'info', hint: 'Di atas ±12 dtk pada lansia: kekuatan tungkai menurun.' });
   }
-  if (Number.isFinite(speedLoss)) metrics.push({ key: 'speed_loss', label: 'Penurunan kecepatan (rep terakhir vs terbaik)', value: r1(speedLoss), unit: '%', status: up(speedLoss, 20, 30), hint: 'Di atas 20–30% menandakan kelelahan; set biasanya dihentikan di kisaran itu.' });
+  if (Number.isFinite(speedLoss)) metrics.push({ key: 'speed_loss', label: 'Penurunan kecepatan (rep terakhir vs terbaik)', value: r1(speedLoss), unit: '%', status: up(speedLoss, 20, 30), hint: 'Di atas 20–30% menandakan kelelahan.' });
   const tops = (k) => reps.map((r) => r[k]).filter((v) => v != null);
   if (tops('valgus').length) metrics.push({ key: 'valgus', label: 'Lutut masuk (valgus) puncak', value: r1(Math.max(...tops('valgus'))), unit: '% panjang tungkai', status: up(Math.max(...tops('valgus')), 6, 12), hint: 'Dari depan. Positif = lutut ke arah dalam.' });
   if (tops('lean').length) metrics.push({ key: 'lean', label: 'Condong badan di bawah (rata-rata)', value: r1(mean(tops('lean'))), unit: '°', status: exercise === 'hinge' ? 'info' : up(mean(tops('lean')), 45, 60), hint: 'Dari samping. Positif = condong ke depan.' });

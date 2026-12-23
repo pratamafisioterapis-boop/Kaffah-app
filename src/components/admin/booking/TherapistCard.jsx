@@ -235,11 +235,11 @@ const TherapistCard = ({
           </TooltipTrigger>
           <TooltipContent>
             <p>
-              {soapStatus.unfilled_count} kunjungan belum diisi SOAP
+              {soapStatus.unfilled_count} SOAP kosong
               {soapStatus.period_start && soapStatus.period_end
-                ? ` dalam periode ${format(new Date(soapStatus.period_start), 'dd MMM')} - ${format(new Date(soapStatus.period_end), 'dd MMM')}`
+                ? ` pada ${format(new Date(soapStatus.period_start), 'dd MMM')} - ${format(new Date(soapStatus.period_end), 'dd MMM')}`
                 : ''}
-              {soapStatus.unfilled_count >= soapStatus.threshold_count ? ' (mencapai ambang kunci)' : ''}.
+              {soapStatus.unfilled_count >= soapStatus.threshold_count ? '. Jadwal terkunci' : ''}.
             </p>
           </TooltipContent>
         </Tooltip>
@@ -318,7 +318,7 @@ const TherapistCard = ({
               ) : (
                 <div className="w-full py-4 text-center bg-slate-50 rounded-app-sm border border-dashed border-slate-200">
                    <span className="text-xs text-slate-500 italic">
-                      {isSoapLocked && !isFullBooked && 'Terapis terkunci: SOAP belum lengkap'}
+                      {isSoapLocked && !isFullBooked && 'Terkunci: SOAP belum lengkap'}
                       {isLeave && !isSoapLocked && !isFullBooked && `Terapis sedang ${
                         isWeeklyOff
                           ? (leaveReason || 'libur')
@@ -326,7 +326,7 @@ const TherapistCard = ({
                           ? 'tidak aktif'
                           : (leaveReason || leaveStatus.replace(/_/g, ' '))
                       }`}
-                      {isFullBooked && 'Semua slot hari ini sudah terbooking'}
+                      {isFullBooked && 'Slot penuh'}
                       {!isLeave && !isFullBooked && 'Tidak ada slot kosong'}
                       {replacement && !isLeave && availableSlots.length === 0 && !isFullBooked && (
                         <>
@@ -337,7 +337,7 @@ const TherapistCard = ({
                    </span>
                 {isFullBooked && (
        <p className="text-xs text-slate-500 mt-1">
-         Slot penuh (manual booking tetap tersedia)
+         Slot penuh (booking manual tetap bisa)
        </p>
      )}
   </div>

@@ -75,13 +75,10 @@ const PemilihKegiatan = () => {
   return (
     <div>
       <h1 className="p-page-title">Log Kegiatan</h1>
-      <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Catat kunjungan, reses, bantuan sosial, dan kegiatan lain per wilayah untuk bahan evaluasi strategi.
-      </p>
 
       <div className="p-card" style={{ padding: 20, marginBottom: 20 }}>
         <div className="p-grid-collapse" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-          <input style={inputStyle} placeholder="Judul kegiatan" value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} />
+          <input aria-label="Judul kegiatan" style={inputStyle} placeholder="Judul kegiatan" value={form.judul} onChange={(e) => setForm({ ...form, judul: e.target.value })} />
           <select style={inputStyle} value={form.jenis_kegiatan} onChange={(e) => setForm({ ...form, jenis_kegiatan: e.target.value })}>
             {JENIS_OPTIONS.map((j) => <option key={j} value={j}>{j}</option>)}
           </select>
@@ -93,7 +90,7 @@ const PemilihKegiatan = () => {
             allLabel="Pilih Kelurahan (opsional)"
             title="Pilih Kelurahan"
           />
-          <input style={{ ...inputStyle, gridColumn: '1 / -1' }} placeholder="Deskripsi singkat..." value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} />
+          <input aria-label="Deskripsi" style={{ ...inputStyle, gridColumn: '1 / -1' }} placeholder="Deskripsi singkat..." value={form.deskripsi} onChange={(e) => setForm({ ...form, deskripsi: e.target.value })} />
         </div>
         <button className="p-btn-primary" style={{ marginTop: 14 }} onClick={handleAdd} disabled={saving}>
           {saving ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />} Tambah Kegiatan

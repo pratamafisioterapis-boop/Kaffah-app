@@ -82,7 +82,7 @@ const RecapRefundPanel = ({ recapId }) => {
         p_bank_account_id: accountId || null,
       });
       if (error) throw error;
-      toast({ title: 'Refund dicatat', description: `${idr(amount)} dicatat sebagai pengeluaran "REFUND PASIEN".` });
+      toast({ title: 'Refund dicatat' });
       setOpen(false);
       await load();
     } catch (err) {
@@ -120,7 +120,7 @@ const RecapRefundPanel = ({ recapId }) => {
           <DialogHeader>
             <DialogTitle>Catat refund</DialogTitle>
             <DialogDescription>
-              Dibayar pasien {idr(recap.amount)}{refunded > 0 ? `, sudah direfund ${idr(refunded)}` : ''}. Invoice tidak diubah; refund tercatat sebagai pengeluaran dan mengurangi saldo rekening/kas yang dipilih.
+              Dibayar pasien {idr(recap.amount)}{refunded > 0 ? `, sudah direfund ${idr(refunded)}` : ''}. Refund mengurangi saldo rekening/kas terpilih.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

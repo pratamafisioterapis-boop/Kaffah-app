@@ -20,7 +20,7 @@ const AdminManagementPage = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200 ease-out">
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-physio-hero.webp" title="Admin" highlight="Management" description="Kelola akun admin, checklist tugas harian, dan riwayat pengerjaannya." />
+      <PageHero image="/hero/clinara-physio-hero.webp" title="Admin" highlight="Management" />
 
       <Tabs defaultValue={initialTab} className="w-full">
         <TabsList className="flex flex-wrap gap-1.5 bg-slate-100/70 rounded-app-lg border border-slate-200 p-3 h-auto items-stretch w-full">

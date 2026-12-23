@@ -327,7 +327,7 @@ await Promise.all([loadSlots(), loadStats()]);
       <div className="space-y-6 animate-in fade-in duration-200 ease-out pb-20">
 
         {/* ── Hero Banner ── */}
-        <PageHero image="/hero/clinara-owner-hero.webp" objectPosition="36% center" kicker={<HeroClock />} title="Selamat datang," highlight={<>Admin {clinicName || ''}!</>} description="Pusat kendali operasional dan manajemen klinik." wide />
+        <PageHero image="/hero/clinara-owner-hero.webp" objectPosition="36% center" kicker={<HeroClock />} title="Selamat datang," highlight={<>Admin {clinicName || ''}!</>} wide />
 
         {/* ── Periode Toolbar ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2">

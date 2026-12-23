@@ -213,7 +213,7 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
       if (!(res?.status === 200 || res?.status === '200' || res?.request_id)) {
         throw new Error(res?.error || res?.content || 'Gagal mengirim resume medis');
       }
-      toast({ title: 'Resume Medis Terkirim', description: `Dikirim via WhatsApp ke ${phone}.` });
+      toast({ title: 'Resume Medis Terkirim' });
       return;
     }
     window.open(
@@ -229,7 +229,7 @@ const ResumeMedisCpptDialog = ({ isOpen, onClose, group, clinic }) => {
           <DialogHeader>
             <DialogTitle>Pilih Catatan untuk Resume Medis</DialogTitle>
             <DialogDescription>
-              {group?.patient?.full_name}. Tiap catatan yang dipilih menjadi satu halaman resume.
+              {group?.patient?.full_name}. Satu catatan menjadi satu halaman.
             </DialogDescription>
           </DialogHeader>
 

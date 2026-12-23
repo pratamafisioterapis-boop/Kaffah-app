@@ -71,7 +71,6 @@ const ResetPasswordPage = () => {
       setSuccess(true);
       toast({
         title: 'Password Berhasil Diubah',
-        description: 'Silakan login dengan password baru Anda.',
         className: 'bg-emerald-600 text-white border-none',
       });
 
@@ -138,7 +137,6 @@ const ResetPasswordPage = () => {
                   className="text-center"
                 >
                   <h1 className="text-2xl font-bold text-white tracking-tight">Reset Password</h1>
-                  <p className="text-slate-400 text-sm mt-1.5 font-medium">Buat password baru untuk akun Anda</p>
                 </motion.div>
               </div>
 
@@ -153,15 +151,14 @@ const ResetPasswordPage = () => {
                 <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                   <p className="text-sm text-emerald-200 leading-snug">
-                    Password berhasil diubah. Mengarahkan ke halaman login...
+                    Password berhasil diubah.
                   </p>
                 </div>
               ) : !isReady ? (
                 <div className="flex flex-col items-center gap-4 py-6">
                   <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
                   <p className="text-sm text-slate-400 text-center leading-snug">
-                    Memvalidasi link reset password. Jika halaman ini tidak berubah, link mungkin sudah
-                    kedaluwarsa — silakan minta link baru.
+                    Memeriksa link… Bila lama, minta link baru.
                   </p>
                   <Link
                     to="/forgot-password"
@@ -175,7 +172,7 @@ const ResetPasswordPage = () => {
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="group relative">
                     <Lock className="absolute left-4 top-3.5 w-5 h-5 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
-                    <input
+                    <input aria-label="Password baru"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -188,7 +185,7 @@ const ResetPasswordPage = () => {
 
                   <div className="group relative">
                     <Lock className="absolute left-4 top-3.5 w-5 h-5 text-slate-500 group-focus-within:text-cyan-400 transition-colors" />
-                    <input
+                    <input aria-label="Konfirmasi password"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

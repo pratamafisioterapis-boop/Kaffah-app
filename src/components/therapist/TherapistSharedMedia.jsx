@@ -61,9 +61,6 @@ const TherapistSharedMedia = ({ therapist }) => {
           <ImageIcon className="w-6 h-6 text-app-accent" />
           Sharing Media
         </h2>
-        <p className="text-slate-500 mt-1">
-          Media, banner, dan materi yang dibagikan Owner untuk klinik. Anda dapat melihat dan mengunduhnya di sini.
-        </p>
       </div>
 
       {loading ? (
@@ -77,7 +74,7 @@ const TherapistSharedMedia = ({ therapist }) => {
           </div>
           <h3 className="text-lg font-medium text-slate-900">Belum ada media dibagikan</h3>
           <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
-            Owner belum membagikan media apa pun untuk Anda.
+            Belum ada media dibagikan.
           </p>
         </div>
       ) : (

@@ -61,7 +61,7 @@ const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedI
 
       {saving && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama paket, mis. ACL minggu 0-2"
+          <Input aria-label="Nama paket" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama paket, mis. ACL minggu 0-2"
             className="h-8 w-full rounded-app-sm bg-white text-xs sm:w-64" autoFocus />
           <button type="button" disabled={busy || !name.trim()}
             onClick={async () => { const ok = await onSave(name.trim()); if (ok) { setSaving(false); setName(''); } }}

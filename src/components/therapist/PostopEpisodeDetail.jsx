@@ -83,7 +83,7 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
       </div>
       {pair?.lsi != null && (
         <div className="text-xs text-slate-500">
-          LSI bisa tampak baik bila sisi sehat ikut menurun. Pantau juga nilai absolut.
+          Sisi sehat bisa ikut menurun. Pantau nilai absolut.
         </div>
       )}
       {rows.length >= 2 && (

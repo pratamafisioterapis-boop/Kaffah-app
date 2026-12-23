@@ -109,12 +109,12 @@ const GoogleReviewBulkMark = () => {
           <DialogHeader>
             <DialogTitle>Tandai pasien yang sudah review Google</DialogTitle>
             <DialogDescription>
-              Tempel nomor HP atau nama lengkap pasien (satu per baris). AI tidak akan mengirim link review ke pasien yang ditandai.
+              Satu nomor HP atau nama per baris. AI tidak mengirim link lagi.
             </DialogDescription>
           </DialogHeader>
           {!result ? (
             <div className="space-y-3">
-              <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={'0812xxxxxxx\nDyah Ayu Lestari\n62857xxxxxxx'} />
+              <Textarea aria-label="Daftar nomor atau nama" rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={'0812xxxxxxx\nDyah Ayu Lestari\n62857xxxxxxx'} />
               <Button onClick={handleMatch} disabled={busy || !text.trim()} className="w-full">
                 {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Cocokkan dengan data pasien'}
               </Button>

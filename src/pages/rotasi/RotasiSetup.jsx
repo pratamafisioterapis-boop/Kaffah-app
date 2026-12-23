@@ -18,9 +18,6 @@ const RotasiSetup = () => {
     <div>
       <RotasiPwaStyles />
       <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Setup</h1>
-      <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Kelola data master: Eselon, Profesi, Diagnosa, Slot Aktif Terapis, dan Cuti/Ijin Terapis.
-      </p>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
         {TABS.map((tab) => (
@@ -122,7 +119,7 @@ const EselonSection = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data eselon ini? Semua pasien yang masih memakai eselon ini akan otomatis dikosongkan (bukan ikut terhapus).')) return;
+    if (!window.confirm('Hapus eselon ini? Eselon di data pasien jadi kosong.')) return;
     await supabase.from('rotasi_patient_insurance_types').delete().eq('insurance_type_id', id);
     await supabase.from('rotasi_patients').update({ insurance_type_id: null }).eq('insurance_type_id', id);
     const { error } = await supabase.from('rotasi_insurance_types').delete().eq('id', id);
@@ -137,13 +134,13 @@ const EselonSection = () => {
   return (
     <div>
       <form onSubmit={handleAdd} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <input
+        <input aria-label="Nama eselon"
           value={form.name}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           placeholder="Nama eselon baru..."
           style={inputStyle}
         />
-        <input
+        <input aria-label="Bobot"
           type="number"
           value={form.priority_weight}
           onChange={(e) => setForm((f) => ({ ...f, priority_weight: e.target.value }))}
@@ -714,7 +711,7 @@ const SlotGlobalSection = () => {
       window.alert('Rentang tanggal itu tidak mengandung hari kerja Senin-Jumat.');
       return;
     }
-    if (!window.confirm(`Terapkan 9 sesi default ke ${rows.length / 9} hari kerja (Senin-Jumat) dari ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`)) return;
+    if (!window.confirm(`Terapkan 9 sesi ke ${rows.length / 9} hari kerja, ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`)) return;
     setApplying(true);
     const { error } = await supabase
       .from('rotasi_global_slots')
@@ -838,7 +835,7 @@ const SlotGlobalSection = () => {
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#1e293b' }}>Terapkan Default 9 Sesi ke Hari Kerja (Senin–Jumat)</h3>
         </div>
         <p style={{ fontSize: 12.5, color: '#64748b', margin: '4px 0 14px' }}>
-          Pilih rentang tanggal. Sistem otomatis mengisi Sesi I–IX ke setiap hari Senin sampai Jumat di rentang itu (Sabtu &amp; Minggu dilewati).
+          Sesi I–IX diisi untuk Senin–Jumat di rentang ini.
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -925,7 +922,7 @@ const SlotGlobalSection = () => {
       {loading ? (
         <p style={{ color: '#94a3b8' }}>Memuat...</p>
       ) : groups.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>Belum ada slot global. Terapkan default di atas untuk memulai.</p>
+        <p style={{ color: '#94a3b8' }}>Belum ada slot global.</p>
       ) : (
         <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1145,14 +1142,14 @@ const CutiSection = () => {
         </select>
         {form.tipe === 'parsial' && (
           <>
-            <input
+            <input aria-label="Jam mulai"
               type="time"
               value={form.start_time}
               onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}
               style={{ ...inputStyle, width: 120, flex: 'none' }}
               placeholder="Jam mulai"
             />
-            <input
+            <input aria-label="Jam selesai"
               type="time"
               value={form.end_time}
               onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}
@@ -1161,7 +1158,7 @@ const CutiSection = () => {
             />
           </>
         )}
-        <input
+        <input aria-label="Alasan"
           value={form.reason}
           onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
           placeholder="Alasan (opsional)..."

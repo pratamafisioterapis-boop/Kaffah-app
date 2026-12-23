@@ -69,7 +69,7 @@ const WaApiKeySection = () => {
         if (error) {
             toast({ variant: "destructive", title: "Gagal Menyimpan", description: error.message });
         } else {
-            toast({ title: "API Key Tersimpan", description: "Konfigurasi Watzap klinik berhasil disimpan." });
+            toast({ title: "API Key Tersimpan" });
             setApiKey('');
             setBablastKey('');
             await fetchSettings();
@@ -84,7 +84,7 @@ const WaApiKeySection = () => {
                     <KeyRound className="w-5 h-5 text-indigo-600" />
                     <div>
                         <Label className="text-base">API Key Watzap Klinik</Label>
-                        <p className="text-xs text-slate-500">Diperlukan agar fitur "Kirim Otomatis" via WhatsApp aktif untuk klinik ini.</p>
+                        <p className="text-xs text-slate-500">Diperlukan untuk Kirim Otomatis.</p>
                     </div>
                 </div>
                 {!loading && (
@@ -116,7 +116,7 @@ const WaApiKeySection = () => {
                                 : 'Masukkan API Key dari dashboard Watzap'}
                         />
                         <p className="text-xs text-slate-500">
-                            Kunci disimpan di server dan tidak pernah ditampilkan kembali ke browser.
+                            Tidak ditampilkan lagi setelah disimpan.
                         </p>
                     </div>
                     <div className="space-y-1.5">
@@ -127,7 +127,7 @@ const WaApiKeySection = () => {
                             placeholder="Isi 'ALL' jika hanya punya 1 nomor terhubung"
                         />
                         <p className="text-xs text-slate-500">
-                            Wajib diisi agar pesan WhatsApp benar-benar terkirim. Ambil dari menu WhatsApp → API → Number Key di dashboard Watzap, atau isi <code className="px-1 bg-slate-100 rounded">ALL</code> jika klinik hanya punya satu nomor terhubung.
+                            Wajib. Number Key dari Watzap, atau <code className="px-1 bg-slate-100 rounded">ALL</code> bila satu nomor.
                         </p>
                     </div>
                     <div className="space-y-1.5">
@@ -147,7 +147,7 @@ const WaApiKeySection = () => {
                             placeholder={hasBablastKey ? 'Sudah tersimpan. Isi hanya untuk mengganti kunci' : 'Kosongkan jika klinik tidak memakai nomor Bablast'}
                         />
                         <p className="text-xs text-slate-500">
-                            Dipakai untuk chat yang masuk ke nomor Bablast klinik ini. Kunci disimpan per klinik dan tidak pernah ditampilkan kembali.
+                            Untuk chat ke nomor Bablast klinik ini.
                         </p>
                     </div>
                     <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
@@ -393,8 +393,7 @@ const TemplateEditor = ({ categoryId, availablePlaceholders }) => {
     });
   } else {
     toast({
-      title: "Template Tersimpan",
-      description: "Perubahan template berhasil disimpan."
+      title: "Template Tersimpan"
     });
   }
 
@@ -578,7 +577,7 @@ const TemplateEditor = ({ categoryId, availablePlaceholders }) => {
                         />
                      </div>
                      <p className="text-xs text-slate-500 mt-4 text-center px-4">
-                        Preview menggunakan data contoh. Tampilan pesan asli akan menyesuaikan data pasien.
+                        Memakai data contoh.
                      </p>
                  </div>
             </div>
@@ -594,7 +593,6 @@ const WhatsAppSettings = ({ hideApiKey = false }) => {
                     <MessageCircle className="w-6 h-6 text-green-600" />
                     WhatsApp Automation
                 </h2>
-                <p className="text-slate-500 mt-1">Kelola pesan otomatis dan notifikasi WhatsApp untuk pasien klinik.</p>
             </div>
 
             {WA_CLOUD_ENABLED && <WhatsAppCloudPanel />}

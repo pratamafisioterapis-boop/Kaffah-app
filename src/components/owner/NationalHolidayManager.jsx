@@ -67,7 +67,7 @@ const NationalHolidayManager = () => {
         <div>
           <h3 className="text-base font-bold text-slate-800">Hari Libur Nasional</h3>
           <p className="text-xs text-slate-500">
-            Hari libur nasional yang jatuh di hari <b>Minggu</b> membuat terapis tidak mendapat jatah libur mingguan (<b>Senin / Selasa</b>) setelahnya (otomatis tetap masuk).
+            Libur nasional di hari <b>Minggu</b> menghapus jatah libur mingguan berikutnya.
           </p>
         </div>
       </div>

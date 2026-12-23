@@ -121,7 +121,7 @@ const AiStyleEditor = ({ value, onChange, disabled }) => {
       <div className="space-y-3">
         <div>
           <Label>Kalimat khas klinik per situasi</Label>
-          <p className="text-xs text-slate-500">Tulis seperti admin klinik biasa menulis. AI meniru gayanya, bukan menyalin mentah.</p>
+          <p className="text-xs text-slate-500">Tulis seperti admin biasa menulis. AI meniru gayanya.</p>
         </div>
         {TEMPLATE_FIELDS.map((t) => (
           <div key={t.key} className="space-y-1.5">
@@ -143,7 +143,7 @@ const AiStyleEditor = ({ value, onChange, disabled }) => {
           <div>
             <Label>Contoh percakapan</Label>
             <p className="text-xs text-slate-500">
-              Isi beberapa contoh pertanyaan pasien dan jawaban klinik. Ini cara paling kuat untuk membuat AI menulis seperti klinik Anda (maks. {MAX_EXAMPLES}).
+              Isi beberapa contoh tanya jawab (maks. {MAX_EXAMPLES}).
             </p>
           </div>
           {!disabled && examples.length < MAX_EXAMPLES && (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
+import { InfoTip } from '@/components/ui/info-tip';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { isOnInboxDomain } from '@/lib/domainRouting';
 import { useToast } from '@/components/ui/use-toast';
@@ -255,7 +256,6 @@ const WaLeadsPage = () => {
         image="/hero/clinara-followup-hero.webp"
         title="Lead Belum"
         highlight="Booking"
-        description="Pasien yang sudah bertanya lewat WhatsApp tetapi belum membuat appointment."
       />
 
       <div className="bg-white rounded-app-lg shadow-sm border border-slate-200 p-3 sm:p-6 space-y-4">
@@ -274,7 +274,7 @@ const WaLeadsPage = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-slate-600">
-            Nomor {channelInfo.label} ({channelInfo.hint}). Pesan hanya dikirim bila Anda menekan tombol kirim.
+            Nomor {channelInfo.label} ({channelInfo.hint}) <InfoTip>Pesan hanya terkirim saat Anda menekan Kirim.</InfoTip>
           </p>
           <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
             <input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} />
@@ -305,8 +305,7 @@ const WaLeadsPage = () => {
           </TabsContent>
         </Tabs>
         <p className="text-xs text-slate-500">
-          Angka di tab: siap di-follow-up / total. Lead keluar otomatis setelah pasien membuat appointment,
-          masuk waiting list, atau sudah 3 kali dihubungi. Jeda sentuhan: 3 jam, 1 hari, 3 hari.
+          Angka tab: siap / total <InfoTip>Jeda sentuhan 3 jam, 1 hari, 3 hari. Lead keluar setelah booking, masuk waiting list, atau 3 kali dihubungi.</InfoTip>
         </p>
       </div>
 

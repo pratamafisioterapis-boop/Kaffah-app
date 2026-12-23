@@ -49,7 +49,7 @@ const SundaySwapReview = ({ onChanged, className = '' }) => {
     toast({
       title: approve ? 'Tukar jadwal disetujui' : 'Tukar jadwal ditolak',
       description: approve
-        ? `${request.substitute_name} masuk menggantikan ${request.therapist_name} dan slot booking diperbarui.`
+        ? `${request.substitute_name} menggantikan ${request.therapist_name}.`
         : 'Terapis terkait akan diberi tahu.',
     });
     await load();
@@ -67,9 +67,8 @@ const SundaySwapReview = ({ onChanged, className = '' }) => {
       return;
     }
     toast({
-      title: 'Persetujuan tukar jadwal dibatalkan',
-      description: `Jadwal ${revoking.therapist_name || 'terapis'} dan ${revoking.substitute_name || 'pengganti'} sudah dikembalikan.`
-        + (stillBooked > 0 ? ` Perhatian: ${stillBooked} booking di jam pengganti masih aktif, mohon dijadwalkan ulang.` : ''),
+      title: 'Tukar jadwal dibatalkan',
+        description: stillBooked > 0 ? `${stillBooked} booking di jam pengganti perlu dijadwalkan ulang.` : undefined,
     });
     setRevoking(null);
     setRevokeNote('');
@@ -142,7 +141,7 @@ const SundaySwapReview = ({ onChanged, className = '' }) => {
       <RevokeApprovalDialog
         open={!!revoking}
         title="Batalkan tukar jadwal Minggu yang sudah disetujui?"
-        description={`Libur ${revoking?.therapist_name || 'terapis'} dihapus dan jam masuk ${revoking?.substitute_name || 'pengganti'} ditutup, sehingga jadwal kembali seperti semula. Kedua terapis akan diberi tahu.`}
+        description={`Jadwal ${revoking?.therapist_name || 'terapis'} dan ${revoking?.substitute_name || 'pengganti'} kembali seperti semula.`}
         note={revokeNote}
         onNoteChange={setRevokeNote}
         busy={busyId === revoking?.id}
@@ -154,7 +153,7 @@ const SundaySwapReview = ({ onChanged, className = '' }) => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Tolak tukar jadwal?</DialogTitle>
-            <DialogDescription>Beri alasan singkat agar terapis paham (opsional).</DialogDescription>
+            <DialogDescription>Alasan untuk terapis (opsional).</DialogDescription>
           </DialogHeader>
           <Textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} className="resize-none h-24" />
           <DialogFooter>

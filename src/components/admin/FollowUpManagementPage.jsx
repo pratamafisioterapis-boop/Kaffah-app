@@ -98,8 +98,7 @@ const FollowUpManagementPage = () => {
         });
       } else {
         toast({
-          title: 'Terkirim',
-          description: 'Reminder dikirim memakai template WhatsApp.'
+          title: 'Terkirim'
         });
       }
       await fetchQueue();
@@ -123,8 +122,7 @@ const FollowUpManagementPage = () => {
     await markFollowUpAsSent(item.id);
 
     toast({
-      title: 'Pesan Dibuka',
-      description: 'Status diubah menjadi terkirim'
+      title: 'Pesan Dibuka'
     });
 
     await fetchQueue();
@@ -143,15 +141,14 @@ const FollowUpManagementPage = () => {
     }
 
     toast({
-      title: 'Ditandai Selesai',
-      description: 'Pesan tidak akan dikirim'
+      title: 'Ditandai Selesai'
     });
 
     await fetchQueue();
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction('Yakin ingin menghapus item ini?')) return;
+    if (!await confirmAction('Hapus item ini?')) return;
 
     const { error } = await deleteFollowUp(id);
     if (!error) {
@@ -228,7 +225,7 @@ const getCount = (types) => {
   <div className="space-y-4 sm:space-y-6">
 
     {/* Hero Banner */}
-    <PageHero image="/hero/clinara-followup-hero.webp" title="Follow Up" highlight="Management" description="Kelola antrian pesan WhatsApp otomatis." />
+    <PageHero image="/hero/clinara-followup-hero.webp" title="Follow Up" highlight="Management" />
 
     {/* ================= TABS SECTION ================= */}
     <div className="bg-white rounded-app-lg shadow-sm border border-slate-200 p-3 sm:p-6">

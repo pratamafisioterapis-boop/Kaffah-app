@@ -49,7 +49,7 @@ const InventoryTakeOutPage = () => {
       <div className="space-y-6 animate-in fade-in duration-200 ease-out pb-12">
 
         {/* Hero Banner */}
-        <PageHero image="/hero/clinara-stock-hero.webp" title="Ambil" highlight="Barang Gudang" description="Setiap pengambilan otomatis mengurangi stok dan tercatat sebagai pengeluaran." />
+        <PageHero image="/hero/clinara-stock-hero.webp" title="Ambil" highlight="Barang Gudang" description="Stok berkurang dan tercatat sebagai pengeluaran." />
 
         <Tabs defaultValue="ambil" className="w-full space-y-4">
           <TabsList className="grid w-full sm:w-[420px] grid-cols-2 p-1 bg-slate-100 rounded-app">

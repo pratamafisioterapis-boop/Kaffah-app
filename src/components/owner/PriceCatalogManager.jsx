@@ -135,7 +135,7 @@ const PriceCatalogManager = () => {
 
   const handleDelete = async (item) => {
     if (!await confirmAction(item.inventory_item_id
-      ? `Hapus "${item.name}" dari katalog? Barang ini tertaut ke Stok Barang; stok tidak lagi berkurang otomatis dan toggle "dijual" di Stok Barang dimatikan.`
+      ? `Hapus "${item.name}" dari katalog? Stoknya tidak lagi berkurang otomatis.`
       : `Hapus "${item.name}"?`)) return;
     if (item.inventory_item_id) {
       await supabase.from('inventory_items').update({ is_sellable: false }).eq('id', item.inventory_item_id);
@@ -166,8 +166,7 @@ const PriceCatalogManager = () => {
       <div>
         <h3 className="text-lg font-semibold text-slate-900">Katalog Harga</h3>
         <p className="text-sm text-slate-500">
-          Daftar Procedure, Consumable, Drug, Consultation, dan Administration beserta harga, margin, dan porsi.
-          Item bertanda "Stok" berasal dari Stok Barang (toggle "dijual") dan mengurangi stok gudang otomatis saat terjual.
+          Item "Stok" mengurangi stok gudang saat terjual.
         </p>
       </div>
 

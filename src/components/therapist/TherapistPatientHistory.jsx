@@ -404,7 +404,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                 ) : sortedList.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-12 text-slate-500">
-                      {records.length === 0 ? 'Belum ada riwayat terapi pada periode ini.' : 'Tidak ada data yang cocok dengan filter.'}
+                      {records.length === 0 ? 'Belum ada riwayat terapi pada periode ini.' : 'Tidak ada yang cocok.'}
                     </TableCell>
                   </TableRow>
                 ) : paginatedList.map((r) => {

@@ -9,10 +9,10 @@ import {
 
 const FOCUS = ['Seimbang', 'Kekuatan', 'Keseimbangan'];
 const GROUPS = [
-  { key: 'naik', title: 'Siap naik level', hint: `Sudah ${SESSIONS_FOR_PROGRESSION}× di dosis yang sama dan syarat nyeri/bengkak terpenuhi.` },
-  { key: 'tahan', title: 'Tahan dulu', hint: 'Sudah waktunya naik, tetapi syarat klinis belum terpenuhi.' },
+  { key: 'naik', title: 'Siap naik level', hint: `Sudah ${SESSIONS_FOR_PROGRESSION}× di dosis ini dan syarat nyeri terpenuhi.` },
+  { key: 'tahan', title: 'Tahan dulu', hint: 'Syarat klinis belum terpenuhi.' },
   { key: 'baru', title: 'Belum pernah dilakukan', hint: 'Prioritas sistem untuk sesi ini.' },
-  { key: 'ulang', title: 'Lanjutkan (sedang dikonsolidasi)', hint: `Diulang sampai ${SESSIONS_FOR_PROGRESSION}× di dosis yang sama sebelum naik level.` },
+  { key: 'ulang', title: 'Lanjutkan (sedang dikonsolidasi)', hint: `Diulang ${SESSIONS_FOR_PROGRESSION}× sebelum naik level.` },
 ];
 const CHIP = {
   baru: ['Baru', 'bg-emerald-100 text-emerald-800'],
@@ -97,7 +97,7 @@ const AutoProgramPanel = ({ phaseLabel, items, records, clinicalRows, onApply, b
                 <div className="flex justify-between text-xs text-slate-600"><span>Latihan fase ini yang sudah pernah dilakukan</span><strong>{everDone}/{pool.length}</strong></div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-2 rounded-full bg-sky-600" style={{ width: `${Math.round((everDone / pool.length) * 100)}%` }} /></div>
                 {gate.state !== 'ok' && <p className={cn('text-xs', gate.state === 'hold' ? 'text-amber-700' : 'text-slate-500')}>{gate.note}</p>}
-                {gate.state === 'ok' && <p className="text-xs text-slate-500">Syarat naik level: {SESSIONS_FOR_PROGRESSION}× di dosis sama, NPRS terakhir ≤ {PAIN_MAX_FOR_PROGRESSION}, lingkar sendi tidak bertambah.</p>}
+                {gate.state === 'ok' && <p className="text-xs text-slate-500">Naik level: {SESSIONS_FOR_PROGRESSION}× di dosis sama, NPRS ≤ {PAIN_MAX_FOR_PROGRESSION}, bengkak tidak bertambah.</p>}
               </div>
 
               <div className={cn('flex items-center justify-between gap-2 rounded-app-sm px-3 py-2', selIds.length > n ? 'bg-amber-50' : selIds.length === n ? 'bg-emerald-50' : 'bg-slate-100')}>

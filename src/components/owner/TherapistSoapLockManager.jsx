@@ -14,7 +14,7 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { cn, formatTherapistPeriodLabel } from '@/lib/utils';
 import { format } from 'date-fns';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import {
   getSoapLockSettings,
@@ -95,7 +95,7 @@ const TherapistSoapLockManager = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: error.message });
     } else {
-      toast({ title: 'Tersimpan', description: 'Aturan kunci SOAP klinik diperbarui.' });
+      toast({ title: 'Aturan kunci SOAP klinik diperbarui.' });
       loadAll();
     }
     setSaving(false);
@@ -140,7 +140,7 @@ const TherapistSoapLockManager = () => {
     if (overrideError || unlockError) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: (overrideError || unlockError).message });
     } else {
-      toast({ title: 'Tersimpan', description: `Pengaturan kunci SOAP untuk ${editTherapist.name} diperbarui.` });
+      toast({ title: `Kunci SOAP ${editTherapist.name} diperbarui` });
       closeEdit();
       loadAll();
     }
@@ -162,7 +162,7 @@ const TherapistSoapLockManager = () => {
           <Lock className="w-5 h-5 text-red-500" /> Kunci SOAP Terapis
         </h2>
         <p className="text-sm text-slate-500">
-          Kunci otomatis jadwal booking (kalender & manual) untuk terapis yang punya terlalu banyak SOAP belum diisi.
+          Mengunci booking terapis yang banyak menunggak SOAP.
         </p>
       </div>
 
@@ -171,7 +171,7 @@ const TherapistSoapLockManager = () => {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-slate-800">Aturan Klinik (Default)</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Berlaku untuk semua terapis aktif, kecuali yang punya aturan khusus atau dikecualikan.</p>
+            <p className="text-xs text-slate-500 mt-0.5">Kecuali yang punya aturan khusus.</p>
           </div>
           <div className="flex items-center gap-2">
             <span className={cn("text-xs font-semibold", settings.enabled ? "text-emerald-600" : "text-slate-500")}>
@@ -188,7 +188,7 @@ const TherapistSoapLockManager = () => {
         {!settings.enabled && (
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-app-sm">
             <Info className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>Fitur ini nonaktif secara default agar tidak tiba-tiba mengunci jadwal terapis yang sudah punya backlog SOAP. Aktifkan setelah threshold di bawah dirasa sesuai.</span>
+            <span>Atur ambangnya dulu, baru aktifkan.</span>
           </div>
         )}
 
@@ -203,7 +203,7 @@ const TherapistSoapLockManager = () => {
               className="w-24"
               disabled={saving}
             />
-            <span className="text-sm text-slate-500">kunjungan, dalam Periode aktif terapis (diatur di kartu terapis masing-masing, tab Data Terapis)</span>
+            <span className="text-sm text-slate-500">kunjungan dalam periode aktif terapis</span>
           </div>
         </div>
 
@@ -308,14 +308,11 @@ const TherapistSoapLockManager = () => {
 
       {/* PER-THERAPIST EDIT DIALOG */}
       <Dialog open={!!editTherapist} onOpenChange={(open) => !open && closeEdit()}>
-        <DialogContent className="sm:max-w-[520px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[520px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="w-4 h-4" /> Aturan Kunci SOAP: {editTherapist?.name}
             </DialogTitle>
-            <DialogDescription>
-              Atur pengecualian, aturan khusus, atau buka kunci sementara untuk terapis ini.
-            </DialogDescription>
           </DialogHeader>
 
           {editForm && (
@@ -361,8 +358,7 @@ const TherapistSoapLockManager = () => {
                   <div>
                     <p className="text-sm font-medium text-slate-800">Kunci jika SOAP menunggak lama</p>
                     <p className="text-xs text-slate-500">
-                      Kunci otomatis begitu ada SOAP yang belum diisi lebih dari X hari, berapa pun total SOAP kosongnya.
-                      Untuk terapis yang sengaja menahan SOAP kosong tetap di bawah ambang.
+                      Terkunci bila ada SOAP kosong lebih dari X hari.
                     </p>
                   </div>
                   <Switch
@@ -389,7 +385,7 @@ const TherapistSoapLockManager = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-amber-900">Buka kunci manual (darurat)</p>
-                    <p className="text-xs text-amber-700">Tetap bisa booking meski masih di atas ambang. Nonaktifkan lagi kapan saja.</p>
+                    <p className="text-xs text-amber-700">Bisa booking walau masih di atas ambang.</p>
                   </div>
                   <Switch
                     checked={editForm.soap_lock_manual_unlock}

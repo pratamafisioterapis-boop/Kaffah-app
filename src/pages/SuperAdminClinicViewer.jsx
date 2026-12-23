@@ -196,7 +196,7 @@ const SuperAdminClinicViewer = () => {
     <>
       <PageHead
         title="Lihat Data Klinik"
-        description="Pantau data operasional setiap klinik tanpa login ke akun klinik tersebut. Mode ini hanya untuk melihat, kecuali izin SOAP admin di tab Terapis."
+        description="Hanya melihat, kecuali izin SOAP admin."
       />
 
       <div className="flex flex-wrap items-center gap-3">

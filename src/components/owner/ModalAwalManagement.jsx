@@ -246,7 +246,6 @@ const ModalAwalManagement = () => {
                   Manajemen Keuangan
                 </p>
                 <h1 className="text-xl md:text-2xl font-bold tracking-tight">Modal Awal</h1>
-                <p className="text-slate-500 text-xs mt-1">Pencatatan suntikan modal & investasi awal klinik.</p>
               </div>
             </div>
 
@@ -486,15 +485,12 @@ const ModalAwalManagement = () => {
 
       {/* ── Add / Edit Modal ── */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-app-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[480px] rounded-app-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Wallet className="w-5 h-5 text-emerald-600" />
               {formMode === 'add' ? 'Tambah Modal Awal' : 'Edit Modal Awal'}
             </DialogTitle>
-            <DialogDescription>
-              Catat suntikan modal atau investasi awal untuk klinik.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-2">
@@ -596,7 +592,7 @@ const ModalAwalManagement = () => {
                   <div>
                     <p className="text-xs font-semibold text-slate-700">Aset Tetap (Ada Nilai Jual Kembali)</p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Aktifkan jika barang ini masih bisa dijual di kemudian hari, bukan habis pakai/consumable.
+                      Aktifkan bila barang bisa dijual lagi.
                     </p>
                   </div>
                 </div>
@@ -645,9 +641,7 @@ const ModalAwalManagement = () => {
               Konfirmasi Hapus
             </DialogTitle>
             <DialogDescription>
-              Hapus catatan modal awal sebesar{' '}
-              <span className="font-semibold text-slate-700">{formatCurrency(deletingItem?.amount)}</span>{' '}
-              tanggal {formatDate(deletingItem?.date)}? Tindakan ini tidak dapat dibatalkan.
+              Hapus modal awal <span className="font-semibold text-slate-700">{formatCurrency(deletingItem?.amount)}</span> tanggal {formatDate(deletingItem?.date)}? Tidak bisa dibatalkan.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

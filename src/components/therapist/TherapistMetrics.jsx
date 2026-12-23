@@ -329,7 +329,6 @@ const rawMonthlyRecaps = recapsRes.data || [];
               {activePeriod.start ? format(activePeriod.start, 'dd MMM yyyy', { locale: idLocale }) : '...'} – {activePeriod.end ? format(activePeriod.end, 'dd MMM yyyy', { locale: idLocale }) : '...'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">Data diperbarui otomatis dari rekap harian 💙</p>
         </div>
         <Button
           variant="outline"
@@ -512,7 +511,7 @@ const rawMonthlyRecaps = recapsRes.data || [];
           <DialogHeader>
             <DialogTitle>Tukar Jadwal Minggu</DialogTitle>
             <DialogDescription>
-              Tukar jadwal Minggu yang diajukan terapis ini pada periode ini. Tidak dihitung izin.
+              Tidak dihitung izin.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] overflow-y-auto space-y-2">
@@ -540,7 +539,7 @@ const rawMonthlyRecaps = recapsRes.data || [];
           <DialogHeader>
             <DialogTitle>Hari Kerja</DialogTitle>
             <DialogDescription>
-              {metrics.workDays} hari kerja pada periode ini. Tukar jadwal dan pengganti jadwal diberi tanda.
+              {metrics.workDays} hari kerja pada periode ini.
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[60vh] overflow-y-auto space-y-1.5">

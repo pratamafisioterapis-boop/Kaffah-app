@@ -86,7 +86,7 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
                     <div className="md:col-span-2">
                         <Section icon={Users} title="Keluarga">
                             <p className="text-sm text-slate-600">
-                                Hubungkan pasien dengan keluarganya agar bisa saling didaftarkan lewat WhatsApp.
+                                Anggota keluarga bisa saling mendaftarkan lewat WhatsApp.
                             </p>
                             <Button variant="outline" onClick={() => setFamilyOpen(true)}>
                                 <Users className="w-4 h-4 mr-1.5" /> Kelola Keluarga

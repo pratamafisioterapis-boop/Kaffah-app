@@ -228,7 +228,7 @@ if (pkg) {
     }
 
     if (soapFirstSettings && isHomecare && hcShift && homecareTimeType !== homecareExpected(hcShift)
-        && !window.confirm('Pilihan waktu homecare tidak sesuai jadwal aktif terapis. Ini memengaruhi tarif & insentif. Tetap lanjutkan?')) {
+        && !window.confirm('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?')) {
       return;
     }
 
@@ -487,7 +487,7 @@ const handleConfirmRecurring = async () => {
         </div>
       ) : (
         <div className="bg-amber-50 text-amber-900 p-3 rounded-md text-xs border border-amber-200">
-            Booking manual bebas jam (di dalam atau di luar slot). Jika masuk slot aktif, slot akan otomatis terpakai.
+            Bebas jam. Bila masuk slot aktif, slotnya ikut terpakai.
         </div>
       )}
 
@@ -642,20 +642,26 @@ const handleConfirmRecurring = async () => {
   </>
 ) : (
         <>
-          <Input
-            placeholder="Nama Pasien"
-            value={formData.guest_name}
-            onChange={e => setFormData(prev => ({ ...prev, guest_name: e.target.value }))}
-            disabled={isLeave}
-            className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
-          />
-          <Input
-            placeholder="No HP"
-            value={formData.guest_phone}
-            onChange={e => setFormData(prev => ({ ...prev, guest_phone: e.target.value }))}
-            disabled={isLeave}
-            className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
-          />
+          <div className="space-y-2">
+            <Label htmlFor="guest_name">Nama Pasien</Label>
+            <Input
+              id="guest_name"
+              value={formData.guest_name}
+              onChange={e => setFormData(prev => ({ ...prev, guest_name: e.target.value }))}
+              disabled={isLeave}
+              className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="guest_phone">No. HP</Label>
+            <Input
+              id="guest_phone"
+              value={formData.guest_phone}
+              onChange={e => setFormData(prev => ({ ...prev, guest_phone: e.target.value }))}
+              disabled={isLeave}
+              className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
+            />
+          </div>
         </>
       )}
       <div className="flex items-center space-x-2 border p-3 rounded-md bg-slate-50">

@@ -74,13 +74,10 @@ const PemilihWilayah = () => {
   return (
     <div>
       <h1 className="p-page-title">Setup Wilayah</h1>
-      <p className="p-page-subtitle">
-        Kelola master data Kelurahan/Desa untuk pengelompokan data pemilih ({DAPIL_KECAMATAN}).
-      </p>
 
       <div className="p-card" style={{ padding: 20 }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-          <input
+          <input aria-label="Nama kelurahan"
             className="p-input"
             style={{ flex: 1, minWidth: 180 }}
             placeholder="Nama kelurahan/desa baru..."

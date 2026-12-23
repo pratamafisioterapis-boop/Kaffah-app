@@ -102,7 +102,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
-      toast({ title: 'Template disalin', description: 'Pesan siap ditempel ke WhatsApp.' });
+      toast({ title: 'Template disalin' });
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal menyalin', description: 'Salin manual dari kotak teks.' });
@@ -115,7 +115,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
         <DialogHeader>
           <DialogTitle className="text-base sm:text-lg">Template Jadwal Tersedia</DialogTitle>
           <DialogDescription className="text-xs sm:text-sm">
-            Salin pesan ini untuk menjawab pasien yang menanyakan jadwal kosong.
+            Salin untuk pasien yang menanyakan jadwal kosong.
           </DialogDescription>
         </DialogHeader>
 
@@ -198,7 +198,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
 
           {genderFilter !== 'all' && sortedTherapists.length === 0 && (
             <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-app-sm px-3 py-2">
-              Belum ada terapis dengan jenis kelamin {genderFilter === 'male' ? 'laki-laki' : 'perempuan'} yang terdaftar. Lengkapi data jenis kelamin terapis di menu Physiotherapist Management.
+              Belum ada terapis {genderFilter === 'male' ? 'laki-laki' : 'perempuan'}. Lengkapi di Manajemen Terapis.
             </p>
           )}
 

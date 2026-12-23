@@ -167,7 +167,6 @@ const OwnerDecreesPage = () => {
       <div className="space-y-5">
         <div>
           <h1 className="text-xl font-bold text-app-ink">SK Pimpinan</h1>
-          <p className="text-sm text-app-muted">Susun, terbitkan, dan unduh Surat Keputusan resmi klinik dalam format PDF.</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -175,7 +174,7 @@ const OwnerDecreesPage = () => {
             <Button variant="outline" className="w-full" onClick={() => setForm(newForm(decrees))}>
               <Plus className="w-4 h-4 mr-1" /> SK Baru
             </Button>
-            {decrees.length === 0 && <p className="text-xs text-app-muted">Belum ada SK tersimpan. Form di samping sudah berisi SK pertama (ketentuan SOAP).</p>}
+            {decrees.length === 0 && <p className="text-xs text-app-muted">Belum ada SK. Form sudah berisi contoh pertama.</p>}
             {decrees.map((d) => (
               <div key={d.id} className={`rounded-app-sm border p-3 text-sm ${form.id === d.id ? 'border-app-accent bg-app-soft' : 'border-app-border bg-white'}`}>
                 <button type="button" className="w-full text-left" onClick={() => setForm(fromRecord(d))}>
@@ -219,7 +218,7 @@ const OwnerDecreesPage = () => {
               {form.decisions.map((d, i) => (
                 <div key={i} className="rounded-app-sm border border-app-border p-3 space-y-2">
                   <div className="flex gap-2">
-                    <Input value={d.heading} placeholder="KESATU — Judul" onChange={(e) => setList('decisions', i, { ...d, heading: e.target.value })} />
+                    <Input aria-label="Judul ketetapan" value={d.heading} placeholder="KESATU — Judul" onChange={(e) => setList('decisions', i, { ...d, heading: e.target.value })} />
                     <button type="button" onClick={() => removeAt('decisions', i)} className="text-red-500" aria-label="Hapus diktum"><Trash2 className="w-4 h-4" /></button>
                   </div>
                   <Textarea rows={4} value={d.text} onChange={(e) => setList('decisions', i, { ...d, text: e.target.value })} />
@@ -235,7 +234,7 @@ const OwnerDecreesPage = () => {
               <Field label="Jabatan"><Input value={form.signer_position} onChange={(e) => set({ signer_position: e.target.value })} /></Field>
             </div>
             <p className="text-xs text-app-muted -mt-2">
-              {signerPhysio?.signature_url ? 'Tanda tangan digital penandatangan ditemukan dan akan tampil di PDF.' : 'Tanda tangan digital tidak ditemukan untuk nama ini; ruang tanda tangan dibiarkan kosong.'}
+              {signerPhysio?.signature_url ? 'Tanda tangan digital akan tampil.' : 'Tanda tangan digital tidak ada; ruangnya kosong.'}
             </p>
 
             <div className="flex flex-wrap gap-2 pt-1">

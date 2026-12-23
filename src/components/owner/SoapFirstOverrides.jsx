@@ -181,9 +181,9 @@ const OverrideQueue = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{decision?.approve ? 'Setujui pengajuan' : 'Tolak pengajuan'}</DialogTitle>
-            <DialogDescription>Keputusan dicatat beserta nama Anda dan pemohon diberi tahu.</DialogDescription>
+            <DialogDescription>Pemohon akan diberi tahu.</DialogDescription>
           </DialogHeader>
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Catatan (opsional)" />
+          <Textarea aria-label="Catatan" value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Catatan (opsional)" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setDecision(null)} disabled={saving}>Batal</Button>
             <Button onClick={confirmDecision} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Konfirmasi</Button>
@@ -266,7 +266,7 @@ const SoapAudit = () => {
         <div className="space-y-1"><Label className="text-xs">Sampai</Label><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="h-9" /></div>
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={onlyZero} onChange={(e) => setOnlyZero(e.target.checked)} /> Hanya insentif nol</label>
       </div>
-      <p className="text-xs text-slate-500">Audit manual: buka SOAP untuk dibaca. Bila SOAP dinilai asal-asalan, tandai agar jasa sesi itu nol (terapis hanya melihat label netral).</p>
+      <p className="text-xs text-slate-500">Tandai bila SOAP asal-asalan; jasa sesinya jadi nol.</p>
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
       ) : (
@@ -319,7 +319,7 @@ const SoapAudit = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{flagTarget?.zero ? 'Tandai SOAP asal-asalan' : 'Cabut tanda'}</DialogTitle>
-            <DialogDescription>{flagTarget?.zero ? 'Jasa insentif sesi ini dihitung nol. Terapis hanya melihat label netral.' : 'Jasa insentif sesi ini dihitung kembali sesuai aturan waktu.'}</DialogDescription>
+            <DialogDescription>{flagTarget?.zero ? 'Jasa sesi ini jadi nol. Terapis melihat label netral.' : 'Jasa sesi ini dihitung kembali.'}</DialogDescription>
           </DialogHeader>
           {flagTarget?.zero && <Textarea value={flagReason} onChange={(e) => setFlagReason(e.target.value)} rows={3} placeholder="Alasan penilaian (wajib)" />}
           <DialogFooter>
@@ -369,7 +369,7 @@ const SoapRevisions = () => {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Revisi SOAP oleh terapis langsung berlaku dan tidak perlu persetujuan. Daftar ini untuk memantau perubahannya.</p>
+      <p className="text-xs text-slate-500">Revisi langsung berlaku; daftar ini untuk pantauan.</p>
       {rows.map((r) => {
         const open = openId === r.id;
         return (
@@ -404,7 +404,6 @@ const SoapFirstOverrides = () => (
   <div className="space-y-4">
     <div>
       <h1 className="text-xl font-bold text-slate-900">Pengajuan & Audit SOAP</h1>
-      <p className="text-sm text-slate-500">Setujui pengecualian dari admin dan audit SOAP yang menentukan insentif terapis.</p>
     </div>
     <UnpaidSessionsCard />
     <Tabs defaultValue={['queue', 'audit', 'revisions'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'queue'}>

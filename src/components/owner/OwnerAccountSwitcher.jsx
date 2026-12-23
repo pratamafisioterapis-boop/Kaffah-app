@@ -180,7 +180,6 @@ const OwnerAccountSwitcher = ({ clinicId }) => {
         >
           <div className="px-4 pt-3 pb-2 border-b border-app-border">
             <p className="text-sm font-bold text-app-ink">Pindah Akun</p>
-            <p className="text-xs text-app-muted">Lihat tampilan sebagai admin / terapis klinik Anda</p>
           </div>
           <div className="max-h-[min(360px,60vh)] overflow-y-auto p-2">
             {isOwnerHop && (

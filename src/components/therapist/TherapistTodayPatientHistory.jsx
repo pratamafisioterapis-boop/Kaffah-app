@@ -4,7 +4,7 @@ import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setD
 import { formatTime } from '@/lib/dateFormatHelpers';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, History, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell } from 'lucide-react';
+import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
 import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
 
@@ -322,11 +322,6 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
         </div>
       )}
 
-      {!loading && todaysPatients.length > 0 && (
-        <div className="flex items-center gap-1.5 border-t border-app-border px-5 py-3 text-xs text-app-muted">
-          <History className="w-3 h-3" /> Ketuk pasien untuk lihat riwayat diagnosa &amp; SOAP lengkap
-        </div>
-      )}
 
       <ClinicExerciseSessionDialog open={!!exercisePatient} onClose={() => setExercisePatient(null)} patient={exercisePatient} />
 

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -147,8 +147,7 @@ const TherapistTargetManager = () => {
           })));
         }
         toast({
-          title: 'Target Dilanjutkan Otomatis',
-          description: `${created} target periode ini dibuat otomatis dari target periode sebelumnya yang belum tercapai.`,
+          title: `${created} target dilanjutkan dari periode sebelumnya`,
         });
       }
       if (typesRes.data) setPatientTypes(typesRes.data);
@@ -248,7 +247,7 @@ const TherapistTargetManager = () => {
     if (result.error) {
       toast({ variant: "destructive", title: "Gagal Menyimpan", description: result.error.message });
     } else {
-      toast({ title: "Berhasil", description: "Target terapis telah disimpan." });
+      toast({ title: 'Target terapis telah disimpan.' });
       fetchData();
       setIsDialogOpen(false);
     }
@@ -256,10 +255,10 @@ const TherapistTargetManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction("Yakin ingin menghapus target ini?")) return;
+    if (!await confirmAction('Hapus target ini?')) return;
     const { error } = await deleteTherapistTarget(id);
     if (!error) {
-      toast({ title: "Terhapus", description: "Data target dihapus." });
+      toast({ title: 'Data target dihapus.' });
       fetchData();
     } else {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -307,10 +306,7 @@ const TherapistTargetManager = () => {
       if (error) throw error;
 
       toast({
-        title: 'Target Periode Berikutnya Dibuat',
-        description: achieved
-          ? `Target naik jadi ${nextTargetVisits} kunjungan (+2% x kapasitas maksimal ${maxCapacity} pasien, karena target periode ini tercapai).`
-          : `Target disamakan jadi ${nextTargetVisits} kunjungan (target periode ini belum tercapai).`,
+        title: `Target berikutnya ${nextTargetVisits} kunjungan`,
       });
       fetchData();
     } catch (err) {
@@ -381,7 +377,6 @@ const TherapistTargetManager = () => {
            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
              <Target className="w-6 h-6 text-app-accent" /> Target Terapis
            </h2>
-           <p className="text-slate-500">Atur target kunjungan terapis berdasarkan periode.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="bg-app-accent hover:bg-app-accent-hover">
            <Plus className="w-4 h-4 mr-2" /> Tambah Target
@@ -394,7 +389,6 @@ const TherapistTargetManager = () => {
         <div className="bg-white border rounded-app shadow-sm text-center py-12">
           <div className="flex flex-col items-center justify-center text-slate-500">
             <p className="font-medium">Belum ada target terapis</p>
-            <p className="text-sm mt-1">Klik 'Tambah Target' untuk membuat target baru</p>
           </div>
         </div>
       ) : (
@@ -495,12 +489,9 @@ const TherapistTargetManager = () => {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[550px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[550px]">
           <DialogHeader>
             <DialogTitle>{editingTarget ? 'Edit Target' : 'Buat Target Baru'}</DialogTitle>
-            <DialogDescription>
-              Tentukan target kunjungan untuk terapis dalam periode tertentu.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
@@ -579,7 +570,7 @@ const TherapistTargetManager = () => {
                  )}
                </div>
                <p className="text-xs text-slate-500">
-                  Pilih tipe pasien yang <strong>tidak akan dihitung</strong> dalam pencapaian target.
+                  Tidak dihitung dalam target.
                </p>
             </div>
 

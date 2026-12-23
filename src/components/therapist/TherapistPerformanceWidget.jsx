@@ -265,11 +265,7 @@ const TherapistPerformanceWidget = ({ therapist, userId }) => {
             achievement >= 100 ? 'text-emerald-700' :
             achievement >= 60 ? 'text-app-accent-hover' : 'text-amber-700'
           )}>
-            {achievement >= 100 ? 'Target tercapai! Luar biasa! 🎉'
-              : achievement >= 80 ? 'Hampir sampai! Sedikit lagi! 🔥'
-              : achievement >= 60 ? 'On track! Pertahankan ritmenya! 🚀'
-              : achievement >= 30 ? 'Awal yang bagus, teruskan! ✨'
-              : 'Perjalanan baru dimulai, semangat! 🌱'}
+            {achievement >= 100 ? 'Target tercapai' : `${Math.round(achievement)}% dari target`}
           </p>
         </div>
 

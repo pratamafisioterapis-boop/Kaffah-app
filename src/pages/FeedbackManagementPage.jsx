@@ -230,15 +230,15 @@ export const FeedbackManagementContent = () => {
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-feedback-hero.webp" title="Feedback" highlight="Pasien" description="Kelola link dan ulasan feedback dari pasien." />
+      <PageHero image="/hero/clinara-feedback-hero.webp" title="Feedback" highlight="Pasien" />
 
       <div className="max-w-3xl space-y-6">
       <div>
         <h2 className="text-xl font-bold text-slate-800">Feedback Pasien</h2>
         <p className="text-sm text-slate-500 mt-1">
           {isQuestionnaire
-            ? 'Pilih pasien yang sudah terapi, lalu buat link unik. Pasien mengisi kuesioner tanpa mengetik nama/no. HP (identitas terbaca otomatis dari data pasien), lalu langsung diarahkan ke halaman "Tulis Ulasan Google" klinik. Pertanyaan bisa diubah di Setup > ' + (clinicId === KAFFAH_CLINIC_ID ? 'Kuesioner Feedback' : 'Google Review') + '.'
-            : 'Buat link unik untuk seorang pasien mengisi feedback. Rating 4-5 bintang otomatis diarahkan ke halaman "Tulis Ulasan Google" klinik; rating rendah hanya tersimpan internal.'}
+              ? 'Pasien mengisi kuesioner dari link ini, tanpa login.'
+              : 'Rating 4-5 diarahkan ke Google Review, rating rendah hanya tersimpan internal.'}
         </p>
       </div>
 
@@ -354,8 +354,7 @@ export const FeedbackManagementContent = () => {
         </div>
         {clinicId !== KAFFAH_CLINIC_ID && (
         <p className="text-xs text-slate-500">
-          Badge "Diarahkan ke Google" berarti pasien klik tombol menuju halaman Google Review -- Google tidak
-          menyediakan cara untuk memastikan review-nya benar-benar terkirim di sana.
+          Pasien sudah diarahkan ke Google; review-nya tidak bisa dipastikan.
         </p>
         )}
         {responses.length === 0 && <p className="text-sm text-slate-500">Belum ada feedback masuk.</p>}

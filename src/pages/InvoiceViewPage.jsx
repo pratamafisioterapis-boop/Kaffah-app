@@ -192,7 +192,7 @@ const InvoiceViewPage = () => {
           )}
           {preview === 'failed' && (
             <p className="px-[0.75em] py-[4em] text-center leading-relaxed text-slate-600">
-              Pratinjau tidak dapat ditampilkan di perangkat ini. Silakan unduh kwitansi.
+              Pratinjau tidak tersedia. Unduh kwitansinya.
             </p>
           )}
           <div ref={pagesRef} className={preview === 'failed' ? 'hidden' : ''} />
@@ -242,16 +242,13 @@ const InvoiceViewPage = () => {
             <div className="flex items-start gap-[0.75em] py-[1em] text-slate-700" role="alert">
               <AlertTriangle className={`${icon} mt-[0.15em] text-red-700`} />
               <p className="leading-relaxed">
-                Kwitansi tidak ditemukan atau tautan sudah tidak berlaku. Hubungi klinik untuk meminta tautan baru.
+                Kwitansi tidak ditemukan. Hubungi klinik untuk tautan baru.
               </p>
             </div>
           )}
 
           {status === 'ready' && (
             <div className="flex flex-col gap-[0.75em]">
-              <p className="kw-item mb-[0.25em] text-center leading-relaxed text-slate-600">
-                Kwitansi Anda sudah siap. Pilih untuk melihat pratinjau atau langsung mengunduhnya.
-              </p>
               <button type="button" onClick={() => { introPlayed.current = true; setView('preview'); }} className={`kw-item ${btnNavy}`}>
                 <Eye className={icon} />
                 Lihat pratinjau

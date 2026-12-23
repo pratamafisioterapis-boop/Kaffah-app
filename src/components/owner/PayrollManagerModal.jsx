@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import {
   getPayrollRecordsForTherapist, upsertPayrollRecord, deletePayrollRecord, getCurrentClinic,
@@ -332,18 +332,18 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: error.message });
     } else {
-      toast({ title: 'Berhasil', description: 'Slip gaji berhasil dibuat.' });
+      toast({ title: 'Slip gaji berhasil dibuat.' });
       setRecords((prev) => [data, ...prev]);
       setForm(emptyForm(therapist));
     }
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction('Yakin ingin menghapus slip gaji ini?')) return;
+    if (!await confirmAction('Hapus slip gaji ini?')) return;
     const { success, error } = await deletePayrollRecord(id);
     if (success) {
       setRecords((prev) => prev.filter((r) => r.id !== id));
-      toast({ title: 'Terhapus', description: 'Slip gaji telah dihapus.' });
+      toast({ title: 'Slip gaji telah dihapus.' });
     } else {
       toast({ variant: 'destructive', title: 'Gagal', description: error?.message });
     }
@@ -375,7 +375,7 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
       toast({ variant: 'destructive', title: 'Gagal', description: error.message });
     } else {
       setRecords((prev) => prev.map((r) => (r.id === record.id ? data : r)));
-      toast({ title: 'Berhasil', description: 'Slip gaji ditandai sebagai Dibayar.' });
+      toast({ title: 'Slip gaji ditandai sebagai Dibayar.' });
     }
   };
 
@@ -391,14 +391,11 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Receipt className="w-5 h-5 text-emerald-600" /> Payroll: {therapist?.name}
           </DialogTitle>
-          <DialogDescription>
-            Buat slip gaji baru dan kelola riwayat payroll terapis ini.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="rounded-app border border-slate-200 p-4 space-y-3 bg-slate-50/50">
@@ -477,7 +474,7 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
               </label>
               <Input type="number" value={form.tips} onChange={(e) => setForm({ ...form, tips: e.target.value })} />
               <p className="text-xs text-slate-500">
-                Otomatis dijumlahkan dari kolom Tips Terapis di recap harian pada periode ini (sudah tercatat sebagai pemasukan klinik), diteruskan ke terapis lewat slip gaji ini. Bisa disesuaikan manual.
+                Diambil dari kolom Tips di rekap harian. Bisa diubah.
               </p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
@@ -486,7 +483,7 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
               </label>
               <Input type="number" value={form.prev_month_shortfall} onChange={(e) => setForm({ ...form, prev_month_shortfall: e.target.value })} />
               <p className="text-xs text-slate-500">
-                Diisi manual bila ada sisa kekurangan pembayaran gaji dari periode sebelumnya yang perlu dilunasi di slip gaji ini.
+                Kekurangan gaji periode sebelumnya, bila ada.
               </p>
             </div>
             <div className="space-y-1.5 sm:col-span-2">
@@ -495,7 +492,7 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
               </label>
               <Input type="number" value={form.bonus_amount} onChange={(e) => setForm({ ...form, bonus_amount: e.target.value })} />
               <p className="text-xs text-slate-500">
-                Diisi manual untuk bonus/tunjangan tambahan di luar Jasa Insentif &amp; Komisi, misalnya THR atau bonus prestasi.
+                Mis. THR atau bonus prestasi.
               </p>
             </div>
             {leavePayoutInfo && (
@@ -553,7 +550,7 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
           )}
 
           <p className="text-xs text-slate-500 -mt-1">
-            Uang Transport &amp; Jasa Insentif otomatis dihitung dari periode di atas (mengikuti hari kerja &amp; skema gaji terapis, sama seperti Simulasi Hitung Gaji). Nilainya tetap bisa diubah manual bila perlu.
+            Dihitung otomatis dari periode. Bisa diubah.
           </p>
           {commissionBreakdown && (
             <div className="text-xs text-slate-500 rounded-app-sm border border-slate-200 bg-white px-3 py-2 space-y-0.5">
@@ -622,12 +619,12 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
                   : <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
                 <span>
                   <strong>
-                    {commissionBreakdown.isActive ? 'Remunerasi TERBUKA (Unlocked)' : 'Remunerasi TERKUNCI (Locked)'}
+                    {commissionBreakdown.isActive ? 'Remunerasi terbuka' : 'Remunerasi terkunci'}
                   </strong>
-                  {' — '}
+                  {': '}
                   {commissionBreakdown.isActive
-                    ? 'target pasien periode ini tercapai, komisi dihitung.'
-                    : 'target pasien periode ini belum tercapai, komisi Rp 0.'}
+                    ? 'target tercapai.'
+                    : 'target belum tercapai, komisi Rp 0.'}
                 </span>
               </div>
             </div>
@@ -637,14 +634,12 @@ const PayrollManagerModal = ({ open, onClose, therapist }) => {
             soapStatus.unfilled > 0 ? (
               <div className="flex items-start gap-2 rounded-app-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span>
-                  <strong>{soapStatus.unfilled}</strong> dari {soapStatus.total} sesi pada periode ini belum memiliki catatan SOAP. Mohon lengkapi sebelum slip gaji difinalisasi.
-                </span>
+                <span><strong>{soapStatus.unfilled}</strong> dari {soapStatus.total} sesi belum ada SOAP. Lengkapi sebelum finalisasi.</span>
               </div>
             ) : (
               <div className="flex items-start gap-2 rounded-app-sm border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
                 <ClipboardCheck className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                <span>Semua {soapStatus.total} sesi pada periode ini sudah memiliki catatan SOAP lengkap.</span>
+                <span>Semua {soapStatus.total} sesi sudah ada SOAP.</span>
               </div>
             )
           )}

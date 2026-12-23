@@ -112,7 +112,7 @@ const CaseExplanationReviewManager = () => {
     }
     patchLocal(editing.diagnosis_key, patch);
     setEditing(null);
-    toast({ title: 'Perubahan disimpan', description: 'Status dikembalikan ke draft; tandai sudah direview setelah diperiksa.' });
+    toast({ title: 'Perubahan disimpan' });
   };
 
   return (
@@ -120,8 +120,7 @@ const CaseExplanationReviewManager = () => {
       <div>
         <h3 className="text-lg font-semibold text-slate-900">Review Penjelasan Kasus</h3>
         <p className="text-sm text-slate-500">
-          Penjelasan kasus (definisi, penyebab, faktor risiko) disusun dari abstrak PubMed dan masih berstatus draft.
-          Hanya yang ditandai sudah direview yang tampil di laporan PDF pasien.
+          Hanya yang sudah direview tampil di PDF pasien.
         </p>
         <div className="flex flex-wrap gap-2 mt-2">
           <Badge variant="outline">Belum direview: {counts.draft}</Badge>
@@ -225,7 +224,7 @@ const CaseExplanationReviewManager = () => {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit: {editing?.display_name}</DialogTitle>
-            <DialogDescription>Setelah disimpan, status kembali ke draft dan perlu ditandai sudah direview lagi.</DialogDescription>
+            <DialogDescription>Setelah disimpan, perlu direview lagi.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div><label className="text-xs font-semibold text-slate-500">Ringkasan</label>

@@ -332,7 +332,7 @@ const ExerciseVideoManager = () => {
         ids = (data || []).map((r) => r.id);
       }
       if (!created) throw new Error('Kode bentrok berulang kali. Coba lagi sebentar lagi.');
-      toast({ title: `Latihan ${created} dibuat`, description: 'Sudah bisa dipilih di Plan SOAP. Unggah videonya dari daftar ini.' });
+      toast({ title: `Latihan ${created} dibuat` });
       setAddOpen(false);
       setForm(EMPTY_FORM);
       setOnlyMissing(false);
@@ -417,7 +417,7 @@ const ExerciseVideoManager = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tambah jenis latihan</DialogTitle>
-            <DialogDescription>Kode dibuat otomatis dari awalan + nomor berikutnya. Latihan baru langsung bisa dipilih terapis di Plan SOAP.</DialogDescription>
+            <DialogDescription>Kode dibuat otomatis.</DialogDescription>
           </DialogHeader>
           <form onSubmit={createExercise} className="space-y-4">
             <div>
@@ -431,7 +431,7 @@ const ExerciseVideoManager = () => {
               </select>
               {form.mode === 'new' && (
                 <p className="mt-2 text-xs text-slate-500">
-                  Awalan dibuat otomatis dari nama latihan (mis. Bridging → BR) dan dijamin belum dipakai. Gunakan ini hanya jika latihan tidak cocok dengan awalan yang ada.
+                  Isi hanya bila awalan otomatis tidak cocok.
                 </p>
               )}
               <p className="mt-2 text-sm text-slate-600">
@@ -454,7 +454,7 @@ const ExerciseVideoManager = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit latihan <span className="font-mono text-slate-500">{editId}</span></DialogTitle>
-            <DialogDescription>Kode tidak berubah. Perubahan langsung tampil di aplikasi pasien dan pencarian Plan SOAP. SOAP yang sudah tersimpan tidak ikut berubah.</DialogDescription>
+            <DialogDescription>Langsung tampil ke pasien. SOAP lama tidak berubah.</DialogDescription>
           </DialogHeader>
           {editLoading ? (
             <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
@@ -484,8 +484,7 @@ const ExerciseVideoManager = () => {
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 space-y-2" role="alert">
                   <p className="font-semibold flex items-center gap-1.5"><AlertTriangle className="h-4 w-4" /> Latihan ini tidak bisa dihapus</p>
                   <p>
-                    {[del.soap > 0 && `Dipakai di ${del.soap} SOAP`, del.logs > 0 && `tercatat dikerjakan pasien ${del.logs} kali`].filter(Boolean).join(' dan ')}.
-                    Menghapusnya akan mengubah rekam medis dan riwayat pasien. Anda tetap bisa mengedit nama atau isinya.
+                    {[del.soap > 0 && `Dipakai di ${del.soap} SOAP`, del.logs > 0 && `tercatat dikerjakan pasien ${del.logs} kali`].filter(Boolean).join(' dan ')}. Menghapus akan mengubah rekam medis pasien.
                   </p>
                   <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => setDel(null)}>Mengerti</Button></div>
                 </div>

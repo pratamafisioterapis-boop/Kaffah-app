@@ -77,7 +77,7 @@ const PostopPhasePanel = ({ template, episode, week, defByCode, seriesByCode, on
       )}
 
       <p className="text-xs text-slate-500">
-        Jadwal minggu hanya perkiraan. Fase aktual ditetapkan oleh Anda berdasarkan kriteria, bukan waktu.
+        Minggu hanya perkiraan. Fase ditentukan kriteria.
       </p>
 
       <div className="space-y-2">

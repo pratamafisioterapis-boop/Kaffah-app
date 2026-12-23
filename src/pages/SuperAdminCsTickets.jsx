@@ -30,7 +30,7 @@ const SuperAdminCsTickets = () => {
     <div className="space-y-4">
       <PageHead
         title="Tiket CS Klinik"
-        description="Permintaan perubahan dari klinik. Setujui lewat Telegram: balas “ok” / “ga” pada notifikasi, atau /cs."
+        description={'Setujui lewat Telegram: "ok" / "ga", atau /cs.'}
       />
       <div className="flex gap-2">
         {['terbuka', 'selesai', 'semua'].map((f) => (

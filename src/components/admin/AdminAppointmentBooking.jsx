@@ -16,8 +16,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription
+  DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -400,7 +399,7 @@ const formattedDateFull = date
       });
       if (updateError) throw updateError;
 
-      toast({ title: 'Berhasil reschedule', description: 'Appointment dipindahkan.' });
+      toast({ title: 'Berhasil reschedule' });
       setPendingMove(null);
 
       if (to.dateKey !== format(dateRef.current, 'yyyy-MM-dd')) {
@@ -427,7 +426,7 @@ const handleHoldRelease = async (hold) => {
       toast({ variant: 'destructive', title: 'Gagal melepas jadwal tahan', description: error.message });
       return;
     }
-    toast({ title: 'Jadwal tahan dilepas', description: `${hold.patient_name} · slot kembali kosong.` });
+    toast({ title: 'Jadwal tahan dilepas' });
     handleSuccess();
   };
 const handleViewHistory = async (patientId, guestName, guestPhone) => {
@@ -505,9 +504,6 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     <h1 className="text-2xl font-bold text-slate-800">
       Booking Appointment
     </h1>
-    <p className="text-slate-500 text-sm">
-      Kelola jadwal dan booking pasien secara real-time
-    </p>
   </div>
 
   {/* View Mode Toggle */}
@@ -592,12 +588,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
     toast({
       title: data.enabled
-        ? 'Bablast Aktif'
-        : 'Bablast Nonaktif',
-
-      description: data.enabled
-        ? 'WhatsApp otomatis diaktifkan'
-        : 'WhatsApp otomatis dimatikan'
+        ? 'WhatsApp otomatis aktif'
+        : 'WhatsApp otomatis mati'
     });
 
   }
@@ -618,7 +610,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     />
   </button>
   </div>
-  <p className="text-xs text-slate-500 leading-snug pl-9">Otomatis kirim notifikasi via WhatsApp</p>
+  <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
   </div>
 
   {/* Controls Row */}
@@ -834,7 +826,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
       />
 
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogTitle>
               {activeModal?.type === 'slot' && 'Booking Slot'}
@@ -902,12 +894,9 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         open={showHistoryModal}
         onOpenChange={setShowHistoryModal}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Riwayat Appointment</DialogTitle>
-            <DialogDescription>
-              History appointment pasien
-            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">

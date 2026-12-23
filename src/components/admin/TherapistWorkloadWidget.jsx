@@ -3,6 +3,7 @@ import { Users, Home, Building2, Loader2, CalendarRange } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
+import { InfoTip } from '@/components/ui/info-tip';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { computeWorkload, fetchRecapsForWorkload, getCutoffPeriod, visitsToAverage } from '@/lib/therapistWorkload';
@@ -131,10 +132,10 @@ const TherapistWorkloadWidget = () => {
           </div>
         )}
 
-        <p className="text-xs text-slate-400">
-          Garis hitam = rata-rata tim. Angka besar = jumlah kunjungan pada periode 28–27; pasien paket dihitung per sesi yang terlaksana.
-          <Building2 className="mx-1 inline h-3 w-3" />klinik, <Home className="mx-1 inline h-3 w-3" />homecare.
-        </p>
+        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+          <Building2 className="h-3 w-3" />klinik <Home className="ml-1 h-3 w-3" />homecare
+          <InfoTip>Garis hitam = rata-rata tim. Pasien paket dihitung per sesi, periode 28–27.</InfoTip>
+        </div>
       </div>
     </div>
   );

@@ -342,8 +342,8 @@ const JasaBulananPage = () => {
         <>
           <section className="rounded-[22px] border border-slate-100 bg-white p-4 shadow-sm md:p-5">
             <div className={cn('mb-4 flex items-center gap-2 text-sm font-semibold', kosong ? 'text-app-muted' : h.klop ? 'text-emerald-700' : 'text-rose-700')}>
-              {kosong ? 'Isi uang masuk rekening di Hitungan, hasilnya langsung muncul.' : h.klop
-                ? <><CheckCircle2 className="h-4 w-4 shrink-0" />Klop, semua pembagian sama dengan total masuk</>
+              {kosong ? 'Isi uang masuk di Hitungan.' : h.klop
+                ? <><CheckCircle2 className="h-4 w-4 shrink-0" />Klop dengan total masuk</>
                 : <><AlertTriangle className="h-4 w-4 shrink-0" />Belum klop, selisih {rupiah(h.selisih)}</>}
             </div>
             {dipakaiKira.length > 0 && !kosong && (

@@ -308,7 +308,7 @@ const WeeklyScheduleView = ({
           'hover:bg-emerald-500 hover:text-white hover:border-emerald-500 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-lg hover:shadow-emerald-500/25',
           'active:scale-[0.98] transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200'
         )}
-        title="Klik untuk tambah pasien di slot ini"
+        title="Tambah pasien"
       >
         <span className={cn('block font-mono font-bold whitespace-nowrap tracking-tight', compact ? 'text-sm' : 'text-[10px]')}>
           {item.time}

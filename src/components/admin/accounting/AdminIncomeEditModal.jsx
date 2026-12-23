@@ -73,8 +73,7 @@ const AdminIncomeEditModal = ({ isOpen, onClose, income, onSuccess }) => {
       if (error) throw error;
 
       toast({
-        title: "Berhasil",
-        description: "Data pemasukan berhasil diperbarui.",
+        title: 'Data pemasukan berhasil diperbarui.',
         variant: "default",
         className: "bg-green-50 border-green-200 text-green-900"
       });
@@ -200,7 +199,6 @@ const AdminIncomeEditModal = ({ isOpen, onClose, income, onSuccess }) => {
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
               className="bg-slate-50 border-slate-200 focus:bg-white min-h-[80px]"
-              placeholder="Keterangan..."
             />
           </div>
 

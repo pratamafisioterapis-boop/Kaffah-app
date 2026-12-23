@@ -50,7 +50,7 @@ const ShiftSwapReview = ({ onChanged, className = '' }) => {
     toast({
       title: approve ? 'Tukar shift disetujui' : 'Tukar shift ditolak',
       description: approve
-        ? `Jam kerja ${request.therapist_name || 'terapis'} di tanggal itu diganti dan slot booking diperbarui.`
+        ? 'Slot sudah diperbarui.'
         : `${request.therapist_name || 'Terapis'} akan diberi tahu.`,
     });
     await load();
@@ -175,7 +175,7 @@ const ShiftSwapReview = ({ onChanged, className = '' }) => {
       <RevokeApprovalDialog
         open={!!revoking}
         title="Batalkan tukar shift yang sudah disetujui?"
-        description={`Jam kerja ${revoking?.therapist_name || 'terapis'} di tanggal itu akan dikembalikan ke jadwal mingguan dan slot booking diperbarui. Terapis akan diberi tahu.`}
+        description={`Jam kerja ${revoking?.therapist_name || 'terapis'} dan slotnya kembali ke jadwal mingguan.`}
         note={revokeNote}
         onNoteChange={setRevokeNote}
         busy={busyId === revoking?.id}
@@ -188,10 +188,10 @@ const ShiftSwapReview = ({ onChanged, className = '' }) => {
           <DialogHeader>
             <DialogTitle>Tolak tukar shift?</DialogTitle>
             <DialogDescription>
-              Beri alasan singkat agar {rejecting?.therapist_name || 'terapis'} paham (opsional).
+              Alasan untuk {rejecting?.therapist_name || 'terapis'} (opsional).
             </DialogDescription>
           </DialogHeader>
-          <Textarea
+          <Textarea aria-label="Alasan"
             value={rejectNote}
             onChange={(e) => setRejectNote(e.target.value)}
             placeholder="Contoh: shift siang sudah penuh terapis."

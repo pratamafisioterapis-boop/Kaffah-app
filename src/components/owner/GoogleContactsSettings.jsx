@@ -34,7 +34,7 @@ const GoogleContactsSettings = () => {
     const result = params.get('contacts_status');
     if (!result) return;
     if (result === 'success') {
-      toast({ title: 'Berhasil', description: 'Google Kontak terhubung. Pasien baru akan otomatis tersimpan di kontak.' });
+      toast({ title: 'Google Kontak terhubung. Pasien baru akan otomatis tersimpan di kontak.' });
     } else {
       toast({ variant: 'destructive', title: 'Gagal Menghubungkan', description: params.get('contacts_message') || 'Terjadi kesalahan.' });
     }
@@ -82,8 +82,7 @@ const GoogleContactsSettings = () => {
             <Users className="w-5 h-5 text-app-accent" /> Sinkron Google Kontak Pasien
           </Label>
           <p className="text-xs text-slate-500 mt-1">
-            Setiap pasien baru disimpan atau nomor HP-nya berubah, kontaknya otomatis tersimpan di Google Kontak
-            (label "Pasien Kaffah Px") dengan format Px. dan ikut muncul di WhatsApp HP klinik.
+            Pasien baru otomatis tersimpan di Google Kontak dan WhatsApp klinik.
           </p>
         </div>
         {!loading && (connected ? (
@@ -125,8 +124,7 @@ const GoogleContactsSettings = () => {
       ) : (
         <div className="bg-slate-50 border border-slate-200 rounded-app-sm p-3 space-y-3">
           <p className="text-sm text-slate-600">
-            Login dengan akun Google yang dipakai WhatsApp klinik, lalu izinkan akses Kontak. Jika muncul
-            peringatan "Google hasn't verified this app", pilih Advanced lalu lanjutkan.
+            Pakai akun Google di HP WhatsApp klinik, lalu izinkan akses Kontak.
           </p>
           <Button onClick={connect} disabled={busy} className="bg-app-accent hover:bg-app-accent-hover">
             {busy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LogIn className="w-4 h-4 mr-2" />}

@@ -507,7 +507,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     >
       {data[key].length === 0 && <EmptyHint>Belum ada {title.toLowerCase()} dipilih.</EmptyHint>}
       {data[key].map((name) => (
-        <DoseRow
+        <DoseRow aria-label="Dosis"
           key={name}
           name={name}
           dose={data.dose[name]}
@@ -528,7 +528,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                   {label} dari klinik
                 </label>
               ))}
-              <p className="text-[11px] text-slate-500">Biayanya otomatis masuk ke Rekap Harian. Jangan dicentang bila pasien membawa sendiri.</p>
+              <p className="text-[11px] text-slate-500">Biaya masuk rekap. Jangan centang bila milik pasien.</p>
             </div>
           ) : undefined}
         />
@@ -556,14 +556,14 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
             {showCustom ? (
               <div className="space-y-2 rounded-app border border-rose-200 bg-white p-3">
                 <p className="text-xs font-semibold text-slate-700">Exercise baru (hanya untuk klinik ini)</p>
-                <Input value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" autoFocus />
-                <Textarea value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base sm:text-xs" />
-                <Input value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
+                <Input aria-label="Nama exercise" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" autoFocus />
+                <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base sm:text-xs" />
+                <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
                 <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base sm:h-8 sm:text-xs">
                   {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
                 <div className="space-y-1">
-                  <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional, agar muncul di filter otot)</p>
+                  <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
                   <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
                     {ALL_MUSCLES.map((m) => {
                       const on = customForm.mp.includes(m);
@@ -623,8 +623,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
             ) : activeMuscle ? null : (
               <div className="space-y-2">
                 {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
-                {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa di atas untuk melihat saran latihan, atau cari exercise di kolom atas.</p>}
-                {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran latihan untuk diagnosa ini. Gunakan pencarian di atas.</p>}
+                {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa atau cari latihan.</p>}
+                {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran untuk diagnosa ini.</p>}
                 {phaseExtra.length > 0 && (() => {
                   const avail = phaseExtra.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
                   return (
@@ -715,7 +715,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           const ex = catalog.exercises[id];
           if (!ex) return <div key={id} className="flex items-center gap-2 px-1 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat latihan...</div>;
           return (
-            <DoseRow
+            <DoseRow aria-label="Dosis"
               key={id}
               name={ex.n}
               dose={data.exDose[id]}
@@ -763,7 +763,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
       {showNotes && <section className="rounded-app-lg border border-slate-200 bg-white px-4 py-3">
         <h4 className="mb-2 text-sm font-semibold text-slate-800">Catatan tambahan</h4>
-        <Textarea
+        <Textarea aria-label="Edukasi dan rencana"
           placeholder="Edukasi, home program, target, frekuensi kunjungan..."
           className="min-h-[80px] resize-none rounded-app border-slate-200 bg-slate-50/80 focus:bg-white"
           value={data.notes}

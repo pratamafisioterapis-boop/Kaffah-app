@@ -196,10 +196,7 @@ const ExerciseIllustrations = ({ therapist }) => {
         <div>
           <h3 className="font-semibold text-slate-900">Import Ilustrasi Massal (ZIP)</h3>
           <p className="text-sm text-slate-600 mt-1">
-            Masukkan beberapa gambar per latihan dengan struktur folder <code>RO01/step-01.jpg</code>,
-            <code className="ml-1">RO01/step-02.jpg</code>, dan seterusnya.
-            ID harus sesuai kode latihan tanpa video. File gambar JPG, PNG, WebP maksimal 5 MB,
-            maksimal 12 tahap per latihan, ZIP maksimal 200 MB. Berkas yang sudah terpasang tidak ditimpa.
+            ZIP maks. 200 MB, isi <code>RO01/step-01.jpg</code>. Gambar maks. 5 MB, 12 tahap.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -236,8 +233,7 @@ const ExerciseIllustrations = ({ therapist }) => {
       </section>
       <div className="rounded-app-lg border border-slate-200 bg-white p-4 space-y-3">
         <p className="text-sm text-slate-600">
-          Daftar ini berisi latihan yang belum punya video. Unggah foto ilustrasi gerakannya (dari kamera atau galeri) supaya pasien tetap bisa melihat contoh gerakan.
-          Mengunggah lagi akan mengganti foto lama.
+          Latihan tanpa video. Mengunggah lagi mengganti foto lama.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant={tab === 'todo' ? 'default' : 'outline'} onClick={() => setTab('todo')}>Belum ada ilustrasi ({todo.length})</Button>

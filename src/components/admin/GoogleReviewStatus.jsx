@@ -58,10 +58,10 @@ const GoogleReviewStatus = ({ patientId }) => {
           <p className="font-medium text-slate-800">Google Review</p>
           <p className="text-xs text-slate-500">
             {reviewed
-              ? `Sudah mengisi review${row?.google_review_marked_at ? ` (ditandai ${fmt(row.google_review_marked_at)})` : ''}. AI tidak akan mengirim link lagi.`
+              ? `Sudah review${row?.google_review_marked_at ? ` (ditandai ${fmt(row.google_review_marked_at)})` : ''}`
               : status === 'link_sent'
-                ? `Link review dikirim AI pada ${fmt(row?.google_review_link_sent_at)}. Belum dikonfirmasi mengisi.`
-                : 'Belum pernah diminta review.'}
+                ? `Link dikirim ${fmt(row?.google_review_link_sent_at)}, belum dikonfirmasi`
+                : 'Belum diminta review'}
           </p>
         </div>
       </div>

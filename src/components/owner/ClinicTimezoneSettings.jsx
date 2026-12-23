@@ -53,7 +53,7 @@ const ClinicTimezoneSettings = () => {
       <div>
         <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Globe2 className="w-4 h-4" /> Zona Waktu Klinik</h3>
         <p className="text-xs text-slate-500 mt-1">
-          Seluruh jam di klinik ini mengikuti zona waktu yang dipilih: jadwal pesan WhatsApp, jam booking, rekap harian, laporan, dan label jam di aplikasi.
+          Berlaku untuk jadwal, pesan WhatsApp, rekap, dan laporan.
         </p>
       </div>
 
@@ -77,7 +77,7 @@ const ClinicTimezoneSettings = () => {
       {value !== saved && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-app-sm p-2.5 flex items-start gap-1.5">
           <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          Angka jam yang sudah diatur (misalnya jadwal pesan 07:00) tidak ikut bergeser; jam itu akan dibaca dalam {tzLabel(value)}. Periksa kembali pengaturan jadwal pesan setelah mengganti zona.
+          Jam yang sudah diatur dibaca sebagai {tzLabel(value)}. Periksa jadwal pesan.
         </p>
       )}
 

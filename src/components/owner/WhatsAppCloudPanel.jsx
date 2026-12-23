@@ -49,7 +49,7 @@ const ConnectionTab = () => {
         title: 'Terhubung',
         description: r.subscribed
           ? `${r.verified_name || ''} ${r.display_phone || ''}`
-          : 'Terhubung, tetapi gagal mendaftarkan webhook otomatis. Daftarkan manual di Meta.',
+          : 'Webhook perlu didaftarkan manual di Meta.',
       });
       setForm((f) => ({ ...f, access_token: '' }));
       await load();
@@ -92,7 +92,7 @@ const ConnectionTab = () => {
           {!nameOk && (
             <p className="text-xs text-amber-700 flex gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              Nama tampilan belum disetujui Meta; batas pengiriman bisa lebih rendah dan nama klinik belum tampil ke pasien.
+              Nama belum disetujui Meta, belum tampil ke pasien.
             </p>
           )}
           <Button size="sm" variant="outline" onClick={refresh} disabled={busy}>
@@ -116,8 +116,7 @@ const ConnectionTab = () => {
             placeholder={acc ? 'Kosongkan bila tidak diganti' : 'EAAG…'}
             onChange={(e) => setForm({ ...form, access_token: e.target.value })} />
           <p className="text-xs text-slate-500 mt-1">
-            Token disimpan terenkripsi di server dan tidak pernah ditampilkan lagi. Buat dari Meta Business Settings →
-            System Users, izin <code>whatsapp_business_management</code> dan <code>whatsapp_business_messaging</code>.
+            Token dari Meta System Users, disimpan terenkripsi.
           </p>
         </div>
         <Button className="w-full sm:w-auto" onClick={save} disabled={busy || !form.waba_id || !form.phone_number_id}>
@@ -133,8 +132,7 @@ const ConnectionTab = () => {
           <Button variant="outline" size="icon" onClick={() => navigator.clipboard?.writeText(webhookUrl)}><Copy className="w-4 h-4" /></Button>
         </div>
         <p className="text-xs text-slate-500">
-          Meta App → WhatsApp → Configuration → Webhook. Isi Callback URL di atas dan Verify Token sesuai secret
-          <code> META_WEBHOOK_VERIFY_TOKEN</code>, lalu subscribe field <code>messages</code>, <code>message_template_status_update</code>, dan untuk coexistence juga <code>smb_message_echoes</code>, <code>history</code>, <code>smb_app_state_sync</code>.
+          Tempel Callback URL dan Verify Token di Meta App → WhatsApp → Webhook.
         </p>
       </div>
     </div>
@@ -166,21 +164,21 @@ const TemplatesTab = () => {
         ...f,
         examples: f.examples.split('\n').map((s) => s.trim()).filter(Boolean),
       });
-      toast({ title: 'Template diajukan ke Meta', description: 'Persetujuan biasanya beberapa menit sampai 24 jam.' });
+      toast({ title: 'Template diajukan ke Meta' });
       setF({ name: '', category: 'UTILITY', body: '', examples: '', footer_text: '' });
       await load();
     } catch (e) { fail('Gagal membuat template', e); } finally { setBusy(false); }
   };
 
   const remove = async (name) => {
-    if (!window.confirm(`Hapus template "${name}" dari Meta? Semua bahasa dengan nama ini ikut terhapus.`)) return;
+    if (!window.confirm(`Hapus template "${name}"? Semua bahasanya ikut terhapus.`)) return;
     try { await waDeleteTemplate(name); await load(); } catch (e) { fail('Gagal menghapus', e); }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">Template wajib disetujui Meta sebelum bisa dipakai di luar jendela 24 jam.</p>
+        <p className="text-sm text-slate-600">Wajib disetujui Meta sebelum dipakai.</p>
         <Button variant="outline" size="sm" onClick={sync} disabled={busy}>
           <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${busy ? 'animate-spin' : ''}`} /> Sinkronkan dari Meta
         </Button>
@@ -335,8 +333,7 @@ const BroadcastTab = () => {
           </div>
         )}
         <p className="text-xs text-slate-500">
-          Biarkan halaman ini terbuka sampai selesai. Batas harian Meta berlaku per nomor (mulai 250 pasien unik/hari
-          untuk bisnis yang belum terverifikasi).
+          Jangan tutup halaman ini sampai selesai.
         </p>
       </div>
 
@@ -379,7 +376,6 @@ const WhatsAppCloudPanel = () => (
   <div className="bg-white p-4 sm:p-6 rounded-app border border-slate-200 shadow-sm">
     <div className="mb-4">
       <h3 className="text-lg font-bold text-slate-800">WhatsApp Cloud API (langsung ke Meta)</h3>
-      <p className="text-sm text-slate-500">Koneksi resmi tanpa vendor perantara: inbox, template, dan broadcast.</p>
     </div>
     <Tabs defaultValue="connection">
       <TabsList className="mb-4 grid w-full grid-cols-3 sm:inline-flex sm:w-auto">

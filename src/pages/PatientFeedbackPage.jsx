@@ -216,7 +216,7 @@ const PatientFeedbackPage = () => {
           {status === 'already' && (
             <div className="py-6 flex flex-col items-center gap-3 text-center">
               <CheckCircle2 className="w-8 h-8 text-green-500" />
-              <p className="text-sm text-slate-600">Terima kasih, feedback untuk link ini sudah pernah dikirim sebelumnya.</p>
+              <p className="text-sm text-slate-600">Feedback untuk link ini sudah dikirim.</p>
             </div>
           )}
 
@@ -241,7 +241,7 @@ const PatientFeedbackPage = () => {
                   );
                 })}
               </div>
-              <Textarea
+              <Textarea aria-label="Pengalaman Anda"
                 placeholder="Ceritakan pengalaman Anda (opsional)"
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
@@ -264,7 +264,7 @@ const PatientFeedbackPage = () => {
               {googleReviewUrl && (
                 <>
                   <p className="text-sm text-slate-500">
-                    Senang mendengarnya! Mau bantu klinik dengan membagikan ulasan singkat di Google?
+                    Mau bagikan ulasan singkat di Google?
                   </p>
                   <a
                     href={googleReviewUrl}

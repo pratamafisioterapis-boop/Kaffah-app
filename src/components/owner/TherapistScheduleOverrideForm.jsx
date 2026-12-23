@@ -72,7 +72,7 @@ const TherapistScheduleOverrideForm = ({ therapist, onSuccess }) => {
       return;
     }
 
-    toast({ title: 'Berhasil', description: 'Jadwal pengganti berhasil disimpan.', className: 'bg-green-50 text-green-800 border-green-200' });
+    toast({ title: 'Jadwal pengganti berhasil disimpan.', className: 'bg-green-50 text-green-800 border-green-200' });
     setFormData({ override_date: '', start_time: '09:00', end_time: '', capacity: 1, slot_duration_minutes: 60, gap_minutes: 0, note: '' });
     onSuccess?.();
   };
@@ -144,8 +144,7 @@ const TherapistScheduleOverrideForm = ({ therapist, onSuccess }) => {
             </SelectContent>
           </Select>
           <p className="text-xs text-slate-500">
-            Hanya dipakai bila jam pulang diisi — jam masuk s/d jam pulang akan dipecah jadi slot-slot booking per durasi di atas
-            {formData.end_time ? ` (perkiraan ${slotPreviewCount} slot × ${formData.capacity} pasien)` : ''}, bukan jadwal mingguan.
+            {formData.end_time ? `Dibuat ±${slotPreviewCount} slot × ${formData.capacity} pasien.` : 'Slot dibuat bila jam pulang diisi.'}
           </p>
         </div>
 

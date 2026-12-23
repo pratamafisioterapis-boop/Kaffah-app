@@ -41,8 +41,7 @@ const TherapistScheduleOverrideManager = () => {
           <div>
             <h2 className="text-xl font-bold text-slate-800">Jadwal Pengganti (Per Tanggal)</h2>
             <p className="text-sm text-slate-500">
-              Untuk perubahan jam kerja atau slot booking sementara di tanggal tertentu saja (mis. tukar shift) — tidak mengubah jadwal mingguan tetap.
-              Jika jam pulang diisi, slot booking di tanggal itu otomatis memakai jam &amp; kapasitas ini. Juga dipakai oleh fitur Absensi Karyawan untuk menentukan jam masuk yang seharusnya pada tanggal itu.
+              Berlaku di tanggal ini saja. Jadwal mingguan tetap.
             </p>
           </div>
         </div>
@@ -52,7 +51,6 @@ const TherapistScheduleOverrideManager = () => {
           </div>
           <div>
             <p className="text-sm font-semibold text-app-accent-hover leading-tight">Tim Fisioterapis</p>
-            <p className="text-xs text-slate-500 leading-tight">Bekerja bersama untuk pemulihan yang lebih baik</p>
           </div>
         </div>
       </div>
@@ -73,7 +71,6 @@ const TherapistScheduleOverrideManager = () => {
       {!selectedTherapist ? (
         <div className="flex flex-col items-center justify-center py-16 text-slate-500 bg-slate-50/50 border-2 border-dashed border-slate-200 rounded-app">
           <User className="w-16 h-16 mb-4 opacity-30" />
-          <p className="font-medium">Silakan pilih salah satu card terapis di atas untuk melihat dan menambah jadwal pengganti</p>
         </div>
       ) : (
         <div className="grid lg:grid-cols-3 gap-8">

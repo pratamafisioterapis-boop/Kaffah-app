@@ -55,7 +55,7 @@ export default function AiHandoverEditor({ value, onChange, disabled }) {
             />
             <span className="text-sm">
               <span className="font-medium">AI diam</span>
-              <span className="block text-xs text-slate-500">AI tidak membalas pasien sama sekali. Admin langsung mengambil alih chat.</span>
+              <span className="block text-xs text-slate-500">Admin mengambil alih chat.</span>
             </span>
           </label>
           <label className="flex items-start gap-2 rounded-md border p-3 cursor-pointer">
@@ -69,7 +69,7 @@ export default function AiHandoverEditor({ value, onChange, disabled }) {
             />
             <span className="text-sm">
               <span className="font-medium">AI menyampaikan kalimat, lalu admin dikabari</span>
-              <span className="block text-xs text-slate-500">AI mengirim kalimat di bawah ke pasien, lalu chat ditandai "Diserahkan ke admin" di inbox.</span>
+              <span className="block text-xs text-slate-500">Chat ditandai "Diserahkan ke admin".</span>
             </span>
           </label>
         </div>
@@ -86,13 +86,13 @@ export default function AiHandoverEditor({ value, onChange, disabled }) {
             disabled={disabled}
             onChange={(e) => set({ phrase: e.target.value })}
           />
-          <p className="text-xs text-slate-500">Kosongkan untuk memakai kalimat standar: "{DEFAULT_HANDOVER_PHRASE}"</p>
+          <p className="text-xs text-slate-500">Kosong: memakai "{DEFAULT_HANDOVER_PHRASE}"</p>
         </div>
       )}
 
       <div className="space-y-2">
         <Label className="text-sm">Pemicu handover</Label>
-        <p className="text-xs text-slate-500">Centang pemicu yang boleh membuat AI menyerahkan chat ke admin. Yang tidak dicentang akan dijawab AI sendiri atau didiamkan sesuai aturan lain.</p>
+        <p className="text-xs text-slate-500">Yang tidak dicentang dijawab AI sendiri.</p>
         <div className="space-y-2">
           {HANDOVER_PRESET_OPTIONS.map((p) => (
             <label key={p.key} className={`flex items-start gap-2 text-sm ${p.locked ? 'opacity-70' : 'cursor-pointer'}`}>
@@ -122,7 +122,7 @@ export default function AiHandoverEditor({ value, onChange, disabled }) {
           disabled={disabled}
           onChange={(e) => set({ custom: e.target.value })}
         />
-        <p className="text-xs text-slate-500">Dengan bahasa biasa. AI akan menyerahkan chat bila pesan pasien cocok dengan pemicu ini.</p>
+        <p className="text-xs text-slate-500">AI menyerahkan chat bila pesan pasien cocok.</p>
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <Zap className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
         <h3 className="whitespace-nowrap text-sm font-semibold text-slate-900">Lanjutan kilat</h3>
-        <span className="basis-full text-xs text-slate-500">{postop ? 'Pengukuran diisi di Objective. Di sini cukup kondisi keseluruhan.' : 'S, O, dan Plan sudah disalin. Cukup isi perubahannya.'}</span>
+        <span className="basis-full text-xs text-slate-500">{postop ? 'Isi kondisi keseluruhan saja.' : 'Cukup isi perubahannya.'}</span>
       </div>
 
       <div className="mt-3 space-y-4">
@@ -135,7 +135,7 @@ const QuickFollowUp = ({ subjective, objective, onChange, prevVas = null, disabl
               </div>
             ))}
           </div>
-          <p className="mt-1 text-xs text-slate-500">Periksa tiap parameter sebelum memilih Semua. Yang tidak dipilih tidak ikut ditulis.</p>
+          <p className="mt-1 text-xs text-slate-500">Yang tidak dipilih tidak ditulis.</p>
         </div>
 
         </>)}

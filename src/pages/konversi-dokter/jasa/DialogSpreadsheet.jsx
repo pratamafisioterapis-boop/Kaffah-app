@@ -63,23 +63,23 @@ const DialogSpreadsheet = ({ onClose, bulan, h, data, angka, onData }) => {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Kirim {label} ke spreadsheet</DialogTitle>
-          <DialogDescription>Dibuatkan tab baru dengan format yang sama seperti Desember 2026, lengkap dengan rumusnya.</DialogDescription>
+          <DialogDescription>Dibuat di tab baru dengan format Desember 2026.</DialogDescription>
         </DialogHeader>
 
         {!akun ? <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-app-accent" /></div> : !akun.tersambung ? (
           <div className="space-y-3 text-sm text-slate-600">
-            <p>Sambungkan dulu akun Google pemilik spreadsheet-nya. Cukup sekali. Akun ini hanya dipakai di halaman ini.</p>
+            <p>Sambungkan akun Google pemilik spreadsheet, cukup sekali.</p>
             {galat && <Galat>{galat}</Galat>}
             <Button disabled={sibuk} onClick={sambung}>{sibuk && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Sambungkan akun Google</Button>
           </div>
         ) : bulan <= TEMPLATE ? (
-          <p className="text-sm text-slate-600">Tab Desember 2026 dan sebelumnya tidak diubah dari aplikasi. Pilih Januari 2027 atau sesudahnya.</p>
+          <p className="text-sm text-slate-600">Pilih Januari 2027 atau sesudahnya.</p>
         ) : hasil ? (
           <div className="space-y-3 text-sm">
             <p className="flex gap-2 font-semibold text-app-ink"><CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />Tab {hasil.tab} sudah {hasil.baru ? 'dibuat' : 'diperbarui'}.</p>
             <p className={sama ? 'text-slate-600' : 'flex gap-2 text-rose-700'}>
               {!sama && <AlertTriangle className="h-4 w-4 shrink-0" />}
-              Total TF di spreadsheet {rupiah(hasil.totalTf)}, di aplikasi {rupiah(h.totalTf)}{sama ? ', sama.' : '. Ada yang beda, cek tabnya dulu.'}
+              Total TF {rupiah(hasil.totalTf)} di spreadsheet, {rupiah(h.totalTf)} di aplikasi{sama ? ', sama.' : '. Berbeda, cek tabnya.'}
             </p>
             <Button asChild><a href={hasil.url} target="_blank" rel="noreferrer">Buka spreadsheet<ExternalLink className="ml-1.5 h-4 w-4" /></a></Button>
           </div>
@@ -95,7 +95,7 @@ const DialogSpreadsheet = ({ onClose, bulan, h, data, angka, onData }) => {
             {galat && <Galat>{galat}</Galat>}
             {tanya ? (
               <div className="rounded-app bg-amber-50 p-3 text-sm text-amber-900">
-                <p>Tab {tanya} sudah ada. Angka isiannya akan diganti dengan yang di aplikasi.</p>
+                <p>Tab {tanya} sudah ada. Isinya akan diganti.</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" disabled={sibuk} onClick={() => kirim(true)}>{sibuk && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Ganti angkanya</Button>
                   <Button size="sm" variant="outline" disabled={sibuk} onClick={() => setTanya('')}>Batal</Button>

@@ -13,13 +13,13 @@ export const NOTIFICATION_CATALOG = {
       key: 'notif_owner_soap_progress_enabled',
       icon: '📋',
       title: 'Progress SOAP Terapis',
-      desc: 'Notifikasi saat SOAP seorang terapis sudah lengkap, atau masih ada yang belum diisi untuk periode berjalan.',
+      desc: 'SOAP terapis lengkap atau masih kurang.',
     },
     {
       key: 'notif_owner_soap_lock_enabled',
       icon: '🔒',
       title: 'Jadwal Terapis Terkunci/Terbuka',
-      desc: 'Notifikasi saat jadwal booking seorang terapis terkunci karena SOAP menumpuk, atau terbuka kembali.',
+      desc: 'Jadwal terapis terkunci atau terbuka lagi.',
     },
   ],
   admin: [
@@ -27,13 +27,13 @@ export const NOTIFICATION_CATALOG = {
       key: 'notif_owner_soap_progress_enabled',
       icon: '📋',
       title: 'Progress SOAP Terapis',
-      desc: 'Notifikasi saat SOAP seorang terapis sudah lengkap, atau masih ada yang belum diisi untuk periode berjalan.',
+      desc: 'SOAP terapis lengkap atau masih kurang.',
     },
     {
       key: 'notif_owner_soap_lock_enabled',
       icon: '🔒',
       title: 'Jadwal Terapis Terkunci/Terbuka',
-      desc: 'Notifikasi saat jadwal booking seorang terapis terkunci karena SOAP menumpuk, atau terbuka kembali.',
+      desc: 'Jadwal terapis terkunci atau terbuka lagi.',
     },
   ],
   therapist: [
@@ -41,13 +41,13 @@ export const NOTIFICATION_CATALOG = {
       key: 'notif_soap_enabled',
       icon: '📋',
       title: 'SOAP Belum Terisi',
-      desc: 'Notifikasi setiap malam jam 21:30 jika masih ada kunjungan yang belum diisi SOAP-nya di periode ini.',
+      desc: 'Setiap 21:30 bila ada SOAP kosong.',
     },
     {
       key: 'notif_guest_enabled',
       icon: '👤',
       title: 'Pasien Belum Terdaftar',
-      desc: 'Notifikasi setiap malam jam 21:30 jika ada pasien hari ini yang masih berstatus guest di Daily Recap.',
+      desc: 'Setiap 21:30 bila ada pasien guest.',
     },
   ],
 };
@@ -124,7 +124,7 @@ const NotificationPreferencesCard = ({ userId, items }) => {
       ))}
       <div className="bg-amber-50 border border-amber-100 rounded-app p-3 flex items-start gap-2">
         <Bell className="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" />
-        <p className="text-xs text-amber-700">Notifikasi hanya terkirim ke perangkat yang sudah mengaktifkan izin notifikasi di browser/PWA.</p>
+        <p className="text-xs text-amber-700">Aktifkan izin notifikasi di perangkat ini dulu.</p>
       </div>
     </div>
   );

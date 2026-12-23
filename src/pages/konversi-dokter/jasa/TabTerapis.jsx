@@ -52,7 +52,7 @@ const TabTerapis = ({ h, rows, per, belumCair, terapis, onNama, onTambahTerapis,
         </Tabel>
         {Math.abs(ranapTanpaOrang) >= 1 && (
           <p className="mt-3 rounded-app bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Bagian terapis di Hitungan {rupiah(h.terapisSwasta)}, {ranapTanpaOrang > 0 ? 'lebih' : 'kurang'} {rupiah(Math.abs(ranapTanpaOrang))} dari daftar ini. Biasanya karena angka ranap diketik sendiri dan belum sama dengan tindakan yang cocok di PDF.
+            Bagian terapis di Hitungan {rupiah(h.terapisSwasta)}, {ranapTanpaOrang > 0 ? 'lebih' : 'kurang'} {rupiah(Math.abs(ranapTanpaOrang))} dari daftar ini. Cek angka ranap.
           </p>
         )}
       </FinanceTile>
@@ -104,7 +104,7 @@ const TabTerapis = ({ h, rows, per, belumCair, terapis, onNama, onTambahTerapis,
 
       {belumCair.length > 0 && (
         <FinanceTile icon={Clock} tone="warn" title={`Ada di daftar terapis, tidak ada di PDF (${belumCair.length})`}>
-          <p className="mb-2 text-sm text-app-muted">Nilainya belum dihitung. Biasanya belum cair, cek di PDF bulan berikutnya.</p>
+          <p className="mb-2 text-sm text-app-muted">Belum cair. Cek PDF bulan berikutnya.</p>
           <ul className="divide-y divide-slate-100 text-sm">
             {belumCair.map((b, i) => (
               <li key={i} className="py-2">

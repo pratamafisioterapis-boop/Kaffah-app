@@ -10,7 +10,7 @@ import { toast } from '@/components/ui/use-toast';
 const AdminAccountingReport = ({ data, dateRange }) => {
   // Safety check for data
   if (!data) {
-    return <div className="p-4 text-center text-gray-500">No data available for report.</div>;
+    return <div className="p-4 text-center text-gray-500">Tidak ada data</div>;
   }
 
   const { 
@@ -183,7 +183,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
               ))}
             </div>
           ) : (
-             <p className="text-gray-500 text-sm">No expenses recorded for this period.</p>
+             <p className="text-gray-500 text-sm">Belum ada pengeluaran pada periode ini.</p>
           )}
         </div>
 
@@ -211,7 +211,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
               ))}
             </div>
           ) : (
-             <p className="text-gray-500 text-sm">No income recorded for this period.</p>
+             <p className="text-gray-500 text-sm">Belum ada pemasukan pada periode ini.</p>
           )}
         </div>
       </div>

@@ -164,7 +164,7 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
         );
       })}
 
-      {order.length === 0 && <p className="rounded-app bg-slate-50 px-3 py-3 text-sm text-slate-500">Belum ada pengukuran. Tambah dari daftar atau pakai paket sesuai fase.</p>}
+      {order.length === 0 && <p className="rounded-app bg-slate-50 px-3 py-3 text-sm text-slate-500">Belum ada pengukuran.</p>}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={disabled} onClick={() => setPickerOpen(true)} className="inline-flex h-11 items-center gap-1.5 rounded-full border border-app-accent px-4 text-sm font-semibold text-app-accent hover:bg-app-soft">
@@ -181,7 +181,7 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Pilih pengukuran</DialogTitle>
-            <DialogDescription>Ketuk untuk memilih atau membatalkan. Bisa banyak sekaligus.</DialogDescription>
+            <DialogDescription>Bisa pilih beberapa.</DialogDescription>
           </DialogHeader>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-400" />

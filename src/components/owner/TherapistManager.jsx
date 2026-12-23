@@ -206,8 +206,7 @@ const TherapistManager = () => {
       toast({ variant: "destructive", title: "Gagal Update Remunerasi", description: error.message });
     } else {
       toast({
-        title: newValue ? "Remunerasi Diaktifkan" : "Remunerasi Dinonaktifkan",
-        description: `Status remunerasi ${therapist.name} telah diperbarui.`
+        title: newValue ? "Remunerasi Diaktifkan" : "Remunerasi Dinonaktifkan"
       });
     }
   };
@@ -285,8 +284,7 @@ const TherapistManager = () => {
        toast({ variant: "destructive", title: "Gagal Update Status", description: error.message });
     } else {
        toast({ 
-         title: newStatus ? "Terapis Diaktifkan" : "Terapis Dinonaktifkan", 
-         description: `Status ${therapist.name} telah diperbarui.` 
+         title: newStatus ? "Terapis Diaktifkan" : "Terapis Dinonaktifkan" 
        });
     }
   };
@@ -358,7 +356,7 @@ const TherapistManager = () => {
     const { url, error } = await uploadTherapistPhoto(file);
     if (url) {
       setFormData(prev => ({ ...prev, avatar_url: url }));
-      toast({ title: "Upload Sukses", description: "Foto berhasil diunggah." });
+      toast({ title: "Upload Sukses" });
     } else {
       toast({ variant: "destructive", title: "Upload Gagal", description: error.message });
     }
@@ -424,9 +422,7 @@ const TherapistManager = () => {
       const possibleDuplicate = therapists.find(t => t.name.trim().toLowerCase() === normalizedName);
       if (possibleDuplicate) {
         const confirmed = await confirmAction(
-          `Sudah ada terapis dengan nama "${possibleDuplicate.name}" di daftar.\n\n` +
-          `Kalau maksudnya mengubah data/foto terapis yang sudah ada, tekan Batal lalu pakai tombol Edit (ikon pensil) di kartu terapis tersebut — bukan "Buat Akun Terapis".\n\n` +
-          `Lanjutkan buat akun BARU yang terpisah?`
+          `Sudah ada terapis "${possibleDuplicate.name}". Tetap buat akun baru yang terpisah?`
         );
         if (!confirmed) return;
       }
@@ -561,12 +557,11 @@ const TherapistManager = () => {
 
     if (!error) {
       toast({
-        title: "Berhasil",
-        description: editingTherapist
-          ? "Data terapis diperbarui."
+        title: editingTherapist
+          ? "Data terapis diperbarui"
           : isOwnerAsTherapist
-            ? "Anda kini juga terdaftar sebagai terapis. Menu Evaluasi Harian akan muncul di Medical Records."
-            : "Akun terapis baru berhasil dibuat."
+            ? "Anda kini terapis. Menu Evaluasi Harian ada di Medical Records"
+            : "Akun terapis dibuat"
       });
       if (editingTherapist) {
         setTherapists(prev => prev.map(t =>
@@ -588,10 +583,10 @@ const TherapistManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction("Yakin ingin menghapus terapis ini? Akun login mereka juga akan dinonaktifkan.")) return;
+    if (!await confirmAction('Hapus terapis ini? Akun loginnya ikut nonaktif.')) return;
     const { error } = await deletePhysiotherapist(id);
     if (!error) {
-      toast({ title: "Terhapus", description: "Data terapis telah dihapus" });
+      toast({ title: 'Data terapis telah dihapus' });
       setTherapists(prev => prev.filter(t => t.id !== id));
     } else {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -618,7 +613,7 @@ const TherapistManager = () => {
     if (!error) {
       setNewTimeOff({ start_date: '', end_date: '', reason: '' });
       fetchTimeOffs(selectedTherapistForTimeOff.id);
-      toast({ title: "Cuti Ditambahkan", description: "Jadwal libur tersimpan." });
+      toast({ title: "Cuti Ditambahkan" });
     } else {
       toast({ variant: "destructive", title: "Error", description: error.message });
     }
@@ -667,7 +662,6 @@ const headerColorMap = {
       <div className={cn("flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3", isPWA && "gap-2")}>
         <div className="min-w-0">
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Terapis & Akun</h2>
-          <p className="text-sm text-slate-500">Kelola profil, akun login, dan status fisioterapis.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="bg-app-accent hover:bg-app-accent-hover w-full sm:w-auto">
           <UserPlus className="w-4 h-4 mr-2" /> Buat Akun Terapis
@@ -767,14 +761,14 @@ const headerColorMap = {
                   </span>
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100"
-                    title="Periode dipakai untuk penggajian, hari kerja, target, dan kunci SOAP"
+                    title="Dipakai untuk gaji, target, dan kunci SOAP"
                   >
                     <CalendarRange className="w-2.5 h-2.5" /> {formatTherapistPeriodLabel(therapist)}
                   </span>
                   <button
                     type="button"
                     onClick={() => toggleRemunerationEnabled(therapist)}
-                    title="Klik untuk mengaktifkan/nonaktifkan program remunerasi terapis ini"
+                    title="Aktifkan/nonaktifkan remunerasi"
                     className={cn(
                       "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-colors",
                       therapist.remuneration_enabled
@@ -787,7 +781,7 @@ const headerColorMap = {
                   <button
                     type="button"
                     onClick={() => toggleHeadTherapist(therapist)}
-                    title="Klik untuk menjadikan/mencabut status terapis kepala"
+                    title="Jadikan/cabut terapis kepala"
                     className={cn(
                       "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-colors",
                       therapist.is_head_therapist
@@ -801,7 +795,7 @@ const headerColorMap = {
                     <button
                       type="button"
                       onClick={() => openWorkShift(therapist)}
-                      title="Atur jam kerja (shift) terapis; dipakai untuk pengajuan izin"
+                      title="Atur jam kerja"
                       className={cn(
                         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-colors",
                         therapist.work_start_time
@@ -881,14 +875,9 @@ const headerColorMap = {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingTherapist ? 'Edit Profil Terapis' : 'Buat Akun Terapis Baru'}</DialogTitle>
-            <DialogDescription>
-              {editingTherapist 
-                 ? 'Perbarui informasi profil dan data akun.' 
-                 : 'Isi formulir untuk membuat user login dan profil terapis baru.'}
-            </DialogDescription>
           </DialogHeader>
           
           <div className="grid gap-4 py-2">
@@ -897,7 +886,7 @@ const headerColorMap = {
                 icon={Shield}
                 iconClass="bg-app-soft text-app-accent"
                 title="Owner Sekaligus Terapis?"
-                description="Aktifkan jika akun terapis ini untuk Anda sendiri (owner klinik) — tidak perlu email/password baru, memakai login owner yang sudah ada."
+                description="Memakai login owner Anda, tanpa akun baru."
               >
                 {ownerTherapistProfile ? (
                   <p className="text-xs text-amber-600">Anda sudah terdaftar sebagai terapis ({ownerTherapistProfile.name}) di klinik ini.</p>
@@ -1080,7 +1069,7 @@ const headerColorMap = {
                       </SelectContent>
                     </Select>
                     {formData.salary_scheme === 'probation' && (
-                      <p className="text-xs text-amber-600">Skema probation: hanya take home pay tetap, tanpa jasa/insentif dan tanpa uang transport.</p>
+                      <p className="text-xs text-amber-600">Hanya take home pay, tanpa insentif dan transport.</p>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -1114,7 +1103,7 @@ const headerColorMap = {
                 icon={CalendarRange}
                 iconClass="bg-indigo-50 text-indigo-600"
                 title="Periode"
-                description="Siklus bulanan berulang, dipakai otomatis untuk penggajian, hari kerja, target, dan kunci SOAP."
+                description="Dipakai untuk gaji, target, dan kunci SOAP."
               >
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
@@ -1145,7 +1134,6 @@ const headerColorMap = {
               icon={Award}
               iconClass="bg-violet-50 text-violet-600"
               title="Remunerasi"
-              description="Aktifkan/nonaktifkan program penilaian performa & remunerasi untuk terapis ini."
             >
               <div className="flex items-center justify-between gap-3 py-1">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1164,7 +1152,6 @@ const headerColorMap = {
               icon={Megaphone}
               iconClass="bg-app-soft text-app-accent"
               title="Publikasi & Layanan"
-              description="Mengatur tampilan profil di halaman publik dan jenis layanan yang bisa dipesan."
             >
               <div className="flex items-center justify-between gap-3 py-1">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1217,7 +1204,7 @@ const headerColorMap = {
                   <Shield className="w-3.5 h-3.5 text-app-accent-bright" /> Badge Profesional
                 </label>
                 {availableBadges.length === 0 ? (
-                  <p className="text-xs text-slate-500 italic">Belum ada badge. Tambahkan di tab "Badges".</p>
+                  <p className="text-xs text-slate-500 italic">Belum ada badge.</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {availableBadges.map((badge) => {
@@ -1248,7 +1235,7 @@ const headerColorMap = {
               icon={Stethoscope}
               iconClass="bg-rose-50 text-rose-600"
               title="Keahlian Menangani Keluhan"
-              description="Pilih kondisi/keluhan yang jadi keahlian terapis ini. Dipakai otomatis untuk mencocokkan rekomendasi terapis di Smart Booking — pilih minimal satu."
+              description="Dipakai Smart Booking untuk mencocokkan terapis. Pilih minimal satu."
             >
               <div className="flex flex-wrap gap-1.5">
                 {COMPLAINT_TAGS.map((tag) => {
@@ -1274,7 +1261,6 @@ const headerColorMap = {
             {/* Akses Akun */}
             {!editingTherapist && isOwnerAsTherapist ? (
               <SectionCard icon={Lock} iconClass="bg-amber-50 text-amber-600" title="Akses Akun">
-                <p className="text-xs text-slate-500">Memakai login owner yang sudah ada — tidak perlu email/password baru.</p>
               </SectionCard>
             ) : (
               <SectionCard icon={Lock} iconClass="bg-amber-50 text-amber-600" title="Akses Akun">
@@ -1307,10 +1293,9 @@ const headerColorMap = {
       
       {/* Time Off Dialog */}
       <Dialog open={timeOffDialog} onOpenChange={setTimeOffDialog}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Kelola Cuti: {selectedTherapistForTimeOff?.name}</DialogTitle>
-            <DialogDescription>Atur tanggal libur atau cuti terapis.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
@@ -1365,7 +1350,7 @@ const headerColorMap = {
                              {TIME_OFF_REASONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
                            </SelectContent>
                          </Select>
-                         <Input
+                         <Input aria-label="Catatan"
                            value={editTimeOff.notes}
                            onChange={(e) => setEditTimeOff({ ...editTimeOff, notes: e.target.value })}
                            placeholder="Catatan (opsional)"
@@ -1410,7 +1395,7 @@ const headerColorMap = {
           <DialogHeader>
             <DialogTitle>Jam Kerja — {shiftTarget?.name}</DialogTitle>
             <DialogDescription>
-              Jam kerja shift tetap terapis, terpisah dari pengaturan slot pasien. Dipakai otomatis saat terapis mengajukan izin.
+              Dipakai saat mengajukan izin, terpisah dari slot pasien.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

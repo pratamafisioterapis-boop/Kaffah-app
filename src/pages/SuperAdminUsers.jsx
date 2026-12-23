@@ -184,7 +184,7 @@ const SuperAdminUsers = () => {
           description: `${grantError.message} — gunakan tombol "Beri Akses" di daftar user untuk mencoba lagi.`,
         });
       } else {
-        toast({ title: 'Akun Konversi Dokter berhasil dibuat', description: `${email} kini bisa login ke /konversi-dokter` });
+        toast({ title: 'Akun Konversi Dokter berhasil dibuat' });
       }
       setCreateKonversiOpen(false);
       setCreateKonversiForm(emptyKonversiDokterForm);
@@ -227,7 +227,7 @@ const SuperAdminUsers = () => {
         toast({ variant: 'destructive', title: 'Gagal mengganti password', description: result.error });
         return;
       }
-      toast({ title: 'Password berhasil diganti', description: `Password baru untuk ${resetPasswordUser.email} telah diset.` });
+      toast({ title: 'Password berhasil diganti' });
       setResetPasswordUser(null);
       setNewPassword('');
       setShowNewPassword(false);
@@ -327,7 +327,7 @@ const SuperAdminUsers = () => {
           <Switch checked={!!u.is_active} onCheckedChange={() => handleToggleActive(u)} aria-label={`Akun aktif ${u.full_name || u.email}`} />
           <span className="min-[1180px]:hidden text-[13px] text-app-muted">{u.is_active ? 'Akun aktif' : 'Akun nonaktif'}</span>
         </label>
-        <label className="flex items-center gap-2.5 min-h-11 cursor-pointer" title="Akses aplikasi Konversi Jasa/Tindakan Dokter (terpisah dari sistem klinik)">
+        <label className="flex items-center gap-2.5 min-h-11 cursor-pointer" title="Akses Konversi Dokter">
           {togglingKonversiId === u.id
             ? <Loader2 className="w-5 h-5 animate-spin text-app-accent" />
             : <Switch checked={hasKonversi} onCheckedChange={() => handleToggleKonversiDokterAccess(u)} aria-label={`Akses Konversi Dokter ${u.full_name || u.email}`} />}
@@ -346,7 +346,6 @@ const SuperAdminUsers = () => {
     <>
       <PageHead
         title="Manajemen User"
-        description="Atur role, klinik, dan akses akun. Dikelompokkan supaya mudah dicari."
         actions={(
           <Button variant="outline" className="gap-1.5 min-h-11" onClick={() => setCreateKonversiOpen(true)}>
             <Plus className="w-4 h-4" /> Buat Akun Konversi Dokter
@@ -362,7 +361,7 @@ const SuperAdminUsers = () => {
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-slate-500 -mt-2">
-            Akun ini hanya bisa login ke aplikasi Konversi Jasa/Tindakan Dokter (<code>/konversi-dokter</code>), terpisah dari sistem klinik.
+            Hanya bisa login ke Konversi Dokter.
           </p>
           <div className="space-y-3">
             <div>
@@ -421,8 +420,7 @@ const SuperAdminUsers = () => {
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-slate-500 -mt-2">
-            Set password baru untuk <span className="font-medium">{resetPasswordUser?.full_name || resetPasswordUser?.email}</span>.
-            Password lama tidak bisa dilihat karena disimpan terenkripsi oleh sistem — hanya bisa diganti.
+            Password baru untuk <span className="font-medium">{resetPasswordUser?.full_name || resetPasswordUser?.email}</span>. Password lama tidak bisa dilihat.
           </p>
           <div className="space-y-3">
             <div>

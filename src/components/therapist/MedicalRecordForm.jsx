@@ -553,7 +553,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         plan: formData.plan,
         reason: reviseReason.trim(),
       });
-      toast({ title: "Revisi tersimpan", description: "Perubahan SOAP dicatat beserta alasannya dan owner diberi tahu." });
+      toast({ title: "Revisi tersimpan" });
       setReviseOpen(false);
       navigate(-1);
     } catch (err) {
@@ -573,7 +573,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     try {
       if (recapInfo?.invoice_created_at) {
         await requestOverride({ kind: 'recovery_outside_package', recapId: linkedRecapId, reason, payload: { outside: false } });
-        toast({ title: "Pengajuan terkirim", description: "Invoice sudah terbit, menunggu persetujuan owner." });
+        toast({ title: "Pengajuan terkirim" });
       } else {
         await setRecoveryOutsidePackage({ recapId: linkedRecapId, outside: false, reason });
         toast({ title: "Dikembalikan ke paket", description: "Sesi ini kembali memotong kuota paket." });
@@ -781,7 +781,7 @@ if (isCreate) {
          } else if (askOutside && outsideChoice === 'outside') {
            try {
              await setRecoveryOutsidePackage({ recapId: linkedRecapId, outside: true });
-             toast({ title: "Recovery di luar paket", description: "Kuota paket pasien tidak terpotong. Sesi ini dibayar sebagai Recovery." });
+             toast({ title: 'Kuota paket tidak terpotong, dibayar terpisah.' });
            } catch (err) {
              toast({ variant: "destructive", title: "SOAP tersimpan, gagal memisahkan dari paket", description: err.message });
            }
@@ -816,7 +816,7 @@ if (isCreate) {
          detail: { patientId: formData.patient_id }
        }));
 
-       toast({ title: "Berhasil", description: recordId ? "Rekam medis diperbarui." : "Rekam medis berhasil disimpan." });
+       toast({ title: recordId ? "Rekam medis diperbarui" : "Rekam medis disimpan" });
 
        // SOAP ini yang membuat jumlah SOAP belum diisi turun di bawah ambang
        // batas -> jadwal baru saja terbuka kembali. Beri tahu terapis
@@ -825,8 +825,7 @@ if (isCreate) {
          const { data: lockStatusAfter } = await getTherapistSoapLockStatus(therapist.id);
          if (!lockStatusAfter?.locked) {
            toast({
-             title: "🔓 Jadwal Anda Telah Dibuka!",
-             description: "Kerja bagus! SOAP ini melengkapi kekurangan Anda dan jadwal booking Anda kini terbuka kembali. Yuk langsung lengkapi SOAP lain yang masih tersisa, jangan ditunda-tunda.",
+             title: 'Jadwal terbuka lagi. SOAP Anda sudah lengkap.',
              className: "bg-green-50 border-green-200 text-green-800",
              duration: 8000,
            });
@@ -899,10 +898,7 @@ if (isCreate) {
       plan_data: record.plan_data || (record.plan ? { notes: record.plan } : null),
     }));
     toast({
-      title: continuing ? "Lanjutan terapi siap" : "Data Disalin!",
-      description: continuing
-        ? "Isi perubahan di kartu Lanjutan kilat, lalu sesuaikan tindakan di Plan."
-        : "Data SOAP berhasil disalin; durasi onset di Subjective sudah disesuaikan sampai hari ini.",
+      title: continuing ? 'Lanjutan terapi siap. Isi perubahannya.' : 'SOAP disalin, durasi onset disesuaikan.',
       className: "bg-blue-50 border-blue-200 text-blue-800"
     });
     // Salin SOAP biasa: tawarkan update kondisi lewat dialog. Terapi lanjutan memakai kartu
@@ -999,7 +995,7 @@ if (isCreate) {
     setTemplateBase(d.templateBase || {});
     setOutsideChoiceState(d.outsideChoiceState);
     setPendingDraft(null);
-    toast({ title: 'Draf dipulihkan', description: 'Isian terakhir Anda sudah dikembalikan. Periksa lalu simpan.', className: 'bg-blue-50 border-blue-200 text-blue-800' });
+    toast({ title: 'Draf dipulihkan', className: 'bg-blue-50 border-blue-200 text-blue-800' });
   };
   const discardDraft = () => {
     clearSoapDraft(draftKey);
@@ -1110,7 +1106,7 @@ if (isCreate) {
             {offerDraft && (
               <div role="alert" className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 space-y-2`}>
                 <p className="text-sm text-amber-900">
-                  <strong>Ada isian yang belum tersimpan.</strong> Terakhir diketik {format(new Date(pendingDraft.savedAt), 'd MMM, HH:mm', { locale: id })}. Mungkin halaman sempat ter-refresh.
+                  Ada isian belum tersimpan, terakhir {format(new Date(pendingDraft.savedAt), 'd MMM, HH:mm', { locale: id })}.
                 </p>
                 <div className="flex gap-2">
                   <Button type="button" size="sm" className="bg-app-accent hover:bg-app-accent-hover" onClick={restoreDraft}>Pulihkan isian</Button>
@@ -1123,27 +1119,27 @@ if (isCreate) {
                 {recapInfo?.appointment?.is_homecare ? (
                   <>
                     <p className="font-bold">🏠 SOAP homecare: isi paling lambat 23.59 hari kunjungan</p>
-                    <p>Pembayaran homecare tidak menunggu SOAP, jadi pasien bisa dibayarkan lebih dulu. Isi S, O, A, P dan diagnosa dengan lengkap sebelum pukul 23.59 (zona waktu klinik). SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                    <p>Lengkapi SOAP sebelum 23.59. SOAP asal-asalan: insentif tidak dihitung.</p>
                   </>
                 ) : (
                   <>
                     <p className="font-bold">🔒 SOAP diisi sebelum pasien membayar</p>
-                    <p className="sm:hidden">Isi S, O, A, P dan diagnosa dengan lengkap sebelum pasien membayar.</p>
+                    <p className="sm:hidden">Lengkapi SOAP sebelum pasien membayar.</p>
                     <details className="sm:hidden">
                       <summary className="cursor-pointer font-semibold underline-offset-2">Aturan lengkap</summary>
-                      <p className="mt-1">Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                      <p className="mt-1">Tagihan terbuka setelah SOAP selesai. SOAP asal-asalan: insentif tidak dihitung.</p>
                     </details>
-                    <p className="hidden sm:block">Isi SOAP dengan lengkap (S, O, A, P) dan pilih diagnosa. Admin baru dapat menagih pasien setelah SOAP selesai. SOAP yang diisi asal-asalan akan dianggap tidak diisi dan jasa insentif sesi tersebut tidak dihitung.</p>
+                    <p className="hidden sm:block">Lengkapi S, O, A, P dan diagnosa. SOAP asal-asalan: insentif tidak dihitung.</p>
                   </>
                 )}
                 {recapInfo?.soap_completed_at && !sfLocked && (
                   <p className="text-emerald-700 font-medium">SOAP sudah tercatat selesai ({format(new Date(recapInfo.soap_completed_at), 'HH:mm')}).</p>
                 )}
                 {ttvRequiredFor(sfSettings, recapInfo) && linkedRecapId && !recapVitals && !sfLocked && (
-                  <p className="text-amber-700 font-medium">TTV (tanda vital) belum diisi admin. TTV bagian dari SOAP: SOAP baru tercatat selesai setelah TTV diisi.</p>
+                  <p className="text-amber-700 font-medium">TTV belum diisi admin. SOAP selesai setelah TTV diisi.</p>
                 )}
                 {sfLocked && (
-                  <p className="text-amber-700 font-medium">Invoice sudah terbit: SOAP terkunci. Perubahan dicatat sebagai revisi beserta alasannya.</p>
+                  <p className="text-amber-700 font-medium">Invoice sudah terbit. Perubahan dicatat sebagai revisi.</p>
                 )}
               </div>
             )}
@@ -1245,9 +1241,9 @@ if (isCreate) {
               <p className="text-xs text-slate-500 mt-1">
                 {sfActive
                   ? (pkgMaxDiag === 1
-                    ? 'Paket pasien ini 1 keluhan: maksimal 1 diagnosa. Tipe pasien & tagihan ditentukan otomatis dari diagnosa ini.'
-                    : 'Maksimal 2 diagnosa. Tipe pasien & tagihan ditentukan otomatis dari diagnosa ini.')
-                  : 'Otomatis tertaut ke Daily Recap admin & owner.'}
+                    ? 'Paket 1 keluhan: maksimal 1 diagnosa.'
+                    : 'Maksimal 2 diagnosa, menentukan tagihan.')
+                  : 'Tertaut otomatis ke Daily Recap.'}
               </p>
             </div>
 
@@ -1277,7 +1273,7 @@ if (isCreate) {
             {isOutsidePackage && (
               <div className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 flex items-start justify-between gap-3`}>
                 <p className="text-sm text-amber-900">
-                  <strong>Recovery di luar paket.</strong> Sesi ini tidak memotong kuota paket pasien dan dibayar sebagai Recovery setelah SOAP lengkap.
+                  Recovery di luar paket: kuota tidak terpotong, dibayar terpisah.
                 </p>
                 <Button type="button" size="sm" variant="outline" onClick={() => setUndoOpen(true)}>
                   {recapInfo?.invoice_created_at ? 'Ajukan kembali ke paket' : 'Kembalikan ke paket'}
@@ -1389,7 +1385,7 @@ if (isCreate) {
                     <>
                     {isContinuing && (
                       <p className="mb-3 rounded-app bg-app-soft/60 px-3 py-2 text-sm leading-snug text-slate-600">
-                        Tindakan disalin dari kunjungan lalu. Tambah atau hapus sesuai terapi hari ini.
+                        Disalin dari kunjungan lalu. Sesuaikan.
                       </p>
                     )}
                     <PlanChecklist
@@ -1586,7 +1582,7 @@ if (isCreate) {
             <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-5xl overflow-y-auto max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-full max-sm:max-h-full max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:p-4 max-sm:pb-32">
               <DialogHeader>
                 <DialogTitle>Isi {key === 'objective' ? 'Objective' : 'Subjective'} Cepat</DialogTitle>
-                <DialogDescription>Klik pilihan & isi titik-titik, bagian kosong tidak ikut tampil</DialogDescription>
+                <DialogDescription>Bagian kosong tidak ikut ditulis.</DialogDescription>
               </DialogHeader>
               {tpls.length > 0 && (
                 <SubjectiveTemplateBuilder
@@ -1611,7 +1607,7 @@ if (isCreate) {
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto max-sm:pb-32">
           <DialogHeader>
             <DialogTitle>Update Kondisi Klinis</DialogTitle>
-            <DialogDescription>Cukup klik perubahan dibanding terapi sebelumnya</DialogDescription>
+            <DialogDescription>Klik yang berubah dari terapi sebelumnya.</DialogDescription>
           </DialogHeader>
           <ObjectiveProgressUpdate
             currentText={formData.objective}
@@ -1628,7 +1624,7 @@ if (isCreate) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Revisi SOAP terkunci</DialogTitle>
-            <DialogDescription>Invoice sesi ini sudah terbit. Perubahan dicatat beserta alasannya dan owner diberi tahu.</DialogDescription>
+            <DialogDescription>Invoice sudah terbit. Owner akan diberi tahu.</DialogDescription>
           </DialogHeader>
           <Textarea value={reviseReason} onChange={(e) => setReviseReason(e.target.value)} rows={3} placeholder="Alasan revisi (wajib)" />
           <div className="flex justify-end gap-2">
@@ -1646,7 +1642,7 @@ if (isCreate) {
           <DialogHeader>
             <DialogTitle>Recovery belum diambil di luar paket</DialogTitle>
             <DialogDescription>
-              Diagnosa DOMS dipilih pada sesi paket, tetapi tombol "Ambil di luar paket" belum diklik. Jika dilanjutkan, sesi ini memotong kuota paket dan dihitung 1 keluhan (bukan Recovery), termasuk insentif terapis.
+              "Ambil di luar paket" belum dipilih. Sesi ini akan memotong kuota paket. Lanjutkan?
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
@@ -1666,8 +1662,8 @@ if (isCreate) {
             <DialogTitle>Kembalikan sesi ke paket</DialogTitle>
             <DialogDescription>
               {recapInfo?.invoice_created_at
-                ? 'Invoice sudah terbit, jadi perubahan ini diajukan ke owner dan baru berlaku setelah disetujui.'
-                : 'Sesi ini akan kembali memotong kuota paket pasien.'}
+                ? 'Berlaku setelah disetujui owner.'
+                : 'Sesi ini akan memotong kuota paket lagi.'}
             </DialogDescription>
           </DialogHeader>
           <Textarea value={undoReason} onChange={(e) => setUndoReason(e.target.value)} rows={3} placeholder="Alasan (wajib)" />

@@ -582,7 +582,7 @@ useEffect(() => {
             <DialogHeader>
                 <DialogTitle>Hapus Jadwal Appointment?</DialogTitle>
                 <DialogDescription>
-                    Tindakan ini akan menghapus appointment dan data rekap harian yang terkait. Slot waktu akan kembali tersedia.
+                    Appointment dan rekap hariannya ikut terhapus. Slot kosong kembali.
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex flex-col sm:flex-row gap-2">

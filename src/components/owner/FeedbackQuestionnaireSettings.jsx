@@ -73,15 +73,14 @@ const FeedbackQuestionnaireSettings = ({ homecare = false }) => {
     <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4 max-w-2xl">
       <h3 className="font-semibold text-slate-800 flex items-center gap-2"><ClipboardList className="w-4 h-4" /> {homecare ? 'Kuesioner Feedback Pasien Homecare' : 'Kuesioner Feedback Pasien'}</h3>
       <p className="text-sm text-slate-500">
-        {homecare ? 'Khusus pasien yang terapi di rumah (kunjungan homecare). ' : ''}Pertanyaan yang tampil di link feedback pasien sebelum diarahkan ke Google Review. Gunakan <code>{'{clinic}'}</code> untuk nama klinik.
-        Opsi pilihan diurutkan dari yang terbaik ke terburuk; pertanyaan penentu rating memetakannya ke bintang 5 → 1.
+        {homecare ? 'Khusus pasien homecare. ' : ''}Opsi diurutkan dari terbaik ke terburuk (bintang 5 → 1). <code>{'{clinic}'}</code> = nama klinik.
       </p>
 
       {questions.map((q, i) => (
         <div key={q.id} className="border border-slate-200 rounded-app-sm p-3 space-y-2">
           <div className="flex items-start gap-2">
             <span className="text-xs text-slate-400 mt-2">{i + 1}.</span>
-            <textarea
+            <textarea aria-label="Pertanyaan"
               value={q.label}
               onChange={(e) => update(i, { label: e.target.value })}
               rows={2}

@@ -85,7 +85,7 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
       await supabase.storage.from(BUCKET).remove([row.storage_path, `${old}.poster.jpg`]);
     }
     setBusy(false);
-    toast({ title: 'Video tersimpan', description: 'Pasien melihatnya di portal Clinara.' });
+    toast({ title: 'Video tersimpan' });
     await load();
     onChanged?.(exercise.id, true);
   };
@@ -109,7 +109,7 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Video: {exercise?.name}</DialogTitle>
-          <DialogDescription>Video ini tampil ke pasien klinik Anda di portal Clinara, dan dipakai terapis sebagai referensi.</DialogDescription>
+          <DialogDescription>Tampil ke pasien di portal Clinara.</DialogDescription>
         </DialogHeader>
         {loading ? (
           <div className="flex h-40 items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Memuat…</div>
@@ -120,7 +120,7 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
         )}
         <p className="text-xs text-slate-500">
           {row ? `Video klinik Anda${row.size_bytes ? ` · ${fmtSize(row.size_bytes)}` : ''}${hasDefault ? ' (menggantikan video bawaan)' : ''}.`
-            : hasDefault ? 'Saat ini memakai video bawaan Kaffah. Unggah video sendiri untuk menggantinya.' : 'Unggah video MP4/MOV/WebM, maksimal 100 MB. Rekam menyamping, 10–30 detik per gerakan.'}
+            : hasDefault ? 'Memakai video bawaan.' : 'MP4/MOV/WebM, maks. 100 MB, 10–30 detik.'}
         </p>
         <input ref={input} type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; upload(f); }} />
         <div className="flex flex-wrap justify-end gap-2">

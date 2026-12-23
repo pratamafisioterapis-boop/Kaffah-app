@@ -147,14 +147,14 @@ export const analyzeGait = (rawFrames, { kind: kindIn = 'auto', view = 'side' } 
     metrics.push({ key: 'cadence', label: 'Kadensi', value: r1(cadence), unit: 'langkah/menit', status: run ? band(cadence, 165, 190, 150, 205) : band(cadence, 95, 130, 80, 145), hint: run ? 'Rentang lazim lari rekreasi 165–190.' : 'Rentang lazim jalan 95–130.' });
     metrics.push({ key: 'step_sym', label: 'Asimetri waktu langkah', value: r1(stepSI), unit: '%', status: upTo(stepSI, 8, 15), hint: 'Selisih waktu kiri→kanan vs kanan→kiri. Di bawah 8% umumnya wajar.' });
     metrics.push({ key: 'lean', label: 'Condong badan', value: r1(mean(lean)), unit: '°', status: run ? band(mean(lean), 3, 12, 0, 18) : band(mean(lean), -3, 8, -8, 14), hint: 'Positif = condong ke depan, diukur dari bahu terhadap panggul.' });
-    metrics.push({ key: 'overstride', label: 'Jarak kaki di depan panggul saat menapak', value: r1(mean(over)), unit: '% panjang tungkai', status: 'info', hint: 'Makin besar = langkah makin jauh di depan tubuh (overstride). Bandingkan antar sesi.' });
-    metrics.push({ key: 'knee_contact', label: 'Fleksi lutut saat menapak', value: r1(mean(kneeStrike)), unit: '°', status: 'info', hint: 'Lutut yang hampir lurus saat menapak membuat beban benturan lebih besar.' });
+    metrics.push({ key: 'overstride', label: 'Jarak kaki di depan panggul saat menapak', value: r1(mean(over)), unit: '% panjang tungkai', status: 'info', hint: 'Makin besar, makin overstride.' });
+    metrics.push({ key: 'knee_contact', label: 'Fleksi lutut saat menapak', value: r1(mean(kneeStrike)), unit: '°', status: 'info', hint: 'Lutut lurus saat menapak menambah benturan.' });
     metrics.push({ key: 'swing_L', label: 'Fleksi lutut puncak (kiri)', value: r1(mean(swing.L)), unit: '°', status: 'info', hint: '' });
     metrics.push({ key: 'swing_R', label: 'Fleksi lutut puncak (kanan)', value: r1(mean(swing.R)), unit: '°', status: 'info', hint: '' });
     metrics.push({ key: 'swing_sym', label: 'Asimetri fleksi lutut', value: r1(swingSI), unit: '%', status: upTo(swingSI, 10, 20), hint: '' });
     metrics.push({ key: 'hip_ext', label: 'Ekstensi panggul puncak', value: r1(mean([...ext.L, ...ext.R])), unit: '°', status: 'info', hint: 'Sudut paha ke belakang dari garis tegak.' });
-    metrics.push({ key: 'vosc', label: 'Gerak naik-turun panggul', value: r1(vosc), unit: '% panjang badan', status: 'info', hint: 'Bandingkan antar sesi; tanpa skala nyata tidak bisa dikonversi ke cm.' });
-    metrics.push({ key: 'foot', label: 'Pola mendarat', value: dominant, unit: '', status: 'info', hint: `Tumit ${rear}, tengah ${midf}, ujung kaki ${fore} dari ${slopes.length} langkah. Bukan kesalahan sendiri; nilai bila ada nyeri atau perubahan.` });
+    metrics.push({ key: 'vosc', label: 'Gerak naik-turun panggul', value: r1(vosc), unit: '% panjang badan', status: 'info', hint: 'Bandingkan antar sesi, bukan cm.' });
+    metrics.push({ key: 'foot', label: 'Pola mendarat', value: dominant, unit: '', status: 'info', hint: `Tumit ${rear}, tengah ${midf}, ujung ${fore} dari ${slopes.length} langkah.` });
 
     // Pergeseran bentuk (kelelahan): sepertiga awal vs akhir.
     if (nL + nR >= 12) {

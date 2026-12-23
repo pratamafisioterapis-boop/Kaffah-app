@@ -3,7 +3,7 @@ import { ListChecks, Plus, Pencil, Trash2, Loader2, ArrowUp, ArrowDown, Power, U
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
@@ -127,7 +127,7 @@ const AdminChecklistManager = () => {
             Checklist Task Admin Harian
           </h3>
           <p className="text-sm text-slate-500 mt-0.5">
-            Daftar tugas ini akan muncul otomatis di Dashboard Admin (tab Operational) setiap hari.
+            Tampil di dashboard admin setiap hari.
           </p>
         </div>
         <Button onClick={openAddDialog} className="bg-app-ink hover:bg-[#0b1830] gap-2 rounded-app">
@@ -229,10 +229,9 @@ const AdminChecklistManager = () => {
 
       {/* Add Dialog */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle>Tambah Task Checklist</DialogTitle>
-            <DialogDescription>Task ini akan tampil di dashboard admin setiap hari.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="flex flex-col gap-2">
@@ -265,7 +264,7 @@ const AdminChecklistManager = () => {
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle>Edit Task Checklist</DialogTitle>
           </DialogHeader>
@@ -302,7 +301,7 @@ const AdminChecklistManager = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Task Ini?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{selectedItem?.title}" akan dihapus permanen beserta riwayat penyelesaiannya. Tindakan ini tidak bisa dibatalkan.
+              "{selectedItem?.title}" dan riwayat penyelesaiannya dihapus permanen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

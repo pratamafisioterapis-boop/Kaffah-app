@@ -226,8 +226,8 @@ const OwnerDashboardHome = () => {
       console.error("Failed to fetch KPI data:", error);
       setKpiError(error);
       toast({
-        title: "Error fetching data",
-        description: "Could not load dashboard metrics. Please try again.",
+        title: "Data dashboard gagal dimuat",
+        description: "Coba lagi.",
         variant: "destructive"
       });
     } finally {
@@ -311,8 +311,7 @@ setTherapists(enrichedTherapists);
     } catch (error) {
       console.error("Failed to fetch therapist status:", error);
       toast({
-        title: "Error fetching therapist status",
-        description: "Could not load therapist availability.",
+        title: "Status terapis gagal dimuat",
         variant: "destructive"
       });
     } finally {
@@ -426,7 +425,6 @@ setTherapists(enrichedTherapists);
           kicker={<HeroClock />}
           title="Selamat datang,"
           highlight={<>Owner {clinicName || ''}!</>}
-          description="Mari terus memberikan pelayanan terbaik untuk kesehatan yang lebih baik."
           wide
         />
 

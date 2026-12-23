@@ -88,8 +88,7 @@ const MediaAssetManager = ({ onUploadSuccess }) => {
 
     if (success) {
       toast({
-        title: "Upload Berhasil",
-        description: "File telah berhasil diunggah ke Google Drive klinik."
+        title: "Upload Berhasil"
       });
       handleRemoveFile();
       if (onUploadSuccess) onUploadSuccess();
@@ -106,7 +105,7 @@ const MediaAssetManager = ({ onUploadSuccess }) => {
     <div className="bg-white rounded-app shadow-sm border border-slate-200 p-6 space-y-6">
       <div>
         <h3 className="text-lg font-semibold text-slate-900 mb-1">Upload Media Baru</h3>
-        <p className="text-sm text-slate-500">Unggah gambar untuk logo klinik, header, footer, atau kebutuhan lainnya. File disimpan ke Google Drive klinik.</p>
+        <p className="text-sm text-slate-500">Disimpan ke Google Drive klinik.</p>
       </div>
 
       <div className="space-y-4">
@@ -204,7 +203,7 @@ const MediaAssetManager = ({ onUploadSuccess }) => {
                 Drag & Drop gambar disini
               </h4>
               <p className="text-sm text-slate-500 mb-6 max-w-xs mx-auto">
-                atau klik area ini untuk memilih file dari komputer Anda. (Max 5MB)
+                atau klik untuk memilih file (maks. 5 MB)
               </p>
               <Button variant="outline" className="text-blue-600 border-blue-200 hover:bg-blue-50">
                 Pilih File

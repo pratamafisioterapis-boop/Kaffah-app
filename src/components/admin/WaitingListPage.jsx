@@ -311,7 +311,7 @@ const WaitingListPage = () => {
       <div className="bg-white rounded-app-lg shadow-sm border border-slate-200 p-3 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <p className="text-sm text-slate-600">
-            Slot kosong yang cocok dicek otomatis dari jadwal terapis. Pasien dari WhatsApp ditambahkan oleh AI.
+            Slot yang cocok dicek otomatis dari jadwal terapis.
           </p>
           <Button size="sm" onClick={() => setDialogOpen(true)} className="gap-1.5"><Plus className="w-4 h-4" />Tambah manual</Button>
         </div>
@@ -341,8 +341,8 @@ const WaitingListPage = () => {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Tambah ke Waiting List</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input placeholder="Nama pasien" value={form.patient_name} onChange={(e) => setForm({ ...form, patient_name: e.target.value })} />
-            <Input placeholder="Nomor WhatsApp (08...)" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Input aria-label="Nama pasien" placeholder="Nama pasien" value={form.patient_name} onChange={(e) => setForm({ ...form, patient_name: e.target.value })} />
+            <Input aria-label="Nomor WhatsApp" placeholder="Nomor WhatsApp (08...)" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <div>
               <label className="text-xs text-slate-500">Tanggal yang diinginkan (kosongkan bila bebas)</label>
               <Input type="date" value={form.preferred_date} onChange={(e) => setForm({ ...form, preferred_date: e.target.value })} />

@@ -244,7 +244,7 @@ const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, 
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-lg">
         <DialogHeader>
           <DialogTitle>Tambah pasien ke {shortDate(date)}</DialogTitle>
-          <DialogDescription>Tanpa jam. Diagnosa diisi nanti lewat SOAP.</DialogDescription>
+          <DialogDescription>Tanpa jam.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1"><Label>Pasien</Label><PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} /></div>
@@ -252,7 +252,7 @@ const AddVisitDialog = ({ open, onClose, date, clinicId, therapist, therapists, 
             <div className="space-y-1">
               <Label>Terapis</Label>
               {therapists.length === 0 ? (
-                <p className="text-xs text-amber-700">Belum ada terapis di klinik ini. Jadikan owner sebagai terapis di Super Admin agar SOAP bisa ditulis.</p>
+                <p className="text-xs text-amber-700">Belum ada terapis. Atur di Super Admin.</p>
               ) : (
                 <Select value={therapistId} onValueChange={setTherapistId}>
                   <SelectTrigger><SelectValue /></SelectTrigger>

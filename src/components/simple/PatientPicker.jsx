@@ -50,7 +50,7 @@ const PatientPicker = ({ clinicId, value, onChange }) => {
       </div>
       <div className="max-h-44 overflow-y-auto rounded-app-sm border border-slate-200 divide-y">
         {loading && <div className="p-2 text-sm text-slate-500">Mencari…</div>}
-        {!loading && results.length === 0 && <div className="p-2 text-sm text-slate-500">Tidak ada pasien. Klik "Baru" untuk menambah.</div>}
+        {!loading && results.length === 0 && <div className="p-2 text-sm text-slate-500">Tidak ada pasien.</div>}
         {results.map((p) => (
           <button key={p.id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-app-soft" onClick={() => onChange(p)}>
             {p.full_name}{p.birth_date ? <span className="text-slate-400"> · {shortDate(p.birth_date)}</span> : null}

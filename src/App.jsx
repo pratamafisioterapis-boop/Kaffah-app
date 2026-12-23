@@ -206,7 +206,7 @@ class AuthErrorBoundary extends React.Component {
               System Initialization Error
             </h2>
             <p className="text-slate-600 mb-6 text-sm">
-              We encountered a problem loading the authentication system. This might be due to a temporary network issue.
+              Login gagal dimuat. Cek internet, lalu muat ulang.
             </p>
             {this.state.error && (
               <p className="mb-6 text-left text-xs font-mono text-red-700 bg-red-50 border border-red-100 rounded-lg p-3 break-words whitespace-pre-wrap">
@@ -407,7 +407,7 @@ function App() {
         <div className="bg-white p-6 rounded-lg shadow-sm border border-red-200 text-center max-w-md">
           <h2 className="text-lg font-bold text-red-600 mb-2">Configuration Error</h2>
           <p className="text-slate-600 text-sm">
-             Supabase client failed to initialize. Please check your environment variables and connection settings.
+             Aplikasi gagal terhubung ke server. Muat ulang halaman.
           </p>
         </div>
       </div>

@@ -298,8 +298,7 @@ const isPWA =
     try {
       await signOut();
       toast({
-        title: "Logged Out",
-        description: "You have been successfully logged out.",
+        title: 'Anda sudah keluar.',
         className: "bg-slate-900 border-cyan-500/50 text-white"
       });
       navigate('/login');

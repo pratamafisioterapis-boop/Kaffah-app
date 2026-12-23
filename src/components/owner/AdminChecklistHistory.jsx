@@ -68,7 +68,6 @@ const AdminChecklistHistory = () => {
               </div>
               <div>
                 <h3 className="text-white font-bold text-base sm:text-lg tracking-tight">Riwayat & Catatan Checklist Admin</h3>
-                <p className="text-slate-500 text-xs sm:text-sm">Hasil pengerjaan dan catatan yang diisi admin setiap hari</p>
               </div>
             </div>
 

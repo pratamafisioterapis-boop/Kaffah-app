@@ -86,7 +86,7 @@ const MarkReceivablePaidModal = ({ receivable, bankAccounts, open, onOpenChange,
         paid_date: paidDate
       });
       if (error) throw error;
-      toast({ title: "Berhasil", description: "Piutang ditandai lunas." });
+      toast({ title: 'Piutang ditandai lunas.' });
       onSuccess();
     } catch (error) {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -205,8 +205,8 @@ const OwnerFinanceDashboard = () => {
 
     toast({
       variant: "destructive",
-      title: "Error",
-      description: error.message || "Failed to load owner data."
+      title: "Data owner gagal dimuat",
+      description: error.message
     });
 
   } finally {
@@ -233,8 +233,7 @@ const OwnerFinanceDashboard = () => {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Failed to load admin data."
+        title: "Data admin gagal dimuat"
       });
     } finally {
       setAdminLoading(false);
@@ -255,22 +254,20 @@ const OwnerFinanceDashboard = () => {
 
   // Handlers
   const handleDelete = async (deleteFn, id, type, refreshFn) => {
-    if (!await confirmAction(`Are you sure you want to delete this ${type}?`)) return;
+    if (!await confirmAction(`Hapus ${type} ini?`)) return;
     try {
       const {
         error
       } = await deleteFn(id);
       if (error) throw error;
       toast({
-        title: "Success",
-        description: `${type} deleted successfully.`
+        title: `${type} dihapus`
       });
       refreshFn();
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: `Failed to delete ${type}.`
+        title: `${type} gagal dihapus`
       });
     }
   };
@@ -298,7 +295,7 @@ const OwnerFinanceDashboard = () => {
     <div className="w-full space-y-5 font-sans text-slate-900">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-accounting-hero.webp" title="Accounting" highlight="System" description="Kelola keuangan, analitik & laporan klinik." />
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Accounting" highlight="System" />
 
       {/* Filter periode: tampil di semua view (desktop, mobile, PWA) */}
       {activeTab !== 'package_funds' && (

@@ -64,7 +64,7 @@ const SuperAdminSubscriptions = () => {
 
   return (
     <>
-      <PageHead title="Langganan Klinik" description="Atur paket dan batas pemakaian tiap klinik. Tombol Simpan aktif setelah ada perubahan." />
+      <PageHead title="Langganan Klinik" />
       <Panel className="overflow-hidden">
         {clinics.length === 0 ? (
           <EmptyState title="Belum ada klinik">Tambahkan klinik lewat menu Manajemen Klinik.</EmptyState>

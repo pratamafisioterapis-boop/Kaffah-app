@@ -70,7 +70,7 @@ const SubjectiveQuickFields = ({ subjective, onChange, disabled = false }) => {
         </div>
         {red === 'ada' && (
           <p className="mt-2 rounded-xl bg-[#FBE6E3] px-3 py-2 text-[13px] text-[#B03226]">
-            <strong>Pertimbangkan rujukan.</strong> Rinci temuan di Subjective dan konsultasikan dengan dokter sebelum melanjutkan terapi.
+            Pertimbangkan rujukan ke dokter sebelum melanjutkan terapi.
           </p>
         )}
       </div>

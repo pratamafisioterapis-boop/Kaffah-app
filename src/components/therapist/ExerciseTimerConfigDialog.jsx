@@ -28,7 +28,7 @@ const ExerciseTimerConfigDialog = ({ exercise, dose, value, onSave, onClose }) =
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Timer: {exercise.name}</DialogTitle>
-          <DialogDescription>Awalnya dibaca dari dosis{dose ? ` (${dose})` : ''}. Ubah bila perlu; pasien tetap bisa menyesuaikan sendiri di portal.</DialogDescription>
+          <DialogDescription>Dari dosis{dose ? ` (${dose})` : ''}. Pasien bisa menyesuaikan sendiri.</DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
           {FIELDS.map(([k, label, unit, lo, hi, inc]) => (

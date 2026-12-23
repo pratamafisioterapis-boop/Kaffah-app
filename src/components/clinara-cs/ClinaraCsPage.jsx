@@ -15,9 +15,9 @@ import { STATUS_LABEL, STATUS_TONE, fmtWhen } from './csShared';
 
 // Halaman staf Praxis: ajukan permintaan perubahan aplikasi dan pantau statusnya.
 const KINDS = [
-  { value: 'perubahan', label: 'Perubahan / permintaan', hint: 'Jelaskan perubahan yang diinginkan, sedetail mungkin.' },
-  { value: 'bug', label: 'Laporan bug', hint: 'Apa yang Anda lakukan, apa yang seharusnya terjadi, apa yang terjadi. Sertakan nomor RM pasien dan tanggalnya.', template: 'Yang saya lakukan:\n\nYang seharusnya terjadi:\n\nYang terjadi:\n\nNomor RM pasien / tanggal terkait:\n' },
-  { value: 'data', label: 'Ubah data yang sudah terisi (khusus owner)', ownerOnly: true, hint: 'Sebutkan data yang salah (nomor RM, tanggal, jenis data) dan nilai yang benar. Perubahan hanya untuk data klinik Praxis dan bisa dikembalikan.', template: 'Data yang salah (nomor RM, tanggal, jenis data):\n\nSeharusnya menjadi:\n\nAlasan:\n' },
+  { value: 'perubahan', label: 'Perubahan / permintaan', hint: 'Tulis perubahan yang diinginkan sedetail mungkin.' },
+  { value: 'bug', label: 'Laporan bug', hint: 'Tulis yang terjadi dan yang seharusnya, sertakan No. RM dan tanggal.', template: 'Yang saya lakukan:\n\nYang seharusnya terjadi:\n\nYang terjadi:\n\nNomor RM pasien / tanggal terkait:\n' },
+  { value: 'data', label: 'Ubah data yang sudah terisi (khusus owner)', ownerOnly: true, hint: 'Tulis No. RM, tanggal, data yang salah, dan nilai yang benar.', template: 'Data yang salah (nomor RM, tanggal, jenis data):\n\nSeharusnya menjadi:\n\nAlasan:\n' },
 ];
 
 const ClinaraCsPage = () => {
@@ -68,12 +68,11 @@ const ClinaraCsPage = () => {
     <div className="space-y-4">
       <PageHero
         title="Hubungi CS Clinara"
-        description="Ajukan perubahan atau penyesuaian aplikasi untuk klinik Anda. Statusnya bisa dipantau di sini."
       />
       <Button onClick={() => setCreating(true)}><Plus className="mr-1 h-4 w-4" />Permintaan baru</Button>
       {tickets === null ? <Loader2 className="mx-auto h-6 w-6 animate-spin text-gray-400" /> : tickets.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 p-10 text-center text-sm text-gray-500">
-          <MessageSquare className="mx-auto mb-2 h-6 w-6 text-gray-400" />Belum ada permintaan. Ketuk “Permintaan baru” untuk memulai.
+          <MessageSquare className="mx-auto mb-2 h-6 w-6 text-gray-400" />Belum ada permintaan.
         </div>
       ) : (
         <ul className="space-y-2">
@@ -103,7 +102,7 @@ const ClinaraCsPage = () => {
                 </label>
               ))}
             </div>
-            <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Judul singkat (mis. Ubah teks kwitansi)" maxLength={200} className="text-base" />
+            <Input aria-label="Judul" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Judul singkat (mis. Ubah teks kwitansi)" maxLength={200} className="text-base" />
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-gray-500">Bisa diketik, atau ucapkan lewat tombol Dikte.</span>
               <DictationButton onText={(t) => setBody((b) => (b.trim() ? `${b.trimEnd()} ${t}` : t))} />

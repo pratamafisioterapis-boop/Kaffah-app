@@ -42,7 +42,7 @@ const DialogPenyesuaian = ({ open, onOpenChange, h, data, onData }) => {
       <DialogContent className="max-h-[88dvh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Penyesuaian dan angka tetap</DialogTitle>
-          <DialogDescription>Ikut terbawa ke bulan berikutnya. Ubah kalau aturannya berubah.</DialogDescription>
+          <DialogDescription>Ikut terbawa ke bulan berikutnya.</DialogDescription>
         </DialogHeader>
 
         <Tabel kolom={['Nama', 'Persen', 'Penyesuaian pribadi', 'Penyesuaian TF', '']}>
@@ -61,7 +61,7 @@ const DialogPenyesuaian = ({ open, onOpenChange, h, data, onData }) => {
           <Button size="sm" variant="outline" onClick={tambah}><Plus className="mr-1.5 h-4 w-4" />Tambah</Button>
         </div>
         <div className={cn('rounded-app p-3 text-sm', h.klop && Math.abs(jumlahPersen - 100) < 0.001 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900')}>
-          Jumlah persen {jumlahPersen.toLocaleString('id-ID')}%. Selisih {rupiah(h.selisih)}{h.klop ? ', klop.' : '. Penyesuaian harus saling menutup sampai selisihnya nol.'}
+          Persen {jumlahPersen.toLocaleString('id-ID')}%, selisih {rupiah(h.selisih)}{h.klop ? ', klop.' : '. Harus sampai nol.'}
         </div>
 
         <h4 className="pt-1 text-sm font-semibold text-app-ink">Angka tetap</h4>

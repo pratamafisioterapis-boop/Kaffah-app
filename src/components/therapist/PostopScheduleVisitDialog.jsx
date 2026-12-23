@@ -53,7 +53,7 @@ const PostopScheduleVisitDialog = ({ open, onClose, episode, therapist, today, o
       <DialogContent className="dlg-sport rounded-[28px] sm:rounded-[28px] max-h-[92vh] overflow-y-auto max-w-md">
         <DialogHeader>
           <DialogTitle>Jadwalkan kunjungan</DialogTitle>
-          <DialogDescription>{episode.patients?.full_name} · tanpa jam, tanpa notifikasi WhatsApp.</DialogDescription>
+          <DialogDescription>{episode.patients?.full_name}. Tanpa jam dan notifikasi WhatsApp.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">

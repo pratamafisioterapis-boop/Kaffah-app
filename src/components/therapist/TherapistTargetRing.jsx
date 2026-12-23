@@ -60,7 +60,7 @@ const TherapistTargetRing = ({ therapist }) => {
             <>
               <b className="tv2-display block text-[19px] leading-tight text-app-ink">{info.actual} dari {info.target} kunjungan</b>
               <p className="mt-0.5 text-[13.5px] leading-snug text-app-muted">
-                {remaining > 0 ? `Tinggal ${remaining} kunjungan lagi sampai akhir periode.` : 'Target periode ini sudah tercapai.'}
+                {remaining > 0 ? `${remaining} kunjungan lagi.` : 'Target tercapai.'}
               </p>
             </>
           ) : (

@@ -153,7 +153,7 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
   return (
     <div className="space-y-6 w-full font-sans">
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-accounting-hero.webp" title="Akuntansi &" highlight="Keuangan" description="Kelola arus kas operasional klinik." />
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Akuntansi &" highlight="Keuangan" />
 
       {!isPWA && (
       <div className="flex justify-end">
@@ -221,7 +221,6 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
               <div className="bg-white p-5 rounded-app-lg border border-slate-200 shadow-sm sticky top-4">
                 <div className="mb-4 pb-4 border-b border-slate-100">
                    <h3 className="font-bold text-slate-800 text-lg">Input Pengeluaran</h3>
-                   <p className="text-slate-500 text-sm">Catat pengeluaran operasional baru</p>
                 </div>
                 <AdminExpenseForm onSuccess={handleRefresh} />
               </div>
@@ -251,7 +250,6 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
                <div className="bg-white p-5 rounded-app-lg border border-slate-200 shadow-sm sticky top-4">
                 <div className="mb-4 pb-4 border-b border-slate-100">
                    <h3 className="font-bold text-slate-800 text-lg">Input Pemasukan</h3>
-                   <p className="text-slate-500 text-sm">Catat pemasukan tambahan (non-pasien)</p>
                 </div>
                 <AdminIncomeForm onSuccess={handleRefresh} />
               </div>

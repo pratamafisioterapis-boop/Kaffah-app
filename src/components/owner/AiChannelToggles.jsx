@@ -99,7 +99,7 @@ export default function AiChannelToggles() {
       </div>
       {values.enabled === false && (
         <p className="mt-2 text-xs text-amber-700">
-          Saklar utama AI sedang mati di Pengaturan, jadi semua jalur tidak membalas walaupun toggle ini aktif.
+          Saklar utama AI mati di Pengaturan. Semua jalur tidak membalas.
         </p>
       )}
     </div>
