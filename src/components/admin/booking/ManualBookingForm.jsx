@@ -204,6 +204,20 @@ if (pkg) {
       return;
     }
 
+    // Tanpa ini booking tersimpan tanpa identitas pasien, termasuk saat nama hanya diketik tetapi tidak dipilih dari daftar.
+    if (formData.patient_type === 'registered' && !formData.patient_id) {
+      toast({
+        variant: "destructive",
+        title: "Mohon pilih pasien",
+        description: patientSearch.trim() ? "Ketuk nama pasien di daftar hasil pencarian. Bila belum terdaftar, pakai Tamu / Baru." : undefined
+      });
+      return;
+    }
+    if (formData.patient_type === 'guest' && !formData.guest_name?.trim()) {
+      toast({ variant: "destructive", title: "Mohon isi nama pasien" });
+      return;
+    }
+
     if (soapFirstSettings && isHomecare && !homecareTimeType) {
       toast({
         variant: "destructive",
