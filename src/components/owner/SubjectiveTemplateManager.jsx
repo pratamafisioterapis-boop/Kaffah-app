@@ -444,12 +444,12 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
         </div>
       )}
 
-      <div className="inline-flex rounded-app bg-slate-100 p-1">
+      <div data-kseg="" className="inline-flex rounded-app bg-slate-100 p-1">
         {[['subjective_template', 'Subjective'], ['objective_template', 'Objective'], ...(requestMode ? [] : [['assessment_template', 'Assessment']])].map(([f, label]) => (
           <button
             key={f}
             type="button"
-            onClick={() => switchField(f)}
+            onClick={() => switchField(f)} aria-pressed={field === f}
             className={cn('rounded-app-sm px-4 py-1.5 text-sm font-medium transition-colors', field === f ? 'bg-white text-app-accent-hover shadow-sm' : 'text-slate-500 hover:text-slate-700')}
           >
             {label}
@@ -508,12 +508,12 @@ const SubjectiveTemplateManager = ({ requestMode = false, requesterName = '', th
         <div className={cn('rounded-app-lg border border-slate-200 bg-white shadow-sm', selected && 'hidden lg:block')}>
           <div className="space-y-2 border-b p-3">
             {requestMode && (
-              <div className="inline-flex w-full rounded-app bg-slate-100 p-1">
+              <div data-kseg="full" className="inline-flex w-full rounded-app bg-slate-100 p-1">
                 {[['mine', `Sering saya pakai (${mineCount})`], ['all', 'Semua diagnosa']].map(([tab, label]) => (
                   <button
                     key={tab}
                     type="button"
-                    onClick={() => setListTab(tab)}
+                    onClick={() => setListTab(tab)} aria-pressed={listTab === tab}
                     className={cn('flex-1 rounded-app-sm px-2 py-1.5 text-xs font-medium transition-colors', listTab === tab ? 'bg-white text-app-accent-hover shadow-sm' : 'text-slate-500 hover:text-slate-700')}
                   >
                     {label}

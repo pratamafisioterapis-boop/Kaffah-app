@@ -585,7 +585,7 @@ const isPWA =
       </aside>
 
       <main className={cn(
-        "flex-1 flex flex-col lg:ml-[280px] min-h-screen w-full max-w-full overflow-x-hidden transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 px-2 sm:px-0",
+        "flex-1 flex flex-col lg:ml-[280px] min-h-screen w-full max-w-full overflow-x-hidden transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 px-0",
         isPWA && (role === 'therapist' || role === 'admin' || role === 'super_admin') ? "pt-0" : "pt-0"
       )}>
 
@@ -751,6 +751,7 @@ const isPWA =
               setIsFabOpen(prev => !prev);
               setFabExpandedParent(null);
             }}
+            data-kfab={isFabOpen ? "buka" : ""}
             className={cn(
               "w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform shrink-0",
               isFabOpen ? "bg-slate-900 rotate-45" : ""

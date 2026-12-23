@@ -67,25 +67,25 @@ const MedicalRecordViewSheet = ({ isOpen, onClose, record, onEdit, diagnoses = [
   const onsetDuration = formatOnsetDuration(record.complaint_onset_date);
   const onsetPhase = classifyOnsetPhase(record.complaint_onset_date);
   const phaseColorMap = {
-    amber: { bg: '#fffbeb', text: '#b45309', border: '#fde68a' },
-    blue: { bg: '#eff6ff', text: '#1d4ed8', border: '#bfdbfe' },
-    rose: { bg: '#fff1f2', text: '#be123c', border: '#fecdd3' },
+    amber: { bg: '#fffbeb', text: '#965000', border: '#fde68a' },
+    blue: { bg: '#eff6ff', text: '#005bbd', border: '#bfdbfe' },
+    rose: { bg: '#fff1f2', text: '#b5221d', border: '#fecdd3' },
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-3xl max-h-[92vh] overflow-hidden flex flex-col p-0 gap-0 rounded-app-lg">
+      <DialogContent hideClose className="max-w-3xl max-h-[92vh] overflow-hidden flex flex-col p-0 gap-0 rounded-app-lg">
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 shrink-0"
           style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)', borderBottom: '1px solid #334155' }}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-app flex items-center justify-center" style={{ background: 'rgba(99,102,241,0.2)', border: '1px solid rgba(99,102,241,0.3)' }}>
-              <FileText className="w-4 h-4" style={{ color: '#818cf8' }} />
+              <FileText className="w-4 h-4" style={{ color: '#0a84ff' }} />
             </div>
             <div>
               <div className="text-white font-bold text-sm">{patientName}</div>
-              <div className="text-xs font-mono" style={{ color: '#818cf8' }}>{rmNumber} · {fmt(record.record_date)}</div>
+              <div className="text-xs font-mono" style={{ color: '#0a84ff' }}>{rmNumber} · {fmt(record.record_date)}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -108,7 +108,7 @@ const MedicalRecordViewSheet = ({ isOpen, onClose, record, onEdit, diagnoses = [
         <div className="flex-1 overflow-y-auto px-6 py-5 bg-white">
 
           {/* IDENTITAS */}
-          <Section title="Identitas & Keluhan" icon={User} color="#4f46e5">
+          <Section title="Identitas & Keluhan" icon={User} color="#0071e3">
             <Field label="Tanggal Pemeriksaan" value={fmt(record.record_date)} />
             <Field label="Diagnosis Medis" value={resolveDiagnosis(record.medical_diagnosis)} />
             {record.complaint_onset_date && (
@@ -137,7 +137,7 @@ const MedicalRecordViewSheet = ({ isOpen, onClose, record, onEdit, diagnoses = [
           </Section>
 
           {/* TANDA VITAL */}
-          <Section title="Tanda Vital" icon={Activity} color="#0891b2">
+          <Section title="Tanda Vital" icon={Activity} color="#0071e3">
             <Field label="Nadi (bpm)" value={record.vital_nadi} />
             <Field label="Tekanan Darah" value={record.vital_blood_pressure} />
             <Field label="Tinggi (cm)" value={record.vital_height} />
@@ -148,7 +148,7 @@ const MedicalRecordViewSheet = ({ isOpen, onClose, record, onEdit, diagnoses = [
           </Section>
 
           {/* PEMERIKSAAN FISIK */}
-          <Section title="Pemeriksaan Fisik" icon={Search} color="#059669">
+          <Section title="Pemeriksaan Fisik" icon={Search} color="#1a8443">
             {[
               ['Quick Test', 'phy_quick_test'],
               ['Inspeksi', 'phy_inspection'],
@@ -167,20 +167,20 @@ const MedicalRecordViewSheet = ({ isOpen, onClose, record, onEdit, diagnoses = [
           </Section>
 
           {/* PENILAIAN FISIOTERAPI */}
-          <Section title="Penilaian Fisioterapi" icon={BarChart} color="#7c3aed">
+          <Section title="Penilaian Fisioterapi" icon={BarChart} color="#7540dc">
             <Field label="Body Structure & Function" value={record.physio_body_structure} full />
             <Field label="Functional Limitation" value={record.physio_functional_limitation} full />
             <Field label="Participation Restriction" value={record.physio_participation_restriction} full />
           </Section>
 
           {/* PEMERIKSAAN PENUNJANG */}
-          <Section title="Pemeriksaan Penunjang" icon={FileSearch} color="#d97706">
+          <Section title="Pemeriksaan Penunjang" icon={FileSearch} color="#b96400">
             <Field label="Specific Test" value={record.specific_test} />
             <Field label="Radiology / Lab" value={record.radiology_lab} />
           </Section>
 
           {/* RENCANA TERAPI */}
-          <Section title="Rencana Terapi" icon={Target} color="#e11d48">
+          <Section title="Rencana Terapi" icon={Target} color="#d92d27">
             <Field label="Treatment Goal & Plan" value={record.treatment_goal} full />
           </Section>
 

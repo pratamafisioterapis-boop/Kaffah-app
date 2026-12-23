@@ -113,7 +113,7 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
             {!isPWA && (
               <Button onClick={handleExport} disabled={isExporting} size="sm" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto text-white"><Download className="w-4 h-4 mr-2" />{isExporting ? 'Exporting...' : 'Export CSV'}</Button>
             )}
-            <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" /><Input placeholder="Cari nama pasien atau No RM..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 bg-white border-slate-200 focus:border-app-accent-bright focus:ring-app-accent-bright h-9" /></div>
+            <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" /><Input placeholder="Nama atau No. RM" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 bg-white border-slate-200 focus:border-app-accent-bright focus:ring-app-accent-bright h-9" /></div>
           </div>
         </div>
 

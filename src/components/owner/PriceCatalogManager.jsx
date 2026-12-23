@@ -53,7 +53,7 @@ const PriceCatalogManager = () => {
       .eq('clinic_id', clinicId)
       .order('name', { ascending: true });
     if (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat katalog harga.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat katalog harga.' });
     } else {
       setItems(data || []);
     }

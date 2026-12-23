@@ -525,7 +525,7 @@ setFormData({
             setErrors({});
         } catch (err) {
             console.error("Error initializing form:", err);
-            toast({ variant: "destructive", title: "Error", description: "Gagal inisialisasi form modal." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal inisialisasi form modal." });
         }
     };
 
@@ -1801,7 +1801,7 @@ setFormData({
             onClose();
         } catch (error) {
             setSubmitError(error.message || "Gagal menyimpan data.");
-            toast({ variant: "destructive", title: "Error", description: error.message || "Gagal menyimpan data." });
+            toast({ variant: "destructive", title: "Gagal", description: error.message || "Gagal menyimpan data." });
         } finally {
             setIsSubmitting(false);
         }

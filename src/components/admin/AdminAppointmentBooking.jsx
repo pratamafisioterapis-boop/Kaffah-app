@@ -501,21 +501,21 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
   {/* TITLE */}
   <div>
-    <h1 className="text-2xl font-bold text-slate-800">
+    <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
       Booking Appointment
     </h1>
   </div>
 
   {/* View Mode Toggle */}
-  <div className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
+  <div data-kseg="" className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
     {[
-      { key: 'day', label: 'Jadwal Harian', icon: CalendarIcon },
-      { key: 'week', label: 'Jadwal Mingguan', icon: CalendarRange },
+      { key: 'day', label: 'Harian', icon: CalendarIcon },
+      { key: 'week', label: 'Mingguan', icon: CalendarRange },
     ].map(({ key, label, icon: Icon }) => (
       <button
         key={key}
         type="button"
-        onClick={() => setViewMode(key)}
+        onClick={() => setViewMode(key)} aria-pressed={viewMode === key}
         className={`flex items-center justify-center gap-2 px-4 py-2 rounded-app-sm text-sm font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] ${
           viewMode === key
             ? 'bg-white text-slate-900 shadow-sm'
@@ -619,13 +619,13 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   <div className={`items-center gap-1.5 w-full min-w-0 ${viewMode === 'day' ? 'flex' : 'hidden'}`}>
 
     {/* Date Controller */}
-    <div className="flex items-center gap-0.5 min-w-0 flex-1 h-9 overflow-hidden bg-slate-50 p-0.5 rounded-app-sm border border-slate-200">
+    <div className="flex items-center gap-0.5 min-w-0 flex-1 h-11 overflow-hidden bg-slate-50 p-0.5 rounded-[14px] border border-slate-200">
 
   {/* tombol kiri */}
   <Button
     variant="ghost"
     size="icon"
-    className="h-7 w-7 shrink-0"
+    className="h-10 w-10 rounded-xl shrink-0"
     onClick={() => setDate(addDays(date, -1))}
   >
     <ChevronLeft className="w-4 h-4" />
@@ -640,8 +640,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
       >
         <CalendarIcon className="mr-1 h-3.5 w-3.5 shrink-0 text-slate-500 hidden sm:block" />
 
-        <span className="text-[10px] sm:text-sm font-semibold tracking-tight break-words sm:truncate text-slate-700">
-  {formattedDateFull}
+        <span className="truncate text-[14px] sm:text-[15px] font-semibold text-slate-700">
+  <span className="sm:hidden">{date ? format(date, 'EEE, d MMM yyyy', { locale: idLocale }) : ''}</span><span className="hidden sm:inline">{formattedDateFull}</span>
 </span>
       </Button>
     </PopoverTrigger>
@@ -660,7 +660,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   <Button
     variant="ghost"
     size="icon"
-    className="h-7 w-7 shrink-0"
+    className="h-10 w-10 rounded-xl shrink-0"
     onClick={() => setDate(addDays(date, 1))}
   >
     <ChevronRight className="w-4 h-4" />
@@ -672,7 +672,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     <Button
       variant="outline"
       size="icon"
-      className="h-9 w-9 shrink-0 bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+      className="h-11 w-11 rounded-[14px] shrink-0 bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
       onClick={() => setShowTemplateModal(true)}
       title="Copy Template Jadwal Tersedia"
     >
@@ -938,7 +938,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
                               : 'bg-slate-200 text-slate-700'
                           }
                         >
-                          {isCancelled ? 'Cancelled' : isUpcoming ? 'Upcoming' : item.status || '-'}
+                          {isCancelled ? 'Dibatalkan' : isUpcoming ? 'Akan datang' : ({ confirmed: 'Terkonfirmasi', rescheduled: 'Dijadwal ulang', completed: 'Selesai', pending: 'Menunggu' })[item.status?.toLowerCase()] || item.status || '-'}
                         </Badge>
                       </div>
 

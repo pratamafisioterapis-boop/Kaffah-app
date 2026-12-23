@@ -42,7 +42,7 @@ import NewDecreeBanner from '@/components/shared/NewDecreeBanner';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { useTherapistToday } from '@/hooks/useTherapistToday';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
-import SoapSessionReminder from '@/components/therapist/SoapSessionReminder';
+import { Pulau } from '@/gaya/Pulau';
 const ClinicDecreesViewer = React.lazy(lazyRetry(() => import('@/pages/shared/ClinicDecreesViewer'), 'ClinicDecreesViewer'));
 
 const TherapistDashboard = () => {
@@ -183,7 +183,7 @@ const TherapistDashboard = () => {
         <title>Therapist Dashboard - Kaffah System Care</title>
         <meta name="description" content="Therapist dashboard" />
       </Helmet>
-      <DashboardLayout navItems={navItems} role="therapist" userName={therapistProfile.name} topSlot={<SoapSessionReminder today={today} />}>
+      <DashboardLayout navItems={navItems} role="therapist" userName={therapistProfile.name} topSlot={<Pulau today={today} />}>
         <NewDecreeBanner to="/therapist/decrees" />
         <React.Suspense fallback={<PageSkeleton />}>
         <Routes>

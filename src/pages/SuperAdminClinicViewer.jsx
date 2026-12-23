@@ -230,7 +230,7 @@ const SuperAdminClinicViewer = () => {
 
       {selectedClinicId && (
         <>
-          <div role="tablist" aria-label="Data klinik" className="flex gap-1 overflow-x-auto border-b border-app-border -mx-4 px-4 min-[700px]:mx-0 min-[700px]:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div data-kseg="" role="tablist" aria-label="Data klinik" className="flex gap-1 overflow-x-auto border-b border-app-border -mx-4 px-4 min-[700px]:mx-0 min-[700px]:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {TABS.map((tab) => (
               <button
                 key={tab.key}

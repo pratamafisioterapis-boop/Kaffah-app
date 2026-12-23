@@ -50,7 +50,7 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
   <>
     <div>
       <label htmlFor={`${idp}-name`} className={FIELD_LABEL}>Nama latihan</label>
-      <Input id={`${idp}-name`} value={form.name} onChange={onChange('name')} maxLength={120} placeholder="mis. Chin tuck (retraksi servikal)" required />
+      <Textarea rows={1} className="k-tumbuh" id={`${idp}-name`} value={form.name} onChange={onChange('name')} maxLength={120} placeholder="mis. Chin tuck (retraksi servikal)" required />
     </div>
     <div>
       <label htmlFor={`${idp}-grp`} className={FIELD_LABEL}>Kelompok</label>
@@ -70,16 +70,16 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
         <label htmlFor={`${idp}-dose`} className={FIELD_LABEL}>Dosis bawaan</label>
-        <Input id={`${idp}-dose`} value={form.dose} onChange={onChange('dose')} placeholder="mis. 10 kali x 3" />
+        <Textarea rows={1} className="k-tumbuh" id={`${idp}-dose`} value={form.dose} onChange={onChange('dose')} placeholder="mis. 10 kali x 3" />
       </div>
       <div>
         <label htmlFor={`${idp}-prog`} className={FIELD_LABEL}>Progresi</label>
-        <Input id={`${idp}-prog`} value={form.progression} onChange={onChange('progression')} placeholder="mis. Tambah tahan 5 detik" />
+        <Textarea rows={1} className="k-tumbuh" id={`${idp}-prog`} value={form.progression} onChange={onChange('progression')} placeholder="mis. Tambah tahan 5 detik" />
       </div>
     </div>
     <div>
       <label htmlFor={`${idp}-caution`} className={FIELD_LABEL}>Perhatian</label>
-      <Input id={`${idp}-caution`} value={form.caution} onChange={onChange('caution')} placeholder="mis. Tanpa nyeri tajam" />
+      <Textarea rows={1} className="k-tumbuh" id={`${idp}-caution`} value={form.caution} onChange={onChange('caution')} placeholder="mis. Tanpa nyeri tajam" />
     </div>
   </>
 );
@@ -356,10 +356,10 @@ const ExerciseVideoManager = () => {
 
   return (
     <Panel className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex flex-col min-[900px]:flex-row min-[900px]:items-center gap-3">
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input className="pl-9" placeholder="Cari kode, nama, atau kelompok latihan" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
+          <Input className="pl-9" placeholder="Cari latihan" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Hanya yang belum ada video

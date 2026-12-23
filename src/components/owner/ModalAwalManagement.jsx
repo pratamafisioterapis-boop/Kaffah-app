@@ -39,9 +39,9 @@ const SOURCE_OPTIONS = [
 
 const sourceStyle = (source) => {
   const map = {
-    'Modal Sendiri': { bg: '#eef2ff', color: '#4338ca', border: '#c7d2fe' },
-    'Investor': { bg: '#ecfdf5', color: '#059669', border: '#a7f3d0' },
-    'Pinjaman Bank': { bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' },
+    'Modal Sendiri': { bg: '#eef2ff', color: '#005bbd', border: '#c7d2fe' },
+    'Investor': { bg: '#ecfdf5', color: '#1a8443', border: '#a7f3d0' },
+    'Pinjaman Bank': { bg: '#fff7ed', color: '#965000', border: '#fed7aa' },
     'Lainnya': { bg: '#f8fafc', color: '#475569', border: '#e2e8f0' },
   };
   return map[source] || map['Lainnya'];
@@ -354,14 +354,14 @@ const ModalAwalManagement = () => {
                           <button
                             onClick={() => openEditForm(item)}
                             className="w-7 h-7 rounded-app-sm flex items-center justify-center"
-                            style={{ background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }}
+                            style={{ background: '#eff6ff', color: '#0071e3', border: '1px solid #bfdbfe' }}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => openDelete(item)}
                             className="w-7 h-7 rounded-app-sm flex items-center justify-center"
-                            style={{ background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3' }}
+                            style={{ background: '#fff1f2', color: '#d92d27', border: '1px solid #fecdd3' }}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

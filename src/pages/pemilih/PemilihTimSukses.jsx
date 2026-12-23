@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -85,7 +86,7 @@ const PemilihTimSukses = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data tim sukses ini?')) return;
+    if (!(await confirmAction('Hapus data tim sukses ini?'))) return;
     const { error } = await supabase.from('pemilih_tim_sukses').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();

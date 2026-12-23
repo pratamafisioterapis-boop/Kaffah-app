@@ -549,7 +549,7 @@ const TemplateEditor = ({ categoryId, availablePlaceholders }) => {
 
             <div className="space-y-4">
                  <div className="bg-white p-4 rounded-app-sm border border-slate-200 h-full flex flex-col items-center">
-                    <Label className="self-start mb-4 text-slate-500">Live Preview</Label>
+                    <Label className="self-start mb-4 text-slate-500">Pratinjau</Label>
                      <div className="flex items-center gap-2 mb-3">
   <Switch
     checked={previewHasNickname}

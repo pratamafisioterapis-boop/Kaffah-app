@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -108,7 +110,7 @@ const RotasiTherapists = () => {
         .select()
         .single();
       if (!error) { setTherapists((prev) => [...prev, data]); closeModal(); }
-      else window.alert('Gagal menyimpan: ' + error.message);
+      else beriTahu('Gagal menyimpan: ' + error.message);
     } else {
       const { data, error } = await supabase
         .from('rotasi_therapists')
@@ -119,7 +121,7 @@ const RotasiTherapists = () => {
       if (!error) {
         setTherapists((prev) => prev.map((th) => (th.id === editId ? data : th)));
         closeModal();
-      } else window.alert('Gagal menyimpan: ' + error.message);
+      } else beriTahu('Gagal menyimpan: ' + error.message);
     }
     setSaving(false);
   };
@@ -135,10 +137,10 @@ const RotasiTherapists = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus terapis ini?')) return;
+    if (!(await confirmAction('Hapus terapis ini?'))) return;
     const { error } = await supabase.from('rotasi_therapists').delete().eq('id', id);
     if (!error) setTherapists((prev) => prev.filter((t) => t.id !== id));
-    else window.alert('Gagal menghapus: ' + error.message);
+    else beriTahu('Gagal menghapus: ' + error.message);
   };
 
   return (

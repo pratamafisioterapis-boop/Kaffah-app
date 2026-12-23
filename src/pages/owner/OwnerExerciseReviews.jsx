@@ -64,7 +64,7 @@ const OwnerExerciseReviews = () => {
         <h1 className="text-lg font-semibold text-slate-900">Hasil Review Video Latihan ({rows.length})</h1>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input className="pl-9" placeholder="Cari kode, nama, jenis, atau terapis" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
+          <Input className="pl-9" placeholder="Cari kode atau nama" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
         </div>
       </div>
 

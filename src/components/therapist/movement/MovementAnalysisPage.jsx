@@ -280,7 +280,7 @@ const MovementAnalysisPage = () => {
 
       {stage === 'setup' && (
         <>
-          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
+          <div data-kseg="full" className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
             {Object.entries(KINDS).map(([k, v]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => pickKind(k)}
                 className={`min-h-[52px] rounded-2xl border px-2 text-sm font-extrabold transition-colors ${kind === k ? 'border-app-accent bg-app-accent text-white' : 'border-app-border bg-white text-app-ink'}`}>{v.label}</button>
@@ -318,7 +318,7 @@ const MovementAnalysisPage = () => {
 
           <div className="space-y-1.5 rounded-[24px] border border-app-border bg-white p-4">
             <div className="text-sm font-extrabold text-app-ink">Arah kamera</div>
-            <div className="grid grid-cols-3 gap-2">
+            <div data-kchips="" className="grid grid-cols-3 gap-2">
               {exViews.map((v) => (
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
                   className={`h-11 rounded-[14px] border text-sm font-bold ${view === v ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{VIEW_LABEL[v]}</button>

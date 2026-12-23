@@ -126,7 +126,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   }
   return (
     <div className="space-y-4 animate-in fade-in duration-200 ease-out">
-      <TherapistHero therapistName={therapistProfile.name} today={today} />
+      <TherapistHero therapist={therapistProfile} therapistName={therapistProfile.name} today={today} />
       <SoapPendingBanner therapistId={therapistProfile.id} role="therapist" />
       <SoapViolationCard therapistId={therapistProfile.id} />
       <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">

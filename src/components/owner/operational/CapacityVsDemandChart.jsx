@@ -238,18 +238,18 @@ const CapacityVsDemandChart = ({ className }) => {
           {data.map((p, i) => (
             <g key={`b${i}`} opacity={sel != null && sel !== i ? 0.4 : 1}>
               <rect x={X(i) - barW - 1} y={Y(p.capacity)} width={barW} height={Math.max(H - B - Y(p.capacity), 0)} rx="4" fill="#cbd5e1" />
-              <rect x={X(i) + 1} y={Y(p.demand)} width={barW} height={Math.max(H - B - Y(p.demand), 0)} rx="4" fill="#6366f1" />
+              <rect x={X(i) + 1} y={Y(p.demand)} width={barW} height={Math.max(H - B - Y(p.demand), 0)} rx="4" fill="#0a84ff" />
             </g>
           ))}
-          <path d={utilLine} fill="none" stroke="#10b981" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d={utilLine} fill="none" stroke="#28a95a" strokeWidth="2.4" strokeLinejoin="round" />
           {data.map((p, i) => (
             <g key={`d${i}`}>
-              <circle cx={X(i)} cy={Y2(p.utilization)} r={sel === i ? 5.5 : 3.6} fill={p.utilization < 50 ? '#ef4444' : '#10b981'} stroke="#fff" strokeWidth="2" />
+              <circle cx={X(i)} cy={Y2(p.utilization)} r={sel === i ? 5.5 : 3.6} fill={p.utilization < 50 ? '#f0443e' : '#28a95a'} stroke="#fff" strokeWidth="2" />
               <text x={X(i)} y={H - 5} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#64748b">{p.shortDay}</text>
             </g>
           ))}
-          <text x={W - R + 4} y={T + 3} fontSize="9" fontWeight="600" fill="#10b981">100%</text>
-          <text x={W - R + 4} y={H - B + 3} fontSize="9" fontWeight="600" fill="#10b981">0%</text>
+          <text x={W - R + 4} y={T + 3} fontSize="9" fontWeight="600" fill="#28a95a">100%</text>
+          <text x={W - R + 4} y={H - B + 3} fontSize="9" fontWeight="600" fill="#28a95a">0%</text>
           {data.map((p, i) => (
             <rect key={`h${i}`} x={X(i) - slotW / 2} y="0" width={slotW} height={H} fill="transparent" className="cursor-pointer" onClick={() => setPicked(picked === i ? null : i)} />
           ))}

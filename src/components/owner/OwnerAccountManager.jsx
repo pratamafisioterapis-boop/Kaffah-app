@@ -45,7 +45,7 @@ const OwnerAccountManager = () => {
     setLoading(true);
     const { data, error } = await getOwners();
     if (data) setOwners(data);
-    else toast({ variant: "destructive", title: "Error", description: error?.message });
+    else toast({ variant: "destructive", title: "Gagal", description: error?.message });
     setLoading(false);
   };
 
@@ -107,7 +107,7 @@ const OwnerAccountManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Akun Owner</h2>
         </div>

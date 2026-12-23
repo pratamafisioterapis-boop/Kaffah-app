@@ -61,7 +61,7 @@ const initialFormState = {
   therapist_name: ''
 };
 
-const SectionHeader = ({ title, icon: Icon, isExpanded, onToggle, color = '#4f46e5' }) => (
+const SectionHeader = ({ title, icon: Icon, isExpanded, onToggle, color = '#0071e3' }) => (
   <button
     type="button"
     onClick={onToggle}
@@ -303,7 +303,7 @@ onClose();
           <DialogHeader>
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-app flex items-center justify-center shrink-0" style={{ background: '#eef2ff' }}>
-                <FileText className="w-4 h-4" style={{ color: '#4f46e5' }} />
+                <FileText className="w-4 h-4" style={{ color: '#0071e3' }} />
               </div>
               <div>
                 <DialogTitle className="text-sm font-bold text-slate-800">
@@ -331,7 +331,7 @@ onClose();
 
               {/* 1. IDENTITAS & KELUHAN */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Identitas & Keluhan" icon={User} isExpanded={expandedSections.identity} onToggle={() => toggleSection('identity')} color="#4f46e5" />
+                <SectionHeader title="Identitas & Keluhan" icon={User} isExpanded={expandedSections.identity} onToggle={() => toggleSection('identity')} color="#0071e3" />
                 {expandedSections.identity && (
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-200">
                     <div className="space-y-2">
@@ -392,7 +392,7 @@ onClose();
                         />
                       </div>
                       {formData.complaint_onset_date && (
-                        <p className="text-xs font-medium" style={{ color: '#4f46e5' }}>
+                        <p className="text-xs font-medium" style={{ color: '#0071e3' }}>
                           Sudah {formatOnsetDuration(formData.complaint_onset_date)} mengalami keluhan ini
                         </p>
                       )}
@@ -413,7 +413,7 @@ onClose();
 
               {/* 2. TANDA VITAL */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Tanda Vital" icon={Activity} isExpanded={expandedSections.vitals} onToggle={() => toggleSection('vitals')} color="#0891b2" />
+                <SectionHeader title="Tanda Vital" icon={Activity} isExpanded={expandedSections.vitals} onToggle={() => toggleSection('vitals')} color="#0071e3" />
                 {expandedSections.vitals && (
                   <div className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4 animate-in slide-in-from-top-2 duration-200">
                     {[
@@ -441,7 +441,7 @@ onClose();
 
               {/* 3. PEMERIKSAAN FISIK */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Pemeriksaan Fisik" icon={Search} isExpanded={expandedSections.physical} onToggle={() => toggleSection('physical')} color="#059669" />
+                <SectionHeader title="Pemeriksaan Fisik" icon={Search} isExpanded={expandedSections.physical} onToggle={() => toggleSection('physical')} color="#1a8443" />
                 {expandedSections.physical && (
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-200">
                     {[
@@ -470,7 +470,7 @@ onClose();
 
               {/* 4. PENILAIAN FISIOTERAPI */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Penilaian Fisioterapi" icon={BarChart} isExpanded={expandedSections.assessment} onToggle={() => toggleSection('assessment')} color="#7c3aed" />
+                <SectionHeader title="Penilaian Fisioterapi" icon={BarChart} isExpanded={expandedSections.assessment} onToggle={() => toggleSection('assessment')} color="#7540dc" />
                 {expandedSections.assessment && (
                   <div className="p-4 space-y-4 animate-in slide-in-from-top-2 duration-200">
                     <div className="space-y-2">
@@ -491,7 +491,7 @@ onClose();
 
               {/* 5. PEMERIKSAAN PENUNJANG */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Pemeriksaan Penunjang" icon={FileSearch} isExpanded={expandedSections.investigation} onToggle={() => toggleSection('investigation')} color="#d97706" />
+                <SectionHeader title="Pemeriksaan Penunjang" icon={FileSearch} isExpanded={expandedSections.investigation} onToggle={() => toggleSection('investigation')} color="#b96400" />
                 {expandedSections.investigation && (
                   <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-200">
                     <div className="space-y-2">
@@ -508,7 +508,7 @@ onClose();
 
               {/* 6. RENCANA TERAPI */}
               <div className="rounded-app overflow-hidden" style={{ border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                <SectionHeader title="Rencana Terapi" icon={Target} isExpanded={expandedSections.plan} onToggle={() => toggleSection('plan')} color="#e11d48" />
+                <SectionHeader title="Rencana Terapi" icon={Target} isExpanded={expandedSections.plan} onToggle={() => toggleSection('plan')} color="#d92d27" />
                 {expandedSections.plan && (
                   <div className="p-4 animate-in slide-in-from-top-2 duration-200">
                     <div className="space-y-2">
@@ -562,7 +562,7 @@ onClose();
           </button>
           <button type="submit" form="medical-record-form" disabled={saving || loading}
             className="flex items-center gap-2 px-5 h-9 rounded-app text-xs font-bold text-white transition-[color,background-color,border-color,box-shadow,transform,opacity] min-w-[120px] justify-center"
-            style={{ background: saving ? '#818cf8' : '#4f46e5' }}>
+            style={{ background: saving ? '#0a84ff' : '#0071e3' }}>
             {saving ? (
               <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Menyimpan...</>
             ) : (

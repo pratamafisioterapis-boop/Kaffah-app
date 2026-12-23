@@ -51,7 +51,7 @@ const PackageHistoryModal = ({ isOpen, onClose, packageData }) => {
 
         } catch (error) {
             console.error("Error fetching history:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat riwayat paket. Silakan coba lagi." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat riwayat paket. Silakan coba lagi." });
         } finally {
             setIsLoading(false);
         }

@@ -6,8 +6,7 @@ import html2canvas from 'html2canvas';
 import { supabase } from '@/lib/supabase';
 import { 
   Dialog, 
-  DialogContent, 
-  DialogClose
+  DialogContent
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1085,14 +1084,14 @@ const handleSendManualWA = async () => {
         {/* Header */}
         <div className="flex items-center justify-between gap-2 p-3 sm:p-4 border-b bg-white z-10 shrink-0">
           <h2 className="text-base sm:text-lg font-semibold text-slate-900 shrink-0">Preview Invoice</h2>
-          <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
+          <div data-kaksi="" className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
 
             <Button variant="outline" size="sm" onClick={handlePrint} disabled={isPrinting}>
               {isPrinting
                 ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" />
                 : <Printer className="w-4 h-4 sm:mr-2" />
               }
-              <span className="hidden sm:inline">Cetak</span>
+              <span>Cetak</span>
             </Button>
 
             <Button
@@ -1105,7 +1104,7 @@ const handleSendManualWA = async () => {
                 ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" />
                 : <Download className="w-4 h-4 sm:mr-2" />
               }
-              <span className="hidden sm:inline">Download PDF</span>
+              <span><span className="sm:hidden">Unduh</span><span className="hidden sm:inline">Download PDF</span></span>
             </Button>
 
             {waAutoAvailable && (
@@ -1119,7 +1118,7 @@ const handleSendManualWA = async () => {
                   ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" />
                   : <Send className="w-4 h-4 sm:mr-2" />
                 }
-                <span className="hidden sm:inline">{isSendingWA ? 'Mengirim...' : 'Kirim Otomatis'}</span>
+                <span><span className="sm:hidden">WA otomatis</span><span className="hidden sm:inline">{isSendingWA ? 'Mengirim...' : 'Kirim Otomatis'}</span></span>
               </Button>
             )}
 
@@ -1133,14 +1132,8 @@ const handleSendManualWA = async () => {
     ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" />
     : <Send className="w-4 h-4 sm:mr-2" />
   }
-  <span className="hidden sm:inline">{isSendingManualWA ? 'Membuka...' : 'Kirim Manual'}</span>
+  <span><span className="sm:hidden">WA manual</span><span className="hidden sm:inline">{isSendingManualWA ? 'Membuka...' : 'Kirim Manual'}</span></span>
 </Button>
-
-            <DialogClose asChild>
-              <Button aria-label="Tutup" variant="ghost" size="icon">
-                <X className="w-4 h-4" />
-              </Button>
-            </DialogClose>
           </div>
         </div>
 

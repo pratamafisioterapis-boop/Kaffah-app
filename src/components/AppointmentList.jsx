@@ -92,7 +92,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         if (slotError) throw slotError;
 
         toast({
-          title: "Appointment Cancelled",
+          title: "Janji temu dibatalkan",
           description: "Appointment dibatalkan & slot dibuka kembali.",
           className: "bg-green-50 border-green-200 text-green-800"
         });
@@ -132,7 +132,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
     console.error("Update status error:", error);
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: "Gagal memperbarui status appointment"
     });
   } finally {
@@ -170,7 +170,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading appointments...</div>;
+    return <div className="p-8 text-center text-slate-500">Memuat janji temu…</div>;
   }
 
   return (
@@ -204,20 +204,20 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date & Time</TableHead>
-              <TableHead>Patient</TableHead>
-              {isAdmin && <TableHead>Therapist</TableHead>}
+              <TableHead>Tanggal & Jam</TableHead>
+              <TableHead>Pasien</TableHead>
+              {isAdmin && <TableHead>Terapis</TableHead>}
               <TableHead>Complaint</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredAppointments.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-8 text-slate-500">
-                  No appointments found matching your filters.
+                  Tidak ada janji temu yang cocok.
                 </TableCell>
               </TableRow>
             ) : (

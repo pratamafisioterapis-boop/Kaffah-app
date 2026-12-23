@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription
@@ -187,8 +188,8 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
         if (e2) throw e2;
     });
 
-    const deleteGroup = (group) => {
-        if (!window.confirm(`Hapus grup "${group.name}"? Data pasien tidak ikut terhapus.`)) return;
+    const deleteGroup = async (group) => {
+        if (!(await confirmAction(`Hapus grup "${group.name}"? Data pasien tidak ikut terhapus.`))) return;
         run(async () => {
             const { error } = await supabase.from('family_groups').delete().eq('id', group.id);
             if (error) throw error;
@@ -202,8 +203,8 @@ const FamilyManagerDialog = ({ patient, open, onClose }) => {
         if (error) throw error;
     });
 
-    const removeMember = (member, name) => {
-        if (!window.confirm(`Keluarkan ${name} dari grup ini?`)) return;
+    const removeMember = async (member, name) => {
+        if (!(await confirmAction(`Keluarkan ${name} dari grup ini?`))) return;
         run(async () => {
             const { error } = await supabase.from('family_members').delete().eq('id', member.id);
             if (error) throw error;

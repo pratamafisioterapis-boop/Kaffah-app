@@ -218,7 +218,7 @@ const FamilyTree = ({ families, selectedId, onSelect }) => {
       <Card className="p-4">
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-app-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari keluarga atau pasien" className="pl-9" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari keluarga" className="pl-9" />
         </div>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {['semua', 'keluarga', 'teman', 'kolega'].map((k) => (

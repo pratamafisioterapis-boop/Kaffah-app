@@ -14,7 +14,7 @@ const DailyEvaluation = () => {
     <div>
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-slate-900">Daily Evaluation</h1>
-        <p className="text-slate-600 mt-1">Record patient evaluations and progress</p>
+        <p className="text-slate-600 mt-1">Catat evaluasi dan perkembangan pasien</p>
       </div>
 
       <div className="bg-white rounded-app shadow-sm border border-slate-200 p-12 text-center">

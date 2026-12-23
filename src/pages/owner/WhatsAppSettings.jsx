@@ -91,11 +91,11 @@ const WhatsAppSettings = () => {
                  if (error) throw error;
             }
             
-            toast({ title: 'Success', description: 'Template saved successfully' });
+            toast({ title: 'Berhasil', description: 'Template tersimpan' });
             setIsDialogOpen(false);
             fetchTemplates();
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: error.message });
+            toast({ variant: 'destructive', title: 'Gagal', description: error.message });
         }
     };
 
@@ -134,9 +134,9 @@ const WhatsAppSettings = () => {
             }
 
             if (error) throw error;
-            toast({ title: 'Success', description: `Configuration for ${category} saved.` });
+            toast({ title: 'Berhasil', description: `Configuration for ${category} saved.` });
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Error', description: error.message });
+            toast({ variant: 'destructive', title: 'Gagal', description: error.message });
         }
     };
     
@@ -324,7 +324,7 @@ const WhatsAppSettings = () => {
                     </div>
 
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
                         <Button onClick={handleSaveTemplate}>Save Changes</Button>
                     </DialogFooter>
                 </DialogContent>

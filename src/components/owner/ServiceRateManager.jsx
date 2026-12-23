@@ -61,7 +61,7 @@ const ServiceRateManager = () => {
       .eq('clinic_id', clinicId)
       .order('service_name', { ascending: true });
     if (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat tarif jasa.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat tarif jasa.' });
     } else {
       setRates(data || []);
     }

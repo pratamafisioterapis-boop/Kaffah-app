@@ -1,3 +1,4 @@
+import BilahHalaman from '@/components/shared/BilahHalaman';
 import React, { useState, useEffect } from 'react';
 import { 
     Search, Package, Clock, CheckCircle, 
@@ -118,7 +119,7 @@ export const PackageRecapsContent = () => {
             }
         } catch (error) {
             console.error("Error fetching packages:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat data paket." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data paket." });
         } finally {
             setIsLoading(false);
         }
@@ -397,83 +398,12 @@ export const PackageRecapsContent = () => {
         <div className="space-y-6">
             <PageHero image="/hero/clinara-package-hero.webp" title="Rekap" highlight="Paket" />
 
-            {renewalOn && (
-                <div className="flex justify-end">
-                    <Button onClick={() => setRenewOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" /> {terms.action}
-                    </Button>
-                </div>
-            )}
+            <BilahHalaman
+                cari={{ label: 'Cari pasien', nilai: searchTerm, onUbah: setSearchTerm }}
+                saring={[{ label: 'Status paket', nilai: statusFilter, awal: 'all', onUbah: setStatusFilter, pilihan: [{ nilai: 'all', label: 'Semua', jumlah: counts.all }, { nilai: 'aktif', label: 'Aktif', jumlah: counts.aktif }, { nilai: 'pending', label: 'Pending / Belum Dimulai', jumlah: counts.pending }, { nilai: 'expired', label: 'Expired', jumlah: counts.expired }, { nilai: 'selesai', label: 'Selesai', jumlah: counts.selesai }] }]}
+                utama={renewalOn ? { label: terms.action, onClick: () => setRenewOpen(true) } : null}
+            />
 
-
-            {/* Restructured Filter Section */}
-            <div className="bg-white p-4 sm:p-5 rounded-app border border-slate-200 shadow-sm">
-                <div className="flex flex-col gap-3 sm:gap-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6">
-                        {/* Search Input */}
-                        <div className="space-y-1.5 sm:space-y-2">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Cari Pasien</Label>
-                            <div className="relative">
-                                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                                <Input
-                                    placeholder="Ketik nama pasien..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="pl-9 h-9 sm:h-10 py-2 sm:py-2.5 bg-slate-50 border-slate-300 focus:ring-2 focus:ring-app-accent-bright rounded-app-sm shadow-sm"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Status Dropdown */}
-                        <div className="space-y-1.5 sm:space-y-2">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Filter Status</Label>
-                            <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                <SelectTrigger className="h-9 sm:h-10 py-2 sm:py-2 bg-slate-50 border-slate-300 focus:ring-2 focus:ring-app-accent-bright rounded-app-sm shadow-sm">
-                                    <SelectValue placeholder="Pilih Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        <div className="flex items-center gap-2">
-                                            <Package className="w-4 h-4 text-slate-500" />
-                                            <span>Semua</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.all}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="aktif">
-                                        <div className="flex items-center gap-2">
-                                            <CheckCircle className="w-4 h-4 text-green-500" />
-                                            <span>Aktif</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.aktif}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="pending">
-                                        <div className="flex items-center gap-2">
-                                            <Clock className="w-4 h-4 text-app-accent-bright" />
-                                            <span>Pending / Belum Dimulai</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.pending}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="expired">
-                                        <div className="flex items-center gap-2">
-                                            <AlertTriangle className="w-4 h-4 text-red-500" />
-                                            <span>Expired</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.expired}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="selesai">
-                                        <div className="flex items-center gap-2">
-                                            <CheckCircle className="w-4 h-4 text-slate-500" />
-                                            <span>Selesai</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.selesai}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
             {/* CARD LAYOUT PWA */}
             <div className="sm:hidden space-y-3">
                     {isLoading ? (

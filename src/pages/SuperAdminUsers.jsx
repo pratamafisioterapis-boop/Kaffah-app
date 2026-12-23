@@ -463,7 +463,7 @@ const SuperAdminUsers = () => {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama, email, klinik, atau kategori"
+            placeholder="Cari nama atau email"
             aria-label="Cari user"
             className="w-full min-h-11 pl-10 pr-3 rounded-xl border border-slate-300 bg-white text-base md:text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/25"
           />

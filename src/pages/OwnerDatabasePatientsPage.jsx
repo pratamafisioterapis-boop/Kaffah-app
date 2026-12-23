@@ -8,7 +8,7 @@ const OwnerDatabasePatientsPage = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200 ease-out">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Database Patients</h1>
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Database Pasien</h1>
         <p className="text-slate-500 mt-1">Kelola data pasien dan riwayat paket perawatan secara terpusat.</p>
       </div>
 

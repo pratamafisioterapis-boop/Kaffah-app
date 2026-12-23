@@ -239,7 +239,7 @@ const AttendanceManagement = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Absensi Karyawan</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setSettingsOpen((v) => !v)} className="gap-2">
             <Settings className="w-4 h-4" /> Jam Kerja
           </Button>
@@ -262,7 +262,7 @@ const AttendanceManagement = () => {
       )}
 
       <Card>
-        <CardContent className="pt-6 grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <CardContent className="pt-6 grid grid-cols-1 min-[560px]:grid-cols-2 min-[1240px]:grid-cols-[1.25fr_1fr_1fr_1fr_1fr_1fr] gap-3">
           <div className="flex items-end">
             <Button
               type="button"
@@ -275,7 +275,7 @@ const AttendanceManagement = () => {
               <ChevronLeft className="w-4 h-4" /> Periode Sebelumnya
             </Button>
           </div>
-          <div className="col-span-2">
+          <div className="min-[1240px]:col-span-2">
             <Label className="text-xs">Rentang Tanggal</Label>
             <DateRangePicker
               variant="field"

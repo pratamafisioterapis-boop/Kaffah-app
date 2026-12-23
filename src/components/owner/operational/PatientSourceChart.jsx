@@ -9,21 +9,21 @@ import { getCachedClinicId } from '@/lib/api';
 import FinanceTile, { TileEmpty, TileLoading } from '@/components/owner/finance/FinanceTile';
 
 const COLOR_PALETTE = [
-  { color: '#6366f1', bg: 'bg-indigo-50',  text: 'text-indigo-600'  },
-  { color: '#8b5cf6', bg: 'bg-violet-50',  text: 'text-violet-600'  },
-  { color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-600' },
-  { color: '#f59e0b', bg: 'bg-amber-50',   text: 'text-amber-600'   },
-  { color: '#06b6d4', bg: 'bg-cyan-50',    text: 'text-cyan-600'    },
-  { color: '#f43f5e', bg: 'bg-rose-50',    text: 'text-rose-600'    },
-  { color: '#ec4899', bg: 'bg-pink-50',    text: 'text-pink-600'    },
-  { color: '#84cc16', bg: 'bg-lime-50',    text: 'text-lime-600'    },
-  { color: '#0ea5e9', bg: 'bg-sky-50',     text: 'text-sky-600'     },
+  { color: '#0071e3', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { color: '#5eb5ff', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { color: '#0b3d75', bg: 'bg-blue-50', text: 'text-blue-500' },
+  { color: '#94a3b8', bg: 'bg-blue-100', text: 'text-blue-900'   },
+  { color: '#2f8ff0', bg: 'bg-blue-50', text: 'text-blue-600'    },
+  { color: '#475569', bg: 'bg-slate-100', text: 'text-slate-600'    },
+  { color: '#b5d7ff', bg: 'bg-blue-50', text: 'text-blue-700'    },
+  { color: '#cbd5e1', bg: 'bg-slate-100', text: 'text-slate-500'    },
+  { color: '#1e5fa8', bg: 'bg-blue-50', text: 'text-blue-700'     },
 ];
-const UNKNOWN_STYLE = { color: '#94a3b8', bg: 'bg-slate-100', text: 'text-slate-500' };
+const UNKNOWN_STYLE = { color: '#cbd5e1', bg: 'bg-slate-100', text: 'text-slate-500' };
 const OLD_PATIENT_LABEL = 'Pasien Lama';
 const OLD_PATIENT_STYLE = { color: '#334155', bg: 'bg-slate-100', text: 'text-slate-700' };
 const GUEST_LABEL = 'Tamu';
-const GUEST_STYLE = { color: '#f59e0b', bg: 'bg-amber-50', text: 'text-amber-600' };
+const GUEST_STYLE = { color: '#f59a00', bg: 'bg-amber-50', text: 'text-amber-600' };
 
 const PatientSourceChart = ({ dateRange, className }) => {
   const [data, setData] = useState([]);

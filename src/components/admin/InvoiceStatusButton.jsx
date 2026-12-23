@@ -66,7 +66,7 @@ export default function InvoiceStatusButton({ recap, onClick, className }) {
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex h-7 w-full min-w-[84px] items-center justify-center gap-1.5 rounded-md border border-blue-200 bg-white px-2 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white xl:h-9 xl:px-3 xl:text-sm',
+        'inline-flex h-7 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-white px-1 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white min-[1560px]:h-9 min-[1560px]:px-3 min-[1560px]:text-sm',
         showWarn && 'border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400',
         className
       )}

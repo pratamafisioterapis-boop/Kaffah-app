@@ -53,10 +53,10 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
          result = await createBankAccount(formData);
       }
       if (result.error) throw result.error;
-      toast({ title: 'Bank account saved successfully.' });
+      toast({ title: 'Rekening disimpan' });
       onSuccess();
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Gagal", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
     <form onSubmit={handleSubmit} className="space-y-5">
        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
          <div className="space-y-2">
-            <Label>Bank Name</Label>
+            <Label>Nama Bank</Label>
             <Input
               required
               value={formData.bank_name}
@@ -76,7 +76,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
             />
          </div>
          <div className="space-y-2">
-            <Label>Account Number</Label>
+            <Label>Nomor Rekening</Label>
             <Input
               value={formData.account_number}
               onChange={e => setFormData({...formData, account_number: e.target.value})}
@@ -86,7 +86,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
          </div>
        </div>
        <div className="space-y-2">
-          <Label>Account Holder Name</Label>
+          <Label>Nama Pemilik Rekening</Label>
           <Input
             value={formData.holder_name}
             onChange={e => setFormData({...formData, holder_name: e.target.value})}
@@ -95,7 +95,7 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
           />
        </div>
        <div className="space-y-2">
-          <Label>Saldo Awal (Opening Balance)</Label>
+          <Label>Saldo Awal</Label>
           <Input
             type="number"
             value={formData.balance}
@@ -105,9 +105,9 @@ const BankAccountForm = ({ initialData, onSuccess, onCancel }) => {
           <p className="text-xs text-slate-500">Saldo sebelum pencatatan di aplikasi dimulai.</p>
        </div>
        <div className="flex justify-end gap-3 mt-6 pt-2 border-t border-slate-100">
-          <Button type="button" variant="outline" onClick={onCancel} className="rounded-app hover:bg-slate-50">Cancel</Button>
-          <Button type="submit" disabled={loading} className="rounded-app bg-cyan-600 hover:bg-cyan-700 text-white">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin"/> : 'Save Account'}
+          <Button type="button" variant="outline" onClick={onCancel} className="rounded-app hover:bg-slate-50">Batal</Button>
+          <Button type="submit" disabled={loading} className="rounded-app bg-blue-600 hover:bg-blue-700 text-white">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin"/> : 'Simpan'}
           </Button>
        </div>
     </form>
@@ -126,11 +126,11 @@ const FeeForm = ({ bankAccountId, initialData, paymentMethodOptions, onSuccess, 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.payment_method.trim()) {
-      toast({ variant: "destructive", title: "Error", description: "Metode pembayaran wajib diisi." });
+      toast({ variant: "destructive", title: "Gagal", description: "Metode pembayaran wajib diisi." });
       return;
     }
     if (form.fee_value === '' || Number(form.fee_value) < 0) {
-      toast({ variant: "destructive", title: "Error", description: "Nilai potongan tidak valid." });
+      toast({ variant: "destructive", title: "Gagal", description: "Nilai potongan tidak valid." });
       return;
     }
     setLoading(true);
@@ -316,7 +316,7 @@ const AdjustmentForm = ({ bankAccountId, onSuccess, onCancel }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.amount || Number(form.amount) <= 0) {
-      toast({ variant: "destructive", title: "Error", description: "Nominal tidak valid." });
+      toast({ variant: "destructive", title: "Gagal", description: "Nominal tidak valid." });
       return;
     }
     setLoading(true);
@@ -482,15 +482,15 @@ const TransferForm = ({ accounts, onSuccess, onCancel }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.from_account_id || !form.to_account_id) {
-      toast({ variant: "destructive", title: "Error", description: "Pilih akun asal dan tujuan." });
+      toast({ variant: "destructive", title: "Gagal", description: "Pilih akun asal dan tujuan." });
       return;
     }
     if (form.from_account_id === form.to_account_id) {
-      toast({ variant: "destructive", title: "Error", description: "Akun asal dan tujuan tidak boleh sama." });
+      toast({ variant: "destructive", title: "Gagal", description: "Akun asal dan tujuan tidak boleh sama." });
       return;
     }
     if (!form.amount || Number(form.amount) <= 0) {
-      toast({ variant: "destructive", title: "Error", description: "Nominal tidak valid." });
+      toast({ variant: "destructive", title: "Gagal", description: "Nominal tidak valid." });
       return;
     }
     setLoading(true);
@@ -552,7 +552,7 @@ const TransferForm = ({ accounts, onSuccess, onCancel }) => {
 
       <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
         <Button type="button" variant="outline" onClick={onCancel} className="rounded-app">Batal</Button>
-        <Button type="submit" disabled={loading} className="rounded-app bg-violet-600 hover:bg-violet-700 text-white">
+        <Button type="submit" disabled={loading} className="rounded-app bg-blue-600 hover:bg-blue-700 text-white">
           {loading ? <Loader2 className="w-4 h-4 animate-spin"/> : 'Transfer'}
         </Button>
       </div>
@@ -632,7 +632,7 @@ const TransferManagerDialog = ({ accounts, open, onOpenChange, onTransferDone })
               </div>
             )}
 
-            <Button onClick={() => setIsFormOpen(true)} className="w-full rounded-app bg-violet-600 hover:bg-violet-700 text-white">
+            <Button onClick={() => setIsFormOpen(true)} className="w-full rounded-app bg-blue-600 hover:bg-blue-700 text-white">
               <Plus className="w-4 h-4 mr-2" /> Transfer Baru
             </Button>
           </div>
@@ -677,10 +677,10 @@ const OwnerBankAccountManager = () => {
     try {
       const { error } = await deleteBankAccount(id);
       if (error) throw error;
-      toast({ title: 'Account deleted.' });
+      toast({ title: 'Rekening dihapus' });
       fetchAccounts();
     } catch (error) {
-      toast({ variant: "destructive", title: "Akun gagal dihapus" });
+      toast({ variant: "destructive", title: "Rekening gagal dihapus" });
     }
   };
 
@@ -688,7 +688,7 @@ const OwnerBankAccountManager = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
          <div>
-           <h3 className="text-xl font-bold text-teal-900">Bank Accounts</h3>
+           <h3 className="text-xl font-bold text-teal-900">Akun Bank</h3>
          </div>
          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
            <Button
@@ -702,7 +702,7 @@ const OwnerBankAccountManager = () => {
               onClick={() => { setEditingAccount(null); setIsDialogOpen(true); }}
               className="bg-teal-600 hover:bg-teal-700 text-white rounded-app shadow-lg shadow-teal-200 transition-[color,background-color,border-color,box-shadow,transform,opacity] [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-0.5 w-full sm:w-auto justify-center whitespace-nowrap"
            >
-             <Plus className="w-4 h-4 mr-2 shrink-0" /> Add Account
+             <Plus className="w-4 h-4 mr-2 shrink-0" /> Tambah Rekening
            </Button>
          </div>
       </div>
@@ -712,7 +712,7 @@ const OwnerBankAccountManager = () => {
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-slate-800 flex items-center gap-2">
               <Building className="w-5 h-5 text-teal-600" />
-              {editingAccount ? 'Edit Account' : 'Add New Account'}
+              {editingAccount ? 'Edit Rekening' : 'Tambah Rekening'}
             </DialogTitle>
           </DialogHeader>
           <BankAccountForm
@@ -750,7 +750,7 @@ const OwnerBankAccountManager = () => {
           {accounts.length === 0 && (
              <div className="col-span-full py-12 text-center bg-white/50 border border-dashed border-teal-200 rounded-app-lg">
                 <CreditCard className="w-12 h-12 text-teal-200 mx-auto mb-3" />
-                <p className="text-teal-600 font-medium">No bank accounts added yet.</p>
+                <p className="text-teal-600 font-medium">Belum ada rekening.</p>
              </div>
           )}
 
@@ -797,7 +797,7 @@ const OwnerBankAccountManager = () => {
 
                      <div className="flex justify-between items-end pt-3 border-t border-slate-50">
                         <div className="min-w-0">
-                          <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Holder</p>
+                          <p className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Pemilik</p>
                           {acc.holder_name ? (
                             <p className="font-medium text-sm text-slate-700 break-words sm:truncate max-w-[120px]" title={acc.holder_name}>{acc.holder_name}</p>
                           ) : (

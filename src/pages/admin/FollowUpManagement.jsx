@@ -149,7 +149,7 @@ const FollowUpManagement = () => {
       console.error("❌ Error fetching queue:", error);
       toast({ 
         variant: "destructive", 
-        title: "Error fetching data", 
+        title: "Gagal memuat data", 
         description: error.message 
       });
     } finally {
@@ -223,7 +223,7 @@ const FollowUpManagement = () => {
           if (error) throw error;
           toast({ title: "Sent", description: "Message sent via WhatsApp." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -247,9 +247,9 @@ const FollowUpManagement = () => {
       try {
           const { error } = await markFollowUpAsCompleted(id);
           if (error) throw error;
-          toast({ title: "Marked Sent", description: "Status updated manually." });
+          toast({ title: "Marked Sent", description: "Status diperbarui." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -265,7 +265,7 @@ const FollowUpManagement = () => {
           toast({ title: "Cancelled", description: "Queue item cancelled." });
           fetchQueue();
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -281,7 +281,7 @@ const FollowUpManagement = () => {
           toast({ title: "Retrying", description: "Item reset to pending." });
           fetchQueue();
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -302,7 +302,7 @@ const FollowUpManagement = () => {
               return newSet;
           });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }

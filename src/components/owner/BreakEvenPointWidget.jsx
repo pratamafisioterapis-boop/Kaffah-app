@@ -160,10 +160,10 @@ const BreakEvenPointWidget = ({ className }) => {
   const activeModal = activeDetail ? detailConfigs[activeDetail] : null;
 
   const segments = [
-    { key: 'fixedCost', label: 'Fixed', value: totalFixedCost, color: '#0d9488', source: null },
-    { key: 'expense', label: 'Belanja', value: ownerExpense + adminExpense, color: '#2563eb', source: null },
-    { key: 'transport', label: 'Transport', value: transportTotal, color: '#d97706', source: transportSource },
-    { key: 'incentive', label: 'Insentif', value: incentiveTotal, color: '#7c3aed', source: incentiveSource },
+    { key: 'fixedCost', label: 'Fixed', value: totalFixedCost, color: '#0071e3', source: null },
+    { key: 'expense', label: 'Belanja', value: ownerExpense + adminExpense, color: '#5eb5ff', source: null },
+    { key: 'transport', label: 'Transport', value: transportTotal, color: '#0b3d75', source: transportSource },
+    { key: 'incentive', label: 'Insentif', value: incentiveTotal, color: '#94a3b8', source: incentiveSource },
   ];
   const picked = segments.find(sg => sg.key === selected);
   const scaleMax = Math.max(revenueThisMonth, totalCost, 1) * 1.04;

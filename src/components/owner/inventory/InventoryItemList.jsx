@@ -119,12 +119,12 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
       )}
 
       {items.length > 0 && (
-        <div className="px-3 py-2 border-b border-slate-100 flex flex-wrap gap-2">
+        <div data-kchips="" className="px-3 py-2 border-b border-slate-100 flex flex-wrap gap-2">
           {FILTER_OPTIONS.map(opt => (
             <button
               key={opt.value}
               type="button"
-              onClick={() => handleFilterChange(opt.value)}
+              onClick={() => handleFilterChange(opt.value)} aria-pressed={stockFilter === opt.value}
               className={`h-8 px-3 rounded-full border text-xs font-medium transition-colors ${stockFilter === opt.value ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
             >
               {opt.label} <span className="opacity-70">({opt.count})</span>
@@ -162,26 +162,26 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
                       <span className="font-medium text-slate-900">{item.item_name}</span>
                       {item.is_sellable && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 max-w-full">
                           Dijual
                         </span>
                       )}
                       {isEmpty && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 max-w-full">
                           <AlertTriangle className="w-3 h-3" /> Habis
                         </span>
                       )}
                       {!isEmpty && isLow && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200 max-w-full">
                           <AlertTriangle className="w-3 h-3" /> Menipis
                         </span>
                       )}
                       {item.subcategory?.subcategory_name ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 max-w-full">
                           {item.category?.category_name}: {item.subcategory.subcategory_name}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full border border-dashed border-slate-200 shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-full border border-dashed border-slate-200 max-w-full">
                           Belum ada kategori
                         </span>
                       )}
@@ -246,7 +246,7 @@ const InventoryItemList = ({ items = [], onRefresh, onRestock, onViewHistory, on
                         <div className="flex items-center gap-2 flex-wrap">
                           {item.item_name}
                           {item.is_sellable && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shrink-0">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 max-w-full">
                               Dijual
                             </span>
                           )}

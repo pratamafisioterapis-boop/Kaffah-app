@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 // Kontrol segmen (tab kecil). items: [{ value, label, icon }]. Bisa di-scroll di layar sempit.
 const SegControl = ({ items, value, onChange, className }) => (
-  <div role="group" className={cn('flex gap-0.5 p-[3px] rounded-xl bg-slate-100 overflow-x-auto max-w-full w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}>
+  <div data-kseg="" role="group" className={cn('flex gap-0.5 p-[3px] rounded-xl bg-slate-100 overflow-x-auto max-w-full w-fit [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}>
     {items.map(({ value: v, label, icon: Icon }) => (
       <button
         key={v}

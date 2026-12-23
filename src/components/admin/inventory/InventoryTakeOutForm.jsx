@@ -81,7 +81,7 @@ const InventoryTakeOutForm = ({ items = [], onSuccess }) => {
       )}
       <div className="space-y-2">
         <Label>Catatan (opsional)</Label>
-        <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Misal: isi ulang botol dispenser" />
+        <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Mis. isi ulang dispenser" />
       </div>
       {selectedItem && form.quantity && (
         <div className="text-sm bg-slate-50 border border-slate-200 rounded-app-sm px-3 py-2 text-slate-600">

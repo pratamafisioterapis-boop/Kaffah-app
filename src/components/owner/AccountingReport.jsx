@@ -343,13 +343,13 @@ combinedExpenses.sort((a, b) => {
 
   const sources = isIncome
     ? [
-        { key: 'owner', label: 'Owner', value: subTotalOwnerInc, color: '#0d9488' },
-        { key: 'admin', label: 'Admin', value: subTotalAdminInc, color: '#2563eb' },
-        { key: 'patient', label: 'Pasien', value: subTotalPatientInc, color: '#7c3aed' },
+        { key: 'owner', label: 'Owner', value: subTotalOwnerInc, color: '#0b3d75' },
+        { key: 'admin', label: 'Admin', value: subTotalAdminInc, color: '#82bcff' },
+        { key: 'patient', label: 'Pasien', value: subTotalPatientInc, color: '#0071e3' },
       ]
     : [
-        { key: 'owner', label: 'Owner', value: subTotalOwnerExp, color: '#d97706' },
-        { key: 'admin', label: 'Admin', value: subTotalAdminExp, color: '#e11d48' },
+        { key: 'owner', label: 'Owner', value: subTotalOwnerExp, color: '#7c1f1c' },
+        { key: 'admin', label: 'Admin', value: subTotalAdminExp, color: '#d92d27' },
       ];
 
   const incomeRow = (row, idx) => ({
@@ -423,7 +423,7 @@ combinedExpenses.sort((a, b) => {
                 <p className="text-xs text-slate-500 mt-1.5 break-words">{fmtRp(value)}</p>
               </div>
               {key === 'net' && (
-                <Ring pct={margin} color={netProfit >= 0 ? '#2563eb' : '#d97706'} className="w-[84px] shrink-0">
+                <Ring pct={margin} color={netProfit >= 0 ? '#0071e3' : '#b96400'} className="w-[84px] shrink-0">
                   <b className="text-sm font-black tabular-nums text-app-ink">{fmtPct(margin)}</b>
                 </Ring>
               )}

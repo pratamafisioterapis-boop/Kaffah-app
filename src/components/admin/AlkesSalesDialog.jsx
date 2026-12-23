@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Receipt, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -99,7 +100,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
   };
 
   const handleDelete = async (sale) => {
-    if (!window.confirm(`Hapus penjualan alkes ${sale.patient?.full_name || ''} (${idr(sale.total)})?`)) return;
+    if (!(await confirmAction(`Hapus penjualan alkes ${sale.patient?.full_name || ''} (${idr(sale.total)})?`))) return;
     const { error } = await supabase.from('alkes_sales').delete().eq('id', sale.id);
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });

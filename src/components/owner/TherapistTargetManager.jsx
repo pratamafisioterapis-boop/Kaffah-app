@@ -153,7 +153,7 @@ const TherapistTargetManager = () => {
       if (typesRes.data) setPatientTypes(typesRes.data);
     } catch (error) {
       console.error("Error fetching data:", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
     } finally {
       setLoading(false);
     }
@@ -545,7 +545,7 @@ const TherapistTargetManager = () => {
             </div>
 
             <div className="space-y-2">
-               <label className="text-sm font-medium text-slate-700">Exclude Tipe Pasien (Tidak Dihitung)</label>
+               <label className="text-sm font-medium text-slate-700">Tipe Pasien yang Tidak Dihitung</label>
                <div className="p-3 border rounded-md max-h-40 overflow-y-auto bg-slate-50">
                  {patientTypes.length === 0 ? (
                    <p className="text-xs text-slate-500 italic">Tidak ada tipe pasien tersedia.</p>

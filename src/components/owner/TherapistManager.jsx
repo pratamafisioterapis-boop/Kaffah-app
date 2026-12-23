@@ -182,7 +182,7 @@ const TherapistManager = () => {
     setTherapists(sorted);
 }
  else {
-        toast({ variant: "destructive", title: "Error", description: error?.message });
+        toast({ variant: "destructive", title: "Gagal", description: error?.message });
     }
     setLoading(false);
   };
@@ -615,7 +615,7 @@ const TherapistManager = () => {
       fetchTimeOffs(selectedTherapistForTimeOff.id);
       toast({ title: "Cuti Ditambahkan" });
     } else {
-      toast({ variant: "destructive", title: "Error", description: error.message });
+      toast({ variant: "destructive", title: "Gagal", description: error.message });
     }
     setLoadingTimeOff(false);
   };
@@ -738,7 +738,7 @@ const headerColorMap = {
                 </div>
                 <div className="pl-[76px] min-h-[64px] flex flex-col justify-center">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="font-bold text-base text-slate-900 break-words sm:truncate">{therapist.name}</h3>
+                    <h3 className="font-bold text-base text-slate-900 break-words sm:truncate">{(therapist.name || '').replace(/,(?=\S)/g, ', ')}</h3>
                     {therapist.user_id && <Lock className="w-3 h-3 text-green-500 shrink-0" title="Akun Login Terhubung" />}
                   </div>
                   <p className="text-slate-500 text-xs font-medium break-words sm:truncate">{therapist.specialization}</p>
@@ -752,7 +752,7 @@ const headerColorMap = {
                     <span className={cn("w-1.5 h-1.5 rounded-full", therapist.is_active ? "bg-emerald-500" : "bg-slate-400")} />
                     {therapist.is_active ? 'Active' : 'Inactive'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-100">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                     {therapist.salary_scheme === 'full_salary'
                       ? 'Full Salary'
                       : therapist.salary_scheme === 'probation'
@@ -772,7 +772,7 @@ const headerColorMap = {
                     className={cn(
                       "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border transition-colors",
                       therapist.remuneration_enabled
-                        ? "bg-violet-50 text-violet-700 border-violet-100 hover:bg-violet-100"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100"
                         : "bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200"
                     )}
                   >

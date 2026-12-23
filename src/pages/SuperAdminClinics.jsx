@@ -601,12 +601,12 @@ const SuperAdminClinics = () => {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nama, alamat, atau owner"
+              placeholder="Cari nama atau owner"
               aria-label="Cari klinik"
               className="w-full min-h-11 pl-10 pr-3 rounded-xl border border-slate-300 bg-white text-base md:text-sm focus:outline-none focus:border-app-accent focus:ring-2 focus:ring-app-accent/25"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter status">
+          <div data-kchips="" className="flex flex-wrap gap-1.5" role="group" aria-label="Filter status">
             {[['all', 'Semua'], ['active', 'Aktif'], ['inactive', 'Nonaktif']].map(([k, l]) => (
               <button
                 key={k}

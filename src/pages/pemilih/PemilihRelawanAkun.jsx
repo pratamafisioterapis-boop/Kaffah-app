@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -72,7 +73,7 @@ const PemilihRelawanAkun = () => {
   };
 
   const handleDelete = async (row) => {
-    if (!window.confirm(`Hapus akun relawan "${row.nama}"? Login akun ini akan dinonaktifkan permanen.`)) return;
+    if (!(await confirmAction(`Hapus akun relawan "${row.nama}"? Login akun ini akan dinonaktifkan permanen.`))) return;
     const { error } = await supabase.rpc('pemilih_delete_relawan_account', { p_relawan_id: row.id });
     if (error) toast({ title: 'Gagal menghapus akun', description: error.message, variant: 'destructive' });
     else {

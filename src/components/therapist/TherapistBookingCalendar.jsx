@@ -26,8 +26,8 @@ import ManualBookingForm from '@/components/admin/booking/ManualBookingForm';
 import BookedSlotDetailModal from '@/components/admin/booking/BookedSlotDetailModal';
 import ScheduleTemplateModal from '@/components/admin/booking/ScheduleTemplateModal';
 
-const TherapistBookingCalendar = ({ therapist }) => {
-  const [date, setDate] = useState(new Date());
+const TherapistBookingCalendar = ({ therapist, tanggal, popup = false, onBerubah }) => {
+  const [date, setDate] = useState(tanggal || new Date());
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -124,6 +124,7 @@ const [historyLoading, setHistoryLoading] = useState(false);
 
   const handleSuccess = () => {
     fetchDayData(date);
+    onBerubah?.();
   };
 
   const closeModal = () => setActiveModal(null);
@@ -174,13 +175,13 @@ const [historyLoading, setHistoryLoading] = useState(false);
   const isPWA = window.matchMedia('(display-mode: standalone)').matches ||
     window.navigator.standalone === true;
 
-  if (!therapist) return <div className="p-8 text-center text-slate-500">Loading therapist profile...</div>;
+  if (!therapist) return <div className="p-8 text-center text-slate-500">Memuat profil terapis…</div>;
 
   return (
-    <div className={cn("w-full mx-auto space-y-3 pb-12", isPWA ? "max-w-full" : "max-w-5xl space-y-6")}>
+    <div className={cn("w-full mx-auto space-y-3 pb-12", popup ? "max-w-full space-y-0 pb-0" : isPWA ? "max-w-full" : "max-w-5xl space-y-6")}>
 
       {/* ── Toolbar Desktop (sembunyikan di PWA) ── */}
-      {!isPWA && (
+      {!popup && !isPWA && (
         <div className="bg-white rounded-app shadow-sm border border-slate-100 p-4 flex flex-col md:flex-row md:justify-end items-center gap-4 sticky top-4 z-20">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" title="Copy Template Jadwal Tersedia" onClick={() => setTemplateModalOpen(true)}>
@@ -193,9 +194,9 @@ const [historyLoading, setHistoryLoading] = useState(false);
               <Button variant="ghost" size="icon" onClick={() => setDate(addDays(date, -1))}><ChevronLeft className="w-4 h-4" /></Button>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" className="min-w-[200px] justify-center text-center font-medium border-none bg-transparent hover:bg-white shadow-none focus:ring-0">
+                  <Button variant="outline" className="min-w-0 md:min-w-[200px] px-2 justify-center text-center font-medium border-none bg-transparent hover:bg-white shadow-none focus:ring-0">
                     <CalendarIcon className="mr-2 h-4 w-4 text-slate-500" />
-                    {format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })}
+                    <span className="sm:hidden">{format(date, "EEE, d MMM yyyy", { locale: idLocale })}</span><span className="hidden sm:inline">{format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })}</span>
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="end">
@@ -209,7 +210,7 @@ const [historyLoading, setHistoryLoading] = useState(false);
       )}
 
       {/* ── Navigasi Tanggal PWA (compact) ── */}
-      {isPWA && (
+      {!popup && isPWA && (
         <div className="flex items-center gap-2 bg-white rounded-app-lg border border-slate-100 shadow-sm px-3 py-2.5">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-app" onClick={() => setDate(addDays(date, -1))}>
             <ChevronLeft className="w-4 h-4 text-slate-600" />

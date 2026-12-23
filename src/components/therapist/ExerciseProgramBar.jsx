@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState } from 'react';
 import { History, Layers, Dumbbell, Save, Trash2, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -82,7 +83,7 @@ const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedI
                 <span className="block truncate text-sm font-medium text-slate-800">{p.name}</span>
                 <span className="block text-[11px] text-slate-500">{(p.items || []).length} latihan</span>
               </button>
-              <button type="button" aria-label={`Hapus paket ${p.name}`} onClick={() => { if (window.confirm(`Hapus paket "${p.name}"?`)) onDelete(p.id); }}
+              <button type="button" aria-label={`Hapus paket ${p.name}`} onClick={async () => { if (await confirmAction(`Hapus paket "${p.name}"?`)) onDelete(p.id); }}
                 className="rounded-app-sm p-1 text-slate-400 hover:bg-slate-50 hover:text-rose-500">
                 <Trash2 className="h-4 w-4" />
               </button>

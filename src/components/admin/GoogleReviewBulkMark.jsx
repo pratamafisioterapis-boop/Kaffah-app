@@ -4,7 +4,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Loader2, Star } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 // Tandai massal pasien LAMA yang sudah mengisi Google Review. Tempel daftar nomor HP dan/atau nama
 // lengkap (satu per baris), cocokkan dengan data pasien, cek hasilnya, lalu simpan sebagai "reviewed".
@@ -16,9 +16,8 @@ const digits = (v) => {
 };
 const norm = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-const GoogleReviewBulkMark = () => {
+const GoogleReviewBulkMark = ({ open, setOpen }) => {
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { matched: [], unmatched: [], ambiguous: [] }
@@ -96,14 +95,6 @@ const GoogleReviewBulkMark = () => {
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={() => setOpen(true)}
-        className="h-9 px-3 rounded-app gap-1.5 text-xs sm:text-sm font-semibold shadow-none active:scale-[0.97] [&_svg]:w-4 [&_svg]:h-4 [&_svg]:mr-0 [&_svg]:shrink-0 border border-[#DCE6EF] bg-white text-app-ink hover:bg-[#F5F9FC]"
-      >
-        <Star className="w-4 h-4 shrink-0" strokeWidth={2.1} />
-        <span className="whitespace-nowrap"><span className="sm:hidden">Review</span><span className="hidden sm:inline">Tandai Sudah Review Google</span></span>
-      </Button>
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>

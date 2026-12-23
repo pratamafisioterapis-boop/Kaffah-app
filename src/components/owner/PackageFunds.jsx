@@ -83,12 +83,12 @@ const PackageFunds = () => {
 
   return (
     <div className="grid gap-4">
-      <FinanceTile tone="sky" icon={Package} title="Total Dana Paket" tinted>
+      <FinanceTile tone="vio" icon={Package} title="Total Dana Paket" tinted>
         <div className="flex flex-wrap items-baseline gap-2">
           <p className="text-3xl sm:text-4xl font-black tabular-nums leading-none text-app-ink" title={fmtRp(totalDanaPaket)}>
             <AnimatedNumber value={totalDanaPaket} format={fmtShort} />
           </p>
-          <Pill tone="sky">{packages.length} paket</Pill>
+          <Pill tone="vio">{packages.length} paket</Pill>
           <Pill>{totalSisaSesi} sesi</Pill>
         </div>
         <p className="text-xs text-slate-500 mt-1.5">{fmtRp(totalDanaPaket)}</p>

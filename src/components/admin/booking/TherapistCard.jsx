@@ -145,6 +145,7 @@ const TherapistCard = ({
     (isFullBooked || isNoSchedule) && 
     "border-app-accent-bright text-app-accent bg-app-soft shadow-md ring-2 ring-app-accent/25 animate-pulse"
   )}
+  aria-label="Booking manual"
   onClick={() => onManualBooking(therapist)}
 >
   <Plus className="h-3.5 w-3.5 md:h-4 md:w-4" />
@@ -170,7 +171,7 @@ const TherapistCard = ({
 
     <div className="flex flex-col min-w-0 pr-10 md:pr-12">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CardTitle className="text-sm md:text-lg font-semibold text-white leading-tight break-words">
+        <CardTitle className="text-sm min-[1280px]:text-base font-semibold text-white leading-tight break-words pr-8">
           {therapist.name || 'Unnamed Therapist'}
         </CardTitle>
 
@@ -258,7 +259,7 @@ const TherapistCard = ({
                 <div className={cn("w-1.5 h-1.5 rounded-full", isLeave ? "bg-gray-400" : "bg-emerald-500")}></div>
                  Slot Kosong
                </h4>
-              <span className="hidden md:block text-xs text-slate-500 font-medium">{isLeave ? 0 : availableSlots.length} available</span>
+              <span className="hidden md:block text-xs text-slate-500 font-medium">{isLeave ? 0 : availableSlots.length} tersedia</span>
             </div>
             
             <div className="grid grid-cols-2 gap-2">
@@ -352,7 +353,7 @@ const TherapistCard = ({
                  <div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>
                  Slot Terisi
                </h4>
-               <span className="hidden md:block text-xs text-slate-500 font-medium">{sortedAppointments.length} booked</span>
+               <span className="hidden md:block text-xs text-slate-500 font-medium">{sortedAppointments.length} terisi</span>
             </div>
 
             <div className="space-y-1.5">
@@ -361,7 +362,7 @@ const TherapistCard = ({
                   key={`hold-${h.id}`}
                   className="flex items-center gap-2 md:gap-4 p-2 md:p-3 rounded-app border border-dashed border-amber-400 bg-amber-50"
                 >
-                  <div className="shrink-0 font-mono text-xs md:text-sm font-semibold text-slate-800 bg-white/80 px-3 py-1.5 rounded-app-sm border border-white/40 shadow-sm">
+                  <div className="shrink-0 text-[13px] md:text-sm font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-app-sm border border-white/40 shadow-sm">
                     {formatTimeIndonesia(h.hold_start) || "--:--"}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -415,7 +416,7 @@ const TherapistCard = ({
                       onPointerDown={isCancelled ? undefined : (e) => onAppointmentPointerDown?.(e, app)}
                       onClick={isCancelled ? undefined : () => onAppointmentClick(app)}
                     >
-                      <div className="shrink-0 font-mono text-xs md:text-sm font-semibold text-slate-800 bg-white/80 px-3 py-1.5 rounded-app-sm border border-white/40 shadow-sm">
+                      <div className="shrink-0 text-[13px] md:text-sm font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-app-sm border border-white/40 shadow-sm">
                           {timeString}
                        </div>
                        <div className="flex-1 min-w-0">
@@ -437,14 +438,14 @@ const TherapistCard = ({
                             </button>
                           )}
                           {app.is_new_patient && (
-                            <span className="shrink-0 text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <span className="shrink-0 text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
                               Baru
                             </span>
                           )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
                           <span className="break-words sm:truncate">
-                            {app.duration_minutes} min • {app.status}
+                            {app.duration_minutes} menit • {({ confirmed: 'Terkonfirmasi', rescheduled: 'Dijadwal ulang', completed: 'Selesai', pending: 'Menunggu' })[app.status?.toLowerCase()] || app.status}
                           </span>
                           {app.is_homecare && !isCancelled && (
                             app.homecare_time_type === 'dalam' ? (

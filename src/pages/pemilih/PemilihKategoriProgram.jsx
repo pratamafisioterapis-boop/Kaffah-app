@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -31,7 +32,7 @@ const PemilihKategoriProgram = () => {
   };
 
   const deleteItem = async (id) => {
-    if (!window.confirm('Hapus kategori ini? Kategori di data pemilih jadi kosong.')) return;
+    if (!(await confirmAction('Hapus kategori ini? Kategori di data pemilih jadi kosong.'))) return;
     const { error } = await supabase.from('pemilih_kategori_program').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();

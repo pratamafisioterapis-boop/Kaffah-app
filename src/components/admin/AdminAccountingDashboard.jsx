@@ -156,11 +156,11 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
       <PageHero image="/hero/clinara-accounting-hero.webp" title="Akuntansi &" highlight="Keuangan" />
 
       {!isPWA && (
-      <div className="flex justify-end">
-        <div className="flex items-center gap-2">
-          <DateRangePicker value={dateRange} onChange={setDateRange} />
-          <Button onClick={fetchData} size="sm" className="bg-app-accent hover:bg-app-accent-hover text-white rounded-app-sm h-8">
-            <Filter className="w-3.5 h-3.5 mr-1.5" /> Filter
+      <div className="flex sm:justify-end">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <DateRangePicker value={dateRange} onChange={setDateRange} className="flex-1 min-w-0 sm:flex-none" />
+          <Button onClick={fetchData} size="sm" className="bg-app-accent hover:bg-app-accent-hover text-white rounded-[14px] h-11 px-4 text-sm">
+            <Filter className="w-4 h-4 mr-1.5" /> Filter
           </Button>
         </div>
       </div>
@@ -169,17 +169,17 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
       {/* Filter compact khusus PWA */}
       {isPWA && (
         <div className="flex items-center gap-2 bg-white p-3 rounded-app border border-slate-200 shadow-sm">
-          <DateRangePicker variant="field" align="start" value={dateRange} onChange={setDateRange} className="flex-1 min-w-0 h-9" />
-          <Button aria-label="Filter" onClick={fetchData} size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-app-sm h-8 shrink-0">
+          <DateRangePicker variant="field" align="start" value={dateRange} onChange={setDateRange} className="flex-1 min-w-0 h-11 rounded-[14px]" />
+          <Button aria-label="Filter" onClick={fetchData} size="sm" className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-[14px] h-11 w-11 p-0 shrink-0">
             <Filter className="w-3.5 h-3.5" />
           </Button>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div data-kseg="" className="flex flex-wrap gap-2">
         <button
-          onClick={() => setActiveTab("expenses")}
+          onClick={() => setActiveTab("expenses")} aria-pressed={activeTab === "expenses"}
           className={`px-5 py-2.5 rounded-app font-medium transition-[color,background-color,border-color,box-shadow,transform,opacity] flex items-center gap-2.5 text-sm ${
             activeTab === "expenses" 
               ? "bg-rose-600 text-white shadow-lg shadow-rose-200 ring-1 ring-rose-500 ring-offset-1" 
@@ -190,7 +190,7 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
           Pengeluaran
         </button>
         <button
-          onClick={() => setActiveTab("income")}
+          onClick={() => setActiveTab("income")} aria-pressed={activeTab === "income"}
           className={`px-5 py-2.5 rounded-app font-medium transition-[color,background-color,border-color,box-shadow,transform,opacity] flex items-center gap-2.5 text-sm ${
             activeTab === "income" 
               ? "bg-emerald-600 text-white shadow-lg shadow-emerald-200 ring-1 ring-emerald-500 ring-offset-1" 
@@ -201,7 +201,7 @@ const AdminAccountingDashboard = ({ initialData, dateRange: propDateRange }) => 
           Pemasukan
         </button>
         <button
-          onClick={() => setActiveTab("reports")}
+          onClick={() => setActiveTab("reports")} aria-pressed={activeTab === "reports"}
           className={`px-5 py-2.5 rounded-app font-medium transition-[color,background-color,border-color,box-shadow,transform,opacity] flex items-center gap-2.5 text-sm ${
             activeTab === "reports" 
               ? "bg-app-accent text-white shadow-lg shadow-app-accent/25 ring-1 ring-app-accent-bright ring-offset-1" 

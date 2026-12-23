@@ -304,7 +304,7 @@ const OwnerPatientManagement = () => {
                         <span className="font-medium">Hapus Permanen & Semua Data</span>
                         <span className="text-xs font-normal opacity-90">Menghapus pasien, rekam medis, paket, & transaksi</span>
                     </div>
-                    <span className="text-xs bg-red-700 px-2 py-0.5 rounded text-white group-hover:bg-red-800">Hard Delete</span>
+                    <span className="text-xs bg-red-700 px-2 py-0.5 rounded text-white group-hover:bg-red-800">Hapus Permanen</span>
                 </Button>
             </div>
             <DialogFooter>

@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -114,12 +116,12 @@ const EselonSection = () => {
       setEditingId(null);
     } else {
       console.error('Gagal update eselon:', error);
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus eselon ini? Eselon di data pasien jadi kosong.')) return;
+    if (!(await confirmAction('Hapus eselon ini? Eselon di data pasien jadi kosong.'))) return;
     await supabase.from('rotasi_patient_insurance_types').delete().eq('insurance_type_id', id);
     await supabase.from('rotasi_patients').update({ insurance_type_id: null }).eq('insurance_type_id', id);
     const { error } = await supabase.from('rotasi_insurance_types').delete().eq('id', id);
@@ -127,7 +129,7 @@ const EselonSection = () => {
       setItems((prev) => prev.filter((it) => it.id !== id));
     } else {
       console.error('Gagal hapus eselon:', error);
-      window.alert('Gagal menghapus data: ' + error.message);
+      beriTahu('Gagal menghapus data: ' + error.message);
     }
   };
 
@@ -289,7 +291,7 @@ const SimpleMasterSection = ({ tableName, addPlaceholder, emptyText, columnLabel
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data ini?')) return;
+    if (!(await confirmAction('Hapus data ini?'))) return;
     const { error } = await supabase.from(tableName).delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -450,7 +452,7 @@ const SlotSection = () => {
       setItems((prev) => [...prev, data].sort((a, b) => (a.start_time || '').localeCompare(b.start_time || '')));
       setForm({ therapist_id: '', start_time: '', end_time: '' });
     } else {
-      window.alert('Gagal menambah jam kerja: ' + error.message);
+      beriTahu('Gagal menambah jam kerja: ' + error.message);
     }
     setSaving(false);
   };
@@ -499,12 +501,12 @@ const SlotSection = () => {
       );
       setEditingId(null);
     } else {
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus jam kerja ini?')) return;
+    if (!(await confirmAction('Hapus jam kerja ini?'))) return;
     const { error } = await supabase.from('rotasi_slots').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -690,11 +692,11 @@ const SlotGlobalSection = () => {
 
   const handleApplyWeekdayDefault = async () => {
     if (!applyRange.from_date || !applyRange.to_date) {
-      window.alert('Isi tanggal mulai dan tanggal selesai dulu.');
+      beriTahu('Isi tanggal mulai dan tanggal selesai dulu.');
       return;
     }
     if (applyRange.from_date > applyRange.to_date) {
-      window.alert('Tanggal mulai harus sebelum tanggal selesai.');
+      beriTahu('Tanggal mulai harus sebelum tanggal selesai.');
       return;
     }
     const start = new Date(applyRange.from_date + 'T00:00:00');
@@ -708,10 +710,10 @@ const SlotGlobalSection = () => {
       });
     }
     if (rows.length === 0) {
-      window.alert('Rentang tanggal itu tidak mengandung hari kerja Senin-Jumat.');
+      beriTahu('Rentang tanggal itu tidak mengandung hari kerja Senin-Jumat.');
       return;
     }
-    if (!window.confirm(`Terapkan 9 sesi ke ${rows.length / 9} hari kerja, ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`)) return;
+    if (!(await confirmAction(`Terapkan 9 sesi ke ${rows.length / 9} hari kerja, ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`))) return;
     setApplying(true);
     const { error } = await supabase
       .from('rotasi_global_slots')
@@ -720,7 +722,7 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setApplyRange({ from_date: '', to_date: '' });
     } else {
-      window.alert('Gagal menerapkan default: ' + error.message);
+      beriTahu('Gagal menerapkan default: ' + error.message);
     }
     setApplying(false);
   };
@@ -746,7 +748,7 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setForm({ slot_date: '', label: '', start_time: '', end_time: '', capacity: '' });
     } else {
-      window.alert('Gagal menambah slot global: ' + error.message);
+      beriTahu('Gagal menambah slot global: ' + error.message);
     }
     setSaving(false);
   };
@@ -781,23 +783,23 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setEditingId(null);
     } else {
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus slot ini?')) return;
+    if (!(await confirmAction('Hapus slot ini?'))) return;
     const { error } = await supabase.from('rotasi_global_slots').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
-    else window.alert('Gagal menghapus data: ' + error.message);
+    else beriTahu('Gagal menghapus data: ' + error.message);
   };
 
   const handleDeleteDate = async (dateStr) => {
-    if (!window.confirm(`Hapus semua slot pada ${formatTanggal(dateStr)}?`)) return;
+    if (!(await confirmAction(`Hapus semua slot pada ${formatTanggal(dateStr)}?`))) return;
     setDeletingDate(dateStr);
     const { error } = await supabase.from('rotasi_global_slots').delete().eq('slot_date', dateStr);
     if (!error) setItems((prev) => prev.filter((it) => it.slot_date !== dateStr));
-    else window.alert('Gagal menghapus data: ' + error.message);
+    else beriTahu('Gagal menghapus data: ' + error.message);
     setDeletingDate(null);
   };
 
@@ -1108,7 +1110,7 @@ const CutiSection = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data cuti/ijin ini?')) return;
+    if (!(await confirmAction('Hapus data cuti/ijin ini?'))) return;
     const { error } = await supabase.from('rotasi_therapist_leave').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };

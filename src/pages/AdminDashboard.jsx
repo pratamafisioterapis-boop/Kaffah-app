@@ -451,7 +451,7 @@ await Promise.all([loadSlots(), loadStats()]);
               {t.name}
             </p>
             <p className="text-xs text-slate-500">
-              Therapist
+              Terapis
             </p>
           </div>
         </div>

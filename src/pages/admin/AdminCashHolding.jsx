@@ -316,9 +316,12 @@ const AdminCashHolding = () => {
               {pettyExpenses.length > 0 && (
                 <div className="mt-3 divide-y rounded-lg border text-sm">
                   {pettyExpenses.map((e) => (
-                    <div key={e.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="min-w-0 break-words">{fmtDate(e.transaction_date)} · {e.sub_category || 'Pengeluaran'}{e.description ? ` · ${e.description}` : ''}</span>
-                      <span className="shrink-0 tabular-nums text-red-600">-{formatRp(e.amount)}</span>
+                    <div key={e.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <span className="min-w-0">
+                        <span className="block break-words font-semibold leading-snug text-slate-800">{e.description || e.sub_category || 'Pengeluaran'}</span>
+                        <span className="mt-0.5 block text-xs text-slate-500">{fmtDate(e.transaction_date)}{e.sub_category && e.description && e.sub_category.trim().toLowerCase() !== e.description.trim().toLowerCase() ? ` · ${e.sub_category}` : ''}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-red-600">-{formatRp(e.amount)}</span>
                     </div>
                   ))}
                 </div>

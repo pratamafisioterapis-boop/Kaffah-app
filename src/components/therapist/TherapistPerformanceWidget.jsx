@@ -138,7 +138,7 @@ const TherapistPerformanceWidget = ({ therapist, userId }) => {
   const { targetVisits, actualVisits, achievement, daily7, max7, avgPerDay, diffPct, streak, startPeriod, endPeriod } = perf;
 
   // Warna progress ring
-  const ringColor = achievement >= 100 ? '#10b981' : achievement >= 60 ? '#6366f1' : '#f59e0b';
+  const ringColor = achievement >= 100 ? '#28a95a' : achievement >= 60 ? 'rgb(var(--app-accent-rgb))' : '#f59a00';
   const circumference = 2 * Math.PI * 36;
   const strokeDash = achievement >= 100 
     ? circumference 

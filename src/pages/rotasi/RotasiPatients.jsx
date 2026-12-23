@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -292,7 +294,7 @@ const RotasiPatients = () => {
         .select('id, name, is_active, birth_date, medical_record_number, bpjs_number, therapy_start_date, diagnosis, insurance_type_id, rotasi_insurance_types(name)')
         .single();
       if (!error) { setPatients((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name))); closeModal(); }
-      else window.alert('Gagal menyimpan: ' + error.message);
+      else beriTahu('Gagal menyimpan: ' + error.message);
     } else {
       const { data, error } = await supabase
         .from('rotasi_patients')
@@ -303,16 +305,16 @@ const RotasiPatients = () => {
       if (!error) {
         setPatients((prev) => prev.map((p) => (p.id === editId ? data : p)));
         closeModal();
-      } else window.alert('Gagal menyimpan: ' + error.message);
+      } else beriTahu('Gagal menyimpan: ' + error.message);
     }
     setSaving(false);
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus pasien ini? Tindakan ini tidak bisa dibatalkan.')) return;
+    if (!(await confirmAction('Hapus pasien ini? Tindakan ini tidak bisa dibatalkan.'))) return;
     const { error } = await supabase.from('rotasi_patients').delete().eq('id', id);
     if (!error) setPatients((prev) => prev.filter((p) => p.id !== id));
-    else window.alert('Gagal menghapus: ' + error.message);
+    else beriTahu('Gagal menghapus: ' + error.message);
   };
 
   // ─── render ─────────────────────────────────────────────────────────────────

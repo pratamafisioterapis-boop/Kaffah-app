@@ -208,7 +208,7 @@ useEffect(() => {
 
   const handleDelete = async () => {
     if (!appointment?.id) {
-        toast({ variant: "destructive", title: "Error", description: "ID Appointment tidak ditemukan." });
+        toast({ variant: "destructive", title: "Gagal", description: "ID Appointment tidak ditemukan." });
         return;
     }
 
@@ -492,7 +492,7 @@ useEffect(() => {
         }
       }}
     >
-      Cancel
+      Batal
     </Button>
     )}
 

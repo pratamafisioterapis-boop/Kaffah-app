@@ -135,7 +135,7 @@ if (
 ) {
   toast({
     variant: "destructive",
-    title: "Error",
+    title: "Gagal",
     description: "Sub Category wajib dipilih."
   });
   setLoading(false);
@@ -272,7 +272,7 @@ if (
               const opt = paymentMethods.find(o => o.value === val);
               handleSelectChange('payment_method', opt?.label || val);
             }}
-            placeholder="Pilih metode pembayaran..."
+            placeholder="Pilih metode…"
             allowCreate={true}
           />
           {feePreview && (
@@ -301,7 +301,7 @@ if (
         </button>
         <button type="submit" disabled={loading}
           className="flex-1 h-9 rounded-app text-xs font-bold text-white transition-[color,background-color,border-color,box-shadow,transform,opacity] flex items-center justify-center gap-2"
-          style={{ background: type === 'expenditure' ? '#e11d48' : type === 'income' ? '#059669' : '#0891b2' }}>
+          style={{ background: type === 'expenditure' ? '#d92d27' : type === 'income' ? '#1a8443' : '#0071e3' }}>
           {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           {loading ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan')}
         </button>

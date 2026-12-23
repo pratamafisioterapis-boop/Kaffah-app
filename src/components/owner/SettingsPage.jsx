@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Switch } from "@/components/ui/switch";
 import { getPatientInfoOptions, createPatientInfoOption, updatePatientInfoOption, deletePatientInfoOption, getOperationalOptions, createOperationalOption, updateOperationalOption, deleteOperationalOption, getCachedClinicId, getBankAccountsWithBalance } from '@/lib/api';
-import { Palette, Wallet } from 'lucide-react';
+import { Palette, Wallet, CreditCard, Share2, Users as UsersIcon, Package as PackageIcon, ChevronLeft as BackIcon, Search as SearchIcon } from 'lucide-react';
 import DesignStyleManager from '@/components/owner/DesignStyleManager';
 import ServiceRateManager from '@/components/owner/ServiceRateManager';
 import SoapFirstSettingsPanel from '@/components/owner/SoapFirstSettingsPanel';
@@ -96,7 +96,7 @@ const DiscountTypeManager = () => {
       setDiscountTypes(data || []);
     } catch (error) {
       console.error("❌ Error fetching discount types:", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat jenis diskon." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat jenis diskon." });
     } finally {
       setLoading(false);
     }
@@ -429,7 +429,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
     if (result.data) {
       setOptions(result.data);
     } else {
-      toast({ variant: "destructive", title: "Error Fetching Data", description: result.error?.message });
+      toast({ variant: "destructive", title: "Gagal memuat data", description: result.error?.message });
     }
     setLoading(false);
   };
@@ -441,7 +441,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
   } else {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: "Gagal memuat daftar Service."
     });
   }
@@ -566,7 +566,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
   const handleBulkPaste = async () => {
     if (!pasteContent.trim()) {
-      toast({ variant: "destructive", title: "Error", description: "Konten paste kosong." });
+      toast({ variant: "destructive", title: "Gagal", description: "Konten paste kosong." });
       return;
     }
 
@@ -1099,7 +1099,7 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'accounting_cats', icon: BookOpen, label: 'Akunting' },
       { value: 'service_rates', icon: Wallet, label: 'Tarif Jasa' },
       { value: 'price_catalog', icon: Tag, label: 'Katalog Harga' },
-      { value: 'payment', icon: null, label: 'Pembayaran' },
+      { value: 'payment', icon: CreditCard, label: 'Pembayaran' },
       { value: 'discount', icon: Tag, label: 'Jenis Diskon' },
       { value: 'soap_first', icon: Wallet, label: 'SOAP & Harga' },
     ],
@@ -1121,9 +1121,9 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'diagnosis_service', icon: FolderTree, label: 'Diagnosa & Layanan' },
       { value: 'case_explanation_review', icon: ClipboardList, label: 'Review Penjelasan Kasus' },
       { value: 'subjective_template', icon: Wand2, label: 'Template SOAP' },
-      { value: 'source', icon: null, label: 'Referensi' },
-      { value: 'type', icon: null, label: 'Tipe Pasien' },
-      { value: 'package', icon: null, label: 'Tipe Paket' },
+      { value: 'source', icon: Share2, label: 'Referensi' },
+      { value: 'type', icon: UsersIcon, label: 'Tipe Pasien' },
+      { value: 'package', icon: PackageIcon, label: 'Tipe Paket' },
     ],
   },
   {
@@ -1135,7 +1135,16 @@ const SETTINGS_TAB_GROUPS = [
   },
 ];
 
+const GROUP_TINT = ['#1677d2', '#12946a', '#0e8fa8', '#d07a12', '#5a6b80'];
+const kacaOn = () => document.documentElement.dataset.kaca === 'on';
+const watchKaca = (cb) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kaca'] }); return () => o.disconnect(); };
+
 const SettingsPage = () => {
+  const kaca = React.useSyncExternalStore(watchKaca, kacaOn);
+  const [picked, setPicked] = useState(null);
+  const [showDetail, setShowDetail] = useState(() => !!new URLSearchParams(window.location.search).get('tab'));
+  const [menuQuery, setMenuQuery] = useState('');
+  const topRef = React.useRef(null);
   const { userDetails, user } = useAuth();
   const routerLocation = useLocation();
   const [reloadGallery, setReloadGallery] = useState(0);
@@ -1198,6 +1207,19 @@ const SettingsPage = () => {
     ? requestedTab
     : firstVisibleTab;
 
+  useEffect(() => { setPicked(null); }, [routerLocation.search]);
+  const currentTab = picked && !hiddenTabs.includes(picked) ? picked : initialTab;
+  const currentLabel = SETTINGS_TAB_GROUPS.flatMap((g) => g.items).find((i) => i.value === currentTab)?.label;
+  const needle = menuQuery.trim().toLowerCase();
+  const menuGroups = visibleTabGroups
+    .map((g) => ({ ...g, tint: GROUP_TINT[SETTINGS_TAB_GROUPS.findIndex((x) => x.label === g.label)], items: g.items.filter((i) => !needle || `${i.label} ${g.label}`.toLowerCase().includes(needle)) }))
+    .filter((g) => g.items.length);
+  const go = (detail) => {
+    setShowDetail(detail);
+    // Setelah berpindah, mulai dari atas menu, bukan dari posisi gulir sebelumnya.
+    requestAnimationFrame(() => { const t = topRef.current; if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); });
+  };
+
   const handleUploadSuccess = () => {
     setReloadGallery(prev => prev + 1);
   };
@@ -1208,7 +1230,27 @@ const SettingsPage = () => {
       {/* Hero Banner */}
       <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Sistem" />
 
-      <Tabs key={routerLocation.search} defaultValue={initialTab} className="w-full">
+      <Tabs ref={topRef} value={currentTab} onValueChange={setPicked} orientation={kaca ? "vertical" : "horizontal"} className={kaca ? "kset" : "w-full"} data-detail={showDetail}>
+        {kaca ? (
+        <TabsList className="kset-menu" aria-label="Menu pengaturan">
+          <label className="kset-cari"><SearchIcon aria-hidden="true" /><input value={menuQuery} onChange={(e) => setMenuQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder="Cari pengaturan" aria-label="Cari pengaturan" /></label>
+          <div className="kset-groups">
+            {menuGroups.map((group) => (
+              <section key={group.label} style={{ '--t': group.tint }}>
+                <h3>{group.label}</h3>
+                <div className="kset-card">
+                  {group.items.map(({ value, icon: Icon, label }) => (
+                    <TabsTrigger key={value} value={value} className="kset-row" onClick={() => go(true)}>
+                      <i aria-hidden="true">{Icon && <Icon />}</i><span>{label}</span><ChevronRight aria-hidden="true" />
+                    </TabsTrigger>
+                  ))}
+                </div>
+              </section>
+            ))}
+            {!menuGroups.length && <p className="kset-kosong">Tidak ada pengaturan bernama "{menuQuery}".</p>}
+          </div>
+        </TabsList>
+        ) : (
         <TabsList className="flex flex-col h-auto gap-3 bg-transparent p-0 border-none items-stretch w-full">
           {visibleTabGroups.map((group) => {
             const isOpen = openGroups.has(group.label);
@@ -1244,8 +1286,10 @@ const SettingsPage = () => {
             );
           })}
         </TabsList>
+        )}
 
-        <div className="mt-6">
+        <div className={kaca ? "kset-isi" : "mt-6"}>
+          {kaca && <div className="kset-judul"><button type="button" onClick={() => go(false)}><BackIcon aria-hidden="true" />Pengaturan</button><h2>{currentLabel}</h2></div>}
           <TabsContent value="account_clinic">
             <AccountClinicManager hideOwnerIdentity={disabledFeatures.includes('owner_identity')} />
           </TabsContent>

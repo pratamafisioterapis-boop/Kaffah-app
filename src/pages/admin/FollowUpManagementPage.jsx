@@ -61,13 +61,13 @@ const FollowUpManagementPage = () => {
 
     if (error) {
       toast({
-          title: "Error",
+          title: "Gagal",
           description: error.message,
           variant: "destructive"
       });
     } else {
       toast({
-          title: 'Data berhasil di-generate!',
+          title: 'Daftar follow-up dibuat',
       });
       fetchQueue();
     }
@@ -78,7 +78,7 @@ const FollowUpManagementPage = () => {
     const handleSendWA = (item) => {
         if (!item.phone_number) {
             toast({
-                title: "Error",
+                title: "Gagal",
                 description: "Nomor telepon tidak valid",
                 variant: "destructive"
             });

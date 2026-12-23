@@ -1,3 +1,4 @@
+import BilahHalaman from '@/components/shared/BilahHalaman';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { LayoutDashboard, Network, Settings2, Loader2, RefreshCw, AlertTriangle } from 'lucide-react';
@@ -76,29 +77,10 @@ const FamilyPatientsPage = () => {
         wide
       />
 
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 flex-1 rounded-2xl bg-white p-1 ring-1 ring-app-border sm:flex-none">
-          {tabs.map((t) => (
-            <button
-              type="button"
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={cn('relative flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm',
-                tab === t.key ? 'text-white' : 'text-app-ink hover:text-app-accent')}
-            >
-              {tab === t.key && (
-                <motion.span layoutId="famTab" className="absolute inset-0 rounded-xl bg-app-accent shadow-md shadow-app-accent/30" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />
-              )}
-              <t.icon className="relative h-4 w-4 shrink-0" />
-              <span className="relative sm:hidden">{t.short}</span>
-              <span className="relative hidden sm:inline">{t.label}</span>
-            </button>
-          ))}
-        </div>
-        <Button size="sm" variant="outline" className="shrink-0" onClick={() => load()} disabled={!data && !error} aria-label="Muat ulang">
-          <RefreshCw className="h-4 w-4" /><span className="ml-1 hidden sm:inline">Muat ulang</span>
-        </Button>
-      </div>
+      <BilahHalaman
+        tab={{ nilai: tab, onUbah: setTab, pilihan: tabs.map((t) => ({ nilai: t.key, label: t.short, ikon: t.icon })) }}
+        aksi={[{ label: 'Muat ulang', ikon: RefreshCw, onClick: () => load(), disabled: !data && !error }]}
+      />
 
       {data && !data.schemaReady && (
         <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

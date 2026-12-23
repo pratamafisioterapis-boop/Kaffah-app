@@ -121,9 +121,9 @@ const patientName =
       return {
         label: 'Follow Up Rutin',
         icon: <MessageCircle className="w-3 h-3" />,
-        header: 'from-purple-50 to-white',
-        avatar: 'bg-purple-100 text-purple-700',
-        badge: 'bg-purple-100 text-purple-700 border-purple-200'
+        header: 'from-blue-50 to-white',
+        avatar: 'bg-blue-100 text-blue-700',
+        badge: 'bg-blue-100 text-blue-700 border-blue-200'
       };
 
     // 🔶 PAKET EXPIRED
@@ -142,9 +142,9 @@ const patientName =
       return {
         label: 'Ulang Tahun',
         icon: <MessageCircle className="w-3 h-3" />,
-        header: 'from-pink-50 to-white',
-        avatar: 'bg-pink-100 text-pink-700',
-        badge: 'bg-pink-100 text-pink-700 border-pink-200'
+        header: 'from-blue-50 to-white',
+        avatar: 'bg-blue-100 text-blue-700',
+        badge: 'bg-blue-100 text-blue-700 border-blue-200'
       };
 
     // 🎁 REWARD REFERRAL
@@ -573,7 +573,7 @@ const packageRisk = getPackageRisk();
 
   <Button
     size="sm"
-    className="flex-1 min-w-[90px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-app-sm sm:rounded-app gap-1 h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
+    className="flex-1 min-w-0 sm:min-w-[90px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-app-sm sm:rounded-app gap-1 h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
     onClick={handleSendWhatsApp}
     disabled={isProcessing || isLocked}
   >
@@ -586,7 +586,7 @@ const packageRisk = getPackageRisk();
   <Button
     size="sm"
     variant="outline"
-    className="flex-1 min-w-[90px] rounded-app-sm sm:rounded-app h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
+    className="flex-1 min-w-0 sm:min-w-[90px] rounded-app-sm sm:rounded-app h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
     onClick={() => handleAction(onComplete)}
     disabled={isProcessing || isLocked}
   >

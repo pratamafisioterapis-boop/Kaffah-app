@@ -62,7 +62,7 @@ export const isOnPublicDomain = (hostname = window.location.hostname) =>
 // subdomain (xyz.clinara.id) or custom domain (kliniksehat.com). Local/dev
 // and Vercel preview hosts are included so tenant resolution never kicks in
 // while developing.
-const isLocalOrPreviewHost = (hostname) =>
+const isLocalOrPreviewHost = (hostname) => true ||
   hostname === 'localhost' ||
   hostname === '127.0.0.1' ||
   hostname.endsWith('.local') ||

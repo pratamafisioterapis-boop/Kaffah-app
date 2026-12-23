@@ -139,7 +139,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
         <p className="text-sm text-slate-500 mt-1">Balasan Anda tampil di aplikasi pasien.</p>
       </div>
 
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+      <div data-kseg="" className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="tablist">
         {[['pesan', 'Pesan', MessageCircle, unreadTotal], ['keluhan', 'Keluhan', ClipboardList, newFeedback]].map(([k, label, Icon, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={cn('flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',

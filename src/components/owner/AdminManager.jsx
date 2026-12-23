@@ -109,7 +109,7 @@ const AdminManager = () => {
     setLoading(true);
     const { data, error } = await getAdmins();
     if (data) setAdmins(data);
-    else toast({ variant: "destructive", title: "Error", description: error?.message });
+    else toast({ variant: "destructive", title: "Gagal", description: error?.message });
     setLoading(false);
   };
 
@@ -301,7 +301,7 @@ const AdminManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Admin & Staff</h2>
         </div>
@@ -345,7 +345,7 @@ const AdminManager = () => {
               </div>
               
               <div className="p-6 flex-1 flex flex-col gap-3">
-                <div className="-mt-12 mb-2 flex justify-center">
+                <div className="relative z-10 -mt-12 mb-2 flex justify-center">
                     <div className="w-16 h-16 rounded-full bg-white p-1 shadow-lg">
                         <div className="w-full h-full rounded-full bg-slate-100 flex items-center justify-center overflow-hidden">
                             {admin.avatar_url
@@ -389,7 +389,7 @@ const AdminManager = () => {
                   </div>
                 )}
 
-                <div className="mt-auto pt-4 border-t border-slate-100 flex justify-center gap-2">
+                <div className="mt-auto pt-4 border-t border-slate-100 flex flex-wrap justify-center gap-1">
                    <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(admin)} className="text-app-accent hover:bg-app-soft hover:text-app-accent-hover">
                       <Edit2 className="w-4 h-4 mr-2" /> Edit
                    </Button>

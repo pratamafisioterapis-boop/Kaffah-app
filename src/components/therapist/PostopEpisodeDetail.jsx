@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -96,13 +97,13 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
               <Tooltip />
               {(hasContra || hasSingle) && <Legend wrapperStyle={{ fontSize: 11 }} />}
               {series.operated.length > 0 && (
-                <Line type="monotone" dataKey="operated" name={sideLabels.operated} stroke="#0f766e" strokeWidth={2} dot connectNulls />
+                <Line type="monotone" dataKey="operated" name={sideLabels.operated} stroke="#005bbd" strokeWidth={2} dot connectNulls />
               )}
               {hasContra && (
                 <Line type="monotone" dataKey="contralateral" name="Sisi sehat" stroke="#94a3b8" strokeWidth={2} dot connectNulls />
               )}
               {hasSingle && (
-                <Line type="monotone" dataKey="na" name="Nilai" stroke="#0f766e" strokeWidth={2} dot connectNulls />
+                <Line type="monotone" dataKey="na" name="Nilai" stroke="#005bbd" strokeWidth={2} dot connectNulls />
               )}
             </LineChart>
           </ResponsiveContainer>
@@ -229,7 +230,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   };
 
   const cancelVisit = async (v) => {
-    if (!window.confirm(`Batalkan kunjungan ${shortDate(v.recap_date)}?`)) return;
+    if (!(await confirmAction(`Batalkan kunjungan ${shortDate(v.recap_date)}?`))) return;
     const { error } = await supabase.from('daily_recaps').delete().eq('id', v.id);
     if (error) { toast({ variant: 'destructive', title: 'Gagal membatalkan', description: error.message }); return; }
     setUpcoming((list) => list.filter((x) => x.id !== v.id));
@@ -280,7 +281,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
   };
 
   const deleteMeasurement = async (id) => {
-    if (!window.confirm('Hapus pengukuran ini?')) return;
+    if (!(await confirmAction('Hapus pengukuran ini?'))) return;
     const { error } = await supabase.from('postop_measurements').delete().eq('id', id);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message }); return; }
     setMeasurements((ms) => ms.filter((m) => m.id !== id));

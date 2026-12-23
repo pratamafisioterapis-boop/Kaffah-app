@@ -149,17 +149,17 @@ const ListViewAppointments = ({ appointments, onEditClick, therapists = [], load
                      <TableHead className="cursor-pointer hover:bg-slate-100" onClick={() => handleSort('status')}>
                         <div className="flex items-center">Status {getSortIcon('status')}</div>
                      </TableHead>
-                     <TableHead className="text-right">Actions</TableHead>
+                     <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
                </TableHeader>
                <TableBody>
                   {loading ? (
                      <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center text-slate-500">Loading appointments...</TableCell>
+                        <TableCell colSpan={5} className="h-24 text-center text-slate-500">Memuat janji temu…</TableCell>
                      </TableRow>
                   ) : sortedAppointments.length === 0 ? (
                      <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center text-slate-500">No appointments found matching filters.</TableCell>
+                        <TableCell colSpan={5} className="h-24 text-center text-slate-500">Tidak ada janji temu yang cocok.</TableCell>
                      </TableRow>
                   ) : (
                      sortedAppointments.map((app) => (
@@ -180,7 +180,7 @@ const ListViewAppointments = ({ appointments, onEditClick, therapists = [], load
                                   <TooltipProvider>
                                     <Tooltip>
                                         <TooltipTrigger><Lock className="w-3 h-3 text-slate-300" /></TooltipTrigger>
-                                        <TooltipContent>Patient name cannot be edited</TooltipContent>
+                                        <TooltipContent>Nama pasien tidak bisa diubah</TooltipContent>
                                     </Tooltip>
                                   </TooltipProvider>
                               </div>
@@ -217,9 +217,9 @@ const ListViewAppointments = ({ appointments, onEditClick, therapists = [], load
       {/* Card List — mobile/narrow */}
       <div className="sm:hidden bg-white rounded-app-sm border border-slate-200 shadow-sm overflow-hidden divide-y divide-slate-100">
          {loading ? (
-            <div className="h-24 flex items-center justify-center text-sm text-slate-500">Loading appointments...</div>
+            <div className="h-24 flex items-center justify-center text-sm text-slate-500">Memuat janji temu…</div>
          ) : sortedAppointments.length === 0 ? (
-            <div className="h-24 flex items-center justify-center text-sm text-slate-500">No appointments found matching filters.</div>
+            <div className="h-24 flex items-center justify-center text-sm text-slate-500">Tidak ada janji temu yang cocok.</div>
          ) : (
             sortedAppointments.map((app) => (
                <div

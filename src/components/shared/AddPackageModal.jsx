@@ -91,7 +91,7 @@ const AddPackageModal = ({ isOpen, onClose, onSuccess }) => {
             setPaymentMethods(paymentMethodsData || []);
         } catch (error) {
             console.error("Error fetching data:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
         } finally {
             setIsLoading(false);
         }
@@ -250,7 +250,7 @@ const patientOptions = filteredPatients.map(p => ({
                                 options={paymentMethodOptions}
                                 value={formData.payment_method}
                                 onChange={(val) => setFormData({...formData, payment_method: val})}
-                                placeholder="Pilih metode pembayaran..."
+                                placeholder="Pilih metode…"
                             />
                         </div>
 

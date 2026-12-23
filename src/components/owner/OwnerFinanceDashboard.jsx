@@ -26,6 +26,7 @@ import { Pill } from '@/components/owner/finance/TxList';
 import { fmtRp } from '@/components/owner/finance/financeTheme';
 
 // Tab utama halaman Accounting. Warna aktif mengikuti tone tiap tab.
+const NAMA_TIPE = { expenditure: 'Pengeluaran', income: 'Pemasukan', receivable: 'Piutang' };
 const MAIN_TABS = [
   { key: 'accounting_report', label: 'Laporan', icon: FileBarChart, active: 'bg-teal-600 border-teal-600 text-white' },
   { key: 'salary_calculator', label: 'Gaji', icon: Calculator, active: 'bg-violet-600 border-violet-600 text-white' },
@@ -75,7 +76,7 @@ const MarkReceivablePaidModal = ({ receivable, bankAccounts, open, onOpenChange,
 
   const handleSubmit = async () => {
     if (!bankAccountId) {
-      toast({ variant: "destructive", title: "Error", description: "Pilih akun bank tujuan pembayaran." });
+      toast({ variant: "destructive", title: "Gagal", description: "Pilih akun bank tujuan pembayaran." });
       return;
     }
     setLoading(true);
@@ -254,20 +255,20 @@ const OwnerFinanceDashboard = () => {
 
   // Handlers
   const handleDelete = async (deleteFn, id, type, refreshFn) => {
-    if (!await confirmAction(`Hapus ${type} ini?`)) return;
+    if (!await confirmAction(`Hapus ${NAMA_TIPE[type] || type} ini?`)) return;
     try {
       const {
         error
       } = await deleteFn(id);
       if (error) throw error;
       toast({
-        title: `${type} dihapus`
+        title: `${NAMA_TIPE[type] || type} dihapus`
       });
       refreshFn();
     } catch (error) {
       toast({
         variant: "destructive",
-        title: `${type} gagal dihapus`
+        title: `${NAMA_TIPE[type] || type} gagal dihapus`
       });
     }
   };
@@ -299,8 +300,8 @@ const OwnerFinanceDashboard = () => {
 
       {/* Filter periode: tampil di semua view (desktop, mobile, PWA) */}
       {activeTab !== 'package_funds' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker value={dateRange} onChange={setDateRange} className="w-full sm:w-auto" />
+        <div className="flex items-center gap-2">
+          <DateRangePicker value={dateRange} onChange={setDateRange} className="flex-1 min-w-0 sm:flex-none" />
           <button
             type="button"
             onClick={() => setDateRange((r) => ({ ...r }))}
@@ -316,7 +317,7 @@ const OwnerFinanceDashboard = () => {
       <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) setEditingRecord(null); }}>
         <DialogContent className="sm:max-w-[500px] rounded-app-lg">
           <DialogHeader>
-            <DialogTitle className="capitalize text-xl">{editingRecord ? 'Edit' : 'Add New'} {activeFormType}</DialogTitle>
+            <DialogTitle className="text-xl">{editingRecord ? 'Ubah' : 'Tambah'} {NAMA_TIPE[activeFormType] || activeFormType}</DialogTitle>
           </DialogHeader>
           <OwnerFinanceForm
             type={activeFormType}
@@ -356,7 +357,7 @@ const OwnerFinanceDashboard = () => {
 
       {/* Tab utama */}
       <div className="relative">
-        <div className="flex overflow-x-auto gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div data-kseg="" className="flex overflow-x-auto gap-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {MAIN_TABS.map(({ key, label, icon: Icon, active }) => (
             <button
               key={key}

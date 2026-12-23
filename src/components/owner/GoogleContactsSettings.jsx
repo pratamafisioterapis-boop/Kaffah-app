@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -64,7 +65,7 @@ const GoogleContactsSettings = () => {
   };
 
   const disconnect = async () => {
-    if (!window.confirm('Putuskan Google Kontak? Kontak yang sudah tersimpan di Google tidak dihapus.')) return;
+    if (!(await confirmAction('Putuskan Google Kontak? Kontak yang sudah tersimpan di Google tidak dihapus.'))) return;
     setBusy(true);
     const { error } = await disconnectGoogleContacts();
     if (error) toast({ variant: 'destructive', title: 'Gagal', description: error.message });

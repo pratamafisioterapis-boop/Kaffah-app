@@ -64,7 +64,7 @@ const PatientManagement = () => {
 
   const handleSavePatient = async (patientData) => {
     if (!user) {
-      toast({ variant: "destructive", title: "Error", description: "Anda harus login untuk melakukan aksi ini." });
+      toast({ variant: "destructive", title: "Gagal", description: "Anda harus login untuk melakukan aksi ini." });
       return;
     }
 
@@ -146,7 +146,7 @@ const PatientManagement = () => {
           }
         } catch (err) {
           console.error("Delete error:", err);
-          toast({ variant: "destructive", title: "Error", description: "Terjadi kesalahan saat menghapus data." });
+          toast({ variant: "destructive", title: "Gagal", description: "Terjadi kesalahan saat menghapus data." });
         } finally {
           setDeleteDialogOpen(false);
           setPatientToDelete(null);

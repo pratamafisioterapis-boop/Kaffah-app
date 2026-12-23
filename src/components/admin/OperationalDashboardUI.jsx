@@ -214,7 +214,7 @@ const OperationalDashboardUI = () => {
         <div className="space-y-6">
            <Card className="rounded-app border-slate-200 shadow-sm h-full">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="text-lg font-bold text-slate-800">Therapist Status</CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-800">Status Terapis</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
                <div className="divide-y divide-slate-100">
@@ -350,11 +350,11 @@ const OperationalDashboardUI = () => {
              <Table>
                 <TableHeader>
                    <TableRow>
-                     <TableHead>Date</TableHead>
-                     <TableHead>Patient</TableHead>
+                     <TableHead>Tanggal</TableHead>
+                     <TableHead>Pasien</TableHead>
                      <TableHead>Service</TableHead>
-                     <TableHead>Therapist</TableHead>
-                     <TableHead className="text-right">Action</TableHead>
+                     <TableHead>Terapis</TableHead>
+                     <TableHead className="text-right">Aksi</TableHead>
                    </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -374,7 +374,7 @@ const OperationalDashboardUI = () => {
                 </TableBody>
              </Table>
              <div className="mt-4 text-center">
-                <Button variant="link" className="text-app-accent">View All Recaps <ChevronRight className="w-4 h-4 ml-1" /></Button>
+                <Button variant="link" className="text-app-accent">Lihat Semua Rekap <ChevronRight className="w-4 h-4 ml-1" /></Button>
              </div>
           </TabsContent>
           
@@ -386,7 +386,7 @@ const OperationalDashboardUI = () => {
                      <TableHead>RM Number</TableHead>
                      <TableHead>Status</TableHead>
                      <TableHead>Last Visit</TableHead>
-                     <TableHead className="text-right">Action</TableHead>
+                     <TableHead className="text-right">Aksi</TableHead>
                    </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -406,7 +406,7 @@ const OperationalDashboardUI = () => {
                 </TableBody>
              </Table>
              <div className="mt-4 text-center">
-                <Button variant="link" className="text-app-accent">View All Patients <ChevronRight className="w-4 h-4 ml-1" /></Button>
+                <Button variant="link" className="text-app-accent">Lihat Semua Pasien <ChevronRight className="w-4 h-4 ml-1" /></Button>
              </div>
           </TabsContent>
 
@@ -436,7 +436,7 @@ const OperationalDashboardUI = () => {
                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 mb-2">
-               <DropdownMenuLabel>Quick Actions</DropdownMenuLabel>
+               <DropdownMenuLabel>Aksi Cepat</DropdownMenuLabel>
                <DropdownMenuSeparator />
                <DropdownMenuItem className="cursor-pointer gap-2">
                   <FileText className="w-4 h-4" /> New Daily Recap
