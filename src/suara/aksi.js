@@ -60,7 +60,7 @@ const lengkapi = async (r) => {
     if (!r.pasien) { if (!r.cari?.length) return tanyaLagi(r, 'Untuk pasien siapa?'); const c = saringNama(r.cari, daftarPasien().filter((p) => p.status !== 'nonaktif'), (p) => p.full_name); if (!c.length) { const n = r.cari.map((w) => w[0].toUpperCase() + w.slice(1)).join(' '); return { ucap: `Pasien ${n} belum terdaftar. Jadwalkan sebagai tamu?`, rencana: { ...r, tahap: 'tamu', tamu: n }, yakin: { ya: 'Ya, sebagai tamu', tidak: 'Tidak' } }; } if (c.length > 1) return { ...tanyaLagi(r, c.length > 6 ? `Ada *${c.length} pasien* dengan nama itu. Sebut nama lengkapnya.` : `Ada *${c.length} pasien* dengan nama itu. Sebut nomornya.`, c.length > 6 ? [] : c.map((p) => ({ label: `${p.full_name}, ${p.medical_record_number}`, isi: { pasien: { id: p.id, nama: p.full_name, rm: p.medical_record_number } } })), true) }; r.pasien = { id: c[0].id, nama: c[0].full_name, rm: c[0].medical_record_number }; }
   } else if (!r.janji) {
     let c = await janjiAktif(); if (r.cari?.length) c = saringNama(r.cari, c, (x) => x.nama); else if (!r.tglAsal) return tanyaLagi(r, r.aksi === 'pindah' ? 'Booking siapa yang dipindah?' : r.aksi === 'hapus' ? 'Booking siapa yang dihapus?' : 'Booking siapa yang dibatalkan?');
-    if (!c.length) return { ucap: `Tidak ada booking aktif atas nama ${r.cari.map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')}.`, rencana: null };
+    if (!c.length) return { ucap: `Tidak ada booking aktif atas nama ${(r.cari || ['itu']).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')}.`, rencana: null };
     if (r.tglAsal) { const d = c.filter((x) => x.tgl === r.tglAsal); if (!d.length) return { ...tanyaLagi({ ...r, tglAsal: null }, `Tidak ada di ${tglUcap(r.tglAsal)}. Yang ada: ${daftar(c.map((x) => `${tglUcap(x.tgl)} jam ${jamUcap(x.jam)}`), 3)}. Yang mana?`, c.map((x) => ({ label: `${x.nama}, ${waktu(x.tgl, x.jam)}`, isi: { janji: x } })), true) }; c = d; }
     if (c.length > 1 && r.jamAsal) c = c.filter((x) => x.jam === r.jamAsal).concat(c).filter((x, i, a) => i === 0 || a[0].jam !== r.jamAsal || x.jam === r.jamAsal).filter((x, i, a) => a.indexOf(x) === i);
     if (c.length > 1) return tanyaLagi(r, c.length > 6 ? `Ada *${c.length} booking*. Sebut nama pasiennya.` : `Ada *${c.length} booking*. Sebut nomornya.`, c.length > 6 ? [] : c.map((x) => ({ label: `${x.nama}, ${waktu(x.tgl, x.jam)}`, isi: { janji: x } })), true); r.janji = c[0];
@@ -108,6 +108,14 @@ const baca = (q, r) => { // isi rencana dari kalimat
   if (n.aksi !== 'buat' && !n.janji) { const d = tanggal(asal); if (d?.tgl) n.tglAsal = d.tgl; const j = bacaJam(asal); if (j) n.jamAsal = j; }
   if (n.aksi === 'buat' || n.aksi === 'pindah') { const d = tanggal(tuju); if (d?.tgl) n.tgl = d.tgl; else if (d) n.salahTgl = true; const j = bacaJam(tuju); if (j) n.jam = j; const t = terapisDari(tuju, !(n.pasien || n.janji)); if (t) { n.terapis = t.id; n.kataT = t.kata; } }
   if (!n.pasien && !n.janji) { const k = kataSisa(asal, n.kataT); if (k.length) n.cari = k; } return n;
+};
+
+// Rencana dari obrolan AI (alat siapkan_booking). Hanya menyiapkan: melengkapi dan persetujuan tetap lewat perintah() di bawah.
+export const siapkan = async ({ aksi, pasien, tanggal: t, jam, terapis, tanggal_asal: asal }) => {
+  await muatDasar(); if (!NAMA[aksi]) throw new Error('aksi tidak dikenal'); const tglOk = (x) => (/^\d{4}-\d\d-\d\d$/.test(x || '') && !Number.isNaN(Date.parse(x)) ? x : null); const jamOk = /^([01]\d|2[0-3]):[0-5]\d$/.test(jam || '') ? jam : null;
+  const id = terapis ? terapisDari(` dengan ${kataNama(terapis)[0]} `, true)?.id : null; if (terapis && !id) throw new Error(`terapis "${terapis}" tidak ada di daftar terapis aktif`);
+  const r = { aksi, tahap: 'isi' }; const cari = kataSisa(rapi(pasien || '')); if (cari.length) r.cari = cari; const lama = aksi === 'batal' || aksi === 'hapus';
+  if (aksi !== 'buat') r.tglAsal = tglOk(asal) || (lama ? tglOk(t) : null); if (lama) r.jamAsal = jamOk; else { r.tgl = tglOk(t); r.jam = jamOk; r.terapis = id; } return lengkapi(r);
 };
 
 // Mengembalikan null bila bukan perintah.

@@ -6,6 +6,7 @@ import { punyaTelinga, dengar, ucapkan, diam, bukaMulut } from './indera';
 import { lupakan, muatDasar, setKlinik } from './data';
 import { jawabLokal, belumPaham, lupaTopik } from './lokal';
 import { perintah, intiTanya, mauSelesai } from './aksi';
+import { obrol, obrolanBaru, catat } from './obrol';
 import './suara.css';
 
 const LABEL = { diam: 'Bicara', dengar: 'Selesai bicara', pikir: 'Hentikan', bicara: 'Potong dan bicara' };
@@ -17,7 +18,7 @@ const jeda = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 // bertanya, memberi perintah, memilih, setuju, atau batal. Teks di gelembung hanya untuk dibaca.
 const Asisten = () => {
   const [hadir, setHadir] = useState(false); const nav = useNavigate(); const { user, userDetails } = useAuth(); const [k, setK] = useState('diam'); const [p, setP] = useState(null);
-  const r = useRef({ kerja: 0, rencana: null, sepi: 0, bingung: 0 }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
+  const r = useRef({ kerja: 0, rencana: null, sepi: 0, bingung: 0, obrolan: obrolanBaru() }).current; r.siapa = { id: user?.id, nama: userDetails?.full_name, peran: userDetails?.role, klinik: userDetails?.clinic_id }; r.nav = nav;
 
   const lepas = useCallback(() => { clearTimeout(r.jeda); clearTimeout(r.hilang); const h = r.henti; r.henti = null; r.kerja += 1; h?.(); diam(); return r.kerja; }, [r]);
   const tutup = useCallback(() => { lepas(); r.rencana = null; r.sepi = 0; setP(null); setK('diam'); }, [lepas, r]);
@@ -38,8 +39,16 @@ const Asisten = () => {
     try {
       if (!n && mauSelesai(t)) { bacakan({ ucap: 'Sama-sama.', akhir: true }, no); return; }
       setKlinik(r.siapa.klinik);
-      let h = (await perintah(t, n, r.siapa)) || (await jawabLokal(t));
-      for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } if (!kini()) return; // dugaan lain hanya untuk pertanyaan, tidak untuk mengubah jadwal
+      // Persetujuan booking selalu dijawab kode tetap. Selain itu Claude yang menjawab, dibekali data dari penjawab lokal.
+      const o = r.obrolan; let h = n ? await perintah(t, n, r.siapa) : null; if (!kini()) return; if (h) catat(o, t, h.ucap);
+      if (!h && !o.mati) {
+        lupaTopik(); const l = await jawabLokal(t).catch(() => null); if (!kini()) return; if (l?.nav) h = l;
+        else { h = await obrol(o, t, { petunjuk: l && !l.umum ? l.ucap : null, dugaan: lain, kini }); if (!kini()) return; if (h?.sepi) { tutup(); return; } }
+      }
+      if (!h) { // tanpa AI
+        h = (await perintah(t, null, r.siapa)) || (await jawabLokal(t));
+        for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } if (!kini()) return; // dugaan lain hanya untuk pertanyaan, tidak untuk mengubah jadwal
+      }
       // Tiga kali berturut-turut tidak paham biasanya suara sekitar, jadi berhenti mendengar.
       r.bingung = h ? 0 : r.bingung + 1; const berhenti = r.bingung > 2; if (berhenti) r.bingung = 0;
       bacakan(h || { ...belumPaham(t), akhir: berhenti }, no);
@@ -51,7 +60,7 @@ const Asisten = () => {
   const mulai = useCallback((lanjut) => {
     const no = lepas(); if (!punyaTelinga()) { bacakan({ ucap: TANPA_MIK, akhir: true }, no); return; }
     if (!lanjut && !r.rencana) setP({ teks: 'Silakan bicara', tanya: true }); setK('dengar'); let akhir = ''; let dugaan = [];
-    const selesai = () => { clearTimeout(r.jeda); r.henti?.(); }; const tunggu = (ms) => { clearTimeout(r.jeda); r.jeda = setTimeout(selesai, ms); }; r.selesai = selesai; tunggu(lanjut && !r.rencana ? 5000 : 9000);
+    const selesai = () => { clearTimeout(r.jeda); r.henti?.(); }; const tunggu = (ms) => { clearTimeout(r.jeda); r.jeda = setTimeout(selesai, ms); }; r.selesai = selesai; tunggu(lanjut && !r.rencana ? 7000 : 9000);
     r.henti = dengar({
       onTeks: (t, tetap, lain) => { if (no !== r.kerja) return; akhir = t; dugaan = lain || []; setP((x) => (r.rencana ? { ...x, ucap: t } : { teks: t, tanya: true })); tunggu(tetap ? 1400 : 2600); },
       onHenti: (a) => { if (no !== r.kerja) return; clearTimeout(r.jeda); r.henti = null; if (akhir) { kirim(akhir, dugaan); return; }
@@ -66,7 +75,7 @@ const Asisten = () => {
   const ketuk = () => { bukaMulut(); if (k === 'dengar') r.selesai?.(); else if (k === 'pikir') { if (!r.menyimpan) tutup(); /* perubahan jadwal yang sedang disimpan tidak bisa dihentikan */ } else mulai(); };
   const ketukRef = useRef(ketuk); ketukRef.current = ketuk;
   useEffect(() => () => { lepas(); }, [lepas]);
-  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
+  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; r.obrolan = obrolanBaru(); } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
   // Bola hanya ada selama percakapan; saat pergi diberi waktu untuk mengecil dulu.
   const aktif = k !== 'diam' || !!p;
   useEffect(() => { if (aktif) { setHadir(true); document.documentElement.dataset.ksuara = ''; return undefined; } delete document.documentElement.dataset.ksuara; const t = setTimeout(() => setHadir(false), 320); return () => clearTimeout(t); }, [aktif]);

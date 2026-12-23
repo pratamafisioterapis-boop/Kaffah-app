@@ -43,6 +43,10 @@ export const periode = (q, ke, baku) => {
 const pecahNama = (n) => String(n || '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
 const namaSemua = () => new Set([...daftarTerapis().map((t) => t.nama), ...daftarPasien().map((p) => p.full_name)].flatMap(pecahNama));
 const cariTerapis = (q, nama) => { const T = daftarTerapis().map((t) => t.nama); const w = q.split(' '); const cari = (f) => T.find((n) => pecahNama(n).some((x) => x.length > 2 && f(x))); return cari((x) => w.includes(x)) || cari((x) => w.some((y) => y.length > 4 && !nama.has(y) && !DIKENAL.has(y) && jarak(x, y) === 1)); };
+export const cariPasien = (nama) => {
+  const w = pecahNama(nama); if (!w.length) return []; const saring = (f) => daftarPasien().filter((o) => { const x = pecahNama(o.full_name); return w.every((y) => x.some((z) => z === y || (y.length > 3 && z.startsWith(y)) || f(y, z))); });
+  const pas = saring(() => false); return pas.length ? pas : saring((y, z) => y.length > 4 && z.length > 4 && jarak(y, z) === 1);
+};
 const ambil = (o, n) => Object.entries(o).find(([k]) => k === n)?.[1] || 0;
 
 const HALAMAN = [['dashboard', /^(beranda|dashboard|home|halaman depan)$/, 'Beranda'], ['accounting', /^(finance|keuangan|accounting|laporan keuangan)$/, 'Keuangan'], ['daily-recap', /^(rekap harian|daily recap|rekap hari ini|rekap)$/, 'Rekap harian'], ['appointments', /^(kalender|kalender booking|booking|appointment|jadwal)$/, 'Kalender booking'], ['database-patients', /^(database pasien|data pasien|daftar pasien|pasien)$/, 'Database pasien'], ['package-recaps', /^(rekap paket|paket)$/, 'Rekap paket'], ['inventory', /^(stok|stok barang|inventory|inventaris|gudang)$/, 'Stok barang'], ['medical-records', /^(rekam medis)$/, 'Rekam medis'], ['waiting-list', /^(daftar tunggu|waiting list)$/, 'Daftar tunggu'], ['settings', /^(pengaturan|setelan|settings)$/, 'Pengaturan']];
@@ -61,6 +65,7 @@ export const belumPaham = (t) => ({ ucap: `Saya dengar "${t.length > 60 ? `${t.s
 const POLA_WAKTU = new RegExp(`\\b(${[`\\d{1,2} (${BLN.join('|')})( 20\\d\\d)?`, 'tanggal \\d{1,2}', '(minggu|pekan|bulan|tahun) (ini|lalu|kemarin|depan)', '\\d{1,3} (hari|minggu|bulan) (yang )?(lalu|terakhir|lagi|ke depan)', 'se(minggu|bulan) terakhir', `(hari )?(${HARI.join('|')})( (lalu|kemarin|depan|ini))?`, 'hari ini', 'kemarin lusa', 'besok', 'lusa', 'kemarin', 'sekarang', 'tadi', 'nanti', `(bulan )?(${BLN.join('|')})( 20\\d\\d)?`, '(tahun )?20\\d\\d'].join('|')})\\b`, 'g');
 let ingat = null;
 export const lupaTopik = () => { ingat = null; };
+export { HALAMAN };
 export const jawabLokal = async (tanya) => {
   await muatDasar(); const nama = namaSemua(); const q = betulkan(bakukan(tanya).replace(/:/g, ' '), nama);
   const lama = ingat && Date.now() - ingat.pada < 120000 ? ingat.q : null; const inti = q.replace(/^(terus |lalu |dan )?(kalau |kalo |bagaimana dengan |bagaimana kalau |untuk |yang )?/, '').replace(/ (bagaimana|berapa)$/, '').trim();
@@ -136,8 +141,7 @@ const jawab = async (q, nama) => {
   // nama pasien: hanya bila katanya cocok dengan nama yang ada, boleh beda satu huruf ("Santoso" dan "Santosa")
   const sisa = q.replace(BUANG, ' ').replace(/\b\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
   if (sisa.length >= 3 && !T && !BLN.some((b) => sisa.includes(b)) && !/^\d+$/.test(sisa) && !HARI.includes(sisa)) {
-    const w = sisa.split(' '); const saring = (f) => daftarPasien().filter((o) => { const x = pecahNama(o.full_name); return w.every((y) => x.some((z) => z === y || (y.length > 3 && z.startsWith(y)) || f(y, z))); });
-    let cocok = saring(() => false); if (!cocok.length) cocok = saring((y, z) => y.length > 4 && z.length > 4 && jarak(y, z) === 1); if (!cocok.length) return null;
+    const cocok = cariPasien(sisa); if (!cocok.length) return null;
     if (cocok.length > 1) return orang(`Ada *${cocok.length} pasien* dengan nama itu: ${daftar(cocok.map((o) => o.full_name), 4)}. Sebut nama lengkapnya.`);
     const a = await riwayat(cocok[0]); const b = a.berikut;
     return orang(`${cocok[0].full_name} ${a.jumlah ? `sudah *${a.jumlah} kali* terapi, terakhir ${tglUcap(a.akhir.tgl)}${a.akhir.terapis ? ` dengan ${a.akhir.terapis}` : ''}` : 'belum pernah terapi'}.${a.sisa != null ? ` Paketnya sisa ${a.sisa} sesi.` : ''}${b ? ` Booking berikutnya ${tglUcap(b.tgl)} jam ${jam(b.jam)}.` : ' Belum ada booking berikutnya.'}`);
