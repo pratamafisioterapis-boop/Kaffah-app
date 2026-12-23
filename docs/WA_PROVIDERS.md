@@ -80,6 +80,7 @@ boleh teks/file bebas. Banyak SQL function bercabang berdasarkan jendela 24 jam 
 ### C. Asisten AI balasan WhatsApp
 Lihat `docs/WA_AI_ASSISTANT.md` (alur lengkap) dan `docs/AI_KNOWLEDGE_KAFFAH.md` (isi pengetahuan).
 - Logika & pengiriman: `supabase/functions/wa-ai-reply/index.ts`
+  - Home care (22 Des 2026): AI tidak menjawab bisa/tersedia dan tidak menjanjikan slot; hanya menanyakan keluhan dan alamat, lalu menyerahkan ke admin. Bila admin sudah menyatakan penuh hari itu, chat diserahkan diam. Aturan di `supabase/functions/_shared/wa_homecare.ts`, detail di `docs/WA_AI_ASSISTANT.md`.
   - `sendText()` → memilih jalur; `sendTextBablast()` → Bablast; sisanya Watzap `waba_send_message`.
   - `sendImage()` → Watzap `waba_send_image_url`; Bablast hanya teks + tautan.
   - Pemilihan jalur ada di fungsi yang membaca `last.channel` (cari `"jalur AI dimatikan"`).
