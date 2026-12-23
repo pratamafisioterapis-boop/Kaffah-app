@@ -40,6 +40,7 @@ import {
 
 import TherapistCard from './booking/TherapistCard';
 import SlotBookingForm from './booking/SlotBookingForm';
+import SlotHoldForm from '@/components/admin/booking/SlotHoldForm';
 import ManualBookingForm from './booking/ManualBookingForm';
 import BookedSlotDetailModal from './booking/BookedSlotDetailModal';
 import ScheduleTemplateModal from './booking/ScheduleTemplateModal';
@@ -826,17 +827,40 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
           <DialogHeader className="mb-4">
             <DialogTitle>
               {activeModal?.type === 'slot' && 'Booking Slot'}
+              {activeModal?.type === 'hold' && 'Tahan Jadwal'}
               {activeModal?.type === 'manual' && 'Booking Manual'}
               {activeModal?.type === 'detail' && 'Detail Appointment'}
             </DialogTitle>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (
-            <SlotBookingForm
+            <>
+              <div className="mb-4 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveModal({ type: 'hold', data: activeModal.data, date: activeModal.date })}
+                >
+                  Tahan jadwal ini (tanpa booking)
+                </Button>
+              </div>
+              <SlotBookingForm
+                slot={activeModal.data.slot}
+                therapist={activeModal.data.therapist}
+                date={activeModal.date || date}
+                leaveStatus={getModalLeaveStatus()}
+                onClose={closeModal}
+                onSuccess={handleSuccess}
+              />
+            </>
+          )}
+
+          {activeModal?.type === 'hold' && (
+            <SlotHoldForm
               slot={activeModal.data.slot}
               therapist={activeModal.data.therapist}
               date={activeModal.date || date}
-              leaveStatus={getModalLeaveStatus()}
               onClose={closeModal}
               onSuccess={handleSuccess}
             />
