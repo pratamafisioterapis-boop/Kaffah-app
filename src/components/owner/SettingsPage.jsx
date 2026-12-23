@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Plus, Trash2, Save, Loader2, Edit2, AlertCircle,
   Package, MessageCircle, Clock, Gift, CalendarCheck, UserCog,
-  Check, ClipboardPaste, BookOpen, Image as ImageIcon,
+  Check, ClipboardPaste, BookOpen,
   FileText, Upload, X, Tag, FolderTree, Building, HardDrive, FileSpreadsheet,
   ChevronRight, Mail, Globe, LayoutTemplate, MapPin, Wand2, ClipboardList
 } from 'lucide-react';
@@ -12,8 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Switch } from "@/components/ui/switch";
 import { getPatientInfoOptions, createPatientInfoOption, updatePatientInfoOption, deletePatientInfoOption, getOperationalOptions, createOperationalOption, updateOperationalOption, deleteOperationalOption, getCachedClinicId, getBankAccountsWithBalance } from '@/lib/api';
-import { Palette, Wallet, CreditCard, Share2, Users as UsersIcon, Package as PackageIcon, ChevronLeft as BackIcon, Search as SearchIcon } from 'lucide-react';
-import DesignStyleManager from '@/components/owner/DesignStyleManager';
+import { Wallet, CreditCard, Share2, Users as UsersIcon, Package as PackageIcon, ChevronLeft as BackIcon, Search as SearchIcon } from 'lucide-react';
 import ServiceRateManager from '@/components/owner/ServiceRateManager';
 import SoapFirstSettingsPanel from '@/components/owner/SoapFirstSettingsPanel';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
@@ -33,8 +32,6 @@ import {
 
 // Import Managers
 import AccountingCategoryManager from '@/components/owner/AccountingCategoryManager';
-import MediaAssetManager from '@/components/owner/MediaAssetManager';
-import MediaAssetGallery from '@/components/owner/MediaAssetGallery';
 import WhatsAppSettings from '@/components/owner/WhatsAppSettings';
 import DiagnosisServiceManager from '@/components/owner/DiagnosisServiceManager';
 import CaseExplanationReviewManager from '@/components/owner/CaseExplanationReviewManager';
@@ -1162,16 +1159,9 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'package', icon: PackageIcon, label: 'Tipe Paket' },
     ],
   },
-  {
-    label: 'Tampilan & Media',
-    items: [
-      { value: 'design_style', icon: Palette, label: 'Tampilan' },
-      { value: 'media_assets', icon: ImageIcon, label: 'Media' },
-    ],
-  },
 ];
 
-const GROUP_TINT = ['#1677d2', '#12946a', '#0e8fa8', '#d07a12', '#5a6b80'];
+const GROUP_TINT = ['#1677d2', '#12946a', '#0e8fa8', '#d07a12'];
 const kacaOn = () => document.documentElement.dataset.kaca === 'on';
 const watchKaca = (cb) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kaca'] }); return () => o.disconnect(); };
 
@@ -1183,7 +1173,6 @@ const SettingsPage = () => {
   const topRef = React.useRef(null);
   const { userDetails } = useAuth();
   const routerLocation = useLocation();
-  const [reloadGallery, setReloadGallery] = useState(0);
   const [disabledFeatures, setDisabledFeatures] = useState([]);
   const [openGroups, setOpenGroups] = useState(() => {
     const requestedTab = new URLSearchParams(window.location.search).get('tab');
@@ -1254,10 +1243,6 @@ const SettingsPage = () => {
     setShowDetail(detail);
     // Setelah berpindah, mulai dari atas menu, bukan dari posisi gulir sebelumnya.
     requestAnimationFrame(() => { const t = topRef.current; if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); });
-  };
-
-  const handleUploadSuccess = () => {
-    setReloadGallery(prev => prev + 1);
   };
 
   return (
@@ -1372,10 +1357,6 @@ const SettingsPage = () => {
           <TabsContent value="accounting_cats">
             <AccountingCategoryManager />
           </TabsContent>
-          <TabsContent value="media_assets" className="space-y-6">
-            <MediaAssetManager onUploadSuccess={handleUploadSuccess} />
-            <MediaAssetGallery key={reloadGallery} />
-          </TabsContent>
           <TabsContent value="diagnosis_service">
             <DiagnosisServiceManager />
           </TabsContent>
@@ -1402,9 +1383,6 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="soap_first">
             <SoapFirstSettingsPanel />
-          </TabsContent>
-          <TabsContent value="design_style">
-            <DesignStyleManager />
           </TabsContent>
           <TabsContent value="service_rates">
             <ServiceRateManager />
