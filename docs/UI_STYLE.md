@@ -131,6 +131,18 @@ jaringan. Supaya isian salah ditandai di kolomnya, tulis nama label yang sama pe
 - Semua logam cair di layar memakai satu gambar yang dihitung di luar halaman utama, jadi menambah tempat tidak menambah beban.
 - HP tanpa WebGL atau yang tersendat, dan `prefers-reduced-motion`, otomatis memakai gambar diam `public/merkuri.webp`.
 
+**Sapaan pembuka** (`src/components/SplashScreen.jsx`, hanya aplikasi yang dipasang di layar utama). Logam cair membuka jadi cincin di sekeliling foto, lalu fotonya terbang ke tempatnya di aplikasi.
+
+| Peran | Cincin (`METAL`) | Foto mendarat di (`findLanding`) |
+|---|---|---|
+| Owner | `platinum` | tombol berlabel "Pindah akun" |
+| Admin | `biru` | tombol berlabel "Pindah ke akun terapis" |
+| Fisioterapis | `titanium` | pulau sesi (`.pl`), lalu melebar |
+| Lainnya | `biru` | tidak ada, cukup memudar |
+
+- Tempat mendarat dicari dari `aria-label` atau kelas itu. Bila diganti, ubah juga `findLanding`; bila tidak ketemu, sapaan hanya memudar.
+- `prefers-reduced-motion`: sapaan dilewati.
+
 ## Tulisan dan angka
 
 - Ukuran: judul bagian `text-lg font-semibold`, isi `text-sm`, keterangan `text-xs text-slate-500`. Tidak lebih kecil dari 11px.

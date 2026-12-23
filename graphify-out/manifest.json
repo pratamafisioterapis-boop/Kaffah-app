@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "src/App.jsx": {
-    "mtime": 1798067716.9413183,
-    "seen": 1798067985.594634,
-    "ast_hash": "b026b634f6f93ca84c4c5bd0ce000a98",
+    "mtime": 1798069145.616831,
+    "seen": 1798069373.4803548,
+    "ast_hash": "ebef6d7603183697270322ff3813977c",
     "semantic_hash": ""
   },
   "src/components/AppointmentList.jsx": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "src/components/SplashScreen.jsx": {
-    "mtime": 1798067716.9415185,
-    "seen": 1798067985.5946648,
-    "ast_hash": "59d4dd8c40031e800f72a5712954b734",
+    "mtime": 1798069281.6651604,
+    "seen": 1798069373.4807687,
+    "ast_hash": "7170543aa09be188b9468f90045fa20e",
     "semantic_hash": ""
   },
   "src/components/WelcomeMessage.jsx": {
@@ -3252,9 +3252,9 @@
     "semantic_hash": ""
   },
   "src/lib/loadFont.js": {
-    "mtime": 1798046053.2809758,
-    "seen": 1798067985.5954633,
-    "ast_hash": "a98112b5228b81f153b822af9113ced8",
+    "mtime": 1798069145.6174514,
+    "seen": 1798069373.4954295,
+    "ast_hash": "514be4b0c0d1cbe1e41f3e5693e2ec71",
     "semantic_hash": ""
   },
   "src/lib/modalAwalPdfGenerator.js": {
@@ -9246,9 +9246,9 @@
     "semantic_hash": ""
   },
   "docs/UI_STYLE.md": {
-    "mtime": 1798068434.8446646,
-    "seen": 1798068636.414341,
-    "ast_hash": "743af71e2fea5b7e28928c3608d9e39e",
+    "mtime": 1798069313.9865026,
+    "seen": 1798069373.5061853,
+    "ast_hash": "05e6758b83db15883d6a073589dc13d2",
     "semantic_hash": ""
   },
   "src/components/shared/AvatarOrang.jsx": {
@@ -9282,21 +9282,21 @@
     "semantic_hash": ""
   },
   "src/gaya/merkuri/mesin.js": {
-    "mtime": 1798067696.9306707,
-    "seen": 1798067985.5953672,
-    "ast_hash": "f1ee1ac4af0d10d20324f04efdbe0098",
+    "mtime": 1798069145.616499,
+    "seen": 1798069373.4936435,
+    "ast_hash": "fbe085cae37b396a8bfd603bee31765d",
     "semantic_hash": ""
   },
   "src/gaya/merkuri/panggung.js": {
-    "mtime": 1798067696.9276295,
-    "seen": 1798067985.5953681,
-    "ast_hash": "72b909b1c5384ae6ee17440f70b9b7cc",
+    "mtime": 1798069145.6160326,
+    "seen": 1798069373.493646,
+    "ast_hash": "b8702d2e1be8e3fa922c76c54b089634",
     "semantic_hash": ""
   },
   "src/gaya/merkuri/pekerja.js": {
-    "mtime": 1798067696.9292037,
-    "seen": 1798067985.595369,
-    "ast_hash": "5be45a00edf9c489f6f3759650ae5a00",
+    "mtime": 1798069145.6162312,
+    "seen": 1798069373.493648,
+    "ast_hash": "15b2164add9f79140b488e2bc904e521",
     "semantic_hash": ""
   },
   "src/gaya/staf.js": {
