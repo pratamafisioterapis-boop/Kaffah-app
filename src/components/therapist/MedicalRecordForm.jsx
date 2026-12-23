@@ -28,6 +28,8 @@ import { SoapContinuationPrompt, applyProgressNote } from '@/components/therapis
 import QuickFollowUp from '@/components/therapist/QuickFollowUp';
 import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
 import { previousVas, currentProgressVas } from '@/components/therapist/ObjectiveProgressUpdate';
+import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
+import { mergeAnamnesis } from '@/lib/anamnesisStory';
 import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
 import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
@@ -1420,6 +1422,15 @@ if (isCreate) {
                       disabled={sfLocked}
                       subjective={formData.subjective}
                       onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
+                    />
+                  )}
+                  {isKaffahClinic && field.key === 'subjective' && (
+                    // key: rekaman tidak boleh terbawa saat pasien pada form berganti.
+                    <AnamnesisRecorder
+                      key={`${draftKey}:${formData.patient_id || ''}`}
+                      disabled={sfLocked}
+                      storageKey={draftKey && (dailyRecapId || recordId || paramPatientId) ? `${draftKey}:anamnesis` : null}
+                      onApply={(text) => setFormData((prev) => ({ ...prev, subjective: mergeAnamnesis(prev.subjective, text) }))}
                     />
                   )}
                   {isKaffahClinic && field.key === 'subjective' && (
