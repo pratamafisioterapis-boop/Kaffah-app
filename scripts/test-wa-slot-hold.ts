@@ -1,7 +1,7 @@
 // Uji jadwal tahan (supabase/functions/_shared/wa_slot_hold.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-slot-hold.ts
 import assert from "node:assert/strict";
-import { describeHold, holdExpiresAt, holdPhoneMatches, holdUntilReplyExpiry, isHoldUsable } from "../supabase/functions/_shared/wa_slot_hold.ts";
+import { describeHold, holdChatMatches, holdExpiresAt, holdPhoneMatches, holdUntilReplyExpiry, isHoldUsable } from "../supabase/functions/_shared/wa_slot_hold.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -47,6 +47,14 @@ t("teks hold untuk prompt memuat jam, terapis, dan hold_id", () => {
 t("hold 'sampai pasien membalas' berlaku sampai jam jadwalnya, tidak 24 jam", () => {
   const start = new Date("2026-12-26T08:00:00Z");
   assert.equal(holdUntilReplyExpiry(start).toISOString(), "2026-12-26T08:00:00.000Z");
+});
+
+t("hold cocok lewat nomor utama atau nomor tambahan (keluarga)", () => {
+  const h = { patient_phone: "0812-3456-7890", extra_phones: ["0857-1111-2222"] };
+  assert.equal(holdChatMatches(h, "6281234567890"), true);
+  assert.equal(holdChatMatches(h, "6285711112222"), true);
+  assert.equal(holdChatMatches(h, "6289999999999"), false);
+  assert.equal(holdChatMatches({ patient_phone: null, extra_phones: [] }, "6285711112222"), false);
 });
 
 console.log(`\n${n} uji lulus`);

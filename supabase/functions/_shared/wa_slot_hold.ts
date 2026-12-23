@@ -9,6 +9,7 @@ export type SlotHoldRow = {
   duration_minutes: number;
   patient_name: string;
   patient_phone?: string | null;
+  extra_phones?: string[] | null;
   patient_id?: string | null;
   status: string;
   expires_at: string;
@@ -36,6 +37,12 @@ export function holdPhoneMatches(holdPhone: string | null | undefined, waId: str
   const b = String(waId || "").replace(/\D/g, "");
   if (a.length < 9 || b.length < 9) return false;
   return a.slice(-9) === b.slice(-9);
+}
+
+/** Nomor chat cocok dengan nomor utama atau salah satu nomor tambahan (mis. nomor keluarga) di hold. */
+export function holdChatMatches(h: { patient_phone?: string | null; extra_phones?: string[] | null }, waId: string): boolean {
+  if (holdPhoneMatches(h.patient_phone, waId)) return true;
+  return (h.extra_phones || []).some((p) => holdPhoneMatches(p, waId));
 }
 
 /** Teks ringkas untuk prompt agent: jadwal tahan yang dimiliki pasien di chat ini. */

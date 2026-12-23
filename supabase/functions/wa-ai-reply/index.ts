@@ -26,7 +26,7 @@ import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type 
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
-import { holdPhoneMatches, isHoldUsable, describeHold } from "../_shared/wa_slot_hold.ts";
+import { holdChatMatches, isHoldUsable, describeHold } from "../_shared/wa_slot_hold.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -1756,10 +1756,10 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
     case "confirm_slot_hold": {
       const holdId = String(input.hold_id || "");
       const { data: h } = await ctx.admin.from("slot_holds")
-        .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, patient_id, status, expires_at")
+        .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, extra_phones, patient_id, status, expires_at")
         .eq("id", holdId).eq("clinic_id", ctx.clinicId).maybeSingle();
       const mineIds = new Set(await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id));
-      if (!h || !(holdPhoneMatches(h.patient_phone, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id)))) {
+      if (!h || !(holdChatMatches(h, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id)))) {
         return { ok: false, error: "jadwal tahan ini tidak atas nama nomor ini; serahkan ke admin" };
       }
       if (!isHoldUsable(h as any, new Date())) return { ok: false, error: "jadwal tahan sudah tidak berlaku; serahkan ke admin" };
@@ -1784,10 +1784,10 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
     case "release_slot_hold": {
       const holdId = String(input.hold_id || "");
       const { data: h } = await ctx.admin.from("slot_holds")
-        .select("id, patient_phone, patient_id, status")
+        .select("id, patient_phone, extra_phones, patient_id, status")
         .eq("id", holdId).eq("clinic_id", ctx.clinicId).maybeSingle();
       const mineIds = new Set(await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id));
-      if (!h || !(holdPhoneMatches(h.patient_phone, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id)))) {
+      if (!h || !(holdChatMatches(h, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id)))) {
         return { ok: false, error: "jadwal tahan ini tidak atas nama nomor ini" };
       }
       if (h.status !== "active") return { ok: true, note: "jadwal tahan sudah tidak aktif" };
@@ -3598,12 +3598,12 @@ async function slotHoldHint(ctx: Ctx): Promise<string> {
   try {
     const now = new Date();
     const { data } = await ctx.admin.from("slot_holds")
-      .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, patient_id, status, expires_at")
+      .select("id, therapist_id, hold_start, duration_minutes, patient_name, patient_phone, extra_phones, patient_id, status, expires_at")
       .eq("clinic_id", ctx.clinicId).eq("status", "active")
       .gt("expires_at", now.toISOString()).gte("hold_start", now.toISOString()).limit(100);
     const mineIds = new Set(await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id));
     const mine = ((data || []) as any[]).filter((h) => isHoldUsable(h, now)
-      && (holdPhoneMatches(h.patient_phone, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id))));
+      && (holdChatMatches(h, ctx.conv.wa_id) || (h.patient_id && mineIds.has(h.patient_id))));
     if (!mine.length) return "";
     const tids = [...new Set(mine.map((h) => h.therapist_id))];
     const { data: ths } = await ctx.admin.from("physiotherapists").select("id, name").in("id", tids);

@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS public.slot_holds (
   patient_id uuid NULL REFERENCES public.patients(id) ON DELETE SET NULL,
   patient_name text NOT NULL,
   patient_phone text NULL,
+  extra_phones text[] NOT NULL DEFAULT '{}',
   note text NULL,
   hold_mode text NOT NULL DEFAULT 'timed' CHECK (hold_mode IN ('timed', 'until_reply')),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'converted', 'released')),
@@ -259,7 +260,8 @@ CREATE OR REPLACE FUNCTION public.slot_hold_create(
   p_patient_phone text,
   p_note text DEFAULT NULL,
   p_created_by_name text DEFAULT NULL,
-  p_until_reply boolean DEFAULT false
+  p_until_reply boolean DEFAULT false,
+  p_extra_phones text[] DEFAULT '{}'
 ) RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -287,14 +289,15 @@ BEGIN
 
   INSERT INTO public.slot_holds (
     clinic_id, therapist_id, hold_start, duration_minutes, patient_id, patient_name, patient_phone,
-    note, status, expires_at, created_by_name, hold_mode
+    note, status, expires_at, created_by_name, hold_mode, extra_phones
   ) VALUES (
     p_clinic_id, p_therapist_id, p_start, p_duration_minutes, p_patient_id, BTRIM(p_patient_name),
     NULLIF(BTRIM(COALESCE(p_patient_phone, '')), ''), NULLIF(BTRIM(COALESCE(p_note, '')), ''),
     'active',
     -- timed: 24 jam atau jam jadwal, mana yang lebih dulu. until_reply: sampai pasien menyetujui/menolak (atau jam jadwal lewat).
     CASE WHEN p_until_reply THEN p_start ELSE LEAST(now() + interval '24 hours', p_start) END,
-    p_created_by_name, CASE WHEN p_until_reply THEN 'until_reply' ELSE 'timed' END
+    p_created_by_name, CASE WHEN p_until_reply THEN 'until_reply' ELSE 'timed' END,
+    COALESCE(p_extra_phones, '{}')
   )
   RETURNING id INTO v_id;
   RETURN v_id;
@@ -370,8 +373,8 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[], text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.slot_hold_create(uuid, uuid, timestamptz, integer, uuid, text, text, text, text, boolean, text[], text[]) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.slot_hold_release(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.slot_hold_release(uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.slot_hold_convert(uuid, uuid, text, text) FROM PUBLIC, anon, authenticated;

@@ -27,6 +27,7 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
   const [patientSearch, setPatientSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
+  const [extraPhone, setExtraPhone] = useState(''); // nomor WA lain yang mungkin dipakai pasien (mis. keluarga)
   const [untilReply, setUntilReply] = useState(false);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -81,6 +82,7 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
         p_note: note.trim() || null,
         p_created_by_name: userDetails?.full_name || null,
         p_until_reply: untilReply,
+        p_extra_phones: extraPhone.trim() ? [extraPhone.trim()] : [],
       });
       if (error) throw error;
       toast({ title: 'Jadwal ditahan', description: `${startTime} atas nama ${name}. Tidak ada pesan WA yang dikirim.` });
@@ -140,6 +142,12 @@ const SlotHoldForm = ({ slot, therapist, date, onClose, onSuccess }) => {
             <Input placeholder="No. WA (mis. 0812...)" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
           </div>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <Label className="text-xs font-semibold text-slate-500 uppercase">No. WA lain (opsional)</Label>
+        <Input placeholder="mis. nomor keluarga yang biasa chat untuk pasien ini" value={extraPhone} onChange={(e) => setExtraPhone(e.target.value)} />
+        <p className="text-[11px] text-slate-500">Bila pasien atau keluarga chat dari nomor ini, AI tetap mengenali jadwal tahan ini.</p>
       </div>
 
       <div className="space-y-2">
