@@ -23,6 +23,8 @@ import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowu
 import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
+import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
+import { isLateNotice } from "../_shared/wa_late.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -2398,7 +2400,7 @@ function isFaqLike(transcript: string, lastBody: string): boolean {
 
 /** Percakapan home care (pasien minta terapis datang ke rumah) tidak dijawab AI: selalu diserahkan ke admin.
  *  Dicek dari riwayat percakapan terbaru, bukan hanya pesan terakhir ("iya ini suami saya, bisakah hari ini"). */
-const HOMECARE_RE = /home\s?care|homecare|home\s?visit|(datang|dateng|kunjung\w*|visit|panggil\w*|ke)\s*(ke\s*)?rumah(?!\s*sakit)|\bkerumah(?!\s*sakit)|(terapi|fisio|pijat)\s+di\s+rumah|terapis\s+(yang\s+)?(datang|ke)/i;
+// HOMECARE_RE: lihat _shared/wa_homecare.ts (diimpor di atas).
 // Pasien yang tadi menanyakan home care lalu bertanya soal klinik ("Kalau di klinik?") sudah pindah topik: pesan itu
 // boleh dijawab AI. Hanya bila pesan terakhir menyebut klinik dan TIDAK menyebut home care.
 const CLINIC_INTENT_RE = /\b(di|ke|datang(\s+(ke|di))?|kunjungi)\s+(klinik|kaffah)\b|\bklinik(nya)?\b/i;
@@ -2438,7 +2440,8 @@ Tugasmu hanya menanyakan 2 data, dengan bahasa hangat dan sopan (kak/bapak/ibu):
 2. alamat: alamat lengkap tempat kunjungan
 JANGAN menanyakan nama pengirim, nama pasien, atau hubungan pengirim dengan pasien. Bila disebut sendiri di chat, catat saja di field nama_pemesan/hubungan/nama_pasien.
 Aturan:
-- Jawab bahwa home care bisa, lalu tanyakan keluhan dan/atau alamat yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat (alamat yang sudah disebut pasien dianggap ada).
+- JANGAN menjawab apakah layanan home care BISA atau TIDAK, dan JANGAN bilang home care "tersedia", "ada", "penuh", atau "bisa" untuk hari/jam apa pun. Bila pasien bertanya "bisa di rumah?", jawab bahwa jadwalnya akan dicek dulu, lalu tanyakan keluhan dan/atau alamat lengkap yang BELUM ada. Jangan tanya ulang data yang sudah jelas dari riwayat chat (alamat yang sudah disebut pasien dianggap ada).
+- Bila riwayat chat hari ini memuat info dari klinik/admin tentang home care (mis. sudah penuh), jangan bertentangan dengan info itu. Yang mengecek jadwal home care adalah admin, bukan kamu.
 - JANGAN menyebut harga atau biaya. Bila ditanya harga, bilang harganya menyesuaikan dan akan dikabari setelah alamat dan jadwal dicek.
 - Bila klinik SUDAH menjawab harga di riwayat chat, pertanyaan harga itu sudah terjawab: jangan membahasnya panjang dan jangan bilang "dikonfirmasi nanti". Cukup tegaskan singkat sesuai jawaban klinik itu (mis. "untuk biayanya seperti info sebelumnya ya kak, 300rb sudah termasuk semuanya"; bila klinik bilang sudah include semua, artinya termasuk perjalanan), jangan membantah dan jangan menambah biaya baru, lalu lanjut ke data yang belum ada.
 - Balasan HARUS NYAMBUNG dengan chat sebelumnya: tanggapi dulu isi pesan terakhir pasien (jawab pertanyaannya; bila pasien baru menyebut alamat, akui alamatnya sudah dicatat), lalu tanyakan data yang belum ada. Bila klinik sudah menanyakan sesuatu yang belum dijawab pasien (mis. keluhan), ulangi pertanyaan itu dengan halus, jangan seperti memulai chat baru. Jangan mengulang sapaan pembuka ("halo", perkenalan) bila chat sudah berjalan.
@@ -2451,6 +2454,11 @@ Isi field data dengan data dari riwayat chat (kosong "" bila belum ada). "balasa
 
 async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | null> {
   if (ctx.mode !== "live") return null;
+  // Admin sudah menyatakan home care penuh hari ini: jangan dibilang tersedia. Serahkan diam ke admin (null).
+  if (homecareFullOnDay(transcript, witaIsoDay())) {
+    console.log("[wa-ai-reply] home care penuh menurut admin hari ini: diserahkan tanpa balasan");
+    return null;
+  }
   const admin = ctx.admin;
   const { data: st } = await admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
   if (!st?.homecare_intake_enabled) return null;
@@ -2515,7 +2523,13 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
   // "" = diam tanpa serah-terima, supaya balasan YA pasien atas jadwal nanti tetap diproses AI.
   if (row.stage === "waiting_approval") return "";
   const balasan = String(parsed.balasan ?? "").trim();
-  return balasan || null;
+  if (!balasan) return null;
+  // Pagar terakhir: bila model tetap menyatakan home care bisa/tersedia, ganti dengan balasan yang hanya meminta data.
+  if (homecareClaimsAvailable(balasan)) {
+    console.warn("[wa-ai-reply] balasan home care menyatakan tersedia, diganti balasan aman");
+    return HOMECARE_SAFE_REPLY;
+  }
+  return balasan;
 }
 
 // ------------------------------------------------------------------ home care: tombol Telegram (tahap 3)
@@ -4010,6 +4024,10 @@ async function reviewToTelegram(admin: Admin, conversationId: string, messageId:
     let modelTag = "";
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; diserahkan ke admin`, priority: "normal" };
+      reply = "";
+    } else if (isLateNotice(String(msg.body || ""))) {
+      // Pasien mengabari terlambat: AI diam, admin yang mengurus (permintaan owner 23 Des 2026).
+      ctx.handoff = { reason: "Pasien mengabari terlambat; diserahkan ke admin (AI tidak membalas)", priority: "normal" };
       reply = "";
     } else {
       // Konteks sampai pesan ini saja, supaya draf sesuai dengan pesan yang sedang ditinjau.
@@ -6118,6 +6136,11 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
     let reply: string;
     if (!isTextLike(msg.msg_type)) {
       ctx.handoff = { reason: `Pasien mengirim ${msg.msg_type}; AI tidak membaca lampiran`, priority: "normal" };
+      ctx.actions.push({ type: "handoff", ...ctx.handoff });
+      reply = "";
+    } else if (isLateNotice(String(msg.body || ""))) {
+      // Pasien mengabari terlambat: AI diam, admin yang mengurus (permintaan owner 23 Des 2026).
+      ctx.handoff = { reason: "Pasien mengabari terlambat; diserahkan ke admin (AI tidak membalas)", priority: "normal" };
       ctx.actions.push({ type: "handoff", ...ctx.handoff });
       reply = "";
     } else {
