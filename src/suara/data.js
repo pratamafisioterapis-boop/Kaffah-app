@@ -60,7 +60,7 @@ export const slots = async (tgl) => {
 };
 // Booking yang sesinya sudah berjalan, dibayar, atau punya invoice: rekapnya ikut terhapus bila diubah.
 export const sudahJalan = async (id) => (await satu(supabase.from('daily_recaps').select('status, start_time, invoice_created_at, prepaid_at, soap_completed_at').eq('appointment_id', id)))
-  .some((r) => r.start_time || r.invoice_created_at || r.prepaid_at || r.soap_completed_at || (r.status && r.status !== 'pending'));
+  .some((r) => r.start_time || r.invoice_created_at || r.prepaid_at || r.soap_completed_at || ['ongoing', 'completed'].includes(r.status));
 export const satuBooking = async (id) => satu(supabase.from('appointments').select('id, status, appointment_date, therapist_id').eq('id', id).maybeSingle());
 
 const jumlah = (r) => { if (r?.error) throw r.error; return (r?.data || []).reduce((s, x) => s + num(x.amount), 0); };
