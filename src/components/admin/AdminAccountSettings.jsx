@@ -5,12 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Mail, Lock, UserCircle, Upload, Bell, EyeOff } from 'lucide-react';
+import { Loader2, Mail, Lock, UserCircle, Upload, EyeOff } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { isLightLoadClinic, getStoredLightLoadMode, setLightLoadModeEnabled } from '@/lib/lightLoadMode';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
 import { prepareImageForUpload } from '@/lib/imageUpload';
-import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import PageHero from '@/components/shared/PageHero';
 import { validatePassword, PASSWORD_HINT } from '@/lib/passwordPolicy';
 
@@ -178,11 +177,6 @@ const AdminAccountSettings = () => {
           <Button onClick={handleUpdatePassword} disabled={savingPassword} className="bg-app-accent">
             {savingPassword && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan Password
           </Button>
-        </div>
-
-        <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
-          <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Bell className="w-4 h-4" /> Notifikasi Push</h3>
-          <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.admin} />
         </div>
       </div>
 
