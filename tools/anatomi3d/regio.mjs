@@ -1,0 +1,93 @@
+// Struktur yang masuk ke tiap model regio (sisi kanan tubuh). Nama = nama struktur Z-Anatomy tanpa akhiran _r.
+// pusat/radius dalam cm (koordinat atlas: +Y atas, +Z depan, kanan pasien = X negatif).
+// Segitiga di luar radius dibuang. halus = berapa kali segitiga dibelah agar perubahan patologi mulus.
+const s = (t) => t.trim().split(/\s+/);
+
+export const REGIO = {
+  lumbal: {
+    pusat: [0, 100.5, 2.5], radius: 11,
+    struktur: s(`vertebra_l2 vertebra_l3 vertebra_l4 vertebra_l5 sacrum
+      intervertebral_disc_l2_l3 intervertebral_disc_l3_l4 intervertebral_disc_l4_l5 intervertebral_disc_l5_s1
+      nucleus_pulposus_l2_l3 nucleus_pulposus_l3_l4 nucleus_pulposus_l4_l5 nucleus_pulposus_l5_s1
+      cauda_equina anterior_longitudinal_ligament posterior_longitudinal_ligament ligamenta_flava
+      supraspinous_ligament interspinous_ligaments`),
+    halus: { intervertebral_disc_l4_l5: 1, intervertebral_disc_l5_s1: 1 },
+  },
+  servikal: {
+    pusat: [0, 147, 2.5], radius: 9,
+    struktur: s(`vertebra_c3 vertebra_c4 vertebra_c5 vertebra_c6 vertebra_c7 vertebra_t1
+      intervertebral_disc_c3_c4 intervertebral_disc_c4_c5 intervertebral_disc_c5_c6 intervertebral_disc_c6_c7 intervertebral_disc_c7_t1
+      nucleus_pulposus_c3_c4 nucleus_pulposus_c4_c5 nucleus_pulposus_c5_c6 nucleus_pulposus_c6_c7 nucleus_pulposus_c7_t1
+      white_matter_of_spinal_cord_2 spinal_ganglion anterior_root_of_spinal_nerve posterior_root_of_spinal_nerve
+      roots_of_brachial_plexus superior_trunk_of_brachial_plexus middle_trunk_of_brachial_plexus inferior_trunk_of_brachial_plexus
+      anterior_longitudinal_ligament posterior_longitudinal_ligament ligamenta_flava interspinous_ligaments nuchal_ligament`),
+    halus: { intervertebral_disc_c5_c6: 1, intervertebral_disc_c6_c7: 1 },
+  },
+  bahu: {
+    pusat: [-15, 138, 1], radius: 14,
+    struktur: s(`humerus scapula clavicle glenoid_labrum articular_capsule_of_glenohumeral_joint
+      coraco_acromial_ligament coracohumeral_ligament acromioclavicular_ligament conoid_ligament trapezoid_ligament
+      supraspinatus_muscle infraspinatus_muscle teres_minor_muscle subscapularis_muscle long_head_of_biceps_brachii
+      acromial_part_of_deltoid_muscle clavicular_part_of_deltoid_muscle scapular_spinal_part_of_deltoid_muscle
+      subacromial_bursa subdeltoid_bursa suprascapular_nerve axillary_nerve`),
+    halus: { supraspinatus_muscle: 1, subacromial_bursa: 1 },
+  },
+  siku: {
+    pusat: [-23, 109, 2], radius: 12,
+    struktur: s(`humerus radius ulna annular_ligament_of_radius radial_collateral_ligament ulnar_collateral_ligament
+      articular_capsule_of_elbow_joint
+      extensor_carpi_radialis_brevis extensor_carpi_radialis_longus extensor_digitorum extensor_digiti_minimi
+      humeral_head_of_extensor_carpi_ulnaris ulnar_head_of_extensor_carpi_ulnaris anconeus_muscle supinator
+      superficial_head_of_pronator_teres deep_head_of_pronator_teres flexor_carpi_radialis palmaris_longus_muscle humero_ulnar_head_of_flexor_digitorum_superficialis
+      humeral_head_of_flexor_carpi_ulnaris ulnar_head_of_flexor_carpi_ulnaris
+      ulnar_nerve median_nerve radial_nerve deep_branch_of_radial_nerve superficial_branch_of_radial_nerve`),
+    halus: { extensor_carpi_radialis_brevis: 1, superficial_head_of_pronator_teres: 1, flexor_carpi_radialis: 1 },
+  },
+  tangan: {
+    pusat: [-27, 82.5, 8.5], radius: 15,
+    struktur: s(`radius ulna scaphoid_bone lunate_bone triquetrum_bone pisiform_bone trapezium_bone trapezoid_bone capitate_bone hamate_bone
+      first_metacarpal_bone second_metacarpal_bone third_metacarpal_bone fourth_metacarpal_bone fifth_metacarpal_bone
+      proximal_phalanx_of_first_finger_of_hand proximal_phalanx_of_second_finger_of_hand proximal_phalanx_of_third_finger_of_hand proximal_phalanx_of_fourth_finger_of_hand proximal_phalanx_of_fifth_finger_of_hand
+      middle_phalanx_of_second_finger_of_hand middle_phalanx_of_third_finger_of_hand middle_phalanx_of_fourth_finger_of_hand middle_phalanx_of_fifth_finger_of_hand
+      distal_phalanx_of_first_finger_of_hand distal_phalanx_of_second_finger_of_hand distal_phalanx_of_third_finger_of_hand distal_phalanx_of_fourth_finger_of_hand distal_phalanx_of_fifth_finger_of_hand
+      flexor_retinaculum_of_wrist extensor_retinaculum_of_wrist
+      median_nerve common_palmar_digital_branches_of_median_nerve proper_palmar_digital_branches_of_median_nerve palmar_branch_of_median_nerve
+      flexor_digitorum_profundus humero_ulnar_head_of_flexor_digitorum_superficialis flexor_pollicis_longus flexor_carpi_radialis
+      abductor_pollicis_longus extensor_pollicis_brevis extensor_pollicis_longus tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis
+      abductor_pollicis_brevis opponens_pollicis_muscle superficial_head_of_flexor_pollicis_brevis
+      superficial_branch_of_radial_nerve`),
+    halus: { flexor_retinaculum_of_wrist: 1, tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 1 },
+  },
+  panggul: {
+    pusat: [-8, 87.5, 1.5], radius: 15,
+    struktur: s(`hip_bone femur sacrum acetabular_labrum articular_capsule_of_hip_joint ligament_of_head_of_femur
+      piriformis_muscle superior_gemellus_muscle inferior_gemellus_muscle obturator_internus quadratus_femoris_muscle
+      gluteus_medius_muscle gluteus_minimus_muscle gluteus_maximus_muscle
+      sciatic_nerve sacrotuberous_ligament sacrospinous_ligament
+      trochanteric_bursa_of_gluteus_maximus_muscle trochanteric_bursa_of_gluteus_medius_muscle subcutaneous_trochanteric_bursa`),
+    halus: { trochanteric_bursa_of_gluteus_maximus_muscle: 1 },
+  },
+  lutut: {
+    pusat: [-7.7, 43.5, 2.5], radius: 12,
+    struktur: s(`femur tibia fibula patella medial_meniscus lateral_meniscus anterior_cruciate_ligament posterior_cruciate_ligament
+      superficial_part_of_tibial_collateral_ligament deep_part_of_tibial_collateral_ligament fibular_collateral_ligament transverse_ligament_of_knee
+      medial_patellar_retinaculum lateral_patellar_retinaculum articular_capsule_of_knee_joint infrapatellar_fat_pad
+      rectus_femoris_muscle vastus_medialis_muscle vastus_lateralis_muscle iliotibial_tract
+      suprapatellar_bursa deep_infrapatellar_bursa subcutaneous_prepatellar_bursa anserine_bursa`),
+    halus: { medial_meniscus: 2, lateral_meniscus: 1, superficial_part_of_tibial_collateral_ligament: 1, rectus_femoris_muscle: 0 },
+  },
+  kaki: {
+    pusat: [-8.5, 7, 4], radius: 17,
+    struktur: s(`tibia fibula talus calcaneus navicular_bone cuboid_bone medial_cuneiform_bone intermediate_cuneiform_bone lateral_cuneiform_bone
+      first_metatarsal_bone second_metatarsal_bone third_metatarsal_bone fourth_metatarsal_bone fifth_metatarsal_bone
+      proximal_phalanx_of_first_finger_of_foot proximal_phalanx_of_second_finger_of_foot proximal_phalanx_of_third_finger_of_foot proximal_phalanx_of_fourth_finger_of_foot proximal_phalanx_of_fifth_finger_of_foot
+      middle_phalanx_of_second_finger_of_foot middle_phalanx_of_third_finger_of_foot middle_phalanx_of_fourth_finger_of_foot middle_phalanx_of_fifth_finger_of_foot
+      distal_phalanx_of_first_finger_of_foot distal_phalanx_of_second_finger_of_foot distal_phalanx_of_third_finger_of_foot distal_phalanx_of_fourth_finger_of_foot distal_phalanx_of_fifth_finger_of_foot
+      anterior_talofibular_ligament calcaneofibular_ligament posterior_talofibular_ligament anterior_tibiofibular_ligament
+      tibionavicular_ligament tibiocalcaneal_ligament posterior_tibiotalar_ligament interosseous_membrane_of_leg
+      calcaneal_tendon soleus_muscle lateral_head_of_gastrocnemius medial_head_of_gastrocnemius
+      plantar_aponeurosis flexor_digitorum_brevis abductor_hallucis abductor_digiti_minimi_of_foot
+      fibularis_longus_muscle fibularis_brevis_muscle subtendinous_calcaneal_bursa tibial_nerve`),
+    halus: { anterior_talofibular_ligament: 3, calcaneofibular_ligament: 2, posterior_talofibular_ligament: 1, plantar_aponeurosis: 2 },
+  },
+};
