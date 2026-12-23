@@ -1,11 +1,13 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ThemeProvider } from '@/contexts/ThemeContext';
-import SplashScreen, { SPLASH_BACKDROP } from "@/components/SplashScreen";
+import SplashScreen from "@/components/SplashScreen";
 import Loader from "@/components/shared/Loader";
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { AuthProvider, useAuth } from '@/contexts/SupabaseAuthContext';
 import Gaya from '@/gaya/Gaya';
+import { diStaf } from '@/gaya/staf';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import TanyaSuara from '@/suara/TanyaSuara';
 import { Toaster } from '@/components/ui/toaster';
 import ConfirmHost from '@/components/shared/ConfirmHost';
@@ -143,7 +145,9 @@ const HomeRoute = () => {
 };
 
 // Loading Component
-const LoadingFallback = () => (
+const adaSesi = () => { try { return !!localStorage.getItem('kaffah-auth-token'); } catch { return false; } };
+// Halaman staf (dan pintu masuknya bila sudah pernah login) memakai Merkuri; halaman publik tetap.
+const LoadingFallback = () => (diStaf() || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
   <div
     className="fixed inset-0 flex flex-col items-center justify-center z-50 bg-slate-50 bg-cover bg-center bg-no-repeat"
     style={{ backgroundImage: "url('/loading-bg.jpg')" }}
@@ -156,7 +160,7 @@ const LoadingFallback = () => (
       </div>
     </div>
   </div>
-);
+));
 
 // Auth Error Boundary
 class AuthErrorBoundary extends React.Component {
@@ -317,16 +321,7 @@ const AppSplashGate = () => {
 
   if (!showSplash) {
     if (isPWA && hasStoredSession && !settled) {
-      return (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 999999,
-            background: SPLASH_BACKDROP,
-          }}
-        />
-      );
+      return <LayarMuat zIndex={999999} />;
     }
     return null;
   }

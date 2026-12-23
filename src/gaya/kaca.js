@@ -1,3 +1,4 @@
+import { diStaf } from './staf';
 import { watch, count, startGerak, fresh, asal } from './gerak';
 const root = document.documentElement;
 const CHROME = !!window.chrome && CSS.supports('backdrop-filter', 'url(#a)');
@@ -56,7 +57,6 @@ const page = () => {
 };
 
 // Gaya kaca hanya untuk halaman staf. Landing, booking pasien, login, dan portal pasien tetap seperti semula.
-const STAF = /^\/(owner|admin|therapist|super-admin|rotasi|pemilih|pemilih-dpc|konversi-dokter|relawan|inbox|follow-up)(\/|$)/;
 let mulai = false;
 const nyalakan = () => {
   if (mulai) return; mulai = true;
@@ -69,7 +69,7 @@ const nyalakan = () => {
 };
 /** Dipanggil tiap alamat berubah (lihat Gaya.jsx). */
 export const aturGaya = (alamat) => {
-  const staf = STAF.test(alamat);
+  const staf = diStaf(alamat);
   if (!staf) { for (const k of ['kaca', 'ktg', 'kperan', 'khal', 'kturun', 'kaside']) delete root.dataset[k]; return; }
   root.dataset.kaca = 'on'; root.dataset.ktg = 'pulau';
   root.dataset.kperan = /^\/(therapist|admin\/as-therapist)(\/|$)/.test(alamat) ? 'terapis' : alamat.split('/')[1];

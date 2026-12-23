@@ -1,0 +1,24 @@
+/* Loading gaya Merkuri: tetesan logam cair (besar) dan dua tetes yang menyatu (di tombol). */
+.mrk { position: relative; display: block; flex: none; }
+.mrk > :is(img, canvas) { position: absolute; inset: var(--mrk-luar, 0px); width: calc(100% - 2 * var(--mrk-luar, 0px)); height: calc(100% - 2 * var(--mrk-luar, 0px)); max-width: none; pointer-events: none; }
+.mrk > canvas { opacity: 0; }
+.mrk[data-hidup] > canvas { opacity: 1; }
+.mrk[data-hidup] > img { visibility: hidden; }
+.mrk[data-diam] > img { animation: mrk-napas 1.8s ease-in-out infinite alternate; }
+@keyframes mrk-napas { from { transform: rotate(-8deg) scale(.9); } to { transform: rotate(8deg) scale(1.02); } }
+/* Muncul sedikit terlambat: pemuatan yang sekejap tidak berkedip. */
+.mrk-lembut { animation: mrk-muncul .25s ease .1s both; }
+@keyframes mrk-muncul { from { opacity: 0; } }
+.mrk-layar { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(245 245 247); }
+
+.tts { overflow: visible; }
+.tts circle { fill: currentColor; transform-box: fill-box; transform-origin: center; animation: tts-kiri .95s cubic-bezier(.5, 0, .5, 1) infinite alternate; }
+.tts circle + circle { animation-name: tts-kanan; }
+@keyframes tts-kiri { from { transform: translateX(0); } to { transform: translateX(-6.2px) scale(.84); } }
+@keyframes tts-kanan { from { transform: translateX(0); } to { transform: translateX(7.6px) scale(.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .mrk > img, .mrk-lembut { animation: none !important; }
+  .tts circle { animation: tts-redup 1.2s ease-in-out infinite alternate !important; transform: translateX(-6.2px) scale(.84); }
+  .tts circle + circle { transform: translateX(7.6px) scale(.6); }
+  @keyframes tts-redup { to { opacity: .35; } }
+}

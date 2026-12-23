@@ -1,7 +1,8 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading, userDetails, isSwitching } = useAuth();
@@ -14,9 +15,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (loading || isSwitching || detailsStale) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-app-accent" />
-      </div>
+      <LayarMuat />
     );
   }
 

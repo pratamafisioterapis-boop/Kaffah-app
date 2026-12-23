@@ -112,10 +112,23 @@ jaringan. Supaya isian salah ditandai di kolomnya, tulis nama label yang sama pe
 
 | Keadaan | Pola |
 |---|---|
-| Memuat | halaman: `PageSkeleton`; bagian: `Loader2` dengan `animate-spin text-app-accent-bright` |
+| Memuat | selalu gaya Merkuri (logam cair), lihat di bawah |
 | Kosong | ikon 48px `text-slate-300` dan satu kalimat ("Belum ada paket") |
 | Gagal | `toast` merah; data lama jangan dikosongkan |
 | Berisi | isi biasa |
+
+**Memuat: Merkuri** (`src/gaya/merkuri/`). Jangan membuat pemutar atau kerangka abu sendiri.
+
+| Tempat | Tulis | Hasil |
+|---|---|---|
+| Satu layar (cek login, buka aplikasi) | `<LayarMuat />` dari `@/gaya/merkuri/Merkuri` | logam cair besar, latar abu muda |
+| Pindah menu (`Suspense`) | `<PageSkeleton />` | logam cair 136px dan "Memuat" |
+| Kartu, tabel, isi dialog | `<Loader2 className="w-8 h-8 animate-spin" />` | logam cair 64px |
+| Tombol dan baris tulisan | `<Loader2 className="w-4 h-4 mr-2 animate-spin" />` | dua tetes sewarna tulisan |
+
+- `Loader2` tetap diimpor dari `lucide-react`; `src/gaya/lucide.js` yang menggantinya, hanya di halaman staf. Halaman publik memakai ikon asli.
+- Semua logam cair di layar memakai satu gambar yang dihitung di luar halaman utama, jadi menambah tempat tidak menambah beban.
+- HP tanpa WebGL atau yang tersendat, dan `prefers-reduced-motion`, otomatis memakai gambar diam `public/merkuri.webp`.
 
 ## Tulisan dan angka
 

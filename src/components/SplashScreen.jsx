@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/SupabaseAuthContext";
 import { supabase } from "@/lib/customSupabaseClient";
 
-// Shared with App.jsx, which covers the screen with the same backdrop (white) while the
-// session is being checked, so there is no colour jump when the splash starts.
-export const SPLASH_BACKDROP = '#ffffff';
+// Same as .mrk-layar, which covers the screen while the session is being checked, so there is
+// no colour jump when the splash starts.
+const SPLASH_BACKDROP = '#f5f5f7';
 
 const dailyQuotes = [
   "🤲 Semoga Allah mudahkan setiap ikhtiar hari ini.",

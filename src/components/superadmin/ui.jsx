@@ -1,5 +1,5 @@
 import React from 'react';
-import { Inbox } from 'lucide-react';
+import { Inbox, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Dialog di layar sempit tampil sebagai panel yang naik dari bawah, di layar
@@ -55,7 +55,7 @@ export const EmptyState = ({ title, children, icon: Icon = Inbox }) => (
 
 export const Spinner = () => (
   <div className="flex justify-center py-16" role="status" aria-label="Memuat">
-    <div className="w-8 h-8 rounded-full border-[3px] border-app-soft border-t-app-accent animate-spin" />
+    <Loader2 className="w-8 h-8 animate-spin text-app-accent" />
   </div>
 );
 
