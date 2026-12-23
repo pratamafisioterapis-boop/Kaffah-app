@@ -7,19 +7,18 @@ import { clearSlotsByDateCache } from '@/lib/slotsByDate';
 import { clinicWallToDate } from '@/lib/clinicTime';
 import { hariIni, muatDasar, daftarTerapis, daftarPasien, namaTerapis as namaT, booking, slotKosong, sudahJalan, satuBooking } from './data';
 import { periode, tglUcap, hariUcap, daftar, jamUcap } from './lokal';
+import { bakukan, jarak } from './bahasa';
 
-const ANGKA = { satu: 1, dua: 2, tiga: 3, empat: 4, lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10, sebelas: 11 };
-const rapi = (t) => ` ${t.toLowerCase().replace(/(\d)[.:](\d\d)/g, '$1:$2').replace(/[?!,;]|\.(?!\d)/g, ' ').replace(/\b(dua belas)\b/g, '12').replace(/\b(satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas)\b/g, (x) => ANGKA[x]).replace(/\s+/g, ' ').trim()} `;
+const rapi = (t) => ` ${bakukan(t)} `;
 export const bacaJam = (t) => {
   const q = rapi(t); let h, m = 0, w; let x = q.match(/setengah (\d{1,2})( (pagi|siang|sore|malam))?/);
   if (x) { h = +x[1] - 1; m = 30; w = x[3]; } else { x = q.match(/(\d{1,2}):(\d\d)( (pagi|siang|sore|malam))?/) || q.match(/(?:jam|pukul) (\d{1,2}) (00|15|30|45)( (pagi|siang|sore|malam))?/); if (x) { h = +x[1]; m = +x[2]; w = x[4]; } else { x = q.match(/(?:jam|pukul) (\d{1,2})( (pagi|siang|sore|malam))?/) || q.match(/ (\d{1,2}) (pagi|siang|sore|malam)/); if (!x) return null; h = +x[1]; w = x[3] || (/pagi|siang|sore|malam/.test(x[2] || '') ? x[2].trim() : ''); } }
   if (h < 12 && (/sore|malam/.test(w || '') || (w === 'siang' && h < 6) || (!w && h < 8))) h += 12; if (h > 23 || m > 59) return null; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
-const POLA_TGL = /\b(hari ini|besok|lusa|nanti|(minggu|pekan|bulan) (ini|depan)|(hari )?(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)( depan| ini)?|tanggal \d{1,2}( (januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember))?|\d{1,2} (januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember))\b/g;
+const POLA_TGL = /\b(hari ini|\d{1,2} (hari|minggu) lagi|besok|lusa|nanti|(minggu|pekan|bulan) (ini|depan)|(hari )?(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)( depan| ini)?|tanggal \d{1,2}( (januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember))?|\d{1,2} (januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember))\b/g;
 const POLA_JAM = /\b((jam|pukul) )?(setengah \d{1,2}|\d{1,2}:\d\d|(jam|pukul) \d{1,2}( (00|15|30|45))?|\d{1,2}(?= (pagi|siang|sore|malam)))( (pagi|siang|sore|malam))?\b/g;
-const ISI = /\b(tolong|coba|mohon|minta|saya|aku|mau|ingin|buat|buatkan|bikin|bikinkan|tambah|tambahkan|jadwalkan|daftarkan|bookingkan|booking|book|bookingan|jadwal|jadwalnya|janji|appointment|terapi|sesi|pasien|atas|nama|untuk|buat|bapak|ibu|pak|bu|kak|mbak|mas|dengan|sama|oleh|terapis|fisio|di|ke|pada|dari|jadi|menjadi|yang|itu|ini|nya|batalkan|dibatalkan|batal|cancel|canceled|cancelled|cancelkan|hapus|hapuskan|delete|reschedule|rescheduled|pindah|pindahkan|dipindahkan|ganti|gantikan|ubah|geser|undur|undurkan|majukan|ulang|hari|jam|pukul|dong|ya|saja|aja|dan|lalu|kan|deh|nih)\b/g;
+const ISI = /\b(tolong|coba|mohon|minta|saya|aku|mau|ingin|buat|buatkan|bikin|bikinkan|tambah|tambahkan|masukkan|jadwalkan|daftarkan|bookingkan|booking|book|bookingan|jadwal|jadwalnya|janji|appointment|terapi|sesi|pasien|atas|nama|untuk|buat|bapak|ibu|pak|bu|kak|mbak|mas|dengan|sama|oleh|terapis|fisio|di|ke|pada|dari|jadi|menjadi|yang|itu|ini|nya|batalkan|dibatalkan|batal|cancel|canceled|cancelled|cancelkan|hapus|hapuskan|delete|reschedule|rescheduled|pindah|pindahkan|dipindahkan|ganti|gantikan|ubah|geser|undur|undurkan|majukan|ulang|hari|jam|pukul|dong|ya|saja|aja|dan|lalu|kan|deh|nih|oke|halo|hai|bisa|minta|kita|kami|klinik|nanti|langsung|sekalian)\b/g;
 const kataNama = (n) => String(n || '').toLowerCase().split(/[^a-z']+/).filter(Boolean);
-const jarak = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const s = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = s; } } return d[b.length]; };
 const cocok = (kata, nama, longgar) => { const n = kataNama(nama); return kata.every((k) => n.some((x) => x === k || (k.length > 3 && x.startsWith(k)) || (longgar && k.length > 3 && x.length > 3 && jarak(k, x) <= (k.length > 6 ? 2 : 1)))); };
 const saringNama = (kata, a, f) => { if (!kata.length) return []; const p = a.filter((x) => cocok(kata, f(x), false)); return p.length ? p : a.filter((x) => cocok(kata, f(x), true)); };
 const terapisDari = (q, wajibPenanda) => { const T = daftarTerapis(); const cari = (w) => T.find((t) => kataNama(t.nama).some((x) => x.length > 2 && (x === w || (w.length > 3 && jarak(w, x) <= 1)))); const m = q.match(/\b(?:dengan|sama|oleh|terapis)\s+(?:terapis |kak |mbak |mas |pak |bu )?([a-z]{3,})/); const a = m && cari(m[1]); if (a) return { id: a.id, kata: m[1] }; if (wajibPenanda) return null; for (const w of q.split(' ')) if (w.length > 3) { const t = cari(w); if (t) return { id: t.id, kata: w }; } return null; };
@@ -32,19 +31,22 @@ const SETUJU = 'ya|iya|yoi|oke|ok|okay|betul|benar|setuju|lanjut|lanjutkan|yakin
 // Setuju hanya bila seluruh ucapannya memang persetujuan; "ya tapi jam 4" adalah koreksi.
 const ya = (q, aksi) => new RegExp(`^( (${SETUJU}${aksi ? `|${KERJA[aksi]}` : ''}|saja|aja|dong|deh|saya|sebagai tamu|sudah))+ $`).test(q) && new RegExp(` (${SETUJU}${aksi ? `|${KERJA[aksi]}` : ''}) `).test(q);
 export const jawabYa = (t) => { const q = rapi(t); return ya(q) ? true : TIDAK.test(q) ? false : null; };
-export const mauSelesai = (t) => /^ (sudah |oke |ya )?(selesai|cukup|tutup|makasih|terima kasih|itu saja|sudah)( ya| dulu| kaffah| sudah)? $/.test(rapi(t));
+export const mauSelesai = (t) => /^ (sudah |oke |ya )?(selesai|cukup|tutup|makasih|terima kasih|itu saja|sudah|(tidak|nggak|enggak|gak|ga)( ada)?( lagi)?)( ya| dulu| kaffah| sudah)? $/.test(rapi(t));
 const TIDAK = /^ (tidak|nggak|enggak|ngga|gak|ga|engga|jangan|stop|tidak jadi|urung)\b/;
 const KE = { pertama: 0, 1: 0, kedua: 1, 2: 1, ketiga: 2, 3: 2, keempat: 3, 4: 3 };
 
 const kenali = (q) => {
+  if (/\b(halaman|menu)\b/.test(q) || /\b(tahu|lihat|cek|tanya|bacakan|sebutkan|tampilkan|kasih)\b/.test(q)) return null;
   if (/\b(berapa|siapa|kapan|apakah|apa saja)\b/.test(q)) return null;
   // "Booking yang dibatalkan bulan ini" adalah pertanyaan, bukan perintah.
   if (/\b(dibatalkan|dipindahkan|batal|canceled|cancelled|rescheduled)\b/.test(q) && /\b(ini|lalu|kemarin)\b/.test(q) && !kataSisa(q).length) return null;
   if (/\b(hapus|hapuskan|delete)\b/.test(q)) return 'hapus';
   if (/\b(reschedule|rescheduled|pindah|pindahkan|dipindahkan|undur|undurkan|majukan|geser|jadwal ulang)\b/.test(q) || /\b(ganti|ubah)\b.*\b(jadwal|jam|hari|booking)/.test(q)) return 'pindah';
   if (/\b(batalkan|dibatalkan|batal|cancel|canceled|cancelled|cancelkan)\b/.test(q)) return 'batal';
-  if (/\b(jadwalkan|daftarkan|bookingkan)\b/.test(q) || /\b(buat|buatkan|bikin|bikinkan|tambah|tambahkan|mau|book)\b.*\b(booking|jadwal|janji|appointment)\b/.test(q)) return 'buat';
-  if (/^ (tolong )?(booking|book)\b/.test(q)) { const t = terapisDari(q, true); if (saringNama(kataSisa(q, t?.kata), daftarPasien(), (p) => p.full_name).length || (kataSisa(q, t?.kata).length && bacaJam(q) && tanggal(q)?.tgl)) return 'buat'; }
+  if (/\b(jadwalkan|daftarkan|bookingkan)\b/.test(q) || /\b(buat|buatkan|bikin|bikinkan|tambah|tambahkan|book)\b.*\b(booking|jadwal|janji|appointment)\b/.test(q) || /\bmau (booking|janji)\b/.test(q)) return 'buat';
+  if (/^ (tolong )?(booking|book|masukkan)\b/.test(q)) { const t = terapisDari(q, true); if (saringNama(kataSisa(q, t?.kata), daftarPasien(), (p) => p.full_name).length || (kataSisa(q, t?.kata).length && bacaJam(q) && tanggal(q)?.tgl)) return 'buat'; }
+  // "Budi besok jam 10": nama yang terdaftar, tanggal, dan jam lengkap. Tetap ditanya setuju atau tidak.
+  if (!/\bjadwal\b/.test(q) && bacaJam(q) && tanggal(q)?.tgl >= hariIni()) { const t = terapisDari(q, true); const w = kataSisa(q, t?.kata); if (w.length && daftarPasien().some((p) => cocok(w, p.full_name, false))) return 'buat'; }
   return null;
 };
 // Kalimat terakhir saja, yaitu pertanyaannya.

@@ -5,6 +5,7 @@ import { clinicHm, clinicToday, clinicWallToDate, clinicYmd } from '@/lib/clinic
 import { getOwnerIncome, getAdminIncome, getPatientIncomeFromPackages, getOwnerExpenditures, getAdminExpenses, getBepFinancials } from '@/lib/api';
 
 export const hariIni = () => clinicToday();
+export const jamKini = () => clinicHm();
 export const geser = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 export const polos = (n) => (n ? String(n).split(',')[0].replace(/\s+(S|M)\.[A-Za-z.]+.*$/, '').trim() : n); // tanpa gelar, enak dibacakan
 const num = (x) => Number(x) || 0;

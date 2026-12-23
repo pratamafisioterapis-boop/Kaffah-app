@@ -79,6 +79,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Semua di `src/suara/`; hanya dimuat di `/owner/...` saat login sebagai owner. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan, `aksi.js` booking), suara memakai kemampuan browser.
 - `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
 - Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
+- Ragam ucapan (logat, "-nya", "batalin", salah dengar, angka) disamakan dulu di `bahasa.js`; kata baru ditambahkan di sana, bukan di tiap aturan. Kata pelengkap yang boleh diabaikan ada di `ISIAN` (`lokal.js`).
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib disetujui dengan ucapan, dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
 ## Deploy edge function (WAJIB: selalu dari `main`)

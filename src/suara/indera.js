@@ -5,13 +5,15 @@ export const punyaTelinga = () => !!Web();
 // Chrome Android kadang mengulang kalimat dari awal di tiap hasil, jadi hasil yang memuat hasil sebelumnya menggantikannya.
 export const sambung = (a) => a.reduce((s, x) => { const t = x.trim(); if (!t) return s; if (!s) return t; const k = s.toLowerCase(), l = t.toLowerCase(); return l.startsWith(k) ? t : k.endsWith(l) ? s : `${s} ${t}`; }, '');
 
-// cb: onTeks(teks, selesai), onHenti(alasan). Mengembalikan fungsi berhenti.
+// cb: onTeks(teks, selesai, dugaanLain), onHenti(alasan). Mengembalikan fungsi berhenti.
 export const dengar = (cb) => {
   const C = Web(); let r, teks = '', tutup = false, diminta = false, ulang = 0;
   const usai = (a) => { if (!tutup) { tutup = true; cb.onHenti(a); } };
   const buat = () => {
-    r = new C(); r.lang = 'id-ID'; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
-    r.onresult = (e) => { if (tutup) return; const h = [...e.results]; teks = sambung(h.map((x) => x[0].transcript)); cb.onTeks(teks, h.every((x) => x.isFinal)); };
+    r = new C(); r.lang = 'id-ID'; r.interimResults = true; r.maxAlternatives = 4; r.continuous = !/Android/i.test(navigator.userAgent);
+    r.onresult = (e) => { if (tutup) return; const h = [...e.results]; teks = sambung(h.map((x) => x[0].transcript)); const tetap = h.every((x) => x.isFinal);
+      // Dugaan lain dari pengenal suara, dipakai bila dugaan pertamanya tidak dipahami.
+      cb.onTeks(teks, tetap, tetap && h.length === 1 ? [...h[0]].slice(1).map((x) => x.transcript.trim()).filter(Boolean) : []); };
     r.onerror = (e) => { if (e.error !== 'no-speech' && e.error !== 'aborted') usai(e.error); };
     r.onend = () => { if (!tutup && !diminta && !teks && ulang < 2) { ulang += 1; setTimeout(() => { if (!tutup && !diminta) buat(); }, 120); return; } usai('stopped'); };
     try { r.start(); } catch { queueMicrotask(() => usai('gagal')); }
