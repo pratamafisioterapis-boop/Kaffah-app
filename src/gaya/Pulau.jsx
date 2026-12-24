@@ -5,6 +5,8 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, PlaneTa
 import { reminderLevel } from '@/lib/soapReminder';
 import { getAvailableSlots } from '@/lib/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { IsiTtv, KelengkapanHariIni, alamatSoap, labelSoap } from '@/gaya/Kelengkapan';
+import { formatVitalsLine } from '@/lib/recapVitals';
 import TherapistBookingCalendar from '@/components/therapist/TherapistBookingCalendar';
 
 const pegas = { type: 'spring', bounce: 0.18, duration: 0.5 };
@@ -12,11 +14,10 @@ const jam = (t) => { const d = new Date(t); return `${String(d.getHours()).padSt
 const lama = (m) => (m >= 60 ? `${Math.floor(m / 60)}j ${m % 60 ? `${m % 60}m` : ''}`.trim() : `${m} mnt`);
 const inisial = (n) => String(n || 'P').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const letak = (s, now) => (!s.slot ? 'lepas' : now < s.slot.start ? 'nanti' : now <= s.slot.end ? 'jalan' : 'lewat');
-const alamat = (s, hari) => (s?.patientId ? `/therapist/records/new/${s.patientId}?date=${hari}&dailyRecapId=${s.id}` : '/therapist/records');
 
 // Pulau sesi: pil hitam di atas semua halaman terapis. Ketuk untuk membesar, geser antar sesi hari ini.
 export const Pulau = ({ today }) => {
-  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const ref = useRef(null);
+  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const ref = useRef(null);
   const now = today?.now || Date.now(); const rows = today?.sessions || [];
   const utama = useMemo(() => { const f = (k) => rows.findIndex((s) => letak(s, now) === k && (k !== 'lewat' || (today?.soapActive && !s.soapDone))); return [f('jalan'), f('nanti'), f('lewat')].find((i) => i >= 0) ?? -1; }, [rows, now, today?.soapActive]);
   useEffect(() => { if (!buka) { setPilih(null); return undefined; } const t = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setBuka(false); }; document.addEventListener('pointerdown', t); document.addEventListener('keydown', t); return () => { document.removeEventListener('pointerdown', t); document.removeEventListener('keydown', t); }; }, [buka]);
@@ -44,15 +45,18 @@ export const Pulau = ({ today }) => {
               </button>
               <div className="pl-garis"><span>{s.slot ? jam(s.slot.start) : '--.--'}</span><u><motion.i initial={false} animate={{ width: `${Math.round(maju * 100)}%` }} transition={pegas} style={{ background: warna }} /></u><span>{s.slot ? jam(s.slot.end) : '--.--'}</span></div>
               {today.soapActive && !s.soapDone && kurang && <p>{kurang} belum diisi</p>}
+              {s.vitals && <p className="pl-ttv">{formatVitalsLine(s.vitals)}</p>}
               <div className="pl-aksi">
                 <button type="button" onClick={() => setPilih(Math.max(0, i - 1))} disabled={i === 0} aria-label="Sesi sebelumnya"><ChevronLeft /></button>
-                <button type="button" className="pl-isi" onClick={() => { setBuka(false); nav(alamat(s, today.today)); }}>{s.soapDone ? 'Lihat SOAP' : 'Isi SOAP'}</button>
+                <button type="button" className="pl-isi" onClick={() => { setBuka(false); nav(alamatSoap(s, today.today)); }}>{labelSoap(s)}</button>
+                {today.ttvActive && !s.hasTtv && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setTtv(s); }}>Isi TTV</button>}
                 <button type="button" onClick={() => setPilih(Math.min(rows.length - 1, i + 1))} disabled={i === rows.length - 1} aria-label="Sesi berikutnya"><ChevronRight /></button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.div>
+      <IsiTtv sesi={ttv} onTutup={() => setTtv(null)} />
     </div>);
 };
 
@@ -103,18 +107,23 @@ const Kalender = ({ now, therapist }) => {
 };
 
 // Beranda: sapaan lalu widget. Daftar pasien, target, dan grafik tetap memakai kartu aslinya di bawah.
-export const PulauBeranda = ({ therapist, sapa, nama, motivasi, now, rows, done, soapActive, soapLoaded, soapPending }) => {
-  const nav = useNavigate(); const n = rows.length || 1; const pakai = soapActive && soapLoaded;
+export const PulauBeranda = ({ therapist, sapa, nama, motivasi, now, rows, done, soapActive, soapLoaded, soapPending, ttvActive, hari }) => {
+  const nav = useNavigate(); const [rinci, setRinci] = useState(false); const terisi = rows.filter((s) => s.hasTtv).length; const n = rows.length || 1; const pakai = soapActive && soapLoaded;
   const tombol = [['Kalender booking', CalendarDays, '/therapist/booking', 'biru', 0, 'Jadwal'], ['Evaluasi SOAP', ClipboardCheck, '/therapist/records', pakai && !soapPending ? 'hijau' : '', pakai ? soapPending : 0, 'SOAP'], ['Ajukan izin', PlaneTakeoff, '/therapist/leave', '', 0, 'Izin'], ['Analisis gerak', Activity, '/therapist/analisis-gerak', '', 0, 'Gerak']];
+  const cincin = [['Sesi', done, 'var(--mk1)'], ...(pakai ? [['SOAP', rows.length - soapPending, 'var(--mk2)']] : []), ...(pakai && ttvActive ? [['TTV', terisi, 'var(--mk3)']] : [])];
   return (
     <section className="ph" aria-label="Ringkasan hari ini">
       <div className="mk-sapa"><h1>{sapa}, {nama}</h1><p>{motivasi}</p></div>
       <div className="pw-grid">
         <div className="pw pw-kontrol">{tombol.map(([l, I, p, w, b, k]) => <motion.button key={l} type="button" whileTap={{ scale: 0.9 }} transition={pegas} data-w={w} onClick={() => nav(p)} aria-label={b ? `${l}, ${b} belum lengkap` : l} title={l}><span><I />{b > 0 && <em>{b}</em>}</span><small>{k}</small></motion.button>)}</div>
-        <div className="pw pw-ring"><div><svg viewBox="0 0 120 120" role="img" aria-label={`${done} dari ${rows.length} sesi selesai`}><Ring r={52} v={done / n} c="var(--mk1)" />{pakai && <Ring r={37} v={(rows.length - soapPending) / n} c="var(--mk2)" />}</svg></div><p><span><i style={{ background: 'var(--mk1)' }} />Sesi <b>{done}/{rows.length}</b></span>{pakai && <span><i style={{ background: 'var(--mk2)' }} />SOAP <b>{rows.length - soapPending}/{rows.length}</b></span>}</p></div>
+        <motion.button type="button" whileTap={{ scale: 0.97 }} transition={pegas} className="pw pw-ring" onClick={() => setRinci(true)} aria-haspopup="dialog" aria-label={`Rincian hari ini: ${cincin.map(([l, v]) => `${l} ${v} dari ${rows.length}`).join(', ')}`}>
+          <span className="pw-cincin"><svg viewBox="0 0 120 120" aria-hidden="true">{cincin.map(([l, v, c], i) => <Ring key={l} r={52 - i * 15} v={v / n} c={c} />)}</svg></span>
+          <span className="pw-legenda">{cincin.map(([l, v, c]) => <span key={l}><small><i style={{ background: c }} />{l}</small><b>{v}/{rows.length}</b></span>)}</span>
+        </motion.button>
         <Hitung rows={rows} now={now} />
         <Kalender now={now} therapist={therapist} />
       </div>
+      <KelengkapanHariIni buka={rinci} onTutup={() => setRinci(false)} rows={rows} hari={hari} soap={pakai} ttv={pakai && ttvActive} />
     </section>);
 };
 
