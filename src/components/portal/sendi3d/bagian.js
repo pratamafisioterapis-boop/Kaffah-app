@@ -34,8 +34,9 @@ const ATURAN = [
   ['lumbal', /lumb|low(er)? back|\blbp\b|pinggang|(?:\bhnp\b|nucleus pulposus)(?!\s*(?:cerv|servi|leher))|punggung bawah|s[ck]iati|ischi|iskial|spondylolis|spondilolis/i, 'Pinggang', 'pinggang', 'degenerasi-diskus'],
 ];
 
-// Tampilan otot. berkas: glb di public/anatomi3d; regio: tempat model memudar; panas: [x, y, z, radius] letak nyeri; sembunyi: struktur yang menutupi; tampil: struktur EKSTRA yang ikut; depan: lapisan tipis yang tidak boleh ditembus otot di bawahnya.
+// Tampilan otot. berkas: glb di public/anatomi3d; regio: tempat model memudar; panas: [x, y, z, radius] letak nyeri; cermin: tampilkan juga sisi satunya; sembunyi: struktur yang menutupi; tampil: struktur EKSTRA yang ikut; depan: lapisan tipis yang tidak boleh ditembus otot di bawahnya.
 // dua: kanan dan kiri tampil bersama, panas digeser ke sisi yang ditulis terapis; selain itu model kanan dicerminkan.
+const PAHA = [-8, 63, 1, 13], BETIS = [-8, 31, -3, 10];
 const OTOT = {
   pinggang: { berkas: 'pinggang', dua: 3.6, regio: { pusat: [0, 104, -1], radius: 19 }, kamera: { pusat: [0, 102, -2], arah: [0, 0.04, -1] }, panas: [0, 101, -3, 8] },
   leher: { berkas: 'punggungatas', dua: 4, regio: { pusat: [0, 147, -1], radius: 18 }, kamera: { pusat: [0, 147, -1], arah: [0, 0.06, -1] }, panas: [0, 147, -2, 7] },
@@ -47,6 +48,8 @@ const OTOT = {
   bokong: { berkas: 'panggul', regio: { pusat: [-8, 87.5, 1.5], radius: 15 }, kamera: { pusat: [-7.5, 87.5, 0], arah: [-0.3, 0.12, -1] }, panas: [-7.5, 89, 0, 5.5], sembunyi: /gluteus_maximus|capsule|bursa/ },
   pahaDalam: { berkas: 'paha', regio: { pusat: [-8, 63, 2], radius: 30 }, kamera: { pusat: [-8, 66, 2], arah: [0.35, 0.05, 1] }, panas: [-4.6, 75, 7, 7], sembunyi: /nerve/ },
   itb: { berkas: 'tungkai', regio: { pusat: [-9, 62, 2], radius: 33 }, kamera: { pusat: [-9, 62, 2], arah: [-1, 0.05, 0.2] }, panas: [-12, 47, 2.5, 8], depan: /iliotibial/ },
+  // kedua kaki utuh; panas boleh beberapa letak (maksimal 3)
+  keduaKaki: { berkas: 'tungkai', depan: /iliotibial/, cermin: true, dua: true, regio: { pusat: [-8, 45, 1], radius: 52 }, kamera: { pusat: [0, 44, 0], arah: [-0.25, 0.04, -1] }, panas: [PAHA, BETIS] },
   betis: { berkas: 'tungkai', regio: { pusat: [-8, 27, 0], radius: 25 }, kamera: { pusat: [-8, 27, 0], arah: [-0.15, 0.05, -1] }, panas: [-8, 32, -4, 8] },
   popliteal: { berkas: 'tungkai', regio: { pusat: [-8, 38, 0], radius: 25 }, kamera: { pusat: [-8, 38, 0], arah: [-0.15, 0.05, -1] }, panas: [-7.8, 43, -3, 6] },
   tulangKering: { berkas: 'tungkai', regio: { pusat: [-8, 24, 1], radius: 25 }, kamera: { pusat: [-8, 24, 1], arah: [1, 0.05, -0.25] }, panas: [-6, 20, 0.5, 7] },
@@ -81,6 +84,24 @@ export const bagianTubuh = (...teks) => {
     return { id, nama, kasus: tulang || kasus, pandang, gerak: ['lutut', 'panggul'].includes(id) ? id : null };
   }
   return null;
+};
+
+// Diagnosis otot yang tidak menyebut lokasi. area: nama bagian tubuh dari catatan keluhan (portal_get_progress), mis. "leher kanan, punggung atas".
+// Tanpa area: ototnya tetap tampil, tetapi tidak ada daerah yang menyala (tanpaLetak) supaya tidak menunjuk tempat yang salah.
+const UMUM = /myofa|\bdoms\b|delayed onset|myalgi/i, DOMS = /\bdoms\b|delayed onset/i, KAKI = /tungkai|paha|betis/;
+export const bagianKeluhan = (area, ...teks) => {
+  const b = bagianTubuh(...teks); if (b) return b;
+  const t = teks.find((x) => UMUM.test(x || '')); if (!t) return null;
+  const a = String(area || ''), pertama = a.split(',')[0], doms = DOMS.test(t);
+  // pegal sesudah olahraga: kaki didahulukan walau disebut belakangan
+  if (doms ? KAKI.test(a) : /^tungkai/.test(pertama)) {
+    const paha = /paha/.test(a), betis = /betis/.test(a);
+    const panas = paha === betis || /tungkai/.test(a) ? [PAHA, BETIS] : [paha ? PAHA : BETIS];
+    const satu = a.match(/(?:tungkai|paha|betis) (?:kanan|kiri)/)?.[0], o = OTOT.keduaKaki; // satu sisi: hanya kaki itu yang tampil
+    return { id: 'keduaKaki', nama: 'Tungkai', gerak: null, area: satu, khusus: satu ? { ...o, panas, cermin: false, dua: false, kamera: { ...o.kamera, pusat: [-8, 44, 0] } } : { ...o, panas } };
+  }
+  const c = bagianTubuh(pertama); if (c) return { ...c, area: pertama };
+  return { id: 'umum', nama: 'Otot', gerak: null, tanpaLetak: true, khusus: { ...(doms ? OTOT.keduaKaki : OTOT.punggungAtas), panas: [] } };
 };
 export const sisiKiri = (postop, ...teks) => (postop?.laterality ? postop.laterality === 'left' : teks.some((t) => /\bkiri\b|\bleft\b|sinist/i.test(t || '')) && !teks.some((t) => /\bkanan\b|\bright\b|dextra|dekstra/i.test(t || '')));
 // Pengukuran tekuk (ROM fleksi) milik lutut atau panggul; selain itu tidak digerakkan.
