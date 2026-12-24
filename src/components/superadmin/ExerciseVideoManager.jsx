@@ -12,6 +12,7 @@ import { Panel, Pill, EmptyState } from '@/components/superadmin/ui';
 import { confirmAction } from '@/lib/confirmAction';
 import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { captureVideoFrame, posterPath } from '@/lib/videoPoster';
+import { TANPA_RINGAN, buatVideoRingan, jalurRingan } from '@/lib/videoRingan';
 
 // Super Admin menambah jenis latihan baru (kode dibuat otomatis) dan mengunggah satu video per kode latihan
 // Plan SOAP (plan_exercises). Berkas masuk ke bucket
@@ -39,6 +40,15 @@ const uploadPoster = async (id, src) => {
   const blob = await captureVideoFrame(src);
   const { error } = await supabase.storage.from(BUCKET).upload(posterPath(id), blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '86400' });
   if (error) throw error;
+};
+
+// Versi ringan untuk portal pasien. null = tidak terbuat, pasien memakai video asli.
+const uploadRingan = async (id, berkas) => {
+  const kecil = await buatVideoRingan(berkas);
+  if (!kecil) return null;
+  const path = jalurRingan(id);
+  const { error } = await supabase.storage.from(BUCKET).upload(path, kecil, { contentType: 'video/mp4', cacheControl: '31536000' });
+  return error ? null : path;
 };
 
 const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '', exerciseType: 'isotonic' };
@@ -121,7 +131,7 @@ const ExerciseVideoManager = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  // Video lama yang belum punya sampul: buat di latar belakang, satu per satu, sekali per halaman dibuka.
+  // Video yang belum punya sampul atau versi ringan: buat di latar belakang, satu per satu, sekali per halaman dibuka.
   const backfilled = useRef(false);
   useEffect(() => {
     const ids = Object.keys(assets);
@@ -131,9 +141,20 @@ const ExerciseVideoManager = () => {
       const { data, error } = await supabase.storage.from(BUCKET).list('posters', { limit: 1000 });
       if (error) return;
       const have = new Set((data || []).map((f) => f.name));
-      for (const id of ids.filter((x) => !have.has(`${x}.jpg`))) {
-        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(assets[id].storage_path, 600);
-        if (signed?.signedUrl) await uploadPoster(id, signed.signedUrl).catch(() => {});
+      for (const id of ids.filter((x) => !have.has(`${x}.jpg`) || !assets[x].small_path)) {
+        const a = assets[id];
+        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(a.storage_path, 600);
+        if (!signed?.signedUrl) continue;
+        if (!have.has(`${id}.jpg`)) await uploadPoster(id, signed.signedUrl).catch(() => {});
+        if (a.small_path) continue;
+        const asli = await fetch(signed.signedUrl).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+        const small = asli && await uploadRingan(id, asli);
+        if (!small) continue;
+        // Hanya bila videonya belum diganti sementara itu.
+        const { data: baris } = await supabase.from('exercise_video_assets').update({ small_path: small })
+          .eq('exercise_id', id).eq('storage_path', a.storage_path).eq('size_bytes', a.size_bytes).is('small_path', null).select('exercise_id');
+        if (baris?.length) setAssets((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], small_path: small } } : prev));
+        else await supabase.storage.from(BUCKET).remove([small]);
       }
     })();
   }, [assets]);
@@ -152,14 +173,14 @@ const ExerciseVideoManager = () => {
     try {
       const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `${id}.${ext}`;
-      const duration = await readDuration(file);
+      const [duration, small] = await Promise.all([readDuration(file), uploadRingan(id, file)]);
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: file.type });
       if (upErr) throw upErr;
       const local = URL.createObjectURL(file);
       await uploadPoster(id, local).catch(() => {});
       URL.revokeObjectURL(local);
       const { error: dbErr } = await supabase.from('exercise_video_assets').upsert(
-        { exercise_id: id, storage_path: path, duration_seconds: duration, size_bytes: file.size, uploaded_by: user?.id || null },
+        { exercise_id: id, storage_path: path, small_path: small, duration_seconds: duration, size_bytes: file.size, uploaded_by: user?.id || null },
         { onConflict: 'exercise_id' },
       );
       if (dbErr) throw dbErr;
@@ -167,7 +188,7 @@ const ExerciseVideoManager = () => {
       const old = assets[id]?.storage_path;
       const usang = [old !== path && old, assets[id]?.small_path].filter(Boolean);
       if (usang.length) await supabase.storage.from(BUCKET).remove(usang);
-      toast({ title: `Video ${id} tersimpan` });
+      toast({ title: `Video ${id} tersimpan`, ...(!small && file.size > 5 * 1048576 ? { description: TANPA_RINGAN } : {}) });
       await load();
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal mengunggah video', description: err.message });
