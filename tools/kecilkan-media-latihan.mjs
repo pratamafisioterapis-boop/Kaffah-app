@@ -1,5 +1,6 @@
 // Membuat versi ringan video (720p H.264, mulai main sebelum selesai diunduh), gambar sampul, dan foto latihan (WebP)
 // untuk portal pasien. Berkas asli tidak diubah. Aman diulang: hanya mengerjakan yang belum punya versi ringan.
+// Video baru sudah dikecilkan otomatis di browser saat diunggah (src/lib/videoRingan.js); alat ini untuk foto dan perbaikan massal.
 // Kuncinya dibuat lebih dulu, lihat supabase/migrations/20261224171000_media_kecil_kunci.sql.
 // Jalankan setelah mengunggah video/foto baru:
 //   SUPABASE_URL=... SUPABASE_ANON_KEY=... MEDIA_KECIL_TOKEN=... node tools/kecilkan-media-latihan.mjs [--batas=3] [--sejajar=2]

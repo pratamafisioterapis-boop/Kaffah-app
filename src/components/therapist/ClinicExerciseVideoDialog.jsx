@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { captureVideoFrame } from '@/lib/videoPoster';
+import { TANPA_RINGAN, buatVideoRingan } from '@/lib/videoRingan';
 import { confirmAction } from '@/lib/confirmAction';
 
 const BUCKET = 'exercise-videos';
@@ -60,8 +61,10 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
     if (file.size > MAX_BYTES) { toast({ variant: 'destructive', title: 'Video terlalu besar', description: `Maksimal ${fmtSize(MAX_BYTES)}, video ini ${fmtSize(file.size)}. Rekam lebih singkat atau turunkan kualitas.` }); return; }
     setBusy(true);
     const base = `clinic/${clinicId}/${exercise.id}-${Date.now()}`;
-    const path = `${base}.${ext}`;
-    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, cacheControl: '3600' });
+    // Yang disimpan versi ringannya, supaya cepat tampil di HP pasien; berkas asli bila browser tidak bisa mengecilkan.
+    const kecil = await buatVideoRingan(file), isi = kecil || file;
+    const path = `${base}.${kecil ? 'mp4' : ext}`;
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, isi, { contentType: isi.type, cacheControl: '31536000' });
     if (upErr) { setBusy(false); toast({ variant: 'destructive', title: 'Gagal mengunggah', description: upErr.message }); return; }
     // Sampul bersifat tambahan: bila gagal, portal mengambil bingkai dari videonya.
     try {
@@ -71,7 +74,7 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
     const duration = await readDuration(file);
     const { error } = await supabase.from('clinic_exercise_videos').upsert({
       clinic_id: clinicId, exercise_id: exercise.id, storage_path: path,
-      duration_seconds: duration, size_bytes: file.size, updated_at: new Date().toISOString(),
+      duration_seconds: duration, size_bytes: isi.size, updated_at: new Date().toISOString(),
     }, { onConflict: 'clinic_id,exercise_id' });
     if (error) {
       await supabase.storage.from(BUCKET).remove([path, `${base}.poster.jpg`]);
@@ -85,7 +88,7 @@ const ClinicExerciseVideoDialog = ({ exercise, onClose, onChanged }) => {
       await supabase.storage.from(BUCKET).remove([row.storage_path, `${old}.poster.jpg`]);
     }
     setBusy(false);
-    toast({ title: 'Video tersimpan' });
+    toast({ title: 'Video tersimpan', ...(!kecil && file.size > 5 * 1048576 ? { description: TANPA_RINGAN } : {}) });
     await load();
     onChanged?.(exercise.id, true);
   };
