@@ -35,7 +35,7 @@ const ISI = { diskus: [0.42, 0.38, 0.6], nukleus: [0.2, 0.45, 0.85] }; // warna 
 const MAKS_ZONA = 3;
 const GLSL_UMUM = `
 varying vec3 vAsli;
-uniform float uT, uPola, uSorot, uPudar0, uPudar1;
+uniform float uT, uPola, uSorot, uPudar0, uPudar1, uPucat; // uPucat: jaringan di luar daerah nyeri memucat (portal pasien)
 uniform vec3 uPusat, uSerat, uIsi;
 uniform vec4 uZona[${MAKS_ZONA}]; uniform vec4 uZonaWarna[${MAKS_ZONA}];
 uniform vec4 uTendon;
@@ -58,7 +58,7 @@ export function buatMaterial(jenis, pusat, radius) {
   if (jenis !== 'tulang') { m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -60; } // jaringan lunak tipis menempel di tulang
   const nol = () => Array.from({ length: MAKS_ZONA }, () => new THREE.Vector4(0, 0, 0, 0));
   const u = {
-    uT: { value: 0 }, uPola: { value: j.pola }, uSorot: { value: 0 }, uPudar0: { value: radius * 0.74 }, uPudar1: { value: radius * 0.97 },
+    uT: { value: 0 }, uPola: { value: j.pola }, uSorot: { value: 0 }, uPudar0: { value: radius * 0.74 }, uPudar1: { value: radius * 0.97 }, uPucat: { value: 0 },
     uPusat: { value: vek(pusat) }, uIsi: { value: new THREE.Color(...(ISI[jenis] ?? [0.5, 0.3, 0.17])) }, uSerat: { value: new THREE.Vector3(0, 1, 0) },
     uZona: { value: nol() }, uZonaWarna: { value: nol() }, uTendon: { value: new THREE.Vector4(0, 0, 0, 0) },
     uRobek: { value: new THREE.Vector4(0, 0, 0, 0) }, uRobekArah: { value: new THREE.Vector4(0, 0, 0, 0) }, uPotong: { value: new THREE.Vector4(0, 0, 0, 0) }, uPotongArah: { value: -1 },
@@ -84,17 +84,20 @@ export function buatMaterial(jenis, pusat, radius) {
           diffuseColor.rgb *= mix(vec3(.8,.7,.56), vec3(1.1,1.09,1.06), b);
         }
         if (uTendon.w > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.75,.64) * (.8 + .4 * n3((vAsli - uSerat * dot(vAsli, uSerat) * .94) * 16.)), 1. - smoothstep(uTendon.w * .55, uTendon.w, distance(vAsli, uTendon.xyz)));
+        if (uPucat > 0.) { float abu = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(abu), diffuseColor.rgb, .34) * .8 + vec3(.3, .27, .27), uPucat); }
+        vec3 nyala = vec3(.5,.05,.02) * .55;
         float panas = 0.; vec3 isi = uIsi * (.8 + .45 * (n3(vAsli * 16.) * .6 + n3(vAsli * 34.) * .4));
         for (int i = 0; i < ${MAKS_ZONA}; i++) { if (uZona[i].w > 0.) {
-          float z = (1. - smoothstep(uZona[i].w * .3, uZona[i].w, distance(vAsli, uZona[i].xyz))) * uZonaWarna[i].w * uT;
+          float z = (1. - smoothstep(uZona[i].w * mix(.3, .55, uPucat), uZona[i].w, distance(vAsli, uZona[i].xyz))) * uZonaWarna[i].w * uT;
           diffuseColor.rgb = mix(diffuseColor.rgb, uZonaWarna[i].rgb, z); isi = mix(isi, uZonaWarna[i].rgb * .6, z);
+          nyala = mix(nyala, uZonaWarna[i].rgb * .3, uPucat);
           panas = max(panas, z * smoothstep(.2, .5, uZonaWarna[i].r - uZonaWarna[i].b)); // warna kusam (degenerasi) tidak ikut menyala
         } }
         if (robek < 9.) { float e = (1. - smoothstep(0., .28, robek)) * uT; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.03,.02), e); panas = max(panas, e * .7); }
         if (!gl_FrontFacing) diffuseColor.rgb *= .6;
         bool irisan = uPotong.w > 0. && !gl_FrontFacing; // isi pada bidang potong: warna rata`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(.5,.05,.02) * panas * .55 + vec3(.1,.28,.6) * uSorot;`)
+        totalEmissiveRadiance += nyala * panas + vec3(.1,.28,.6) * uSorot;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if (uPola > .5) { vec3 sp = uPola > 1.5 ? (vAsli - uSerat * dot(vAsli, uSerat) * .94) * 14. : vAsli * 11.;
           float a = n3(sp), k = uPola > 1.5 ? .16 : .12;

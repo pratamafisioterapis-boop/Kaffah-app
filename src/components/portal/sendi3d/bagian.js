@@ -34,6 +34,14 @@ const ATURAN = [
   ['lumbal', /lumb|low(er)? back|\blbp\b|pinggang|(?:\bhnp\b|nucleus pulposus)(?!\s*(?:cerv|servi|leher))|punggung bawah|s[ck]iati|ischi|iskial|spondylolis|spondilolis/i, 'Pinggang', 'pinggang', 'degenerasi-diskus'],
 ];
 
+// Warna daerah nyeri menurut skala 0-10, berubah bertahap: kuning, oranye, merah. Dipakai gambar 3D dan titik keterangannya.
+const WARNA = [[1, 255, 196, 0], [3, 255, 176, 0], [5, 255, 90, 0], [7, 232, 20, 16], [10, 196, 0, 24]];
+export const warnaNyeri = (n) => {
+  let i = 1; while (i < WARNA.length - 1 && n > WARNA[i][0]) i += 1;
+  const a = WARNA[i - 1], b = WARNA[i], t = Math.max(0, Math.min(1, (n - a[0]) / (b[0] - a[0])));
+  return `rgb(${[1, 2, 3].map((k) => Math.round(a[k] + (b[k] - a[k]) * t)).join(',')})`;
+};
+
 // Tampilan otot. berkas: glb di public/anatomi3d; regio: tempat model memudar; panas: [x, y, z, radius] letak nyeri; cermin: tampilkan juga sisi satunya; sembunyi: struktur yang menutupi; tampil: struktur EKSTRA yang ikut; depan: lapisan tipis yang tidak boleh ditembus otot di bawahnya.
 // dua: kanan dan kiri tampil bersama, panas digeser ke sisi yang ditulis terapis; selain itu model kanan dicerminkan.
 const PAHA = [-8, 63, 1, 13], BETIS = [-8, 31, -3, 10];
