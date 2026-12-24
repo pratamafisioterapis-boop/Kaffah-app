@@ -4,7 +4,6 @@ import {
   Calendar,
   Target,
   AlertCircle,
-  RefreshCw,
   Ban,
   CalendarDays,
   Lightbulb,
@@ -15,7 +14,6 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getTherapistRecaps, getTherapistTargetProgress, getActiveTherapistTarget, getAppointments, getTherapistAnnualLeaveBalance, getTherapistTimeOff, getTherapistExtraShifts, getTherapistApprovedSundaySwaps } from '@/lib/api';
@@ -99,8 +97,6 @@ const TherapistMetrics = ({ therapist, userId }) => {
   const [izinDialogOpen, setIzinDialogOpen] = useState(false);
   const [swapDialogOpen, setSwapDialogOpen] = useState(false);
   const [workDialogOpen, setWorkDialogOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [activePeriod, setActivePeriod] = useState({ start: null, end: null });
 
   useEffect(() => {
@@ -109,10 +105,7 @@ const TherapistMetrics = ({ therapist, userId }) => {
     }
   }, [therapist, userId]);
 
-  const loadMetrics = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
-
+  const loadMetrics = async () => {
     try {
       const now = new Date();
 
@@ -294,10 +287,6 @@ const rawMonthlyRecaps = recapsRes.data || [];
 }
   };
 
-  const handleRefresh = () => {
-    loadMetrics(true);
-  };
-
   // Helper: progress color
   const getProgressColor = (pct) => {
     if (pct >= 100) return { bar: 'bg-emerald-500', text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' };
@@ -330,16 +319,6 @@ const rawMonthlyRecaps = recapsRes.data || [];
             </span>
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleRefresh}
-          disabled={loading || refreshing}
-          className="bg-white hover:bg-slate-50 border-slate-200 text-slate-500 h-8 px-3 text-xs shadow-none"
-        >
-          <RefreshCw className={cn("w-3 h-3 mr-1.5", refreshing && "animate-spin")} />
-          Refresh
-        </Button>
       </div>
 
       {/* ── Row 1: stat cards ── */}
