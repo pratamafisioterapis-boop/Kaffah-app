@@ -3,13 +3,14 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
-import { isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
-import InstallApp from '@/components/portal/InstallApp';
+import { detectPlatform, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
 import { getar } from './air';
 import SkalaAir from './SkalaAir';
+import Masuk from './Masuk';
+import { BarisPasang, LembarPasang, usePasang } from './Pasang';
 import Beranda from './Beranda';
 import Progres from './Progres';
 import Latihan, { LembarLatihan } from './Latihan';
@@ -29,23 +30,6 @@ const TAB = ['home', 'prog', 'lat', 'kel', 'chat', 'jad'];
 // data yang disegarkan setiap tab dibuka
 const SEGAR = { home: ['home', 'goals', 'feedback', 'program'], prog: ['progress', 'goals', 'postop'], lat: ['program'], kel: ['feedback'] };
 
-const Masuk = ({ branding, notice, masuk, pasang }) => {
-  const [v, setV] = useState({ d: '', m: '', y: '' }), [galat, setGalat] = useState(notice || ''), [sibuk, setSibuk] = useState(false), ref = [useRef(), useRef(), useRef()];
-  const isi = (k, n, i) => (e) => { const x = e.target.value.replace(/\D/g, '').slice(0, n); setV((p) => ({ ...p, [k]: x })); if (x.length === n) ref[i + 1]?.current.focus(); };
-  const kirim = async (e) => {
-    e.preventDefault(); if (!v.d || !v.m || v.y.length !== 4) { setGalat('Isi tanggal, bulan, dan tahun lahir.'); return; }
-    setSibuk(true); const r = await masuk(`${v.y}-${v.m.padStart(2, '0')}-${v.d.padStart(2, '0')}`); setSibuk(false);
-    if (!r.ok) setGalat(r.reason === 'mismatch' ? `Tanggal lahir tidak cocok. Sisa percobaan: ${r.remaining}.` : ALASAN[r.reason] || 'Tidak bisa masuk. Coba lagi.');
-  };
-  return (
-    <form className="gerbang" onSubmit={kirim} autoComplete="off">
-      {branding.logo_url && <img src={branding.logo_url} alt="" />}<h1>{branding.clinic_name}</h1><b id="air-lahir">Tanggal lahir Anda</b>
-      <div role="group" aria-labelledby="air-lahir">{[['d', 'Tanggal', 2, 'TT'], ['m', 'Bulan', 2, 'BB'], ['y', 'Tahun', 4, 'TTTT']].map(([k, l, n, p], i) => <input key={k} ref={ref[i]} inputMode="numeric" value={v[k]} onChange={isi(k, n, i)} aria-label={l} placeholder={p} />)}</div>
-      {galat && <p className="galat" role="alert">{galat}</p>}<button className="tombol" disabled={sibuk}>{sibuk ? 'Memeriksa' : 'Masuk'}</button>{pasang}
-    </form>
-  );
-};
-
 const PilihTautan = () => {
   const nav = useNavigate(), [v, setV] = useState(''), [galat, setGalat] = useState('');
   const kirim = (e) => { e.preventDefault(); const t = (v.match(/\/p\/([\w-]+)/) || v.trim().match(/^([\w-]{12,})$/) || [])[1]; if (t) nav(`/p/${t}/air`); else setGalat('Tautan portal tidak dikenali.'); };
@@ -56,7 +40,7 @@ const PilihTautan = () => {
   );
 };
 
-const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang }) => {
+const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) => {
   const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
   const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(false), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
@@ -70,7 +54,8 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang }) => {
   useEffect(() => { if (tutupJadwal) setTab('home'); }, [tutupJadwal, setTab]);
   const beri = (t) => { setKabar(t); clearTimeout(tk.current); tk.current = setTimeout(() => setKabar(''), 2400); };
   const go = useCallback((t) => setTab(t), [setTab]);
-  const h = data.home;
+  const h = data.home, siap = !!h || status.home === 'gagal';
+  useEffect(() => { if (siap) onSiap(); }, [siap, onSiap]);
 
   // nyeri terbaru: laporan pasien bila ada dan lebih baru dari sesi terapis; selain itu catatan terapis
   const nyeri = useMemo(() => {
@@ -131,6 +116,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang }) => {
 
 const AirPage = ({ coba = false }) => {
   const { token } = useParams(), nav = useNavigate(), pilih = coba && token === 'coba', demo = coba && token === DEMO_TOKEN, [fase, setFase] = useState('muat'), [branding, setBranding] = useState(null), [session, setSession] = useState(null), [ket, setKet] = useState(''), [ulang, setUlang] = useState(0);
+  const [tirai, setTirai] = useState(false), [siap, setSiap] = useState(false), [ajak, setAjak] = useState(false), pasangan = usePasang(!coba); // tirai: layar masuk masih menutupi beranda
   const api = useMemo(() => (coba ? apiCoba(demo ? demoApi : portalApi) : portalApi), [coba, demo]);
   const sesiHabis = useCallback(() => { clearSession(token); setSession(null); setKet('Sesi berakhir. Masukkan tanggal lahir lagi.'); setFase('masuk'); }, [token]);
   useEffect(() => {
@@ -155,12 +141,13 @@ const AirPage = ({ coba = false }) => {
     return () => { hidup = false; };
   }, [token, demo, pilih, coba, ulang]);
   // Manifest aplikasi mengikuti tautan ini. Kode serah-terima membuat aplikasi di layar utama (penyimpanannya terpisah di
-  // iPhone) langsung masuk tanpa tanggal lahir.
+  // iPhone) langsung masuk tanpa tanggal lahir. Android memakai penyimpanan yang sama dengan Chrome: kode tidak perlu, dan mengganti
+  // manifest di sana membatalkan tawaran pasang yang sudah siap.
   useEffect(() => {
     if (coba || !branding || branding.status === 'invalid') return undefined;
     let hidup = true; const dasar = { token, name: branding.clinic_name, color: branding.brand_color };
     setPortalManifest(dasar);
-    if (session) { rememberPortal(token); if (!isStandalone()) portalApi.issueHandoff(session).then((h) => { if (hidup && h) setPortalManifest({ ...dasar, handoff: h }); }).catch(() => {}); }
+    if (session) { rememberPortal(token); if (!isStandalone() && !detectPlatform().android) portalApi.issueHandoff(session).then((h) => { if (hidup && h) setPortalManifest({ ...dasar, handoff: h }); }).catch(() => {}); }
     return () => { hidup = false; };
   }, [coba, branding, token, session]);
   // tinggi layar yang benar-benar terlihat (bilah alamat HP bergeser)
@@ -169,21 +156,31 @@ const AirPage = ({ coba = false }) => {
     f(); window.addEventListener('resize', f); window.visualViewport?.addEventListener('resize', f); r.classList.add('air-kunci');
     return () => { window.removeEventListener('resize', f); window.visualViewport?.removeEventListener('resize', f); r.classList.remove('air-kunci'); r.style.removeProperty('--ah'); };
   }, []);
-  const masuk = async (lahir) => { try { const r = await portalApi.verify(token, lahir); if (r.ok) { saveSession(token, r.session); setSession(r.session); setKet(''); setFase('app'); requestPersistentStorage(); } return r; } catch { return { ok: false }; } };
+  const masuk = async (lahir) => { try { const r = await portalApi.verify(token, lahir); if (r.ok) { saveSession(token, r.session); setSiap(false); setTirai(true); setSession(r.session); setKet(''); setFase('app'); requestPersistentStorage(); } return r; } catch { return { ok: false }; } };
   // Portal asli: sesi di perangkat ini dimatikan di server. Mode coba tidak menyentuh sesi server.
   const keluar = async () => {
     if (coba) { if (!demo) clearSession(token); setSession(null); setKet(''); nav('/p/coba/air'); return; }
     try { await portalApi.logout(session); } catch { /* tetap keluar di perangkat ini */ }
     clearSession(token); setSession(null); setKet('Anda sudah keluar dari perangkat ini.'); setFase('masuk');
   };
-  const pasang = coba ? null : <InstallApp clinicName={branding?.clinic_name} />;
+  const onSiap = useCallback(() => setSiap(true), []), onUsai = useCallback(() => setTirai(false), []);
+  const { cara, baruDitunda, tunda } = pasangan, tutupAjakan = useCallback(() => { tunda(); setAjak(false); }, [tunda]);
+  // Ajakan pasang muncul sendiri begitu beranda terbuka, sekali per 14 hari; batal bila pasien keburu mengetuk sesuatu.
+  const ajakan = fase === 'app' && siap && !tirai && !!cara;
+  useEffect(() => {
+    if (!ajakan || baruDitunda()) return undefined;
+    const t = setTimeout(() => setAjak(true), 1100), batal = () => clearTimeout(t); window.addEventListener('pointerdown', batal, { once: true });
+    return () => { batal(); window.removeEventListener('pointerdown', batal); };
+  }, [ajakan, baruDitunda]);
+  const pasang = <BarisPasang cara={cara} onBuka={() => setAjak(true)} />;
   return (
     <div className="air">
       <Helmet><title>{!coba && branding?.clinic_name ? `${branding.clinic_name} · Clinara` : 'Portal pasien'}</title><meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#ffffff" /></Helmet>
       {fase === 'muat' && <LayarMuat />}
-      {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} />}
+      {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} onSiap={onSiap} />}
+      {fase === 'app' && ajak && <LembarPasang pasangan={pasangan} branding={branding} onTutup={tutupAjakan} />}
       {fase === 'pilih' && <PilihTautan />}
-      {fase === 'masuk' && <Masuk branding={branding} notice={ket} masuk={masuk} pasang={pasang} />}
+      {(fase === 'masuk' || tirai) && <Masuk branding={branding} notice={ket} masuk={masuk} siap={siap} onUsai={onUsai} alasan={ALASAN} />}
       {fase === 'tutup' && <div className="tunggu"><h1 className="judul">Tautan tidak bisa dipakai<span>{branding?.clinic_name}</span></h1><p>{ket}</p></div>}
       {fase === 'gagal' && <div className="tunggu"><p>Belum bisa terhubung. Periksa internet.</p><button type="button" className="tombol" onClick={() => { setFase('muat'); setUlang((n) => n + 1); }}>Coba lagi</button></div>}
     </div>
