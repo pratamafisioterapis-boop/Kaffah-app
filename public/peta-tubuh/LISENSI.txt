@@ -1,9 +1,11 @@
-Gambar .webp di folder ini dan src/lib/petaTubuh/peta.js berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+Gambar .webp di folder pria/ dan wanita/ dan src/lib/petaTubuh/peta.js berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Sumber:
 - "Z-Anatomy - The libre 3D atlas of anatomy", CC BY-SA 4.0, https://github.com/Z-Anatomy/Models-of-human-anatomy
 - berdasarkan "BodyParts3D, (c) The Database Center for Life Science", CC Attribution 4.0 International
 - dikemas oleh Svitylo 3D Anatomy Atlas (@authorod/svitylo-3d-anatomy-data 1.2.0), CC BY-SA 4.0
+- tubuh wanita: MakeHuman (CC0), lewat open-anatomy-3d 0.1.0 (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0
 
-Perubahan: lapisan kulit digambar menjadi tampak depan, belakang, dan telapak kaki; mata ditutup dan diberi celana.
+Perubahan: lapisan kulit digambar menjadi tampak depan, belakang, dan telapak kaki; mata ditutup, diberi pakaian dan rambut,
+lengan model wanita diputar agar telapak menghadap depan.

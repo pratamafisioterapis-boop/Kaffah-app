@@ -19,7 +19,7 @@ const Pilih = ({ aktif, className, ...p }) => (
     className={cn('min-h-[40px] rounded-full border px-4 text-sm font-semibold transition-colors', aktif ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 bg-white text-slate-700', className)} />
 );
 
-const PetaNyeri = ({ awal = [], onSelesai, onBatal, aset }) => {
+const PetaNyeri = ({ badan = 'pria', awal = [], onSelesai, onBatal, aset }) => {
   const [titik, setTitik] = useState(awal);
   const [aktif, setAktif] = useState(null);
   const [mode, setMode] = useState('lihat'); // lihat | ubah | jalur | buang
@@ -85,7 +85,7 @@ const PetaNyeri = ({ awal = [], onSelesai, onBatal, aset }) => {
   const cari = (px, py) => {
     const k = kamRef.current, X = k.x + (px - uk.w / 2) / k.s, Y = k.y + (py - uk.h / 2) / k.s;
     const v = semua ? Object.keys(LETAK).sort((a, b) => { const j = (n) => { const q = kotakBidang(n); return Math.abs(X - q.x - q.w / 2) / q.w; }; return j(a) - j(b); })[0] : pandang;
-    const hasil = kenali(v, ...dariBidang(v, X, Y), Math.max(1, 16 / k.s / LETAK[v].k));
+    const hasil = kenali(badan, v, ...dariBidang(v, X, Y), Math.max(1, 16 / k.s / LETAK[v].k));
     return hasil && { pandang: v, ...hasil };
   };
   const ketuk = (px, py) => {
@@ -148,7 +148,7 @@ const PetaNyeri = ({ awal = [], onSelesai, onBatal, aset }) => {
           )}
           <div ref={panggung} className="relative min-h-0 flex-1 overflow-hidden">
             {kam && uk && (
-              <Tubuh ref={svg} w={uk.w} h={uk.h} kam={kam} titik={titik} aktif={aktif} hanya={semua ? null : pandang} aset={aset} role="img" aria-label="Gambar tubuh, ketuk bagian yang sakit"
+              <Tubuh ref={svg} w={uk.w} h={uk.h} kam={kam} titik={titik} aktif={aktif} badan={badan} hanya={semua ? null : pandang} aset={aset} role="img" aria-label="Gambar tubuh, ketuk bagian yang sakit"
                 className="absolute inset-0 cursor-pointer touch-none select-none" onPointerDown={turun} onPointerMove={pindah} onPointerUp={lepas} onPointerCancel={lepas} />
             )}
             <div className="absolute bottom-3 right-3 flex flex-col gap-2">

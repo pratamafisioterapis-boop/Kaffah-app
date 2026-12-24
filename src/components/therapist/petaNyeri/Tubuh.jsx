@@ -1,5 +1,5 @@
 import React, { forwardRef, useId } from 'react';
-import { LUAS } from '@/lib/petaTubuh/titik';
+import { BADAN, LUAS } from '@/lib/petaTubuh/titik';
 
 // Gambar tubuh depan, belakang, dan telapak kaki dalam satu bidang (cm), beserta tanda nyerinya.
 // Dipakai layar penandaan (PetaNyeri) dan gambar kecil di SOAP (KartuLokasiNyeri).
@@ -25,25 +25,23 @@ const lengkung = (P) => P.slice(1).reduce((d, p, i) => {
 const ruasJalur = (t) => [t, ...(t.jalur || [])].reduce((r, p) => { const k = r[r.length - 1]; if (k && k.v === p.pandang) k.p.push(p); else r.push({ v: p.pandang, p: [p] }); return r; }, []);
 
 // Warna nyeri tidak boleh pindah ke anggota tubuh lain: kaki kanan ke kaki kiri, atau tangan ke paha.
-// Celah lengan dan badan: [tinggi, jarak dari garis tengah] dalam cm.
-const CELAH = [[131, 16.6], [115, 16.6], [105, 17], [95, 18.5], [85, 20], [66, 20.7], [-2, 20.7]];
-const batasWarna = (t) => {
-  const s = t.x < 0 ? -1 : 1, P = [];
+const batasWarna = (t, badan) => {
+  const s = t.x < 0 ? -1 : 1, P = [], { celah, selangkangan } = BADAN[badan], atas = celah[0][0], luar = celah[celah.length - 1][1];
   if (t.pandang === 'telapak') P.push([0, 30], [s * 20, 30], [s * 20, -12], [0, -12]);
   else if (/^(bahu|belikat|pundak)/.test(t.nama)) P.push([-40, 176], [40, 176], [40, -4], [-40, -4]);
-  else if (/lengan|siku|tangan/.test(t.nama)) P.push([0, 176], [s * 40, 176], [s * 40, -4], ...[...CELAH].reverse().map(([y, x]) => [s * x, y]), [0, 131]);
-  else if (t.y > 71) P.push([-40, 176], [40, 176], [40, 131], ...CELAH.map(([y, x]) => [x, y]), ...[...CELAH].reverse().map(([y, x]) => [-x, y]), [-40, 131]);
-  else P.push([0, 90], [s * 20.7, 90], [s * 20.7, -4], [0, -4]);
+  else if (/lengan|siku|tangan/.test(t.nama)) P.push([0, 176], [s * 40, 176], [s * 40, -4], ...[...celah].reverse().map(([y, x]) => [s * x, y]), [0, atas]);
+  else if (t.y > selangkangan) P.push([-40, 176], [40, 176], [40, atas], ...celah.map(([y, x]) => [x, y]), ...[...celah].reverse().map(([y, x]) => [-x, y]), [-40, atas]);
+  else P.push([0, 90], [s * luar, 90], [s * luar, -4], [0, -4]);
   return P.map(([x, y]) => keBidang(t.pandang, x, y).join()).join(' ');
 };
 
 /** hanya: satu tampak saja yang digambar (layar sempit). kam: { x, y, s } = titik tengah layar pada bidang dan piksel per cm. */
-const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, aset = '/peta-tubuh', ringkas = false, hanya = null, ...p }, ref) => {
+const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, badan = 'pria', aset = '/peta-tubuh', ringkas = false, hanya = null, ...p }, ref) => {
   const id = useId().replace(/:/g, ''), px = 1 / kam.s;
   return (
     <svg ref={ref} width={w} height={h} {...p}>
       <defs>
-        {Object.keys(LETAK).map((v) => { const k = kotakBidang(v); return <mask key={v} id={`${id}${v}`} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x={k.x} y={k.y} width={k.w} height={k.h}><image href={`${aset}/${v}.webp`} x={k.x} y={k.y} width={k.w} height={k.h} /></mask>; })}
+        {Object.keys(LETAK).map((v) => { const k = kotakBidang(v); return <mask key={v} id={`${id}${v}`} style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x={k.x} y={k.y} width={k.w} height={k.h}><image href={`${aset}/${badan}/${v}.webp`} x={k.x} y={k.y} width={k.w} height={k.h} /></mask>; })}
         {['#e0201a', '#f06a1e', '#f5a030'].map((c) => <radialGradient key={c} id={`${id}${c.slice(1)}`}><stop offset="0" stopColor={c} stopOpacity=".95" /><stop offset=".45" stopColor={c} stopOpacity=".7" /><stop offset="1" stopColor={c} stopOpacity="0" /></radialGradient>)}
       </defs>
       <g transform={`translate(${(w / 2 - kam.x * kam.s).toFixed(2)} ${(h / 2 - kam.y * kam.s).toFixed(2)}) scale(${kam.s.toFixed(4)})`}>
@@ -51,10 +49,10 @@ const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, aset = '/peta-tubuh'
           const k = kotakBidang(v);
           return (
             <g key={v}>
-              <image href={`${aset}/${v}.webp`} x={k.x} y={k.y} width={k.w} height={k.h} />
-              {!ringkas && l.teks.map((t, i) => { const [x, y] = keBidang(v, (i ? 1 : -1) * l.label[0], l.label[1]); return <text key={i} x={x} y={y} textAnchor="middle" fontSize={14 * px} className="fill-slate-500 font-semibold">{t}</text>; })}
+              <image href={`${aset}/${badan}/${v}.webp`} x={k.x} y={k.y} width={k.w} height={k.h} />
+              {!ringkas && l.teks.map((t, i) => { const [x, y] = keBidang(v, (i ? 1 : -1) * (v === 'telapak' && badan === 'wanita' ? 13.5 : l.label[0]), l.label[1]); return <text key={i} x={x} y={y} textAnchor="middle" fontSize={14 * px} className="fill-slate-500 font-semibold">{t}</text>; })}
               <g mask={`url(#${id}${v})`}>
-                {titik.filter((t) => t.pandang === v).map((t) => { const [x, y] = keBidang(v, t.x, t.y); return <g key={t.id}><clipPath id={`${id}b${t.id}`}><polygon points={batasWarna(t)} /></clipPath><circle clipPath={`url(#${id}b${t.id})`} cx={x} cy={y} r={LUAS[t.luas ?? 0].cm * (v === 'telapak' ? 1 : 1.35)} fill={`url(#${id}${warnaNyeri(t.nyeri).slice(1)})`} /></g>; })}
+                {titik.filter((t) => t.pandang === v).map((t) => { const [x, y] = keBidang(v, t.x, t.y); return <g key={t.id}><clipPath id={`${id}b${t.id}`}><polygon points={batasWarna(t, badan)} /></clipPath><circle clipPath={`url(#${id}b${t.id})`} cx={x} cy={y} r={LUAS[t.luas ?? 0].cm * (v === 'telapak' ? 1 : 1.35)} fill={`url(#${id}${warnaNyeri(t.nyeri).slice(1)})`} /></g>; })}
               </g>
             </g>
           );
