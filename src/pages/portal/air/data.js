@@ -1,6 +1,6 @@
 import { freqLabel } from '@/lib/exerciseFreq';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadDraft, portalApi, saveDraft } from '@/lib/patientPortal';
+import { loadDraft, loadSession, portalApi, saveDraft } from '@/lib/patientPortal';
 
 export * from '../design-preview/data';
 
@@ -38,23 +38,37 @@ export const useDraf = (token, nama, awal) => {
 export const alasan = (e, cadangan) => (/^(P0|22|42501)/.test(e?.code || '') && e.message ? e.message : cadangan);
 
 // Tautan video, sampul, dan ilustrasi. Tautan bertanda tangan berlaku 1 jam: ulang(id) meminta yang baru saat pemutaran gagal.
-export const useMedia = (session, items, api) => {
+// Tautan yang sama diingat di perangkat 50 menit: membuka portal lagi tidak menunggu server, dan berkas yang sudah diunduh dipakai ulang
+// dari cache browser. Terhapus bersama sesi (clearSession); hanya disimpan bila sesi pasien memang tersimpan.
+const UMUR_MEDIA = 50 * 60000;
+const ingatan = (token) => Object.fromEntries(Object.entries(loadDraft(token, 'media', null) || {}).filter(([, x]) => Date.now() - x?.at < UMUR_MEDIA));
+export const useMedia = (token, session, items, api) => {
   const [m, setM] = useState({ urls: {}, posters: {}, images: {} }), diminta = useRef(new Set()), terakhir = useRef({});
+  const ingat = useCallback((baru) => { if (!api.coba && loadSession(token) === session) saveDraft(token, 'media', { ...ingatan(token), ...baru }); }, [token, session, api]);
   const url = useCallback((id, u) => setM((x) => ({ ...x, urls: { ...x.urls, [id]: u } })), []);
   const satu = useCallback((id) => (api.videoUrl ? api.videoUrl(session, id) : Promise.reject(new Error('tidak ada'))).then((u) => url(id, u)).catch(() => url(id, null)), [api, session, url]);
   const ulang = useCallback((id) => {
     if (Date.now() - (terakhir.current[id] || 0) < 60000) { url(id, null); return; } // tautan baru pun gagal: jangan diulang terus
-    terakhir.current[id] = Date.now(); satu(id);
-  }, [satu, url]);
+    terakhir.current[id] = Date.now(); if (ingatan(token)[id]) ingat({ [id]: null }); satu(id);
+  }, [satu, url, token, ingat]);
   useEffect(() => {
-    const ids = (items || []).filter((i) => (i.has_video || i.has_illustration) && !diminta.current.has(i.exercise_id)).map((i) => i.exercise_id); if (!ids.length) return;
-    ids.forEach((id) => diminta.current.add(id));
+    const perlu = (items || []).filter((i) => (i.has_video || i.has_illustration) && !diminta.current.has(i.exercise_id)); if (!perlu.length) return;
+    perlu.forEach((i) => diminta.current.add(i.exercise_id));
+    const pasang = (daftar, r) => {
+      const isi = (f) => Object.fromEntries(daftar.map((id) => [id, f(id)]));
+      setM((x) => ({
+        urls: { ...x.urls, ...isi((id) => r[id]?.url ?? null) }, posters: { ...x.posters, ...isi((id) => r[id]?.poster ?? null) },
+        images: { ...x.images, ...isi((id) => (r[id]?.images?.length ? r[id].images : r[id]?.image ? [{ step_number: 1, url: r[id].image }] : [])) },
+      }));
+    };
+    const lama = api.coba ? {} : ingatan(token), ada = (i) => { const x = lama[i.exercise_id]; return !!x && (i.has_video ? !!x.url : !!(x.images?.length || x.image)); };
+    const siap = perlu.filter(ada).map((i) => i.exercise_id); if (siap.length) pasang(siap, lama);
+    const ids = perlu.filter((i) => !ada(i)).map((i) => i.exercise_id); if (!ids.length) return;
     const isi = (f) => Object.fromEntries(ids.map((id) => [id, f(id)]));
-    api.videoUrls(session, ids).then((r) => setM((x) => ({
-      urls: { ...x.urls, ...isi((id) => r[id]?.url ?? null) }, posters: { ...x.posters, ...isi((id) => r[id]?.poster ?? null) },
-      images: { ...x.images, ...isi((id) => (r[id]?.images?.length ? r[id].images : r[id]?.image ? [{ step_number: 1, url: r[id].image }] : [])) },
-    }))).catch(() => { setM((x) => ({ ...x, posters: { ...x.posters, ...isi(() => null) }, images: { ...x.images, ...isi(() => []) } })); ids.forEach(satu); });
-  }, [items, session, api, satu]);
+    api.videoUrls(session, ids).then((r) => {
+      pasang(ids, r); const at = Date.now(); ingat(Object.fromEntries(ids.filter((id) => r[id]).map((id) => [id, { ...r[id], at }])));
+    }).catch(() => { setM((x) => ({ ...x, posters: { ...x.posters, ...isi(() => null) }, images: { ...x.images, ...isi(() => []) } })); ids.forEach(satu); });
+  }, [items, token, session, api, satu, ingat]);
   return useMemo(() => ({ ...m, ulang }), [m, ulang]);
 };
 export const TAG = ['Nyeri saat berjalan', 'Kaku pagi hari', 'Bengkak', 'Nyeri naik tangga', 'Terasa lemah', 'Sulit tidur'];

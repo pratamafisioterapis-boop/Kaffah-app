@@ -7,6 +7,8 @@ import { getAvailableSlots } from '@/lib/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { IsiTtv, KelengkapanHariIni, alamatSoap, labelSoap } from '@/gaya/Kelengkapan';
 import { formatVitalsLine } from '@/lib/recapVitals';
+import { callNameOf } from '@/lib/callName';
+import { useKeadaanLayar } from '@/gaya/layarPenuh';
 import TherapistBookingCalendar from '@/components/therapist/TherapistBookingCalendar';
 
 const pegas = { type: 'spring', bounce: 0.18, duration: 0.5 };
@@ -17,7 +19,7 @@ const letak = (s, now) => (!s.slot ? 'lepas' : now < s.slot.start ? 'nanti' : no
 
 // Pulau sesi: pil hitam di atas semua halaman terapis. Ketuk untuk membesar, geser antar sesi hari ini.
 export const Pulau = ({ today }) => {
-  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const ref = useRef(null);
+  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const ref = useRef(null); const { kamera } = useKeadaanLayar();
   const now = today?.now || Date.now(); const rows = today?.sessions || [];
   const utama = useMemo(() => { const f = (k) => rows.findIndex((s) => letak(s, now) === k && (k !== 'lewat' || (today?.soapActive && !s.soapDone))); return [f('jalan'), f('nanti'), f('lewat')].find((i) => i >= 0) ?? -1; }, [rows, now, today?.soapActive]);
   useEffect(() => { if (!buka) { setPilih(null); return undefined; } const t = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setBuka(false); }; document.addEventListener('pointerdown', t); document.addEventListener('keydown', t); return () => { document.removeEventListener('pointerdown', t); document.removeEventListener('keydown', t); }; }, [buka]);
@@ -29,12 +31,15 @@ export const Pulau = ({ today }) => {
   const kurang = new Intl.ListFormat('id').format(s?.soapMissingParts || []);
   const ket = !s ? '' : st === 'jalan' ? `sisa ${lama(sisa)}` : st === 'nanti' ? `${lama(sisa)} lagi` : st === 'lewat' ? (s.soapDone || !today.soapActive ? 'selesai' : 'SOAP belum') : 'tanpa jadwal';
   return (
-    <div className="pl-tempat">
+    <motion.div layoutRoot className="pl-tempat">
       <motion.div ref={ref} layout transition={pegas} className="pl" data-buka={buka || undefined} style={{ borderRadius: buka ? 32 : 20 }}>
         <AnimatePresence mode="popLayout" initial={false}>
           {!buka ? (
             <motion.button key="kecil" type="button" className="pl-kecil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} onClick={() => rows.length && setBuka(true)} aria-expanded={false} aria-label={habis ? 'Sesi hari ini' : `Sesi ${s.name}, ${ket}`}>
-              {habis ? (<><Check style={{ color: '#32d074' }} /><b>{rows.length ? 'Semua sesi selesai' : 'Tidak ada sesi hari ini'}</b></>) : (<><i style={{ background: warna }} /><b>{s.name}</b><em style={{ color: warna }}>{ket}</em></>)}
+              {kamera ? (<>
+                <span>{habis ? <><Check style={{ color: '#32d074' }} /><b>Hari ini</b></> : <><i style={{ background: warna }} /><b>{callNameOf(s.name) || s.name}</b></>}</span>
+                <em style={{ color: habis ? '#d1d1d6' : warna }}>{habis ? (rows.length ? 'selesai' : 'kosong') : ket}</em>
+              </>) : habis ? (<><Check style={{ color: '#32d074' }} /><b>{rows.length ? 'Semua sesi selesai' : 'Tidak ada sesi hari ini'}</b></>) : (<><i style={{ background: warna }} /><b>{s.name}</b><em style={{ color: warna }}>{ket}</em></>)}
             </motion.button>
           ) : (
             <motion.div key="besar" className="pl-besar" role="group" aria-label={`Sesi ${i + 1} dari ${rows.length}`} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.08 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>
@@ -57,7 +62,7 @@ export const Pulau = ({ today }) => {
         </AnimatePresence>
       </motion.div>
       <IsiTtv sesi={ttv} onTutup={() => setTtv(null)} />
-    </div>);
+    </motion.div>);
 };
 
 const Ring = ({ r, v, c }) => { const k = 2 * Math.PI * r; return (<><circle cx="60" cy="60" r={r} fill="none" stroke="rgb(0 0 0/.07)" strokeWidth="11" /><motion.circle cx="60" cy="60" r={r} fill="none" stroke={c} strokeWidth="11" strokeLinecap="round" transform="rotate(-90 60 60)" strokeDasharray={k} initial={{ strokeDashoffset: k }} animate={{ strokeDashoffset: k * (1 - Math.max(0.001, Math.min(1, v))) }} transition={{ type: 'spring', bounce: 0, duration: 1.4, delay: 0.15 }} /></>); };

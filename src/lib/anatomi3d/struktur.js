@@ -83,6 +83,7 @@ for (const [id, nama] of Object.entries({
   quadratus_lumborum_muscle: 'M. kuadratus lumborum', internal_abdominal_oblique_muscle: 'M. oblikus internus abdominis',
 })) isi('otot', { [id]: `${nama} kanan`, [`${id}_kiri`]: `${nama} kiri` });
 isi('otot', {
+  serratus_anterior_muscle: 'M. seratus anterior', external_intercostal_muscles: 'M. interkostalis eksternus',
   gluteus_maximus_muscle_kiri: 'M. gluteus maksimus kiri', gluteus_medius_muscle_kiri: 'M. gluteus medius kiri', infraspinatus_muscle_kiri: 'M. infraspinatus kiri', teres_minor_muscle_kiri: 'M. teres minor kiri',
   scapular_spinal_part_of_deltoid_muscle_kiri: 'M. deltoid (spinal) kiri', acromial_part_of_deltoid_muscle_kiri: 'M. deltoid (akromial) kiri',
 });

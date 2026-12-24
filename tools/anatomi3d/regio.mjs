@@ -131,6 +131,12 @@ export const REGIO = {
     struktur: s(`occipital_bone ${OTOT_PUNGGUNG_ATAS.join(' ')}`),
     cermin: OTOT_PUNGGUNG_ATAS,
   },
+  // dinding dada samping dengan serratus anterior, untuk portal pasien; lengan dan latissimus tidak disertakan karena menutupi
+  dadasamping: {
+    pusat: [-9, 128, 3], radius: 20,
+    struktur: s(`serratus_anterior_muscle external_intercostal_muscles infraspinatus_muscle teres_minor_muscle subscapularis_muscle supraspinatus_muscle
+      scapula clavicle body_of_sternum manubrium_of_sternum ${IGA.map((n) => `${n}_rib`).join(' ')} ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
+  },
   paha: {
     pusat: [-8, 63, 2], radius: 30,
     struktur: s(`hip_bone femur tibia fibula patella long_head_of_biceps_femoris short_head_of_biceps_femoris semitendinosus_muscle semimembranosus_muscle
