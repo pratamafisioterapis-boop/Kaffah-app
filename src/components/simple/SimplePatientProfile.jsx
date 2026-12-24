@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { Avatar } from '@/components/simple/SimpleHome';
-import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus } from 'lucide-react';
+import { Loader2, ArrowLeft, Play, Send, ChevronRight, Phone, Plus, Dumbbell } from 'lucide-react';
 import { NewEpisodeDialog } from '@/components/therapist/PostopMonitor';
 import PatientPainFeedbackCard from '@/components/therapist/PatientPainFeedbackCard';
 import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
@@ -203,6 +203,9 @@ const SimplePatientProfile = ({ therapist }) => {
 
         {['exercise', 'ukur'].map((tab) => (
           <TabsContent key={tab} value={tab} className="space-y-3">
+            {tab === 'exercise' && portalEnabled && (
+              <Button variant="outline" className="h-11 w-full rounded-2xl font-bold" onClick={() => navigate(`/therapist/home-program/${patient.id}`)}><Dumbbell className="mr-1.5 h-4 w-4" />Atur home program</Button>
+            )}
             {!current ? (
               <Card className="p-6 text-center text-sm text-slate-500">Belum ada kasus pemulihan untuk pasien ini.</Card>
             ) : (

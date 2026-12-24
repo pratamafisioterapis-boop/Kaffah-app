@@ -3,7 +3,7 @@ import { Activity, Check, ChevronLeft, ChevronRight, Pause, Play, Timer, Volume2
 import { isHoldExercise } from '@/lib/exerciseTimer';
 import { ukur, useLatar } from './latar';
 import { Cincin } from './Beranda';
-import { panggil, toSteps } from './data';
+import { fmtDate, panggil, shortName, takaran, toSteps, untukHariIni } from './data';
 
 const Gambar = ({ e, media }) => {
   const id = e.exercise_id, g = e.has_video ? media.posters[id] : media.images[id]?.[0]?.url;
@@ -36,7 +36,7 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
           <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         </div>
         {!e.has_video && g.length > 1 && <div className="tahap"><button type="button" aria-label="Tahap sebelumnya" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={22} /></button><span>Tahap {i + 1} dari {g.length}</span><button type="button" aria-label="Tahap berikutnya" disabled={i === g.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={22} /></button></div>}
-        <h1 className="judul">{e.title}<span>{e.dose}</span></h1>
+        <h1 className="judul">{e.title}<span>{takaran(e)}</span></h1>
         {e.how_to && (langkah ? <ol className="langkah">{langkah.map((x, k) => <li key={k}>{x}</li>)}</ol> : <p className="tks">{e.how_to}</p>)}
         {e.caution && <section className="k batas"><b className="jdl">Perhatian</b><p className="tks">{e.caution}</p></section>}
         {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
@@ -50,20 +50,24 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
 };
 
 const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => {
-  const p = data.program, selesai = (p || []).filter((e) => e.done_today).length;
+  const p = data.program, kini = untukHariIni(p), lain = (p || []).filter((e) => !kini.includes(e)), selesai = kini.filter((e) => e.done_today).length;
+  const pesan = p?.[0]?.program_note, sampai = p?.[0]?.program_until;
+  const baris = (e) => (
+    <div key={e.exercise_id} className={`k lat${e.done_today ? ' ok' : ''}`}>
+      <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{takaran(e)}</i></span></button>
+      <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={20} strokeWidth={3} /></button>
+    </div>
+  );
   return (
     <div className="gl"><div className="kolom">
       <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila nyeri lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>
       {!p && status.program !== 'gagal' && [0, 1, 2].map((i) => <span key={i} className="rangka" style={{ height: 96 }} />)}
       {status.program === 'gagal' && <section className="k"><p>Latihan belum bisa dimuat. Periksa internet.</p><button type="button" className="tombol" onClick={() => muat('program')}>Coba lagi</button></section>}
       {p && p.length === 0 && <section className="k"><p>Terapis belum memberi latihan.</p></section>}
-      {p?.length > 0 && <section className="k lat-r"><Cincin selesai={selesai} total={p.length} /><b>{selesai === p.length ? 'Latihan hari ini selesai' : `${p.length - selesai} latihan lagi hari ini`}</b></section>}
-      {p?.map((e) => (
-        <div key={e.exercise_id} className={`k lat${e.done_today ? ' ok' : ''}`}>
-          <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{e.dose}</i></span></button>
-          <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={20} strokeWidth={3} /></button>
-        </div>
-      ))}
+      {p?.length > 0 && <section className="k lat-r">{kini.length > 0 && <Cincin selesai={selesai} total={kini.length} />}<b>{!kini.length ? 'Tidak ada latihan hari ini' : selesai === kini.length ? 'Latihan hari ini selesai' : `${kini.length - selesai} latihan lagi hari ini`}</b></section>}
+      {(pesan || sampai) && <section className="k"><b className="jdl">{pesan ? `Pesan ${data.home?.therapist ? shortName(data.home.therapist) : 'terapis'}` : 'Masa program'}</b>{pesan && <p className="tks">{pesan}</p>}{sampai && <p className="ket">Program sampai {fmtDate(sampai)}</p>}</section>}
+      {kini.map(baris)}
+      {lain.length > 0 && <><h2 className="sub">Tidak dijadwalkan hari ini</h2>{lain.map(baris)}</>}
     </div></div>
   );
 };

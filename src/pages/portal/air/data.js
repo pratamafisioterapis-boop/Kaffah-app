@@ -1,3 +1,4 @@
+import { freqLabel } from '@/lib/exerciseFreq';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadDraft, portalApi, saveDraft } from '@/lib/patientPortal';
 
@@ -73,3 +74,7 @@ export const urai = (teks) => {
   });
   return g;
 };
+
+// Latihan yang dihitung hari ini: yang dijadwalkan, ditambah yang tetap dikerjakan. Server lama tidak mengirim due_today.
+export const untukHariIni = (program) => (program || []).filter((e) => e.due_today !== false || e.done_today);
+export const takaran = (e) => [e.dose, freqLabel(e.freq)].filter(Boolean).join(' · ');
