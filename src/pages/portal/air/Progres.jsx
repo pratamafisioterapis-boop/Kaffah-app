@@ -37,7 +37,6 @@ const Tubuh = ({ data }) => {
           <span>{fmtDate(b.d)}</span>
         </div>
       )}
-      <p className="sumber">Model anatomi umum, bukan hasil foto Anda. Z-Anatomy, CC BY-SA 4.0</p>
     </section>
   );
 };
