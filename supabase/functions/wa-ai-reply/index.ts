@@ -1407,6 +1407,7 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       }
       const days: any[] = [];
       const unavailable: { date: string; therapist: string; reason: string }[] = [];
+      const fullDates: { date: string; terapis: string[] }[] = [];
       const tooSoon: { date: string; therapist: string; time: string }[] = [];
       for (const date of dates) {
         const raw = await rawSlotsForDate(ctx, date);
@@ -1424,18 +1425,27 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
         }
         // Hari tertentu diminta: laporkan terapis yang TIDAK punya slot beserta alasannya (libur/cuti vs penuh),
         // supaya pasien tidak dijawab "penuh" padahal terapisnya sedang libur/izin/sakit/cuti.
-        // Alasan dihitung selalu (tanpa tanggal juga): dipakai bila tidak ada slot sama sekali, supaya
-        // "penuh" dan "libur/izin" tidak tertukar. Hasilnya hanya ditampilkan sesuai aturan di bawah.
+        // Alasan per terapis, selalu dihitung (juga tanpa tanggal). "penuh" hanya untuk terapis yang praktik hari itu
+        // dan semua slotnya terisi. Terapis libur/izin/cuti tidak dihitung. Slot yang masih terlalu mepet bukan "penuh".
         {
-          for (const [tid, t] of therapists) {
-            if (input.therapist_id && tid !== input.therapist_id) continue;
-            if (gender && t.gender !== gender) continue;
-            if (nameQ && !String(t.name).toLowerCase().includes(nameQ)) continue;
+          const mepetIds = new Set(tooSoonSlots(raw, date, ctx.now).map((s) => s.therapist_id));
+          const matching = [...therapists].filter(([tid, t]) =>
+            (!input.therapist_id || tid === input.therapist_id)
+            && (!gender || t.gender === gender)
+            && (!nameQ || String(t.name).toLowerCase().includes(nameQ)));
+          const matchingIds = new Set(matching.map(([tid]) => tid));
+          const anyOpen = openAll.some((r) => matchingIds.has(r.therapist_id));
+          const practicingFull: string[] = [];
+          let blocked = false;
+          for (const [tid, t] of matching) {
+            if (openAll.some((r) => r.therapist_id === tid)) continue; // punya slot: bukan penuh
             const mine = raw.filter((r) => r.therapist_id === tid);
-            if (openAll.some((r) => r.therapist_id === tid)) continue; // punya slot di waktu lain: bukan "penuh"
-            const reason = unavailableReason(mine) ?? "penuh";
+            const reason = mepetIds.has(tid) ? "mepet" : (unavailableReason(mine) ?? "penuh");
             unavailable.push({ date, therapist: String(t.name || ""), reason });
+            if (reason === "penuh" || reason === "libur_sebagian") practicingFull.push(String(t.name || ""));
+            else if (reason !== "libur") blocked = true; // terkunci/mepet: belum bisa dibooking, jangan disebut penuh
           }
+          if (!anyOpen && !blocked && practicingFull.length > 0) fullDates.push({ date, terapis: practicingFull });
         }
         const byT = new Map<string, string[]>();
         for (const s of open) {
@@ -1467,7 +1477,7 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
         if (!input.date && days.length >= 2) break; // cukup tercepat
       }
       const unavailNote = unavailable.length
-        ? "therapists_unavailable: alasan terapis tanpa slot pada tanggal itu. reason 'libur' = terapis sedang libur/off/izin/sakit/cuti atau tidak praktik hari itu (JANGAN bilang penuh; bilang jadwalnya tidak tersedia, tanpa menyebut alasan); 'penuh' = semua slot sudah terisi; 'libur_sebagian' = sebagian jam cuti dan sisanya terisi; 'terkunci' = belum bisa dibooking (tawarkan terapis/jam lain)."
+        ? "therapists_unavailable: alasan terapis tanpa slot pada tanggal itu. reason 'libur' = terapis sedang libur/off/izin/sakit/cuti atau tidak praktik hari itu (JANGAN bilang penuh; bilang jadwalnya tidak tersedia, tanpa menyebut alasan); 'penuh' = semua slot sudah terisi; 'libur_sebagian' = sebagian jam cuti dan sisanya terisi; 'terkunci' = belum bisa dibooking (tawarkan terapis/jam lain); 'mepet' = slot masih terlalu dekat dengan jam sekarang, BUKAN penuh (jangan bilang penuh)."
         : undefined;
       const soonNote = tooSoon.length
         ? { slots_terlalu_mepet: tooSoon, soon_note: "slots_terlalu_mepet: slot hari ini yang masih KOSONG tetapi kurang dari 30 menit lagi, jadi tidak bisa kamu booking. JANGAN bilang terisi/penuh/diambil pasien lain. Bila pasien memilih jam ini, panggil handoff_to_admin (admin yang menjadwalkan), jangan membalas ke pasien." }
@@ -1486,12 +1496,13 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       const combined = days.length > 1
         ? { formatted_message: formatMultiDayScheduleMessage(days.map((d) => ({ date: d.date, blocks: d.therapists })), period) }
         : {};
-      // Semua terapis yang cocok penuh (bukan libur/izin): jawabannya "full booked", bukan "tidak tersedia".
-      const fullBooked = unavailable.length > 0 && unavailable.every((u) => u.reason === "penuh");
-      const FULL_NOTE = "Semua terapis yang cocok sudah penuh (full_booked=true). Jawab 'sudah full booked' untuk hari/jam itu, jangan 'belum ada jadwal' atau 'tidak tersedia'.";
+      // Hari yang semua terapis praktiknya penuh: jawabannya "full booked", bukan "tidak tersedia".
+      const fullFields = fullDates.length
+        ? { full_dates: fullDates, full_note: "full_dates: hari-hari ini sudah penuh untuk terapis yang praktik hari itu (terapis libur/izin tidak dihitung). Jawab 'sudah full booked' untuk hari itu; tawarkan hari lain dari days bila ada." }
+        : {};
       return days.length
-        ? { days, ...combined, ...soonNote, ...(input.date && unavailable.length ? { therapists_unavailable: unavailable, note: unavailNote } : {}) }
-        : { days: [], full_booked: fullBooked, note: fullBooked ? FULL_NOTE : (period ? `Tidak ada slot kosong pada waktu ${period} untuk kriteria ini. Katakan tidak ada jadwal ${period} dan tawarkan waktu lain (tanpa filter) atau hari lain.` : "Tidak ada slot kosong untuk kriteria ini."), ...soonNote, ...(unavailable.length ? { therapists_unavailable: unavailable, reason_note: unavailNote } : {}) };
+        ? { days, ...combined, ...soonNote, ...fullFields, ...(input.date && unavailable.length ? { therapists_unavailable: unavailable, note: unavailNote } : {}) }
+        : { days: [], full_booked: fullDates.length > 0 && fullDates.length === dates.length, ...fullFields, note: fullDates.length === dates.length && dates.length > 0 ? "Semua hari yang dicari sudah penuh untuk terapis yang praktik. Jawab 'sudah full booked' untuk hari/jam itu." : (period ? `Tidak ada slot kosong pada waktu ${period} untuk kriteria ini. Katakan tidak ada jadwal ${period} dan tawarkan waktu lain (tanpa filter) atau hari lain.` : "Tidak ada slot kosong untuk kriteria ini."), ...soonNote, ...(unavailable.length ? { therapists_unavailable: unavailable, reason_note: unavailNote } : {}) };
     }
 
     case "calculate_price": {
@@ -2179,7 +2190,7 @@ GAYA BAHASA
 - SAPAAN KONSISTEN DALAM SATU CHAT: kata "kak"/"ka" pada contoh kalimat di seluruh aturan ini hanyalah ilustrasi; {sapaan} di contoh = sapaan pengirim chat ini (nickname pasien terdaftar seperti "Bapak Erwin" -> "Pak", atau sapaan jadwal), BUKAN selalu "kak". Termasuk balasan sesudah create_booking/reschedule/cancel, juga bila yang dibooking orang lain (sapa pengirimnya, mis. "Pak"). Sapaan untuk pasien harus sama dari awal sampai akhir percakapan, di semua balasan (booking, konfirmasi, reschedule, cancel, jawaban biasa). Urutannya: (1) field "sapaan" pada jadwal di get_my_appointments (diambil dari nama pasien yang tercatat, mis. "Pak" untuk Pak Taufik Sutrisno), bila pengirim adalah pasien/pemesan jadwal itu; (2) sapaan yang dipakai klinik di pesan sebelumnya, termasuk "Pak"/"Bu" di jadwal yang sudah dikonfirmasi sistem; (3) baru "Kak". Jangan beralih ke "Kak" di tengah percakapan bila jadwal sudah bersapaan "Pak"/"Bu"/"Mas"/"Mbak". Pengecualian: pengirim jelas orang lain (lihat PENGIRIM BUKAN PASIEN); sapa pengirim sesuai aturan itu dan sebut pasien dengan sapaannya.
 - SAPAAN & NAMA: sebut nama pasien (mis. "Ka Albaqir") PALING BANYAK SATU KALI per balasan, di awal, dan hanya pada balasan pertama setelah jeda atau saat berganti topik. Pada balasan lanjutan dalam percakapan yang sedang berjalan cukup sapaan pendek ("kak"/"ka"/"bu"/"pak", ikuti sapaan yang dipakai pasien) atau langsung ke inti tanpa sapaan. Jangan menulis nama di awal dan lagi di kalimat penutup/pertanyaan.
 - PERMINTAAN MAAF: "maaf/mohon maaf" HANYA bila klinik benar-benar salah atau tidak bisa melayani hal yang pada dasarnya wajar diminta (mis. kretek, vertigo, tidak bisa ditelepon). JANGAN memakai "maaf" untuk jadwal penuh, jam tidak tersedia, atau menjawab permintaan ubah jadwal; cukup "untuk besok jam 17.00 sudah full booked kak, adanya ..." bila jadwalnya penuh; bila terapisnya libur/izin, cukup "untuk besok belum ada jadwal dengan terapis itu kak" tanpa alasan.
-- SLOT PENUH = FULL BOOKED: bila hasil get_available_slots punya full_booked=true (atau therapists_unavailable berisi reason 'penuh' untuk terapis yang diminta), jawab bahwa jadwal hari/jam itu sudah full booked. JANGAN jawab "belum ada jadwal" atau "tidak tersedia" untuk jadwal yang penuh. Terapis yang libur/izin/cuti TETAP JANGAN disebut penuh. Dalam satu percakapan JANGAN meminta maaf di dua balasan berturut-turut: bila balasan klinik sebelumnya sudah memakai "maaf", balasan ini TIDAK BOLEH memakainya lagi. Satu balasan maksimal satu "maaf".
+- SLOT PENUH = FULL BOOKED: bila hasil get_available_slots punya full_dates (atau full_booked=true) untuk hari yang ditanyakan, jawab hari itu sudah full booked, lalu tawarkan hari lain dari days bila ada (mis. Sabtu). JANGAN jawab "belum ada jadwal" atau "tidak tersedia" untuk jadwal yang penuh. Terapis yang libur/izin/cuti TETAP JANGAN disebut penuh. Dalam satu percakapan JANGAN meminta maaf di dua balasan berturut-turut: bila balasan klinik sebelumnya sudah memakai "maaf", balasan ini TIDAK BOLEH memakainya lagi. Satu balasan maksimal satu "maaf".
 - JANGAN MENGULANG: bila pasien terus menanyakan jam lain, jangan mengulang daftar alternatif yang sama persis dari balasan sebelumnya. Jawab dulu jam yang ditanyakan (kosong/tidak), lalu sebut hanya opsi yang baru atau paling dekat dengan permintaan pasien (jam & hari yang diminta); ingatkan opsi lama dengan satu frasa pendek ("opsi tadi masih ada ya kak") bila perlu.
 - Emoji: JANGAN berlebihan dan jangan generik. Paling banyak satu emoji per pesan, dan sekitar separuh pesan tanpa emoji sama sekali (kadang pakai, kadang tidak). Jangan memakai 😊🙏 berulang-ulang di tiap balasan.
 - FORMAT KELUARAN WAJIB: tulis balasan untuk pasien HANYA di dalam tag <balasan>...</balasan>. Di luar tag jangan menulis apa pun (tanpa analisis, tanpa mengutip aturan, tanpa menyebut waktu/nama pasien/"pesan pasien hanya ..."): teks di luar tag dibuang. Jangan pernah memikirkan atau menjelaskan aturan di dalam tag; isinya hanya kalimat yang dibaca pasien. Bila tidak ada yang dikirim, tulis <balasan>[[KOSONG]]</balasan>.
