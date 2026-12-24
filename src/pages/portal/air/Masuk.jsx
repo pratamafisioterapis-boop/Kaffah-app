@@ -83,7 +83,7 @@ const Masuk = ({ branding, notice, masuk, siap, onUsai, alasan }) => {
       <section className="msk-lap sapa" inert={layar === 'sapa' && !selesai ? undefined : ''}>
         <Nama branding={branding} /><div ref={rs} className="msk-ruang putar" {...seret} />
         <h1>Aplikasi pemulihan Anda</h1>
-        <ul>{ISI.map(([I, t]) => <li key={t}><i><I size={24} strokeWidth={1.8} aria-hidden="true" /></i>{t}</li>)}</ul>
+        <ul>{ISI.map(([I, t]) => <li key={t}><i><I size={20} strokeWidth={1.8} aria-hidden="true" /></i>{t}</li>)}</ul>
         <div className="msk-kaki">{notice && <p role="status">{notice}</p>}<button type="button" ref={mulai} className="msk-mulai" onClick={lanjut}>Masuk dengan tanggal lahir</button></div>
       </section>
       <section className="msk-lap isian" inert={layar === 'isi' && !selesai ? undefined : ''}>
@@ -92,7 +92,7 @@ const Masuk = ({ branding, notice, masuk, siap, onUsai, alasan }) => {
           {KELOMPOK.map(([l, x, y]) => <div key={l} role="img" aria-label={`${l}: ${d.slice(x, y) || 'belum diisi'}`}><span>{Array.from({ length: y - x }, (_, i) => <i key={i} className={d[x + i] ? 'ada' : ''}><b>{d[x + i] || ''}</b></i>)}</span><small>{l}</small></div>)}
         </div></div>
         <div className="msk-pesan" role="status"><p key={goyang}>{pesan}{fase === 'cek' && <span className="msk-baca">Memeriksa</span>}</p>{putus && <button type="button" onClick={() => periksa(d)}>Coba lagi</button>}</div>
-        <div className="msk-papan" inert={terkunci ? '' : undefined}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k) => <button type="button" key={k} onClick={() => tekan(`${k}`)}>{k}</button>)}<button type="button" className="polos" onClick={hapus} aria-label="Hapus satu angka"><Delete size={27} strokeWidth={1.7} aria-hidden="true" /></button></div>
+        <div className="msk-papan" inert={terkunci ? '' : undefined}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k) => <button type="button" key={k} onClick={() => tekan(`${k}`)}>{k}</button>)}<button type="button" className="polos" onClick={hapus} aria-label="Hapus satu angka"><Delete size={24} strokeWidth={1.7} aria-hidden="true" /></button></div>
       </section>
     </div>
   );
