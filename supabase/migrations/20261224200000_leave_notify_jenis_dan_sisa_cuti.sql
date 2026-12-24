@@ -4,7 +4,7 @@
 -- URUTAN: deploy send-telegram (PENGAJUAN_PUSH_RE yang mengenali judul "Pengajuan Cuti Terapis") SEBELUM
 -- menjalankan file ini. Bila terbalik, pengajuan baru jatuh ke chat owner tanpa tombol Setujui/Tolak.
 --
--- Kalimat "<nama> mengajukan <jenis> <seharian|pukul ..> pada DD-MM-YYYY. Menunggu persetujuan Anda." dibaca
+-- Kalimat "<nama> mengajukan <jenis> [seharian|pukul ..] pada DD-MM-YYYY. Menunggu persetujuan Anda." dibaca
 -- tg_find_pending_request; ubah keduanya bersamaan. Rincian selalu ditaruh SETELAH kalimat itu.
 
 -- Sebutan jenis di dalam kalimat.
@@ -112,8 +112,9 @@ BEGIN
   v_date := to_char(NEW.leave_date, 'DD-MM-YYYY');
   v_who := COALESCE(NULLIF(NEW.therapist_name, ''), 'Terapis');
   v_scope := CASE WHEN NEW.is_partial
-    THEN 'pukul ' || to_char(NEW.start_time, 'HH24:MI') || '–' || to_char(NEW.end_time, 'HH24:MI')
-    ELSE 'seharian' END;
+    THEN ' pukul ' || to_char(NEW.start_time, 'HH24:MI') || '–' || to_char(NEW.end_time, 'HH24:MI')
+    WHEN NEW.leave_type = 'annual' THEN '' -- cuti sudah pasti seharian
+    ELSE ' seharian' END;
 
   IF TG_OP = 'INSERT' THEN
     -- Rincian tidak boleh menggagalkan pengajuan maupun notifikasinya.
@@ -147,7 +148,7 @@ BEGIN
             'user_id', v_target.id,
             'title', '🗓️ Pengajuan ' || v_title || ' Terapis',
             -- Rincian hanya untuk owner (push owner disalin ke Telegram); terapis kepala cukup kalimatnya.
-            'body', v_who || ' mengajukan ' || v_phrase || ' ' || v_scope || ' pada ' || v_date
+            'body', v_who || ' mengajukan ' || v_phrase || v_scope || ' pada ' || v_date
               || '. Menunggu persetujuan Anda.'
               || CASE WHEN v_target.kind = 'owner' THEN v_detail ELSE '' END,
             'url', CASE WHEN v_target.kind = 'owner'
@@ -172,11 +173,11 @@ BEGIN
             ELSE '❌ ' || v_title || ' Ditolak' END,
           'body', CASE
             WHEN NEW.revoked_at IS NOT NULL THEN
-              'Persetujuan ' || v_phrase || ' ' || v_scope || ' pada ' || v_date
+              'Persetujuan ' || v_phrase || v_scope || ' pada ' || v_date
                 || ' dibatalkan. Jadwal Anda kembali seperti semula.'
                 || CASE WHEN NEW.revoke_note IS NOT NULL THEN ' Catatan: ' || NEW.revoke_note ELSE '' END
             ELSE
-              upper(left(v_phrase, 1)) || substr(v_phrase, 2) || ' ' || v_scope || ' pada ' || v_date
+              upper(left(v_phrase, 1)) || substr(v_phrase, 2) || v_scope || ' pada ' || v_date
                 || CASE WHEN NEW.status = 'approved' THEN ' disetujui.' ELSE ' ditolak.' END
                 || CASE WHEN NEW.review_note IS NOT NULL THEN ' Catatan: ' || NEW.review_note ELSE '' END
             END,
@@ -211,13 +212,13 @@ BEGIN
 
   -- Cuti / izin terapis. Pesan lama selalu menulis "mengajukan izin" untuk semua jenis (m[2] = 'izin'),
   -- jadi jenisnya hanya dicocokkan bila disebut. Rincian setelah kalimat ini diabaikan.
-  m := regexp_match(v_body, '^(.+) mengajukan ((?:izin|cuti)[a-z ]*) (seharian|pukul [0-9:–]+) pada (\d{2}-\d{2}-\d{4})\. Menunggu persetujuan Anda\.');
+  m := regexp_match(v_body, '^(.+) mengajukan (cuti tahunan|izin sakit|izin pribadi|izin training|izin kegiatan organisasi|izin event|izin lainnya|izin)( seharian| pukul [0-9:–]+)? pada (\d{2}-\d{2}-\d{4})\. Menunggu persetujuan Anda\.');
   IF m IS NOT NULL THEN
     SELECT array_agg(id) INTO v_ids FROM therapist_leave_requests
     WHERE clinic_id = v_clinic AND status = 'pending'
       AND COALESCE(NULLIF(therapist_name, ''), 'Terapis') = m[1]
       AND leave_date = to_date(m[4], 'DD-MM-YYYY')
-      AND (m[3] = 'seharian') = NOT COALESCE(is_partial, false)
+      AND (COALESCE(m[3], '') LIKE ' pukul%') = COALESCE(is_partial, false)
       AND (m[2] = 'izin' OR m[2] = leave_type_phrase(leave_type));
     IF array_length(v_ids, 1) = 1 THEN
       RETURN jsonb_build_object('kind', 'lv', 'id', v_ids[1]);
