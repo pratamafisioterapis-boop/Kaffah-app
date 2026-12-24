@@ -7,7 +7,7 @@ import { panggil, toSteps } from './data';
 
 const Gambar = ({ e, media }) => {
   const id = e.exercise_id, g = e.has_video ? media.posters[id] : media.images[id]?.[0]?.url;
-  return <span className="thumb">{g ? <img src={g} alt="" decoding="async" /> : <Activity size={26} strokeWidth={1.7} />}{e.has_video && <i><Play size={14} fill="currentColor" /></i>}</span>;
+  return <span className="thumb">{g ? <img src={g} alt="" decoding="async" /> : <Activity size={23} strokeWidth={1.7} />}{e.has_video && <i><Play size={12} fill="currentColor" /></i>}</span>;
 };
 
 // Video tanpa bilah kontrol bawaan browser (hitam), supaya menyatu dengan latar halaman.
@@ -43,7 +43,7 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
       </div></div>
       <div className="lb-bawah"><div>
         {tahan && <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}><Timer size={20} />Mulai timer</button>}
-        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Batalkan tanda selesai</button> : <button type="button" className={tahan ? 'tipis' : 'tombol'} onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
+        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Belum selesai</button> : <button type="button" className={tahan ? 'tipis' : 'tombol'} onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
       </div></div>
     </div>
   );
@@ -61,7 +61,7 @@ const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => 
       {p?.map((e) => (
         <div key={e.exercise_id} className={`k lat${e.done_today ? ' ok' : ''}`}>
           <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{e.dose}</i></span></button>
-          <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={22} strokeWidth={3} /></button>
+          <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={20} strokeWidth={3} /></button>
         </div>
       ))}
     </div></div>

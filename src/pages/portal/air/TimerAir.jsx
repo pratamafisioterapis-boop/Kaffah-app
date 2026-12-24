@@ -45,14 +45,14 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
 
   const ubah = (k, d, lo, hi) => setCfg((c) => ({ ...c, [k]: Math.max(lo, Math.min(hi, (k === 'work' && c.work <= 10 && Math.abs(d) === 5 ? c.work + Math.sign(d) : c[k] + d))), ...(k === 'work' ? { reps: 0 } : {}) }));
   const nama = kini?.kind === 'work' && cfg.reps ? `${cfg.reps} repetisi` : kini?.kind === 'work' && /tahan/i.test(latihan.dose || '') ? 'Tahan' : NAMA_TAHAP[kini?.kind];
-  const suara = <button type="button" className="tm-ik" onClick={() => T.ubahPilihan('bunyi')} aria-label={T.pilihan.bunyi ? 'Matikan suara' : 'Nyalakan suara'}>{T.pilihan.bunyi ? <Volume2 size={21} /> : <VolumeX size={21} />}</button>;
+  const suara = <button type="button" className="tm-ik" onClick={() => T.ubahPilihan('bunyi')} aria-label={T.pilihan.bunyi ? 'Matikan suara' : 'Nyalakan suara'}>{T.pilihan.bunyi ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>;
   const sesuai = JSON.stringify(cfg) === JSON.stringify(T.awal);
 
   return (
     <div ref={akar} className={`tm ${layar}`} role="dialog" aria-modal="true" aria-label={`Timer ${latihan.title}`} tabIndex={-1} style={{ '--lv': latar.warna, color: layar === 'jalan' ? TINTA[kini?.kind] : undefined }}>
       <svg className="skala-air" aria-hidden="true"><path ref={p2} opacity=".45" /><path ref={p1} /></svg>
       <header>
-        <button type="button" className="tm-ik" onClick={onTutup} aria-label="Tutup timer"><X size={22} /></button>
+        <button type="button" className="tm-ik" onClick={onTutup} aria-label="Tutup timer"><X size={20} /></button>
         <div><b>{latihan.title}</b><span>{latihan.dose}</span></div>
         {layar === 'atur' && <button type="button" className={`tm-ik${T.pilihan.getar ? '' : ' mati'}`} onClick={() => T.ubahPilihan('getar')} aria-label="Getar" aria-pressed={T.pilihan.getar}><Vibrate size={20} /></button>}
         {suara}
@@ -64,7 +64,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
             <div className="tm-cepat">{(latihan.dose || latihan.timer) && <button type="button" aria-pressed={sesuai} onClick={() => setCfg(T.awal)}>Sesuai terapis</button>}{CEPAT.map(([l, c]) => <button type="button" key={l} aria-pressed={!sesuai && Object.entries(c).every(([k, v]) => cfg[k] === v)} onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}</div>
             <div className="k tm-baris">
               {ISIAN.slice(0, lain ? 7 : 4).map(([k, l, lo, hi, d, detik]) => (
-                <div key={k}><span>{l}</span><button type="button" aria-label={`Kurangi ${l}`} onClick={() => ubah(k, -d, lo, hi)}><Minus size={19} strokeWidth={2.6} /></button><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b><button type="button" aria-label={`Tambah ${l}`} onClick={() => ubah(k, d, lo, hi)}><Plus size={19} strokeWidth={2.6} /></button></div>
+                <div key={k}><span>{l}</span><button type="button" aria-label={`Kurangi ${l}`} onClick={() => ubah(k, -d, lo, hi)}><Minus size={17} strokeWidth={2.6} /></button><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b><button type="button" aria-label={`Tambah ${l}`} onClick={() => ubah(k, d, lo, hi)}><Plus size={17} strokeWidth={2.6} /></button></div>
               ))}
               {!lain && <button type="button" className="tm-lain" onClick={() => setLain(true)}>Pengaturan lain</button>}
             </div>
@@ -84,9 +84,9 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
           <footer>
             <div className="tm-info"><span>Berikutnya<b>{T.berikut ? `${NAMA_TAHAP[T.berikut.kind]}, ${lama(T.berikut.secs)}` : 'Selesai'}</b></span><span>Sisa total<b>{fmtClock(Math.max(0, T.total - T.lewat))}</b></span></div>
             <div className="tm-kendali">
-              <button type="button" onClick={() => T.langkah(-1)} aria-label="Tahap sebelumnya"><SkipBack size={24} fill="currentColor" /></button>
-              <button type="button" className="inti" onClick={T.jedaLanjut} aria-label={T.jalan ? 'Jeda' : 'Lanjut'}>{T.jalan ? <Pause size={34} fill="currentColor" strokeWidth={1} /> : <Play size={34} fill="currentColor" />}</button>
-              <button type="button" onClick={() => T.langkah(1)} aria-label="Tahap berikutnya"><SkipForward size={24} fill="currentColor" /></button>
+              <button type="button" onClick={() => T.langkah(-1)} aria-label="Tahap sebelumnya"><SkipBack size={21} fill="currentColor" /></button>
+              <button type="button" className="inti" onClick={T.jedaLanjut} aria-label={T.jalan ? 'Jeda' : 'Lanjut'}>{T.jalan ? <Pause size={29} fill="currentColor" strokeWidth={1} /> : <Play size={29} fill="currentColor" />}</button>
+              <button type="button" onClick={() => T.langkah(1)} aria-label="Tahap berikutnya"><SkipForward size={21} fill="currentColor" /></button>
             </div>
           </footer>
         </>

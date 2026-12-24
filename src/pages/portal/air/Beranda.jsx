@@ -13,7 +13,7 @@ const Panduan = ({ teks }) => {
   const [buka, setBuka] = useState(false), g = urai(teks);
   return (
     <section className="k panduan">
-      <button type="button" className="jd" aria-expanded={buka} onClick={() => setBuka((b) => !b)}><b>Panduan di rumah</b><ChevronDown size={22} style={{ transform: buka ? 'rotate(180deg)' : undefined }} /></button>
+      <button type="button" className="jd" aria-expanded={buka} onClick={() => setBuka((b) => !b)}><b>Panduan di rumah</b><ChevronDown size={20} style={{ transform: buka ? 'rotate(180deg)' : undefined }} /></button>
       {buka && (g ? [['Lakukan', 'ok', g.lakukan], ['Hindari', 'awas', g.hindari], ['Hubungi terapis bila', 'bahaya', g.hubungi]].filter((x) => x[2].length).map(([j, c, l]) => <div key={j} className={`pd ${c}`}><h3>{j}</h3><ul>{l.map((t, i) => <li key={i}>{cap(t)}</li>)}</ul></div>) : <p className="ket tks">{teks}</p>)}
     </section>
   );
@@ -63,20 +63,20 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
         <h1 className="salam">{greeting()}, {h.first_name}</h1>
         <button type="button" ref={hero} className="hero" style={{ color: tinta(n ?? 0), visibility: skalaTerbuka ? 'hidden' : undefined }} onClick={(e) => bukaSkala(e.currentTarget.getBoundingClientRect())} aria-label={n == null ? 'Skala nyeri belum diisi. Ketuk untuk mengisi' : `Skala nyeri ${n} dari 10, ${KATA[n]}. Ketuk untuk mengubah`}>
           <span className="hero-j"><b>Skala nyeri Anda</b><span>{n == null ? 'Belum diisi' : `${nyeri.dari === 'terapis' ? 'Dicatat terapis' : hariIni(nyeri.at) ? 'Diisi hari ini' : `Diisi ${fmtDate(nyeri.at)}`}`}</span></span>
-          {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={58} /><span>{KATA[n]}</span></span></span>}
+          {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={46} /><span>{KATA[n]}</span></span></span>}
           <Penggaris n={n} />
           <span className="hero-t">{hariIni(nyeri.at || 0) && nyeri.dari !== 'terapis' ? 'Ubah skala nyeri' : 'Isi nyeri hari ini'}</span>
         </button>
         <div className="kisi">
-          <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={26} fill="currentColor" /></span><b>Belum ada latihan</b></>}</button>
+          <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>Belum ada latihan</b></>}</button>
           {janji ? (
             <button type="button" className="k kotak kal" onClick={() => go('jad')} disabled={!data.features?.booking_enabled}><span>{fmtDate(janji.appointment_date, { weekday: 'long' })}</span><b>{new Date(janji.appointment_date).getDate()}</b><span className="kal-b"><b>Sesi {fmtTime(janji.appointment_date)}</b><i>{cap(daysUntil(janji.appointment_date))}</i></span></button>
           ) : (
-            <button type="button" className="k kotak" onClick={() => go(data.features?.booking_enabled ? 'jad' : 'chat')}><span className="ik-b"><CalendarPlus size={28} /></span><b>{data.features?.booking_enabled ? 'Buat jadwal' : 'Minta jadwal'}</b></button>
+            <button type="button" className="k kotak" onClick={() => go(data.features?.booking_enabled ? 'jad' : 'chat')}><span className="ik-b"><CalendarPlus size={24} /></span><b>{data.features?.booking_enabled ? 'Buat jadwal' : 'Minta jadwal'}</b></button>
           )}
         </div>
         {seri.length > 1 && (
-          <button type="button" className="k tren" onClick={() => go('prog')}><span><b>{awal > akhir ? `Nyeri turun ${awal - akhir} poin` : awal < akhir ? `Nyeri naik ${akhir - awal} poin` : 'Nyeri tetap'}</b><i>Dari {awal} ke {akhir} dalam {seri.length} sesi</i></span><span className="batang" aria-hidden="true">{seri.map((x, i) => <u key={x.no} className={i === seri.length - 1 ? 'on' : ''} style={{ height: 6 + x.vas * 5.4 }} />)}</span></button>
+          <button type="button" className="k tren" onClick={() => go('prog')}><span><b>{awal > akhir ? `Nyeri turun ${awal - akhir} poin` : awal < akhir ? `Nyeri naik ${akhir - awal} poin` : 'Nyeri tetap'}</b><i>Dari {awal} ke {akhir} dalam {seri.length} sesi</i></span><span className="batang" aria-hidden="true">{seri.map((x, i) => <u key={x.no} className={i === seri.length - 1 ? 'on' : ''} style={{ height: 5 + x.vas * 4.6 }} />)}</span></button>
         )}
         {(pf || fase) && (
           <button type="button" className="k fase" onClick={() => go('prog')}>

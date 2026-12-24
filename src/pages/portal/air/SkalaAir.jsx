@@ -71,15 +71,15 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
         {h > 0 && <div className="tangga" aria-hidden="true">{KATA.map((_, i) => <span key={i} className={i === v ? 'on' : ''} style={{ top: y(i, h) }}><i />{i}</span>)}</div>}
         <span className="ujung" style={{ top: y(10, h) }} aria-hidden="true">Tak tertahankan</span>
         <span className="ujung" style={{ top: y(0, h) }} aria-hidden="true">Tidak nyeri</span>
-        <div className="besar" aria-hidden="true"><Wajah n={v} ukuran={72} /><span className="besar-a"><b>{v}</b><span>dari 10</span></span><span className="besar-k">{KATA[v]}</span></div>
+        <div className="besar" aria-hidden="true"><Wajah n={v} ukuran={60} /><span className="besar-a"><b>{v}</b><span>dari 10</span></span><span className="besar-k">{KATA[v]}</span></div>
       </div>
       <div className="skala-atas"><div><span>Skala nyeri</span><h1>{judul}</h1></div><button type="button" onClick={() => tutup(null)}>{batal}</button></div>
       <div className="skala-bawah">
         {catatan && (isi == null ? <button type="button" className="tambah" onClick={() => setIsi('')}>Tambah catatan</button>
           : <input value={isi} maxLength={500} autoFocus onChange={(e) => setIsi(e.target.value)} aria-label="Catatan untuk terapis" placeholder="Misalnya: terasa tertarik" />)}
         <div>
-          <button type="button" className="bulat" aria-label="Kurangi" onClick={() => pilih(v - 1)}><Minus size={26} strokeWidth={2.8} /></button>
-          <button type="button" className="bulat" aria-label="Tambah" onClick={() => pilih(v + 1)}><Plus size={26} strokeWidth={2.8} /></button>
+          <button type="button" className="bulat" aria-label="Kurangi" onClick={() => pilih(v - 1)}><Minus size={22} strokeWidth={2.8} /></button>
+          <button type="button" className="bulat" aria-label="Tambah" onClick={() => pilih(v + 1)}><Plus size={22} strokeWidth={2.8} /></button>
           <button type="button" className="utama" onClick={() => tutup({ v, catatan: (isi || '').trim() })}>{simpan}</button>
         </div>
       </div>

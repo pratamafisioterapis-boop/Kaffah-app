@@ -106,7 +106,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis }) => {
       </main>
       <nav className="menu" aria-label="Menu" inert={tutupi ? '' : undefined}>
         <span className={`pil${aktif === 'lat' ? ' hilang' : ''}`} style={{ transform: `translateX(${nomor * 100}%)` }} aria-hidden="true" />
-        {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <i><I size={24} fill="currentColor" /></i> : <><I size={23} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && !dibaca && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
+        {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <i><I size={21} fill="currentColor" /></i> : <><I size={21} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && !dibaca && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
       </nav>
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
       {timer && <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />}
