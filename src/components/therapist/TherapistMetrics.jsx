@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getTherapistRecaps, getTherapistTargetProgress, getActiveTherapistTarget, getAppointments, getTherapistAnnualLeaveBalance, getTherapistTimeOff, getTherapistExtraShifts, getTherapistApprovedSundaySwaps } from '@/lib/api';
 import { getUnfilledSOAPVisits } from '@/lib/therapistDataUtils';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, subDays, eachDayOfInterval, parseISO } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
 import { cn, getTherapistPeriodRange } from '@/lib/utils';
@@ -71,7 +71,7 @@ const StatCard = ({
   );
 };
 
-const TherapistMetrics = ({ therapist, userId }) => {
+const TherapistMetrics = ({ therapist, userId, today = null }) => {
   const navigate = useNavigate();
   const [metrics, setMetrics] = useState({
     totalPatients: 0,
@@ -81,6 +81,7 @@ const TherapistMetrics = ({ therapist, userId }) => {
     targetVisits: 0,
     targetVisitsProgress: 0,
     unfilledSoapCount: 0,
+    olderUnfilledSoap: 0,
     activeTargetPeriod: null,
     excludedTypes: [],
     targetStatus: null,
@@ -140,7 +141,8 @@ const [
   leaveBalanceRes,
   timeOffRes,
   extraShiftRes,
-  swapsRes
+  swapsRes,
+  olderUnfilledRes
 ] = await Promise.all([
   getTherapistRecaps(therapist.id, { startDate: startMonth, endDate: endMonth }),
   getActiveTherapistTarget(therapist.id),  // ← pakai therapist.id bukan userId
@@ -150,7 +152,8 @@ const [
   getTherapistAnnualLeaveBalance(therapist.id),
   getTherapistTimeOff(therapist.id),
   getTherapistExtraShifts(therapist.id),
-  getTherapistApprovedSundaySwaps(therapist.id)
+  getTherapistApprovedSundaySwaps(therapist.id),
+  getUnfilledSOAPVisits(null, therapist.id, startCustom, format(subDays(now, 1), 'yyyy-MM-dd'))
 ]);
 
 // Fetch target progress setelah dapat activeTarget (perlu start_date & end_date dulu)
@@ -274,6 +277,7 @@ const rawMonthlyRecaps = recapsRes.data || [];
         targetVisits: targetInfo.targetVisits,
         targetVisitsProgress: targetInfo.progress,
         unfilledSoapCount: unfilledCount,
+        olderUnfilledSoap: Number(olderUnfilledRes?.count ?? 0),
         activeTargetPeriod: targetInfo.period,
         excludedTypes: targetInfo.excluded,
         targetStatus: targetInfo.status,
@@ -295,6 +299,21 @@ const rawMonthlyRecaps = recapsRes.data || [];
   };
   const progressColors = getProgressColor(metrics.targetVisitsProgress);
   const progressCapped = Math.min(metrics.targetVisitsProgress, 100);
+
+  // Kartu SOAP: di klinik dengan alur SOAP-sebelum-pembayaran angkanya sama dengan badge SOAP di atas
+  // (sesi hari ini yang SOAP-nya belum selesai); sisa hari sebelumnya disebut di keterangan.
+  const soapHariIni = !!today?.soapLoaded && !!today?.soapActive;
+  const soapMemuat = !!today && (!today.soapLoaded || (soapHariIni && today.loading));
+  const soapCount = soapHariIni ? today.sessions.filter((s) => !s.soapDone).length : metrics.unfilledSoapCount;
+  const soapOlder = soapHariIni ? metrics.olderUnfilledSoap : 0;
+  const soapDanger = !soapMemuat && soapCount + soapOlder > 0;
+  const soapSub = () => {
+    if (soapMemuat) return 'Memuat';
+    if (!soapDanger) return 'Semua sudah tercatat ✓';
+    if (!soapHariIni) return 'Kunjungan belum tercatat →';
+    if (!soapCount) return `${soapOlder} dari hari sebelumnya belum tercatat →`;
+    return `Belum lengkap hari ini${soapOlder ? `, +${soapOlder} dari hari sebelumnya` : ''} →`;
+  };
 
   const absenceCards = [
     { key: 'workDays', label: 'Hari Kerja', value: metrics.workDays, sub: 'hari kerja periode ini', onClick: () => setWorkDialogOpen(true), Icon: Briefcase, box: 'bg-app-soft', icon: 'text-app-accent', always: true },
@@ -350,15 +369,15 @@ const rawMonthlyRecaps = recapsRes.data || [];
         <StatCard
           onClick={() => navigate('/therapist/records')}
           label="SOAP"
-          value={metrics.unfilledSoapCount}
-          sub={metrics.unfilledSoapCount > 0 ? "Kunjungan belum tercatat →" : "Semua sudah tercatat ✓"}
+          value={soapMemuat ? '–' : soapCount}
+          sub={soapSub()}
           Icon={AlertCircle}
-          tone={metrics.unfilledSoapCount > 0 ? 'danger' : undefined}
-          iconBox={metrics.unfilledSoapCount > 0 ? "bg-rose-100" : "bg-slate-50"}
-          iconColor={metrics.unfilledSoapCount > 0 ? "text-rose-600" : "text-slate-500"}
+          tone={soapDanger ? 'danger' : undefined}
+          iconBox={soapDanger ? "bg-rose-100" : "bg-slate-50"}
+          iconColor={soapDanger ? "text-rose-600" : "text-slate-500"}
           barTrack="bg-rose-100"
-          barColor={metrics.unfilledSoapCount > 0 ? "bg-rose-400" : "bg-emerald-400"}
-          progress={metrics.unfilledSoapCount > 0 ? 100 : 0}
+          barColor={soapDanger ? "bg-rose-400" : "bg-emerald-400"}
+          progress={soapDanger ? 100 : 0}
         />
 
         <StatCard
