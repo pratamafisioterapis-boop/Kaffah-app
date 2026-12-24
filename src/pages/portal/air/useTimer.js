@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSteps, parseDose, sanitizeTimerCfg, totalSeconds } from '@/lib/exerciseTimer';
+import { GETAR, mainkan } from './suara';
 
-// Jalannya timer latihan: aturan tahap, bunyi, getar, dan layar tetap menyala sama dengan ExerciseTimer.jsx (portal sekarang).
+// Jalannya timer latihan: aturan tahap dan layar tetap menyala sama dengan ExerciseTimer.jsx (portal sekarang); bunyi dan getar per tahap di suara.js.
 const KUNCI = 'clinara-timer-air';
 const bacaPilihan = () => { try { return { bunyi: true, getar: true, ...JSON.parse(localStorage.getItem(KUNCI) || '{}') }; } catch { return { bunyi: true, getar: true }; } };
 export const NAMA_TAHAP = { prepare: 'Bersiap', work: 'Lakukan', rest: 'Istirahat', setrest: 'Istirahat antarset', cooldown: 'Pendinginan' };
@@ -13,28 +14,20 @@ export const useTimer = ({ dose, timerCfg }) => {
   const akhir = useRef(0), jeda = useRef(0), aktif = useRef(0), lalu = useRef(0), tik = useRef(-1), audio = useRef(null), halus = useRef(0);
   const ubahPilihan = (k) => setPilihan((p) => { const n = { ...p, [k]: !p[k] }; try { localStorage.setItem(KUNCI, JSON.stringify(n)); } catch { /* mode privat */ } return n; });
 
-  const bunyi = useCallback((jenis, n) => {
+  const bunyi = useCallback((jenis) => {
     if (!pilihan.bunyi) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-      audio.current = audio.current || new Ctx(); const c = audio.current; if (c.state === 'suspended') c.resume();
-      const nada = (f, lama, kuat, mulai = 0) => [[1, 1], [2, 0.24], [3, 0.08]].forEach(([m, a]) => {
-        const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + mulai; o.frequency.value = f * m;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kuat * a, t + 0.014); g.gain.exponentialRampToValueAtTime(0.0001, t + lama);
-        o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + lama + 0.03);
-      });
-      if (jenis === 'tik') nada(n === 1 ? 1175 : 880, 0.09, 0.2);
-      else if (jenis === 'work') [[659, 0], [880, 0.11], [1319, 0.22]].forEach(([f, t]) => nada(f, 0.55, 0.3, t));
-      else if (jenis === 'selesai') [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(([f, t]) => nada(f, 0.7, 0.28, t));
-      else [[784, 0], [587, 0.17], [440, 0.34]].forEach(([f, t]) => nada(f, 0.9, 0.26, t));
+      audio.current = audio.current || new Ctx(); if (audio.current.state === 'suspended') audio.current.resume();
+      mainkan(audio.current, jenis);
     } catch { /* tanpa suara */ }
   }, [pilihan.bunyi]);
   const getarkan = useCallback((p) => { if (pilihan.getar) { try { navigator.vibrate?.(p); } catch { /* tidak didukung */ } } }, [pilihan.getar]);
 
   const ke = useCallback((i) => {
-    if (i >= tahap.length) { setJalan(false); setLayar('selesai'); bunyi('selesai'); getarkan([200, 100, 200, 100, 300]); return; }
+    if (i >= tahap.length) { setJalan(false); setLayar('selesai'); bunyi('selesai'); getarkan(GETAR.selesai); return; }
     const j = Math.max(0, i), t = tahap[j]; setIdx(j); setSisa(t.secs); tik.current = -1; akhir.current = Date.now() + t.secs * 1000;
-    bunyi(t.kind === 'work' ? 'work' : 'rest'); getarkan(t.kind === 'work' ? 250 : 120);
+    bunyi(t.kind); getarkan(GETAR[t.kind] || GETAR.rest);
   }, [tahap, bunyi, getarkan]);
   const mulai = () => { aktif.current = 0; setLayar('jalan'); setJalan(true); ke(0); };
 
@@ -45,7 +38,7 @@ export const useTimer = ({ dose, timerCfg }) => {
       const n = Date.now(); aktif.current += Math.min(1000, n - lalu.current); lalu.current = n;
       const r = (akhir.current - n) / 1000; if (r <= 0) { ke(idx + 1); return; }
       setSisa(r); const c = Math.ceil(r);
-      if (c <= 3 && c < tahap[idx].secs && c !== tik.current) { tik.current = c; bunyi('tik', c); }
+      if (c <= 3 && c < tahap[idx].secs && c !== tik.current) { tik.current = c; bunyi(tahap[idx + 1]?.kind === 'work' ? 'tikGerak' : 'tikHenti'); }
     }, 200);
     return () => clearInterval(id);
   }, [jalan, idx, ke, bunyi, tahap]);
