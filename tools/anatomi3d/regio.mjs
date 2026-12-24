@@ -8,6 +8,9 @@ const IGA = s('first second third fourth fifth sixth seventh eighth ninth tenth 
 
 const OTOT_PINGGANG = s(`iliocostalis_lumborum_muscle longissimus_thoracis_muscle spinalis_thoracis_muscle multifidus_lumborum_muscle quadratus_lumborum_muscle
   internal_abdominal_oblique_muscle gluteus_maximus_muscle gluteus_medius_muscle`);
+const OTOT_PUNGGUNG_ATAS = s(`ascending_part_of_trapezius_muscle transverse_part_of_trapezius_muscle descending_part_of_trapezius_muscle splenius_capitis_muscle splenius_colli_muscle levator_scapulae sternocleidomastoid_muscle
+  rhomboid_major_muscle rhomboid_minor_muscle latissimus_dorsi_muscle infraspinatus_muscle teres_minor_muscle teres_major_muscle long_head_of_triceps_brachii lateral_head_of_triceps_brachii
+  scapular_spinal_part_of_deltoid_muscle acromial_part_of_deltoid_muscle scapula clavicle humerus parietal_bone temporal_bone`);
 
 export const REGIO = {
   lumbal: {
@@ -121,6 +124,12 @@ export const REGIO = {
     struktur: s(`vertebra_t10 vertebra_t11 vertebra_t12 vertebra_l1 vertebra_l2 vertebra_l3 vertebra_l4 vertebra_l5 sacrum
       hip_bone tenth_rib eleventh_rib twelfth_rib ${OTOT_PINGGANG.join(' ')}`),
     cermin: ['hip_bone', 'tenth_rib', 'eleventh_rib', 'twelfth_rib', ...OTOT_PINGGANG],
+  },
+  // leher belakang, bahu, dan punggung atas dari belakang, untuk portal pasien
+  punggungatas: {
+    pusat: [0, 136, -2], radius: 29,
+    struktur: s(`occipital_bone ${OTOT_PUNGGUNG_ATAS.join(' ')}`),
+    cermin: OTOT_PUNGGUNG_ATAS,
   },
   paha: {
     pusat: [-8, 63, 2], radius: 30,

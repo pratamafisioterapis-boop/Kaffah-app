@@ -77,7 +77,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
   }
 
   async function pasang({ regio, gerak, kiri, kasus, pandang, busur, khusus }) {
-    const urut = ++no, berkas = gerak ? 'tungkai' : regio, geos = await muatGeometri(berkas);
+    const urut = ++no, berkas = gerak ? 'tungkai' : khusus?.berkas || regio, geos = await muatGeometri(berkas);
     if (mati || urut !== no) { geos.forEach((g) => g.dispose()); return false; }
     bersihkan();
     const K0 = !gerak && KASUS.find((k) => k.id === kasus), K = K0 && padaGrade(K0, K0.grade?.awal ?? 0), R = khusus?.regio || REGIO[regio];
@@ -89,9 +89,10 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     const grup = new THREE.Group();
     for (const [id, geo] of geos) {
       const jenis = STRUKTUR[id]?.[1];
-      const buang = !jenis || (gerak ? (gerak === 'lutut' ? /^(hip_bone|gluteus|tensor|iliotibial)/ : /^(gluteus|iliotibial|tensor)/).test(id) : EKSTRA.has(id) || jenis === 'kapsul' || jenis === 'bursa' || K?.sembunyi?.includes(id));
+      const buang = !jenis || (gerak ? (gerak === 'lutut' ? /^(hip_bone|gluteus|tensor|iliotibial)/ : /^(gluteus|iliotibial|tensor)/).test(id) : EKSTRA.has(id) && !khusus?.tampil?.test(id) || jenis === 'kapsul' || jenis === 'bursa' || K?.sembunyi?.includes(id) || khusus?.sembunyi?.test(id));
       if (buang) { geo.dispose(); continue; }
       const mat = buatMaterial(jenis, pusat, gerak ? 62 : K?.jangkau ?? R.radius), u = mat.userData.u;
+      if (khusus?.depan?.test(id)) { mat.polygonOffsetFactor = -6; mat.polygonOffsetUnits = -4000; }
       if (gerak === 'lutut') { u.uPudar0.value = 42; u.uPudar1.value = 52; }
       if (gerak === 'panggul') { u.uPudar0.value = 200; u.uPudar1.value = 210; }
       if (u.uPola.value === 2) u.uSerat.value.copy(sumbuPanjang(geo));
