@@ -17,12 +17,12 @@ export const kotakBidang = (v) => { const l = LETAK[v], [x, y, w, h] = l.gambar,
 export const warnaNyeri = (n) => (n == null || n > 6 ? '#e0201a' : n > 3 ? '#f06a1e' : '#f5a030');
 
 // garis lengkung lewat semua titik (Catmull-Rom)
-const lengkung = (P) => P.slice(1).reduce((d, p, i) => {
+export const lengkung = (P) => P.slice(1).reduce((d, p, i) => {
   const a = P[i - 1] || P[i], b = P[i], e = P[i + 2] || p, c = (v) => v.toFixed(2);
   return `${d}C${c(b[0] + (p[0] - a[0]) / 6)} ${c(b[1] + (p[1] - a[1]) / 6)} ${c(p[0] - (e[0] - b[0]) / 6)} ${c(p[1] - (e[1] - b[1]) / 6)} ${c(p[0])} ${c(p[1])}`;
 }, `M${P[0].map((v) => v.toFixed(2)).join(' ')}`);
 // jalur menjalar dipotong per tampak: dari depan ke belakang tidak ditarik garis melintasi ruang kosong
-const ruasJalur = (t) => [t, ...(t.jalur || [])].reduce((r, p) => { const k = r[r.length - 1]; if (k && k.v === p.pandang) k.p.push(p); else r.push({ v: p.pandang, p: [p] }); return r; }, []);
+export const ruasJalur = (t) => [t, ...(t.jalur || [])].reduce((r, p) => { const k = r[r.length - 1]; if (k && k.v === p.pandang) k.p.push(p); else r.push({ v: p.pandang, p: [p] }); return r; }, []);
 
 // Warna nyeri tidak boleh pindah ke anggota tubuh lain: kaki kanan ke kaki kiri, atau tangan ke paha.
 const batasWarna = (t, badan) => {
@@ -35,8 +35,9 @@ const batasWarna = (t, badan) => {
   return P.map(([x, y]) => keBidang(t.pandang, x, y).join()).join(' ');
 };
 
-/** hanya: satu tampak saja yang digambar (layar sempit). kam: { x, y, s } = titik tengah layar pada bidang dan piksel per cm. */
-const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, badan = 'pria', aset = '/peta-tubuh', ringkas = false, hanya = null, ...p }, ref) => {
+/** lapisan(tampak): gambar tambahan yang dipotong mengikuti tubuh. atas(tampak): gambar di atas segalanya (label).
+ *  hanya: satu tampak saja yang digambar (layar sempit). kam: { x, y, s } = titik tengah layar pada bidang dan piksel per cm. */
+const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, badan = 'pria', aset = '/peta-tubuh', ringkas = false, hanya = null, lapisan = null, atas = null, ...p }, ref) => {
   const id = useId().replace(/:/g, ''), px = 1 / kam.s;
   return (
     <svg ref={ref} width={w} height={h} {...p}>
@@ -51,6 +52,7 @@ const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, badan = 'pria', aset
             <g key={v}>
               <image href={`${aset}/${badan}/${v}.webp`} x={k.x} y={k.y} width={k.w} height={k.h} />
               {!ringkas && l.teks.map((t, i) => { const [x, y] = keBidang(v, (i ? 1 : -1) * (v === 'telapak' && badan === 'wanita' ? 13.5 : l.label[0]), l.label[1]); return <text key={i} x={x} y={y} textAnchor="middle" fontSize={14 * px} className="fill-slate-500 font-semibold">{t}</text>; })}
+              {lapisan && <g mask={`url(#${id}${v})`}>{lapisan(v)}</g>}
               <g mask={`url(#${id}${v})`}>
                 {titik.filter((t) => t.pandang === v).map((t) => { const [x, y] = keBidang(v, t.x, t.y); return <g key={t.id}><clipPath id={`${id}b${t.id}`}><polygon points={batasWarna(t, badan)} /></clipPath><circle clipPath={`url(#${id}b${t.id})`} cx={x} cy={y} r={LUAS[t.luas ?? 0].cm * (v === 'telapak' ? 1 : 1.35)} fill={`url(#${id}${warnaNyeri(t.nyeri).slice(1)})`} /></g>; })}
               </g>
@@ -70,6 +72,7 @@ const Tubuh = forwardRef(({ w, h, kam, titik, aktif = null, badan = 'pria', aset
             </g>
           );
         }))}
+        {atas && Object.keys(LETAK).filter((v) => !hanya || v === hanya).map((v) => <g key={v}>{atas(v)}</g>)}
         {titik.map((t, i) => {
           if (hanya && t.pandang !== hanya) return null;
           const [x, y] = keBidang(t.pandang, t.x, t.y), r = ringkas ? 7 : t.id === aktif ? 13 : 12;
