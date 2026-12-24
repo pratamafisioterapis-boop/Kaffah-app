@@ -128,6 +128,9 @@ const PrivacyPolicyPage = () => (
               WhatsApp: <a href={BUSINESS.whatsappUrl} target="_blank" rel="noopener noreferrer" className="text-kaffah-blue hover:underline">{BUSINESS.whatsappDisplay}</a>
             </p>
           </div>
+          <p className="border-t border-slate-200 pt-6 text-sm text-slate-500 leading-relaxed">
+            Gambar anatomi: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener noreferrer" className="text-kaffah-blue hover:underline">Z-Anatomy</a> dan BodyParts3D © DBCLS, diadaptasi, lisensi <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="text-kaffah-blue hover:underline">CC BY-SA 4.0</a>.
+          </p>
         </div>
       </section>
     </main>
