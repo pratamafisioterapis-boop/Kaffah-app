@@ -253,13 +253,15 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       .then(({ data }) => setPkgMaxDiag(Number(data) === 1 ? 1 : 2));
   }, [linkedRecapId, recapInfo?.package_tracking_id]);
 
-  // Tanda vital yang diinput admin di Daily Recap (tertaut lewat daily_recap_id).
+  // Tanda vital yang diinput admin di Daily Recap atau terapis di pulau sesi (tertaut lewat daily_recap_id).
   const [recapVitals, setRecapVitals] = useState(null);
   useEffect(() => {
     if (!linkedRecapId || !isValidUUID(linkedRecapId)) { setRecapVitals(null); return undefined; }
     let cancelled = false;
-    fetchRecapVitals(linkedRecapId).then((row) => { if (!cancelled) setRecapVitals(row); });
-    return () => { cancelled = true; };
+    const muat = () => fetchRecapVitals(linkedRecapId).then((row) => { if (!cancelled) setRecapVitals(row); });
+    muat();
+    window.addEventListener('medical-record-updated', muat);
+    return () => { cancelled = true; window.removeEventListener('medical-record-updated', muat); };
   }, [linkedRecapId]);
   const vitalsLine = formatVitalsLine(recapVitals);
   const insertVitalsToObjective = () => {
@@ -1138,7 +1140,7 @@ if (isCreate) {
                   <p className="text-emerald-700 font-medium">SOAP sudah tercatat selesai ({format(new Date(recapInfo.soap_completed_at), 'HH:mm')}).</p>
                 )}
                 {ttvRequiredFor(sfSettings, recapInfo) && linkedRecapId && !recapVitals && !sfLocked && (
-                  <p className="text-amber-700 font-medium">TTV belum diisi admin. SOAP selesai setelah TTV diisi.</p>
+                  <p className="text-amber-700 font-medium">TTV belum diisi. SOAP selesai setelah TTV diisi.</p>
                 )}
                 {sfLocked && (
                   <p className="text-amber-700 font-medium">Invoice sudah terbit. Perubahan dicatat sebagai revisi.</p>
