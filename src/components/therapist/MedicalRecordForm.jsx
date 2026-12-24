@@ -32,6 +32,9 @@ import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import { mergeAnamnesis } from '@/lib/anamnesisStory';
 import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
 import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields';
+import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri';
+import { adaLokasi, tulisLokasi } from '@/lib/petaTubuh/titik';
+import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import '@/components/therapist/soapForm.css';
@@ -146,6 +149,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     assessment: '',
     plan: '',
     plan_data: null,
+    pain_map: null,
     lab_radiology_data: null,
     education: '',
     record_type: 'DAILY_EVALUATION'
@@ -332,6 +336,18 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const packageFollowup = !!recapInfo?.package_tracking_id && !isRuPackage && !(Number(recapInfo?.amount_original ?? recapInfo?.amount ?? 0) > 0);
   const isOutsidePackage = isKaffahClinic && !!recapInfo?.bypass_package_id;
   const askOutside = sfActive && domsSelected && packageFollowup && !sfLocked;
+  // Lokasi nyeri di gambar tubuh. Gambar mengikuti jenis kelamin pasien; tanda yang sudah ada memakai gambar saat ditandai.
+  const [patientGender, setPatientGender] = useState(undefined); // undefined = belum terbaca
+  useEffect(() => {
+    setPatientGender(undefined);
+    if (!isKaffahClinic || !isValidUUID(formData.patient_id)) return undefined;
+    let cancelled = false;
+    supabase.from('patients').select('gender').eq('id', formData.patient_id).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setPatientGender(normalizeGender(data?.gender)); });
+    return () => { cancelled = true; };
+  }, [isKaffahClinic, formData.patient_id]);
+  const painMarks = formData.pain_map?.titik || [];
+  const painBody = (painMarks.length > 0 && formData.pain_map.badan) || (patientGender === 'L' ? 'pria' : 'wanita');
   const templatesOf = (key) => (key === 'subjective' ? subjectiveTemplates : key === 'objective' ? objectiveTemplates : []);
   // Kaffah: Objective diisi lewat template (pilih variabel); ketikan bebas baru terbuka setelah terisi.
   // Subjective tidak dikunci: terapis boleh langsung dikte atau mengetik tanpa memilih template.
@@ -416,13 +432,17 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [templateBase, setTemplateBase] = useState({});
 
   const handleApplyTemplate = (field) => (text, { replace }) => {
-    const existing = (formData[field] || '').trim();
-    const base = (templateBase[field] || '').trim();
+    // Baris lokasi nyeri berasal dari gambar tubuh: disisihkan dulu, lalu dipasang lagi di hasilnya.
+    const marks = field === 'subjective' ? painMarks : [];
+    const strip = (t) => (field === 'subjective' && (marks.length > 0 || !adaLokasi(formData.subjective)) ? tulisLokasi(t, []) : (t || '').trim());
+    const existing = strip(formData[field]);
+    const base = strip(templateBase[field]);
     const replacesBase = !!existing && !!base && existing.startsWith(base);
     // Tambahan terapis setelah teks itu (mis. baris Update Kondisi) tetap dipertahankan.
     const extra = replacesBase ? existing.slice(base.length).trim() : '';
     const appends = !replacesBase && !replace && !!existing;
-    const next = appends ? `${existing}\n\n${text}` : extra ? `${text}\n${extra}` : text;
+    const filled = appends ? `${existing}\n\n${text}` : extra ? `${text}\n${extra}` : text;
+    const next = marks.length > 0 ? tulisLokasi(filled, marks) : filled;
     setFormData((prev) => ({ ...prev, [field]: next }));
     setTemplateBase((prev) => ({ ...prev, [field]: appends ? null : text }));
     toast({
@@ -467,6 +487,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       plan: data.plan || '',
       // Record lama (teks saja) tampil sebagai catatan tambahan di checklist.
       plan_data: data.plan_data || (data.plan ? { notes: data.plan } : null),
+      pain_map: data.pain_map || null,
       education: data.education || '',
       lab_radiology_data: data.lab_radiology_data || null,
       record_type: data.record_type || 'SOAP'
@@ -887,10 +908,14 @@ if (isCreate) {
     if (!record) return;
     setAssessmentAuto(continuing);
     // Baris perkembangan kunjungan lalu sudah basi; terapis menulis yang baru.
-    const copiedSubjective = applyProgressNote(refreshOnsetInSubjective(
+    // Tanda yang baru dibuat pasien hari ini dipertahankan. Dari kunjungan lalu hanya tempatnya; angka nyerinya sudah basi.
+    const oldMap = record.pain_map?.titik?.length ? { ...record.pain_map, titik: record.pain_map.titik.map((t) => ({ ...t, nyeri: null })) } : null;
+    const painMap = painMarks.length > 0 ? formData.pain_map : oldMap;
+    const refreshed = applyProgressNote(refreshOnsetInSubjective(
       record.subjective || '',
       onsetInfo?.complaint_onset_date || deriveOnsetFromSubjective(record.subjective, record.created_at)
     ), '');
+    const copiedSubjective = painMap ? tulisLokasi(refreshed, painMap.titik) : refreshed;
     const copiedObjective = record.objective || '';
     setTemplateBase({ subjective: copiedSubjective, objective: copiedObjective });
     setFormData(prev => ({
@@ -900,6 +925,7 @@ if (isCreate) {
       assessment: record.assessment || '',
       plan: record.plan || '',
       plan_data: record.plan_data || (record.plan ? { notes: record.plan } : null),
+      pain_map: painMap,
     }));
     toast({
       title: continuing ? 'Lanjutan terapi siap. Isi perubahannya.' : 'SOAP disalin, durasi onset disesuaikan.',
@@ -924,7 +950,7 @@ if (isCreate) {
     if (continuation === 'same') {
       setDiagnosis([]);
       setAssessmentAuto(true);
-      setFormData((prev) => ({ ...prev, subjective: '', objective: '', assessment: '', plan: '', plan_data: null }));
+      setFormData((prev) => ({ ...prev, subjective: '', objective: '', assessment: '', plan: '', plan_data: null, pain_map: null }));
       setTemplateBase({});
     }
     setContinuation('different');
@@ -1419,6 +1445,18 @@ if (isCreate) {
                       onChange={handlePostopMeasures}
                     />
                   )}
+                  {isKaffahClinic && field.key === 'subjective' && (
+                    <KartuLokasiNyeri
+                      badan={painBody}
+                      titik={painMarks}
+                      disabled={sfLocked || !formData.patient_id || (painMarks.length === 0 && patientGender === undefined)}
+                      onChange={(titik) => setFormData((prev) => ({
+                        ...prev,
+                        pain_map: titik.length > 0 ? { badan: painBody, titik } : null,
+                        subjective: tulisLokasi(prev.subjective, titik),
+                      }))}
+                    />
+                  )}
                   {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
                     <SubjectiveQuickFields
                       disabled={sfLocked}
@@ -1461,8 +1499,8 @@ if (isCreate) {
                         variables={templateVariables}
                         variantSel={variantSel}
                         onVariantSel={handleVariantSel}
-                        currentText={formData[field.key]}
-                        replaceableText={templateBase[field.key]}
+                        currentText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(formData.subjective, []) : formData[field.key]}
+                        replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : templateBase[field.key]}
                         onApply={handleApplyTemplate(field.key)}
                         mode={field.key}
                       />

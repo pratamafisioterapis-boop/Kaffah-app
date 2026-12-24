@@ -90,6 +90,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
+## Lokasi nyeri di SOAP (`medical_records.pain_map`)
+
+- Pasien menunjuk di gambar tubuh (`src/components/therapist/petaNyeri/`, nama area di `src/lib/petaTubuh/area.js`). Hanya klinik Kaffah.
+- Kalimatnya satu baris `**Lokasi nyeri:**` di Subjective, selalu lewat `tulisLokasi` (`titik.js`). Fitur yang menimpa Subjective wajib memasang baris itu lagi, seperti `handleApplyTemplate`.
+- Gambar mengikuti jenis kelamin pasien. Koordinat tanda mengikuti `badan` yang tersimpan, jadi jangan menukar gambarnya.
+- Salin dari kunjungan lalu membawa tempatnya saja, tanpa angka nyeri.
+- Membuat ulang gambar: `tools/peta-tubuh/README.md`.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

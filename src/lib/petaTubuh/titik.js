@@ -21,6 +21,7 @@ export const kalimatTitik = (t) => {
   return [`${besar(t.nama)}${t.nyeri == null ? '' : ` ${t.nyeri}/10`}`, ...(t.rasa || []).map((r) => r.toLowerCase()), t.luas === 2 && 'area luas', jalur.length && `menjalar ke ${jalur.slice(0, -1).join(', ')}${jalur.length > 1 ? ' sampai ' : ''}${jalur[jalur.length - 1]}`].filter(Boolean).join(', ');
 };
 const BARIS = /(^|\n)\*\*Lokasi nyeri:\*\*[^\n]*/i;
+export const adaLokasi = (subjective) => BARIS.test(subjective || '');
 /** Pasang, ganti, atau hapus baris "Lokasi nyeri" di Subjective. Teks lain tidak disentuh. */
 export const tulisLokasi = (subjective, titik) => {
   const teks = String(subjective || '').replace(/\s+$/, ''), isi = titik.length > 1 ? titik.map((t, i) => `${i + 1}) ${kalimatTitik(t)}`).join('; ') : titik.map(kalimatTitik).join('');
