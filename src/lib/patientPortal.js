@@ -220,12 +220,14 @@ export const portalApi = {
   // Fase pemulihan berjalan: { no, total, label } atau null.
   phase: (session) => call('portal_get_phase', { p_session: session }),
   program: (session) => call('portal_get_program', { p_session: session }),
-  logExercise: (session, exerciseId, done, durationSeconds = null, feedback = null) =>
+  // set: { selesai, target } dari mode hitung set (target null = dosis tidak menyebut jumlah set)
+  logExercise: (session, exerciseId, done, durationSeconds = null, feedback = null, set = null) =>
     call('portal_log_exercise', {
       p_session: session, p_exercise_id: exerciseId, p_done: done,
       ...(durationSeconds != null ? { p_duration: Math.round(durationSeconds) } : {}),
       ...(feedback?.pain != null ? { p_pain: feedback.pain } : {}),
       ...(feedback?.note ? { p_note: feedback.note } : {}),
+      ...(set ? { p_sets: set.selesai, p_sets_target: set.target ?? null } : {}),
     }),
   // Tautan putar bertanda tangan dari Edge Function (cek sesi, fitur klinik, dan program pasien di server).
   videoUrl: async (session, exerciseId) => {
