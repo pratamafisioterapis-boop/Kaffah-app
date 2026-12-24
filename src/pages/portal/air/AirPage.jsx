@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadDraft, loadSession, saveDraft, saveSession, clearSession } from '@/lib/patientPortal';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { apiCoba, panggil, shortName, useData, useExerciseMedia } from './data';
 import { getar } from './air';
 import SkalaAir from './SkalaAir';
@@ -91,7 +92,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis }) => {
   };
   const pesan = async (tid, tgl, jam, catatan) => { try { await api.book(session, tid, tgl, jam, catatan); const mulai = new Date(`${tgl}T${jam}`).toISOString(), lama = h.next_appointment; if (!lama || new Date(lama.appointment_date) > new Date(mulai)) setData((d) => ({ ...d, home: { ...d.home, next_appointment: { appointment_date: mulai } } })); return { ok: true }; } catch (e) { if (e.sessionInvalid) sesiHabis(); return { ok: false, pesan: e.message || 'Jadwal gagal dibuat. Coba lagi.' }; } };
 
-  if (!h) return <div className="tunggu">{status.home === 'gagal' ? <><p>Belum bisa terhubung.</p><button type="button" className="tombol" onClick={() => muat('home')}>Coba lagi</button></> : <><span className="rangka" style={{ height: 40, width: '70%' }} /><span className="rangka" style={{ height: 230 }} /><span className="rangka" style={{ height: 170 }} /></>}</div>;
+  if (!h) return status.home === 'gagal' ? <div className="tunggu"><p>Belum bisa terhubung.</p><button type="button" className="tombol" onClick={() => muat('home')}>Coba lagi</button></div> : <LayarMuat />;
   const aktif = tab === 'jad' ? 'home' : tab, nomor = MENU.findIndex((m) => m[0] === aktif), tutupi = !!(skala || lembar || timer);
   return (
     <>
@@ -145,6 +146,7 @@ const AirPage = () => {
   return (
     <div className="air">
       <Helmet><title>Portal pasien</title><meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#ffffff" /></Helmet>
+      {fase === 'muat' && <LayarMuat />}
       {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={() => { if (!demo) clearSession(token); setSession(null); setKet(''); nav('/p/coba/air'); }} />}
       {fase === 'pilih' && <PilihTautan />}
       {fase === 'masuk' && <Masuk branding={branding} notice={ket} masuk={masuk} />}

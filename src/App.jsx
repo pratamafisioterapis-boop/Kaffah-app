@@ -146,8 +146,8 @@ const HomeRoute = () => {
 
 // Loading Component
 const adaSesi = () => { try { return !!localStorage.getItem('kaffah-auth-token'); } catch { return false; } };
-// Halaman staf (dan pintu masuknya bila sudah pernah login) memakai Merkuri; halaman publik tetap.
-const LoadingFallback = () => (diStaf() || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
+// Halaman staf (dan pintu masuknya bila sudah pernah login) dan portal pasien memakai Merkuri; halaman publik tetap.
+const LoadingFallback = () => (diStaf() || /^\/p\//.test(window.location.pathname) || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
   <div
     className="fixed inset-0 flex flex-col items-center justify-center z-50 bg-slate-50 bg-cover bg-center bg-no-repeat"
     style={{ backgroundImage: "url('/loading-bg.jpg')" }}

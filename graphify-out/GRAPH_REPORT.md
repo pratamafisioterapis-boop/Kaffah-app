@@ -1,17 +1,17 @@
 # Graph Report - Kaffah-app  (2026-12-24)
 
 ## Corpus Check
-- 1744 files · ~1,733,132 words
+- 1744 files · ~1,733,139 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 30 file(s) not represented in the graph (top: .glb 11, (none) 7, .toml 4)
 
 ## Summary
-- 9943 nodes · 35850 edges · 371 communities (325 shown, 46 thin omitted)
+- 9943 nodes · 35854 edges · 371 communities (325 shown, 46 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 345 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `625df552`
+- Built from commit: `c3a8b8c9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -398,10 +398,10 @@
   docs/WA_PROVIDERS.md → src/lib/reminderTemplate.js
 - `Tahap 12 — Analisis gerak (postur, jalan, lari treadmill)` --references--> `detectKind()`  [INFERRED]
   docs/SPORTMEDICINE_ALUR.md → src/lib/poseAnalysis/gait.js
-- `Home care: terapis, konfirmasi pasien, booking (tahap 4)` --references--> `sendHomecareTo()`  [INFERRED]
-  docs/WA_AI_ASSISTANT.md → supabase/functions/wa-ai-reply/index.ts
-- `Dua nomor WhatsApp resmi (WABA)` --references--> `sendTextBablast()`  [INFERRED]
-  docs/WA_PROVIDERS.md → supabase/functions/wa-ai-reply/index.ts
+- `A. API Layer (`src/lib/api.js`)` --references--> `getPatients()`  [INFERRED]
+  INVESTIGATION_REPORT_RM00995.md → src/lib/api.js
+- `A. Pesan OTOMATIS ke pasien (selalu lewat Watzap)` --references--> `sendViaWatzap()`  [INFERRED]
+  docs/WA_PROVIDERS.md → src/lib/whatsappFollowUpService.js
 
 ## Import Cycles
 - 2-file cycle: `src/components/therapist/PatientClinicalHistoryDrawer.jsx -> src/components/therapist/TherapistTodayPatientHistory.jsx -> src/components/therapist/PatientClinicalHistoryDrawer.jsx`
@@ -413,16 +413,16 @@
 - 2-file cycle: `src/suara/lokal.js -> src/suara/tanya.js -> src/suara/lokal.js`
 - 3-file cycle: `src/suara/bank.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/bank.js`
 - 3-file cycle: `src/suara/bank.js -> src/suara/tanya.js -> src/suara/lokal.js -> src/suara/bank.js`
-- 3-file cycle: `src/suara/aksi.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/aksi.js`
-- 3-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 3-file cycle: `src/suara/bank.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 3-file cycle: `src/suara/izin.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/izin.js`
+- 3-file cycle: `src/suara/aksi.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/aksi.js`
+- 3-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 3-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/izin.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/bank.js -> src/suara/izin.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/bank.js -> src/suara/tanya.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/bank.js`
-- 4-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/bank.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 4-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/izin.js -> src/suara/aksi.js`
+- 4-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 5-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/lokal.js -> src/suara/bank.js -> src/suara/izin.js -> src/suara/aksi.js`
 
 ## Communities (371 total, 46 thin omitted)
@@ -1734,15 +1734,15 @@ Nodes (3): read16(), read32(), readExerciseIllustrationZip()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `Button` to `api.js`, `PostopEpisodeDetail.jsx`, `useAuth`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `components/admin/FollowUpManagementPage.jsx`, `PatientPortalPage.jsx`, `DashboardLayout.jsx`, `DesignPreviewPage.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `utils.js`, `AdminQrisReconciliation.jsx`, `clinicTime.js`, `toast`, `AdminChecklistHistory.jsx`, `exerciseTimer.js`, `RotasiSetup.jsx`, `react-router-dom`, `framer-motion`, `components/admin/DailyRecap.jsx`, `getCachedClinicId`, `Input`, `AdminDashboard.jsx`, `suara/data.js`, `InvoiceModal.jsx`, `AdminAppointmentBooking.jsx`, `insentifDokterParser.js`, `gerak.js`, `RecapVitalsDialog.jsx`, `LandingPage.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `patientPortal.js`, `Beranda.jsx`, `DashboardTopbar.jsx`, `MovementAnalysisPage.jsx`, `The Fixes`, `PatientFeedbackPage.jsx`, `soapFirst.js`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `getClinicTimezone`, `usePresentationData.js`, `PatientClinicalHistoryDrawer.jsx`, `PemilihSuaraPks.jsx`, `JasaBulananPage.jsx`, `SubjectiveTemplateBuilder.jsx`, `ClinicDecreesViewer.jsx`, `MonthlyReportWidget.jsx`, `attendanceExcelParser.js`, `stripSignatureBackground`, `BSIMutasiReconciliation.jsx`, `PostopObjectiveBuilder.jsx`, `Anatomy3DExplorer.jsx`, `PatientProgressPage.jsx`, `Pulau.jsx`, `SplashScreen.jsx`, `DailyRecapModal.jsx`, `TherapistShell.jsx`, `ObjectiveProgressUpdate.jsx`, `TherapistDocuments.jsx`, `OwnerDecreesPage.jsx`, `booking/TherapistCard.jsx`, `SubjectiveTemplateManager.jsx`, `Asisten.jsx`, `TherapistDashboardWidget.jsx`, `ResumeMedisTemplateKaffah.jsx`, `WeeklyScheduleView.jsx`, `SubjectiveDictationBox.jsx`, `TherapistDriveUpload.jsx`, `WaInboxPage.jsx`, `date-fns`, `ResultView.jsx`, `PemilihSetup.jsx`, `warningLetterGenerator.js`, `ResumeMedisForm.jsx`, `PemilihDpcApp.jsx`, `patientHelpers.js`, `ClinicalDocumentPreviewModal.jsx`, `TherapistWorkloadWidget.jsx`, `TherapistTodayPatientHistory.jsx`, `SoapPatientPdfButton.jsx`, `InventoryPendingOrders.jsx`, `toast.jsx`, `PayrollManagerModal.jsx`, `ClinaraLandingPage.jsx`, `ClinicBookingPage.jsx`, `TimerAir.jsx`, `SuratKeteranganTemplate.jsx`, `PemilihExtractPdf.jsx`, `DateRangePicker`, `useSpeechTranscript.js`, `AppointmentStateContext.jsx`, `chart.jsx`, `form.jsx`, `InvoiceTemplateKwitansi.jsx`, `Button`, `Card`, `carousel.jsx`, `WhatsAppAutomationSetup.jsx`, `PemilihSuaraPksSetup.jsx`, `drawer.jsx`, `navigation-menu.jsx`, `OwnerFinanceDashboardWidget.jsx`, `GoogleBusinessSettings.jsx`, `fetchAllRows`?**
-  _High betweenness centrality (0.164) - this node is a cross-community bridge._
+  _High betweenness centrality (0.151) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
   _Cohesion score 0.02193143369613958 - nodes in this community are weakly interconnected._
 - **Why does `upsertWaApiSettings()` connect `api.js` to `useAuth`, `wa-ai-reply/index.ts`, `Button`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+  _High betweenness centrality (0.116) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Why does `D. Pengaturan & kredensial` connect `wa-ai-reply/index.ts` to `api.js`, `Peta provider WhatsApp Kaffah (Watzap & Bablast)`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+  _High betweenness centrality (0.116) - this node is a cross-community bridge._
 - **Should `PostopEpisodeDetail.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.06365720331511197 - nodes in this community are weakly interconnected._
 - **Should `lokal.js` be split into smaller, more focused modules?**
