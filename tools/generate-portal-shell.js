@@ -12,22 +12,24 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, '..', 'dist');
 
+// Gambar 1200x630 dengan isi utama di kotak tengah 630x630, karena WhatsApp sering memotongnya jadi persegi.
+// Ganti gambar = ganti nama berkasnya: WhatsApp menyimpan gambar lama per alamat.
 const VARIANTS = [
   {
     src: 'index.html',
     out: 'index-portal.html',
     origin: 'https://kaffahphysio.id',
-    image: 'portal-preview-kaffah.png',
-    title: 'Pemulihan Anda ada di sini · Kaffah Physiotherapy',
-    description: 'Masukkan tanggal lahir Anda untuk melihat perkembangan terapi di Kaffah Physiotherapy.',
+    image: 'portal-preview-kaffah-2.jpg',
+    title: 'Aplikasi pemulihan Anda · Kaffah Physiotherapy',
+    description: 'Latihan di rumah, jadwal terapi, dan chat dengan terapis Anda.',
   },
   {
     src: 'index-clinara.html',
     out: 'index-portal-clinara.html',
     origin: 'https://clinara.id',
-    image: 'portal-preview-clinara.png',
-    title: 'Pemulihan Anda ada di sini · Clinara',
-    description: 'Masukkan tanggal lahir Anda untuk melihat perkembangan terapi Anda.',
+    image: 'portal-preview-klinik-2.jpg',
+    title: 'Aplikasi pemulihan Anda',
+    description: 'Latihan di rumah, jadwal terapi, dan chat dengan terapis Anda.',
   },
 ];
 
