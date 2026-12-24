@@ -43,7 +43,7 @@ const PilihTautan = () => {
 };
 
 const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) => {
-  const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
+  const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(token, session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
   const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(false), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
   const [draf, setDraf] = useDraf(token, `${D}draft-feedback`, { vas: null, tags: [], msg: '' }), [tulis, setTulis] = useDraf(token, `${D}draft-chat`, ''), [catatanJadwal, setCatatanJadwal] = useDraf(token, `${D}draft-booking-note`, ''), tk = useRef(null), pertama = useRef(true);
