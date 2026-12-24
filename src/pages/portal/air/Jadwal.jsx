@@ -16,7 +16,7 @@ const Jadwal = ({ data, status, muat, kembali, pesan, catatan, setCatatan }) => 
   const buat = async () => { setSibuk(true); setGalat(''); const r = await pesan(tid, tgl, jam, catatan.trim()); setSibuk(false); if (r.ok) setJadi(true); else { setGalat(r.pesan); setJam(null); muat('booking'); } };
   return (
     <>
-      <div className="gl"><div className="kolom" style={{ paddingBottom: jam ? 210 : undefined }}>
+      <div className="gl"><div className="kolom pesan" style={{ paddingBottom: jam ? 210 : undefined }}>
         {kepala}
         <div className="ter" role="group" aria-label="Terapis">{ter.map((t) => <button type="button" key={t.id} className="k" aria-pressed={t.id === tid} onClick={() => { setTid(t.id); setJam(null); if (!slot.some((x) => x.therapist_id === t.id && x.date === tgl)) setTgl(pertama(t.id)); }}><span className="av">{t.avatar_url ? <img src={t.avatar_url} alt="" /> : initials(shortName(t.name))}</span><span><b>{shortName(t.name)}</b><i>{t.id === B.opsi.last_therapist_id ? 'Terapis Anda' : t.specialization || 'Fisioterapis'}</i></span></button>)}</div>
         <section className="k"><div className="tgl" role="group" aria-label="Tanggal">{hari.map((d) => { const n = milik.filter((x) => x.date === d).length, t = dayOf(d); return <button type="button" key={d} disabled={!n} aria-pressed={d === tgl} onClick={() => { setTgl(d); setJam(null); }}><i>{HARI[t.getDay()]}</i><b>{t.getDate()}</b><i>{n ? `${n} jam` : 'Penuh'}</i></button>; })}</div>

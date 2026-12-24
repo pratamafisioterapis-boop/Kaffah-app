@@ -1,0 +1,75 @@
+/* Portal pasien di layar lebar (laptop, monitor): menu di samping kiri, isi beberapa kolom. Di bawah 1024px berlaku air.css. */
+@media (min-width:1024px){
+.air{--sisi:232px;--isi-l:1400px;--tepi:32px;--luar:max(var(--tepi),calc((100% - var(--sisi) - var(--isi-l))/2 + var(--tepi)))}
+.air .hal:not(.h-home){left:var(--sisi)}.air .h-home>.gl{padding-left:var(--sisi)}
+.air .gl{scrollbar-width:thin;scrollbar-color:rgba(20,24,34,.24) transparent}
+.air .kolom{max-width:var(--isi-l);padding:36px var(--tepi) 40px;gap:16px}
+.air .judul{font-size:32px}.air .judul span{font-size:16px}
+.air .k{padding:20px}.air button.k{transition:transform .16s var(--lw),box-shadow .25s}.air button.k:not(:disabled):hover{box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 18px 32px -18px rgba(20,24,34,.42)}
+.air .lajur{display:flex;flex-direction:column;gap:16px;min-width:0}.air .lajur:empty{display:none}
+
+/* menu samping */
+.air .menu{left:16px;top:calc(var(--atas) + 16px);bottom:16px;transform:none;width:calc(var(--sisi) - 16px);height:auto;padding:22px 12px 12px;border-radius:28px;display:flex;flex-direction:column;gap:20px;overflow:hidden auto;scrollbar-width:none;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(22px) saturate(120%);backdrop-filter:blur(22px) saturate(120%)}
+.air .menu[inert]{transform:none}
+.air .menu .menu-n{display:block;padding:0 12px;font-size:17px;line-height:1.25;font-weight:700;letter-spacing:-.015em;overflow-wrap:anywhere;text-wrap:balance}
+.air .menu-i{position:relative;display:flex;flex-direction:column;gap:4px}
+.air .menu-i button{height:48px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 14px;border-radius:24px;font-size:15px}.air .menu-i button:not([aria-current]):hover,.air .menu-k:hover{background:rgba(15,26,43,.05)}
+.air .menu .tengah span{display:inline}.air .menu .tengah i,.air .menu .tengah[aria-current] i{width:21px;height:21px;background:none;color:inherit}
+.air .menu em{position:static;margin-left:auto;min-width:20px;height:20px}
+.air .pil,.air .pil.hilang{left:0;top:0;width:100%;height:48px;opacity:1;transform:translateY(calc(var(--n)*52px))}
+.air .menu .menu-k{display:flex;flex:none;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;height:auto;min-height:44px;margin-top:auto;padding:8px 14px;border-radius:22px;font-size:14px;text-align:left}
+.air .keluar{display:none}
+
+/* beranda: skala nyeri di kiri, latihan dan jadwal di kanan, sejajar di atas air */
+.air .beranda{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 24px;align-items:start}.air .beranda>:is(.salam,.semangat){grid-column:1/-1}
+.air .salam{padding:4px 200px 0 0;font-size:34px}.air .semangat{margin-top:-10px;padding:0;font-size:17px}
+.air .hero{padding:52px 0 8px;gap:14px}.air .hero-j b{font-size:19px}.air .hero-j span{font-size:15px}.air .hero-n>b{font-size:112px}.air .per{font-size:20px}.air .hero-w{font-size:17px}.air .wajah{transform-origin:bottom}
+.air .hero .pgr-a{gap:5px}.air .hero .pgr-a i{height:38px;border-radius:12px;font-size:16px}.air .pgr-k{font-size:14px}.air .hero-t{min-height:48px;border-radius:24px;font-size:16px}
+.air .beranda .kisi{align-self:stretch;gap:16px;padding:56px 0 8px}.air .beranda .kotak{aspect-ratio:auto;height:100%;max-height:none;min-height:216px;padding:20px}.air .beranda .kotak>b{font-size:16px}.air .beranda .cincin{width:124px;margin:auto}.air .beranda .cincin b{font-size:26px}
+.air .beranda .kal>b{font-size:76px}.air .beranda .kal>span:first-child,.air .beranda .kal-b b{font-size:16px}
+.air :is(.beranda,.dua)>.lajur:has(+.lajur:empty),.air .beranda>.lajur:empty+.lajur{grid-column:1/-1}
+.air .pulau{left:auto;right:var(--luar);top:36px;transform:none}.air .pulau.buka{width:380px}
+
+/* progres dan keluhan: dua kolom */
+.air .dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start}.air .dua>.judul{grid-column:1/-1}
+.air .tubuh{padding:20px 0 16px}.air .tubuh-j{padding:0 20px}.air .legenda,.air .waktu{padding-left:20px;padding-right:20px}
+.air .graf .gr{stroke-width:2.6}.air .graf circle.on{stroke-width:3}
+.air .dua form{display:flex;flex-direction:column;gap:16px}
+
+/* latihan */
+.air .daftar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-content:start}.air .daftar>:is(.judul,.sub,.k:not(.lat,.lat-r,.lat-p)),.air .daftar>.lat-r:not(:has(+.lat-p)){grid-column:1/-1}
+.air .lat-r .cincin{width:76px}
+.air .lat{padding:12px 18px 12px 12px}.air .lat .thumb{width:112px;height:84px}.air .lat .centang{width:46px;height:46px}
+.air .lembar .kolom{max-width:1160px;min-height:100%;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 48px;align-items:start;padding-top:36px;padding-bottom:120px}
+.air .lembar .lajur{gap:16px}.air .lembar .lajur:first-child{position:sticky;top:36px}.air .lembar .judul{padding-right:56px}
+.air .lb-media{margin:0;border-radius:var(--r)}.air .lb-media:not(.kartu){padding-top:0}.air .lb-media :is(video,img){max-height:calc(var(--ah,100dvh) - 230px)}.air .lb-media:not(.kartu) :is(video,img){width:min(100cqw,calc((var(--ah,100dvh) - 230px)*var(--ar)))}
+.air .tutup{top:32px;right:var(--tepi);background:rgba(15,26,43,.07)!important;box-shadow:none}
+.air .lembar .lb-bawah{padding:26px var(--tepi) 24px}.air .lembar .lb-bawah>div{max-width:1096px;justify-content:flex-end}.air .lembar .lb-bawah :is(.tombol,.tipis){flex:0 0 calc((100% - 48px)*.2326 - 5px)}
+
+/* timer dan skala nyeri layar penuh */
+.air .tm>*{max-width:760px}.air .tm.atur>*{max-width:1096px}.air .tm header{padding-top:20px}
+.air .tm-isi{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px 48px;align-items:start}.air .tm-isi .tm-media{grid-row:1/3;margin:0;width:100%;height:auto;aspect-ratio:16/10;max-height:calc(var(--ah,100dvh) - 200px)}.air .tm-media.jalan.kartu{max-width:min(528px,calc(var(--ah,100dvh)*.5))}.air .tm-cepat{flex-wrap:wrap;overflow:visible;margin:0;padding:2px 0}
+.air .tm.atur footer .tombol{width:calc((100% - 48px)*.465);margin-left:auto}.air .tm.jalan footer{max-width:560px}
+.air .skala-atas,.air .skala-bawah{max-width:840px}.air .skala-atas h1{font-size:30px}.air .skala-atas button,.air .skala-atas{cursor:pointer}.air .tangga{right:calc(50% - 400px)}.air .ujung{right:calc(50% - 400px + 96px)}.air .besar{left:calc(50% - 400px)}
+
+/* chat */
+.air :is(.chat,.daftar,.pesan)>.k>.tombol,.air .chat-i>.k>.tombol{max-width:320px}
+.air .chat{inset:16px var(--tepi) 16px;max-width:calc(var(--isi-l) - 2*var(--tepi));padding-bottom:16px;border-radius:28px;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 12px 26px -18px rgba(20,24,34,.28);overflow:clip}
+.air .chat header{padding:18px 24px 14px;border-bottom:1px solid var(--g)}.air .chat .chat-i{padding:12px 24px}.air .gb{max-width:min(70%,560px);background:#eff1f5;box-shadow:none}.air .cepat{flex-wrap:wrap;overflow:visible;padding:8px 24px 12px}.air .chat form{padding:0 24px}.air .chat .galat{padding:0 24px 8px}
+
+/* buat jadwal: terapis di kiri, tanggal dan jam di kanan */
+.air .pesan{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.air .pesan>:is(.kepala,.galat){grid-column:1/-1}
+.air .ter{flex-direction:column;overflow:visible;margin:0;padding:0}.air .ter .k{width:100%;max-width:none}
+.air .tgl{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;overflow:visible;margin:0 0 20px;padding:0}.air .tgl button{width:auto}
+.air .jam{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.air .kepala button:hover{background:#eff1f5}
+.air .atas-nav{padding:26px var(--tepi) 24px}.air .atas-nav .tumpuk{flex-direction:row;max-width:calc(var(--isi-l) - 2*var(--tepi));padding-left:320px}.air .atas-nav .tumpuk .tombol{flex:none;width:auto;padding:8px 28px}
+.air .sukses{grid-column:1/-1;width:100%;max-width:520px;margin-inline:auto}
+
+/* lapis bawah menjadi jendela di tengah */
+.air .alas{align-items:center}.air .lapis{width:440px;margin:0;border-radius:28px;padding:28px 24px 20px}
+}
+@media (min-width:1024px) and (max-width:1199px){
+.air{--sisi:208px;--tepi:24px}
+.air .beranda{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}.air .beranda .kisi{gap:12px}.air .beranda .kotak{padding:16px}.air .beranda .cincin{width:100px}.air .beranda .cincin b{font-size:21px}.air .hero-n>b{font-size:92px}.air .hero .pgr-a{gap:3px}.air .beranda .kal>b{font-size:60px}
+.air .pesan{grid-template-columns:240px minmax(0,1fr)}.air .atas-nav .tumpuk{padding-left:260px}
+}

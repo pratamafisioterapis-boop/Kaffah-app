@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
+import { ClipboardList, Home, LogOut, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
 import { clinicWallToDate, setClinicTimezone } from '@/lib/clinicTime';
 import { isHoldExercise } from '@/lib/exerciseTimer';
@@ -22,6 +22,7 @@ import Keluhan from './Keluhan';
 import Pesan from './Pesan';
 import Jadwal from './Jadwal';
 import './air.css';
+import './lebar.css';
 
 // Portal pasien, dibuka dari tautan /p/<token> yang dikirim klinik. Tanpa login: pasien memasukkan tanggal lahir, sesinya
 // disimpan di perangkat sampai tautan dinonaktifkan. Skema dan RPC: supabase/manual/9_portal_pasien_clinara.sql
@@ -104,8 +105,12 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
         {tab === 'jad' && !tutupJadwal && <Jadwal catatan={catatanJadwal} setCatatan={setCatatanJadwal} data={data} status={status} muat={muat} kembali={() => go('home')} pesan={pesan} />}
       </main>
       <nav className="menu" aria-label="Menu" inert={tutupi ? '' : undefined}>
-        <span className={`pil${aktif === 'lat' ? ' hilang' : ''}`} style={{ transform: `translateX(${nomor * 100}%)` }} aria-hidden="true" />
-        {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <i><I size={21} fill="currentColor" /></i> : <><I size={21} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && tab !== 'chat' && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
+        {h.clinic?.name && <b className="menu-n">{h.clinic.name}</b>}
+        <div className="menu-i">
+        <span className={`pil${aktif === 'lat' ? ' hilang' : ''}`} style={{ '--n': nomor }} aria-hidden="true" />
+        {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <><i><I size={21} fill="currentColor" /></i><span>{l}</span></> : <><I size={21} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && tab !== 'chat' && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
+        </div>
+        <button type="button" className="menu-k" onClick={keluar}><LogOut size={18} aria-hidden="true" />{api.coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'}</button>
       </nav>
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
       {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />

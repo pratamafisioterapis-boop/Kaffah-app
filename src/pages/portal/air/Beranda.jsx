@@ -80,6 +80,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
             <button type="button" className="k kotak" onClick={() => go(data.features?.booking_enabled ? 'jad' : 'chat')}><span className="ik-b"><CalendarPlus size={24} /></span><b>{data.features?.booking_enabled ? 'Buat jadwal' : 'Minta jadwal'}</b></button>
           )}
         </div>
+        <div className="lajur">
         {seri.length > 1 && (
           <button type="button" className="k tren" onClick={() => go('prog')}><span><b>{awal > akhir ? `Nyeri turun ${awal - akhir} poin` : awal < akhir ? `Nyeri naik ${akhir - awal} poin` : 'Nyeri tetap'}</b><i>Dari {awal} ke {akhir} dalam {seri.length} sesi</i></span><span className="batang" aria-hidden="true">{seri.map((x, i) => <u key={x.no} className={i === seri.length - 1 ? 'on' : ''} style={{ height: 5 + x.vas * 4.6 }} />)}</span></button>
         )}
@@ -93,10 +94,13 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
           <section className="k"><span className="jd"><b>Minggu ini</b>{h.streak_days > 1 && <i>{h.streak_days} hari berturut-turut</i>}</span>
             <div className="minggu">{h.week.map((d) => { const ok = d.done || (d.today && selesai > 0); return <span key={d.date} className={`${ok ? 'ok' : ''}${d.today ? ' kini' : ''}`}><i>{fmtDate(d.date, { weekday: 'short' })}</i><b aria-label={ok ? 'Latihan dilakukan' : 'Tidak ada latihan'}>{new Date(`${d.date}T00:00:00`).getDate()}</b></span>; })}</div></section>
         )}
+        </div>
+        <div className="lajur">
         {h.latest_note && <section className="k"><b className="jdl">Catatan {h.therapist ? shortName(h.therapist) : 'terapis'}</b><p className="tks">{h.latest_note}</p></section>}
         {h.latest_education && <Panduan teks={h.latest_education} />}
         {status.program === 'gagal' && <p className="ket">Sebagian data belum bisa dimuat. Periksa internet.</p>}
         {pasang}
+        </div>
         <button type="button" className="keluar" onClick={keluar}>{coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'}<ChevronRight size={18} /></button>
       </div></div>
     </>

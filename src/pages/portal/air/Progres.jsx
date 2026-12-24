@@ -74,11 +74,15 @@ const Progres = ({ data, status, muat }) => {
   const lain = (po?.measures || []).filter((m) => m !== ut && m.points?.some((p) => p.op != null));
   const hari = po?.surgery_date ? Math.floor((Date.now() - new Date(`${po.surgery_date}T00:00:00`)) / 86400000) : -1;
   const riwayat = (data.progress.history || []).filter((h) => !h.is_current);
+  // layar lebar: catatan ikut kolom kanan bila kolom itu pendek, selain itu menjadi baris sendiri di bawah
+  const penuh = (po?.restrictions ? 2 : 0) + lain.length + (data.goals?.length || 0) + (pf ? 1 : j ? 4 : 0) > 7;
+  const cat = catatan.length > 0 && <section className="k"><b className="jdl">Catatan sesi</b>{catatan.slice(0, semua ? 50 : 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span><p className="tks">{cap(x.update)}</p></div>)}{!semua && catatan.length > 3 && <button type="button" className="tipis" onClick={() => setSemua(true)}>Lihat semua</button>}</section>;
+  const riw = riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>;
   return (
-    <div className="gl"><div className="kolom">
+    <div className="gl"><div className="kolom dua">
       <h1 className="judul">Progres<span>{[data.home?.complaint, hari >= 0 && `${hari < 7 ? `${hari} hari` : `minggu ke-${Math.floor(hari / 7)}`} setelah ${po.episode_type === 'conservative' ? 'cedera' : 'operasi'}`].filter(Boolean).join(', ')}</span></h1>
-      <Tubuh data={data} />
-      <Grafik entries={e} />
+      <div className="lajur"><Tubuh data={data} /><Grafik entries={e} /></div>
+      <div className="lajur">
       {po?.restrictions && <section className="k batas"><b className="jdl">Batasan dari dokter atau terapis</b><p className="tks">{po.restrictions}</p></section>}
       {lain.length > 0 && (
         <section className="k"><b className="jdl">Hasil pengukuran</b>{lain.map((m) => { const q = m.points.filter((p) => p.op != null), a = q[0], z = q[q.length - 1], u = /deraj|deg|°/i.test(m.unit || '') ? '°' : m.scale_max ? ` dari ${m.scale_max}` : m.unit ? ` ${m.unit}` : ''; const beda = Number(z.op) - Number(a.op), baik = m.higher_is_better ? beda > 0 : beda < 0;
@@ -86,8 +90,9 @@ const Progres = ({ data, status, muat }) => {
       )}
       {data.goals?.length > 0 && <section className="k"><b className="jdl">Target terapi</b>{data.goals.map((g) => { const r = g.history || [], naik = r.length > 1 ? g.progress - r[r.length - 2].progress : 0; return <div className="target" key={g.id}><span><b>{g.text}</b><i>{g.progress}%</i></span><u><b style={{ width: `${g.progress}%` }} /></u>{naik > 0 && <i className="ok">Naik {naik} poin sejak sesi lalu</i>}</div>; })}</section>}
       {(pf || j) && <section className="k"><b className="jdl">Fase pemulihan</b>{pf ? <p className="tks">Fase {pf.no} dari {pf.total}{pf.label && `, ${pf.label}`}</p> : <ol className="jalan">{PHASES.map(([t, d], i) => <li key={t} className={i < j.idx || j.done ? 'lewat' : i === j.idx ? 'kini' : ''}><b>{t}</b><i>{d}</i></li>)}</ol>}</section>}
-      {catatan.length > 0 && <section className="k"><b className="jdl">Catatan sesi</b>{catatan.slice(0, semua ? 50 : 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span><p className="tks">{cap(x.update)}</p></div>)}{!semua && catatan.length > 3 && <button type="button" className="tipis" onClick={() => setSemua(true)}>Lihat semua</button>}</section>}
-      {riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>}
+        {!penuh && cat}{!penuh && riw}
+      </div>
+      {penuh && cat}{penuh && riw}
     </div></div>
   );
 };
