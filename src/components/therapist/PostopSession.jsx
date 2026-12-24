@@ -105,7 +105,7 @@ const PostopSession = ({ therapist }) => {
     });
     if (prevWithEx) {
       const pd = prevWithEx.plan_data;
-      setPrevious(Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' })));
+      setPrevious(Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '', type: pd.exType?.[id] })));
     }
     // Riwayat exercise: tiga kunjungan terakhir yang berisi latihan.
     const histRecs = (prevRes.data || []).filter((r) => r.plan_data?.exercises
