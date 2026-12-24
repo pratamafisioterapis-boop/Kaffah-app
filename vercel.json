@@ -156,6 +156,10 @@
       "destination": "/index-clinara.html"
     },
     {
+      "source": "/kebijakan-privasi",
+      "destination": "/kebijakan-privasi.html"
+    },
+    {
       "source": "/((?!assets/).*)",
       "destination": "/index-kaffah.html"
     }
