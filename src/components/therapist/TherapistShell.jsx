@@ -3,13 +3,8 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
 import { JudulPulau } from '@/gaya/Pulau';
-import { BarisHp } from '@/gaya/BarisHp';
 import { Dock, MenuBar, warna } from '@/gaya/Dock';
 import DashboardTopbar from '@/components/DashboardTopbar';
-import { layarPenuhBisa, setLayarPenuh, useKeadaanLayar, useLayarPenuh } from '@/gaya/layarPenuh';
-import { Switch } from '@/components/ui/switch';
-import { InfoTip } from '@/components/ui/info-tip';
-import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import './therapistTheme.css';
@@ -38,11 +33,6 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
   const location = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  // Hanya akun terapis (termasuk yang dibuka owner); mode admin dan Super Admin tidak ikut.
-  const { impersonationOrigin } = useAuth();
-  const akunTerapis = location.pathname.startsWith('/therapist') && (!impersonationOrigin || impersonationOrigin.origin_role === 'owner');
-  useLayarPenuh(akunTerapis);
-  const { nyala: layarPenuh } = useKeadaanLayar();
   const iconFor = (item) => iconMap[item.icon] || iconMap.Home;
 
   useEffect(() => { loadFontStylesheet('therapist-fonts', THERAPIST_FONTS); }, []);
@@ -109,7 +99,6 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
             <DashboardTopbar variant="v2" minimal role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
-            <BarisHp />
             {topSlot}
           </div>
           <JudulPulau path={location.pathname} />
@@ -168,13 +157,6 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
                   </div>
                 </div>
               ))}
-              {akunTerapis && layarPenuhBisa() && (
-                <div className="mx-1 mt-4 flex min-h-[48px] items-center gap-2 border-t border-app-border pt-3">
-                  <label htmlFor="layar-penuh" className="text-sm font-semibold text-app-ink">Layar penuh</label>
-                  <InfoTip label="Info layar penuh">Pulau menutupi kamera. Untuk melihat ikon notifikasi HP, geser dari tepi atas.</InfoTip>
-                  <Switch id="layar-penuh" className="ml-auto" checked={layarPenuh} onCheckedChange={setLayarPenuh} />
-                </div>
-              )}
               <button type="button" onClick={() => { setMenuOpen(false); onLogout(); }} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-app bg-red-50 text-sm font-bold text-red-600">
                 <LogOut className="h-[18px] w-[18px]" /> Keluar Aplikasi
               </button>
