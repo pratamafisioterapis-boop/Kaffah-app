@@ -32,16 +32,20 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
   return (
     <div className="lembar" role="dialog" aria-modal="true" aria-label={e.title} style={{ '--lv': latar.warna }}>
       <div className="gl"><div className="kolom">
+        <div className="lajur">
         <div className={`lb-media${latar.kartu ? ' kartu' : ''}`}>
           {e.has_video ? (url ? <Video key={url} url={url} poster={media.posters[id] || undefined} judul={e.title} diam={diam} gagal={() => media.ulang(id)} /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
             : g.length ? <img key={g[i].url} src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} onLoad={ukur} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
-          <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         </div>
         {!e.has_video && g.length > 1 && <div className="tahap"><button type="button" aria-label="Tahap sebelumnya" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={22} /></button><span>Tahap {i + 1} dari {g.length}</span><button type="button" aria-label="Tahap berikutnya" disabled={i === g.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={22} /></button></div>}
+        </div>
+        <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
+        <div className="lajur">
         <h1 className="judul">{e.title}<span>{takaran(e)}</span></h1>
         {e.how_to && (langkah ? <ol className="langkah">{langkah.map((x, k) => <li key={k}>{x}</li>)}</ol> : <p className="tks">{e.how_to}</p>)}
         {e.caution && <section className="k batas"><b className="jdl">Perhatian</b><p className="tks">{e.caution}</p></section>}
         {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
+        </div>
       </div></div>
       <div className="lb-bawah"><div>
         <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}>{tahan ? <Timer size={20} /> : <Play size={18} fill="currentColor" />}{tahan ? 'Mulai timer' : 'Mulai latihan'}</button>
@@ -61,13 +65,13 @@ const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => 
     </div>
   );
   return (
-    <div className="gl"><div className="kolom">
+    <div className="gl"><div className="kolom daftar">
       <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila nyeri lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>
       {!p && status.program !== 'gagal' && [0, 1, 2].map((i) => <span key={i} className="rangka" style={{ height: 96 }} />)}
       {status.program === 'gagal' && <section className="k"><p>Latihan belum bisa dimuat. Periksa internet.</p><button type="button" className="tombol" onClick={() => muat('program')}>Coba lagi</button></section>}
       {p && p.length === 0 && <section className="k"><p>Terapis belum memberi latihan.</p></section>}
       {p?.length > 0 && <section className="k lat-r">{kini.length > 0 && <Cincin selesai={selesai} total={kini.length} />}<b>{!kini.length ? 'Tidak ada latihan hari ini' : selesai === kini.length ? 'Latihan hari ini selesai' : `${kini.length - selesai} latihan lagi hari ini`}</b></section>}
-      {(pesan || sampai) && <section className="k"><b className="jdl">{pesan ? `Pesan ${data.home?.therapist ? shortName(data.home.therapist) : 'terapis'}` : 'Masa program'}</b>{pesan && <p className="tks">{pesan}</p>}{sampai && <p className="ket">Program sampai {fmtDate(sampai)}</p>}</section>}
+      {(pesan || sampai) && <section className="k lat-p"><b className="jdl">{pesan ? `Pesan ${data.home?.therapist ? shortName(data.home.therapist) : 'terapis'}` : 'Masa program'}</b>{pesan && <p className="tks">{pesan}</p>}{sampai && <p className="ket">Program sampai {fmtDate(sampai)}</p>}</section>}
       {kini.map(baris)}
       {lain.length > 0 && <><h2 className="sub">Tidak dijadwalkan hari ini</h2>{lain.map(baris)}</>}
     </div></div>

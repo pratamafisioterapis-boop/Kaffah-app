@@ -10,8 +10,9 @@ const Keluhan = ({ data, draf, setDraf, bukaSkala, kirim }) => {
   const ubah = (o) => setDraf((d) => ({ ...d, ...o }));
   const simpan = async (e) => { e.preventDefault(); if (vas == null) return; setSibuk(true); const ok = await kirim(vas, tags, msg.trim()); setSibuk(false); if (ok) { setDraf({ vas: null, tags: [], msg: '' }); setTerkirim(true); } };
   return (
-    <div className="gl"><div className="kolom">
+    <div className="gl"><div className="kolom dua">
       <h1 className="judul">Keluhan<span>Dibaca terapis sebelum sesi berikutnya.</span></h1>
+      <div className="lajur">
       {terkirim ? <section className="k sukses"><span><Check size={26} strokeWidth={2.8} /></span><b>Laporan terkirim</b><button type="button" className="tipis" onClick={() => setTerkirim(false)}>Kirim laporan lain</button></section> : (
         <form onSubmit={simpan}>
           <button type="button" className="k kel-n" style={{ color: tinta(vas ?? 0), '--air': warnaAir(vas ?? 0), '--isi': vas == null ? '0%' : `${16 + vas * 6}%` }} onClick={(e) => bukaSkala(e.currentTarget.getBoundingClientRect())}>
@@ -24,6 +25,7 @@ const Keluhan = ({ data, draf, setDraf, bukaSkala, kirim }) => {
           <button type="submit" className="tombol" disabled={sibuk || vas == null}>{sibuk ? 'Mengirim' : vas == null ? 'Isi skala nyeri dulu' : 'Kirim ke terapis'}</button>
         </form>
       )}
+      </div>
       <section className="k"><b className="jdl">Riwayat laporan</b>{r.length === 0 && <p className="ket">Belum ada laporan.</p>}
         {r.map((f) => <div className="riw" key={f.at}><span className="riw-n" style={{ background: warnaAir(f.vas), color: tinta(f.vas) }}>{f.vas}</span><span><b>{KATA[f.vas]}</b><i>{fmtDate(f.at, { weekday: 'short', day: 'numeric', month: 'short' })}</i>{(f.tags?.length > 0 || f.message) && <p>{[(f.tags || []).join(', '), f.message].filter(Boolean).join('. ')}</p>}</span></div>)}
       </section>
