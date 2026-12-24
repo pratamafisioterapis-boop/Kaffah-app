@@ -2088,9 +2088,9 @@
     "semantic_hash": ""
   },
   "src/components/superadmin/ExerciseVideoManager.jsx": {
-    "mtime": 1798101803.1348763,
-    "seen": 1798102866.7726834,
-    "ast_hash": "d53ccc96abf14b46915c2fae6bba4999",
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.2279623,
+    "ast_hash": "997d653f72e2ec3475d00cf9a41ccef8",
     "semantic_hash": ""
   },
   "src/components/superadmin/SuperAdminLayout.jsx": {
@@ -2154,8 +2154,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MedicalRecordForm.jsx": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.3930209,
+    "mtime": 1798102508.3036778,
+    "seen": 1798104378.2283847,
     "ast_hash": "74ced8032183a7e06ab0f6cfc6d9bb37",
     "semantic_hash": ""
   },
@@ -2202,8 +2202,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PlanChecklist.jsx": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.3931725,
+    "mtime": 1798103229.1054134,
+    "seen": 1798104378.228585,
     "ast_hash": "d7ea5dd38ef8fb2c7761c6cb21e88925",
     "semantic_hash": ""
   },
@@ -2364,8 +2364,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistShell.jsx": {
-    "mtime": 1798103973.0924273,
-    "seen": 1798104050.3938668,
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.2312071,
     "ast_hash": "6d7eced72f9b69520aa6432d954a24ad",
     "semantic_hash": ""
   },
@@ -3018,8 +3018,8 @@
     "semantic_hash": ""
   },
   "src/lib/api.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.3964026,
+    "mtime": 1798102508.3055415,
+    "seen": 1798104378.2354217,
     "ast_hash": "3d4d103144764f2439d7a7d5dcfe472c",
     "semantic_hash": ""
   },
@@ -3306,8 +3306,8 @@
     "semantic_hash": ""
   },
   "src/lib/patientPortal.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.3973467,
+    "mtime": 1798103229.1094134,
+    "seen": 1798104378.2366343,
     "ast_hash": "5e2e47eb31d8981445ba39138504755a",
     "semantic_hash": ""
   },
@@ -4392,9 +4392,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/portal-exercise-video/index.ts": {
-    "mtime": 1798101803.1704624,
-    "seen": 1798102866.776758,
-    "ast_hash": "641af1cede2ae70443d3b38506e4c41e",
+    "mtime": 1798104363.0284793,
+    "seen": 1798104378.2437487,
+    "ast_hash": "c98016271febb4c8aaaa3523ace1f84e",
     "semantic_hash": ""
   },
   "supabase/functions/register-clinic/index.ts": {
@@ -4500,8 +4500,8 @@
     "semantic_hash": ""
   },
   "tools/generate-portal-shell.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4039361,
+    "mtime": 1798102508.3055415,
+    "seen": 1798104378.244536,
     "ast_hash": "e856aa92bb4833571bc1c5603567f860",
     "semantic_hash": ""
   },
@@ -7368,14 +7368,14 @@
     "semantic_hash": ""
   },
   ".github/workflows/deploy-wa-functions.yml": {
-    "mtime": 1798101802.8519914,
-    "seen": 1798102866.7720537,
-    "ast_hash": "b3d3e5a85e8892e1037e8a7336d542a9",
+    "mtime": 1798104362.9305148,
+    "seen": 1798104378.2148166,
+    "ast_hash": "78b9be4583db82db74088fc54f11b1f0",
     "semantic_hash": ""
   },
   "api/portal-manifest.js": {
-    "mtime": 1798103272.493314,
-    "seen": 1798104050.3854787,
+    "mtime": 1798102508.2212083,
+    "seen": 1798104378.2148707,
     "ast_hash": "ee47ae300427f42759de6668ed7df0ff",
     "semantic_hash": ""
   },
@@ -7818,8 +7818,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PostopExerciseTab.jsx": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.393259,
+    "mtime": 1798103229.1054134,
+    "seen": 1798104378.2286894,
     "ast_hash": "bb47a65e96db3ec5a3d08ae2cf0b4806",
     "semantic_hash": ""
   },
@@ -7854,8 +7854,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PostopSession.jsx": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.3933449,
+    "mtime": 1798102508.3055415,
+    "seen": 1798104378.2305343,
     "ast_hash": "3777fec4a56a727b69ad50256c854a13",
     "semantic_hash": ""
   },
@@ -7992,8 +7992,8 @@
     "semantic_hash": ""
   },
   "src/lib/exerciseTimer.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.396848,
+    "mtime": 1798103229.1094134,
+    "seen": 1798104378.2359552,
     "ast_hash": "46b193c80c1af9373fee33eccdb467f3",
     "semantic_hash": ""
   },
@@ -8040,8 +8040,8 @@
     "semantic_hash": ""
   },
   "src/lib/portalPwa.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.3974392,
+    "mtime": 1798102508.3055415,
+    "seen": 1798104378.2367928,
     "ast_hash": "5de12f39acac0da344e5b397b4a170be",
     "semantic_hash": ""
   },
@@ -8754,8 +8754,8 @@
     "semantic_hash": ""
   },
   "docs/SPORTMEDICINE_ALUR.md": {
-    "mtime": 1798103272.493314,
-    "seen": 1798104050.4056704,
+    "mtime": 1798103229.1054134,
+    "seen": 1798104378.2466497,
     "ast_hash": "22ef9e0d4226889698a4576ac0030eea",
     "semantic_hash": ""
   },
@@ -8796,9 +8796,9 @@
     "semantic_hash": ""
   },
   "supabase/functions/README.md": {
-    "mtime": 1798101803.1665306,
-    "seen": 1798102866.7770035,
-    "ast_hash": "d4bef3dde1254680a5e326999e6d426b",
+    "mtime": 1798104363.0284793,
+    "seen": 1798104378.246921,
+    "ast_hash": "a7708850b41971451e357429a01022a2",
     "semantic_hash": ""
   },
   "public/flyers/paket-reguler.jpg": {
@@ -9132,8 +9132,8 @@
     "semantic_hash": ""
   },
   "src/gaya/Pulau.jsx": {
-    "mtime": 1798103704.1851363,
-    "seen": 1798104050.3955479,
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.2344236,
     "ast_hash": "06a79c5d80deb2489a74637da2e7d343",
     "semantic_hash": ""
   },
@@ -9150,9 +9150,9 @@
     "semantic_hash": ""
   },
   "src/gaya/kaca.css": {
-    "mtime": 1798104012.6190398,
-    "seen": 1798104050.3955808,
-    "ast_hash": "2aec578810431cea0df9d31e1dbd13e7",
+    "mtime": 1798106312.71353,
+    "seen": 1798106320.6018558,
+    "ast_hash": "b4531e96eb743200b7f984b9a325c82b",
     "semantic_hash": ""
   },
   "src/gaya/kaca.js": {
@@ -9234,8 +9234,8 @@
     "semantic_hash": ""
   },
   "docs/UI_STYLE.md": {
-    "mtime": 1798103973.0932274,
-    "seen": 1798104050.4056878,
+    "mtime": 1798104362.9305148,
+    "seen": 1798104378.2466702,
     "ast_hash": "e0624297c75acb0650300d1ee0ef7d0d",
     "semantic_hash": ""
   },
@@ -9342,8 +9342,8 @@
     "semantic_hash": ""
   },
   "src/lib/anatomi3d/struktur.js": {
-    "mtime": 1798103530.6796422,
-    "seen": 1798104050.396401,
+    "mtime": 1798103229.1427858,
+    "seen": 1798104378.2354193,
     "ast_hash": "b77727db93c8fc72623967c6efea4b91",
     "semantic_hash": ""
   },
@@ -9372,8 +9372,8 @@
     "semantic_hash": ""
   },
   "tools/anatomi3d/regio.mjs": {
-    "mtime": 1798103530.6796422,
-    "seen": 1798104050.4038892,
+    "mtime": 1798103280.2913985,
+    "seen": 1798104378.2444763,
     "ast_hash": "6ff5d0c57b828122fae313a24b8abcbd",
     "semantic_hash": ""
   },
@@ -9390,8 +9390,8 @@
     "semantic_hash": ""
   },
   "tools/anatomi3d/README.md": {
-    "mtime": 1798103530.6796422,
-    "seen": 1798104050.4059138,
+    "mtime": 1798103280.2974732,
+    "seen": 1798104378.2469232,
     "ast_hash": "3b4fd69432ac431b57e7f054668faac5",
     "semantic_hash": ""
   },
@@ -9414,21 +9414,21 @@
     "semantic_hash": ""
   },
   "src/components/portal/sendi3d/Sendi3D.jsx": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.3914797,
+    "mtime": 1798102677.8469656,
+    "seen": 1798104378.2265763,
     "ast_hash": "db83c876dd35b098b1b282d77c8b4feb",
     "semantic_hash": ""
   },
   "src/components/portal/sendi3d/bagian.js": {
-    "mtime": 1798104039.6173415,
-    "seen": 1798104050.391482,
-    "ast_hash": "6875c3f67664ea54c38c357594b6d6c9",
+    "mtime": 1798104270.7631912,
+    "seen": 1798104378.2265792,
+    "ast_hash": "aede85431182513d5d7d5c3d7139377a",
     "semantic_hash": ""
   },
   "src/components/portal/sendi3d/mesinSendi.js": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.3914843,
-    "ast_hash": "1d285b464b1ade180ad3882ec4745742",
+    "mtime": 1798104148.4997752,
+    "seen": 1798104378.2265813,
+    "ast_hash": "611f6879b1639c4ad3c28ce3f02df3da",
     "semantic_hash": ""
   },
   "src/gaya/Kelengkapan.jsx": {
@@ -9438,9 +9438,9 @@
     "semantic_hash": ""
   },
   "src/pages/portal/air/AirPage.jsx": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4004912,
-    "ast_hash": "b28c1faa053f3160591ddebd0edd91a1",
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.240473,
+    "ast_hash": "c524ed060a0952aa1357033d7349a814",
     "semantic_hash": ""
   },
   "src/pages/portal/air/Beranda.jsx": {
@@ -9462,9 +9462,9 @@
     "semantic_hash": ""
   },
   "src/pages/portal/air/Latihan.jsx": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4005556,
-    "ast_hash": "965dbc29c9512046329f21e58cab006f",
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.2405496,
+    "ast_hash": "ef985de6f5432d239e23b2dac6bc63b6",
     "semantic_hash": ""
   },
   "src/pages/portal/air/Pesan.jsx": {
@@ -9474,9 +9474,9 @@
     "semantic_hash": ""
   },
   "src/pages/portal/air/Progres.jsx": {
-    "mtime": 1798101803.1608007,
-    "seen": 1798102866.7764127,
-    "ast_hash": "19d5d4a93f79530412733912667a85b4",
+    "mtime": 1798104148.5006049,
+    "seen": 1798104378.2406168,
+    "ast_hash": "fb5ea57f6834c733dd1ccaecbc909bbb",
     "semantic_hash": ""
   },
   "src/pages/portal/air/SkalaAir.jsx": {
@@ -9486,14 +9486,14 @@
     "semantic_hash": ""
   },
   "src/pages/portal/air/TimerAir.jsx": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4006798,
+    "mtime": 1798103229.1142783,
+    "seen": 1798104378.240642,
     "ast_hash": "9dd71f812c91bd0b747f0763660eb28d",
     "semantic_hash": ""
   },
   "src/pages/portal/air/air.css": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.400682,
+    "mtime": 1798103229.1146505,
+    "seen": 1798104378.2406433,
     "ast_hash": "2cbeec7576d38fe7cd4cc696732ca074",
     "semantic_hash": ""
   },
@@ -9504,14 +9504,14 @@
     "semantic_hash": ""
   },
   "src/pages/portal/air/data.js": {
-    "mtime": 1798101803.1608007,
-    "seen": 1798102866.7764199,
-    "ast_hash": "a36d6c76b3ed4f46f930d66b77377140",
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.2406664,
+    "ast_hash": "8ce93717e788834a121fafa2360b78f5",
     "semantic_hash": ""
   },
   "src/pages/portal/air/useTimer.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4008276,
+    "mtime": 1798103229.1146505,
+    "seen": 1798104378.2408392,
     "ast_hash": "82f1c609ab2c7d0d599f5172916a36a5",
     "semantic_hash": ""
   },
@@ -9618,81 +9618,93 @@
     "semantic_hash": ""
   },
   "api/_lib/portalKlinik.js": {
-    "mtime": 1798103272.493314,
-    "seen": 1798104050.3854423,
+    "mtime": 1798102508.2208111,
+    "seen": 1798104378.2148206,
     "ast_hash": "ab96a1ecda4e5381390d4a09fdd86653",
     "semantic_hash": ""
   },
   "api/portal-icon.js": {
-    "mtime": 1798103272.493314,
-    "seen": 1798104050.3854766,
+    "mtime": 1798102508.2208111,
+    "seen": 1798104378.2148688,
     "ast_hash": "72ded64afed196813c01e79995a80873",
     "semantic_hash": ""
   },
   "public/kaffah-app-180.png": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4064505,
+    "mtime": 1798102508.2973704,
+    "seen": 1798104378.2476258,
     "ast_hash": "5fae2cbad28a59cbb8f6ee07d11c3350",
     "semantic_hash": ""
   },
   "public/kaffah-app-192-m.png": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4064524,
+    "mtime": 1798102508.2973704,
+    "seen": 1798104378.2476277,
     "ast_hash": "76c3090845a91ff4c95ede4fd48740a2",
     "semantic_hash": ""
   },
   "public/kaffah-app-192.png": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4064548,
+    "mtime": 1798102508.2973704,
+    "seen": 1798104378.2476296,
     "ast_hash": "848a742679619779179dbecaf591d91b",
     "semantic_hash": ""
   },
   "public/kaffah-app-512-m.png": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4064572,
+    "mtime": 1798102508.3026237,
+    "seen": 1798104378.2476315,
     "ast_hash": "30a3ab27cfb41a15fecf4223fe783591",
     "semantic_hash": ""
   },
   "public/kaffah-app-512.png": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.406459,
+    "mtime": 1798102508.3028374,
+    "seen": 1798104378.2476335,
     "ast_hash": "a6ad2d8c55cbaa34b09bfd9883e80158",
     "semantic_hash": ""
   },
   "public/portal-preview-kaffah-2.jpg": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4068482,
+    "mtime": 1798102508.3031561,
+    "seen": 1798104378.2480893,
     "ast_hash": "f82b6d3f77924fccd701e85a31341f4b",
     "semantic_hash": ""
   },
   "public/portal-preview-klinik-2.jpg": {
-    "mtime": 1798103272.549314,
-    "seen": 1798104050.4068646,
+    "mtime": 1798102508.3036778,
+    "seen": 1798104378.2481256,
     "ast_hash": "c174eaeae6cdaa73f1c4a079bd35c9db",
     "semantic_hash": ""
   },
   "src/pages/portal/air/HitungSet.jsx": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4005148,
+    "mtime": 1798103229.1094134,
+    "seen": 1798104378.2405016,
     "ast_hash": "5218882297909d7b4a6ef9c0dbd40a67",
     "semantic_hash": ""
   },
   "src/pages/portal/air/isyarat.js": {
-    "mtime": 1798103272.553314,
-    "seen": 1798104050.4007194,
+    "mtime": 1798103229.1146505,
+    "seen": 1798104378.240668,
     "ast_hash": "ce068b0034642d082d2af08f4fe9825b",
     "semantic_hash": ""
   },
   "src/gaya/BarisHp.jsx": {
-    "mtime": 1798103973.0585158,
-    "seen": 1798104050.3954966,
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.234358,
     "ast_hash": "fa555efec449be8cb581d06df30734b3",
     "semantic_hash": ""
   },
   "src/gaya/layarPenuh.js": {
-    "mtime": 1798103792.9961746,
-    "seen": 1798104050.3956232,
+    "mtime": 1798104363.0214808,
+    "seen": 1798104378.234501,
     "ast_hash": "c286ec340e3d18a81a79675e01a7199b",
+    "semantic_hash": ""
+  },
+  "supabase/functions/exercise-media-kecil/index.ts": {
+    "mtime": 1798104363.0284793,
+    "seen": 1798104378.2431128,
+    "ast_hash": "ec9dd6162f328d5fb8ad66d17491894c",
+    "semantic_hash": ""
+  },
+  "tools/kecilkan-media-latihan.mjs": {
+    "mtime": 1798104363.0284793,
+    "seen": 1798104378.2446585,
+    "ast_hash": "f7cf84510636737d2e28324af7e88e9a",
     "semantic_hash": ""
   },
   "package-lock.json": {
