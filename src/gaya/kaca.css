@@ -402,8 +402,8 @@ html[data-kaca='on'][data-kperan='terapis'][data-ktg='pulau'] body::before { bac
   html[data-kaca='on'][data-kamera] #root .tv2 > main > div { padding-top: 0; }
   html[data-kaca='on'][data-kamera][data-ktg='pulau'] #root .tv2 > main .sticky.top-0.z-40:not([data-kmin]) { padding: calc(var(--pl-atas) + 52px) 0 0; }
   html[data-kaca='on'][data-kamera] .pl-tempat { position: fixed; inset: var(--pl-atas) 0 auto; margin: 0; }
-  html[data-kaca='on'][data-kamera] #root .tv2 .pl-kecil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; width: min(272px, calc(100vw - 132px)); max-width: none; padding: 0 12px; font-size: 13px; }
-  html[data-kaca='on'][data-kamera] #root .tv2:has([data-kmin]) .pl-kecil { max-width: none; }
+  html[data-kaca='on'][data-kamera] #root .tv2 .pl-kecil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; width: max-content; max-width: min(272px, calc(100vw - 132px)); padding: 0 12px; font-size: 13px; }
+  html[data-kaca='on'][data-kamera] #root .tv2:has([data-kmin]) .pl-kecil { max-width: min(272px, calc(100vw - 132px)); }
   .pl-baris { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: calc(var(--pl-atas) * 2 + 40px); padding: 0 12px 0 16px; background: rgb(244 244 246/.94); color: #1d1d1f; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
   .pl-baris > span { display: flex; align-items: center; gap: 4px; } .pl-baris svg { width: 15px; height: 15px; stroke-width: 2.4; } .pl-baris svg[data-putus] { color: #d70015; }
   .pl-baris > span { transition: opacity .2s; } .sticky:has(.pl[data-buka]) .pl-baris > span { opacity: 0; }
