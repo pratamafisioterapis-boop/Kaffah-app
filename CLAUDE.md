@@ -97,6 +97,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Gambar mengikuti jenis kelamin pasien. Koordinat tanda mengikuti `badan` yang tersimpan, jadi jangan menukar gambarnya.
 - Salin dari kunjungan lalu membawa tempatnya saja, tanpa angka nyeri.
 - Membuat ulang gambar: `tools/peta-tubuh/README.md`.
+- Dermatom (`PetaDermatom.jsx`, `src/lib/petaTubuh/dermatom.js`): hasil rasa raba hanya tersimpan sebagai satu baris `**Rasa raba (dermatom):**` di Objective, tanpa kolom database. Fitur yang menimpa atau menambah teks Objective memakai `pisahDermatom` agar baris itu tetap utuh.
 
 ## Home program (latihan di rumah)
 

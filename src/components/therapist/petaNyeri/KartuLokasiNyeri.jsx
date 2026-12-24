@@ -1,8 +1,8 @@
-import React, { lazy, Suspense, useState } from 'react';
-import * as Lapis from '@radix-ui/react-dialog';
-import { Loader2, PersonStanding } from 'lucide-react';
+import React, { lazy, useState } from 'react';
+import { PersonStanding } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { kalimatTitik } from '@/lib/petaTubuh/titik';
+import LayarPenuh from './LayarPenuh';
 import Tubuh from './Tubuh';
 
 const PetaNyeri = lazy(() => import('./PetaNyeri'));
@@ -28,16 +28,9 @@ const KartuLokasiNyeri = ({ badan = 'pria', titik = [], onChange, disabled = fal
       ) : (
         <Button type="button" variant="outline" disabled={disabled} className="h-12 w-full" onClick={() => setBuka(true)}><PersonStanding className="mr-2 h-4 w-4" />Tandai lokasi nyeri</Button>
       )}
-      <Lapis.Root open={buka} onOpenChange={setBuka}>
-        <Lapis.Portal>
-          <Lapis.Content aria-describedby={undefined} className="fixed inset-0 z-[70] h-[100dvh] bg-white pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)]" onEscapeKeyDown={(e) => e.preventDefault()}>
-            <Lapis.Title className="sr-only">Tandai lokasi nyeri</Lapis.Title>
-            <Suspense fallback={<div className="grid h-full place-items-center"><Loader2 className="h-6 w-6 animate-spin text-app-accent" aria-label="Memuat" /></div>}>
-              <PetaNyeri badan={badan} awal={titik} aset={aset} onBatal={() => setBuka(false)} onSelesai={(d) => { onChange(d); setBuka(false); }} />
-            </Suspense>
-          </Lapis.Content>
-        </Lapis.Portal>
-      </Lapis.Root>
+      <LayarPenuh buka={buka} setBuka={setBuka} judul="Tandai lokasi nyeri">
+        <PetaNyeri badan={badan} awal={titik} aset={aset} onBatal={() => setBuka(false)} onSelesai={(d) => { onChange(d); setBuka(false); }} />
+      </LayarPenuh>
     </div>
   );
 };

@@ -75,7 +75,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
         <div className="kisi">
           <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>{adaProgram ? 'Tidak ada latihan hari ini' : 'Belum ada latihan'}</b></>}</button>
           {janji ? (
-            <button type="button" className="k kotak kal" onClick={() => go('jad')} disabled={!data.features?.booking_enabled}><span>{fmtDate(janji.appointment_date, { weekday: 'long' })}</span><b>{new Date(janji.appointment_date).getDate()}</b><span className="kal-b"><b>Sesi {fmtTime(janji.appointment_date)}</b><i>{cap(daysUntil(janji.appointment_date))}</i></span></button>
+            <button type="button" className="k kotak kal" onClick={() => go('jad')} disabled={!data.features?.booking_enabled}><span>{fmtDate(janji.appointment_date, { weekday: 'long' })}</span><b>{fmtDate(janji.appointment_date, { day: 'numeric' })}</b><span className="kal-b"><b>Sesi {fmtTime(janji.appointment_date)}</b><i>{cap(daysUntil(janji.appointment_date))}</i></span></button>
           ) : (
             <button type="button" className="k kotak" onClick={() => go(data.features?.booking_enabled ? 'jad' : 'chat')}><span className="ik-b"><CalendarPlus size={24} /></span><b>{data.features?.booking_enabled ? 'Buat jadwal' : 'Minta jadwal'}</b></button>
           )}

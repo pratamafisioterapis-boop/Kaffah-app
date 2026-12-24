@@ -35,7 +35,9 @@ import { mergeAnamnesis } from '@/lib/anamnesisStory';
 import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
 import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields';
 import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri';
+import KartuDermatom from '@/components/therapist/petaNyeri/KartuDermatom';
 import { adaLokasi, tulisLokasi } from '@/lib/petaTubuh/titik';
+import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
 import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
 import { loadFontStylesheet } from '@/lib/loadFont';
@@ -382,7 +384,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean), [diagnosis, diagnosisOptions]);
   // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
   const postopSelected = diagnosisLabels.some(isPostopLabel);
-  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !formData[key].trim();
+  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !pisahDermatom(formData[key]).sisa.trim();
   const handlePostopMeasures = ({ lines, values, defs, reset }) => {
     setPostopMeasure({ values, defs });
     setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
@@ -455,7 +457,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const handleApplyTemplate = (field) => (text, { replace }) => {
     // Baris lokasi nyeri berasal dari gambar tubuh: disisihkan dulu, lalu dipasang lagi di hasilnya.
     const marks = field === 'subjective' ? painMarks : [];
-    const strip = (t) => (field === 'subjective' && (marks.length > 0 || !adaLokasi(formData.subjective)) ? tulisLokasi(t, []) : (t || '').trim());
+    // Begitu juga baris rasa raba per dermatom di Objective.
+    const raba = field === 'objective' ? pisahDermatom(formData.objective).baris : '';
+    const strip = (t) => (field === 'objective' ? pisahDermatom(t).sisa.trim() : field === 'subjective' && (marks.length > 0 || !adaLokasi(formData.subjective)) ? tulisLokasi(t, []) : (t || '').trim());
     const existing = strip(formData[field]);
     const base = strip(templateBase[field]);
     const replacesBase = !!existing && !!base && existing.startsWith(base);
@@ -463,7 +467,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     const extra = replacesBase ? existing.slice(base.length).trim() : '';
     const appends = !replacesBase && !replace && !!existing;
     const filled = appends ? `${existing}\n\n${text}` : extra ? `${text}\n${extra}` : text;
-    const next = marks.length > 0 ? tulisLokasi(filled, marks) : filled;
+    const next = marks.length > 0 ? tulisLokasi(filled, marks) : raba ? `${filled}\n${raba}` : filled;
     setFormData((prev) => ({ ...prev, [field]: next }));
     setTemplateBase((prev) => ({ ...prev, [field]: appends ? null : text }));
     toast({
@@ -1482,6 +1486,15 @@ if (isCreate) {
                       }))}
                     />
                   )}
+                  {isKaffahClinic && field.key === 'objective' && (
+                    <KartuDermatom
+                      badan={painBody}
+                      objective={formData.objective}
+                      nyeri={painMarks}
+                      disabled={sfLocked || !formData.patient_id}
+                      onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
+                    />
+                  )}
                   {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
                     <SubjectiveQuickFields
                       disabled={sfLocked}
@@ -1524,8 +1537,8 @@ if (isCreate) {
                         variables={templateVariables}
                         variantSel={variantSel}
                         onVariantSel={handleVariantSel}
-                        currentText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(formData.subjective, []) : formData[field.key]}
-                        replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : templateBase[field.key]}
+                        currentText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(formData.subjective, []) : field.key === 'objective' ? pisahDermatom(formData.objective).sisa : formData[field.key]}
+                        replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : field.key === 'objective' ? pisahDermatom(templateBase.objective).sisa : templateBase[field.key]}
                         onApply={handleApplyTemplate(field.key)}
                         mode={field.key}
                       />
@@ -1536,10 +1549,12 @@ if (isCreate) {
                       disabled={sfLocked}
                       onAppend={(text) => {
                         if (field.key === 'assessment') setAssessmentAuto(false);
-                        setFormData((prev) => ({
-                          ...prev,
-                          [field.key]: prev[field.key]?.trim() ? `${prev[field.key].replace(/\s+$/, '')} ${text}` : text,
-                        }));
+                        setFormData((prev) => {
+                          // baris rasa raba tetap berdiri sendiri, ucapan masuk ke teks sebelumnya
+                          const { baris, sisa } = field.key === 'objective' ? pisahDermatom(prev.objective) : { baris: '', sisa: prev[field.key] || '' };
+                          const isi = sisa.trim() ? `${sisa.replace(/\s+$/, '')} ${text}` : text;
+                          return { ...prev, [field.key]: baris ? `${isi}\n${baris}` : isi };
+                        });
                       }}
                     />
                   )}
