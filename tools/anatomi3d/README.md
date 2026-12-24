@@ -7,6 +7,7 @@ Hanya perlu dibuat ulang bila ada struktur atau regio baru di `regio.mjs`.
 mkdir /tmp/atlas && cd /tmp/atlas && cp <repo>/tools/anatomi3d/*.mjs . && npm init -y
 npm i --ignore-scripts @authorod/svitylo-3d-anatomy-data@1.2.0 @gltf-transform/core@4 @gltf-transform/extensions@4 @gltf-transform/functions@4 meshoptimizer
 node bangun.mjs node_modules/@authorod/svitylo-3d-anatomy-data/releases/1.2.0 <repo>/public/anatomi3d
+# satu bagian saja: tambahkan namanya di akhir, mis. "tungkai" (kaki utuh untuk portal pasien)
 ```
 
 Menambah kasus: `src/lib/anatomi3d/kasus/*.js` (penjelasan efek dan grade ada di awal `../kasus.js`). Grade hanya untuk diagnosis yang punya sistem baku. Nama dan warna struktur: `struktur.js`.

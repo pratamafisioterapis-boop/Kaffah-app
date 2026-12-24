@@ -66,8 +66,8 @@ const InventoryTakeOutPage = React.lazy(lazyRetry(() => import('@/pages/admin/In
 const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/pages/admin/FollowUpManagementPage'), 'FollowUpManagementPage'));
 const ClinaraPatientsOwner = React.lazy(lazyRetry(() => import('@/pages/owner/ClinaraPatients'), 'ClinaraPatientsOwner'));
 const ClinaraPatientsAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/ClinaraPatients'), 'ClinaraPatientsAdmin'));
-const PatientPortalPage = React.lazy(lazyRetry(() => import('@/pages/portal/PatientPortalPage'), 'PatientPortalPage'));
 const PortalDesignPreviewPage = React.lazy(lazyRetry(() => import('@/pages/portal/design-preview/DesignPreviewPage'), 'PortalDesignPreviewPage'));
+const PortalAirPage = React.lazy(lazyRetry(() => import('@/pages/portal/air/AirPage'), 'PortalAirPage'));
 const PatientFeedbackPage = React.lazy(lazyRetry(() => import('@/pages/PatientFeedbackPage'), 'PatientFeedbackPage'));
 const FeedbackManagementOwner = React.lazy(lazyRetry(() => import('@/pages/owner/FeedbackManagement'), 'FeedbackManagementOwner'));
 const FeedbackManagementAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/FeedbackManagement'), 'FeedbackManagementAdmin'));
@@ -145,8 +145,8 @@ const HomeRoute = () => {
 
 // Loading Component
 const adaSesi = () => { try { return !!localStorage.getItem('kaffah-auth-token'); } catch { return false; } };
-// Halaman staf (dan pintu masuknya bila sudah pernah login) memakai Merkuri; halaman publik tetap.
-const LoadingFallback = () => (diStaf() || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
+// Halaman staf (dan pintu masuknya bila sudah pernah login) dan portal pasien memakai Merkuri; halaman publik tetap.
+const LoadingFallback = () => (diStaf() || /^\/p\//.test(window.location.pathname) || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
   <div
     className="fixed inset-0 flex flex-col items-center justify-center z-50 bg-slate-50 bg-cover bg-center bg-no-repeat"
     style={{ backgroundImage: "url('/loading-bg.jpg')" }}
@@ -384,8 +384,9 @@ function App() {
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
             <Route path="/booking" element={<ClinicBookingPage />} />
-            <Route path="/p/:token" element={<PatientPortalPage />} />
+            <Route path="/p/:token" element={<PortalAirPage />} />
             <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
+            <Route path="/p/:token/air" element={<PortalAirPage coba />} />
             <Route path="*" element={<ClinicTenantSitePage />} />
           </Routes>
         </Suspense>
@@ -472,8 +473,9 @@ function App() {
                 <Route path="/artikel/:slug" element={<BlogArticlePage />} />
                 <Route path="/i/:recapId" element={<InvoiceViewPage />} />
                 <Route path="/feedback/:token" element={<PatientFeedbackPage />} />
-                <Route path="/p/:token" element={<PatientPortalPage />} />
+                <Route path="/p/:token" element={<PortalAirPage />} />
                 <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
+                <Route path="/p/:token/air" element={<PortalAirPage coba />} />
                 
                 {/* Protected Routes */}
                 <Route

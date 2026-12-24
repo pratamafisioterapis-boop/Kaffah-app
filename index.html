@@ -165,13 +165,14 @@
     </script>
     <div id="root"></div>
     <script>
-      // Akun staf: gambar pembuka tampil sebelum aplikasi selesai diunduh, lalu dilanjutkan React
+      // Akun staf dan portal pasien: gambar pembuka tampil sebelum aplikasi selesai diunduh, lalu dilanjutkan React
       // (src/gaya/merkuri). Daftar alamat sama dengan src/gaya/staf.js.
       (function () {
         var staf = /^\/(owner|admin|therapist|super-admin|rotasi|pemilih|pemilih-dpc|konversi-dokter|relawan|inbox|follow-up)(\/|$)/.test(location.pathname);
         var sesi = false;
         try { sesi = !!localStorage.getItem('kaffah-auth-token'); } catch (e) { /* tanpa penyimpanan */ }
-        if (!sesi || !(staf || /^\/(login)?$/.test(location.pathname))) return;
+        var portal = /^\/p\//.test(location.pathname);
+        if (!portal && (!sesi || !(staf || /^\/(login)?$/.test(location.pathname)))) return;
         // Gambarnya baru muncul bila sudah menunggu 1 detik (sama dengan JEDA di src/gaya/merkuri/tunggu.js).
         window.__muat = performance.now();
         document.getElementById('root').innerHTML = '<style>@keyframes mrk-awal{from{opacity:0}}</style><div role="status" aria-label="Memuat" style="position:fixed;inset:0;display:grid;place-items:center;background:#f5f5f7"><img src="/merkuri.webp" alt="" width="280" height="280" style="animation:mrk-awal .45s ease 1s both"></div>';

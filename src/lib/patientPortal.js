@@ -195,6 +195,7 @@ const call = async (fn, args) => {
   const { data, error } = await portalClient.rpc(fn, args);
   if (error) {
     const err = new Error(error.message);
+    err.code = error.code;
     // 28000 = sesi tidak valid (dinonaktifkan admin atau tautan diganti)
     err.sessionInvalid = error.code === '28000';
     throw err;
