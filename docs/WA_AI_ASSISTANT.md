@@ -409,11 +409,19 @@ Dibuat untuk kasus admin memblokir slot sebelum pasien setuju (mis. reschedule k
 - Uji: `scripts/test-wa-slot-hold.ts`.
 
 ## Pasien tidak bisa hadir, tanpa jadwal pengganti (kasus Reyna, 24 Des 2026)
-Kasus: pasien chat 07.55 "untuk physio reyna hari ini blm bisa krn ... gak ada yg ngantar", tanpa menyebut hari atau jam pengganti. Sebelumnya AI membalas "kami tahan dulu" dan menanyakan jadwal pengganti, sementara jadwal tetap terbooking.
-- Aturan baru di prompt: pasien yang tidak bisa hadir tanpa jadwal pengganti dibatalkan lewat `cancel_booking`, dengan reason diawali tag `[pasien tidak bisa hadir; jadwal pengganti belum ditentukan]`. AI lalu menanyakan hari dan jam pengganti. Aturan ini menggantikan saran "dijadwalkan ulang dulu" untuk kasus ini.
-- Pasien menyebut hari dan jam pengganti: jadwal yang dibatalkan tidak lagi dimuat di `get_my_appointments`, jadi AI membuat jadwal baru lewat `create_booking`. Jadwal lama tidak dihapus dan tidak dipindah. Status `cancelled` tetap tercatat di riwayat.
-- Pengaman: untuk pembatalan dengan tag ini, AI menolak bila rekap harian jadwal itu sudah punya kwitansi, metode pembayaran, prabayar, atau invoice. Kasus itu diserahkan ke admin.
-- Efek samping pembatalan (dari trigger database, dicek read-only): slot dibebaskan (`release_slot_on_cancel`), notifikasi Telegram owner, rekap harian yang belum dibayar dihapus (`trg_appointment_update_recap`), dan jadwal prabayar ditolak dengan error. Trigger reschedule tidak mengirim WA saat status berubah ke `cancelled`. Tidak ada WA otomatis ke pasien dari pembatalan ini.
-- Kabar telat tetap diserahkan ke admin dan tidak dianggap batal.
-- Catatan: jalur `cancel_booking` biasa (tanpa tag) belum diberi pengaman yang sama. Itu perilaku yang sudah ada sebelumnya.
-- Uji: `scripts/test-wa-cancel-pending.ts` (7 uji), termasuk kalimat Reyna.
+Kasus: pasien chat 07.55 "untuk physio reyna hari ini blm bisa krn ... gak ada yg ngantar", tanpa menyebut hari atau jam pengganti. Sebelumnya AI membalas "kami tahan dulu", sementara jadwal tetap terbooking.
+
+Alurnya:
+1. Pasien bilang tidak bisa hadir tanpa hari atau jam pengganti. AI memanggil `cancel_booking` dengan reason diawali tag `[pasien tidak bisa hadir; jadwal pengganti belum ditentukan]`. Di database, jadwal itu tidak dihapus: statusnya `cancelled` dan kolom `appointments.cancelled_for_reschedule_at` diisi (fungsi `cancel_appointment_pending_reschedule`). AI lalu menanyakan hari dan jam pengganti.
+2. Di daftar jadwal pasien (`get_my_appointments`), jadwal itu tetap muncul dengan status "dibatalkan sementara, menunggu jadwal pengganti".
+3. Pasien memilih hari dan jam baru: AI memindahkan jadwal yang sama dengan `reschedule_booking` (`reschedule_appointment_safe`). Status menjadi `rescheduled`, kolom penanda dikosongkan, dan template reschedule terkirim ke pasien seperti reschedule biasa. AI tidak membuat booking baru.
+4. Bila pasien tidak memberi jadwal pengganti, jadwal tetap `cancelled` dengan penanda, dan admin melihatnya di kalender.
+
+Pengaman:
+- Pembatalan dengan tag ditolak bila rekap harian jadwal itu sudah punya kwitansi, metode pembayaran, prabayar, atau invoice. Kasus itu diserahkan ke admin.
+- Pembatalan dengan tag memicu efek trigger yang sama seperti pembatalan biasa: slot dibebaskan, notifikasi Telegram owner, rekap harian yang belum dibayar dihapus (`trg_appointment_update_recap`). Tidak ada WA otomatis ke pasien dari pembatalan.
+- Trigger WA reschedule (`handle_reschedule_whatsapp`) sekarang juga mengirim template bila perubahan berasal dari jadwal yang dibatalkan sementara, ditandai `app.reschedule_from_pending`. Perubahan jadwal `cancelled` biasa tetap tidak mengirim WA.
+- Kabar telat tetap diserahkan ke admin dan tidak pernah dianggap batal.
+- Jalur `cancel_booking` tanpa tag belum diberi pengaman yang sama. Itu perilaku yang sudah ada sebelumnya.
+
+Kode: `supabase/functions/_shared/wa_cancel_pending.ts` (deteksi), `wa-ai-reply/index.ts` (aturan prompt, tag, pemanggilan RPC, daftar jadwal), migrasi `supabase/migrations/20261224090000_pending_cancel_reschedule.sql`. Uji: `scripts/test-wa-cancel-pending.ts`.
