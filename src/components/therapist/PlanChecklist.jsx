@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
+import { DEFAULT_FREQ, freqLabel } from '@/lib/exerciseFreq';
+import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
 import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
@@ -29,7 +31,7 @@ const VideoTag = ({ has }) => (has
   ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"><Film className="h-3 w-3" /> Ada video</span>
   : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"><VideoOff className="h-3 w-3" /> Belum ada video</span>);
 
-const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, notes: '' };
+const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, exFreq: {}, notes: '' };
 
 // Di HP, pemilih dibuka sebagai lembar penuh dari bawah: kolom cari langsung terlihat,
 // daftar bisa di-scroll satu lapis, dan tombol "Selesai" selalu terjangkau jempol.
@@ -122,7 +124,7 @@ const TypePicker = ({ name, value, onChange }) => (
   </div>
 );
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, typePicker, extra }) => (
+const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, typePicker, freqText, freqOpen, onFreq, extra }) => (
   <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-40">
@@ -137,6 +139,11 @@ const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, 
         className="h-8 w-full rounded-app-sm border-slate-200 bg-white text-xs sm:w-56"
       />
       {typePicker}
+      {onFreq && (
+        <button type="button" onClick={onFreq} aria-expanded={freqOpen} aria-label={`Jadwal ${name}: ${freqText}`} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          <CalendarClock className="h-3.5 w-3.5 shrink-0" /> {freqText}
+        </button>
+      )}
       {onPreview && (
         <button type="button" onClick={onPreview} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
           <Film className="h-3.5 w-3.5" /> Preview
@@ -199,9 +206,10 @@ const ExerciseDetail = ({ ex }) => (
  * Plan SOAP berbentuk kartu: modalitas elektrofisis, manual therapy, dan exercise.
  * Item yang dipilih masuk ke kartunya masing-masing dan dosisnya bisa diatur.
  * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
+ * defaultFreq: jadwal utama (halaman Home Program); latihan tanpa jadwal sendiri mengikutinya.
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, patientId = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, patientId = null, defaultFreq = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -230,6 +238,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, name, url }
   const [timerFor, setTimerFor] = useState(null); // { id, name }
+  const [freqFor, setFreqFor] = useState(null); // id latihan yang jadwalnya sedang diatur
   const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
   const [ownVideoIds, setOwnVideoIds] = useState(new Set());
   const data = { ...EMPTY, ...(value || {}) };
@@ -458,7 +467,9 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     delete exTimer[id];
     const exType = { ...(data.exType || {}) };
     delete exType[id];
-    emit({ ...data, exercises, exDose, exTimer, exType });
+    const exFreq = { ...(data.exFreq || {}) };
+    delete exFreq[id];
+    emit({ ...data, exercises, exDose, exTimer, exType, exFreq });
   };
   const typeOf = (id) => data.exType?.[id] || catalog.exercises[id]?.t || 'isotonic';
   const setExType = (id, t) => emit({ ...data, exType: { ...(data.exType || {}), [id]: t } });
@@ -466,6 +477,11 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const exTimer = { ...(data.exTimer || {}) };
     if (cfg) exTimer[id] = cfg; else delete exTimer[id];
     emit({ ...data, exTimer });
+  };
+  const setExFreq = (id, freq) => {
+    const exFreq = { ...(data.exFreq || {}) };
+    if (freq) exFreq[id] = freq; else delete exFreq[id];
+    emit({ ...data, exFreq });
   };
   const setExDose = (id, text) => emit({ ...data, exDose: { ...data.exDose, [id]: text } });
 
@@ -484,6 +500,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const exercises = { ...data.exercises };
     const exDose = { ...data.exDose };
     let exType = data.exType || {};
+    const exFreq = { ...(data.exFreq || {}) };
     let added = 0;
     list.forEach((it) => {
       if (!catalog.exercises[it.id] && !loaded[it.id]) return; // latihan sudah tidak ada di katalog
@@ -491,8 +508,9 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       exercises[it.id] = true;
       if (it.dose && (overwriteDose || !exDose[it.id])) exDose[it.id] = it.dose;
       exType = withType(exType, it.id, it.type);
+      if (it.freq && !exFreq[it.id]) exFreq[it.id] = it.freq;
     });
-    emit({ ...data, exercises, exDose, exType }, loaded);
+    emit({ ...data, exercises, exDose, exType, exFreq }, loaded);
     setProgramBusy(false);
     toast({ title: added ? `${added} latihan ditambahkan` : 'Semua latihan sudah ada' });
   };
@@ -754,7 +772,22 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               detail={<ExerciseDetail ex={ex} />}
               videoTag={videoTag(id)}
               doneTag={patientId ? <DoneTag log={doneLogs[id]} today={todayIso} /> : null}
-              extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
+              freqText={freqLabel(data.exFreq?.[id] || defaultFreq || DEFAULT_FREQ)}
+              freqOpen={freqFor === id}
+              onFreq={() => setFreqFor(freqFor === id ? null : id)}
+              extra={(
+                <>
+                  {simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
+                  {freqFor === id && (
+                    <div className="mt-2 max-w-md space-y-3 border-t border-slate-100 pt-3">
+                      <ExerciseFreqPicker name={ex.n} value={data.exFreq?.[id] || defaultFreq || DEFAULT_FREQ} onChange={(f) => setExFreq(id, f)} />
+                      {defaultFreq && data.exFreq?.[id] && (
+                        <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => setExFreq(id, null)}>Ikuti jadwal utama</Button>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
               typePicker={<TypePicker name={ex.n} value={typeOf(id)} onChange={(t) => setExType(id, t)} />}
               onTimer={typeOf(id) === 'isometric' ? () => setTimerFor({ id, name: ex.n }) : undefined}

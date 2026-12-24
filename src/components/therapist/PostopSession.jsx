@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
+import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
   measuresForRegion, groupMeasuresByCategory, validateMeasureValue, episodeWords, pickTemplate, effectiveProcedureCode, suggestPhaseKey, cleanProcedureName } from '@/lib/postop';
@@ -105,8 +106,10 @@ const PostopSession = ({ therapist }) => {
     });
     if (prevWithEx) {
       const pd = prevWithEx.plan_data;
-      setPrevious(Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '', type: pd.exType?.[id] })));
+      setPrevious(programItemsOf(pd));
     }
+    const { data: running } = await getCurrentProgram(rc.patient_id);
+    if (running?.source === 'home') setPrevious(programItemsOf(running.plan_data));
     // Riwayat exercise: tiga kunjungan terakhir yang berisi latihan.
     const histRecs = (prevRes.data || []).filter((r) => r.plan_data?.exercises
       && Object.values(r.plan_data.exercises).some(Boolean)).slice(0, 3);

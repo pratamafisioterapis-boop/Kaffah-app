@@ -1,3 +1,4 @@
+import { freqLabel } from '@/lib/exerciseFreq';
 import { jsPDF } from 'jspdf';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -618,7 +619,7 @@ const finalizeDoc = ({ doc, L, record, exercises, eduList, education = {}, caseE
       L.subheading('Latihan yang diajarkan');
       exerciseIds.forEach((id) => {
         const ex = exercises[id];
-        const dose = (planData.exDose?.[id] || '').trim() || ex.d || '';
+        const dose = [(planData.exDose?.[id] || '').trim() || ex.d, freqLabel(planData.exFreq?.[id])].filter(Boolean).join(' · ');
         const lay = [ex.h && `Cara: ${ex.h}`, ex.c && `Perhatian: ${ex.c}`].filter(Boolean).join(' ');
         planItemRow(L, ex.n, dose, lay);
         glossaryTexts.push(ex.n, ex.h);
