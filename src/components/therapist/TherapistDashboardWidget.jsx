@@ -151,7 +151,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
       <PreviousPeriodTipsWidget therapist={therapistProfile} />
       <TherapistPerformanceWidget therapist={therapistProfile} userId={user.id} />
       <MonthlyReportWidget therapistId={therapistProfile.id} therapistUserId={therapistProfile.user_id} />
-      <TherapistMetrics therapist={therapistProfile} userId={user.id} />
+      <TherapistMetrics therapist={therapistProfile} userId={user.id} today={today} />
     </div>
   );
 };
