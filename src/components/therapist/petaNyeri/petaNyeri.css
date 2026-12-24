@@ -1,0 +1,5 @@
+.peta-alir { animation: peta-alir .9s linear infinite; }
+.peta-denyut { animation: peta-denyut 1.6s cubic-bezier(.2, .7, .3, 1) infinite; }
+@keyframes peta-alir { to { stroke-dashoffset: var(--alir); } }
+@keyframes peta-denyut { from { transform: scale(1); opacity: .9; } to { transform: scale(2.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .peta-alir, .peta-denyut { animation: none; } }
