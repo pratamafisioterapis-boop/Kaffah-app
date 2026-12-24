@@ -402,11 +402,18 @@ html[data-kaca='on'][data-kperan='terapis'][data-ktg='pulau'] body::before { bac
   html[data-kaca='on'][data-kamera] #root .tv2 > main > div { padding-top: 0; }
   html[data-kaca='on'][data-kamera][data-ktg='pulau'] #root .tv2 > main .sticky.top-0.z-40:not([data-kmin]) { padding: calc(var(--pl-atas) + 52px) 0 0; }
   html[data-kaca='on'][data-kamera] .pl-tempat { position: fixed; inset: var(--pl-atas) 0 auto; margin: 0; }
-  html[data-kaca='on'][data-kamera] #root .tv2 .pl-kecil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; width: min(272px, calc(100vw - 32px)); max-width: none; padding: 0 12px; font-size: 13px; }
-  html[data-kaca='on'][data-kamera] #root .tv2:has([data-kmin]) .pl-kecil { width: min(272px, calc(100vw - 128px)); max-width: none; }
+  html[data-kaca='on'][data-kamera] #root .tv2 .pl-kecil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px; width: min(272px, calc(100vw - 132px)); max-width: none; padding: 0 12px; font-size: 13px; }
+  html[data-kaca='on'][data-kamera] #root .tv2:has([data-kmin]) .pl-kecil { max-width: none; }
+  .pl-baris { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: calc(var(--pl-atas) * 2 + 40px); padding: 0 12px 0 16px; background: rgb(244 244 246/.94); color: #1d1d1f; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .pl-baris > span { display: flex; align-items: center; gap: 4px; } .pl-baris svg { width: 15px; height: 15px; stroke-width: 2.4; } .pl-baris svg[data-putus] { color: #d70015; }
+  .pl-baris > span { transition: opacity .2s; } .sticky:has(.pl[data-buka]) .pl-baris > span { opacity: 0; }
+  .pl-baris b { display: grid; place-items: center; min-width: 27px; height: 15px; padding: 0 3px; border-radius: 5px; background: linear-gradient(90deg, var(--w) var(--isi), #6e6e73 var(--isi)); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
   .pl-kecil > span { display: flex; align-items: center; gap: 6px; min-width: 0; } .pl-kecil > span i { width: 8px; height: 8px; flex: none; border-radius: 9px; animation: pl-denyut 2.4s ease-in-out infinite; } .pl-kecil > span b { overflow: hidden; text-overflow: ellipsis; } .pl-kecil > span svg { flex: none; } .pl-kecil > span + em { text-align: right; }
   html[data-kaca='on'][data-kamera] .pl-besar { padding-top: max(17px, calc(var(--lubang) - var(--pl-atas) + 10px)); }
-  html[data-kaca='on'][data-kamera][data-ktg='pulau'] #root .tv2 > main .sticky[data-kmin] { top: var(--pl-atas); padding: 0; }
+  /* ikon pindah akun turun ke samping judul; halaman tanpa judul bersama mendapat baris sendiri */
+  html[data-kaca='on'][data-kamera][data-ktg='pulau'] #root .tv2 > main .sticky[data-kmin] { top: calc(var(--pl-atas) + 50px); padding: 0; }
+  html[data-kaca='on'][data-kamera] .tv2:has([data-kmin]) .mk-sapa { padding-right: 52px; }
+  html[data-kaca='on'][data-kamera][data-ktg='pulau'] #root .tv2:has([data-kmin]):not(:has(.mk-sapa)) > main .sticky.top-0.z-40:not([data-kmin]) { padding-bottom: 44px; }
   html[data-kaca='on'][data-kamera] [role='dialog'].max-sm\:inset-0 { padding-top: calc(var(--lubang) + 16px); } html[data-kaca='on'][data-kamera] [role='dialog'].max-sm\:inset-0 > button.absolute { top: calc(var(--lubang) + 12px); }
   html[data-kaca='on'][data-kamera] [role='region'] > ol.fixed.top-0 { padding-top: calc(var(--lubang) + 12px); }
 }

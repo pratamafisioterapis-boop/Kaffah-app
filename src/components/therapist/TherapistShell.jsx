@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
 import { JudulPulau } from '@/gaya/Pulau';
+import { BarisHp } from '@/gaya/BarisHp';
 import { Dock, MenuBar, warna } from '@/gaya/Dock';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import { layarPenuhBisa, setLayarPenuh, useKeadaanLayar, useLayarPenuh } from '@/gaya/layarPenuh';
@@ -108,6 +109,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
         <div className="mx-auto w-full max-w-[1400px] px-4 pb-32 pt-2 sm:px-8 sm:pt-4 lg:pb-10">
           <div className="sticky top-0 z-40">
             <DashboardTopbar variant="v2" minimal role="therapist" userName={userName} clinicName={clinicInfo?.name || ''} navItems={navItems} clinicId={clinicId} />
+            <BarisHp />
             {topSlot}
           </div>
           <JudulPulau path={location.pathname} />
@@ -169,7 +171,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
               {akunTerapis && layarPenuhBisa() && (
                 <div className="mx-1 mt-4 flex min-h-[48px] items-center gap-2 border-t border-app-border pt-3">
                   <label htmlFor="layar-penuh" className="text-sm font-semibold text-app-ink">Layar penuh</label>
-                  <InfoTip label="Info layar penuh">Jam dan baterai disembunyikan. Geser dari tepi atas untuk melihatnya.</InfoTip>
+                  <InfoTip label="Info layar penuh">Pulau menutupi kamera. Untuk melihat ikon notifikasi HP, geser dari tepi atas.</InfoTip>
                   <Switch id="layar-penuh" className="ml-auto" checked={layarPenuh} onCheckedChange={setLayarPenuh} />
                 </div>
               )}
