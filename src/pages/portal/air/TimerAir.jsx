@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Minus, Pause, Play, Plus, SkipBack, SkipForward, Vibrate, Volume2, VolumeX, X } from 'lucide-react';
 import { fmtClock } from '@/lib/exerciseTimer';
 import { buatAir } from './air';
+import { useLatar } from './latar';
 import { NAMA_TAHAP, useTimer } from './useTimer';
 
 // Timer latihan: air naik selama gerakan dan surut saat istirahat, jadi sisa waktu terlihat dari jauh.
@@ -11,19 +12,18 @@ const ISIAN = [['work', 'Lama gerakan', 1, 3600, 5, true], ['rest', 'Istirahat',
 const CEPAT = [['3×30 detik', { work: 30, rest: 15, cycles: 3, sets: 1, reps: 0 }], ['10× tahan 5 detik', { work: 5, rest: 3, cycles: 10, sets: 1, reps: 0 }], ['3 set × 10', { work: 30, rest: 0, cycles: 1, sets: 3, setRest: 45, reps: 10 }], ['10 menit', { work: 600, rest: 0, cycles: 1, sets: 1, setRest: 0, reps: 0 }]];
 const lama = (d) => { const m = Math.floor(d / 60), s = Math.round(d % 60); return [m && `${m} menit`, (s || !m) && `${s} detik`].filter(Boolean).join(' '); };
 
-// hampir seukuran bingkai = dipenuhkan supaya tidak menyisakan pita putih; selain itu tampil utuh
-const pas = (ev) => { const e = ev.currentTarget, a = (e.naturalWidth || e.videoWidth) / (e.naturalHeight || e.videoHeight), b = e.clientWidth / e.clientHeight; e.style.objectFit = Math.max(a / b, b / a) < 1.18 ? 'cover' : 'contain'; };
 const Media = ({ latihan, media, jalan, putar }) => {
   const vid = useRef(null), [i, setI] = useState(0); const id = latihan.exercise_id, url = media.urls[id], gambar = media.images[id] || [];
   useEffect(() => { const v = vid.current; if (!v) return; if (putar) v.play?.().catch(() => {}); else v.pause?.(); }, [putar, url]);
   useEffect(() => { if (gambar.length < 2 || !jalan) return undefined; const t = setInterval(() => setI((n) => n + 1), 2200); return () => clearInterval(t); }, [gambar.length, jalan]);
-  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" onLoadedMetadata={pas} />;
-  if (gambar.length) return <img src={gambar[i % gambar.length].url} alt="" onLoad={pas} />;
+  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" />;
+  if (gambar.length) return <img src={gambar[i % gambar.length].url} alt="" />;
   return <span className="tm-kosong">{latihan.has_video && url === undefined ? 'Memuat video' : 'Belum ada contoh gerakan'}</span>;
 };
 
 const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
   const T = useTimer({ dose: latihan.dose, timerCfg: latihan.timer }); const { cfg, setCfg, kini, layar } = T;
+  const latar = useLatar(latihan, media), kelas = latar.kartu ? ' kartu' : '';
   const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), acuan = useRef(null), selesai = useRef(onSelesai); selesai.current = onSelesai;
   const [lain, setLain] = useState(false);
   acuan.current = { layar, kini, sisa: T.sisaHalus };
@@ -34,7 +34,8 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
       sasaran: () => {
         const { layar: l, kini: k, sisa } = acuan.current, H = e.clientHeight; if (l !== 'jalan' || !k) return H + 60;
         const x = Math.max(0, Math.min(1, sisa() / k.secs)), penuh = k.kind === 'work' || k.kind === 'cooldown' ? 1 - x : x;
-        return H - 40 - penuh * (H - 130);
+        const m = e.querySelector('.tm-media'), puncak = (m ? m.offsetTop + m.offsetHeight : 90) + 16; // air berhenti di bawah video
+        return H - 40 - penuh * (H - 40 - puncak);
       },
       warna: () => WARNA[acuan.current.kini?.kind] || WARNA.work,
     });
@@ -48,7 +49,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
   const sesuai = JSON.stringify(cfg) === JSON.stringify(T.awal);
 
   return (
-    <div ref={akar} className={`tm ${layar}`} role="dialog" aria-modal="true" aria-label={`Timer ${latihan.title}`} tabIndex={-1} style={{ color: layar === 'jalan' ? TINTA[kini?.kind] : undefined }}>
+    <div ref={akar} className={`tm ${layar}`} role="dialog" aria-modal="true" aria-label={`Timer ${latihan.title}`} tabIndex={-1} style={{ '--lv': latar.warna, color: layar === 'jalan' ? TINTA[kini?.kind] : undefined }}>
       <svg className="skala-air" aria-hidden="true"><path ref={p2} opacity=".45" /><path ref={p1} /></svg>
       <header>
         <button type="button" className="tm-ik" onClick={onTutup} aria-label="Tutup timer"><X size={22} /></button>
@@ -59,7 +60,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
       {layar === 'atur' && (
         <>
           <div className="tm-isi">
-            <div className="tm-media"><Media latihan={latihan} media={media} jalan putar /></div>
+            <div className={`tm-media${kelas}`}><Media latihan={latihan} media={media} jalan putar /></div>
             <div className="tm-cepat">{(latihan.dose || latihan.timer) && <button type="button" aria-pressed={sesuai} onClick={() => setCfg(T.awal)}>Sesuai terapis</button>}{CEPAT.map(([l, c]) => <button type="button" key={l} aria-pressed={!sesuai && Object.entries(c).every(([k, v]) => cfg[k] === v)} onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}</div>
             <div className="k tm-baris">
               {ISIAN.slice(0, lain ? 7 : 4).map(([k, l, lo, hi, d, detik]) => (
@@ -74,7 +75,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
       {layar === 'jalan' && kini && (
         <>
           <div className="tm-ruas" aria-hidden="true">{T.tahap.map((t, i) => <i key={i} style={{ flexGrow: t.secs }}><b style={{ width: `${i < T.idx ? 100 : i === T.idx ? (1 - T.sisa / t.secs) * 100 : 0}%` }} /></i>)}</div>
-          <div className="tm-media jalan"><Media latihan={latihan} media={media} jalan={T.jalan} putar={T.jalan} /></div>
+          <div className={`tm-media jalan${kelas}`}><Media latihan={latihan} media={media} jalan={T.jalan} putar={T.jalan} /></div>
           <div className="tm-pusat">
             <h1 key={T.idx}>{nama}</h1>
             <span className="tm-jam">{T.sisa > 59.5 ? fmtClock(T.sisa) : Math.max(1, Math.ceil(T.sisa))}</span>
