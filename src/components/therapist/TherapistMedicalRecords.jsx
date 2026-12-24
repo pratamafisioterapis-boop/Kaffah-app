@@ -16,6 +16,8 @@ import { format, subMonths } from 'date-fns';
 import { downloadCSV, isValidUUID, cn, getTherapistPeriodRange, formatTherapistPeriodLabel } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { validatePatientId } from '@/lib/validationHelpers';
+import { todayWita } from '@/lib/soapFirst';
+import { fmtClock } from '@/lib/soapReminder';
 
 const formatLocalDate = (date) => {
   const y = date.getFullYear();
@@ -106,9 +108,11 @@ useEffect(() => {
       const visitsByPatient = {};
       
       const now = new Date();
+      const hariIni = todayWita();
       visits.forEach(visit => {
-        // SOAP belum terbuka sebelum jam appointment dimulai
-        if (!isSoapOpenForVisit(visit.appointment_start, now)) return;
+        // Sesi yang jamnya belum tiba disembunyikan, kecuali sesi hari ini di akun terapis:
+        // daftar ini harus sama dengan angka SOAP di beranda.
+        if (!isSoapOpenForVisit(visit.appointment_start, now) && (isOwnerView || visit.recap_date !== hariIni)) return;
         if (visit.patient && visit.patient.id) {
           if (!uniquePatientsMap.has(visit.patient.id)) { uniquePatientsMap.set(visit.patient.id, visit.patient); }
           if (!visitsByPatient[visit.patient.id]) { visitsByPatient[visit.patient.id] = []; }
@@ -238,6 +242,12 @@ setPatients(patientList);
 
   const processedList = patients.map(p => { const { status, missingCount } = getPatientStatus(p.id); return { ...p, missingCount, status }; });
   
+  // Sesi hari ini yang jamnya belum tiba: tampilkan jamnya, bukan "kunjungan terakhir".
+  const jamBelumMulai = (visits) => {
+    const v = visits.find((x) => !isSoapOpenForVisit(x.appointment_start));
+    return v ? fmtClock(v.appointment_start) : null;
+  };
+
   const filteredList = processedList.filter(item => { 
       if (!item) return false; 
       const searchLower = searchTerm.toLowerCase(); 
@@ -271,7 +281,8 @@ setPatients(patientList);
            const dateB = getLastVisit(b.id);
            if (!dateA && dateB) return 1;
            if (dateA && !dateB) return -1;
-           comparison = dateA.localeCompare(dateB);
+           const getStart = (pid) => (patientVisits[pid] || []).find((v) => v.recap_date === dateA)?.appointment_start || '';
+           comparison = dateA.localeCompare(dateB) || (dateA === dateB ? getStart(a.id).localeCompare(getStart(b.id)) : 0);
       }
 
       return sortConfig.sortOrder === 'asc' ? comparison : -comparison;
@@ -408,7 +419,9 @@ const paginatedList = sortedList.slice(
                   <p className="text-xs text-slate-500">{item.medical_record_number || '-'}</p>
                   {latestVisit && (
                     <p className="text-xs text-slate-500 mt-1">
-                      Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc })}</span>
+                      {jamBelumMulai(visits)
+                        ? <>Hari ini <span className="font-medium">{jamBelumMulai(visits)}</span>, belum mulai</>
+                        : <>Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc })}</span></>}
                     </p>
                   )}
                 </div>
@@ -461,7 +474,7 @@ const paginatedList = sortedList.slice(
                           <span className="text-xs text-slate-500">{item.medical_record_number || '-'}</span>
                         </div>
                       </TableCell>
-                      <TableCell><span className="text-slate-600 font-medium text-sm">{latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc }) : '-'}</span></TableCell>
+                      <TableCell><span className="text-slate-600 font-medium text-sm">{jamBelumMulai(visits) ? `Hari ini ${jamBelumMulai(visits)}, belum mulai` : latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc }) : '-'}</span></TableCell>
                       <TableCell>
                         {item.status === 'complete' && (<div className="flex items-center gap-2"><Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100 font-medium shadow-none"><CheckCircle2 className="w-3 h-3 mr-1" /> Lengkap</Badge><span className="text-xs text-slate-500">Semua kunjungan tercatat</span></div>)}
                         {item.status === 'incomplete' && (<div className="flex items-center gap-2"><Badge variant="secondary" className="bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100 font-medium shadow-none"><AlertCircle className="w-3 h-3 mr-1" /> Belum Lengkap</Badge><span className="text-xs font-medium text-amber-600">{item.missingCount} kunjungan belum di-SOAP</span></div>)}
