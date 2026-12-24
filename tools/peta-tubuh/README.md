@@ -14,3 +14,14 @@ pip install numpy scipy pillow && python3 <repo>/tools/peta-tubuh/warna.py /tmp/
 Nama area untuk pasien ada di `NAMA` (`src/lib/petaTubuh/area.js`). Hanya tubuh pria yang punya peta area; titik di gambar wanita
 dipadankan ke tubuh pria lewat `PATOKAN` (lutut, pinggang, ketiak, siku). Koordinat dalam cm, jadi tanda lama tetap benar setelah gambar dibuat ulang.
 Lisensi CC BY-SA 4.0 (`public/peta-tubuh/LISENSI.txt`).
+
+## Dermatom
+
+`src/lib/petaTubuh/petaDermatom.js` (batas area) dibuat dari aturan di `dermatom.mjs`, digambar sendiri mengikuti titik uji ISNCSCI:
+
+```bash
+node tools/peta-tubuh/dermatom.mjs $PWD /tmp/kerja      # semua titik uji harus benar
+pip install numpy scipy contourpy && python3 tools/peta-tubuh/dermatom.py /tmp/kerja $PWD
+```
+
+Titik uji dan gerak uji tiap akar saraf ada di `src/lib/petaTubuh/dermatom.js`.

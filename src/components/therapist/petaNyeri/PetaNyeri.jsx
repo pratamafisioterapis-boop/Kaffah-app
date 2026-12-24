@@ -1,18 +1,17 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, Minus, MoveUpRight, Plus, Trash2, Undo2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, ChevronRight, MoveUpRight, Trash2, Undo2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { kenali } from '@/lib/petaTubuh/area';
-import { kalimatTitik, LUAS, PANDANG, RASA } from '@/lib/petaTubuh/titik';
-import Tubuh, { dariBidang, keBidang, kotakBidang, LETAK, warnaNyeri } from './Tubuh';
+import { kalimatTitik, LUAS, RASA } from '@/lib/petaTubuh/titik';
+import { dariBidang, LETAK, warnaNyeri } from './Tubuh';
+import Panggung from './Panggung';
+import usePanggung from './usePanggung';
 import './petaNyeri.css';
 
 // Layar penuh yang diberikan ke pasien: ketuk bagian yang sakit, isi skala dan rasanya, lalu tunjukkan arah menjalarnya.
 // Tidak memuat isi SOAP apa pun.
 
-const jepit = (v, a, b) => Math.min(b, Math.max(a, v));
-const LEBAR = 640; // panggung selebar ini memuat semua tampak
-const tenang = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const Judul = ({ children }) => <div className="mb-2 text-sm font-semibold text-slate-700">{children}</div>;
 const Pilih = ({ aktif, className, ...p }) => (
   <button type="button" aria-pressed={aktif} {...p}
@@ -24,74 +23,19 @@ const PetaNyeri = ({ badan = 'pria', awal = [], onSelesai, onBatal, aset }) => {
   const [aktif, setAktif] = useState(null);
   const [mode, setMode] = useState('lihat'); // lihat | ubah | jalur | buang
   const [pandang, setPandang] = useState(awal[0]?.pandang || 'depan');
-  const [uk, setUk] = useState(null);
-  const [kam, setKam] = useState(null);
   const [luput, setLuput] = useState(false);
-  const panggung = useRef(null), kamRef = useRef(null), raf = useRef(0), jari = useRef(new Map()), gerak = useRef(null), svg = useRef(null), tampil = useRef(pandang);
   const t = titik.find((v) => v.id === aktif);
-  const semua = uk && uk.w >= LEBAR; // layar lebar: semua tampak terlihat sekaligus
-
-  const terbang = useCallback((ke, langsung) => {
-    cancelAnimationFrame(raf.current);
-    const dari = kamRef.current, mulai = performance.now(), pasang = (k) => { kamRef.current = k; setKam(k); };
-    if (!dari || langsung || tenang()) { pasang(ke); return; }
-    const langkah = (now) => {
-      const k = jepit((now - mulai) / 380, 0, 1), e = 1 - (1 - k) ** 3;
-      const s = dari.s * (ke.s / dari.s) ** e;
-      pasang({ x: dari.x + (ke.x - dari.x) * e, y: dari.y + (ke.y - dari.y) * e, s });
-      if (k < 1) raf.current = requestAnimationFrame(langkah);
-    };
-    raf.current = requestAnimationFrame(langkah);
-  }, []);
-  const utuh = useCallback(({ w, h }, v) => {
-    const k = (w >= LEBAR ? Object.keys(LETAK) : [v]).map(kotakBidang), x0 = Math.min(...k.map((q) => q.x)), x1 = Math.max(...k.map((q) => q.x + q.w)), y0 = Math.min(...k.map((q) => q.y)), y1 = Math.max(...k.map((q) => q.y + q.h));
-    const atas = v === 'telapak' && w < LEBAR ? 14 : 0; // ruang untuk tulisan Kanan / Kiri di atas jari kaki
-    return { x: (x0 + x1) / 2, y: (y0 - atas + y1) / 2, s: Math.min(w / (x1 - x0 + 4), h / (y1 - y0 + atas + 4)) };
-  }, []);
-
-  // jaga gambar tetap mengisi layar: tepi layar tidak melewati tepi tubuh
-  const batasi = (k) => {
-    const u = utuh(uk, pandang), s = jepit(k.s, u.s, u.s * 6), b = semua ? { x: -36, y: -174, w: 212, h: 176 } : kotakBidang(pandang);
-    const sumbu = (v, a, p, layar) => { const r = layar / s / 2 - 2; return p <= 2 * r ? a + p / 2 : jepit(v, a + r, a + p - r); };
-    return { s, x: sumbu(k.x, b.x, b.w, uk.w), y: sumbu(k.y, b.y, b.h, uk.h) };
-  };
-
-  useLayoutEffect(() => {
-    const el = panggung.current, ukur = () => el.clientWidth && el.clientHeight && setUk({ w: el.clientWidth, h: el.clientHeight });
-    ukur(); const ro = new ResizeObserver(ukur); ro.observe(el);
-    return () => { ro.disconnect(); cancelAnimationFrame(raf.current); };
-  }, []);
-
-  // kamera mengikuti keadaan: mendekat ke titik yang sedang diisi, mundur untuk memilih tempat baru
-  const pusat = mode === 'ubah' && t ? `${t.id}` : '';
-  useEffect(() => {
-    if (!uk) return;
-    const u = utuh(uk, pandang), ganti = !semua && tampil.current !== pandang; tampil.current = pandang; // ganti tampak: langsung, tanpa terbang
-    if (pusat) { const q = titik.find((v) => v.id === pusat), [x, y] = keBidang(q.pandang, q.x, q.y); terbang(batasi({ x, y, s: jepit(Math.min(uk.w, uk.h) / 45, u.s, u.s * 4) }), ganti); } else terbang(u, ganti);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uk, pandang, pusat, mode, terbang, utuh]);
-
-  const zum = (f, px = uk.w / 2, py = uk.h / 2, langsung) => {
-    const k = kamRef.current, s = batasi({ ...k, s: k.s * f }).s, X = k.x + (px - uk.w / 2) / k.s, Y = k.y + (py - uk.h / 2) / k.s;
-    const u = utuh(uk, pandang); terbang(s <= u.s * 1.001 ? u : batasi({ s, x: X - (px - uk.w / 2) / s, y: Y - (py - uk.h / 2) / s }), langsung);
-  };
-  useEffect(() => { // roda tetikus; didaftarkan sendiri agar preventDefault berlaku
-    const el = svg.current; if (!el) return undefined;
-    const roda = (e) => { e.preventDefault(); const r = el.getBoundingClientRect(); zum(Math.exp(-e.deltaY * 0.0022), e.clientX - r.left, e.clientY - r.top, true); };
-    el.addEventListener('wheel', roda, { passive: false }); return () => el.removeEventListener('wheel', roda);
-  });
+  const fokus = mode === 'ubah' && t ? { kunci: t.id, pandang: t.pandang, x: t.x, y: t.y, lebar: 45 } : null;
+  const p = usePanggung({ pandang, fokus });
 
   const ubah = (id, isi) => setTitik((d) => d.map((v) => (v.id === id ? { ...v, ...(typeof isi === 'function' ? isi(v) : isi) } : v)));
   const cari = (px, py) => {
-    const k = kamRef.current, X = k.x + (px - uk.w / 2) / k.s, Y = k.y + (py - uk.h / 2) / k.s;
-    const v = semua ? Object.keys(LETAK).sort((a, b) => { const j = (n) => { const q = kotakBidang(n); return Math.abs(X - q.x - q.w / 2) / q.w; }; return j(a) - j(b); })[0] : pandang;
-    const hasil = kenali(badan, v, ...dariBidang(v, X, Y), Math.max(1, 16 / k.s / LETAK[v].k));
+    const { v, X, Y, s } = p.diBidang(px, py), hasil = kenali(badan, v, ...dariBidang(v, X, Y), Math.max(1, 16 / s / LETAK[v].k));
     return hasil && { pandang: v, ...hasil };
   };
   const ketuk = (px, py) => {
-    const k = kamRef.current;
     if (mode === 'lihat' || mode === 'buang') {
-      const dekat = titik.find((q) => { const [x, y] = keBidang(q.pandang, q.x, q.y); return Math.hypot((x - k.x) * k.s + uk.w / 2 - px, (y - k.y) * k.s + uk.h / 2 - py) < 20; });
+      const dekat = titik.find((q) => p.jarakLayar(q, px, py) < 20);
       if (dekat) { buka(dekat); return; }
     }
     const q = cari(px, py); setLuput(!q); if (!q) return;
@@ -102,33 +46,13 @@ const PetaNyeri = ({ badan = 'pria', awal = [], onSelesai, onBatal, aset }) => {
   const buka = (q) => { setAktif(q.id); setPandang(q.pandang); setMode('ubah'); };
   const tutup = () => { setAktif(null); setMode('lihat'); };
 
-  const letak = (e) => { const r = svg.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const turun = (e) => {
-    if (e.button > 0) return;
-    e.currentTarget.setPointerCapture?.(e.pointerId); const p = letak(e); jari.current.set(e.pointerId, p);
-    const k = kamRef.current; let pegang = false;
-    if (mode === 'ubah' && t) { const [x, y] = keBidang(t.pandang, t.x, t.y); pegang = Math.hypot((x - k.x) * k.s + uk.w / 2 - p[0], (y - k.y) * k.s + uk.h / 2 - p[1]) < 26; }
-    gerak.current = jari.current.size > 1 ? { cubit: true, geser: true } : { awal: p, akhir: p, pegang, geser: false };
-  };
-  const pindah = (e) => {
-    if (!jari.current.has(e.pointerId) || !gerak.current) return;
-    const lama = [...jari.current.values()], p = letak(e); jari.current.set(e.pointerId, p); const g = gerak.current;
-    if (g.cubit) {
-      const baru = [...jari.current.values()]; if (baru.length < 2) return;
-      const j = (q) => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); zum(j(baru) / Math.max(1, j(lama)), (baru[0][0] + baru[1][0]) / 2, (baru[0][1] + baru[1][1]) / 2, true); return;
-    }
-    if (!g.geser && Math.hypot(p[0] - g.awal[0], p[1] - g.awal[1]) < 9) return;
-    g.geser = true;
-    if (g.pegang) { const q = cari(...p); if (q && q.pandang === t.pandang) ubah(aktif, q); } else { const k = kamRef.current; if (k.s > utuh(uk, pandang).s * 1.01) terbang(batasi({ s: k.s, x: k.x - (p[0] - g.akhir[0]) / k.s, y: k.y - (p[1] - g.akhir[1]) / k.s }), true); }
-    g.akhir = p;
-  };
-  const lepas = (e) => {
-    const g = gerak.current, ada = jari.current.delete(e.pointerId); if (!ada || !g) return;
-    if (jari.current.size === 0) { gerak.current = null; if (!g.geser && e.type === 'pointerup') ketuk(...letak(e)); }
-  };
+  const jari = p.jariDi({
+    ketuk,
+    pegang: (px, py) => mode === 'ubah' && !!t && p.jarakLayar(t, px, py) < 26,
+    seret: (px, py) => { const q = cari(px, py); if (q && q.pandang === t.pandang) ubah(aktif, q); },
+  });
 
   const berubah = JSON.stringify(titik) !== JSON.stringify(awal);
-  const dekat = kam && uk && kam.s > utuh(uk, pandang).s * 1.02;
   return (
     <div className="flex h-full flex-col bg-white text-slate-800">
       <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-2">
@@ -137,26 +61,7 @@ const PetaNyeri = ({ badan = 'pria', awal = [], onSelesai, onBatal, aset }) => {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-        <div className="relative flex min-h-0 flex-1 flex-col bg-slate-50">
-          {!semua && mode !== 'ubah' && (
-            <div className="mx-4 mt-3 flex rounded-full bg-slate-200/70 p-1" role="group" aria-label="Tampak tubuh">
-              {Object.entries(PANDANG).map(([v, p]) => (
-                <button key={v} type="button" aria-pressed={pandang === v} onClick={() => setPandang(v)}
-                  className={cn('min-h-[40px] flex-1 rounded-full px-2 text-sm font-semibold transition-colors', pandang === v ? 'bg-white text-app-accent shadow-sm' : 'text-slate-600')}>{p.label}</button>
-              ))}
-            </div>
-          )}
-          <div ref={panggung} className="relative min-h-0 flex-1 overflow-hidden">
-            {kam && uk && (
-              <Tubuh ref={svg} w={uk.w} h={uk.h} kam={kam} titik={titik} aktif={aktif} badan={badan} hanya={semua ? null : pandang} aset={aset} role="img" aria-label="Gambar tubuh, ketuk bagian yang sakit"
-                className="absolute inset-0 cursor-pointer touch-none select-none" onPointerDown={turun} onPointerMove={pindah} onPointerUp={lepas} onPointerCancel={lepas} />
-            )}
-            <div className="absolute bottom-3 right-3 flex flex-col gap-2">
-              <Button type="button" variant="outline" size="icon" className="h-11 w-11 rounded-full bg-white" aria-label="Perbesar" onClick={() => zum(1.7)}><Plus className="h-4 w-4" /></Button>
-              <Button type="button" variant="outline" size="icon" className="h-11 w-11 rounded-full bg-white" aria-label="Perkecil" disabled={!dekat} onClick={() => zum(1 / 1.7)}><Minus className="h-4 w-4" /></Button>
-            </div>
-          </div>
-        </div>
+        <Panggung p={p} pandang={pandang} setPandang={setPandang} pilihTampak={mode !== 'ubah'} jari={jari} titik={titik} aktif={aktif} badan={badan} aset={aset} aria-label="Gambar tubuh, ketuk bagian yang sakit" />
 
         <section className="max-h-[58%] shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] landscape:max-h-none landscape:w-[340px] landscape:border-l landscape:border-t-0 lg:landscape:w-[380px]" aria-live="polite">
           {mode === 'buang' && (
