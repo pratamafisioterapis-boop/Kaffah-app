@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Search, ImagePlus, Trash2, ImageOff, CheckCircle2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
-import { resizeImageToJpeg } from '@/lib/imageResize';
+import { buatFotoRingan, resizeImageToJpeg } from '@/lib/imageResize';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,15 @@ import { readExerciseIllustrationZip } from '@/lib/exerciseIllustrationZip';
 
 const BUCKET = 'exercise-illustrations';
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
+
+// Versi ringan untuk portal pasien. Gagal dibuat = null: foto asli yang dipakai, unggahan tetap jalan.
+const uploadRingan = async (id, blob) => {
+  const kecil = await buatFotoRingan(blob);
+  if (!kecil) return null;
+  const path = `kecil/${id}-${crypto.randomUUID().slice(0, 8)}.${kecil.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, kecil, { contentType: kecil.type, cacheControl: '31536000' });
+  return error ? null : path;
+};
 
 // Latihan yang belum punya video: terapis melengkapinya dengan foto ilustrasi gerakan.
 const ExerciseIllustrations = ({ therapist }) => {
@@ -96,8 +105,9 @@ const ExerciseIllustrations = ({ therapist }) => {
       const path = `${id}.jpg`;
       const up = await supabase.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' });
       if (up.error) throw up.error;
+      const small = await uploadRingan(id, blob);
       const { error } = await supabase.from('exercise_illustrations').upsert({
-        exercise_id: id, storage_path: path, size_bytes: blob.size,
+        exercise_id: id, storage_path: path, small_path: small, size_bytes: blob.size,
         uploaded_by: therapist.user_id || null, uploader_name: therapist.name, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -145,15 +155,16 @@ const ExerciseIllustrations = ({ therapist }) => {
           upsert: false, contentType: blob.type, cacheControl: '3600',
         });
         if (upload.error) throw upload.error;
+        const small = await uploadRingan(entry.id, blob);
         const save = await supabase.from('exercise_illustration_steps').upsert({
-          exercise_id: entry.id, step_number: entry.step, storage_path: path, size_bytes: blob.size,
+          exercise_id: entry.id, step_number: entry.step, storage_path: path, small_path: small, size_bytes: blob.size,
         }, { onConflict: 'exercise_id,step_number' });
         if (save.error) throw save.error;
         // Existing patient portal uses the legacy table, so the first image is
         // also registered as the primary illustration (without replacing any prior image).
         if (entry.step === 1 && !illus[entry.id]) {
           const legacy = await supabase.from('exercise_illustrations').upsert({
-            exercise_id: entry.id, storage_path: path, size_bytes: blob.size,
+            exercise_id: entry.id, storage_path: path, small_path: small, size_bytes: blob.size,
             uploaded_by: therapist?.user_id || null,
             uploader_name: therapist?.name || 'Import ZIP', updated_at: new Date().toISOString(),
           }, { onConflict: 'exercise_id' });
