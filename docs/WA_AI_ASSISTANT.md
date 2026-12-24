@@ -425,3 +425,9 @@ Pengaman:
 - Jalur `cancel_booking` tanpa tag belum diberi pengaman yang sama. Itu perilaku yang sudah ada sebelumnya.
 
 Kode: `supabase/functions/_shared/wa_cancel_pending.ts` (deteksi), `wa-ai-reply/index.ts` (aturan prompt, tag, pemanggilan RPC, daftar jadwal), migrasi `supabase/migrations/20261224090000_pending_cancel_reschedule.sql`. Uji: `scripts/test-wa-cancel-pending.ts`.
+
+## Jadwal penuh = "full booked" (24 Des 2026)
+- Hari dianggap penuh bila semua terapis yang praktik hari itu sudah penuh (slot terisi). Terapis libur, izin, atau cuti tidak dihitung, dan satu terapis izin tidak membatalkan status penuh.
+- `get_available_slots` memberi `full_dates` (penuh untuk semua terapis yang cocok) dan `full_by_gender` (penuh per laki-laki/perempuan). Data jadwal awal yang dimuat otomatis ikut membawa info ini, termasuk untuk hari ini walaupun hari lain masih kosong.
+- Slot yang masih terlalu mepet, sudah lewat, atau terkunci tidak dihitung penuh. Alasannya masing-masing: `mepet`, `lewat`, `terkunci`.
+- Jawaban untuk hari yang penuh: "sudah full booked", lalu tawarkan hari lain yang masih ada. Logika di `_shared/wa_full_booked.ts`, diuji `scripts/test-wa-full-booked.ts` (9 uji).

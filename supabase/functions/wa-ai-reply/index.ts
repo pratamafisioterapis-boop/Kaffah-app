@@ -28,6 +28,7 @@ import { isLateNotice } from "../_shared/wa_late.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
 import { holdChatMatches, isHoldUsable, describeHold } from "../_shared/wa_slot_hold.ts";
 import { CANCEL_PENDING_TAG } from "../_shared/wa_cancel_pending.ts";
+import { dayFullStatus } from "../_shared/wa_full_booked.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -598,16 +599,6 @@ async function slotsForDate(ctx: Ctx, date: string): Promise<Slot[]> {
  * "libur" = cuti/izin/sakit/off atau tidak ada jadwal praktik hari itu; "penuh" = semua slot sudah terisi;
  * "libur_sebagian" = sebagian jam cuti dan sisanya terisi. Mengembalikan null bila masih ada slot kosong.
  */
-function unavailableReason(rows: Slot[]): "libur" | "penuh" | "libur_sebagian" | "terkunci" | null {
-  if (!rows.length) return "libur";
-  const st = new Set(rows.map((r) => r.status));
-  if (st.has("aktif")) return null;
-  if (st.has("cuti") && st.has("terisi")) return "libur_sebagian";
-  if (st.has("cuti")) return "libur";
-  if (st.has("terisi")) return "penuh";
-  return "terkunci";
-}
-
 /** Id pasien di nomor WhatsApp ini; mengabaikan tanda baca di patients.phone ("0878-1907-2614"). */
 async function patientIdsByPhone(admin: Admin, clinicId: string, waId: string): Promise<string[]> {
   if (!phoneVariants(waId).length) return [];
@@ -1408,6 +1399,7 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       const days: any[] = [];
       const unavailable: { date: string; therapist: string; reason: string }[] = [];
       const fullDates: { date: string; terapis: string[] }[] = [];
+      const fullByGender: { date: string; gender: string; terapis: string[] }[] = [];
       const tooSoon: { date: string; therapist: string; time: string }[] = [];
       for (const date of dates) {
         const raw = await rawSlotsForDate(ctx, date);
@@ -1425,27 +1417,33 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
         }
         // Hari tertentu diminta: laporkan terapis yang TIDAK punya slot beserta alasannya (libur/cuti vs penuh),
         // supaya pasien tidak dijawab "penuh" padahal terapisnya sedang libur/izin/sakit/cuti.
-        // Alasan per terapis, selalu dihitung (juga tanpa tanggal). "penuh" hanya untuk terapis yang praktik hari itu
-        // dan semua slotnya terisi. Terapis libur/izin/cuti tidak dihitung. Slot yang masih terlalu mepet bukan "penuh".
+        // Alasan per terapis, selalu dihitung (juga tanpa tanggal). Penuh = semua terapis yang praktik hari itu penuh
+        // (lihat _shared/wa_full_booked.ts). Dihitung juga per gender, supaya permintaan terapis laki-laki/perempuan benar.
         {
           const mepetIds = new Set(tooSoonSlots(raw, date, ctx.now).map((s) => s.therapist_id));
-          const matching = [...therapists].filter(([tid, t]) =>
-            (!input.therapist_id || tid === input.therapist_id)
+          const matchesFilter = (tid: string, t: any) => (!input.therapist_id || tid === input.therapist_id)
             && (!gender || t.gender === gender)
-            && (!nameQ || String(t.name).toLowerCase().includes(nameQ)));
-          const matchingIds = new Set(matching.map(([tid]) => tid));
-          const anyOpen = openAll.some((r) => matchingIds.has(r.therapist_id));
-          const practicingFull: string[] = [];
-          let blocked = false;
-          for (const [tid, t] of matching) {
-            if (openAll.some((r) => r.therapist_id === tid)) continue; // punya slot: bukan penuh
-            const mine = raw.filter((r) => r.therapist_id === tid);
-            const reason = mepetIds.has(tid) ? "mepet" : (unavailableReason(mine) ?? "penuh");
-            unavailable.push({ date, therapist: String(t.name || ""), reason });
-            if (reason === "penuh" || reason === "libur_sebagian") practicingFull.push(String(t.name || ""));
-            else if (reason !== "libur") blocked = true; // terkunci/mepet: belum bisa dibooking, jangan disebut penuh
+            && (!nameQ || String(t.name).toLowerCase().includes(nameQ));
+          const statusFor = (list: [string, any][]) => {
+            const ids = new Set(list.map(([tid]) => tid));
+            const openIds = new Set(openAll.map((r) => r.therapist_id).filter((id) => ids.has(id)));
+            return dayFullStatus({
+              raw,
+              openIds,
+              mepetIds,
+              therapists: list.map(([tid, t]) => ({ id: tid, name: String(t.name || ""), gender: t.gender })),
+            });
+          };
+          const matching = [...therapists].filter(([tid, t]) => matchesFilter(tid, t));
+          const st = statusFor(matching);
+          for (const r of st.reasons) unavailable.push({ date, therapist: r.therapist, reason: r.reason });
+          if (st.full) fullDates.push({ date, terapis: st.terapis });
+          for (const g of ["male", "female"]) {
+            const list = [...therapists].filter(([tid, t]) => t.gender === g && matchesFilter(tid, t));
+            if (!list.length) continue;
+            const sg = statusFor(list);
+            if (sg.full) fullByGender.push({ date, gender: g, terapis: sg.terapis });
           }
-          if (!anyOpen && !blocked && practicingFull.length > 0) fullDates.push({ date, terapis: practicingFull });
         }
         const byT = new Map<string, string[]>();
         for (const s of open) {
@@ -1496,9 +1494,13 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       const combined = days.length > 1
         ? { formatted_message: formatMultiDayScheduleMessage(days.map((d) => ({ date: d.date, blocks: d.therapists })), period) }
         : {};
-      // Hari yang semua terapis praktiknya penuh: jawabannya "full booked", bukan "tidak tersedia".
-      const fullFields = fullDates.length
-        ? { full_dates: fullDates, full_note: "full_dates: hari-hari ini sudah penuh untuk terapis yang praktik hari itu (terapis libur/izin tidak dihitung). Jawab 'sudah full booked' untuk hari itu; tawarkan hari lain dari days bila ada." }
+      // Hari yang penuh untuk terapis yang praktik hari itu: jawabannya "full booked", bukan "tidak tersedia".
+      const fullFields = fullDates.length || fullByGender.length
+        ? {
+          ...(fullDates.length ? { full_dates: fullDates } : {}),
+          ...(fullByGender.length ? { full_by_gender: fullByGender } : {}),
+          full_note: "full_dates: hari yang penuh untuk semua terapis yang cocok. full_by_gender: penuh per gender (male/female). Jawab 'sudah full booked' untuk hari/gender itu, lalu tawarkan hari lain dari days bila ada. Terapis libur/izin tidak dihitung.",
+        }
         : {};
       return days.length
         ? { days, ...combined, ...soonNote, ...fullFields, ...(input.date && unavailable.length ? { therapists_unavailable: unavailable, note: unavailNote } : {}) }
@@ -2190,7 +2192,7 @@ GAYA BAHASA
 - SAPAAN KONSISTEN DALAM SATU CHAT: kata "kak"/"ka" pada contoh kalimat di seluruh aturan ini hanyalah ilustrasi; {sapaan} di contoh = sapaan pengirim chat ini (nickname pasien terdaftar seperti "Bapak Erwin" -> "Pak", atau sapaan jadwal), BUKAN selalu "kak". Termasuk balasan sesudah create_booking/reschedule/cancel, juga bila yang dibooking orang lain (sapa pengirimnya, mis. "Pak"). Sapaan untuk pasien harus sama dari awal sampai akhir percakapan, di semua balasan (booking, konfirmasi, reschedule, cancel, jawaban biasa). Urutannya: (1) field "sapaan" pada jadwal di get_my_appointments (diambil dari nama pasien yang tercatat, mis. "Pak" untuk Pak Taufik Sutrisno), bila pengirim adalah pasien/pemesan jadwal itu; (2) sapaan yang dipakai klinik di pesan sebelumnya, termasuk "Pak"/"Bu" di jadwal yang sudah dikonfirmasi sistem; (3) baru "Kak". Jangan beralih ke "Kak" di tengah percakapan bila jadwal sudah bersapaan "Pak"/"Bu"/"Mas"/"Mbak". Pengecualian: pengirim jelas orang lain (lihat PENGIRIM BUKAN PASIEN); sapa pengirim sesuai aturan itu dan sebut pasien dengan sapaannya.
 - SAPAAN & NAMA: sebut nama pasien (mis. "Ka Albaqir") PALING BANYAK SATU KALI per balasan, di awal, dan hanya pada balasan pertama setelah jeda atau saat berganti topik. Pada balasan lanjutan dalam percakapan yang sedang berjalan cukup sapaan pendek ("kak"/"ka"/"bu"/"pak", ikuti sapaan yang dipakai pasien) atau langsung ke inti tanpa sapaan. Jangan menulis nama di awal dan lagi di kalimat penutup/pertanyaan.
 - PERMINTAAN MAAF: "maaf/mohon maaf" HANYA bila klinik benar-benar salah atau tidak bisa melayani hal yang pada dasarnya wajar diminta (mis. kretek, vertigo, tidak bisa ditelepon). JANGAN memakai "maaf" untuk jadwal penuh, jam tidak tersedia, atau menjawab permintaan ubah jadwal; cukup "untuk besok jam 17.00 sudah full booked kak, adanya ..." bila jadwalnya penuh; bila terapisnya libur/izin, cukup "untuk besok belum ada jadwal dengan terapis itu kak" tanpa alasan.
-- SLOT PENUH = FULL BOOKED: bila hasil get_available_slots punya full_dates (atau full_booked=true) untuk hari yang ditanyakan, jawab hari itu sudah full booked, lalu tawarkan hari lain dari days bila ada (mis. Sabtu). JANGAN jawab "belum ada jadwal" atau "tidak tersedia" untuk jadwal yang penuh. Terapis yang libur/izin/cuti TETAP JANGAN disebut penuh. Dalam satu percakapan JANGAN meminta maaf di dua balasan berturut-turut: bila balasan klinik sebelumnya sudah memakai "maaf", balasan ini TIDAK BOLEH memakainya lagi. Satu balasan maksimal satu "maaf".
+- SLOT PENUH = FULL BOOKED: bila hasil get_available_slots punya full_dates atau full_by_gender (atau full_booked=true) untuk hari dan gender yang ditanyakan, jawab hari itu sudah full booked, lalu tawarkan hari lain dari days bila ada (mis. Sabtu). JANGAN jawab "belum ada jadwal" atau "tidak tersedia" untuk jadwal yang penuh. Terapis yang libur/izin/cuti TETAP JANGAN disebut penuh. Dalam satu percakapan JANGAN meminta maaf di dua balasan berturut-turut: bila balasan klinik sebelumnya sudah memakai "maaf", balasan ini TIDAK BOLEH memakainya lagi. Satu balasan maksimal satu "maaf".
 - JANGAN MENGULANG: bila pasien terus menanyakan jam lain, jangan mengulang daftar alternatif yang sama persis dari balasan sebelumnya. Jawab dulu jam yang ditanyakan (kosong/tidak), lalu sebut hanya opsi yang baru atau paling dekat dengan permintaan pasien (jam & hari yang diminta); ingatkan opsi lama dengan satu frasa pendek ("opsi tadi masih ada ya kak") bila perlu.
 - Emoji: JANGAN berlebihan dan jangan generik. Paling banyak satu emoji per pesan, dan sekitar separuh pesan tanpa emoji sama sekali (kadang pakai, kadang tidak). Jangan memakai 😊🙏 berulang-ulang di tiap balasan.
 - FORMAT KELUARAN WAJIB: tulis balasan untuk pasien HANYA di dalam tag <balasan>...</balasan>. Di luar tag jangan menulis apa pun (tanpa analisis, tanpa mengutip aturan, tanpa menyebut waktu/nama pasien/"pesan pasien hanya ..."): teks di luar tag dibuang. Jangan pernah memikirkan atau menjelaskan aturan di dalam tag; isinya hanya kalimat yang dibaca pasien. Bila tidak ada yang dikirim, tulis <balasan>[[KOSONG]]</balasan>.
@@ -3782,6 +3784,12 @@ async function prepareContext(ctx: Ctx, known: boolean, patientText = "", transc
         preloaded.push(`JADWAL KOSONG TERCEPAT (hasil get_available_slots tanpa filter, sudah dimuat; slot ini sudah boleh dipakai untuk create_booking/reschedule_booking): ${JSON.stringify(days)}`);
       } else {
         preloaded.push("JADWAL KOSONG TERCEPAT: tidak ada slot kosong dalam 7 hari ke depan (hasil get_available_slots, sudah dimuat).");
+      }
+      // Info penuh (full booked) ikut dimuat: tanpa ini hari yang penuh dijawab "belum ada jadwal".
+      const fullInfo: Record<string, unknown> = {};
+      for (const k of ["full_dates", "full_by_gender", "full_note"]) if (sl?.[k] !== undefined) fullInfo[k] = sl[k];
+      if (fullInfo.full_dates || fullInfo.full_by_gender) {
+        preloaded.push(`HARI PENUH (hasil get_available_slots tanpa filter, sudah dimuat; jawab hari/gender itu 'sudah full booked', lalu tawarkan hari lain dari JADWAL KOSONG bila ada): ${JSON.stringify(fullInfo)}`);
       }
     } catch (e) {
       console.error("[wa-ai-reply] jadwal kosong gagal dimuat", e);
