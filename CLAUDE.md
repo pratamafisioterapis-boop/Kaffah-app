@@ -88,7 +88,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Panggilan pasien (`patients.nickname`)
 
-- Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + kata pertama nama) hanya untuk pasien baru
+- Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru
   atau bila panggilan tersimpan memang hasil otomatis (`isCustomNickname` di `patientHelpers.js`).
 - Form edit hanya mengirim `nickname` bila nilainya diubah di form itu.
 - Setiap perubahan tercatat di tabel `patient_nickname_history` (nilai lama, baru, pengubah).
