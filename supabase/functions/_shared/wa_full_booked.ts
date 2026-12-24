@@ -1,0 +1,45 @@
+// Menentukan apakah satu hari "penuh" (full booked) untuk sekumpulan terapis, dan alasan tiap terapis yang tanpa slot.
+// Dipakai get_available_slots di wa-ai-reply. Fungsi murni: tanpa database, diuji scripts/test-wa-full-booked.ts.
+
+export type SlotRow = { therapist_id: string; status: string };
+export type TherapistRow = { id: string; name: string; gender?: string | null };
+export type UnavailReason = "libur" | "penuh" | "libur_sebagian" | "terkunci" | "mepet" | "lewat";
+
+/** Status slot satu terapis pada satu hari. null = masih ada slot "aktif". */
+export function unavailableReason(rows: SlotRow[]): "libur" | "penuh" | "libur_sebagian" | "terkunci" | null {
+  if (!rows.length) return "libur";
+  const st = new Set(rows.map((r) => r.status));
+  if (st.has("aktif")) return null;
+  if (st.has("cuti") && st.has("terisi")) return "libur_sebagian";
+  if (st.has("cuti")) return "libur";
+  if (st.has("terisi")) return "penuh";
+  return "terkunci";
+}
+
+/**
+ * Hari dianggap PENUH bila:
+ * - tidak ada terapis (dalam daftar) yang masih punya slot kosong yang bisa dibooking, dan
+ * - semua terapis yang praktik hari itu penuh (terapis libur/izin/cuti tidak dihitung), dan
+ * - tidak ada terapis yang slotnya masih mepet, sudah lewat, atau terkunci (itu belum penuh, hanya belum bisa dibooking).
+ */
+export function dayFullStatus(params: {
+  raw: SlotRow[];
+  openIds: Set<string>;
+  mepetIds: Set<string>;
+  therapists: TherapistRow[];
+}): { full: boolean; terapis: string[]; reasons: { therapist: string; reason: UnavailReason }[] } {
+  const { raw, openIds, mepetIds, therapists } = params;
+  const anyOpen = therapists.some((t) => openIds.has(t.id));
+  const practicingFull: string[] = [];
+  const reasons: { therapist: string; reason: UnavailReason }[] = [];
+  let blocked = false;
+  for (const t of therapists) {
+    if (openIds.has(t.id)) continue; // punya slot kosong: bukan penuh
+    const mine = raw.filter((r) => r.therapist_id === t.id);
+    const reason: UnavailReason = mepetIds.has(t.id) ? "mepet" : (unavailableReason(mine) ?? "lewat");
+    reasons.push({ therapist: t.name, reason });
+    if (reason === "penuh" || reason === "libur_sebagian") practicingFull.push(t.name);
+    else if (reason !== "libur") blocked = true; // mepet/lewat/terkunci: belum bisa dibooking, jangan disebut penuh
+  }
+  return { full: !anyOpen && !blocked && practicingFull.length > 0, terapis: practicingFull, reasons };
+}
