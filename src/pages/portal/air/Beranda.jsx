@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronDown, ChevronRight, Play } from 'lucide-react';
 import { KATA, buatAir, tinta, warnaAir } from './air';
 import { Penggaris, Wajah } from './SkalaAir';
+import { kalimat } from './semangat';
 import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, urai } from './data';
 
 const KELILING = 2 * Math.PI * 46;
@@ -55,12 +56,14 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
 
   const seri = (data.progress?.entries || []).filter((x) => x.vas != null).slice(-8), awal = seri[0]?.vas, akhir = seri[seri.length - 1]?.vas;
   const janji = h.next_appointment;
+  const semangat = kalimat({ n, selesai, total, seri: seri.map((x) => x.vas), beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
   return (
     <>
       <div className="latar" ref={latar} aria-hidden="true"><svg className="skala-air"><path ref={p2} opacity=".45" /><path ref={p1} /></svg></div>
       <Pulau program={data.program} media={media} mulai={mulaiLatihan} sembunyi={skalaTerbuka || turun} />
       <div className="gl" ref={gulung}><div className="kolom beranda">
         <h1 className="salam">{greeting()}, {h.first_name}</h1>
+        <p className="semangat">{semangat}</p>
         <button type="button" ref={hero} className="hero" style={{ color: tinta(n ?? 0), visibility: skalaTerbuka ? 'hidden' : undefined }} onClick={(e) => bukaSkala(e.currentTarget.getBoundingClientRect())} aria-label={n == null ? 'Skala nyeri belum diisi. Ketuk untuk mengisi' : `Skala nyeri ${n} dari 10, ${KATA[n]}. Ketuk untuk mengubah`}>
           <span className="hero-j"><b>Skala nyeri Anda</b><span>{n == null ? 'Belum diisi' : `${nyeri.dari === 'terapis' ? 'Dicatat terapis' : hariIni(nyeri.at) ? 'Diisi hari ini' : `Diisi ${fmtDate(nyeri.at)}`}`}</span></span>
           {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={46} /><span>{KATA[n]}</span></span></span>}

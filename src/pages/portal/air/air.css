@@ -28,8 +28,9 @@ html.air-kunci,html.air-kunci body{height:100%;overflow:hidden;overscroll-behavi
 .air .skala-air{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .air .latar{position:absolute;inset:0;background:#fff;-webkit-mask:linear-gradient(#000 45%,transparent 78%);mask:linear-gradient(#000 45%,transparent 78%)}
 .air .wajah{flex:none;display:block;filter:drop-shadow(0 6px 12px rgba(15,26,43,.14))}.air .wajah path{transition:d .35s var(--lw)}
-.air .salam{padding:44px 4px 14px;font-size:24px;line-height:1.12;font-weight:750;letter-spacing:-.028em;text-wrap:balance}
-.air .hero{display:flex;flex-direction:column;gap:10px;width:100%;padding:58px 6px 18px;text-align:left}
+.air .salam{padding:44px 4px 0;font-size:24px;line-height:1.12;font-weight:750;letter-spacing:-.028em;text-wrap:balance}
+.air .semangat{padding:6px 4px 12px;color:var(--m);font-size:15px;line-height:1.35;text-wrap:balance}
+.air .hero{display:flex;flex-direction:column;gap:10px;width:100%;padding:52px 6px 18px;text-align:left}
 .air .hero-j{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%}.air .hero-j b{font-size:17px;font-weight:700;letter-spacing:-.015em}.air .hero-j span{font-size:14px;font-weight:600;text-align:right}
 .air .hero-n{display:flex;align-items:flex-end;gap:10px;width:100%}.air .hero-n>b{font-size:92px;line-height:.76;font-weight:800;letter-spacing:-.06em;font-variant-numeric:tabular-nums}.air .per{font-size:17px;line-height:1;font-weight:650;white-space:nowrap}
 .air .hero-w{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:15px;line-height:1.1;font-weight:700;text-align:center}
