@@ -86,6 +86,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
+## Panggilan pasien (`patients.nickname`)
+
+- Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + kata pertama nama) hanya untuk pasien baru
+  atau bila panggilan tersimpan memang hasil otomatis (`isCustomNickname` di `patientHelpers.js`).
+- Form edit hanya mengirim `nickname` bila nilainya diubah di form itu.
+- Setiap perubahan tercatat di tabel `patient_nickname_history` (nilai lama, baru, pengubah).
+
 ## Deploy edge function (WAJIB: selalu dari `main`)
 
 Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain

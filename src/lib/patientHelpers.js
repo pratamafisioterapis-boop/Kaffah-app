@@ -213,6 +213,15 @@ export const generateNickname = (fullName, birthDate, gender) => {
 };
 
 /**
+ * True bila panggilan tersimpan berbeda dari hasil otomatis, artinya diisi admin
+ * (mis. "Ibu Contoh" untuk "E. Contoh Pasien") dan tidak boleh disusun ulang.
+ */
+export const isCustomNickname = (patient) => {
+    const saved = (patient?.nickname || '').trim();
+    return !!saved && saved !== generateNickname(patient.full_name, patient.birth_date, patient.gender);
+};
+
+/**
  * Parses dd/mm/yyyy to yyyy-MM-dd
  */
 export const parseBirthDate = (displayDate) => {
