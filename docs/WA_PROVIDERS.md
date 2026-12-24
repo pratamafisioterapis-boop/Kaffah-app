@@ -141,6 +141,10 @@ memengaruhi inbox, balasan manual (`wa-watzap-send`, `wa-watzap-status`) maupun 
 Memanggil `createAppointment` / `updateAppointment` yang sama dengan kalender (termasuk `p_disable_whatsapp` dari
 `wa_settings_status`), jadi pesan booking, reschedule, dan pembatalan terkirim lewat jalur Watzap yang sama.
 
+"Hentikan follow-up Budi" (`src/suara/ubah.js`) mengubah `follow_up_queue` yang masih `pending` (tipe `follow_up`,
+`package_manual`, `package_expiry`) menjadi `cancelled`. Pengingat terapi tidak tersentuh, dan follow-up baru tetap
+terbit setelah kunjungan berikutnya. Suara tidak pernah mengirim pesan WhatsApp sendiri.
+
 ## Cara minta perubahan ke Claude (contoh)
 
 - "Ubah teks reminder terapi" → bagian A (Watzap).

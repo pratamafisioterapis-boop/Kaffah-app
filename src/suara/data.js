@@ -32,8 +32,8 @@ export const muatDasar = () => {
   if (simpanan && Date.now() - simpanan.pada < UMUR) return simpanan.janji;
   const ini = { pada: Date.now() };
   ini.janji = Promise.all([
-    semua('physiotherapists', 'id, name, is_active'),
-    semua('patients', 'id, full_name, medical_record_number, status, birth_date'),
+    semua('physiotherapists', 'id, name, is_active, gender'),
+    semua('patients', 'id, full_name, nickname, medical_record_number, status, birth_date'),
     satu(supabase.from('daily_recaps').select('recap_date').eq('clinic_id', klinik).order('recap_date').limit(1)),
   ]).then(([t, p, r]) => {
     ini.terapis = t.map((x) => ({ ...x, nama: polos(x.name) })); ini.pasien = p; ini.awal = r[0]?.recap_date || null;
@@ -127,9 +127,14 @@ export const titikImpas = async () => { const f = (await getBepFinancials())?.da
 export const sesiRinci = (dari, sampai) => rekap(dari, sampai, 'id, patient_id, guest_name, full_name, therapist_name, recap_date, service_type, status');
 export const namaRekap = (r) => simpanan.P.get(r.patient_id) || r.full_name || r.guest_name || 'Tamu';
 // Sama dengan kartu "sesi sudah lewat tetapi belum ada invoice" (UnpaidSessionsCard).
-export const belumInvoice = async (dari, sampai) => {
-  const r = await semua('daily_recaps', 'id, patient_id, full_name, guest_name, recap_date, payment_method, invoice_created_at, package_tracking_id, amount_original, amount, appointment:appointments!appointment_id(appointment_date, duration_minutes, status, is_homecare)', (q) => q.gte('recap_date', dari).lte('recap_date', sampai));
-  return r.filter((x) => { const a = x.appointment; if (!a || !['confirmed', 'rescheduled'].includes(a.status)) return false; const s = slotOf(a); if (!s || s.end > Date.now()) return false; if (x.package_tracking_id && !(num(x.amount_original ?? x.amount) > 0)) return false; return !(x.invoice_created_at || (x.payment_method && x.payment_method !== 'Package' && num(x.amount) > 0)); });
+const rekapJanji = (dari, sampai) => semua('daily_recaps', 'id, patient_id, full_name, guest_name, recap_date, therapist_name, status, soap_completed_at, payment_method, invoice_created_at, package_tracking_id, amount_original, amount, appointment:appointments!appointment_id(appointment_date, duration_minutes, status, is_homecare)', (q) => q.gte('recap_date', dari).lte('recap_date', sampai));
+const sudahLewat = (x) => { const a = x.appointment; if (!a || !['confirmed', 'rescheduled'].includes(a.status)) return false; const s = slotOf(a); return !!s && s.end <= Date.now(); };
+const tanpaInvoice = (x) => sudahLewat(x) && !(x.package_tracking_id && !(num(x.amount_original ?? x.amount) > 0)) && !(x.invoice_created_at || (x.payment_method && x.payment_method !== 'Package' && num(x.amount) > 0));
+export const belumInvoice = async (dari, sampai) => (await rekapJanji(dari, sampai)).filter(tanpaInvoice);
+// Yang masih menggantung dari sesi yang jamnya sudah selesai: invoice dan SOAP.
+export const sisaKerja = async (dari, sampai) => {
+  const r = (await rekapJanji(dari, sampai)).filter((x) => x.status !== 'cancelled'); const lewat = r.filter(sudahLewat);
+  return { selesai: lewat.length, invoice: lewat.filter(tanpaInvoice).map(namaRekap), soap: Object.entries(kel(lewat.filter((x) => !x.soap_completed_at), (x) => polos(x.therapist_name))) };
 };
 export const piutang = async () => { const r = await getOwnerReceivables(); if (r?.error) throw r.error; const a = (r?.data || []).filter((x) => !/^(paid|cancelled|lunas)$/i.test(x.status || '')); return { jumlah: a.length, total: a.reduce((s, x) => s + num(x.outstanding_amount ?? x.amount), 0) }; };
 export const target = async () => {
@@ -148,3 +153,58 @@ export const kembali = async (dari, sampai) => {
   const datang = Object.values(hari); return { baru: datang.length, balik: datang.filter((s) => s.size > 1).length };
 };
 export const bookingMasuk = async (dari, sampai) => { const r = await semua('appointments', 'id, booking_source', (q) => q.gte('created_at', awalHari(dari)).lt('created_at', awalHari(geser(sampai, 1)))); return { total: r.length, ai: r.filter((x) => x.booking_source === 'ai_whatsapp').length }; };
+
+// ---- Uang tunai (sama dengan halaman Uang Tunai di Admin) ----
+export const tunaiAdmin = async () => (await satu(supabase.rpc('get_cash_holdings')) || []).map((x) => ({ id: x.user_id, nama: x.full_name || 'Tanpa kasir', saldo: num(x.balance), titipan: num(x.handover_in) })).filter((x) => x.saldo > 0).sort((a, b) => b.saldo - a.saldo);
+// Asal uang yang masih dipegang: penerimaan terbaru yang jumlahnya mencapai saldo. Selebihnya titipan admin lain.
+export const asalTunai = async (a) => {
+  const o = []; let t = 0; for (const x of await satu(supabase.rpc('get_cash_received_detail', { p_user: a.id })) || []) { if (t >= a.saldo) break; o.push({ nama: simpanan.P.get(x.patient_id) || 'Tamu', tgl: x.cash_date, jumlah: num(x.cash_amount) }); t += num(x.cash_amount); }
+  return { rinci: o, lain: Math.max(0, a.saldo - t) };
+};
+export const setoranMenunggu = async () => { const r = await semua('cash_handovers', 'id, amount', (q) => q.eq('status', 'pending')); return { jumlah: r.length, total: r.reduce((s, x) => s + num(x.amount), 0) }; };
+export const kasKecil = async () => { const x = (await satu(supabase.rpc('get_petty_cash')) || [])[0]; return x ? { sisa: num(x.balance), plafon: num(x.plafon) } : null; };
+
+// ---- Chat WhatsApp (sama dengan halaman Inbox) ----
+let obrolan = null; // daftar chat berat, jadi disimpan sebentar
+const utas = async () => { if (!obrolan || Date.now() - obrolan.pada > 30000 || obrolan.klinik !== klinik) obrolan = { pada: Date.now(), klinik, isi: await satu(supabase.rpc('wa_inbox_threads', { p_clinic_id: klinik, p_limit: 300 })) || [] }; return obrolan.isi; };
+export const chatBelumDibalas = async (hari = 2) => (await utas()).filter((x) => x.last_direction === 'in' && !x.staff_role && Date.parse(x.last_at) > Date.now() - hari * 864e5).map((x) => ({ nama: x.display_name, tgl: clinicYmd(x.last_at), jam: clinicHm(x.last_at), isi: x.last_preview, admin: x.ai_handoff || x.ai_paused }));
+const pembalas = (m) => (m.sent_by || m.origin === 'admin_device' ? 'admin' : 'AI');
+export const chatPasien = async (id) => {
+  const u = (await utas()).filter((x) => x.patient_id === id); if (!u.length) return [];
+  return (await satu(supabase.from('wa_inbox_messages').select('direction, body, sent_by, origin, created_at').in('conversation_id', [...new Set(u.map((x) => x.conversation_id))]).order('created_at', { ascending: false }).limit(12))).map((m) => ({ dari: m.direction === 'in' ? 'pasien' : pembalas(m), isi: String(m.body || '').replace(/\s+/g, ' ').slice(0, 140), tgl: clinicYmd(m.created_at), jam: clinicHm(m.created_at) }));
+};
+export const balasanChat = async (dari, sampai) => {
+  const r = await semua('wa_inbox_messages', 'id, sent_by, origin, created_at', (q) => q.eq('direction', 'out').gte('created_at', awalHari(dari)).lt('created_at', awalHari(geser(sampai, 1)))); const a = r.filter((x) => pembalas(x) === 'admin').length;
+  const z = r.reduce((x, y) => (!x || y.created_at > x.created_at ? y : x), null); return { admin: a, ai: r.length - a, akhir: z && { oleh: pembalas(z), jam: clinicHm(z.created_at) } };
+};
+
+// ---- Riwayat kunjungan semua pasien ----
+// Diambil beberapa halaman sekaligus karena ribuan baris, lalu disimpan bersama data dasar.
+const kunjungan = async () => {
+  const s = simpanan; if (s.kunjungan) return s.kunjungan; const f = (q) => q.eq('clinic_id', klinik).lte('recap_date', hariIni()).or('status.is.null,status.neq.cancelled').not('patient_id', 'is', null);
+  s.kunjungan = (async () => {
+    const { count, error } = await f(supabase.from('daily_recaps').select('id', { count: 'exact', head: true })); if (error) throw error;
+    const h = await Promise.all(Array.from({ length: Math.ceil((count || 0) / 1000) }, (_, i) => satu(f(supabase.from('daily_recaps').select('patient_id, recap_date')).order('id').range(i * 1000, i * 1000 + 999)))); const m = new Map();
+    for (const x of h.flat()) { if (!m.has(x.patient_id)) m.set(x.patient_id, new Set()); m.get(x.patient_id).add(x.recap_date); } return new Map([...m].map(([id, d]) => [id, [...d].sort()]));
+  })(); s.kunjungan.catch(() => { s.kunjungan = null; }); return s.kunjungan;
+};
+const punyaBooking = async () => new Set((await booking(hariIni())).filter((x) => x.status !== 'cancelled').map((x) => x.patient_id));
+const orang = (a) => a.filter((x) => simpanan.P.has(x.id)).map((x) => ({ nama: simpanan.P.get(x.id), tgl: x.tgl })).sort((a1, b1) => (a1.tgl < b1.tgl ? 1 : -1));
+// Terakhir datang antara `lama` hari dan setahun lalu, dan belum booking lagi.
+export const absen = async (lama) => { const h = hariIni(); const [k, b] = await Promise.all([kunjungan(), punyaBooking()]); return orang([...k].map(([id, d]) => ({ id, tgl: d.at(-1) })).filter((x) => x.tgl <= geser(h, -lama) && x.tgl > geser(h, -365) && !b.has(x.id))); };
+// Datang satu hari saja, 7 sampai 90 hari lalu, dan belum booking lagi.
+export const sekaliDatang = async () => { const h = hariIni(); const [k, b] = await Promise.all([kunjungan(), punyaBooking()]); return orang([...k].filter(([id, d]) => d.length === 1 && d[0] <= geser(h, -7) && d[0] >= geser(h, -90) && !b.has(id)).map(([id, d]) => ({ id, tgl: d[0] }))); };
+// Datang di rentang itu setelah absen 60 hari atau lebih.
+export const kembaliLagi = async (dari, sampai) => orang([...(await kunjungan())].flatMap(([id, d]) => { const i = d.findIndex((x, n) => n && x >= dari && x <= sampai && geser(d[n - 1], 60) <= x); return i > 0 ? [{ id, tgl: d[i] }] : []; }));
+const USIA = [[0, 12, 'anak sampai 12 tahun'], [13, 17, 'remaja 13 sampai 17 tahun'], [18, 25, '18 sampai 25 tahun'], [26, 35, '26 sampai 35 tahun'], [36, 45, '36 sampai 45 tahun'], [46, 55, '46 sampai 55 tahun'], [56, 65, '56 sampai 65 tahun'], [66, 130, 'di atas 65 tahun']];
+export const kelompokUsia = async (dari, sampai) => {
+  const siapa = dari && new Set([...(await kunjungan())].filter(([, d]) => d.some((x) => x >= dari && x <= sampai)).map(([id]) => id)); const h = hariIni();
+  return Object.entries(kel(daftarPasien().filter((p) => p.birth_date && (!siapa || siapa.has(p.id))), (p) => { const l = String(p.birth_date); const u = +h.slice(0, 4) - +l.slice(0, 4) - (h.slice(5) < l.slice(5, 10) ? 1 : 0); return USIA.find(([a, b]) => u >= a && u <= b)?.[2]; })).filter(([k]) => k !== 'Tidak diisi');
+};
+export const pasienBaruNama = async (dari, sampai) => (await semua('patients', 'id, full_name, created_at', (q) => q.gte('created_at', awalHari(dari)).lt('created_at', awalHari(geser(sampai, 1))))).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).map((x) => x.full_name);
+export const paketHangus = async () => (await semua('package_tracking', 'id, patient_id, full_name, sessions_remaining, end_date, extended_until, status', (q) => q.in('status', ['expired', 'aktif']))).map((x) => ({ pasien: simpanan.P.get(x.patient_id) || x.full_name || 'Tanpa nama', sisa: num(x.sessions_remaining), berakhir: x.extended_until || x.end_date || '9999' })).filter((x) => x.sisa > 0 && x.berakhir < hariIni()).sort((a, b) => (a.berakhir < b.berakhir ? 1 : -1));
+
+// ---- Untuk perintah yang mengubah data (ubah.js) ----
+export const liburPenuh = async (id, tgl) => (await izinTerapis(id, tgl)).some((x) => x.dari <= tgl && !x.jam);
+export const jamGanti = async (id, tgl) => satu(supabase.from('therapist_schedule_overrides').select('*').eq('therapist_id', id).eq('override_date', tgl).maybeSingle());
+export const followMenunggu = async (id) => semua('follow_up_queue', 'id, follow_up_type, scheduled_date', (q) => q.eq('patient_id', id).eq('status', 'pending').in('follow_up_type', ['follow_up', 'package_manual', 'package_expiry']));

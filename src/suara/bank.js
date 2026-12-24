@@ -3,19 +3,22 @@
 import { ada, periode, uang, koma, besar, daftar, tglUcap, hariUcap, jamUcap, terapisPemilik, POLA_WAKTU, TANGGAL_BINGUNG } from './lokal';
 import { awalRekap, uangPeriode, sesiPeriode, pasienBaru, booking, slotKosong, paket, stokTipis, cuti, antre, dibatalkan, ulangTahun, masukHarian, caraBayar, titikImpas, sesiRinci, namaRekap, belumInvoice, piutang, target, paketTerjual, lamaTidakDatang, kembali, bookingMasuk, izinTerapis, hariIni, jamKini, geser } from './data';
 import { labelIzin } from './izin';
+import { TANYA } from './tanya';
 
 // Yang tampil di aplikasi. Tiap kalimat di sini harus bisa dijawab.
 export const DAFTAR = [
-  ['Pagi hari', ['Apa yang perlu saya perhatikan?', 'Ringkasan hari ini', 'Jadwal hari ini', 'Persiapan besok']],
-  ['Uang', ['Pendapatan hari ini', 'Pendapatan bulan ini dibanding bulan lalu', 'Kenapa pendapatan turun?', 'Perkiraan pendapatan akhir bulan', 'Sudah balik modal belum?', 'Laba bulan ini', 'Pengeluaran terbesar bulan ini', 'Rata-rata pendapatan per hari', 'Pembayaran QRIS bulan ini', 'Siapa yang belum bayar?', 'Piutang berapa?']],
-  ['Pasien', ['Sisa pasien hari ini berapa?', 'Kunjungan bulan ini dibanding bulan lalu', 'Pasien baru bulan ini', 'Pasien baru yang datang lagi', 'Siapa yang lama tidak datang?', 'Pasien paling sering datang', 'Layanan paling banyak bulan ini', 'Siapa yang ulang tahun hari ini?']],
-  ['Terapis', ['Siapa yang masuk hari ini?', 'Target terapis sudah tercapai belum?', 'Pendapatan per terapis', 'Sesi terbanyak bulan ini', 'Insentif terapis bulan ini', 'SOAP yang belum diisi']],
-  ['Jadwal', ['Slot kosong besok', 'Utilisasi hari ini', 'Hari apa yang paling ramai?', 'Jam paling ramai', 'Persentase booking batal', 'Booking dari WhatsApp bulan ini']],
+  ['Hari ini', ['Hari ini bagaimana?', 'Apa yang perlu saya perhatikan?', 'Jadwal hari ini', 'Persiapan besok', 'Tutup hari']],
+  ['Uang', ['Pendapatan hari ini', 'Pendapatan bulan ini dibanding bulan lalu', 'Kenapa pendapatan turun?', 'Perkiraan pendapatan akhir bulan', 'Sudah balik modal belum?', 'Laba bulan ini', 'Pengeluaran terbesar bulan ini', 'Rata-rata pendapatan per hari', 'Pembayaran QRIS bulan ini', 'Siapa yang belum bayar?', 'Piutang berapa?', 'Pendapatan setahun', 'Uang tunai yang belum disetor', 'Kas kecil sisa berapa?']],
+  ['Pasien', ['Sisa pasien hari ini berapa?', 'Kunjungan bulan ini dibanding bulan lalu', 'Pasien baru bulan ini', 'Rata-rata pasien baru per bulan', 'Pasien baru yang datang lagi', 'Pasien lama yang kembali', 'Siapa yang baru datang sekali dan belum kembali?', 'Siapa yang lama tidak datang?', 'Pasien yang 60 hari tidak datang', 'Pasien paling sering datang', 'Layanan paling banyak bulan ini', 'Kelompok usia terbanyak', 'Siapa yang ulang tahun hari ini?']],
+  ['Terapis', ['Siapa yang masuk hari ini?', 'Target terapis sudah tercapai belum?', 'Pendapatan per terapis', 'Sesi terbanyak bulan ini', 'Terapis paling sepi bulan ini', 'Insentif terapis bulan ini', 'SOAP yang belum diisi']],
+  ['Jadwal', ['Slot kosong besok', 'Siapa yang kosong besok sore?', 'Slot terapis wanita terdekat', 'Utilisasi hari ini', 'Hari apa yang paling ramai?', 'Jam paling ramai', 'Persentase booking batal', 'Booking dari WhatsApp bulan ini']],
+  ['Chat WhatsApp', ['Chat yang belum dibalas', 'Siapa yang membalas chat hari ini?']],
   ['Booking dan izin', ['Buat booking', 'Pindahkan booking', 'Batalkan booking', 'Hapus booking', 'Saya mau izin', 'Batalkan izin saya', 'Kapan saya izin?']],
-  ['Paket dan stok', ['Paket yang hampir habis', 'Paket terjual bulan ini', 'Stok yang menipis', 'Daftar tunggu']],
+  ['Perintah lain', ['Ubah jam kerja', 'Catat libur terapis', 'Ganti panggilan pasien', 'Hentikan follow-up', 'Batalkan yang barusan']],
+  ['Paket dan stok', ['Paket yang hampir habis', 'Paket yang kedaluwarsa', 'Paket terjual bulan ini', 'Stok yang menipis', 'Daftar tunggu']],
 ];
 export const CONTOH_UTAMA = DAFTAR.map(([grup, isi]) => ({ grup, isi }));
-export const CONTOH_TANYA = CONTOH_UTAMA.filter((x) => x.grup !== 'Booking dan izin'); // tanpa mikrofon: perintah perlu dijawab dengan suara
+export const CONTOH_TANYA = CONTOH_UTAMA.filter((x) => !['Booking dan izin', 'Perintah lain'].includes(x.grup)); // tanpa mikrofon: perintah perlu dijawab dengan suara
 export const contohAcak = () => { const s = CONTOH_TANYA.flatMap((x) => x.isi); const o = []; while (o.length < 3) { const x = s[Math.floor(Math.random() * s.length)]; if (!o.includes(x)) o.push(x); } return [{ isi: o }]; };
 
 const j = (ucap) => ({ ucap });
@@ -26,7 +29,7 @@ const BANDING = ['banding', 'dibanding', 'dibandingkan', 'daripada', 'naik', 'tu
 const LAYANAN = { 'Musculoskeletal Treatment': 'otot dan sendi', 'Neurological Rehabilitation': 'saraf', 'Sport Injury Treatment': 'cedera olahraga', 'Pre-Post Operative Rehabilitation': 'sebelum dan sesudah operasi', 'Cardiorespiratory Physiotherapy': 'jantung dan paru' };
 
 // Periode pertanyaan, dipotong sampai hari ini. Mengembalikan jawaban (punya ucap) bila tanggalnya tidak bisa dipakai.
-const waktu = (q, baku) => {
+export const waktu = (q, baku) => {
   const p = periode(q, -1, baku); const h = hariIni(), awal = awalRekap() || h; if (p.salah) return TANGGAL_BINGUNG;
   if (p.dari > h) return j(`Data ${p.nama} belum ada.`); if (p.sampai < awal) return j(`Data ${p.nama} tidak ada. Rekap dimulai ${tglUcap(awal)} ${awal.slice(0, 4)}.`);
   return { ...p, sampai: p.sampai > h ? h : p.sampai };
@@ -153,6 +156,6 @@ const BANK = [
 
 export const dariBank = async (tanya, T) => {
   const q = tanya.replace(/\b(nggak|enggak|engga|gak|ga|ngga|kagak|ndak)\b/g, 'tidak').replace(/^(?:coba |tolong )?bandingkan (.+?) (?:dengan|sama|dan|vs) (.+)$/, '$1 dibanding $2');
-  for (const [cocok, jawab] of BANK) if (cocok(q, T)) { const h = await jawab(q, T); if (h) return h; }
+  for (const [cocok, jawab] of [...TANYA, ...BANK]) if (cocok(q, T)) { const h = await jawab(q, T); if (h) return h; }
   return null;
 };
