@@ -13,6 +13,10 @@ Owner mengubahnya di **Pengaturan > Jam & Zona Waktu** (`ClinicTimezoneSettings.
   plus `therapist_tz`, `patient_tz`, `appointment_tz`, `recap_tz`, `package_tz`. Di fungsi/trigger gunakan
   `AT TIME ZONE public.clinic_tz(...)`, bukan literal zona.
 
+- **Portal pasien** (`/p/:token`): zona datang dari `portal_get_branding` (`timezone`) dan dipasang `AirPage.jsx`, jadi jam, tanggal, dan
+  booking mengikuti zona klinik walau HP pasien memakai zona lain. `fmtDate` menerima timestamp atau `'yyyy-MM-dd'`, bukan `...T00:00:00`.
+  `portal_get_booking_slots` dan `portal_book_appointment` memakai `clinic_tz`. Hitungan "hari ini" latihan masih `current_date` (WITA).
+
 ## Arti mengganti zona
 Angka jam yang tersimpan (mis. jadwal pesan 07:00, jam buka) tidak digeser; jam itu dibaca di zona baru. Jam di mutasi bank/QRIS
 selalu WIB (sifat data sumber), tampilannya dikonversi ke zona klinik.
