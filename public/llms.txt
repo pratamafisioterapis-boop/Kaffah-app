@@ -9,7 +9,6 @@
 - [FAQ | Pertanyaan Seputar Fisioterapi di Kaffah Physiotherapy](/faq): Pertanyaan umum seputar booking, jam operasional, rujukan dokter, dan layanan home care di Kaffah Physiotherapy Balikpapan.
 - [Fisioterapi Balikpapan | Kaffah Physiotherapy - Klinik Terpercaya di Batu Ampar](/landing): Klinik fisioterapi di Balikpapan Utara dengan terapis bersertifikat SIPF dan pendekatan evidence-based. Tangani nyeri otot & sendi, cedera olahraga, rehabilitasi pasca operasi, hingga stroke. Booking online sekarang.
 - [Hasil Review Video Latihan](/ownerexercisereviews): No description available
-- [Kebijakan Privasi | Kaffah Physiotherapy](/kebijakan-privasi): Kebijakan privasi Kaffah Physiotherapy: data yang dikumpulkan, tujuan penggunaan, penggunaan data Google Drive dan Google Sheets, serta hak Anda.
 - [Layanan Fisioterapi di Balikpapan | Kaffah Physiotherapy](/layanan): Daftar layanan fisioterapi Kaffah Physiotherapy di Balikpapan Utara: nyeri otot & sendi, cedera olahraga, rehabilitasi pasca operasi, neuromuskular, terapi ergonomis, dan home care.
 - [Lupa Password - Clinara](/forgot-password): Reset password akun Clinara
 - [Masuk sebagai Terapis - Kaffah System Care](/adminastherapist): No description available
