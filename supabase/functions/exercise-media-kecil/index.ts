@@ -1,7 +1,7 @@
 // Pintu sempit untuk tools/kecilkan-media-latihan.mjs: memberi tautan baca berkas asli dan tautan unggah versi ringannya.
-// Tidak bisa menghapus atau menimpa berkas asli. Kunci MEDIA_KECIL_TOKEN berbentuk "<detik-epoch kedaluwarsa>.<acak>"
+// Tidak bisa menghapus atau menimpa berkas asli. Kunci sementaranya dicocokkan dengan sidik di tabel media_kecil_kunci
 // dan berhenti berlaku sendiri setelah waktunya lewat; tanpa kunci yang berlaku semua permintaan ditolak.
-import { createClient } from "jsr:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 const VIDEO = "exercise-videos";
 const IMAGE = "exercise-illustrations";
@@ -10,22 +10,22 @@ const TTL = 3600;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const sha = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-const allowed = async (given: string | null) => {
-  const token = Deno.env.get("MEDIA_KECIL_TOKEN") ?? "";
-  const [exp, secret] = token.split(".");
-  if (!given || !secret || secret.length < 32 || !(Number(exp) * 1000 > Date.now())) return false;
-  const [a, b] = await Promise.all([sha(given), sha(token)]);
-  return a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0;
+const allowed = async (db: SupabaseClient, given: string | null) => {
+  if (!given || given.length < 32 || given.length > 128) return false;
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(given)));
+  const sidik = [...hash].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const { data, error } = await db.from("media_kecil_kunci").select("sidik").eq("sidik", sidik)
+    .gt("berlaku_sampai", new Date().toISOString()).maybeSingle();
+  return !error && !!data;
 };
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!(await allowed(req.headers.get("x-media-token")))) return json({ error: "Ditolak" }, 401);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  if (!(await allowed(db, req.headers.get("x-media-token")))) return json({ error: "Ditolak" }, 401);
 
   try {
     const { aksi, jenis, path, small } = await req.json();
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     // Semua berkas asli beserta versi ringannya (null = belum dibuat).
     if (aksi === "daftar") {

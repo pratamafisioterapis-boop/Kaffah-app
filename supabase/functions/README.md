@@ -29,7 +29,7 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `generate-birthday-messages`, `generate-therapy-reminder`, `generate-package-expiry-alerts`, `generate-follow-up-post-therapy`, `cleanup-expired-follow-ups` | **belum ada autentikasi** — dipanggil penjadwal eksternal; lihat catatan di bawah |
 
 **Dengan JWT (`verify_jwt = true`)**: `admin-create-user`, `admin-reset-password`, `impersonate-user`, `portal-exercise-video`,
-`exercise-media-kecil` (ditambah kunci sementara `MEDIA_KECIL_TOKEN`; dipakai `tools/kecilkan-media-latihan.mjs`),
+`exercise-media-kecil` (ditambah kunci sementara dari tabel `media_kecil_kunci`; dipakai `tools/kecilkan-media-latihan.mjs`),
 `soap-clinical-advice`, `soap-assessment-advice`, `pemilih-*`, `wa-watzap-send`, `wa-watzap-status`, `wa-cloud`,
 `therapist-drive-upload`, `clinic-media-drive-upload`, `google-drive-oauth-start`, `google-contacts-oauth-start`, `upload-exercise-illustration`,
 `ingest-journal-document`, `process-booking-whatsapp-now`, `whatsapp-scheduler`.
