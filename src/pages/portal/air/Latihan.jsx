@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, Check, ChevronLeft, ChevronRight, Pause, Play, Timer, Volume2, VolumeX, X } from 'lucide-react';
 import { isHoldExercise } from '@/lib/exerciseTimer';
-import { useLatar } from './latar';
+import { ukur, useLatar } from './latar';
 import { Cincin } from './Beranda';
 import { panggil, toSteps } from './data';
 
@@ -17,7 +17,7 @@ const Video = ({ url, poster, judul, diam }) => {
   const ganti = () => { const x = v.current; if (x.paused) x.play().catch(() => {}); else x.pause(); };
   return (
     <>
-      <video ref={v} src={url} poster={poster} autoPlay loop muted={bisu} playsInline preload="metadata" onPlay={() => setPutar(true)} onPause={() => setPutar(false)} onClick={ganti} />
+      <video ref={v} src={url} poster={poster} autoPlay loop muted={bisu} playsInline preload="metadata" onLoadedMetadata={ukur} onPlay={() => setPutar(true)} onPause={() => setPutar(false)} onClick={ganti} />
       <span className="vd"><button type="button" aria-label={putar ? `Jeda video ${judul}` : `Putar video ${judul}`} onClick={ganti}>{putar ? <Pause size={20} fill="currentColor" strokeWidth={1} /> : <Play size={20} fill="currentColor" />}</button>
         <button type="button" aria-label={bisu ? 'Nyalakan suara video' : 'Matikan suara video'} onClick={() => setBisu((b) => !b)}>{bisu ? <VolumeX size={20} /> : <Volume2 size={20} />}</button></span>
     </>
@@ -32,7 +32,7 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
       <div className="gl"><div className="kolom">
         <div className={`lb-media${latar.kartu ? ' kartu' : ''}`}>
           {e.has_video ? (url ? <Video key={url} url={url} poster={media.posters[id] || undefined} judul={e.title} diam={diam} /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
-            : g.length ? <img src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
+            : g.length ? <img src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} onLoad={ukur} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
           <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         </div>
         {!e.has_video && g.length > 1 && <div className="tahap"><button type="button" aria-label="Tahap sebelumnya" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={22} /></button><span>Tahap {i + 1} dari {g.length}</span><button type="button" aria-label="Tahap berikutnya" disabled={i === g.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={22} /></button></div>}

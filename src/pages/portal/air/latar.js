@@ -20,3 +20,5 @@ export const useLatar = (latihan, media) => {
   useEffect(() => { if (!url) return undefined; if (simpan.has(url)) { setW(simpan.get(url)); return undefined; } let hidup = true; baca(url).then((r) => { simpan.set(url, r); if (hidup) setW(r); }); return () => { hidup = false; }; }, [url]);
   return { kartu: w === 'kartu', warna: w && w !== 'kartu' ? w : '#fff' };
 };
+// Ukuran bingkai = ukuran gambar sebenarnya, supaya tepi yang dipudarkan (air.css) tepat di pinggir video.
+export const ukur = (ev) => { const e = ev.currentTarget, a = (e.videoWidth || e.naturalWidth) / (e.videoHeight || e.naturalHeight); if (a > 0) e.style.setProperty('--ar', a); };

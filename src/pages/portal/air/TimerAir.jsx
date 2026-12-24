@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Minus, Pause, Play, Plus, SkipBack, SkipForward, Vibrate, Volume2, VolumeX, X } from 'lucide-react';
 import { fmtClock } from '@/lib/exerciseTimer';
 import { buatAir } from './air';
-import { useLatar } from './latar';
+import { ukur, useLatar } from './latar';
 import { NAMA_TAHAP, useTimer } from './useTimer';
 
 // Timer latihan: air naik selama gerakan dan surut saat istirahat, jadi sisa waktu terlihat dari jauh.
@@ -16,8 +16,8 @@ const Media = ({ latihan, media, jalan, putar }) => {
   const vid = useRef(null), [i, setI] = useState(0); const id = latihan.exercise_id, url = media.urls[id], gambar = media.images[id] || [];
   useEffect(() => { const v = vid.current; if (!v) return; if (putar) v.play?.().catch(() => {}); else v.pause?.(); }, [putar, url]);
   useEffect(() => { if (gambar.length < 2 || !jalan) return undefined; const t = setInterval(() => setI((n) => n + 1), 2200); return () => clearInterval(t); }, [gambar.length, jalan]);
-  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" />;
-  if (gambar.length) return <img src={gambar[i % gambar.length].url} alt="" />;
+  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" onLoadedMetadata={ukur} />;
+  if (gambar.length) return <img src={gambar[i % gambar.length].url} alt="" onLoad={ukur} />;
   return <span className="tm-kosong">{latihan.has_video && url === undefined ? 'Memuat video' : 'Belum ada contoh gerakan'}</span>;
 };
 
