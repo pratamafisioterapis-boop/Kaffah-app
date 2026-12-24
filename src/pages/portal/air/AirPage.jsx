@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
-import { ClipboardList, Home, LogOut, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
 import { clinicWallToDate, setClinicTimezone } from '@/lib/clinicTime';
 import { isHoldExercise } from '@/lib/exerciseTimer';
@@ -13,6 +12,7 @@ import { getar } from './air';
 import SkalaAir from './SkalaAir';
 import Masuk from './Masuk';
 import { BarisPasang, LembarPasang, usePasang } from './Pasang';
+import Menu from './Menu';
 import Beranda from './Beranda';
 import Progres from './Progres';
 import Latihan, { LembarLatihan } from './Latihan';
@@ -28,7 +28,6 @@ import './lebar.css';
 // disimpan di perangkat sampai tautan dinonaktifkan. Skema dan RPC: supabase/manual/9_portal_pasien_clinara.sql
 // Mode coba (prop coba): /p/<token>/air membaca data asli tetapi tidak mengirim aksi apa pun (lihat apiCoba).
 // /p/coba/air: tempel tautan portal untuk membukanya dalam mode coba. /p/demo/air memakai data contoh.
-const MENU = [['home', 'Beranda', Home], ['prog', 'Progres', TrendingUp], ['lat', 'Latihan', Play], ['kel', 'Keluhan', ClipboardList], ['chat', 'Chat', MessageCircle]];
 const ALASAN = { invalid: 'Tautan ini tidak dikenali. Minta tautan baru ke klinik Anda.', locked: 'Tautan terkunci karena terlalu banyak salah tanggal lahir. Hubungi klinik untuk membukanya.', disabled: 'Akses ke tautan ini sedang dinonaktifkan. Hubungi klinik Anda.', expired: 'Tautan ini sudah kedaluwarsa. Minta tautan baru ke klinik Anda.' };
 const TAB = ['home', 'prog', 'lat', 'kel', 'chat', 'jad'];
 // data yang disegarkan setiap tab dibuka
@@ -92,7 +91,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   const pesan = async (tid, tgl, jam, catatan) => { try { await api.book(session, tid, tgl, jam, catatan); const mulai = clinicWallToDate(tgl, jam).toISOString(), lama = h.next_appointment; if (!lama || new Date(lama.appointment_date) > new Date(mulai)) setData((d) => ({ ...d, home: { ...d.home, next_appointment: { appointment_date: mulai } } })); setCatatanJadwal(''); if (!api.coba) muat('home'); return { ok: true }; } catch (e) { if (e.sessionInvalid) sesiHabis(); return { ok: false, pesan: alasan(e, 'Jadwal gagal dibuat. Coba lagi.') }; } };
 
   if (!h) return status.home === 'gagal' ? <div className="tunggu"><p>Belum bisa terhubung.</p><button type="button" className="tombol" onClick={() => muat('home')}>Coba lagi</button></div> : <LayarMuat />;
-  const aktif = tab === 'jad' ? 'home' : tab, nomor = MENU.findIndex((m) => m[0] === aktif), tutupi = !!(skala || lembar || timer);
+  const tutupi = !!(skala || lembar || timer);
   return (
     <>
       <main key={tab} className={`hal h-${tab}`} inert={tutupi ? '' : undefined}>
@@ -104,14 +103,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
         {tab === 'chat' && <Pesan data={data} status={status} coba={api.coba} izin={izinChat} buka={() => setIzinChat(true)} draf={tulis} setDraf={setTulis} kirim={kirimPesan} />}
         {tab === 'jad' && !tutupJadwal && <Jadwal catatan={catatanJadwal} setCatatan={setCatatanJadwal} data={data} status={status} muat={muat} kembali={() => go('home')} pesan={pesan} />}
       </main>
-      <nav className="menu" aria-label="Menu" inert={tutupi ? '' : undefined}>
-        {h.clinic?.name && <b className="menu-n">{h.clinic.name}</b>}
-        <div className="menu-i">
-        <span className={`pil${aktif === 'lat' ? ' hilang' : ''}`} style={{ '--n': nomor }} aria-hidden="true" />
-        {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <><i><I size={21} fill="currentColor" /></i><span>{l}</span></> : <><I size={21} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && tab !== 'chat' && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
-        </div>
-        <button type="button" className="menu-k" onClick={keluar}><LogOut size={18} aria-hidden="true" />{api.coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'}</button>
-      </nav>
+      <Menu tab={tab} go={go} home={h} booking={!!data.features?.booking_enabled} tutupi={tutupi} keluar={keluar} teksKeluar={api.coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'} />
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
       {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
         : <HitungSet latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
