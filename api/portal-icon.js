@@ -1,4 +1,5 @@
-// Ikon aplikasi portal pasien dari logo klinik: /api/portal-icon?t=<token>&s=192|512|180.
+// Ikon aplikasi portal pasien dari logo klinik: /api/portal-icon?t=<token>&s=192|512|180 (m=1: untuk Android,
+// yang memotong ikon jadi lingkaran atau kotak bulat, jadi seluruh logo dijaga di dalam lingkaran aman).
 // Logo klinik bentuknya bebas, sedangkan ikon harus persegi: tepi kosong dibuang, lalu logo diletakkan di tengah dengan
 // warna latarnya sendiri (atau putih). Klinik tanpa logo, atau logo yang gagal dibaca, memakai ikon Clinara.
 import sharp from 'sharp';
@@ -16,7 +17,7 @@ const latar = async (img) => {
   return { warna: { r: rata[0], g: rata[1], b: rata[2] }, seragam };
 };
 
-export const buatIkon = async (masuk, ukuran) => {
+export const buatIkon = async (masuk, ukuran, potong = false) => {
   // gambar diputar sesuai kamera; bagian tembus pandang menjadi putih
   const dasar = await sharp(masuk, { limitInputPixels: 50e6 }).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).flatten({ background: PUTIH }).toColourspace('srgb').png().toBuffer();
   const { warna, seragam } = await latar(dasar);
@@ -24,7 +25,8 @@ export const buatIkon = async (masuk, ukuran) => {
   if (seragam) isi = await sharp(dasar).trim({ threshold: 18 }).toBuffer().catch(() => dasar);
   const { width: w, height: h } = await sharp(isi).metadata(), persegi = Math.max(w, h) / Math.min(w, h) < 1.12;
   // foto atau logo persegi yang penuh sampai tepi mengisi seluruh ikon
-  const dalam = !seragam && persegi ? ukuran : Math.round(ukuran * (persegi ? .74 : .84));
+  const aman = .82 * Math.max(w, h) / Math.hypot(w, h);
+  const dalam = !seragam && persegi ? ukuran : Math.round(ukuran * (potong ? aman : persegi ? .76 : .84));
   const logo = await sharp(isi).resize(dalam, dalam, { fit: !seragam && persegi ? 'cover' : 'inside' }).toBuffer();
   return sharp({ create: { width: ukuran, height: ukuran, channels: 3, background: warna } }).composite([{ input: logo, gravity: 'centre' }]).png().toBuffer();
 };
@@ -36,7 +38,7 @@ export default async function handler(req, res) {
     const merek = await merekKlinik(t); if (!logoTepercaya(merek?.logo_url)) throw new Error('tanpa logo');
     const r = await fetch(merek.logo_url, { signal: AbortSignal.timeout(6000) }); if (!r.ok || Number(r.headers.get('content-length') || 0) > MAKS) throw new Error('logo tidak terbaca');
     const isi = new Uint8Array(await r.arrayBuffer()); if (isi.length > MAKS) throw new Error('logo terlalu besar');
-    const png = await buatIkon(isi, ukuran);
+    const png = await buatIkon(isi, ukuran, q.m === '1');
     res.statusCode = 200; res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800'); res.end(png);
   } catch {
     res.statusCode = 302; res.setHeader('Location', ukuran === 192 ? '/clinara-icon.png' : '/clinara-icon-app.png'); res.setHeader('Cache-Control', 'no-store'); res.end();
