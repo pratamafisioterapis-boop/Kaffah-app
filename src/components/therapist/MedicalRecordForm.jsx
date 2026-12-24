@@ -315,7 +315,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const latestProgram = useMemo(() => {
     const pd = latestRecord?.plan_data;
     if (!pd || typeof pd.exercises !== 'object' || !pd.exercises) return null;
-    const items = Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' }));
+    const items = Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '', type: pd.exType?.[id] }));
     return items.length ? items : null;
   }, [latestRecord]);
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;

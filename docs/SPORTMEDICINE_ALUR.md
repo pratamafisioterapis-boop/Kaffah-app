@@ -190,6 +190,7 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 ## Tahap 11 — Template klinik per fase & penyempurnaan timer
 
 - **Template klinik:** di "Atur fase & tonggak", tombol **Simpan sebagai template klinik** menyimpan fase + latihan sebagai baris `postop_protocol_templates` milik klinik (`clinic_id` = klinik, tetap `draft`). `pickTemplate` (`src/lib/postop.js`) mendahulukan template klinik, lalu template yang tertaut di kasus, lalu bawaan; kasus baru dan kasus lama yang belum disesuaikan ikut memakainya. **Simpan untuk kasus ini** tetap hanya mengubah `custom_phases` kasus itu. **Hapus template klinik** mengembalikan ke bawaan.
+- **Tipe per latihan:** pilihan Isotonik / Isometrik (timer) di baris latihan menyimpan `plan_data.exType[kode]` (kosong = tipe perpustakaan). Hanya isometrik yang memakai timer di portal pasien dan latihan di klinik.
 - **Timer per latihan:** tombol **Timer** di baris latihan rencana sesi (`ExerciseTimerConfigDialog`) menyimpan `plan_data.exTimer[kode]` (prepare/work/rest/cycles/sets/setRest/cooldown). `portal_get_program` mengirimnya sebagai `timer`; timer portal memakainya, lalu mengikuti dosis bila kosong.
 - **Lama latihan:** timer yang selesai mencatat waktu aktual ke `patient_exercise_logs.duration_seconds` (`portal_log_exercise` dengan `p_duration`); tab Latihan terapis menampilkan rata-rata per latihan.
 - **Suara & getar:** dua tombol di layar atur timer, tersimpan di perangkat pasien (`clinara-portal:timer-prefs`).

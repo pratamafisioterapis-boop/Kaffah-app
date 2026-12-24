@@ -29,7 +29,7 @@ const VideoTag = ({ has }) => (has
   ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"><Film className="h-3 w-3" /> Ada video</span>
   : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"><VideoOff className="h-3 w-3" /> Belum ada video</span>);
 
-const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, notes: '' };
+const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, notes: '' };
 
 // Di HP, pemilih dibuka sebagai lembar penuh dari bawah: kolom cari langsung terlihat,
 // daftar bisa di-scroll satu lapis, dan tombol "Selesai" selalu terjangkau jempol.
@@ -109,7 +109,19 @@ const DoneTag = ({ log, today }) => {
   );
 };
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, extra }) => (
+// Tipe latihan di resep menentukan timer di portal pasien: isotonik = tanpa timer, isometrik = dengan timer.
+const TypePicker = ({ name, value, onChange }) => (
+  <div data-kseg="" role="group" aria-label={`Tipe latihan ${name}`} className="inline-flex rounded-app bg-slate-100 p-1">
+    {[['isotonic', 'Isotonik'], ['isometric', 'Isometrik (timer)']].map(([v, label]) => (
+      <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
+        className={cn('min-h-[40px] rounded-app-sm px-3 text-xs font-medium sm:min-h-[28px]', value === v ? 'bg-white text-app-accent shadow-sm' : 'text-slate-600')}>
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
+const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, typePicker, extra }) => (
   <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       <div className="min-w-0 flex-1 basis-40">
@@ -123,6 +135,7 @@ const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, 
         aria-label={`Dosis ${name}`}
         className="h-8 w-full rounded-app-sm border-slate-200 bg-white text-xs sm:w-56"
       />
+      {typePicker}
       {onPreview && (
         <button type="button" onClick={onPreview} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
           <Film className="h-3.5 w-3.5" /> Preview
@@ -400,11 +413,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   };
   const setNebulizer = (field, on) => emit({ ...data, nebulizer: { ...data.nebulizer, [field]: on } });
   const setDose = (name, text) => emit({ ...data, dose: { ...data.dose, [name]: text } });
-  const addExercise = (id) => emit({ ...data, exercises: { ...data.exercises, [id]: true } });
+  // Tipe yang pernah dipilih untuk pasien ini ikut terbawa saat latihannya dipakai lagi; selain itu ikut perpustakaan.
+  const withType = (map, id, type) => {
+    const t = map?.[id] || type || (previousProgram || []).find((p) => p.id === id)?.type;
+    return t ? { ...map, [id]: t } : (map || {});
+  };
+  const addExercise = (id) => emit({ ...data, exercises: { ...data.exercises, [id]: true }, exType: withType(data.exType, id) });
   const addPhaseExercise = (it) => emit({
     ...data,
     exercises: { ...data.exercises, [it.id]: true },
     exDose: it.dose && !data.exDose[it.id] ? { ...data.exDose, [it.id]: it.dose } : data.exDose,
+    exType: withType(data.exType, it.id, it.type),
   });
 
   // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
@@ -421,7 +440,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const { error } = await supabase.from('plan_exercises').insert(row);
     setSavingCustom(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan exercise', description: error.message }); return; }
-    const ex = { n, g: row.grp, h: row.how_to, d: row.dose, p: null, c: null, mp: customForm.mp, ms: [] };
+    const ex = { n, g: row.grp, h: row.how_to, d: row.dose, p: null, c: null, t: row.exercise_type, mp: customForm.mp, ms: [] };
     setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, [id]: ex } }));
     emit({ ...data, exercises: { ...data.exercises, [id]: true } }, { [id]: ex });
     setShowCustom(false);
@@ -435,8 +454,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     delete exDose[id];
     const exTimer = { ...(data.exTimer || {}) };
     delete exTimer[id];
-    emit({ ...data, exercises, exDose, exTimer });
+    const exType = { ...(data.exType || {}) };
+    delete exType[id];
+    emit({ ...data, exercises, exDose, exTimer, exType });
   };
+  const typeOf = (id) => data.exType?.[id] || catalog.exercises[id]?.t || 'isotonic';
+  const setExType = (id, t) => emit({ ...data, exType: { ...(data.exType || {}), [id]: t } });
   const setExTimer = (id, cfg) => {
     const exTimer = { ...(data.exTimer || {}) };
     if (cfg) exTimer[id] = cfg; else delete exTimer[id];
@@ -458,21 +481,23 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     }
     const exercises = { ...data.exercises };
     const exDose = { ...data.exDose };
+    let exType = data.exType || {};
     let added = 0;
     list.forEach((it) => {
       if (!catalog.exercises[it.id] && !loaded[it.id]) return; // latihan sudah tidak ada di katalog
       if (!exercises[it.id]) added += 1;
       exercises[it.id] = true;
       if (it.dose && (overwriteDose || !exDose[it.id])) exDose[it.id] = it.dose;
+      exType = withType(exType, it.id, it.type);
     });
-    emit({ ...data, exercises, exDose }, loaded);
+    emit({ ...data, exercises, exDose, exType }, loaded);
     setProgramBusy(false);
     toast({ title: added ? `${added} latihan ditambahkan` : 'Semua latihan sudah ada' });
   };
   const saveProgram = async (name) => {
     if (!userDetails?.clinic_id) return false;
     setProgramBusy(true);
-    const items = selectedIds.map((id) => ({ id, dose: (data.exDose[id] || '').trim() }));
+    const items = selectedIds.map((id) => ({ id, dose: (data.exDose[id] || '').trim(), type: typeOf(id) }));
     const { data: row, error } = await supabase.from('exercise_program_templates')
       .insert({ clinic_id: userDetails.clinic_id, name, items }).select('id, name, items').single();
     setProgramBusy(false);
@@ -729,7 +754,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
               doneTag={patientId ? <DoneTag log={doneLogs[id]} today={todayIso} /> : null}
               extra={simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
               onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
-              onTimer={() => setTimerFor({ id, name: ex.n })}
+              typePicker={<TypePicker name={ex.n} value={typeOf(id)} onChange={(t) => setExType(id, t)} />}
+              onTimer={typeOf(id) === 'isometric' ? () => setTimerFor({ id, name: ex.n }) : undefined}
               timerSet={!!data.exTimer?.[id]}
               onClinicVideo={ownClinicId ? () => setClinicVideo({ id, name: ex.n }) : undefined}
               clinicVideoLabel={ownVideoIds.has(id) ? 'Video klinik' : 'Video'}
