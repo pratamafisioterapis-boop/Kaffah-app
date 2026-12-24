@@ -18,7 +18,7 @@
 //   cash_setoran, cash_kas_kecil -> rute "cash" (grup cash dipegang admin, hanya notifikasi)
 //   booking_owner_sendiri, booking_dihapus, dan salinan push owner yang berjudul NEW APPOINTMENT /
 //   CANCELLED / RESCHEDULED (event push_owner) -> rute "booking" (grup Booking)
-//   salinan push owner berjudul pengajuan (izin terapis, tukar shift/jadwal, template SOAP, pengecualian) -> rute
+//   salinan push owner berjudul pengajuan (cuti/izin terapis, tukar shift/jadwal, template SOAP, pengecualian) -> rute
 //   "pengajuan" (grup Pengajuan, /grup_pengajuan) dengan tombol Setujui/Tolak
 //   waiting_list_baru, waiting_list_ubah -> rute "waiting_list" (grup Waiting List; peringatan slot kosong
 //   dikirim langsung oleh wa-ai-reply ke rute yang sama)
@@ -72,7 +72,9 @@ async function chatIdForEvent(
 const BOOKING_PUSH_RE = /^🔔\s*(✅ NEW APPOINTMENT|❌ CANCELLED|🔄 RESCHEDULED)/;
 
 // Salinan push owner berisi pengajuan dari admin/terapis ikut ke grup Pengajuan (dengan tombol Setujui/Tolak).
-const PENGAJUAN_PUSH_RE = /^🔔\s*\P{L}*\s*Pengajuan (Izin Terapis|Template SOAP|Tukar Shift|Tukar Jadwal|pengecualian)/u;
+// Cuti/izin: judul baru menyebut jenisnya ("Pengajuan Cuti Terapis", "Pengajuan Izin Sakit Terapis"); judul lama
+// "Pengajuan Izin Terapis" tetap dikenali. Judulnya dibuat notify_leave_request.
+const PENGAJUAN_PUSH_RE = /^🔔\s*\P{L}*\s*Pengajuan ((?:Cuti|Izin)(?: \p{L}+)* Terapis|Template SOAP|Tukar Shift|Tukar Jadwal|pengecualian)/u;
 
 // Hanya klinik ini yang boleh memicu notifikasi.
 const ALLOWED_CLINIC_ID = "bfdc3fd8-a052-4753-a5b7-229930b3237a";
