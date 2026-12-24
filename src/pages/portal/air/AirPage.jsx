@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
-import { detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
+import { alamatKlinikLain, detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
@@ -125,7 +125,7 @@ const AirPage = ({ coba = false }) => {
     if (demo) { setBranding(demoBranding); setSession('demo'); setFase('app'); return undefined; }
     (async () => {
       try {
-        const b = await portalApi.branding(token); if (!hidup) return; setBranding(b);
+        const b = await portalApi.branding(token); if (!hidup) return; const pindah = alamatKlinikLain(b); if (pindah) { window.location.replace(pindah); return; } setBranding(b);
         if (b.status !== 'active') { setKet(ALASAN[b.status] || ALASAN.invalid); setFase('tutup'); return; }
         let s = loadSession(token);
         // Aplikasi terpasang dibuka pertama kali dengan kode serah-terima (?h=): tukar jadi sesi tanpa tanggal lahir.

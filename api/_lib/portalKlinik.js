@@ -24,4 +24,4 @@ export const merekKlinik = async (token) => {
 
 // Logo hanya diambil dari Storage aplikasi ini, bukan alamat sembarang.
 export const logoTepercaya = (url) => typeof url === 'string' && url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`);
-export const klinikKaffah = (merek) => String(merek?.logo_url || '').includes(KAFFAH_CLINIC_ID);
+export const klinikKaffah = (merek) => String(merek?.logo_url || '').includes(KAFFAH_CLINIC_ID) || /^kaffah physiotherapy$/i.test(String(merek?.clinic_name || '').trim());
