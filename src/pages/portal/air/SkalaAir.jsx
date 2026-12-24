@@ -24,13 +24,13 @@ export const Penggaris = ({ n }) => (
   </span>
 );
 
-const ATAS = 212, BAWAH = 158;
+const BAWAH = 158, atas = (H) => (H < 680 ? 122 : 212); // layar pendek: judul lebih kecil, tangga mulai lebih atas
 
 // Skala nyeri layar penuh. dari: kotak asal (DOMRect) supaya tumbuh dari tempat yang diketuk.
 const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', catatan = false, onSelesai }) => {
   const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), seret = useRef(null), nilai = useRef(awal), air = useRef(null);
   const [v, setV] = useState(awal), [buka, setBuka] = useState(false), [h, setH] = useState(0), [isi, setIsi] = useState(null);
-  const y = (n, H = akar.current?.clientHeight || 800) => H - BAWAH - (n / 10) * (H - BAWAH - ATAS);
+  const y = (n, H = akar.current?.clientHeight || 800) => H - BAWAH - (n / 10) * (H - BAWAH - atas(H));
   const pilih = (n) => { const x = Math.max(0, Math.min(10, n)); if (x === nilai.current) return; nilai.current = x; setV(x); getar(6); };
 
   useLayoutEffect(() => {
@@ -41,7 +41,7 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
     const ro = new ResizeObserver(() => setH(e.clientHeight)); ro.observe(e);
     air.current = buatAir({
       lapis1: p1.current, lapis2: p2.current, ukuran: () => [e.clientWidth, e.clientHeight], cepat: () => seret.current != null,
-      sasaran: () => seret.current ?? y(nilai.current), warna: (yy) => { const H = e.clientHeight; return warnaAir(((H - BAWAH - yy) / (H - BAWAH - ATAS)) * 10); },
+      sasaran: () => seret.current ?? y(nilai.current), warna: (yy) => { const H = e.clientHeight; return warnaAir(((H - BAWAH - yy) / (H - BAWAH - atas(H))) * 10); },
     });
     air.current.A.y = y(awal) + 90; air.current.A.v = -300; air.current.A.a = 20;
     return () => { ro.disconnect(); air.current.henti(); };
@@ -54,7 +54,7 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
   };
   const ikut = (e) => {
     const r = akar.current.getBoundingClientRect(), H = r.height, yy = Math.max(y(10, H), Math.min(y(0, H), e.clientY - r.top));
-    seret.current = yy; pilih(Math.round(((H - BAWAH - yy) / (H - BAWAH - ATAS)) * 10));
+    seret.current = yy; pilih(Math.round(((H - BAWAH - yy) / (H - BAWAH - atas(H))) * 10));
   };
   const lepas = () => { seret.current = null; };
   const tombol = (e) => {
@@ -64,7 +64,7 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
   };
 
   return (
-    <div ref={akar} className={`skala${buka ? ' buka' : ''}`} role="dialog" aria-modal="true" aria-label={judul} tabIndex={-1} onKeyDown={tombol} style={{ color: tinta(v) }}>
+    <div ref={akar} className={`skala${buka ? ' buka' : ''}${h && h < 680 ? ' pendek' : ''}${h && h < 440 ? ' mini' : ''}`} role="dialog" aria-modal="true" aria-label={judul} tabIndex={-1} onKeyDown={tombol} style={{ color: tinta(v) }}>
       <svg className="skala-air" aria-hidden="true"><path ref={p2} opacity=".45" /><path ref={p1} /></svg>
       <div className="skala-sentuh" role="slider" tabIndex={0} aria-label="Skala nyeri" aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={`${v} dari 10, ${KATA[v]}`}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); ikut(e); }} onPointerMove={(e) => { if (seret.current != null) ikut(e); }} onPointerUp={lepas} onPointerCancel={lepas}>
@@ -76,7 +76,7 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
       <div className="skala-atas"><div><span>Skala nyeri</span><h1>{judul}</h1></div><button type="button" onClick={() => tutup(null)}>{batal}</button></div>
       <div className="skala-bawah">
         {catatan && (isi == null ? <button type="button" className="tambah" onClick={() => setIsi('')}>Tambah catatan</button>
-          : <input value={isi} maxLength={500} autoFocus onChange={(e) => setIsi(e.target.value)} aria-label="Catatan untuk terapis" placeholder="Misalnya: terasa tertarik di belakang" />)}
+          : <input value={isi} maxLength={500} autoFocus onChange={(e) => setIsi(e.target.value)} aria-label="Catatan untuk terapis" placeholder="Misalnya: terasa tertarik" />)}
         <div>
           <button type="button" className="bulat" aria-label="Kurangi" onClick={() => pilih(v - 1)}><Minus size={26} strokeWidth={2.8} /></button>
           <button type="button" className="bulat" aria-label="Tambah" onClick={() => pilih(v + 1)}><Plus size={26} strokeWidth={2.8} /></button>
