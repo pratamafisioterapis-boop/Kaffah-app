@@ -2,7 +2,7 @@
 // Kata baru cukup ditambahkan di sini; berlaku untuk pertanyaan maupun perintah booking.
 const GANTI = [
   // sapaan dan partikel yang tidak mengubah arti
-  [/^((hai|halo|hallo|hei|hey|ok|oke|okay) )?(kaffah|kaffa|kafah|kafa)( |$)/, '$1'],
+  [/^((hai|halo|hallo|hei|hey|ok|oke|okay) )?(kaffah|kaffa|kafah|kafa|kava|kavah|kapah|kapal)( |$)/, '$1'],
   [/\b(dong|donk|sih|deh|nih|tuh|kok|loh|lho|lah|kah|gitu|eh|em|hmm)\b/g, ' '],
   // waktu
   [/\b(kemaren|kemarennya|kemarinnya)\b/g, 'kemarin'], [/\b(ntar|entar)\b/g, 'nanti'], [/\b(tgl)\b/g, 'tanggal'], [/\bjum'at\b/g, 'jumat'], [/\bahad\b/g, 'minggu'], [/\b(hr)\b/g, 'hari'], [/\bnopember\b/g, 'november'], [/\bpebruari\b/g, 'februari'],
@@ -11,6 +11,7 @@ const GANTI = [
   [/\b(batalin|cancelin|kensel|kancel)\b/g, 'batalkan'], [/\b(pindahin|geserin|undurin|mundurkan|mundurin|riskedul|reskedul|re schedule|re-schedule)\b/g, 'pindahkan'], [/\bmajuin\b/g, 'majukan'], [/\b(hapusin|apus|apusin|hapuskan)\b/g, 'hapus'],
   [/\b(jadwalin|daftarin|bookingin|bukingin)\b/g, 'jadwalkan'], [/\b(masukin|masukan)\b/g, 'masukkan'], [/\b(buatin|bikinin)\b/g, 'buatkan'], [/\bbukain\b/g, 'bukakan'],
   // istilah klinik dan salah dengar
+  [/\bvisio\b/g, 'fisio'], [/\b(folow ?up|follow-?up|folo ?ap|polow ?up|pollow ?up|foloap)\b/g, 'follow up'], [/\b(nyetor|nyetorin|setorin)\b/g, 'setor'], [/\b(kesh|kes)\b/g, 'tunai'], [/\b(cet|chatting|chatingan|chattingan)\b/g, 'chat'], [/\b(dibales|bales|balesin)\b/g, 'dibalas'], [/\b(liburin|liburkan)\b/g, 'libur'],
   [/\b(ijin|izinin|perizinan|idzin)\b/g, 'izin'], [/\b(nggak|enggak|engga|gak|ga|ngga) (jadi|masuk|praktek|praktik)\b/g, 'tidak $2'],
   [/\b(boking|buking|bukingan|bookingnya|bookingan|bokingan)\b/g, 'booking'], [/\b(jadual|skedul|schedule|agenda)\b/g, 'jadwal'], [/\b(pasen|pacient|patient)\b/g, 'pasien'], [/\b(fisioterapis|physiotherapist|therapist|teraphis)\b/g, 'terapis'],
   [/\b(om set|omsed|omzed|omset|omzet|revenue|penjualan|pendapatan kotor)\b/g, 'pendapatan'], [/\b(uang|duit|dana) (yang )?(masuk|didapat|diterima)\b/g, 'pendapatan'], [/\b(uang|duit|dana) (yang )?(keluar|dikeluarkan)\b/g, 'pengeluaran'], [/\bcuan\b/g, 'untung'], [/\bduit\b/g, 'uang'],

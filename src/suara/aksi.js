@@ -9,6 +9,8 @@ import { hariIni, muatDasar, daftarTerapis, daftarPasien, namaTerapis as namaT, 
 import { periode, tglUcap, hariUcap, daftar, jamUcap } from './lokal';
 import { bakukan, jarak } from './bahasa';
 import { izin, lanjutIzin } from './izin';
+import { ubah, lanjutUbah, PERTANYAAN_UBAH } from './ubah';
+import { catatUbah } from './terakhir';
 
 const rapi = (t) => ` ${bakukan(t)} `;
 export const bacaJam = (t) => {
@@ -21,7 +23,7 @@ const POLA_JAM = /\b((jam|pukul) )?(setengah \d{1,2}|\d{1,2}:\d\d|(jam|pukul) \d
 const ISI = /\b(tolong|coba|mohon|minta|saya|aku|mau|ingin|buat|buatkan|bikin|bikinkan|tambah|tambahkan|masukkan|jadwalkan|daftarkan|bookingkan|booking|book|bookingan|jadwal|jadwalnya|janji|appointment|terapi|sesi|pasien|atas|nama|untuk|buat|bapak|ibu|pak|bu|kak|mbak|mas|dengan|sama|oleh|terapis|fisio|di|ke|pada|dari|jadi|menjadi|yang|itu|ini|nya|batalkan|dibatalkan|batal|cancel|canceled|cancelled|cancelkan|hapus|hapuskan|delete|reschedule|rescheduled|pindah|pindahkan|dipindahkan|ganti|gantikan|ubah|geser|undur|undurkan|majukan|ulang|hari|jam|pukul|dong|ya|saja|aja|dan|lalu|kan|deh|nih|oke|halo|hai|bisa|minta|kita|kami|klinik|nanti|langsung|sekalian)\b/g;
 const kataNama = (n) => String(n || '').toLowerCase().split(/[^a-z']+/).filter(Boolean);
 const cocok = (kata, nama, longgar) => { const n = kataNama(nama); return kata.every((k) => n.some((x) => x === k || (k.length > 3 && x.startsWith(k)) || (longgar && k.length > 3 && x.length > 3 && jarak(k, x) <= (k.length > 6 ? 2 : 1)))); };
-const saringNama = (kata, a, f) => { if (!kata.length) return []; const p = a.filter((x) => cocok(kata, f(x), false)); return p.length ? p : a.filter((x) => cocok(kata, f(x), true)); };
+export const saringNama = (kata, a, f) => { if (!kata.length) return []; const p = a.filter((x) => cocok(kata, f(x), false)); return p.length ? p : a.filter((x) => cocok(kata, f(x), true)); };
 const terapisDari = (q, wajibPenanda) => { const T = daftarTerapis(); const cari = (w) => T.find((t) => kataNama(t.nama).some((x) => x.length > 2 && (x === w || (w.length > 3 && x.length > 3 && jarak(w, x) <= 1)))); const m = q.match(/\b(?:dengan|sama|oleh|terapis)\s+(?:terapis |kak |mbak |mas |pak |bu )?([a-z]{3,})/); const a = m && cari(m[1]); if (a) return { id: a.id, kata: m[1] }; if (wajibPenanda) return null; for (const w of q.replace(ISI, ' ').split(' ')) if (w.length > 2) { // "jadi" bukan terapis Adi
     const t = cari(w); if (t) return { id: t.id, kata: w }; } return null; };
 const janjiAktif = async () => (await booking(hariIni())).filter((a) => a.status !== 'cancelled');
@@ -81,9 +83,9 @@ const lengkapi = async (r) => {
   if (!di.length) return tanyaLagi({ ...r, jam: null }, `Jam ${jamUcap(r.jam)} tidak kosong. ${hr} yang kosong jam ${daftar(unik.map(jamUcap), 5)}. Jam berapa?`, unik.map((j) => ({ label: jamUcap(j), isi: { jam: j } })));
   if (di.length > 1 && r.aksi === 'pindah') di = di.filter((s) => s.id === r.janji.therapist_id).concat(di).slice(0, di.some((s) => s.id === r.janji.therapist_id) ? 1 : di.length);
   if (di.length > 1) return tanyaLagi(r, `Jam ${jamUcap(r.jam)} yang kosong: ${daftar(di.map((s) => s.terapis), 5)}. Dengan siapa?`, di.map((s) => ({ label: s.terapis, isi: { terapis: s.id } })));
-  const s = di[0]; const n = { ...r, tahap: 'yakin', terapis: s.id, menit: s.menit };
-  if (r.aksi === 'buat') return { ucap: `Jadwalkan *${r.pasien.nama}*, ${waktu(r.tgl, r.jam)} dengan ${s.terapis}?`, rencana: n };
-  return { ucap: `Pindahkan *${r.janji.nama}* dari ${tglUcap(r.janji.tgl)} jam ${jamUcap(r.janji.jam)} ke ${waktu(r.tgl, r.jam)}${s.id === r.janji.therapist_id ? `, tetap dengan ${s.terapis}` : `, terapisnya berganti ke ${s.terapis}`}?`, rencana: n };
+  const s = di[0]; const n = { ...r, tahap: 'yakin', terapis: s.id, menit: s.menit }; const pendek = s.jam === '14:30' && s.menit === 60 ? ' Jam ini hanya untuk satu keluhan.' : '';
+  if (r.aksi === 'buat') return { ucap: `Jadwalkan *${r.pasien.nama}*, ${waktu(r.tgl, r.jam)} dengan ${s.terapis}?${pendek}`, rencana: n };
+  return { ucap: `Pindahkan *${r.janji.nama}* dari ${tglUcap(r.janji.tgl)} jam ${jamUcap(r.janji.jam)} ke ${waktu(r.tgl, r.jam)}${s.id === r.janji.therapist_id ? `, tetap dengan ${s.terapis}` : `, terapisnya berganti ke ${s.terapis}`}?${pendek}`, rencana: n };
 };
 
 export const jalankan = async (r, siapa) => {
@@ -99,7 +101,10 @@ export const jalankan = async (r, siapa) => {
   else ({ error: e } = await deleteAppointment(r.janji.id));
   if (e) return { ucap: `${NAMA[r.aksi]} gagal. ${/bentrok|overlap/i.test(e.message || '') ? 'Slotnya baru saja terisi.' : 'Coba lagi.'}`, rencana: null, galat: true };
   clearSlotsByDateCache(); window.dispatchEvent(new CustomEvent('k-jadwal-berubah'));
-  const n = r.pasien?.nama || r.janji.nama;
+  const n = r.pasien?.nama || r.janji.nama; const L = r.janji; catatUbah({ jenis: r.aksi, balikkan: async () => { // kebalikannya, untuk "batalkan yang barusan"
+    if (r.aksi === 'batal' || r.aksi === 'hapus') return lengkapi({ aksi: 'buat', tahap: 'isi', pasien: { id: L.patient_id || null, nama: L.nama }, tgl: L.tgl, jam: L.jam, terapis: L.therapist_id });
+    const j = (await booking(r.tgl, r.tgl)).find((x) => x.status !== 'cancelled' && (L ? x.id === L.id : x.jam === r.jam && x.therapist_id === r.terapis && x.nama === n)); if (!j) return { ucap: 'Booking itu sudah tidak ada atau sudah berubah.', rencana: null };
+    return lengkapi(L ? { aksi: 'pindah', tahap: 'isi', janji: j, tgl: L.tgl, jam: L.jam, terapis: L.therapist_id } : { aksi: 'batal', tahap: 'isi', janji: j }); } });
   if (r.aksi === 'buat') return { ucap: `Sudah. *${n}* dijadwalkan ${waktu(r.tgl, r.jam)}.${r.pasien.id ? '' : ' Nomor teleponnya belum ada, lengkapi di kalender.'}`, rencana: null };
   if (r.aksi === 'pindah') return { ucap: `Sudah. *${n}* pindah ke ${waktu(r.tgl, r.jam)}.`, rencana: null };
   return { ucap: r.aksi === 'batal' ? `Sudah. Booking *${n}* dibatalkan.` : `Sudah. Booking *${n}* dihapus.`, rencana: null };
@@ -114,7 +119,7 @@ const baca = (q, r) => { // isi rencana dari kalimat
 };
 
 const olah = async (q, r, siapa) => {
-  const z = await izin(q, r, siapa); if (z) return z; if (r?.izin) r = null;
+  const u = r?.izin ? null : await ubah(q, r, siapa); if (u) return u; const z = r?.lain ? null : await izin(q, r, siapa); if (z) return z; if (r?.izin || r?.lain) r = null;
   if (r) {
     const tolak = TIDAK.test(q); const ralat = tolak && baca(q, r); const adaRalat = ralat && ['tgl', 'jam', 'terapis'].some((x) => ralat[x] && ralat[x] !== r[x]);
     if ((tolak && !adaRalat) || / (tidak jadi|ga jadi|gak jadi|nggak jadi) /.test(q) || (r.aksi !== 'batal' && /^ (ya |oke )?(batal|batalkan|cancel)( saja| aja| dong| deh)? $/.test(q)) || mauSelesai(q)) return { ucap: 'Baik, tidak jadi.', rencana: null };
@@ -136,22 +141,24 @@ const olah = async (q, r, siapa) => {
 };
 
 // Setiap permintaan yang mengubah data berakhir dengan pertanyaan ini: disetujui, diubah, atau dibatalkan. Jawabannya bisa diucapkan atau diketuk.
-const MEMBATALKAN = ['batal', 'batalIzin'];
+const MEMBATALKAN = ['batal', 'batalIzin', 'hapusLibur', 'follow'];
 export const PILIH = (r) => (r.aksi === 'hapus' ? 'Sebut "ya, hapus", "ubah", atau "tidak jadi".' : `Setuju, ubah, atau ${MEMBATALKAN.includes(r.aksi) ? 'tidak jadi' : 'batal'}?`);
+export const siapkan = (h) => minta(h);
 const minta = (h) => {
   const r = h?.rencana; if (!r || !['yakin', 'tamu'].includes(r.tahap)) return h; const t = PILIH(r);
   return { ...h, ucap: h.ucap.endsWith(t) ? h.ucap : `${h.ucap} ${t}`, tombol: [r.aksi === 'hapus' ? 'Ya, hapus' : 'Setuju', 'Ubah', r.aksi === 'hapus' || MEMBATALKAN.includes(r.aksi) ? 'Tidak jadi' : 'Batal'], bahaya: r.aksi === 'hapus' };
 };
 const UBAH = /^ (?:ya |oke |mau |saya |tolong |bukan |tidak )*(?:ubah|ganti|gantikan|koreksi|revisi|edit|ralat)(?: dulu| saja)*(?= )/;
-const lanjut = (r) => (r.izin ? lanjutIzin(r) : lengkapi(r));
+const lanjut = (r) => (r.izin ? lanjutIzin(r) : r.lain ? lanjutUbah(r) : lengkapi(r));
 const tanyaUbah = (r) => {
   if (r.tahap === 'tamu') return lengkapi({ ...r, tahap: 'isi', cari: null }); if (r.aksi === 'batal' || r.aksi === 'hapus') return lengkapi({ aksi: r.aksi, tahap: 'isi' }); if (r.aksi === 'batalIzin') return lanjutIzin({ izin: true, aksi: r.aksi, tahap: 'isi' });
-  return { ucap: `Apa yang diubah: ${r.izin ? 'hari atau jam' : r.aksi === 'buat' ? 'pasien, hari, jam, atau terapis' : 'hari, jam, atau terapis'}?`, rencana: { ...r, tahap: 'isi', nomor: false, ubah: true } };
+  return { ucap: `Apa yang diubah: ${r.lain ? PERTANYAAN_UBAH[r.aksi] : r.izin ? 'hari atau jam' : r.aksi === 'buat' ? 'pasien, hari, jam, atau terapis' : 'hari, jam, atau terapis'}?`, rencana: { ...r, tahap: 'isi', nomor: false, ubah: true } };
 };
 // "ubah", "ubah jamnya", "ganti jadi jam 9", "ganti pasiennya jadi Siti". Mengembalikan { h } bila sudah terjawab, atau { q, r } untuk diteruskan.
 const koreksi = async (q, r) => {
   const m = UBAH.test(q); if (!m && !r.ubah) return { q, r }; let s = ` ${q.replace(UBAH, '').trim()} `; if (!s.trim()) return { h: await tanyaUbah(r) };
   if (m && /\b(jadwal|booking)\b/.test(s) && kataSisa(s).length && !['batal', 'hapus'].includes(r.aksi)) return { q, r }; // perintah baru untuk pasien lain
+  if (r.lain) return { q: s.replace(/^ (nama |nama pasien|pasien|terapis|fisio|hari|tanggal|waktu)(nya)? (jadi |menjadi |ke )?/, ' ').replace(/^ (jam|pukul)(nya)? (jadi|menjadi|ke) (?=\d|setengah)/, ' jam '), r: { ...r, ubah: false, tahap: 'isi' } };
   let n = { ...r, ubah: false, tahap: 'isi' }; if (m && ['batal', 'hapus'].includes(r.aksi)) n = { aksi: r.aksi, tahap: 'isi' }; if (m && r.aksi === 'batalIzin') n = { izin: true, aksi: r.aksi, tahap: 'isi' };
   s = s.replace(/^ (jam|pukul)(nya)? (jadi|menjadi|ke) (?=\d|setengah)/, ' jam ').replace(/^ (tanggal|hari)(nya)? (jadi|menjadi|ke) /, ' ').replace(/^ (terapis|fisio)(nya)? (jadi|menjadi|ke) /, ' terapis '); const b = s.match(/^ (pasien|nama|hari|tanggal|jam|pukul|waktu|terapis|fisio)(?:nya)?(?: (?:jadi|menjadi|ke))? (.*)$/);
   if (b && /pasien|nama/.test(b[1]) && !r.izin) { n = { ...n, pasien: null, janji: null, cari: null }; return b[2].trim() ? { q: ` ${b[2].trim()} `, r: n } : { h: await lengkapi(n) }; }
@@ -163,7 +170,7 @@ const koreksi = async (q, r) => {
 export const perintah = async (teks, r, siapa) => {
   let q = rapi(teks); await muatDasar(); if (!r) return minta(await olah(q, null, siapa));
   // "Batalkan" saat ditanya soal pembatalan bisa berarti dua hal, jadi ditanya lagi.
-  if (r.tahap === 'yakin' && MEMBATALKAN.includes(r.aksi) && /^ (batal|batalkan|cancel)( saja| dong| deh)? $/.test(q)) return minta({ ucap: `${r.izin ? 'Izinnya' : 'Bookingnya'} dibatalkan?`, rencana: r });
+  if (r.tahap === 'yakin' && MEMBATALKAN.includes(r.aksi) && /^ (batal|batalkan|cancel)( saja| dong| deh)? $/.test(q)) return minta({ ucap: r.lain ? 'Lanjutkan?' : `${r.izin ? 'Izinnya' : 'Bookingnya'} dibatalkan?`, rencana: r });
   if (r.ubah || ['yakin', 'tamu'].includes(r.tahap)) { const k = await koreksi(q, r); if (k.h) return minta(k.h); q = k.q; r = k.r; }
   return minta(await olah(q, r, siapa));
 };

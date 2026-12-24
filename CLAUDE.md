@@ -76,12 +76,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Perintah suara (akun owner)
 
-- Semua di `src/suara/`; hanya dimuat di `/owner/...` untuk **owner Kaffah** (`KAFFAH_CLINIC_ID`), klinik lain tidak. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan dasar, `bank.js` bank pertanyaan, `aksi.js` booking), suara memakai kemampuan browser.
-- Pertanyaan baru ditambahkan di `bank.js`: pola dan jawaban di `BANK`, contohnya di `DAFTAR` (tampil dan bisa diketuk di aplikasi). Semua contoh di `DAFTAR` wajib terjawab.
+- Semua di `src/suara/`; hanya dimuat di `/owner/...` untuk **owner Kaffah** (`KAFFAH_CLINIC_ID`), klinik lain tidak. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan dasar, `bank.js` dan `tanya.js` bank pertanyaan, `aksi.js` booking, `izin.js` izin pemilik, `ubah.js` jam kerja, libur terapis lain, panggilan, follow-up), suara memakai kemampuan browser.
+- Semua ucapan masuk lewat `tanggapi` di `obrol.js`: sambungan obrolan ("ulangi", "lebih singkat", "bukan, maksud saya") → perintah → pertanyaan.
+- Jawaban boleh membawa `rinci` (daftar yang tampil di layar, tidak dibacakan). Kalimat yang dibacakan tetap pendek.
+- Pertanyaan baru ditambahkan di `tanya.js` (`TANYA`, diperiksa lebih dulu) atau `bank.js` (`BANK`), contohnya di `DAFTAR` (`bank.js`) (tampil dan bisa diketuk di aplikasi). Semua contoh di `DAFTAR` wajib terjawab.
 - `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
 - Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
 - Ragam ucapan (logat, "-nya", "batalin", salah dengar, angka) disamakan dulu di `bahasa.js`; kata baru ditambahkan di sana, bukan di tiap aturan. Kata pelengkap yang boleh diabaikan ada di `ISIAN` (`lokal.js`).
-- Izin owner sebagai terapis (`izin.js`) mengikuti aturan `/izin` Telegram (`tg_izin_apply`) dan hanya untuk dirinya sendiri; ubah salah satu, samakan yang lain.
+- Izin owner sebagai terapis (`izin.js`) mengikuti aturan `/izin` Telegram (`tg_izin_apply`) dan hanya untuk dirinya sendiri; ubah salah satu, samakan yang lain. Libur terapis lain di `ubah.js` memakai `leave_type` `other`/`personal`/`sick`, tidak pernah `weekly_off` atau `annual`.
+- Setoran tunai tidak bisa dicatat lewat suara: hanya admin, wajib foto bukti. Jangan dibuatkan jalan pintas.
+- Setiap perubahan baru lewat suara memanggil `catatUbah` (`terakhir.js`) dengan kebalikannya, supaya "batalkan yang barusan" bekerja.
 - Kalimat yang dikenali didokumentasikan untuk pemilik di `docs/PERINTAH_SUARA.html` dan `.pdf` (dicetak dari HTML itu); perbarui keduanya bila daftar berubah.
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.

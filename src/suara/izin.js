@@ -1,4 +1,4 @@
-// Izin terapis milik owner lewat suara: catat dan batalkan. Tanpa AI, dan hanya untuk dirinya sendiri.
+// Izin terapis milik owner lewat suara: catat dan batalkan. Tanpa AI. Libur terapis lain dicatat di ubah.js; membatalkannya di sini (r.untuk).
 // Aturannya sama dengan /izin di Telegram (tg_izin_apply): satu baris per jam praktik, atau satu baris seharian bila semua jam dipilih.
 // Slot kalender diperbarui trigger database. Booking yang sudah ada tidak ikut pindah, jadi selalu disebutkan.
 import { supabase } from '@/lib/customSupabaseClient';
@@ -6,6 +6,7 @@ import { clearSlotsByDateCache } from '@/lib/slotsByDate';
 import { hariIni, jamKini, geser, daftarTerapis, slots, booking, izinTerapis } from './data';
 import { tglUcap, hariUcap, daftar, jamUcap, terapisPemilik, diri } from './lokal';
 import { bacaJam, jawabYa, tanggal, intiTanya, kenaliBooking, PILIH } from './aksi';
+import { catatUbah } from './terakhir';
 
 const BLN = 'januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember';
 const SEHARI = /\b(seharian|sehari( penuh)?|1 hari( penuh)?|full( day)?|sepanjang hari|semua (jam|jadwal|slot)(nya)?|semuanya|keduanya|2-duanya)\b/;
@@ -24,7 +25,7 @@ const kenali = (q, aku) => {
 
 const satuTgl = (q) => { const d = tanggal(q); if (d?.tgl) return d.tgl; return !d && /\b(pagi|siang|sore|malam) ini\b/.test(q) ? hariIni() : null; };
 // "besok", "tanggal 5 sampai 7 januari", "3 hari mulai senin". Rentang jam ("jam 5 sampai 7") bukan rentang tanggal.
-const bacaTgl = (q) => {
+export const bacaTgl = (q) => {
   const m = q.match(/^(.*?) (?:sampai|hingga|sampe)(?: dengan)? (.*)$/);
   if (m && !/\b(jam|pukul)\b|\d:\d/.test(q) && !/\d (pagi|siang|sore|malam)\b/.test(q)) {
     const bl = m[2].match(new RegExp(`\\b(${BLN})\\b`))?.[1]; const a = satuTgl(` ${bl ? m[1].replace(/(\d{1,2})\s*$/, `$1 ${bl}`) : m[1]} `); let b = satuTgl(` ${m[2].replace(/^(\d{1,2})(?= *$)/, 'tanggal $1')} `);
@@ -35,7 +36,7 @@ const bacaTgl = (q) => {
   if (t) return { tgl: t, akhir: n > 1 ? geser(t, n - 1) : t }; return tanggal(sisa) ? { salah: true } : null;
 };
 // Mengembalikan 'semua', saringan slot, atau null bila jamnya belum disebut.
-const bacaWaktu = (q) => {
+export const bacaWaktu = (q) => {
   if (SEHARI.test(q)) return 'semua';
   const jam = (t) => bacaJam(t) || bacaJam(`jam ${t.trim()}`); const irisan = (a, b) => (s) => s.jam < b && s.akhir > a; const adaJam = /\b(jam|pukul)\b|\d:\d|\d (pagi|siang|sore|malam)\b/.test(q);
   if (adaJam) {
@@ -47,9 +48,9 @@ const bacaWaktu = (q) => {
   const w = q.match(/\b(pagi|siang|sore|malam)\b/)?.[1]; const [a, b] = { pagi: ['00:00', '11:00'], siang: ['11:00', '15:00'], sore: ['15:00', '18:00'], malam: ['18:00', '24:00'] }[w] || []; return a ? (s) => s.jam >= a && s.jam < b : null;
 };
 
-const hari = (a, b = a) => (a === b ? `${hariUcap(a)} ${tglUcap(a)}` : `${tglUcap(a)} sampai ${tglUcap(b)}`);
-const tanya = (r, ucap, pilihan = []) => ({ ucap, rencana: { ...r, tahap: 'isi', nomor: pilihan.length > 0 }, pilihan, nomor: pilihan.length > 0 });
-const selesai = (ucap, galat) => ({ ucap, rencana: null, galat });
+export const hari = (a, b = a) => (a === b ? `${hariUcap(a)} ${tglUcap(a)}` : `${tglUcap(a)} sampai ${tglUcap(b)}`);
+export const tanya = (r, ucap, pilihan = []) => ({ ucap, rencana: { ...r, tahap: 'isi', nomor: pilihan.length > 0 }, pilihan, nomor: pilihan.length > 0 });
+export const selesai = (ucap, galat) => ({ ucap, rencana: null, galat });
 const pasien = (b, r) => daftar(b.map((x) => `${x.nama}${r.akhir === r.tgl ? '' : ` ${tglUcap(x.tgl)}`} jam ${jamUcap(x.jam)}`), 4);
 
 // Jam praktik yang masih bisa diliburkan (yang sudah izin atau sudah lewat tidak dihitung).
@@ -73,29 +74,31 @@ const susun = async (r, aku) => {
 };
 const catat = async (r, aku, siapa) => {
   const dasar = { therapist_id: aku.id, start_date: r.tgl, end_date: r.akhir, reason: `${r.sakit ? 'Sakit' : 'Izin Pribadi'} - via Suara`, leave_type: r.sakit ? 'sick' : 'personal', created_by: siapa?.id || null };
-  const { error } = await supabase.from('therapist_time_off').insert((r.pilih || [null]).map((s) => ({ ...dasar, start_time: s ? `${s.jam}:00` : null, end_time: s ? `${s.akhir}:00` : null })));
+  const { data, error } = await supabase.from('therapist_time_off').insert((r.pilih || [null]).map((s) => ({ ...dasar, start_time: s ? `${s.jam}:00` : null, end_time: s ? `${s.akhir}:00` : null }))).select('id');
   if (error) return selesai('Izin gagal dicatat. Coba lagi.', true); segarkan();
+  const baris = (r.pilih || [null]).map((x, i) => ({ id: data?.[i]?.id, dari: r.tgl, sampai: r.akhir, jam: x?.jam || null, akhir: x?.akhir || null })); if (baris.every((x) => x.id)) catatUbah({ jenis: 'izin', balikkan: () => pilihBatal({ izin: true, aksi: 'batalIzin', baris }, aku) });
   return selesai(`Sudah. Izin ${r.kapan} dicatat.${r.kena.length ? ` Masih ada *${r.kena.length} booking* yang perlu dipindah: ${pasien(r.kena, r)}.` : ''}`);
 };
-const segarkan = () => { clearSlotsByDateCache(); window.dispatchEvent(new CustomEvent('k-jadwal-berubah')); };
+export const segarkan = () => { clearSlotsByDateCache(); window.dispatchEvent(new CustomEvent('k-jadwal-berubah')); };
 
 // Izin yang sama tanggalnya dianggap satu, kecuali jamnya disebut.
 const pilihBatal = async (r, aku) => {
   let a = r.baris; if (!a) {
-    a = (await izinTerapis(aku.id, hariIni())).filter((x) => ['personal', 'sick'].includes(x.jenis)); if (!a.length) return selesai('Tidak ada izin yang bisa dibatalkan.');
+    a = (await izinTerapis(aku.id, hariIni())).filter((x) => ['personal', 'sick', ...(r.untuk ? ['other'] : [])].includes(x.jenis)); if (!a.length) return selesai(`Tidak ada izin${r.untuk ? ` ${r.untuk.nama}` : ''} yang bisa dibatalkan.`);
     if (r.tgl) { const b = a.filter((x) => x.dari <= r.akhir && x.sampai >= r.tgl); if (!b.length) return selesai(`Tidak ada izin ${hari(r.tgl, r.akhir)}. Yang ada: ${daftar([...new Set(a.map((x) => hari(x.dari, x.sampai)))], 3)}.`); a = b; }
     if (typeof r.waktu === 'function') { const b = a.filter((x) => x.jam && r.waktu(x)); if (!b.length) return selesai('Tidak ada izin di jam itu.'); a = b; }
     const g = {}; for (const x of a) (g[`${x.dari} ${x.sampai}`] ||= []).push(x); const k = Object.values(g); if (k.length > 6) return tanya(r, `Ada *${k.length} izin*. Sebut tanggalnya.`); if (k.length > 1) return tanya(r, `Ada *${k.length} izin*. Sebut nomornya.`, k.map((b) => ({ label: labelIzin(b), isi: { baris: b } }))); a = k[0];
   }
-  return { ucap: `Batalkan izin *${labelIzin(a)}*? Jadwalnya akan dibuka lagi untuk booking.`, rencana: { ...r, baris: a, tahap: 'yakin' } };
+  return { ucap: `Batalkan izin${r.untuk ? ` ${r.untuk.nama}` : ''} *${labelIzin(a)}*? Jadwalnya akan dibuka lagi untuk booking.`, rencana: { ...r, baris: a, tahap: 'yakin' } };
 };
 export const labelIzin = (b) => `${hari(b[0].dari, b[0].sampai)} ${b.some((x) => !x.jam) ? 'seharian' : `jam ${daftar(b.map((x) => jamUcap(x.jam)), 6)}`}`;
 const batalkan = async (r) => {
   const { data, error } = await supabase.from('therapist_time_off').delete().in('id', r.baris.map((x) => x.id)).select('id'); if (error) return selesai('Izin gagal dibatalkan. Coba lagi.', true); if (!data?.length) return selesai('Izin itu sudah tidak ada.');
-  segarkan(); return selesai(`Sudah. Izin ${labelIzin(r.baris)} dibatalkan.`);
+  segarkan(); const b = r.baris; if (!r.untuk) catatUbah({ jenis: 'batalIzin', balikkan: () => susun({ izin: true, aksi: 'izin', tahap: 'isi', tgl: b[0].dari, akhir: b[0].sampai, sakit: b[0].jenis === 'sick', waktu: b.some((x) => !x.jam) ? 'semua' : (s) => b.some((x) => x.jam === s.jam) }, terapisPemilik()) });
+  return selesai(`Sudah. Izin${r.untuk ? ` ${r.untuk.nama}` : ''} ${labelIzin(b)} dibatalkan.`);
 };
 
-export const lanjutIzin = (r) => (r.aksi === 'izin' ? susun : pilihBatal)(r, terapisPemilik());
+export const lanjutIzin = (r) => (r.aksi === 'izin' ? susun : pilihBatal)(r, r.untuk || terapisPemilik());
 const isiDari = (q, r) => {
   const n = { ...r }; const d = bacaTgl(q); if (d?.salah) n.salah = true; else if (d) { n.tgl = d.tgl; n.akhir = d.akhir; n.salah = false; } const w = bacaWaktu(q); if (w) n.waktu = w;
   if (/\b(sakit|berobat)\b/.test(q)) n.sakit = true; if (/\bcuti\b/.test(q)) n.cuti = true; return n;
@@ -112,6 +115,6 @@ export const izin = async (teks, r, siapa) => {
     const n = isiDari(/^ \d{1,2} $/.test(q) && lama.tgl ? ` jam${q}` : q, lama); if (n.tgl !== lama.tgl || n.akhir !== lama.akhir || n.waktu !== lama.waktu || n.sakit !== lama.sakit) return lanjut({ ...n, baris: null, pilihan: null });
     const h = await lanjut({ ...lama }); return { ...h, ucap: lama.tahap === 'yakin' ? PILIH(lama) : `Belum jelas. ${intiTanya(h.ucap)}` };
   }
-  if (!baru) return null; if (!aku) return selesai('Profil terapis Anda tidak ditemukan.'); if (orangLain(q, aku)) return selesai('Lewat suara hanya bisa izin untuk Anda sendiri. Terapis lain lewat menu izin terapis.');
-  return lanjut(isiDari(q, { izin: true, aksi: baru, tahap: 'isi' }));
+  if (!baru) return null; const untuk = orangLain(q, aku); if (untuk && baru !== 'batalIzin') return null; if (!aku && !untuk) return selesai('Profil terapis Anda tidak ditemukan.');
+  return lanjut(isiDari(q, { izin: true, aksi: baru, tahap: 'isi', untuk }));
 };

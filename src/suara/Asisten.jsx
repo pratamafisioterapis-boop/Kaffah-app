@@ -6,7 +6,8 @@ import { punyaTelinga, dengar, ucapkan, diam, bukaMulut } from './indera';
 import { lupakan, muatDasar, setKlinik } from './data';
 import { jawabLokal, belumPaham, lupaTopik, setPemilik, sapa, panggilan } from './lokal';
 import { CONTOH_UTAMA, CONTOH_TANYA } from './bank';
-import { perintah, intiTanya, mauSelesai } from './aksi';
+import { intiTanya, mauSelesai } from './aksi';
+import { tanggapi } from './obrol';
 import './suara.css';
 
 const LABEL = { diam: 'Bicara', dengar: 'Selesai bicara', pikir: 'Hentikan', bicara: 'Potong dan bicara' };
@@ -26,7 +27,7 @@ const Asisten = () => {
 
   // Tampilkan + bacakan, lalu mendengar lagi. Pilihan bernomor ikut dibacakan supaya cukup dijawab nomornya.
   const bacakan = useCallback(async (h, no) => {
-    r.rencana = h.rencana ? { ...h.rencana, pilihan: h.pilihan } : null; r.ucap = h; const ucap = sapa(h.ucap); setP({ teks: ucap, daftar: h.nomor ? h.pilihan : null, contoh: h.contoh, galat: h.galat, tombol: h.tombol, bahaya: h.bahaya }); setK('bicara'); let bunyi = true;
+    r.rencana = h.rencana ? { ...h.rencana, pilihan: h.pilihan } : null; r.ucap = h; if (!h.takPaham && !h.galat) r.jawab = h; const ucap = sapa(h.ucap); setP({ teks: ucap, daftar: h.nomor ? h.pilihan : null, rinci: h.rinci, contoh: h.contoh, galat: h.galat, tombol: h.tombol, bahaya: h.bahaya }); setK('bicara'); let bunyi = true;
     const kata = h.nomor ? `${ucap} ${h.pilihan.map((c, i) => `Nomor ${i + 1}, ${c.label}.`).join(' ')}` : ucap;
     try { await ucapkan(kata); } catch (e) { bunyi = false; if (e?.code !== 'viewer_stopped') await jeda(Math.min(1200 + kata.length * 45, 7000)); }
     if (no !== r.kerja) return; if (h.nav) r.nav(h.nav);
@@ -51,12 +52,12 @@ const Asisten = () => {
     try {
       if (!n && mauSelesai(t)) { bacakan({ ucap: 'Sama-sama.', akhir: true }, no); return; }
       setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama);
-      const cari = async () => { let h = (await perintah(t, n, r.siapa)) || (await jawabLokal(t)); for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } return h; };
+      const cari = async () => { let h = await tanggapi(t, n, r.siapa, r.jawab); for (const x of lain) { if (h || !kini()) break; h = await jawabLokal(x); } return h; };
       const h = await Promise.race([cari(), new Promise((_, gagal) => { batas = setTimeout(() => gagal(new Error('terlalu lama')), 25000); })]); await usai(); if (!kini()) return; // dugaan lain hanya untuk pertanyaan, tidak untuk mengubah jadwal
       // Tiga kali berturut-turut tidak paham biasanya suara sekitar, jadi berhenti mendengar.
       r.bingung = h ? 0 : r.bingung + 1; const berhenti = r.bingung > 2; if (berhenti) r.bingung = 0;
       bacakan(h || { ...belumPaham(t), akhir: berhenti }, no);
-    } catch (e) { await usai(); if (!kini()) return; console.warn('suara', e); bacakan({ ucap: r.menyimpan ? 'Koneksi terputus. Cek dulu di kalender booking.' : 'Data gagal dimuat. Coba lagi.', galat: true }, no); }
+    } catch (e) { await usai(); if (!kini()) return; console.warn('suara', e); bacakan({ ucap: r.menyimpan ? 'Koneksi terputus. Cek dulu apakah sudah tersimpan.' : 'Data gagal dimuat. Coba lagi.', galat: true }, no); }
     finally { clearTimeout(batas); usai(); if (kini()) r.menyimpan = false; }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,6 +72,7 @@ const Asisten = () => {
         if (/service-not|audio-capture|language-not/.test(a)) { bacakan({ ucap: TANPA_MIK, contoh: CONTOH_TANYA }, no); return; }
         if (/not-allowed/.test(a)) { bacakan({ ucap: 'Mikrofon belum diizinkan. Izinkan di pengaturan browser, lalu ketuk lagi.', akhir: true }, no); return; }
         if (a === 'network') { bacakan({ ucap: 'Pengenal suara butuh internet. Coba lagi.', galat: true }, no); return; }
+        if (!r.rencana && lanjut && r.ucap?.rinci) { setK('diam'); redup(45000); return; } // rinciannya dibiarkan terbuka untuk dibaca
         if (!r.rencana) { tutup(); return; } r.sepi += 1; if (r.sepi > 1) { r.sepi = 0; bacakan({ ucap: 'Baik, tidak jadi.', akhir: true }, no); return; }
         bacakan({ ...r.ucap, ucap: intiTanya(r.ucap.ucap) }, no); },
     });
@@ -81,7 +83,7 @@ const Asisten = () => {
   const lihatDaftar = () => { lepas(); setP({ teks: 'Ketuk pertanyaan, atau ucapkan.', contoh: punyaTelinga() ? CONTOH_UTAMA : CONTOH_TANYA }); setK('diam'); redup(60000); };
   const ketukRef = useRef(ketuk); ketukRef.current = ketuk;
   useEffect(() => () => { lepas(); }, [lepas]);
-  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
+  useEffect(() => { const f = () => { setKlinik(r.siapa.klinik); setPemilik(r.siapa.nama); if (!document.querySelector('.ts')) { lupakan(); lupaTopik(); r.bingung = 0; r.jawab = null; } muatDasar().catch(() => {}); ketukRef.current(); }; window.addEventListener('k-suara', f); return () => window.removeEventListener('k-suara', f); }, [r]);
   // Bola hanya ada selama percakapan; saat pergi diberi waktu untuk mengecil dulu.
   const aktif = k !== 'diam' || !!p;
   useEffect(() => { if (aktif) { setHadir(true); document.documentElement.dataset.ksuara = ''; return undefined; } delete document.documentElement.dataset.ksuara; const t = setTimeout(() => setHadir(false), 320); return () => clearTimeout(t); }, [aktif]);
@@ -95,6 +97,7 @@ const Asisten = () => {
           <p data-tanya={p.tanya} data-galat={p.galat}>{pecah(p.teks)}</p>
           {p.cek && <p>{p.cek}</p>}
           {p.daftar && <ol>{p.daftar.map((c) => <li key={c.label}>{c.label}</li>)}</ol>}
+          {p.rinci && <ul>{p.rinci.map((x, i) => <li key={`${i}${x}`}>{pecah(x)}</li>)}</ul>}
           {p.awal && <button type="button" className="ts-daftar" onClick={lihatDaftar}>Lihat daftar pertanyaan</button>}
           {p.contoh?.map((g) => <section key={g.grup || 'acak'}>{g.grup && <h3>{g.grup}</h3>}{g.isi.map((t) => <button type="button" key={t} onClick={() => tanya(t)}>{t}</button>)}</section>)}
           {p.ucap && <p data-tanya>{p.ucap}</p>}
