@@ -20,6 +20,7 @@ import DatePicker from '@/components/DatePicker';
 import {
     generateNextRM,
     generateNickname,
+    isCustomNickname,
     parseBirthDate,
     formatBirthDateDisplay,
     calculateAge
@@ -183,7 +184,8 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         if (isOpen) {
             setErrors({});
             setShowDeleteConfirm(false);
-            setNicknameManuallyEdited(false);
+            // Panggilan yang bukan hasil otomatis dianggap diisi admin: jangan disusun ulang saat form dibuka.
+            setNicknameManuallyEdited(mode === 'edit' && isCustomNickname(patient));
             setKtpFile(null);
             setKtpPath(mode === 'edit' && patient ? (patient.ktp_photo_path || null) : null);
             fetchOptions();
@@ -459,6 +461,12 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 createdPatient = created;
                 toast({ title: 'Data pasien baru berhasil disimpan.' });
             } else {
+                // Panggilan hanya dikirim bila diubah di form ini, supaya form dengan data lama
+                // tidak menimpa panggilan yang baru saja diisi di tempat lain.
+                if (payload.nickname === (patient.nickname || '')) {
+                    delete payload.nickname;
+                    delete payload.nickname_custom;
+                }
                 const { error } = await updatePatient(patient.id, payload);
                 if (error) throw error;
                 toast({ title: 'Data pasien berhasil diperbarui.' });
