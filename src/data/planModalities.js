@@ -1,3 +1,5 @@
+import { freqLabel } from '@/lib/exerciseFreq';
+
 // Pembantu checklist Plan SOAP. Pilihan modalitas/manual therapy (tabel plan_options)
 // dan exercise per diagnosa (diagnosis_exercise_plans, plan_exercises) diambil dari database.
 
@@ -36,7 +38,10 @@ export const buildPlanText = (data, phases, lib) => {
     if (supplies.length) lines.push(`Perlengkapan nebulizer: ${supplies.join(', ')}`);
   }
   const doseOf = (id) => data.exDose?.[id]?.trim() || lib[id].d;
-  const fmt = (id) => (doseOf(id) ? `${lib[id].n} (${doseOf(id)})` : lib[id].n);
+  const fmt = (id) => {
+    const rinci = [doseOf(id), freqLabel(data.exFreq?.[id])].filter(Boolean).join(', ');
+    return rinci ? `${lib[id].n} (${rinci})` : lib[id].n;
+  };
   const inPhase = new Set(phases.flat());
   const exLines = phases
     .map((ids, i) => {

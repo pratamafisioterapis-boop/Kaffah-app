@@ -1,5 +1,7 @@
 // Ringkasan pemulihan 1-2 halaman untuk dokter perujuk: kasus, fase, restriksi, tren pengukuran, program latihan.
 import { supabase } from '@/lib/customSupabaseClient';
+import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
+import { freqLabel } from '@/lib/exerciseFreq';
 import { latestPair, formatPostopAge, sideLabelsFor, episodeWords } from '@/lib/postop';
 
 const ACCENT = [11, 111, 164];
@@ -8,19 +10,18 @@ const MUTED = [75, 98, 114];
 const fmtNum = (n) => (n == null ? '-' : String(Number(Number(n).toFixed(2))));
 const dmy = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${y}`; };
 
-const exerciseIds = (pd) => {
-  const ex = pd?.exercises;
-  if (!ex || typeof ex !== 'object') return [];
-  return Object.keys(ex).filter((id) => ex[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '' }));
-};
+const exerciseIds = (pd) => programItemsOf(pd)
+  .map((i) => ({ id: i.id, dose: [i.dose, freqLabel(i.freq)].filter(Boolean).join(' · ') }));
 
-// Program latihan terbaru dari rekam medis sejak tanggal mulai kasus.
+// Program latihan terbaru sejak tanggal mulai kasus: home program bila itu yang berlaku, selain itu dari rekam medis.
 const loadProgram = async (episode) => {
+  const { data: running } = await getCurrentProgram(episode.patient_id);
   const { data: recs } = await supabase.from('medical_records').select('created_at, plan_data')
     .eq('patient_id', episode.patient_id).gte('created_at', `${episode.surgery_date}T00:00:00`)
     .order('created_at', { ascending: false }).limit(30);
-  const rec = (recs || []).find((r) => exerciseIds(r.plan_data).length > 0);
-  if (!rec) return { date: null, items: [] };
+  const rec = running?.source === 'home' ? { created_at: running.prescribed_at, plan_data: running.expired ? {} : running.plan_data }
+    : (recs || []).find((r) => exerciseIds(r.plan_data).length > 0);
+  if (!rec || !exerciseIds(rec.plan_data).length) return { date: null, items: [] };
   const items = exerciseIds(rec.plan_data);
   const { data: ex } = await supabase.from('plan_exercises').select('id, name').in('id', items.map((i) => i.id));
   const names = Object.fromEntries((ex || []).map((e) => [e.id, e.name]));

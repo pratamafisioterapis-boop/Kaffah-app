@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import ExerciseTimer from '@/components/portal/ExerciseTimer';
 import { isHoldExercise } from '@/lib/exerciseTimer';
 
-// Latihan di klinik saat sesi: program dari SOAP terbaru, dosis bisa diubah di sini (ikut mengubah SOAP),
+// Latihan di klinik saat sesi: program yang berlaku (SOAP atau home program), dosis bisa diubah di sini,
 // timer + video sama dengan portal pasien, hasilnya dicatat terpisah dari kepatuhan home program.
 // Skema: supabase/migrations/20261209140000_therapist_clinic_exercise_session.sql
 const ClinicExerciseSessionDialog = ({ open, onClose, patient }) => {
@@ -52,7 +52,7 @@ const ClinicExerciseSessionDialog = ({ open, onClose, patient }) => {
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan dosis', description: error.message }); return; }
     // Pengaturan timer manual dihapus di server; timer ikut dosis baru.
     setItems((prev) => prev.map((i) => (i.exercise_id === item.exercise_id ? { ...i, dose, timer: null } : i)));
-    toast({ title: 'Dosis disimpan', description: 'SOAP terbaru dan program di portal pasien ikut berubah.' });
+    toast({ title: 'Dosis disimpan', description: 'Program di portal pasien ikut berubah.' });
   };
 
   const finish = async (item, secs, fb) => {
@@ -76,12 +76,12 @@ const ClinicExerciseSessionDialog = ({ open, onClose, patient }) => {
         <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg max-h-[88vh] grid-cols-[minmax(0,1fr)] overflow-x-hidden overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 pr-6 text-left"><Dumbbell className="w-4 h-4 shrink-0" /><span className="min-w-0 break-words">Latihan sesi: {patient?.name}</span></DialogTitle>
-            <DialogDescription className="text-left">Mengubah dosis ikut mengubah SOAP dan portal pasien.</DialogDescription>
+            <DialogDescription className="text-left">Mengubah dosis ikut mengubah program di portal pasien.</DialogDescription>
           </DialogHeader>
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="animate-spin w-5 h-5" /></div>
           ) : items.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">Tambahkan latihan di Plan SOAP dulu.</p>
+            <p className="py-6 text-center text-sm text-slate-500">Tambahkan latihan di Plan SOAP atau Home Program dulu.</p>
           ) : (
             <ul className="space-y-3">
               {items.map((i) => {

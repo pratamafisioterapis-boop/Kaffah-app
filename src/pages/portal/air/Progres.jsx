@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import Sendi3D from '@/components/portal/sendi3d/Sendi3D';
-import { bagianTubuh, sisiKiri, ukuranTekuk } from '@/components/portal/sendi3d/bagian';
+import { bagianKeluhan, bagianTubuh, sisiKiri, ukuranTekuk } from '@/components/portal/sendi3d/bagian';
 import { KATA, tinta, warnaAir } from './air';
 import { cap, fmtDate, fmtVal, journeyOf, PHASES } from './data';
 
 const Tubuh = ({ data }) => {
   const po = data.postop, kini = (data.progress?.history || []).find((x) => x.is_current)?.label;
-  const bagian = useMemo(() => bagianTubuh(po?.procedure_name, kini, data.home?.complaint), [po, kini, data.home]);
-  const ukur = ukuranTekuk(po, bagian), kiri = sisiKiri(po, kini, data.home?.complaint);
+  const bagian = useMemo(() => bagianKeluhan(data.progress?.area, po?.procedure_name, kini, data.home?.complaint), [po, kini, data.home, data.progress]);
+  const ukur = ukuranTekuk(po, bagian), kiri = sisiKiri(po, kini, data.home?.complaint, bagian?.area);
   const sesi = useMemo(() => (data.progress?.entries || []).filter((e) => e.vas != null), [data.progress]);
   // satu bingkai = satu pengukuran tekuk, atau satu sesi bernilai nyeri
   const bingkai = useMemo(() => (ukur ? ukur.points.filter((p) => p.op != null).map((p) => ({ d: p.d, sudut: Number(p.op), sehat: p.contra == null ? null : Number(p.contra), nyeri: [...sesi].reverse().find((e) => e.date <= p.d)?.vas ?? null }))
@@ -28,7 +28,7 @@ const Tubuh = ({ data }) => {
       <Sendi3D bagian={bagian} kiri={kiri} sudut={b.sudut} sehat={sehat} nyeri={b.nyeri ?? 0} tinggi={300}
         label={b.sudut != null ? `Gambar anatomi ${nama} menekuk ${fmtVal(b.sudut)} derajat` : `Gambar anatomi ${nama}, nyeri ${b.nyeri} dari 10`} />
       <div className="legenda">
-        {b.sudut != null && <span><i className="biru" />Sekarang bisa menekuk</span>}{sehat != null && <span><i className="hijau" />Sisi sehat</span>}{b.nyeri > 0 && <span><i className="nyala" style={{ background: b.nyeri > 6 ? '#e0201a' : b.nyeri > 3 ? '#f06a1e' : '#f5a030' }} />Daerah nyeri</span>}
+        {b.sudut != null && <span><i className="biru" />Sekarang bisa menekuk</span>}{sehat != null && <span><i className="hijau" />Sisi sehat</span>}{b.nyeri > 0 && !bagian.tanpaLetak && <span><i className="nyala" style={{ background: b.nyeri > 6 ? '#e0201a' : b.nyeri > 3 ? '#f06a1e' : '#f5a030' }} />Daerah nyeri</span>}
       </div>
       {n > 1 && (
         <div className="waktu">

@@ -1,0 +1,15 @@
+# Home program terapis
+
+Terapis bisa memberi atau mengubah latihan di rumah tanpa sesi hari itu: menu **Home Program**, tombol di Riwayat Pasien, dan tab Exercise di profil pasien (mode sederhana). Hanya tampil bila portal pasien aktif di klinik.
+
+## Program mana yang dilihat pasien
+Yang **terakhir diatur** terapis: home program (`patient_home_programs`) atau SOAP (`medical_records.plan_data`). Aturannya satu, di `patient_exercise_plan` (`supabase/migrations/20261224140000_home_program.sql`); jangan membaca SOAP terakhir langsung.
+- `medical_records.exercises_at` hanya berubah bila latihan SOAP berubah, jadi memperbaiki teks SOAP lama atau mengisi SOAP yang telat tidak menimpa home program.
+- Setiap simpan = baris baru (riwayat). Baris tanpa latihan = program dihentikan. `end_date` lewat = portal kosong.
+- Menyalin SOAP mengambil latihan dari home program bila itu yang berlaku (`withHomeProgram`). Tanpa ini, SOAP berikutnya mengembalikan latihan lama.
+
+## Jadwal per latihan
+`plan_data.exFreq[kode] = { week: 1..7, days?: [1..7], day: 1..6 }` (1 = Senin). Kode di `src/lib/exerciseFreq.js`, aturan server di `patient_exercise_due`.
+- `days` diisi: hanya dijadwalkan pada hari itu. Hanya `week`: pasien bebas memilih hari, sampai jumlahnya tercapai minggu itu (Senin-Minggu).
+- `day` (kali sehari) hanya petunjuk; centang tetap satu per latihan per hari.
+- Tanpa `exFreq` = setiap hari, sama seperti sebelumnya.

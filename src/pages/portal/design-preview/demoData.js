@@ -27,7 +27,7 @@ const D = {
     sessions_done: 8, next_appointment: { appointment_date: new Date(day(3).setHours(15, 30, 0, 0)).toISOString(), therapist: THERAPISTS[0].name },
     latest_note: 'Kemajuan baik. Teruskan latihan penguatan paha depan dan kurangi naik-turun tangga berulang minggu ini.',
     latest_education: '- Lakukan latihan ringan setiap pagi\n- Gunakan alas kaki yang nyaman saat berjalan\n- Hindari jongkok lama dan duduk bersila\n- Kompres hangat bila terasa kaku, dan kompres dingin bila nyeri naik\n- Segera hubungi terapis bila muncul kesemutan atau lutut terasa lemah',
-    vas_first: 7, vas_latest: 3, streak_days: 4, unread_messages: 1, program_total: 5, program_done_today: 2, week,
+    vas_first: 7, vas_latest: 3, streak_days: 4, unread_messages: 1, program_total: 4, program_done_today: 2, week,
   },
   features: { booking_enabled: true },
   progress: {
@@ -54,11 +54,11 @@ const D = {
     phase_info: { no: 3, total: 5, label: 'Penguatan' },
   },
   program: [
-    { exercise_id: 'e1', title: 'Quad set', group: 'Penguatan', how_to: 'Duduk dengan lutut lurus.\nKencangkan otot paha depan.\nTahan lima detik lalu lepaskan perlahan.', dose: '10×tahan 5 dtk', progression: 'Tambahkan bantal gulung di bawah lutut.', caution: 'Berhenti jika nyeri lebih dari 5/10.', exercise_type: 'isometric', timer: null, has_video: false, has_illustration: true, done_today: true },
-    { exercise_id: 'e2', title: 'Straight leg raise', group: 'Penguatan', how_to: 'Berbaring telentang dengan satu lutut ditekuk.\nAngkat tungkai yang lurus setinggi lutut lawan.\nTurunkan perlahan tanpa menghentak.', dose: '3×10', progression: 'Tambah beban pergelangan 0,5 kg.', caution: 'Jaga punggung bawah tetap menempel.', exercise_type: 'isotonic', has_video: false, has_illustration: true, done_today: true },
+    { exercise_id: 'e1', title: 'Quad set', group: 'Penguatan', how_to: 'Duduk dengan lutut lurus.\nKencangkan otot paha depan.\nTahan lima detik lalu lepaskan perlahan.', dose: '10×tahan 5 dtk', progression: 'Tambahkan bantal gulung di bawah lutut.', caution: 'Berhenti jika nyeri lebih dari 5/10.', exercise_type: 'isometric', timer: null, has_video: false, has_illustration: true, done_today: true, freq: { week: 7, day: 2 }, program_note: 'Kompres dingin 10 menit setelah latihan.' },
+    { exercise_id: 'e2', title: 'Straight leg raise', group: 'Penguatan', how_to: 'Berbaring telentang dengan satu lutut ditekuk.\nAngkat tungkai yang lurus setinggi lutut lawan.\nTurunkan perlahan tanpa menghentak.', dose: '3×10', progression: 'Tambah beban pergelangan 0,5 kg.', caution: 'Jaga punggung bawah tetap menempel.', exercise_type: 'isotonic', has_video: false, has_illustration: true, done_today: true, freq: { week: 3, day: 2 } },
     { exercise_id: 'e3', title: 'Heel slide', group: 'Mobilitas', how_to: 'Berbaring telentang.\nGeser tumit ke arah bokong sampai terasa tarikan ringan.\nKembali perlahan.', dose: '2×15', exercise_type: 'isotonic', has_video: false, has_illustration: true, done_today: false },
     { exercise_id: 'e4', title: 'Wall sit', group: 'Penguatan', how_to: 'Sandarkan punggung ke dinding.\nTurunkan badan hingga lutut sekitar 45°.\nTahan sesuai hitungan.', dose: '3×30 dtk', progression: 'Tambah kedalaman 10° bila tanpa nyeri.', caution: 'Lutut jangan melewati ujung jari kaki.', exercise_type: 'isometric', has_video: false, has_illustration: true, done_today: false },
-    { exercise_id: 'e5', title: 'Berdiri satu kaki', group: 'Keseimbangan', how_to: 'Berdiri dekat dinding sebagai pegangan.\nAngkat satu kaki dan tahan.\nUlangi di sisi lain.', dose: '3×30 dtk', exercise_type: 'isometric', has_video: false, has_illustration: true, done_today: false },
+    { exercise_id: 'e5', title: 'Berdiri satu kaki', group: 'Keseimbangan', how_to: 'Berdiri dekat dinding sebagai pegangan.\nAngkat satu kaki dan tahan.\nUlangi di sisi lain.', dose: '3×30 dtk', exercise_type: 'isometric', has_video: false, has_illustration: true, done_today: false, freq: { week: 3, days: [1, 3, 5], day: 1 }, due_today: false },
   ],
   feedback: [
     { at: day(-9).toISOString(), vas: 6, tags: ['Nyeri naik tangga', 'Area: Lutut'], message: 'Nyeri terasa setelah naik tangga kantor.' },
