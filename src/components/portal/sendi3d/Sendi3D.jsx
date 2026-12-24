@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // Peraga anatomi 3D (three.js dimuat hanya bila komponen ini tampil).
 // bagian: hasil bagianTubuh() di bagian.js; sudut: derajat terukur atau null; sehat: derajat sisi sehat; nyeri: 0-10.
-const Sendi3D = ({ bagian, kiri = false, sudut = null, sehat = null, nyeri = 0, label, tinggi = 300 }) => {
+const Sendi3D = ({ bagian, kiri: sisiKiri = false, sudut = null, sehat = null, nyeri = 0, label, tinggi = 300 }) => {
   const wadah = useRef(null), kanvas = useRef(null), svg = useRef(null), mesin = useRef(null), nilai = useRef({});
   const [status, setStatus] = useState('muat'); const [coba, setCoba] = useState(0);
+  const kiri = sisiKiri && !bagian.dua; // model dua sisi tidak dicerminkan
   const gerak = bagian.gerak && (sudut != null || bagian.id === 'lutut') ? bagian.gerak : null;
   nilai.current = { sudut: sudut ?? (bagian.id === 'lutut' ? 38 : 0), sehat, nyeri };
   const adaUkur = sudut != null;
@@ -23,10 +24,10 @@ const Sendi3D = ({ bagian, kiri = false, sudut = null, sehat = null, nyeri = 0, 
     import('./mesinSendi').then(({ buatSendi }) => {
       if (mati) return null;
       mesin.current = buatSendi({ canvas: kanvas.current, wadah: wadah.current, onGaris });
-      return mesin.current.pasang({ regio: bagian.id, gerak, kiri, kasus: bagian.kasus, pandang: bagian.pandang, busur: adaUkur }).then((ok) => { if (ok && !mati) { mesin.current.atur(nilai.current); setStatus('siap'); } });
+      return mesin.current.pasang({ regio: bagian.id, gerak, kiri, kasus: bagian.kasus, pandang: bagian.pandang, busur: adaUkur, khusus: bagian.regio && bagian }).then((ok) => { if (ok && !mati) { mesin.current.atur(nilai.current); setStatus('siap'); } });
     }).catch(() => { if (!mati) setStatus('gagal'); });
     return () => { mati = true; mesin.current?.dispose(); mesin.current = null; };
-  }, [bagian.id, bagian.kasus, gerak, kiri, adaUkur, coba]);
+  }, [bagian.id, bagian.kasus, bagian.panas, gerak, kiri, adaUkur, coba]);
   useEffect(() => { mesin.current?.atur(nilai.current); }, [sudut, sehat, nyeri, status]);
 
   return (

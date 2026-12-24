@@ -6,6 +6,9 @@ const s = (t) => t.trim().split(/\s+/);
 const RUAS_T = Array.from({ length: 12 }, (_, i) => i + 1);
 const IGA = s('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth');
 
+const OTOT_PINGGANG = s(`iliocostalis_lumborum_muscle longissimus_thoracis_muscle spinalis_thoracis_muscle multifidus_lumborum_muscle quadratus_lumborum_muscle
+  internal_abdominal_oblique_muscle gluteus_maximus_muscle gluteus_medius_muscle`);
+
 export const REGIO = {
   lumbal: {
     pusat: [0, 100.5, 2.5], radius: 11,
@@ -111,6 +114,13 @@ export const REGIO = {
       ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
     cermin: ['hip_bone', ...IGA.map((n) => `${n}_rib`), ...IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`)],
     halus: { vertebra_l1: 1 },
+  },
+  // otot punggung bawah dilihat dari belakang, untuk portal pasien (nyeri pinggang tanpa kelainan diskus atau saraf)
+  pinggang: {
+    pusat: [0, 104, -1], radius: 19,
+    struktur: s(`vertebra_t10 vertebra_t11 vertebra_t12 vertebra_l1 vertebra_l2 vertebra_l3 vertebra_l4 vertebra_l5 sacrum
+      hip_bone tenth_rib eleventh_rib twelfth_rib ${OTOT_PINGGANG.join(' ')}`),
+    cermin: ['hip_bone', 'tenth_rib', 'eleventh_rib', 'twelfth_rib', ...OTOT_PINGGANG],
   },
   paha: {
     pusat: [-8, 63, 2], radius: 30,

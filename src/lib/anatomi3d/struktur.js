@@ -75,6 +75,11 @@ isi('otot', {
 isi('otot', {
   tensor_fasciae_latae: 'M. tensor fasia lata', tibialis_anterior_muscle: ['M. tibialis anterior', [-7, 5, 5, 11]], extensor_digitorum_longus: 'M. ekstensor digitorum longus', extensor_hallucis_longus: ['M. ekstensor halusis longus', [-8, 6, 9, 11]],
 });
+for (const [id, nama] of Object.entries({
+  iliocostalis_lumborum_muscle: 'M. iliokostalis lumborum', longissimus_thoracis_muscle: 'M. longisimus torasis', spinalis_thoracis_muscle: 'M. spinalis torasis', multifidus_lumborum_muscle: 'M. multifidus lumbal',
+  quadratus_lumborum_muscle: 'M. kuadratus lumborum', internal_abdominal_oblique_muscle: 'M. oblikus internus abdominis',
+})) isi('otot', { [id]: `${nama} kanan`, [`${id}_kiri`]: `${nama} kiri` });
+isi('otot', { gluteus_maximus_muscle_kiri: 'M. gluteus maksimus kiri', gluteus_medius_muscle_kiri: 'M. gluteus medius kiri' });
 isi('saraf', {
   cauda_equina: 'Kauda ekuina dan akar saraf', white_matter_of_spinal_cord_2: 'Medula spinalis', spinal_ganglion: 'Ganglion radiks dorsalis', anterior_root_of_spinal_nerve: 'Radiks anterior', posterior_root_of_spinal_nerve: 'Radiks posterior',
   roots_of_brachial_plexus: 'Akar pleksus brakialis (C5–T1)', superior_trunk_of_brachial_plexus: 'Trunkus superior pleksus brakialis', middle_trunk_of_brachial_plexus: 'Trunkus medius pleksus brakialis', inferior_trunk_of_brachial_plexus: 'Trunkus inferior pleksus brakialis',

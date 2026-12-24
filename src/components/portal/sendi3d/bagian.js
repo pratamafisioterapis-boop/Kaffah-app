@@ -20,13 +20,26 @@ const ATURAN = [
   ['kaki', /shin|tibialis post|\bpttd\b/i, 'Tungkai bawah', 'shin-splint'],
   ['kaki', /ankle|pergelangan kaki|\bkaki\b|\bfoot|hallux/i, 'Pergelangan kaki', 'sprain-ankle'],
   ['punggung', /s[ck]olio|thora[ck]|tora[ck]al|punggung atas|kifosis|kyphosis/i, 'Punggung', 'skoliosis'],
-  ['lumbal', /lumb|low back|\blbp\b|pinggang|\bhnp\b|nucleus pulposus|punggung bawah|s[ck]iati|ischi|iskial|spondylolis|spondilolis/i, 'Pinggang', 'degenerasi-diskus'],
+  ['lumbal', /lumb|low(er)? back|\blbp\b|pinggang|\bhnp\b|nucleus pulposus|punggung bawah|s[ck]iati|ischi|iskial|spondylolis|spondilolis/i, 'Pinggang', 'degenerasi-diskus'],
 ];
+// Pinggang tanpa kelainan diskus, tulang, atau saraf (mis. "Low back pain") = otot punggung dari belakang, bukan tulang belakang.
+// panas: [x, y, z, radius] letak nyeri; sisi diambil hanya bila ditulis menempel pada kata pinggangnya.
+const STRUKTURAL = /\bhnp\b|pulposus|herni|s[ck]iati|ischi|iskial|spond[iy]l|stenosis|dis[ck]|diskus|bulging|radi[ck]ul|fra[ck]tur|post ?-?op|pas[ck]a operasi|laminect|laminekt|facet|faset/i;
+const LEHER = /(?:cervic|servi[ck])\w*\s+\w+/gi; // "low back pain, cervical spondylosis": spondylosis milik leher
+const SISI = 'kiri|kanan|left|right|sinist\\w*|de[xk]s?tra', PINGGANG = '(?:pinggang|low(?:er)? back(?: pain)?|lbp|punggung bawah|lumb\\w*)';
+const SISI_PINGGANG = new RegExp(`${PINGGANG}(?: bawah| bagian| sisi| sebelah)* (${SISI})\\b(?! ?(?:dan|&|/|,|-|maupun) ?(?:${SISI})\\b)|\\b(left|right) ${PINGGANG}`, 'i');
+const OTOT_PINGGANG = { id: 'pinggang', kasus: undefined, dua: true, regio: { pusat: [0, 104, -1], radius: 19 }, kamera: { pusat: [0, 102, -2], arah: [0, 0.04, -1] } };
+const ototPinggang = (t) => {
+  const m = t.match(SISI_PINGGANG), sisi = m && (/kiri|left|sinist/i.test(m[1] || m[2]) ? 1 : -1);
+  return { ...OTOT_PINGGANG, panas: sisi ? [sisi * 3.6, 101, -3, 6] : [0, 101, -3, 8] };
+};
+
 export const bagianTubuh = (...teks) => {
   for (const t of teks) {
     if (!t) continue;
     // beberapa diagnosis dalam satu teks: yang disebut paling awal
     const cocok = ATURAN.map(([id, re, nama, kasus, pandang]) => ({ id, nama, kasus, pandang, i: String(t).search(re) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+    if (cocok?.id === 'lumbal' && !STRUKTURAL.test(String(t).replace(LEHER, ''))) return { ...cocok, ...ototPinggang(String(t)), gerak: null };
     if (cocok) return { ...cocok, gerak: ['lutut', 'panggul'].includes(cocok.id) ? cocok.id : null };
   }
   return null;
