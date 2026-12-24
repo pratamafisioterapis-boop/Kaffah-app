@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buatMaterial, muatGeometri, sumbuPanjang } from '@/lib/anatomi3d/mesin';
 import { STRUKTUR, EKSTRA } from '@/lib/anatomi3d/struktur';
 import { KASUS, REGIO, padaGrade } from '@/lib/anatomi3d/kasus';
+import { warnaNyeri } from './bagian';
 
 // Peraga sendi 3D untuk pasien. Bentuknya anatomi asli (Z-Anatomy, public/anatomi3d/*.glb); lutut dan panggul benar-benar
 // menekuk sesuai derajat yang diukur terapis, bagian tubuh lain diam. Daerah nyeri menyala sesuai skala nyeri 0-10.
@@ -81,7 +82,8 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     if (mati || urut !== no) { geos.forEach((g) => g.dispose()); return false; }
     bersihkan();
     const K0 = !gerak && KASUS.find((k) => k.id === kasus), K = K0 && padaGrade(K0, K0.grade?.awal ?? 0), R = khusus?.regio || REGIO[regio];
-    const pusat = gerak === 'lutut' ? [-8, 32, 3] : gerak === 'panggul' ? [-8, 60, 5] : R.pusat;
+    const dekat = gerak === 'lutut' && !busur; // tanpa ukuran tekuk: lutut diperbesar, paha dan betis memudar
+    const pusat = dekat ? [-8, 44, 3] : gerak === 'lutut' ? [-8, 32, 3] : gerak === 'panggul' ? [-8, 60, 5] : R.pusat;
     const panas = gerak === 'lutut' ? [-8, 44.5, 4.5, 9] : gerak === 'panggul' ? [-11, 86, 5, 11] : khusus?.panas || (() => {
       const e = K?.efek.find((x) => x.warna && x.titik) || K?.efek.find((x) => x.titik); const t = e?.titikWarna || e?.titik || R.pusat;
       return [...t, Math.max(R.radius * 0.42, e?.radiusWarna || e?.radius || 0)];
@@ -94,11 +96,12 @@ export function buatSendi({ canvas, wadah, onGaris }) {
       if (buang) { geo.dispose(); continue; }
       const mat = buatMaterial(jenis, pusat, gerak ? 62 : K?.jangkau ?? R.radius), u = mat.userData.u;
       if (khusus?.depan?.test(id)) { mat.polygonOffsetFactor = -6; mat.polygonOffsetUnits = -4000; }
-      if (gerak === 'lutut') { u.uPudar0.value = 42; u.uPudar1.value = 52; }
+      if (gerak === 'lutut') { u.uPudar0.value = dekat ? 17 : 42; u.uPudar1.value = dekat ? 25 : 52; }
       if (gerak === 'panggul') { u.uPudar0.value = 200; u.uPudar1.value = 210; }
       if (u.uPola.value === 2) u.uSerat.value.copy(sumbuPanjang(geo));
       const td = STRUKTUR[id][2]; if (td) u.uTendon.value.set(...td);
       letak.forEach((p, i) => u.uZona.value[i].set(...p)); u.uT.value = 1;
+      u.uPucat.value = letak.length ? 1 : 0; // merah hanya untuk nyeri, juga saat nyerinya sudah 0
       const uu = { ...U, uBL: { value: new THREE.Vector2(...bobotLutut(id)) }, uBP: { value: new THREE.Vector2(...bobotPanggul(id)) } };
       if (gerak) pasangTekuk(mat, uu);
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
@@ -107,7 +110,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     }
     if (khusus?.cermin) { const c = new THREE.Group(); c.scale.x = -1; S.mesh.forEach((m) => c.add(m.clone())); grup.add(c); }
     grup.scale.x = kiri ? -1 : 1; scene.add(grup);
-    Object.assign(S, { grup, gerak, kiri, R, busur, kam: khusus?.kamera || (pandang && KASUS.find((k) => k.id === pandang) || K)?.kamera });
+    Object.assign(S, { grup, letak, dekat, gerak, kiri, R, busur, kam: khusus?.kamera || (pandang && KASUS.find((k) => k.id === pandang) || K)?.kamera });
     S.sudut.v = 0; S.sudut.k = 0; S.masuk = 0; minta();
     return true;
   }
@@ -155,7 +158,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
   function bingkai() {
     const arah = arahKamera(), pusat = new THREE.Vector3(); let jarak;
     if (S.gerak) {
-      const T = [...KAKI.map(dunia), dunia(new THREE.Vector3(-8, S.gerak === 'lutut' ? 76 : 88, 11)), dunia(new THREE.Vector3(-8, S.gerak === 'lutut' ? 74 : 86, -3)), dunia(new THREE.Vector3(-8, 46, 9)), dunia(new THREE.Vector3(-8, 52, -3))];
+      const T = S.dekat ? [[24, 3], [24, -3], [64, 9], [64, -1], [46, 9], [52, -3]].map(([y, z]) => dunia(new THREE.Vector3(-8, y, z))) : [...KAKI.map(dunia), dunia(new THREE.Vector3(-8, S.gerak === 'lutut' ? 76 : 88, 11)), dunia(new THREE.Vector3(-8, S.gerak === 'lutut' ? 74 : 86, -3)), dunia(new THREE.Vector3(-8, 46, 9)), dunia(new THREE.Vector3(-8, 52, -3))];
       if (S.gerak === 'panggul') T.push(new THREE.Vector3(-8 * (S.kiri ? -1 : 1), 101, 0), new THREE.Vector3(-8 * (S.kiri ? -1 : 1), 90, 11));
       if (S.busur) { // busur sudut ikut masuk bingkai
         const c = dunia(S.gerak === 'lutut' ? LUTUT : PANGGUL), a = new THREE.Vector3(0, -1, 0).transformDirection(S.M), t = S.gerak === 'lutut' ? 1 : -1;
@@ -178,6 +181,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     const s = kunci.shadow.camera; if (s.right !== r) { Object.assign(s, { left: -r, right: r, top: r, bottom: -r, near: 1, far: r * 5 }); s.updateProjectionMatrix(); }
   }
 
+  const W_NYERI = new THREE.Color();
   const TENANG = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const langkah = (p, dt, kaku, redam) => {
     if (TENANG) { p.v = p.t; p.k = 0; return false; }
@@ -192,8 +196,10 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     let lagi = langkah(S.sudut, dt, 60, 15.5); lagi = langkah(S.nyeri, dt, 60, 15.5) || lagi;
     if (!seret) lagi = langkah(S.putar, dt, 40, 12) || lagi;
     if (S.masuk < 1) { S.masuk = TENANG ? 1 : Math.min(1, S.masuk + dt / 1.3); lagi = true; if (S.masuk > 0.995) S.masuk = 1; }
-    const n = Math.max(0, S.nyeri.v), kuat = n < 0.3 ? 0 : 0.42 + n * 0.055, w = new THREE.Color(n > 6.5 ? 0xe0201a : n > 3.5 ? 0xf06a1e : 0xf5a030);
-    S.mesh.forEach((m) => m.material.userData.u.uZonaWarna.value.forEach((z) => z.set(w.r, w.g, w.b, kuat)));
+    const n = Math.max(0, S.nyeri.v), kuat = Math.min(1, n) * 0.96, luas = 0.85 + n * 0.035, w = W_NYERI.set(warnaNyeri(n));
+    S.mesh.forEach((m) => {
+      const u = m.material.userData.u; u.uZonaWarna.value.forEach((z) => z.set(w.r, w.g, w.b, kuat)); S.letak.forEach((p, i) => { u.uZona.value[i].w = p[3] * luas; });
+    });
     if (S.gerak) pose(S.sudut.v);
     bingkai(); renderer.render(scene, kamera); garis();
     if (lagi) minta();
