@@ -86,6 +86,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
       const e = K?.efek.find((x) => x.warna && x.titik) || K?.efek.find((x) => x.titik); const t = e?.titikWarna || e?.titik || R.pusat;
       return [...t, Math.max(R.radius * 0.42, e?.radiusWarna || e?.radius || 0)];
     })();
+    const letak = panas.length && !Array.isArray(panas[0]) ? [panas] : panas; // satu atau beberapa daerah nyeri
     const grup = new THREE.Group();
     for (const [id, geo] of geos) {
       const jenis = STRUKTUR[id]?.[1];
@@ -97,13 +98,14 @@ export function buatSendi({ canvas, wadah, onGaris }) {
       if (gerak === 'panggul') { u.uPudar0.value = 200; u.uPudar1.value = 210; }
       if (u.uPola.value === 2) u.uSerat.value.copy(sumbuPanjang(geo));
       const td = STRUKTUR[id][2]; if (td) u.uTendon.value.set(...td);
-      u.uZona.value[0].set(...panas); u.uT.value = 1;
+      letak.forEach((p, i) => u.uZona.value[i].set(...p)); u.uT.value = 1;
       const uu = { ...U, uBL: { value: new THREE.Vector2(...bobotLutut(id)) }, uBP: { value: new THREE.Vector2(...bobotPanggul(id)) } };
       if (gerak) pasangTekuk(mat, uu);
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
       if (gerak) m.customDepthMaterial = pasangTekuk(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), uu);
       grup.add(m); S.mesh.push(m);
     }
+    if (khusus?.cermin) { const c = new THREE.Group(); c.scale.x = -1; S.mesh.forEach((m) => c.add(m.clone())); grup.add(c); }
     grup.scale.x = kiri ? -1 : 1; scene.add(grup);
     Object.assign(S, { grup, gerak, kiri, R, busur, kam: khusus?.kamera || (pandang && KASUS.find((k) => k.id === pandang) || K)?.kamera });
     S.sudut.v = 0; S.sudut.k = 0; S.masuk = 0; minta();
@@ -191,7 +193,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     if (!seret) lagi = langkah(S.putar, dt, 40, 12) || lagi;
     if (S.masuk < 1) { S.masuk = TENANG ? 1 : Math.min(1, S.masuk + dt / 1.3); lagi = true; if (S.masuk > 0.995) S.masuk = 1; }
     const n = Math.max(0, S.nyeri.v), kuat = n < 0.3 ? 0 : 0.42 + n * 0.055, w = new THREE.Color(n > 6.5 ? 0xe0201a : n > 3.5 ? 0xf06a1e : 0xf5a030);
-    S.mesh.forEach((m) => { m.material.userData.u.uZonaWarna.value[0].set(w.r, w.g, w.b, kuat); });
+    S.mesh.forEach((m) => m.material.userData.u.uZonaWarna.value.forEach((z) => z.set(w.r, w.g, w.b, kuat)));
     if (S.gerak) pose(S.sudut.v);
     bingkai(); renderer.render(scene, kamera); garis();
     if (lagi) minta();
