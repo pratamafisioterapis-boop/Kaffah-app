@@ -65,11 +65,11 @@ const writeCachedClinic = (id, data) => {
 
 const firstWord = (s) => (s || '').trim().split(/\s+/)[0] || '';
 
-// Timeline (ms): liquid metal, it opens into a ring around the photo, greeting, name, quote, then the photo
+// Timeline (ms): liquid metal, it opens into a ring around the photo, greeting with the name, role, quote, then the photo
 // flies to its place in the app (account button, or the therapist's session island) and the app is revealed.
 const T_RING = 800;
 const T_GREET = 1550;
-const T_NAME = 1950;
+const T_ROLE = 1950;
 const T_QUOTE = 2500;
 const T_LAND = 4200;
 const LAND_MS = 800;
@@ -210,7 +210,7 @@ export default function SplashScreen({ onDone }) {
     const timers = [
       setTimeout(() => { setStep(1); bukaCincin(metalRef.current); }, T_RING),
       setTimeout(() => setStep(2), T_GREET),
-      setTimeout(() => setStep(3), T_NAME),
+      setTimeout(() => setStep(3), T_ROLE),
       setTimeout(() => setStep(4), T_QUOTE),
       setTimeout(() => { if (!finishedRef.current) landRef.current(); }, T_LAND),
     ];
@@ -246,8 +246,7 @@ export default function SplashScreen({ onDone }) {
           </div>
           <span ref={metalRef} className="mrk-isi"><img src="/merkuri.webp" alt="" draggable="false" /></span>
         </div>
-        <p className="sp-t sp-hi">Selamat {period}</p>
-        <h1 className="sp-t sp-nm" style={{ '--k': Math.max(0.5, Math.min(1, 12 / (name.length || 1))) }}>{name}</h1>
+        <h1 className="sp-t sp-hi" style={{ '--k': Math.max(0.6, Math.min(1, 16 / (name.length || 1))) }}>Selamat {period}{name && `, ${name}`}</h1>
         <p className="sp-t sp-role">{roleLabel}</p>
       </div>
       <p className="sp-t sp-quote">{quote}</p>
@@ -280,12 +279,10 @@ const SPLASH_CSS = `
 .sp-1 .mrk-isi[data-diam] > img, .sp-1 .mrk-isi:not([data-hidup]) > img { opacity: 0; }
 
 .sp-t { margin: 0; max-width: 100%; opacity: 0; filter: blur(6px); transform: translateY(12px); transition: opacity .6s ease, filter .6s ease, transform .8s cubic-bezier(.2,1,.3,1); }
-.sp-2 .sp-hi, .sp-3 .sp-nm, .sp-3 .sp-role, .sp-4 .sp-quote { opacity: 1; filter: none; transform: none; }
-.sp-3 .sp-role { transition-delay: .12s; }
-.sp-hi { margin-top: calc(var(--u) * 28); font-size: max(14px, calc(var(--u) * 20)); line-height: 1.3; color: #6e6e73; }
-.sp-nm { margin-top: 2px; font-size: calc(var(--u) * 46 * var(--k)); line-height: 1.1; font-weight: 700; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.sp-role { margin-top: calc(var(--u) * 8); min-height: 1.3em; font-size: max(13px, calc(var(--u) * 17)); line-height: 1.3; font-weight: 500; color: #6e6e73; }
-.sp-quote { position: absolute; left: 0; right: 0; bottom: calc(9% + env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 32px; max-width: calc(var(--u) * 390); text-align: center; font-size: max(15px, calc(var(--u) * 17)); line-height: 1.45; color: #6e6e73; }
+.sp-2 .sp-hi, .sp-3 .sp-role, .sp-4 .sp-quote { opacity: 1; filter: none; transform: none; }
+.sp-hi { margin-top: calc(var(--u) * 14); font-size: calc(var(--u) * 32 * var(--k)); line-height: 1.25; font-weight: 600; letter-spacing: -.022em; overflow-wrap: anywhere; text-wrap: balance; }
+.sp-role { margin-top: calc(var(--u) * 8); min-height: 1.4em; font-size: max(14px, calc(var(--u) * 16)); line-height: 1.4; color: #6e6e73; }
+.sp-quote { position: absolute; left: 0; right: 0; bottom: calc(7% + env(safe-area-inset-bottom)); margin: 0 auto; padding: 0 32px; max-width: calc(var(--u) * 390); text-align: center; font-size: max(14px, calc(var(--u) * 14)); line-height: 1.5; text-wrap: balance; color: #6e6e73; }
 
 .sp-land .sp-t { opacity: 0; transition: opacity .16s ease; transition-delay: 0s; }
 .sp-land .sp-ring { transform: translate(var(--x), var(--y)) scale(var(--s)); }
