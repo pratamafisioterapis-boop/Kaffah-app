@@ -2,6 +2,7 @@ import { differenceInYears, parseISO, isValid, format, parse } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getCachedClinicId } from '@/lib/api';
+import { callNameOf } from '@/lib/callName';
 
 /**
  * Calculates age from birth date
@@ -194,7 +195,7 @@ export const generateNickname = (fullName, birthDate, gender) => {
     const age = calculateAge(birthDate);
     if (age === null) return '';
 
-    const firstName = fullName.trim().split(' ')[0];
+    const firstName = callNameOf(fullName);
     const genderCode = normalizeGender(gender); // L or P
 
     let prefix = '';

@@ -1,6 +1,7 @@
 import { parse, format, isValid, differenceInYears } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getCachedClinicId } from '@/lib/api';
+import { callNameOf } from '@/lib/callName';
 
 /**
  * Generates the next Medical Record Number via the atomic DB-side RPC
@@ -63,7 +64,7 @@ export const calculateAge = (birthDateStr) => {
 export const autoFillNickname = (fullName, birthDateStr, gender) => {
     if (!fullName || !fullName.trim()) return '';
 
-    const firstName = fullName.trim().split(' ')[0];
+    const firstName = callNameOf(fullName);
     const age = calculateAge(birthDateStr);
 
     // If date is invalid or age cannot be calculated, just return first name
