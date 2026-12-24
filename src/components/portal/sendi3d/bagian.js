@@ -64,11 +64,17 @@ const panasDi = (o, t) => {
   const [x, y, z, r] = o.panas; return [x + (/kiri|left|sinist/i.test(m[1] || m[2]) ? o.dua : -o.dua), y, z, r * 0.75];
 };
 
+// Beberapa diagnosis dalam satu teks: yang disebut paling awal.
+const cari = (s) => ATURAN.map(([id, re, nama, kasus, tulang, pandang]) => ({ id, nama, kasus, tulang, pandang, i: s.search(re) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+// "nyeri bahu e.c strain deltoid": diagnosis sesudah "e.c" lebih tepat daripada letak keluhannya, asal masih daerah yang berdekatan
+// ("nyeri bahu e.c thoracic outlet syndrome" tetap bahu).
+const SEBAB = /\be\.?\s?c\b\.?|\b(?:akibat|karena|due to)\b/i;
+const KELOMPOK = (id) => (['bahu', 'siku', 'tangan', 'dada'].includes(id) ? 'lengan' : ['tungkai', 'lutut', 'panggul', 'paha', 'kaki', 'lumbal'].includes(id) ? 'bawah' : id);
+
 export const bagianTubuh = (...teks) => {
   for (const t of teks) {
     if (!t) continue;
-    // beberapa diagnosis dalam satu teks: yang disebut paling awal
-    const s = String(t), cocok = ATURAN.map(([id, re, nama, kasus, tulang, pandang]) => ({ id, nama, kasus, tulang, pandang, i: s.search(re) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i)[0];
+    const s = String(t), awal = cari(s), sebab = cari(s.split(SEBAB)[1] || ''), cocok = sebab && KELOMPOK(sebab.id) === KELOMPOK(awal.id) ? sebab : awal;
     if (!cocok) continue;
     const { id, nama, kasus, tulang, pandang } = cocok, o = OTOT[kasus];
     if (o && !(tulang && STRUKTURAL.test(LAIN[id] ? s.replace(LAIN[id], '') : s))) return { id: kasus, nama, khusus: { ...o, panas: panasDi(o, s) }, gerak: null };
