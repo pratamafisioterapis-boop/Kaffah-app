@@ -5,7 +5,7 @@ export const DEFAULT_CFG = { prepare: 5, work: 30, rest: 15, cycles: 3, sets: 1,
 const SEC_PER_REP = 3;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-// Tipe latihan (plan_exercises.exercise_type): 'isometric' = posisi tahan / durasi, memakai timer;
+// Tipe latihan (dipilih terapis di resep = plan_data.exType, bawaannya plan_exercises.exercise_type): 'isometric' = posisi tahan / durasi, memakai timer;
 // 'isotonic' = repetisi saja, tanpa timer. Dosis hanya dipakai sebagai cadangan bila tipe belum terkirim.
 export const EXERCISE_TYPES = [
   { value: 'isotonic', label: 'Isotonik (repetisi)' },
@@ -22,12 +22,19 @@ export const isHoldExercise = (type, dose, timerCfg) => {
 export const parseDose = (text) => {
   const t = String(text || '').toLowerCase().replace(/\b(kali|repetisi|rep|set)\b/g, ' ').replace(/[x×*]/g, '×').replace(/\s+/g, ' ').trim();
   let m;
+  // "2 set x 5 repetisi 15 detik", "3 x 10 x tahan 5 detik": set, ulangan, lama tahan.
+  if ((m = t.match(/(\d+)(?:\s*×\s*|\s+)(\d+)(?:\s*×\s*|\s+)(?:tahan\s*)?(\d+)\s*(?:dtk|detik|s)\b/))) {
+    return { ...DEFAULT_CFG, sets: clamp(+m[1], 1, 20), cycles: clamp(+m[2], 1, 99), work: clamp(+m[3], 1, 600), rest: 3 };
+  }
   if ((m = t.match(/(\d+)\s*×\s*tahan\s*(\d+)\s*(?:dtk|detik|s)\b/))) {
     return { ...DEFAULT_CFG, cycles: clamp(+m[1], 1, 99), work: clamp(+m[2], 1, 600), rest: 3 };
   }
   if ((m = t.match(/(\d+)\s*×\s*(\d+)\s*(?:dtk|detik|s)\b/))) {
     const work = clamp(+m[2], 1, 600);
     return { ...DEFAULT_CFG, cycles: clamp(+m[1], 1, 99), work, rest: clamp(Math.round(work / 2), 10, 60) };
+  }
+  if ((m = t.match(/(\d+)\s*×\s*(?:tahan\s*)?(\d+)\s*(?:mnt|menit|min)\b/))) {
+    return { ...DEFAULT_CFG, cycles: clamp(+m[1], 1, 99), work: clamp(+m[2], 1, 60) * 60, rest: 60 };
   }
   if ((m = t.match(/(\d+)\s*×\s*(\d+)/))) {
     const reps = clamp(+m[2], 1, 100);

@@ -1,7 +1,11 @@
 // Pemasangan portal pasien sebagai aplikasi (PWA). Manifest dibuat per tautan oleh /api/portal-manifest supaya
 // aplikasi terpasang selalu dibuka di /p/<token>; link /p/... yang diketuk di Android dibuka di aplikasi.
 
-const KAFFAH_CLINIC_ID = 'bfdc3fd8-a052-4753-a5b7-229930b3237a';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import { APP_DOMAIN, isOnPublicDomain } from '@/lib/domainRouting';
+
+// Data merek portal tidak memuat id klinik; id ada di alamat logonya.
+const klinikKaffah = (b) => (b?.logo_url || '').includes(KAFFAH_CLINIC_ID) || /^kaffah physiotherapy$/i.test((b?.clinic_name || '').trim());
 
 export const isStandalone = () => {
   try {
@@ -18,12 +22,20 @@ export const detectPlatform = () => {
   return { ios, iosSafari, inApp, android: /Android/i.test(ua) };
 };
 
-// Ikon aplikasi terpasang: ikon Kaffah, logo klinik yang dijadikan persegi, atau Clinara bila klinik belum punya logo.
+// kaffahphysio.id hanya untuk pasien Kaffah. Tautan klinik lain yang dibuka di sana dipindahkan ke clinara.id.
+// Aplikasi yang sudah terpasang dibiarkan: pindah domain akan membukanya sebagai halaman peramban.
+export const alamatKlinikLain = (branding) => {
+  if (!branding?.clinic_name || klinikKaffah(branding) || !isOnPublicDomain() || isStandalone()) return null;
+  const { pathname, search, hash } = window.location;
+  return `https://${APP_DOMAIN}${pathname}${search}${hash}`;
+};
+
+// Ikon aplikasi terpasang: logo lengkap Kaffah, logo klinik yang dijadikan persegi, atau Clinara bila klinik belum punya logo.
 // Aturannya sama dengan api/portal-manifest.js.
 export const IKON_CADANGAN = '/clinara-icon-app.png';
 export const ikonPortal = (token, branding, ukuran = 192) => {
   const logo = branding?.logo_url || '';
-  if (logo.includes(KAFFAH_CLINIC_ID)) return ukuran > 192 ? '/logo512.png' : '/logo192.png';
+  if (klinikKaffah(branding)) return `/kaffah-app-${ukuran}.png`;
   return logo ? `/api/portal-icon?t=${token}&s=${ukuran}&v=${encodeURIComponent(logo.split('/').pop().slice(-40))}` : IKON_CADANGAN;
 };
 

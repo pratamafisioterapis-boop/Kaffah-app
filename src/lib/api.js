@@ -1441,10 +1441,10 @@ export const getPlanForDiagnoses = async (labels = []) => {
   if (ids.length) {
     const { data: rows, error: exError } = await supabase
       .from('plan_exercises')
-      .select('id, name, grp, how_to, dose, progression, caution')
+      .select('id, name, grp, how_to, dose, progression, caution, exercise_type')
       .in('id', ids);
     if (exError) return { data: { byDiagnosis, exercises }, error: exError };
-    exercises = Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }]));
+    exercises = Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type }]));
   }
   return { data: { byDiagnosis, exercises }, error: null };
 };
@@ -1454,18 +1454,18 @@ export const searchPlanExercises = async (query = '') => {
   if (!q) return { data: {}, error: null };
   const { data: rows, error } = await supabase
     .from('plan_exercises')
-    .select('id, name, grp, how_to, dose, progression, caution')
+    .select('id, name, grp, how_to, dose, progression, caution, exercise_type')
     .or(`name.ilike.%${q}%,grp.ilike.%${q}%`)
     .order('name', { ascending: true })
     .limit(20);
   if (error) return { data: {}, error };
-  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }])), error: null };
+  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type }])), error: null };
 };
 // Exercise yang melatih satu otot (utama atau pendukung), dari kolom muscles_primary / muscles_secondary.
 // Hasil: { id: { n, g, h, d, p, c, mp, ms } }. Bila kolom belum ada (migrasi belum jalan) hasilnya kosong + error.
 export const getPlanExercisesByMuscle = async (muscle) => {
   if (!muscle) return { data: {}, error: null };
-  const cols = 'id, name, grp, how_to, dose, progression, caution, muscles_primary, muscles_secondary';
+  const cols = 'id, name, grp, how_to, dose, progression, caution, exercise_type, muscles_primary, muscles_secondary';
   const [pri, sec] = await Promise.all([
     supabase.from('plan_exercises').select(cols).contains('muscles_primary', [muscle]).order('name', { ascending: true }).limit(60),
     supabase.from('plan_exercises').select(cols).contains('muscles_secondary', [muscle]).order('name', { ascending: true }).limit(60),
@@ -1474,7 +1474,7 @@ export const getPlanExercisesByMuscle = async (muscle) => {
   if (error) return { data: {}, error };
   const rows = [...(pri.data || []), ...(sec.data || [])];
   return {
-    data: Object.fromEntries(rows.map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])),
+    data: Object.fromEntries(rows.map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])),
     error: null,
   };
 };
@@ -1504,10 +1504,10 @@ export const getPlanExercisesByIds = async (ids = []) => {
   if (!ids.length) return { data: {}, error: null };
   const { data: rows, error } = await supabase
     .from('plan_exercises')
-    .select('id, name, grp, how_to, dose, progression, caution')
+    .select('id, name, grp, how_to, dose, progression, caution, exercise_type')
     .in('id', ids);
   if (error) return { data: {}, error };
-  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution }])), error: null };
+  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type }])), error: null };
 };
 // Judul resmi kode ICF (WHO) dari tabel icf_codes -> { kode: judul }.
 export const getIcfTitles = async (codes = []) => {

@@ -8,6 +8,8 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const clean = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 
+const ikon = (src, s, purpose = 'any') => ({ src, sizes: `${s}x${s}`, type: 'image/png', purpose });
+
 export default async function handler(req, res) {
   const q = req.query || {};
   const t = String(q.t || '');
@@ -26,8 +28,8 @@ export default async function handler(req, res) {
   // Klinik tanpa logo memakai ikon Clinara. v berubah saat logo diganti, supaya aplikasi terpasang ikut memperbarui ikonnya.
   const logo = !kaffah && logoTepercaya(merek?.logo_url) ? encodeURIComponent(merek.logo_url.split('/').pop().slice(-40)) : '';
   const icons = kaffah
-    ? [{ src: '/logo192.png', sizes: '192x192', type: 'image/png' }, { src: '/logo512.png', sizes: '512x512', type: 'image/png' }]
-    : logo ? [192, 512].map((s) => ({ src: `/api/portal-icon?t=${t}&s=${s}&v=${logo}`, sizes: `${s}x${s}`, type: 'image/png' }))
+    ? [192, 512].flatMap((s) => [ikon(`/kaffah-app-${s}.png`, s), ikon(`/kaffah-app-${s}-m.png`, s, 'maskable')])
+    : logo ? [192, 512].flatMap((s) => [ikon(`/api/portal-icon?t=${t}&s=${s}&v=${logo}`, s), ikon(`/api/portal-icon?t=${t}&s=${s}&m=1&v=${logo}`, s, 'maskable')])
     : [{ src: '/clinara-icon.png', sizes: '192x192', type: 'image/png' }, { src: '/clinara-icon-app.png', sizes: '512x512', type: 'image/png' }];
   const manifest = {
     id: `/p/${t}`,
