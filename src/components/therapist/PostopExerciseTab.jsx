@@ -30,7 +30,7 @@ const PostopExerciseTab = ({ episode, today }) => {
         supabase.from('medical_records').select('id, created_at, assessment, plan_data')
           .eq('patient_id', episode.patient_id).gte('created_at', `${episode.surgery_date}T00:00:00`)
           .order('created_at', { ascending: false }).limit(60),
-        supabase.from('patient_exercise_logs').select('exercise_id, done_on, is_done, duration_seconds, pain_nrs, pain_note')
+        supabase.from('patient_exercise_logs').select('exercise_id, done_on, is_done, duration_seconds, pain_nrs, pain_note, sets_done, sets_target')
           .eq('patient_id', episode.patient_id).gte('done_on', since).eq('is_done', true),
         supabase.from('patient_home_programs').select('id, created_at, plan_data')
           .eq('patient_id', episode.patient_id).gte('created_at', `${episode.surgery_date}T00:00:00`)
@@ -83,7 +83,12 @@ const PostopExerciseTab = ({ episode, today }) => {
       const d = logs.filter((l) => l.exercise_id === id && l.duration_seconds > 0).map((l) => l.duration_seconds);
       return d.length ? Math.round(d.reduce((a, b) => a + b, 0) / d.length) : null;
     };
-    perEx.forEach((e) => { e.avgSec = durOf(e.id); });
+    // Set yang benar-benar dikerjakan pada hari latihan terakhir (mode hitung set di portal).
+    const setOf = (id) => {
+      const l = logs.filter((x) => x.exercise_id === id && x.sets_done != null).sort((a, b) => (a.done_on < b.done_on ? 1 : -1))[0];
+      return l ? `${l.sets_done}${l.sets_target ? ` dari ${l.sets_target}` : ''} set terakhir · ` : '';
+    };
+    perEx.forEach((e) => { e.avgSec = durOf(e.id); e.set = setOf(e.id); });
     const lastDone = logs.filter((l) => ids.has(l.exercise_id)).map((l) => l.done_on).sort().pop() || null;
     return { days, countedDays: counted.length, pct: total ? Math.round((done / total) * 100) : null, perEx, lastDone };
   }, [program, programStart, logs, since, records]);
@@ -125,7 +130,7 @@ const PostopExerciseTab = ({ episode, today }) => {
           {adherence.perEx.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2">
               <span className="min-w-0"><span className="font-medium">{names[e.id] || e.id}</span>{[e.dose, freqLabel(e.freq)].filter(Boolean).map((t) => <span key={t} className="text-slate-500"> · {t}</span>)}</span>
-              <span className="shrink-0 text-xs text-slate-500">{e.avgSec ? `rata-rata ${Math.floor(e.avgSec / 60)}:${String(e.avgSec % 60).padStart(2, '0')} · ` : ''}{e.days}/{e.target} hari</span>
+              <span className="shrink-0 text-xs text-slate-500">{e.set}{e.avgSec ? `rata-rata ${Math.floor(e.avgSec / 60)}:${String(e.avgSec % 60).padStart(2, '0')} · ` : ''}{e.days}/{e.target} hari</span>
             </li>
           ))}
         </ul>

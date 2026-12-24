@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
+import { isHoldExercise } from '@/lib/exerciseTimer';
 import { alamatKlinikLain, detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
@@ -15,6 +16,7 @@ import Beranda from './Beranda';
 import Progres from './Progres';
 import Latihan, { LembarLatihan } from './Latihan';
 import TimerAir from './TimerAir';
+import HitungSet from './HitungSet';
 import Keluhan from './Keluhan';
 import Pesan from './Pesan';
 import Jadwal from './Jadwal';
@@ -69,15 +71,15 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
     try { await api.submitFeedback(session, vas, tags, message); } catch (e) { if (e.sessionInvalid) sesiHabis(); else beri(alasan(e, 'Laporan gagal dikirim')); return false; }
     setData((d) => ({ ...d, feedback: [{ at: new Date().toISOString(), vas, tags, message }, ...(d.feedback || [])] })); if (!api.coba) muat('feedback'); return true;
   };
-  const tandai = async (e, done, detik = null, fb = null) => {
-    try { await api.logExercise(session, e.exercise_id, done, detik, fb); } catch (x) { if (x.sessionInvalid) sesiHabis(); else beri(alasan(x, 'Latihan gagal disimpan')); return; }
+  const tandai = async (e, done, detik = null, fb = null, set = null) => {
+    try { await api.logExercise(session, e.exercise_id, done, detik, fb, set); } catch (x) { if (x.sessionInvalid) sesiHabis(); else beri(alasan(x, 'Latihan gagal disimpan')); return; }
     setData((d) => ({ ...d, program: d.program.map((x) => (x.exercise_id === e.exercise_id ? { ...x, done_today: done } : x)) }));
     getar(done ? [12, 40, 12] : 8); beri(done ? 'Latihan dicatat selesai' : 'Tanda selesai dibatalkan'); if (!api.coba) muat('program', 'home');
   };
-  const selesaikan = (e, dari, detik = null) => setSkala({ untuk: 'latihan', judul: e.title.length > 28 ? 'Nyeri setelah latihan ini?' : `Nyeri setelah ${e.title}?`, awal: nyeri.v ?? 0, dari, batal: 'Lewati', catatan: true, e, detik });
+  const selesaikan = (e, dari, detik = null, set = null) => setSkala({ untuk: 'latihan', judul: e.title.length > 28 ? 'Nyeri setelah latihan ini?' : `Nyeri setelah ${e.title}?`, awal: nyeri.v ?? 0, dari, batal: 'Lewati', catatan: true, e, detik, set });
   const usaiSkala = async (r) => {
     const s = skala; setSkala(null);
-    if (s.untuk === 'latihan') { setTimer(null); setLembar(null); await tandai(s.e, true, s.detik, r ? { pain: r.v, note: r.catatan } : null); }
+    if (s.untuk === 'latihan') { setTimer(null); setLembar(null); await tandai(s.e, true, s.detik, r ? { pain: r.v, note: r.catatan } : null, s.set); }
     else if (s.untuk === 'harian' && r) { if (await lapor(r.v, [], '')) beri('Skala nyeri dicatat'); } else if (r) setDraf((d) => ({ ...d, vas: r.v }));
     if (r && r.v > 5) setWaspada(true);
   };
@@ -105,7 +107,8 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
         {MENU.map(([k, l, I]) => <button type="button" key={k} className={k === 'lat' ? 'tengah' : ''} aria-current={aktif === k ? 'page' : undefined} aria-label={k === 'lat' ? 'Latihan' : undefined} onClick={() => go(k)}>{k === 'lat' ? <i><I size={21} fill="currentColor" /></i> : <><I size={21} strokeWidth={2} /><span>{l}</span></>}{k === 'chat' && h.unread_messages > 0 && tab !== 'chat' && <em aria-label={`${h.unread_messages} pesan baru`}>{h.unread_messages}</em>}</button>)}
       </nav>
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
-      {timer && <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />}
+      {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
+        : <HitungSet latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
       {skala && <SkalaAir key={skala.untuk} {...skala} onSelesai={usaiSkala} />}
       {waspada && <div className="alas" onClick={() => setWaspada(false)}><div className="lapis" role="alertdialog" aria-modal="true" aria-label="Nyeri tinggi" onClick={(e) => e.stopPropagation()}><b>Hentikan latihan dulu dan kabari {h.therapist ? shortName(h.therapist) : 'terapis'}</b><button type="button" className="tombol" onClick={() => { setWaspada(false); go('chat'); }}>Chat {panggil(h.therapist)}</button><button type="button" className="tipis" onClick={() => setWaspada(false)}>Nanti</button></div></div>}
       {kabar && <div className="kabar" role="status">{kabar}</div>}

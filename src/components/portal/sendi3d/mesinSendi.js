@@ -76,22 +76,23 @@ export function buatSendi({ canvas, wadah, onGaris }) {
     S.grup = null; S.mesh = [];
   }
 
-  async function pasang({ regio, gerak, kiri, kasus, pandang, busur }) {
-    const urut = ++no, berkas = gerak ? 'tungkai' : regio, geos = await muatGeometri(berkas);
+  async function pasang({ regio, gerak, kiri, kasus, pandang, busur, khusus }) {
+    const urut = ++no, berkas = gerak ? 'tungkai' : khusus?.berkas || regio, geos = await muatGeometri(berkas);
     if (mati || urut !== no) { geos.forEach((g) => g.dispose()); return false; }
     bersihkan();
-    const K0 = !gerak && KASUS.find((k) => k.id === kasus), K = K0 && padaGrade(K0, K0.grade?.awal ?? 0), R = REGIO[regio];
+    const K0 = !gerak && KASUS.find((k) => k.id === kasus), K = K0 && padaGrade(K0, K0.grade?.awal ?? 0), R = khusus?.regio || REGIO[regio];
     const pusat = gerak === 'lutut' ? [-8, 32, 3] : gerak === 'panggul' ? [-8, 60, 5] : R.pusat;
-    const panas = gerak === 'lutut' ? [-8, 44.5, 4.5, 9] : gerak === 'panggul' ? [-11, 86, 5, 11] : (() => {
+    const panas = gerak === 'lutut' ? [-8, 44.5, 4.5, 9] : gerak === 'panggul' ? [-11, 86, 5, 11] : khusus?.panas || (() => {
       const e = K?.efek.find((x) => x.warna && x.titik) || K?.efek.find((x) => x.titik); const t = e?.titikWarna || e?.titik || R.pusat;
       return [...t, Math.max(R.radius * 0.42, e?.radiusWarna || e?.radius || 0)];
     })();
     const grup = new THREE.Group();
     for (const [id, geo] of geos) {
       const jenis = STRUKTUR[id]?.[1];
-      const buang = !jenis || (gerak ? (gerak === 'lutut' ? /^(hip_bone|gluteus|tensor|iliotibial)/ : /^(gluteus|iliotibial|tensor)/).test(id) : EKSTRA.has(id) || jenis === 'kapsul' || jenis === 'bursa' || K?.sembunyi?.includes(id));
+      const buang = !jenis || (gerak ? (gerak === 'lutut' ? /^(hip_bone|gluteus|tensor|iliotibial)/ : /^(gluteus|iliotibial|tensor)/).test(id) : EKSTRA.has(id) && !khusus?.tampil?.test(id) || jenis === 'kapsul' || jenis === 'bursa' || K?.sembunyi?.includes(id) || khusus?.sembunyi?.test(id));
       if (buang) { geo.dispose(); continue; }
       const mat = buatMaterial(jenis, pusat, gerak ? 62 : K?.jangkau ?? R.radius), u = mat.userData.u;
+      if (khusus?.depan?.test(id)) { mat.polygonOffsetFactor = -6; mat.polygonOffsetUnits = -4000; }
       if (gerak === 'lutut') { u.uPudar0.value = 42; u.uPudar1.value = 52; }
       if (gerak === 'panggul') { u.uPudar0.value = 200; u.uPudar1.value = 210; }
       if (u.uPola.value === 2) u.uSerat.value.copy(sumbuPanjang(geo));
@@ -104,7 +105,7 @@ export function buatSendi({ canvas, wadah, onGaris }) {
       grup.add(m); S.mesh.push(m);
     }
     grup.scale.x = kiri ? -1 : 1; scene.add(grup);
-    Object.assign(S, { grup, gerak, kiri, R, busur, kam: (pandang && KASUS.find((k) => k.id === pandang) || K)?.kamera });
+    Object.assign(S, { grup, gerak, kiri, R, busur, kam: khusus?.kamera || (pandang && KASUS.find((k) => k.id === pandang) || K)?.kamera });
     S.sudut.v = 0; S.sudut.k = 0; S.masuk = 0; minta();
     return true;
   }

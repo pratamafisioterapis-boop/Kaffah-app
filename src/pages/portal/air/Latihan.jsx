@@ -42,8 +42,8 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
         {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
       </div></div>
       <div className="lb-bawah"><div>
-        {tahan && <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}><Timer size={20} />Mulai timer</button>}
-        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Belum selesai</button> : <button type="button" className={tahan ? 'tipis' : 'tombol'} onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
+        <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}>{tahan ? <Timer size={20} /> : <Play size={18} fill="currentColor" />}{tahan ? 'Mulai timer' : 'Mulai latihan'}</button>
+        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Belum selesai</button> : <button type="button" className="tipis" onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
       </div></div>
     </div>
   );
