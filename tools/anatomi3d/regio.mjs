@@ -6,6 +6,12 @@ const s = (t) => t.trim().split(/\s+/);
 const RUAS_T = Array.from({ length: 12 }, (_, i) => i + 1);
 const IGA = s('first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth');
 
+const OTOT_PINGGANG = s(`iliocostalis_lumborum_muscle longissimus_thoracis_muscle spinalis_thoracis_muscle multifidus_lumborum_muscle quadratus_lumborum_muscle
+  internal_abdominal_oblique_muscle gluteus_maximus_muscle gluteus_medius_muscle`);
+const OTOT_PUNGGUNG_ATAS = s(`ascending_part_of_trapezius_muscle transverse_part_of_trapezius_muscle descending_part_of_trapezius_muscle splenius_capitis_muscle splenius_colli_muscle levator_scapulae sternocleidomastoid_muscle
+  rhomboid_major_muscle rhomboid_minor_muscle latissimus_dorsi_muscle infraspinatus_muscle teres_minor_muscle teres_major_muscle long_head_of_triceps_brachii lateral_head_of_triceps_brachii
+  scapular_spinal_part_of_deltoid_muscle acromial_part_of_deltoid_muscle scapula clavicle humerus parietal_bone temporal_bone`);
+
 export const REGIO = {
   lumbal: {
     pusat: [0, 100.5, 2.5], radius: 11,
@@ -111,6 +117,25 @@ export const REGIO = {
       ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
     cermin: ['hip_bone', ...IGA.map((n) => `${n}_rib`), ...IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`)],
     halus: { vertebra_l1: 1 },
+  },
+  // otot punggung bawah dilihat dari belakang, untuk portal pasien (nyeri pinggang tanpa kelainan diskus atau saraf)
+  pinggang: {
+    pusat: [0, 104, -1], radius: 19,
+    struktur: s(`vertebra_t10 vertebra_t11 vertebra_t12 vertebra_l1 vertebra_l2 vertebra_l3 vertebra_l4 vertebra_l5 sacrum
+      hip_bone tenth_rib eleventh_rib twelfth_rib ${OTOT_PINGGANG.join(' ')}`),
+    cermin: ['hip_bone', 'tenth_rib', 'eleventh_rib', 'twelfth_rib', ...OTOT_PINGGANG],
+  },
+  // leher belakang, bahu, dan punggung atas dari belakang, untuk portal pasien
+  punggungatas: {
+    pusat: [0, 136, -2], radius: 29,
+    struktur: s(`occipital_bone ${OTOT_PUNGGUNG_ATAS.join(' ')}`),
+    cermin: OTOT_PUNGGUNG_ATAS,
+  },
+  // dinding dada samping dengan serratus anterior, untuk portal pasien; lengan dan latissimus tidak disertakan karena menutupi
+  dadasamping: {
+    pusat: [-9, 128, 3], radius: 20,
+    struktur: s(`serratus_anterior_muscle external_intercostal_muscles infraspinatus_muscle teres_minor_muscle subscapularis_muscle supraspinatus_muscle
+      scapula clavicle body_of_sternum manubrium_of_sternum ${IGA.map((n) => `${n}_rib`).join(' ')} ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
   },
   paha: {
     pusat: [-8, 63, 2], radius: 30,

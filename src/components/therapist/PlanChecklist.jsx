@@ -103,6 +103,7 @@ const DoneTag = ({ log, today }) => {
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium', isToday ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-700')}>
       <Check className="h-3 w-3" strokeWidth={3} />
       {isToday ? 'Sudah dilakukan hari ini' : `Terakhir ${dmyShort(log.last)}`}
+      {log.sets && ` · ${log.sets[0]}${log.sets[1] ? ` dari ${log.sets[1]}` : ''} set`}
       {log.count > 1 && ` · ${log.count}× (14 hari)`}
       {log.pain != null && ` · NRS ${log.pain}`}
     </span>
@@ -249,7 +250,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     if (!patientId) { setDoneLogs({}); return undefined; }
     let alive = true;
     const since = new Date(Date.now() + 7 * 3600 * 1000 - 13 * 86400000).toISOString().slice(0, 10);
-    supabase.from('patient_exercise_logs').select('exercise_id, done_on, pain_nrs')
+    supabase.from('patient_exercise_logs').select('exercise_id, done_on, pain_nrs, sets_done, sets_target')
       .eq('patient_id', patientId).eq('is_done', true).gte('done_on', since).order('done_on')
       .then(({ data: rows }) => {
         if (!alive) return;
@@ -259,6 +260,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           cur.count += 1;
           cur.last = r.done_on;
           cur.pain = r.pain_nrs ?? cur.pain;
+          cur.sets = r.sets_done != null ? [r.sets_done, r.sets_target] : null; // set pada hari terakhir
           map[r.exercise_id] = cur;
         });
         setDoneLogs(map);

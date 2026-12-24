@@ -19,6 +19,32 @@ export const isHoldExercise = (type, dose, timerCfg) => {
   return !!sanitizeTimerCfg(timerCfg) || guessExerciseType(dose) === 'isometric';
 };
 
+// Dosis repetisi untuk mode hitung set. Klinik menulisnya bolak-balik: "3 x 10", "10x3 set", "10 repetisi x 3 set", "1,5 kg 10x2 set".
+// Bagian yang tidak tertulis bernilai null (mis. "With band"); jangan ditebak, karena ini dosis.
+export const parseReps = (text) => {
+  let t = ` ${String(text || '').toLowerCase()} `
+    .replace(/\d+(?:[.,]\d+)?\s*(?:kg|lbs?|cm|derajat|°|%)(?![a-z])/g, ' ') // beban dan sudut
+    .replace(/\b(?:tiap|setiap|per)\s*\d+\s*(?:hari|jam|menit|minggu)\b/g, ' ')
+    .replace(/\d+\s*(?:x|×|kali)\s*(?:sehari|seminggu|(?:per|\/)\s*(?:hari|minggu))\b/g, ' ') // frekuensi
+    .replace(/(^|[\s\d)])[x×*]\s*(?=\d|tahan)/g, '$1 × ');
+  const ambil = (re) => { const m = t.match(re); if (m) t = t.replace(m[0], ' '); return m; };
+  const batas = (n, maks) => (n == null ? null : clamp(+n, 1, maks));
+  const s = ambil(/(\d+)\s*(?:sets?|st|seri)\b/), w = ambil(/(\d+)\s*(detik|dtk|menit|mnt)\b/);
+  let sets = s ? s[1] : null, reps = null, m;
+  if (s) reps = t.match(/\d+/)?.[0] ?? null;
+  else if ((m = t.match(/(\d+)([^×\d]*)×\s*(\d+)/))) {
+    const repsDulu = /kali|rep/.test(m[2]) || (+m[1] >= 8 && +m[3] <= 5); // "10 kali x 3", "10 x 3"
+    [sets, reps] = repsDulu ? [m[3], m[1]] : [m[1], m[3]];
+  } else if (w && (m = t.match(/(\d+)\s*×|×\s*(\d+)/))) sets = m[1] || m[2]; // "3 x 45 detik"
+  else if ((m = t.match(/\d+/))) { sets = 1; reps = m[0]; } else if (w) sets = 1;
+  const per = t.match(/\b(?:per|tiap)\s+(sisi|arah|sendi|gerak|huruf|area|urutan|kaki|tangan)\b(?:\s+per\s+(sisi|arah))?/);
+  return {
+    sets: batas(sets, 20), reps: batas(reps, 200), satuan: t.match(/\b(napas|langkah|lintasan|meter|siklus)\b/)?.[1] || 'repetisi',
+    waktu: w ? { n: +w[1], satuan: /^m/.test(w[2]) ? 'menit' : 'detik' } : null,
+    per: per ? `per ${per[1]}${per[2] ? ` per ${per[2]}` : ''}` : '',
+  };
+};
+
 export const parseDose = (text) => {
   const t = String(text || '').toLowerCase().replace(/\b(kali|repetisi|rep|set)\b/g, ' ').replace(/[x×*]/g, '×').replace(/\s+/g, ' ').trim();
   let m;
@@ -37,8 +63,8 @@ export const parseDose = (text) => {
     return { ...DEFAULT_CFG, cycles: clamp(+m[1], 1, 99), work: clamp(+m[2], 1, 60) * 60, rest: 60 };
   }
   if ((m = t.match(/(\d+)\s*×\s*(\d+)/))) {
-    const reps = clamp(+m[2], 1, 100);
-    return { ...DEFAULT_CFG, cycles: 1, sets: clamp(+m[1], 1, 20), reps, work: reps * SEC_PER_REP, rest: 0, setRest: 45 };
+    const r = parseReps(text), reps = clamp(r.reps ?? +m[2], 1, 100);
+    return { ...DEFAULT_CFG, cycles: 1, sets: r.sets ?? clamp(+m[1], 1, 20), reps, work: reps * SEC_PER_REP, rest: 0, setRest: 45 };
   }
   if ((m = t.match(/(\d+)\s*(?:mnt|menit|min)\b/))) {
     return { ...DEFAULT_CFG, cycles: 1, work: clamp(+m[1], 1, 90) * 60, rest: 0, setRest: 0 };

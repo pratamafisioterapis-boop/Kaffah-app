@@ -143,6 +143,16 @@ jaringan. Supaya isian salah ditandai di kolomnya, tulis nama label yang sama pe
 - Tempat mendarat dicari dari `aria-label` atau kelas itu. Bila diganti, ubah juga `findLanding`; bila tidak ketemu, sapaan hanya memudar.
 - `prefers-reduced-motion`: sapaan dilewati.
 
+## Layar penuh akun terapis (HP Android)
+
+Baris jam disembunyikan supaya pulau sesi menutupi lubang kamera depan seperti Dynamic Island. Kode: `src/gaya/layarPenuh.js`, gaya: blok `data-kamera` di `kaca.css`.
+
+- Hanya `/therapist/...` di Android (terapis dan owner yang pindah ke akun terapis). iPhone, desktop, admin, dan Super Admin tidak ikut.
+- Browser tidak bisa menggambar di baris jam asli, jadi `BarisHp.jsx` menampilkan penggantinya di kiri dan kanan pulau: jam, sambungan, baterai. Ikon notifikasi dan kekuatan sinyal tidak tersedia untuk halaman web.
+- Browser mewajibkan satu sentuhan sebelum layar penuh. Sentuhan pada isian, dialog, tautan luar, dan tombol isi halaman (selain beranda) sengaja dilewati: tombol berkas, kamera, dan WhatsApp membutuhkan "izin sentuhan" yang sama.
+- Saklar "Layar penuh" ada di menu terapis, disimpan per HP (`kaffah_layar_penuh`). HP tanpa lubang kamera otomatis dimatikan.
+- `html[data-kamera]` = layar penuh aktif dan HP punya lubang kamera. Elemen baru yang menempel di tepi atas wajib memberi jarak `var(--lubang)`, dan tulisan tidak boleh berada di tengah atas.
+
 ## Tulisan dan angka
 
 - Ukuran: judul bagian `text-lg font-semibold`, isi `text-sm`, keterangan `text-xs text-slate-500`. Tidak lebih kecil dari 11px.

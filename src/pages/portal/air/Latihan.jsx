@@ -27,12 +27,14 @@ const Video = ({ url, poster, judul, diam, gagal }) => {
 export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onBatalkan }) => {
   const [i, setI] = useState(0), latar = useLatar(e, media); const id = e.exercise_id, url = media.urls[id], g = media.images[id] || [], langkah = toSteps(e.how_to), tahan = isHoldExercise(e.exercise_type, e.dose, e.timer);
   useEffect(() => { const f = (ev) => ev.key === 'Escape' && onTutup(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [onTutup]);
+  // Gambar tahap berikutnya diunduh lebih dulu, jadi langsung tampil saat digeser.
+  useEffect(() => { if (!e.has_video) g.slice(1).forEach((x) => { new Image().src = x.url; }); }, [e.has_video, g]);
   return (
     <div className="lembar" role="dialog" aria-modal="true" aria-label={e.title} style={{ '--lv': latar.warna }}>
       <div className="gl"><div className="kolom">
         <div className={`lb-media${latar.kartu ? ' kartu' : ''}`}>
           {e.has_video ? (url ? <Video key={url} url={url} poster={media.posters[id] || undefined} judul={e.title} diam={diam} gagal={() => media.ulang(id)} /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
-            : g.length ? <img src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} onLoad={ukur} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
+            : g.length ? <img key={g[i].url} src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} onLoad={ukur} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
           <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         </div>
         {!e.has_video && g.length > 1 && <div className="tahap"><button type="button" aria-label="Tahap sebelumnya" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={22} /></button><span>Tahap {i + 1} dari {g.length}</span><button type="button" aria-label="Tahap berikutnya" disabled={i === g.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={22} /></button></div>}
@@ -42,8 +44,8 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
         {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
       </div></div>
       <div className="lb-bawah"><div>
-        {tahan && <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}><Timer size={20} />Mulai timer</button>}
-        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Belum selesai</button> : <button type="button" className={tahan ? 'tipis' : 'tombol'} onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
+        <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}>{tahan ? <Timer size={20} /> : <Play size={18} fill="currentColor" />}{tahan ? 'Mulai timer' : 'Mulai latihan'}</button>
+        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Belum selesai</button> : <button type="button" className="tipis" onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
       </div></div>
     </div>
   );

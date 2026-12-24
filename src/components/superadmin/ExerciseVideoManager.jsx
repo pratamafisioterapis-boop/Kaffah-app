@@ -110,7 +110,7 @@ const ExerciseVideoManager = () => {
     setLoading(true);
     const [ex, as] = await Promise.all([
       supabase.from('plan_exercises').select('id, name, grp').order('id'),
-      supabase.from('exercise_video_assets').select('exercise_id, storage_path, duration_seconds, size_bytes, created_at'),
+      supabase.from('exercise_video_assets').select('exercise_id, storage_path, small_path, duration_seconds, size_bytes, created_at'),
     ]);
     if (ex.error) toast({ variant: 'destructive', title: 'Gagal memuat daftar latihan', description: ex.error.message });
     if (as.error) toast({ variant: 'destructive', title: 'Gagal memuat data video', description: as.error.message });
@@ -165,7 +165,8 @@ const ExerciseVideoManager = () => {
       if (dbErr) throw dbErr;
       // Ganti video dengan ekstensi berbeda: hapus berkas lama supaya tidak menumpuk.
       const old = assets[id]?.storage_path;
-      if (old && old !== path) await supabase.storage.from(BUCKET).remove([old]);
+      const usang = [old !== path && old, assets[id]?.small_path].filter(Boolean);
+      if (usang.length) await supabase.storage.from(BUCKET).remove(usang);
       toast({ title: `Video ${id} tersimpan` });
       await load();
     } catch (err) {
@@ -182,7 +183,7 @@ const ExerciseVideoManager = () => {
       const path = assets[id]?.storage_path;
       const { error } = await supabase.from('exercise_video_assets').delete().eq('exercise_id', id);
       if (error) throw error;
-      if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id)]);
+      if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id), assets[id].small_path].filter(Boolean));
       toast({ title: `Video ${id} dihapus` });
       await load();
     } catch (err) {
@@ -288,7 +289,7 @@ const ExerciseVideoManager = () => {
         if (uErr) cleanupFailed = true;
       }
     }
-    if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id)]);
+    if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id), assets[id].small_path].filter(Boolean));
     setExercises((prev) => prev.filter((x) => x.id !== id));
     setAssets((prev) => { const next = { ...prev }; delete next[id]; return next; });
     toast(cleanupFailed
