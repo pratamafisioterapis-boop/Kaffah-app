@@ -6,13 +6,13 @@ import { ukur, useLatar } from './latar';
 import { NAMA_TAHAP, useTimer } from './useTimer';
 
 // Timer latihan: air naik selama gerakan dan surut saat istirahat, jadi sisa waktu terlihat dari jauh.
-const WARNA = { prepare: '#ffd08a', work: '#ff9a8c', rest: '#a9e3c4', setrest: '#a9e3c4', cooldown: '#cdd6e4' };
-const TINTA = { prepare: '#5a3200', work: '#6b0f0a', rest: '#0f4a2c', setrest: '#0f4a2c', cooldown: '#26313f' };
+export const WARNA = { prepare: '#ffd08a', work: '#ff9a8c', rest: '#a9e3c4', setrest: '#a9e3c4', cooldown: '#cdd6e4' };
+export const TINTA = { prepare: '#5a3200', work: '#6b0f0a', rest: '#0f4a2c', setrest: '#0f4a2c', cooldown: '#26313f' };
 const ISIAN = [['work', 'Lama gerakan', 1, 3600, 5, true], ['rest', 'Istirahat', 0, 300, 5, true], ['cycles', 'Ulangan', 1, 99, 1], ['sets', 'Set', 1, 20, 1], ['setRest', 'Istirahat antarset', 0, 300, 5, true], ['prepare', 'Bersiap', 0, 60, 5, true], ['cooldown', 'Pendinginan', 0, 300, 5, true]];
 const CEPAT = [['3×30 detik', { work: 30, rest: 15, cycles: 3, sets: 1, reps: 0 }], ['10× tahan 5 detik', { work: 5, rest: 3, cycles: 10, sets: 1, reps: 0 }], ['3 set × 10', { work: 30, rest: 0, cycles: 1, sets: 3, setRest: 45, reps: 10 }], ['10 menit', { work: 600, rest: 0, cycles: 1, sets: 1, setRest: 0, reps: 0 }]];
 const lama = (d) => { const m = Math.floor(d / 60), s = Math.round(d % 60); return [m && `${m} menit`, (s || !m) && `${s} detik`].filter(Boolean).join(' '); };
 
-const Media = ({ latihan, media, jalan, putar }) => {
+export const Media = ({ latihan, media, jalan, putar }) => {
   const vid = useRef(null), [i, setI] = useState(0); const id = latihan.exercise_id, url = media.urls[id], gambar = media.images[id] || [];
   useEffect(() => { const v = vid.current; if (!v) return; if (putar) v.play?.().catch(() => {}); else v.pause?.(); }, [putar, url]);
   useEffect(() => { if (gambar.length < 2 || !jalan) return undefined; const t = setInterval(() => setI((n) => n + 1), 2200); return () => clearInterval(t); }, [gambar.length, jalan]);
