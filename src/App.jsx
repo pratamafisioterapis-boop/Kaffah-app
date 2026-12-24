@@ -66,7 +66,6 @@ const InventoryTakeOutPage = React.lazy(lazyRetry(() => import('@/pages/admin/In
 const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/pages/admin/FollowUpManagementPage'), 'FollowUpManagementPage'));
 const ClinaraPatientsOwner = React.lazy(lazyRetry(() => import('@/pages/owner/ClinaraPatients'), 'ClinaraPatientsOwner'));
 const ClinaraPatientsAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/ClinaraPatients'), 'ClinaraPatientsAdmin'));
-const PatientPortalPage = React.lazy(lazyRetry(() => import('@/pages/portal/PatientPortalPage'), 'PatientPortalPage'));
 const PortalDesignPreviewPage = React.lazy(lazyRetry(() => import('@/pages/portal/design-preview/DesignPreviewPage'), 'PortalDesignPreviewPage'));
 const PortalAirPage = React.lazy(lazyRetry(() => import('@/pages/portal/air/AirPage'), 'PortalAirPage'));
 const PatientFeedbackPage = React.lazy(lazyRetry(() => import('@/pages/PatientFeedbackPage'), 'PatientFeedbackPage'));
@@ -385,9 +384,9 @@ function App() {
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
             <Route path="/booking" element={<ClinicBookingPage />} />
-            <Route path="/p/:token" element={<PatientPortalPage />} />
+            <Route path="/p/:token" element={<PortalAirPage />} />
             <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
-            <Route path="/p/:token/air" element={<PortalAirPage />} />
+            <Route path="/p/:token/air" element={<PortalAirPage coba />} />
             <Route path="*" element={<ClinicTenantSitePage />} />
           </Routes>
         </Suspense>
@@ -474,9 +473,9 @@ function App() {
                 <Route path="/artikel/:slug" element={<BlogArticlePage />} />
                 <Route path="/i/:recapId" element={<InvoiceViewPage />} />
                 <Route path="/feedback/:token" element={<PatientFeedbackPage />} />
-                <Route path="/p/:token" element={<PatientPortalPage />} />
+                <Route path="/p/:token" element={<PortalAirPage />} />
                 <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
-                <Route path="/p/:token/air" element={<PortalAirPage />} />
+                <Route path="/p/:token/air" element={<PortalAirPage coba />} />
                 
                 {/* Protected Routes */}
                 <Route

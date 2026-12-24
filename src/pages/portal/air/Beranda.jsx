@@ -36,7 +36,7 @@ const Pulau = ({ program, media, mulai, sembunyi }) => {
   );
 };
 
-const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba }) => {
+const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba, pasang }) => {
   const h = data.home, g = data.goals, gulung = useRef(null), p1 = useRef(null), p2 = useRef(null), hero = useRef(null), acuan = useRef({});
   const total = data.program ? data.program.length : h.program_total || 0, selesai = data.program ? data.program.filter((e) => e.done_today).length : h.program_done_today || 0;
   const n = nyeri.v, fase = data.postop?.phase_info?.no ? null : journeyOf(g), pf = data.postop?.phase_info;
@@ -94,6 +94,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
         {h.latest_note && <section className="k"><b className="jdl">Catatan {h.therapist ? shortName(h.therapist) : 'terapis'}</b><p className="tks">{h.latest_note}</p></section>}
         {h.latest_education && <Panduan teks={h.latest_education} />}
         {status.program === 'gagal' && <p className="ket">Sebagian data belum bisa dimuat. Periksa internet.</p>}
+        {pasang}
         <button type="button" className="keluar" onClick={keluar}>{coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'}<ChevronRight size={18} /></button>
       </div></div>
     </>

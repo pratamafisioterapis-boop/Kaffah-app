@@ -7,17 +7,17 @@ import { panggil, toSteps } from './data';
 
 const Gambar = ({ e, media }) => {
   const id = e.exercise_id, g = e.has_video ? media.posters[id] : media.images[id]?.[0]?.url;
-  return <span className="thumb">{g ? <img src={g} alt="" decoding="async" /> : <Activity size={23} strokeWidth={1.7} />}{e.has_video && <i><Play size={12} fill="currentColor" /></i>}</span>;
+  return <span className="thumb">{g ? <img src={g} alt="" decoding="async" /> : e.has_video && g === null && media.urls[id] ? <video src={`${media.urls[id]}#t=0.5`} muted playsInline preload="metadata" tabIndex={-1} /> : <Activity size={23} strokeWidth={1.7} />}{e.has_video && <i><Play size={12} fill="currentColor" /></i>}</span>;
 };
 
 // Video tanpa bilah kontrol bawaan browser (hitam), supaya menyatu dengan latar halaman.
-const Video = ({ url, poster, judul, diam }) => {
+const Video = ({ url, poster, judul, diam, gagal }) => {
   const v = useRef(null), [putar, setPutar] = useState(false), [bisu, setBisu] = useState(true);
   useEffect(() => { if (diam) v.current?.pause(); }, [diam]);
   const ganti = () => { const x = v.current; if (x.paused) x.play().catch(() => {}); else x.pause(); };
   return (
     <>
-      <video ref={v} src={url} poster={poster} autoPlay loop muted={bisu} playsInline preload="metadata" onLoadedMetadata={ukur} onPlay={() => setPutar(true)} onPause={() => setPutar(false)} onClick={ganti} />
+      <video ref={v} src={url} poster={poster} autoPlay loop muted={bisu} playsInline preload="metadata" onLoadedMetadata={ukur} onError={gagal} onPlay={() => setPutar(true)} onPause={() => setPutar(false)} onClick={ganti} />
       <span className="vd"><button type="button" aria-label={putar ? `Jeda video ${judul}` : `Putar video ${judul}`} onClick={ganti}>{putar ? <Pause size={20} fill="currentColor" strokeWidth={1} /> : <Play size={20} fill="currentColor" />}</button>
         <button type="button" aria-label={bisu ? 'Nyalakan suara video' : 'Matikan suara video'} onClick={() => setBisu((b) => !b)}>{bisu ? <VolumeX size={20} /> : <Volume2 size={20} />}</button></span>
     </>
@@ -31,7 +31,7 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
     <div className="lembar" role="dialog" aria-modal="true" aria-label={e.title} style={{ '--lv': latar.warna }}>
       <div className="gl"><div className="kolom">
         <div className={`lb-media${latar.kartu ? ' kartu' : ''}`}>
-          {e.has_video ? (url ? <Video key={url} url={url} poster={media.posters[id] || undefined} judul={e.title} diam={diam} /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
+          {e.has_video ? (url ? <Video key={url} url={url} poster={media.posters[id] || undefined} judul={e.title} diam={diam} gagal={() => media.ulang(id)} /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
             : g.length ? <img src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} onLoad={ukur} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
           <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         </div>

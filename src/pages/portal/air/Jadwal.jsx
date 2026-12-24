@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft } from 'lucide-react';
 import { cap, dayOf, dotTime, fmtDate, HARI, initials, shortName } from './data';
 
-const Jadwal = ({ data, status, muat, kembali, pesan }) => {
-  const B = data.booking; const [tid, setTid] = useState(null), [tgl, setTgl] = useState(null), [jam, setJam] = useState(null), [catatan, setCatatan] = useState(''), [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [jadi, setJadi] = useState(null);
+const Jadwal = ({ data, status, muat, kembali, pesan, catatan, setCatatan }) => {
+  const B = data.booking; const [tid, setTid] = useState(null), [tgl, setTgl] = useState(null), [jam, setJam] = useState(null), [sibuk, setSibuk] = useState(false), [galat, setGalat] = useState(''), [jadi, setJadi] = useState(null);
   const ter = useMemo(() => [...(B?.opsi?.therapists || [])].sort((a, b) => (b.id === B.opsi.last_therapist_id) - (a.id === B.opsi.last_therapist_id)), [B]);
   const slot = B?.slot || [], hari = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d.toLocaleDateString('sv-SE'); });
   const pertama = (id) => slot.filter((x) => x.therapist_id === id).map((x) => x.date).sort()[0] || null;

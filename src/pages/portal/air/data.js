@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { portalApi } from '@/lib/patientPortal';
+import { loadDraft, portalApi, saveDraft } from '@/lib/patientPortal';
 
 export * from '../design-preview/data';
 
@@ -15,7 +15,7 @@ export const useData = (session, onInvalid, api) => {
   }), [api]);
   const muat = useCallback((...kunci) => Promise.all(kunci.map(async (k) => {
     setStatus((s) => (s[k] === 'siap' ? s : { ...s, [k]: 'muat' }));
-    try { const v = await baca[k](session); if (hidup.current) { setData((d) => ({ ...d, [k]: v })); setStatus((s) => ({ ...s, [k]: 'siap' })); } }
+    try { const v = await baca[k](session); if (hidup.current) { setData((d) => ({ ...d, [k]: v, ...(k === 'messages' && d.home ? { home: { ...d.home, unread_messages: 0 } } : {}) })); setStatus((s) => ({ ...s, [k]: 'siap' })); } }
     catch (e) { if (!hidup.current) return; if (e.sessionInvalid) onInvalid(); else setStatus((s) => (s[k] === 'siap' ? s : { ...s, [k]: 'gagal' })); }
   })), [baca, session, onInvalid]);
   return { data, status, muat, setData };
@@ -27,6 +27,35 @@ export const apiCoba = (api = portalApi) => ({
   logExercise: async () => null, submitFeedback: async () => null, sendMessage: async () => null,
   book: async (s, therapistId, date, time) => ({ appointment_date: new Date(`${date}T${time}`).toISOString(), therapist: therapistId }),
 });
+// Isian yang belum terkirim tersimpan di perangkat (per tautan), jadi tidak hilang saat halaman dimuat ulang.
+export const useDraf = (token, nama, awal) => {
+  const [v, setV] = useState(() => loadDraft(token, nama, awal) ?? awal);
+  useEffect(() => { saveDraft(token, nama, v); }, [token, nama, v]);
+  return [v, setV];
+};
+// Penolakan dari aturan server (mis. "Slot ini sudah terisi") ditampilkan apa adanya; gangguan lain memakai cadangan.
+export const alasan = (e, cadangan) => (/^(P0|22|42501)/.test(e?.code || '') && e.message ? e.message : cadangan);
+
+// Tautan video, sampul, dan ilustrasi. Tautan bertanda tangan berlaku 1 jam: ulang(id) meminta yang baru saat pemutaran gagal.
+export const useMedia = (session, items, api) => {
+  const [m, setM] = useState({ urls: {}, posters: {}, images: {} }), diminta = useRef(new Set()), terakhir = useRef({});
+  const url = useCallback((id, u) => setM((x) => ({ ...x, urls: { ...x.urls, [id]: u } })), []);
+  const satu = useCallback((id) => (api.videoUrl ? api.videoUrl(session, id) : Promise.reject(new Error('tidak ada'))).then((u) => url(id, u)).catch(() => url(id, null)), [api, session, url]);
+  const ulang = useCallback((id) => {
+    if (Date.now() - (terakhir.current[id] || 0) < 60000) { url(id, null); return; } // tautan baru pun gagal: jangan diulang terus
+    terakhir.current[id] = Date.now(); satu(id);
+  }, [satu, url]);
+  useEffect(() => {
+    const ids = (items || []).filter((i) => (i.has_video || i.has_illustration) && !diminta.current.has(i.exercise_id)).map((i) => i.exercise_id); if (!ids.length) return;
+    ids.forEach((id) => diminta.current.add(id));
+    const isi = (f) => Object.fromEntries(ids.map((id) => [id, f(id)]));
+    api.videoUrls(session, ids).then((r) => setM((x) => ({
+      urls: { ...x.urls, ...isi((id) => r[id]?.url ?? null) }, posters: { ...x.posters, ...isi((id) => r[id]?.poster ?? null) },
+      images: { ...x.images, ...isi((id) => (r[id]?.images?.length ? r[id].images : r[id]?.image ? [{ step_number: 1, url: r[id].image }] : [])) },
+    }))).catch(() => { setM((x) => ({ ...x, posters: { ...x.posters, ...isi(() => null) }, images: { ...x.images, ...isi(() => []) } })); ids.forEach(satu); });
+  }, [items, session, api, satu]);
+  return useMemo(() => ({ ...m, ulang }), [m, ulang]);
+};
 export const TAG = ['Nyeri saat berjalan', 'Kaku pagi hari', 'Bengkak', 'Nyeri naik tangga', 'Terasa lemah', 'Sulit tidur'];
 export const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export const hariIni = (d) => new Date(d).toDateString() === new Date().toDateString();

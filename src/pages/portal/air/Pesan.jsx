@@ -5,7 +5,7 @@ import { fmtDate, fmtTime, initials, panggil, shortName } from './data';
 const Pesan = ({ data, status, coba, buka, izin, draf, setDraf, kirim }) => {
   const kotak = useRef(null), [galat, setGalat] = useState(''); const m = data.messages, t = data.home?.therapist;
   useEffect(() => { if (kotak.current) kotak.current.scrollTop = kotak.current.scrollHeight; }, [m?.length]);
-  const kirimkan = async (e, cepat) => { e?.preventDefault(); const isi = (cepat || draf).trim(); if (!isi) return; if (!cepat) setDraf(''); setGalat(''); const ok = await kirim(isi); if (!ok) { setGalat('Pesan belum terkirim. Coba lagi.'); if (!cepat) setDraf(isi); } };
+  const kirimkan = async (e, cepat) => { e?.preventDefault(); const isi = (cepat || draf).trim(); if (!isi) return; if (!cepat) setDraf(''); setGalat(''); const gagal = await kirim(isi); if (gagal) { setGalat(gagal); if (!cepat) setDraf(isi); } };
   let hari = '';
   return (
     <div className="chat">

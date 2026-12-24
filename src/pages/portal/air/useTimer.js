@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSteps, parseDose, sanitizeTimerCfg, totalSeconds } from '@/lib/exerciseTimer';
 import { GETAR, mainkan } from './suara';
 
-// Jalannya timer latihan: aturan tahap dan layar tetap menyala sama dengan ExerciseTimer.jsx (portal sekarang); bunyi dan getar per tahap di suara.js.
+// Jalannya timer latihan: aturan tahap dan layar tetap menyala sama dengan ExerciseTimer.jsx (latihan di klinik); bunyi dan getar per tahap di suara.js.
 const KUNCI = 'clinara-timer-air';
 const bacaPilihan = () => { try { return { bunyi: true, getar: true, ...JSON.parse(localStorage.getItem(KUNCI) || '{}') }; } catch { return { bunyi: true, getar: true }; } };
 export const NAMA_TAHAP = { prepare: 'Bersiap', work: 'Lakukan', rest: 'Istirahat', setrest: 'Istirahat antarset', cooldown: 'Pendinginan' };

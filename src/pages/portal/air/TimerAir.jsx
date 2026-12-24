@@ -16,9 +16,9 @@ const Media = ({ latihan, media, jalan, putar }) => {
   const vid = useRef(null), [i, setI] = useState(0); const id = latihan.exercise_id, url = media.urls[id], gambar = media.images[id] || [];
   useEffect(() => { const v = vid.current; if (!v) return; if (putar) v.play?.().catch(() => {}); else v.pause?.(); }, [putar, url]);
   useEffect(() => { if (gambar.length < 2 || !jalan) return undefined; const t = setInterval(() => setI((n) => n + 1), 2200); return () => clearInterval(t); }, [gambar.length, jalan]);
-  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" onLoadedMetadata={ukur} />;
+  if (latihan.has_video && url) return <video ref={vid} src={url} poster={media.posters[id] || undefined} muted loop playsInline preload="metadata" onLoadedMetadata={ukur} onError={() => media.ulang(id)} />;
   if (gambar.length) return <img src={gambar[i % gambar.length].url} alt="" onLoad={ukur} />;
-  return <span className="tm-kosong">{latihan.has_video && url === undefined ? 'Memuat video' : 'Belum ada contoh gerakan'}</span>;
+  return <span className="tm-kosong">{!latihan.has_video ? 'Belum ada contoh gerakan' : url === undefined ? 'Memuat video' : 'Video belum bisa diputar'}</span>;
 };
 
 const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {

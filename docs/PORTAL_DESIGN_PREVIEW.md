@@ -1,7 +1,7 @@
 # Pratinjau desain portal pasien (Modern Clinical Minimalism)
 
 Rute: **`/p/<token>/design-preview`** (token = tautan portal pasien yang sah). Terpisah dari portal produksi `/p/<token>`
-(`PatientPortalPage.jsx` tidak diubah). Tombol "Kembali ke portal" di pojok kiri atas mengarah ke `/p/<token>`.
+(portal pasien yang tayang sekarang ada di `src/pages/portal/air/`). Tombol "Kembali ke portal" di pojok kiri atas mengarah ke `/p/<token>`.
 
 Kode: `src/pages/portal/design-preview/` — `kx.css` (token + komponen, dibatasi di `.kx`/`.kg`), `kit.jsx` (komponen dasar),
 `charts.jsx`, `data.js` (lapisan data), `registry.js` (daftar halaman), `Shell.jsx` (sidebar/rail/bottom-nav),
