@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
+import { clinicWallToDate, setClinicTimezone } from '@/lib/clinicTime';
 import { isHoldExercise } from '@/lib/exerciseTimer';
 import { alamatKlinikLain, detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
@@ -87,7 +88,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
     try { await api.sendMessage(session, isi); } catch (e) { if (e.sessionInvalid) sesiHabis(); return alasan(e, 'Pesan belum terkirim. Coba lagi.'); }
     if (api.coba) { if (izinChat) setData((d) => ({ ...d, messages: [...(d.messages || []), { sender: 'patient', body: isi, at: new Date().toISOString() }] })); else beri('Pesan uji, tidak dikirim'); } else await muat('messages'); return null;
   };
-  const pesan = async (tid, tgl, jam, catatan) => { try { await api.book(session, tid, tgl, jam, catatan); const mulai = new Date(`${tgl}T${jam}`).toISOString(), lama = h.next_appointment; if (!lama || new Date(lama.appointment_date) > new Date(mulai)) setData((d) => ({ ...d, home: { ...d.home, next_appointment: { appointment_date: mulai } } })); setCatatanJadwal(''); if (!api.coba) muat('home'); return { ok: true }; } catch (e) { if (e.sessionInvalid) sesiHabis(); return { ok: false, pesan: alasan(e, 'Jadwal gagal dibuat. Coba lagi.') }; } };
+  const pesan = async (tid, tgl, jam, catatan) => { try { await api.book(session, tid, tgl, jam, catatan); const mulai = clinicWallToDate(tgl, jam).toISOString(), lama = h.next_appointment; if (!lama || new Date(lama.appointment_date) > new Date(mulai)) setData((d) => ({ ...d, home: { ...d.home, next_appointment: { appointment_date: mulai } } })); setCatatanJadwal(''); if (!api.coba) muat('home'); return { ok: true }; } catch (e) { if (e.sessionInvalid) sesiHabis(); return { ok: false, pesan: alasan(e, 'Jadwal gagal dibuat. Coba lagi.') }; } };
 
   if (!h) return status.home === 'gagal' ? <div className="tunggu"><p>Belum bisa terhubung.</p><button type="button" className="tombol" onClick={() => muat('home')}>Coba lagi</button></div> : <LayarMuat />;
   const aktif = tab === 'jad' ? 'home' : tab, nomor = MENU.findIndex((m) => m[0] === aktif), tutupi = !!(skala || lembar || timer);
@@ -128,7 +129,7 @@ const AirPage = ({ coba = false }) => {
     if (demo) { setBranding(demoBranding); setSession('demo'); setFase('app'); return undefined; }
     (async () => {
       try {
-        const b = await portalApi.branding(token); if (!hidup) return; const pindah = alamatKlinikLain(b); if (pindah) { window.location.replace(pindah); return; } setBranding(b);
+        const b = await portalApi.branding(token); if (!hidup) return; const pindah = alamatKlinikLain(b); if (pindah) { window.location.replace(pindah); return; } if (b.timezone) setClinicTimezone(b.timezone); setBranding(b);
         if (b.status !== 'active') { setKet(ALASAN[b.status] || ALASAN.invalid); setFase('tutup'); return; }
         let s = loadSession(token);
         // Aplikasi terpasang dibuka pertama kali dengan kode serah-terima (?h=): tukar jadi sesi tanpa tanggal lahir.

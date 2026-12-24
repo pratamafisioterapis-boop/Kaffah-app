@@ -1,6 +1,7 @@
 import { freqLabel } from '@/lib/exerciseFreq';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadDraft, loadSession, portalApi, saveDraft } from '@/lib/patientPortal';
+import { clinicToday, clinicWallToDate, clinicYmd } from '@/lib/clinicTime';
 
 export * from '../design-preview/data';
 
@@ -26,7 +27,7 @@ export const useData = (session, onInvalid, api) => {
 export const apiCoba = (api = portalApi) => ({
   ...api, coba: true,
   logExercise: async () => null, submitFeedback: async () => null, sendMessage: async () => null,
-  book: async (s, therapistId, date, time) => ({ appointment_date: new Date(`${date}T${time}`).toISOString(), therapist: therapistId }),
+  book: async (s, therapistId, date, time) => ({ appointment_date: clinicWallToDate(date, time).toISOString(), therapist: therapistId }),
 });
 // Isian yang belum terkirim tersimpan di perangkat (per tautan), jadi tidak hilang saat halaman dimuat ulang.
 export const useDraf = (token, nama, awal) => {
@@ -73,7 +74,7 @@ export const useMedia = (token, session, items, api) => {
 };
 export const TAG = ['Nyeri saat berjalan', 'Kaku pagi hari', 'Bengkak', 'Nyeri naik tangga', 'Terasa lemah', 'Sulit tidur'];
 export const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-export const hariIni = (d) => new Date(d).toDateString() === new Date().toDateString();
+export const hariIni = (d) => clinicYmd(d) === clinicToday();
 export const panggil = (n) => String(n || '').split(',')[0].replace(/^Ft\.?\s*/i, '').trim().split(/\s+/)[0] || 'terapis';
 
 // Edukasi SOAP berupa daftar -> kelompok; bukan daftar = tampil apa adanya. Aturan sama dengan PatientPortalPage.

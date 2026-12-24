@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalApi } from '@/lib/patientPortal';
+import { clinicToday, clinicYmd, getClinicTimezone } from '@/lib/clinicTime';
 
 // Lapisan data pratinjau desain. TIDAK ada data karangan: semuanya dibaca lewat portalApi yang sama
 // dengan PatientPortalPage produksi (RPC portal_* dengan sesi pasien yang sah). Hanya fungsi BACA yang dipanggil
@@ -102,8 +103,9 @@ export const useExerciseMedia = (session, items, api = portalApi) => {
 };
 
 // ---------------------------------------------------------------- Helper tampilan (logika sama dengan portal produksi)
-export const fmtDate = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d).toLocaleDateString('id-ID', opts);
-export const fmtTime = (d) => new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
+// Jam dan tanggal menurut zona klinik, bukan zona HP pasien. Tanggal saja dikirim sebagai 'yyyy-MM-dd' (tanpa T00:00:00).
+export const fmtDate = (d, opts = { day: 'numeric', month: 'short' }) => new Date(d).toLocaleDateString('id-ID', { ...opts, timeZone: getClinicTimezone() });
+export const fmtTime = (d) => new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() }).replace(':', '.');
 export const dotTime = (t) => String(t || '').replace(':', '.');
 export const dayOf = (iso) => new Date(`${iso}T00:00:00`);
 export const shortName = (n) => String(n || '').split(',')[0].trim();
@@ -114,9 +116,7 @@ export const greeting = () => {
   return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
 };
 export const daysUntil = (d) => {
-  const a = new Date(); a.setHours(0, 0, 0, 0);
-  const b = new Date(d); b.setHours(0, 0, 0, 0);
-  const n = Math.round((b - a) / 86400000);
+  const n = Math.round((new Date(clinicYmd(d)) - new Date(clinicToday())) / 86400000);
   return n <= 0 ? 'hari ini' : n === 1 ? 'besok' : `${n} hari lagi`;
 };
 export const toSteps = (t) => {
