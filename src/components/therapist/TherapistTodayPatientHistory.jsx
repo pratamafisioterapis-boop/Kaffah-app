@@ -42,6 +42,20 @@ const getDiagnosisList = (recap) => {
   return recap.diagnosis ? [recap.diagnosis] : [];
 };
 
+// Sesi yang dipakai tombol kartu: yang sedang berjalan, lalu yang belum selesai, lalu yang pertama.
+const activeSessionOf = (p) => p.visits.find((v) => v.start_time && !v.end_time) || p.visits.find((v) => !v.end_time) || p.visits[0];
+
+// Urutan kartu: sedang berlangsung, menunggu, selesai; di tiap kelompok menurut jam appointment.
+const sessionRank = (v) => (v?.end_time ? 2 : v?.start_time ? 0 : 1);
+const sessionTime = (v) => {
+  const t = new Date(v?.appointment?.appointment_date || v?.start_time || NaN).getTime();
+  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+};
+const bySession = (a, b) => {
+  const x = activeSessionOf(a); const y = activeSessionOf(b);
+  return sessionRank(x) - sessionRank(y) || sessionTime(x) - sessionTime(y);
+};
+
 // "3 hari lalu" up to a week, "2 minggu lalu" up to 4 weeks, "2 bulan lalu" beyond that.
 const formatLastVisitGap = (lastDateStr, todayStr) => {
   if (!lastDateStr) return null;
@@ -138,10 +152,10 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
 
   // Pasien dianggap selesai bila sesi aktifnya sudah diakhiri (sama dengan logika tombol Akhiri Sesi).
   const visiblePatients = useMemo(() => todaysPatients.filter((p) => {
-    const session = p.visits.find((v) => !v.end_time) || p.visits[0];
+    const session = activeSessionOf(p);
     const isDone = !!session?.end_time;
     return filter === 'all' || (filter === 'done' ? isDone : !isDone);
-  }), [todaysPatients, filter]);
+  }).sort(bySession), [todaysPatients, filter]);
 
   // For each real patient, look up their last visit before today so the
   // therapist can see "3 hari lalu" and — when today's session has no
@@ -209,8 +223,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
             const patientEnrichment = p.patientId ? enrichment[p.patientId] : null;
             const usingFallback = todaysDiagnosis.length === 0 && (patientEnrichment?.fallbackDiagnosis?.length > 0);
             const diagnosisList = usingFallback ? patientEnrichment.fallbackDiagnosis : todaysDiagnosis;
-            // Active session = first visit not yet finished, else the latest one.
-            const sessionRecap = p.visits.find((v) => !v.end_time) || p.visits[0];
+            const sessionRecap = activeSessionOf(p);
             const gapLabel = formatLastVisitGap(patientEnrichment?.lastVisitDate, todayISO);
 
             const stripe = sessionRecap?.end_time ? 'bg-[#1E8A5F]' : sessionRecap?.start_time ? 'bg-[#F2A93B]' : 'bg-[#DCE7EE]';
