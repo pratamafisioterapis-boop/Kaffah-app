@@ -147,10 +147,4 @@ html.air-kunci,html.air-kunci body{height:100%;overflow:hidden;overscroll-behavi
 .air .mini :is(.tangga,.ujung,.wajah){display:none}.air .mini .besar-a b{font-size:62px}
 @media (max-width:340px){.air .skala .besar-a span{font-size:15px}}
 
-/* ajakan memasang aplikasi (InstallApp) */
-.air .install{position:relative;flex:none;background:#fff;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 12px 26px -18px rgba(20,24,34,.28)}
-.air .install-t{display:flex;align-items:center;gap:9px;padding-right:36px;font-size:16px}.air .install-t svg{flex:none;color:var(--at)}.air .install p{font-size:14px;color:var(--m)}
-.air .install-x{position:absolute;top:6px;right:6px;width:40px;height:40px;display:grid;place-items:center;color:var(--m)}.air .install .btn{min-height:44px;margin-top:4px;border-radius:22px;background:var(--as);color:var(--at);font-size:15px;font-weight:650}
-.air .install ol{list-style:decimal;padding:6px 0 0 22px;display:flex;flex-direction:column;gap:8px}
 .air .target>i{display:block;margin-top:6px;font-size:14px}
-.air .install ol svg{display:inline-block}
