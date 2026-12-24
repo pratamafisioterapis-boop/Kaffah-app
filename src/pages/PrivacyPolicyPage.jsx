@@ -120,7 +120,7 @@ const PrivacyPolicyPage = () => (
             </div>
           ))}
           <div>
-            <h2 className="text-xl font-bold text-slate-900 mb-3">10. Kontak</h2>
+            <h2 className="text-xl font-bold text-slate-900 mb-3">11. Kontak</h2>
             <p className="text-slate-600 leading-relaxed">
               {BUSINESS.name}<br />
               {BUSINESS.addressDisplay}<br />
