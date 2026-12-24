@@ -90,6 +90,10 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
+## Home program (latihan di rumah)
+
+- Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

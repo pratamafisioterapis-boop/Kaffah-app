@@ -3,7 +3,7 @@ import { CalendarPlus, ChevronDown, ChevronRight, Play } from 'lucide-react';
 import { KATA, buatAir, tinta, warnaAir } from './air';
 import { Penggaris, Wajah } from './SkalaAir';
 import { kalimat } from './semangat';
-import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, urai } from './data';
+import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, takaran, untukHariIni, urai } from './data';
 
 const KELILING = 2 * Math.PI * 46;
 export const Cincin = ({ selesai, total }) => (
@@ -24,13 +24,14 @@ const Panduan = ({ teks }) => {
 const Pulau = ({ program, media, mulai, sembunyi }) => {
   const [buka, setBuka] = useState(false);
   useEffect(() => { if (sembunyi) setBuka(false); }, [sembunyi]);
-  if (!program?.length) return null;
-  const sisa = program.filter((e) => !e.done_today), e = sisa[0]; const gambar = e && (media.posters[e.exercise_id] || media.images[e.exercise_id]?.[0]?.url);
+  const kini = untukHariIni(program);
+  if (!kini.length) return null;
+  const sisa = kini.filter((e) => !e.done_today), e = sisa[0]; const gambar = e && (media.posters[e.exercise_id] || media.images[e.exercise_id]?.[0]?.url);
   return (
     <div className={`pulau${buka && e ? ' buka' : ''}${sembunyi ? ' hilang' : ''}`} inert={sembunyi ? '' : undefined}>
       {buka && e ? (
         <div className="pulau-i"><button type="button" onClick={() => setBuka(false)}><span>Berikutnya</span><ChevronDown size={20} style={{ transform: 'rotate(180deg)' }} /></button>
-          <div>{gambar && <img src={gambar} alt="" />}<span><b>{e.title}</b><i>{e.dose}</i></span><button type="button" className="mulai" onClick={() => { setBuka(false); mulai(e); }}>Mulai</button></div></div>
+          <div>{gambar && <img src={gambar} alt="" />}<span><b>{e.title}</b><i>{takaran(e)}</i></span><button type="button" className="mulai" onClick={() => { setBuka(false); mulai(e); }}>Mulai</button></div></div>
       ) : <button type="button" className="pulau-k" onClick={() => e && setBuka(true)} aria-expanded={e ? false : undefined}><i className={e ? '' : 'ok'} />{e ? `${sisa.length} latihan lagi` : 'Latihan hari ini selesai'}</button>}
     </div>
   );
@@ -38,7 +39,8 @@ const Pulau = ({ program, media, mulai, sembunyi }) => {
 
 const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba, pasang }) => {
   const h = data.home, g = data.goals, gulung = useRef(null), p1 = useRef(null), p2 = useRef(null), hero = useRef(null), acuan = useRef({});
-  const total = data.program ? data.program.length : h.program_total || 0, selesai = data.program ? data.program.filter((e) => e.done_today).length : h.program_done_today || 0;
+  const kini = untukHariIni(data.program), total = data.program ? kini.length : h.program_total || 0, selesai = data.program ? kini.filter((e) => e.done_today).length : h.program_done_today || 0;
+  const adaProgram = total > 0 || data.program?.length > 0;
   const n = nyeri.v, fase = data.postop?.phase_info?.no ? null : journeyOf(g), pf = data.postop?.phase_info;
   acuan.current = { n: n ?? 0 };
   const latar = useRef(null), [turun, setTurun] = useState(false);
@@ -71,7 +73,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
           <span className="hero-t">{hariIni(nyeri.at || 0) && nyeri.dari !== 'terapis' ? 'Ubah skala nyeri' : 'Isi nyeri hari ini'}</span>
         </button>
         <div className="kisi">
-          <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>Belum ada latihan</b></>}</button>
+          <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>{adaProgram ? 'Tidak ada latihan hari ini' : 'Belum ada latihan'}</b></>}</button>
           {janji ? (
             <button type="button" className="k kotak kal" onClick={() => go('jad')} disabled={!data.features?.booking_enabled}><span>{fmtDate(janji.appointment_date, { weekday: 'long' })}</span><b>{new Date(janji.appointment_date).getDate()}</b><span className="kal-b"><b>Sesi {fmtTime(janji.appointment_date)}</b><i>{cap(daysUntil(janji.appointment_date))}</i></span></button>
           ) : (
@@ -87,7 +89,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
             <span className="ruas" aria-hidden="true">{Array.from({ length: pf ? pf.total : 4 }, (_, i) => <u key={i}><b style={{ width: pf ? `${i < pf.no ? 100 : 0}%` : `${i < fase.idx ? 100 : i === fase.idx ? fase.pct : 0}%` }} /></u>)}</span>
           </button>
         )}
-        {h.week?.length > 0 && total > 0 && (
+        {h.week?.length > 0 && adaProgram && (
           <section className="k"><span className="jd"><b>Minggu ini</b>{h.streak_days > 1 && <i>{h.streak_days} hari berturut-turut</i>}</span>
             <div className="minggu">{h.week.map((d) => { const ok = d.done || (d.today && selesai > 0); return <span key={d.date} className={`${ok ? 'ok' : ''}${d.today ? ' kini' : ''}`}><i>{fmtDate(d.date, { weekday: 'short' })}</i><b aria-label={ok ? 'Latihan dilakukan' : 'Tidak ada latihan'}>{new Date(`${d.date}T00:00:00`).getDate()}</b></span>; })}</div></section>
         )}

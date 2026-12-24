@@ -24,6 +24,8 @@ const SimpleSchedule = React.lazy(lazyRetry(() => import('@/components/simple/Si
 const SimplePatientProfile = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatientProfile'), 'SimplePatientProfile'));
 const SimplePatients = React.lazy(lazyRetry(() => import('@/components/simple/SimplePatients'), 'SimplePatients'));
 const MovementAnalysisPage = React.lazy(lazyRetry(() => import('@/components/therapist/movement/MovementAnalysisPage'), 'MovementAnalysisPage'));
+const HomeProgramPage = React.lazy(lazyRetry(() => import('@/components/therapist/HomeProgramPage'), 'HomeProgramPage'));
+const HomeProgramEditor = React.lazy(lazyRetry(() => import('@/components/therapist/HomeProgramEditor'), 'HomeProgramEditor'));
 const PostopMonitor = React.lazy(lazyRetry(() => import('@/components/therapist/PostopMonitor'), 'PostopMonitor'));
 const PostopSession = React.lazy(lazyRetry(() => import('@/components/therapist/PostopSession'), 'PostopSession'));
 const Anatomy3DExplorer = React.lazy(lazyRetry(() => import('@/components/therapist/Anatomy3DExplorer'), 'Anatomy3DExplorer'));
@@ -144,6 +146,7 @@ const TherapistDashboard = () => {
     { label: 'Pasien Pasca Operasi', path: '/therapist/pasca-operasi', icon: 'Bone', requiresPostop: true },
     { label: 'Riwayat Pasien', path: '/therapist/appointments', icon: 'ClipboardList' },
     { label: 'Evaluasi Pasien', path: '/therapist/records', icon: 'BriefcaseMedical' },
+    { label: 'Home Program', path: '/therapist/home-program', icon: 'Dumbbell', requiresPortal: true },
     ...(therapistFillsMedicalRecords ? [{ label: 'Rekam Medis', path: '/therapist/medical-records', icon: 'FileText' }] : []),
     ...(canRequestSoapTemplates ? [{ label: 'Template SOAP', path: '/therapist/soap-templates', icon: 'FileText' }] : []),
     ...(canRequestLeave ? [{ label: 'Izin', path: '/therapist/leave', icon: 'Calendar' }] : []),
@@ -196,6 +199,8 @@ const TherapistDashboard = () => {
           <Route path="/analisis-gerak" element={<MovementAnalysisPage />} />
           <Route path="/pasca-operasi" element={<PostopMonitor therapist={therapistProfile} />} />
           <Route path="/sesi/:recapId" element={<PostopSession therapist={therapistProfile} />} />
+          <Route path="/home-program" element={<HomeProgramPage therapist={therapistProfile} />} />
+          <Route path="/home-program/:patientId" element={<HomeProgramEditor therapist={therapistProfile} />} />
           <Route path="/appointments" element={<TherapistPatientHistory therapist={therapistProfile} />} />
           <Route path="/records" element={<TherapistMedicalRecords therapist={therapistProfile} />} />
           <Route path="/records/new/:patientId" element={<MedicalRecordForm therapist={therapistProfile} />} />

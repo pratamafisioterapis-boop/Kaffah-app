@@ -1,4 +1,6 @@
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useNavigate } from 'react-router-dom';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import React, { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -20,7 +22,7 @@ import DatePicker from '@/components/DatePicker';
 import {
   Search, Loader2, Users, CalendarRange, Stethoscope,
   ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight,
-  RefreshCcw, History
+  RefreshCcw, History, Dumbbell
 } from 'lucide-react';
 
 const QUICK_FILTERS = [
@@ -96,6 +98,13 @@ const buildQuickRange = (key, therapist) => {
 
 const TherapistPatientHistory = ({ therapist }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const portalEnabled = usePortalEnabled();
+  const homeProgramButton = (r, className = '') => {
+    const pid = r.actual_patient_id || r.patient_id;
+    if (!portalEnabled || !pid) return null;
+    return <Button variant="outline" className={cn('h-10', className)} onClick={() => navigate(`/therapist/home-program/${pid}`)}><Dumbbell className="mr-1.5 h-4 w-4" />Home program</Button>;
+  };
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -373,6 +382,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                     </span>
                   ))}
                 </div>
+                {homeProgramButton(r, 'mt-3 w-full')}
               </div>
             );
           })}
@@ -393,14 +403,15 @@ const TherapistPatientHistory = ({ therapist }) => {
                     <div className="flex items-center gap-1">Tipe Pasien {renderSortIcon('patient_type')}</div>
                   </TableHead>
                   <TableHead>Diagnosa</TableHead>
+                  {portalEnabled && <TableHead className="w-[170px]"><span className="sr-only">Home program</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={portalEnabled ? 5 : 4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
                 ) : sortedList.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-12 text-slate-500">
+                    <TableCell colSpan={portalEnabled ? 5 : 4} className="text-center py-12 text-slate-500">
                       {records.length === 0 ? 'Belum ada riwayat terapi pada periode ini.' : 'Tidak ada yang cocok.'}
                     </TableCell>
                   </TableRow>
@@ -439,6 +450,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                           </div>
                         )}
                       </TableCell>
+                      {portalEnabled && <TableCell>{homeProgramButton(r)}</TableCell>}
                     </TableRow>
                   );
                 })}

@@ -6,10 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Wand2, Stethoscope, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity } from 'lucide-react';
+import { buildPlanText } from '@/data/planModalities';
+import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { rankDiagnosisOptions } from '@/lib/diagnosisSearch';
-import { getTherapistPatients, createMedicalRecord, getMedicalRecords, updateMedicalRecord, getPatients, getPatientById, getTherapistSoapLockStatus, getPatientOnsetInfo, getDiagnosisOptions, getDiagnosisSubjectiveTemplates, getSubjectiveVariables, getIcfTitles, getEducationForDiagnoses } from '@/lib/api';
+import { getTherapistPatients, createMedicalRecord, getMedicalRecords, updateMedicalRecord, getPatients, getPatientById, getTherapistSoapLockStatus, getPatientOnsetInfo, getDiagnosisOptions, getDiagnosisSubjectiveTemplates, getSubjectiveVariables, getIcfTitles, getEducationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { generateIcfAssessment, analyzeIcf, icfCodesOf } from '@/lib/icfAssessment';
 import { buildEducationText } from '@/lib/educationMerge';
 import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, refreshOnsetInSubjective } from '@/lib/onsetHelpers';
@@ -87,6 +89,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [patients, setPatients] = useState([]);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [latestRecord, setLatestRecord] = useState(null);
+  const [homeProgram, setHomeProgram] = useState(null);
+  const homeProgramLoad = useRef(null);
   const [onsetInfo, setOnsetInfo] = useState(null);
   const [diagnosisOptions, setDiagnosisOptions] = useState([]);
   const [diagnosis, setDiagnosis] = useState([]);
@@ -225,6 +229,24 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
   }, [formData.patient_id, recordId]);
 
+  // Home program yang lebih baru dari SOAP terakhir: latihannya yang disalin, supaya SOAP kunjungan ini
+  // tidak mengembalikan latihan lama ke portal pasien.
+  useEffect(() => {
+    setHomeProgram(null);
+    homeProgramLoad.current = null;
+    if (!isValidUUID(formData.patient_id)) return undefined;
+    let cancelled = false;
+    homeProgramLoad.current = (async () => {
+      const { data: program } = await getCurrentProgram(formData.patient_id);
+      if (cancelled || program?.source !== 'home') return null;
+      const { data: lib } = await getPlanExercisesByIds(exerciseIdsOf(program.plan_data));
+      const loaded = { ...program, lib: lib || {} };
+      if (!cancelled) setHomeProgram(loaded);
+      return loaded;
+    })().catch(() => null);
+    return () => { cancelled = true; };
+  }, [formData.patient_id]);
+
   // Diagnosa disimpan di daily_recaps (satu sumber) sehingga otomatis tampil
   // di Daily Recaps admin/owner, dan sebaliknya yang diisi admin tampil di sini.
   const linkedRecapId = formData.daily_recap_id || dailyRecapId;
@@ -313,11 +335,10 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const latestGoals = latestRecord?.plan_data?.goals || null;
   // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
   const latestProgram = useMemo(() => {
-    const pd = latestRecord?.plan_data;
-    if (!pd || typeof pd.exercises !== 'object' || !pd.exercises) return null;
-    const items = Object.keys(pd.exercises).filter((id) => pd.exercises[id]).map((id) => ({ id, dose: pd.exDose?.[id] || '', type: pd.exType?.[id] }));
+    const pd = homeProgram?.plan_data || latestRecord?.plan_data;
+    const items = programItemsOf(pd);
     return items.length ? items : null;
-  }, [latestRecord]);
+  }, [latestRecord, homeProgram]);
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
   // Terkunci hanya bila invoice terbit DAN SOAP sudah selesai. Homecare boleh diinvoice sebelum SOAP
@@ -883,8 +904,9 @@ if (isCreate) {
     return () => { cancelled = true; };
   }, [formData.patient_id, recordId]);
 
-  const handleCopySOAP = (record, { continuing = false } = {}) => {
+  const handleCopySOAP = async (record, { continuing = false } = {}) => {
     if (!record) return;
+    const home = await homeProgramLoad.current; // ketukan cepat tidak boleh menyalin latihan lama
     setAssessmentAuto(continuing);
     // Baris perkembangan kunjungan lalu sudah basi; terapis menulis yang baru.
     const copiedSubjective = applyProgressNote(refreshOnsetInSubjective(
@@ -893,13 +915,15 @@ if (isCreate) {
     ), '');
     const copiedObjective = record.objective || '';
     setTemplateBase({ subjective: copiedSubjective, objective: copiedObjective });
+    const recordPlan = record.plan_data || (record.plan ? { notes: record.plan } : null);
+    const copiedPlan = home ? withHomeProgram(recordPlan, home) : recordPlan;
     setFormData(prev => ({
       ...prev,
       subjective: copiedSubjective,
       objective: copiedObjective,
       assessment: record.assessment || '',
-      plan: record.plan || '',
-      plan_data: record.plan_data || (record.plan ? { notes: record.plan } : null),
+      plan: home ? buildPlanText(copiedPlan, [], home.lib) : (record.plan || ''),
+      plan_data: copiedPlan,
     }));
     toast({
       title: continuing ? 'Lanjutan terapi siap. Isi perubahannya.' : 'SOAP disalin, durasi onset disesuaikan.',
@@ -1389,7 +1413,7 @@ if (isCreate) {
                     <>
                     {isContinuing && (
                       <p className="mb-3 rounded-app bg-app-soft/60 px-3 py-2 text-sm leading-snug text-slate-600">
-                        Disalin dari kunjungan lalu. Sesuaikan.
+                        {homeProgram ? 'Disalin dari kunjungan lalu, latihan dari home program. Sesuaikan.' : 'Disalin dari kunjungan lalu. Sesuaikan.'}
                       </p>
                     )}
                     <PlanChecklist
