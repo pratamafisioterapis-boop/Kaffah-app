@@ -50,7 +50,7 @@ float tepiRobek(){ if(uRobekArah.w<=0.) return 9.;
  return w<=.004?9.:abs(d)-w; }
 `;
 
-function buatMaterial(jenis, pusat, radius) {
+export function buatMaterial(jenis, pusat, radius) {
   const j = JARINGAN[jenis];
   const m = new THREE.MeshPhysicalMaterial({ color: j.color, roughness: j.roughness, clearcoat: j.clearcoat, clearcoatRoughness: 0.3, side: THREE.DoubleSide, envMapIntensity: 0.38 });
   m.opacity = j.opacity ?? 1;
@@ -107,6 +107,28 @@ function buatMaterial(jenis, pusat, radius) {
   return m;
 }
 
+export function sumbuPanjang(geo) { // arah serat = sumbu utama sebaran titik
+  const p = geo.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(0.3, 1, 0.2), b = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) c.add(v.fromBufferAttribute(p, i)); c.divideScalar(p.count);
+  const langkah = Math.max(1, Math.floor(p.count / 400));
+  for (let k = 0; k < 8; k++) { b.set(0, 0, 0); for (let i = 0; i < p.count; i += langkah) { v.fromBufferAttribute(p, i).sub(c); b.addScaledVector(v, v.dot(a)); } a.copy(b).normalize(); }
+  return a;
+}
+
+// Berkas glb satu regio -> Map(nama struktur, geometri dalam cm)
+export const muatGeometri = (regio) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/anatomi3d/${regio}.glb`).then((g) => {
+  const hasil = new Map(); g.scene.updateMatrixWorld(true);
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.geometry.attributes.position, arr = new Float32Array(src.count * 3), v = new THREE.Vector3();
+    for (let i = 0; i < src.count; i++) v.fromBufferAttribute(src, i).applyMatrix4(o.matrixWorld).toArray(arr, i * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3)); geo.setIndex(o.geometry.index); geo.computeVertexNormals();
+    hasil.set(o.name, geo);
+  });
+  return hasil;
+});
+
 // Pergeseran satu titik akibat semua efek bentuk pada struktur ini (keadaan sakit penuh, t = 1).
 const bertahap = (e, p) => (e.dariY ? halus(e.dariY[0], e.dariY[1], p.y) : e.dariX ? halus(e.dariX[0], e.dariX[1], p.x) : 1);
 const BENTUK = ['tonjol', 'dorong', 'geser', 'putar', 'lengkung', 'bengkak', 'osteofit'];
@@ -159,7 +181,6 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
   // pan-y: geser atas/bawah = gulir halaman; geser ke samping dan cubit tetap ke model.
   canvas.style.touchAction = 'pan-y';
 
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const simpanan = new Map(); // regio -> Promise<Map<id, geometry>>
   const S = { kasus: null, grup: null, mesh: new Map(), t: 1, tuju: 1, lapis: {}, tembus: false, sorot: null };
   let label = [], tw = null, raf = 0, mati = false, kini = performance.now(), perlu = true, antrean = 0;
@@ -168,18 +189,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
 
   function muat(regio) {
     if (!simpanan.has(regio)) {
-      const p = loader.loadAsync(`/anatomi3d/${regio}.glb`).then((g) => {
-        const hasil = new Map(); g.scene.updateMatrixWorld(true);
-        g.scene.traverse((o) => {
-          if (!o.isMesh) return;
-          const src = o.geometry.attributes.position, arr = new Float32Array(src.count * 3), v = new THREE.Vector3();
-          for (let i = 0; i < src.count; i++) v.fromBufferAttribute(src, i).applyMatrix4(o.matrixWorld).toArray(arr, i * 3);
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.BufferAttribute(arr, 3)); geo.setIndex(o.geometry.index); geo.computeVertexNormals();
-          hasil.set(o.name, geo);
-        });
-        return hasil;
-      });
+      const p = muatGeometri(regio);
       p.catch(() => simpanan.delete(regio)); // gagal unduh: percobaan berikutnya mengunduh lagi
       simpanan.set(regio, p);
     }
@@ -191,14 +201,6 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
     if (!S.grup) return;
     for (const m of S.mesh.values()) { m.geometry.dispose(); m.material.dispose(); }
     scene.remove(S.grup); S.grup = null; S.mesh.clear(); S.sorot = null;
-  }
-
-  function sumbuPanjang(geo) { // arah serat = sumbu utama sebaran titik
-    const p = geo.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3(), a = new THREE.Vector3(0.3, 1, 0.2), b = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) c.add(v.fromBufferAttribute(p, i)); c.divideScalar(p.count);
-    const langkah = Math.max(1, Math.floor(p.count / 400));
-    for (let k = 0; k < 8; k++) { b.set(0, 0, 0); for (let i = 0; i < p.count; i += langkah) { v.fromBufferAttribute(p, i).sub(c); b.addScaledVector(v, v.dot(a)); } a.copy(b).normalize(); }
-    return a;
   }
 
   function bangun(kasus, geos) {

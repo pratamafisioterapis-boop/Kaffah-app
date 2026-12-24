@@ -56,7 +56,7 @@ const TherapistHero = ({ therapistName, today, therapist }) => {
   const done = rows.filter((s) => s.st === 'done').length;
   const soapPending = rows.filter((s) => !s.soapDone).length;
 
-  return <PulauBeranda therapist={therapist} sapa={greeting} nama={shortName.split(' ').slice(0, 2).join(' ')} motivasi={motivation} now={now} rows={rows} done={done} soapActive={soapActive} soapLoaded={soapLoaded} soapPending={soapPending} />;
+  return <PulauBeranda therapist={therapist} sapa={greeting} nama={shortName.split(' ').slice(0, 2).join(' ')} motivasi={motivation} now={now} rows={rows} done={done} soapActive={soapActive} soapLoaded={soapLoaded} soapPending={soapPending} ttvActive={!!today?.ttvActive} hari={today?.today} />;
 };
 
 export default TherapistHero;

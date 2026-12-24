@@ -45,13 +45,13 @@ const InstallApp = ({ clinicName }) => {
 
   return (
     <section className="card install" aria-label="Pasang aplikasi">
-      <button className="install-x" onClick={dismiss} aria-label="Tutup ajakan"><X size={18} /></button>
+      <button type="button" className="install-x" onClick={dismiss} aria-label="Tutup ajakan"><X size={18} /></button>
       <div className="install-t"><Download size={20} aria-hidden="true" /><b>Pasang aplikasi {clinicName || 'Clinara'}</b></div>
       <p className="muted small">Buka portal dari layar utama, tanpa tanggal lahir lagi.</p>
-      {event && <button className="btn" onClick={install}>Pasang aplikasi</button>}
+      {event && <button type="button" className="btn" onClick={install}>Pasang aplikasi</button>}
       {!event && canGuideAndroid && (
         <>
-          <button className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di Android</button>
+          <button type="button" className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di Android</button>
           {help && (
             <ol className="steps install-steps">
               <li>Ketuk menu titik tiga di pojok kanan atas Chrome.</li>
@@ -63,7 +63,7 @@ const InstallApp = ({ clinicName }) => {
       )}
       {!event && canGuideIos && (
         <>
-          <button className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di iPhone</button>
+          <button type="button" className="btn" onClick={() => setHelp((v) => !v)} aria-expanded={help}>Cara memasang di iPhone</button>
           {help && (
             <ol className="steps install-steps">
               <li>Ketuk tombol <b>Bagikan</b> <Share size={15} aria-hidden="true" style={{ verticalAlign: '-2px' }} /> di bawah layar Safari.</li>

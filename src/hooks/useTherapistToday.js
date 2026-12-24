@@ -23,7 +23,7 @@ const firstDiagnosis = (d, labels) => {
   return UUID_RE.test(first) ? '' : String(first);
 };
 
-// Yang belum ada supaya SOAP tercatat selesai, disebut persis: SOAP (ditulis terapis), diagnosa, TTV (diisi admin).
+// Yang belum ada supaya SOAP tercatat selesai, disebut persis: SOAP (ditulis terapis), diagnosa, TTV (diisi admin atau terapis).
 const missingLabel = (parts) => (parts.length <= 1
   ? (parts[0] || null)
   : `${parts.slice(0, -1).join(', ')} dan ${parts[parts.length - 1]}`);
@@ -37,7 +37,7 @@ export const missingParts = (s, settings) => {
   return parts;
 };
 
-const normalize = (r, labels, soapRecapIds, ttvRecapIds) => {
+const normalize = (r, labels, soapRecapIds, ttvByRecap) => {
   const slot = slotOf(r.appointment);
   return {
     id: r.id,
@@ -49,7 +49,8 @@ const normalize = (r, labels, soapRecapIds, ttvRecapIds) => {
     soapDone: !!r.soap_completed_at,
     soapWritten: soapRecapIds.has(r.id),
     hasDiagnosis: diagnosisIds(r.diagnosis).length > 0,
-    hasTtv: ttvRecapIds.has(r.id),
+    hasTtv: ttvByRecap.has(r.id),
+    vitals: ttvByRecap.get(r.id) || null,
     recapRef: { appointment: r.appointment, start_time: r.start_time },
     slot,
     apptOpen: isApptOpen(r.appointment?.status),
@@ -71,6 +72,7 @@ export const useTherapistToday = (therapistId) => {
   const { settings, loaded: soapLoaded } = useSoapFirstSettings();
   const today = todayWita();
   const soapActive = isSoapFirstActiveOn(settings, today);
+  const ttvActive = soapActive && !!settings?.ttv_required;
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const now = useNow();
@@ -109,12 +111,14 @@ export const useTherapistToday = (therapistId) => {
           }
         });
       }
-      const ttvRecapIds = new Set();
+      const ttvByRecap = new Map();
       if (recapIds.length) {
-        const { data: vit } = await supabase.from('recap_vital_signs').select('recap_id').in('recap_id', recapIds);
-        (vit || []).forEach((v) => ttvRecapIds.add(v.recap_id));
+        const { data: vit } = await supabase.from('recap_vital_signs')
+          .select('recap_id, systolic, diastolic, pulse, spo2, respiration, temperature, weight, height, notes')
+          .in('recap_id', recapIds);
+        (vit || []).forEach((v) => ttvByRecap.set(v.recap_id, v));
       }
-      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvRecapIds));
+      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap));
       list.sort((a, b) => (a.slot?.start ?? Infinity) - (b.slot?.start ?? Infinity));
       setSessions(list);
     }
@@ -151,5 +155,5 @@ export const useTherapistToday = (therapistId) => {
     return { ...s, soapMissingParts: parts, soapMissing: missingLabel(parts) };
   }), [sessions, settings]);
 
-  return { sessions: withMissing, loading, soapActive, soapLoaded, now, today, reload: load };
+  return { sessions: withMissing, loading, soapActive, soapLoaded, ttvActive, now, today, reload: load };
 };

@@ -173,9 +173,15 @@ Dialog Kasus baru, Ubah data kasus, Atur fase & tonggak, Jadwalkan kunjungan, Ta
 - Portal: `portal_video_path` mendahulukan video klinik pasien, lalu video bawaan (`exercise_video_assets`); `portal_get_program.has_video` ikut menghitung video klinik. Edge Function `portal-exercise-video` memakai sampul `<video>.poster.jpg` untuk video klinik.
 - Video yang sama dipakai di portal (kartu latihan dan timer).
 
+## Tampilan portal pasien ("Air")
+
+- `/p/<token>` memakai `src/pages/portal/air/` (`AirPage.jsx`): beranda skala nyeri, progres dengan anatomi 3D, latihan dan timer, keluhan, chat, jadwal. Tampilan lama (`PatientPortalPage.jsx`) sudah tidak dirutekan.
+- Mode coba untuk staf: `/p/<token>/air` membaca data asli tanpa mengirim aksi apa pun; `/p/coba/air` untuk menempel tautan; `/p/demo/air` data contoh.
+- Timer portal: `TimerAir.jsx`, `useTimer.js`, bunyi dan getar per tahap di `suara.js`. `ExerciseTimer.jsx` sekarang hanya dipakai latihan di klinik.
+
 ## Tahap 10 — Portal Clinara sebagai aplikasi (PWA)
 
-- Manifest per tautan: `api/portal-manifest.js` (`/api/portal-manifest?t=<token>&n=<klinik>&c=<warna>&h=<kode>`). `start_url` = `/p/<token>`, `scope` = `/p/`, sehingga aplikasi terpasang selalu terbuka di portal pasien itu, bukan `/login`. `index.html` memasang manifest ini lebih dulu untuk rute `/p/<token>` dan menyimpan event pemasangan; `PatientPortalPage` memperbaruinya (nama klinik, warna, kode serah-terima).
+- Manifest per tautan: `api/portal-manifest.js` (`/api/portal-manifest?t=<token>&n=<klinik>&c=<warna>&h=<kode>`). `start_url` = `/p/<token>`, `scope` = `/p/`, sehingga aplikasi terpasang selalu terbuka di portal pasien itu, bukan `/login`. `index.html` memasang manifest ini lebih dulu untuk rute `/p/<token>` dan menyimpan event pemasangan; `AirPage` memperbaruinya (nama klinik, warna, kode serah-terima).
 - Sesi pasien tidak kedaluwarsa (`patient_portal_sessions.expires_at` null) dan disimpan di `localStorage` per token, jadi setelah tanggal lahir diisi sekali, menutup dan membuka lagi aplikasi tidak meminta tanggal lahir. `navigator.storage.persist()` diminta agar tidak dibersihkan peramban.
 - Kartu "Pasang aplikasi" di Beranda (`InstallApp`): tombol langsung di Android/Chrome, petunjuk Bagikan > Tambah ke Layar Utama di iPhone Safari, arahan membuka Safari/Chrome bila dari dalam WhatsApp/Instagram.
 - iPhone: aplikasi layar utama tidak berbagi penyimpanan dengan Safari. Kode serah-terima sekali pakai (`portal_issue_handoff` / `portal_redeem_handoff`, berlaku 3 hari) di `start_url` menukar sesi Safari menjadi sesi aplikasi pada pembukaan pertama, tanpa tanggal lahir.

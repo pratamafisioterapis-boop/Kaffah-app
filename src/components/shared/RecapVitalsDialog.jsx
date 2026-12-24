@@ -19,7 +19,7 @@ import { requestOverride } from '@/lib/soapFirst';
  * - Belum pernah diisi: simpan langsung (setelah konfirmasi), lalu terkunci.
  * - Sudah diisi (existing): hanya bisa mengajukan perubahan + alasan -> disetujui owner.
  */
-const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone }) => {
+const RecapVitalsDialog = ({ open, onOpenChange, recap, patientName = '', existing = null, onDone }) => {
   const { toast } = useToast();
   const { userDetails, user } = useAuth();
   const isEdit = !!existing;
@@ -84,6 +84,7 @@ const RecapVitalsDialog = ({ open, onOpenChange, recap, existing = null, onDone 
           <DialogHeader>
             <DialogTitle>{isEdit ? 'Ajukan Perubahan TTV' : 'Input Tanda-Tanda Vital'}</DialogTitle>
             <DialogDescription>
+              {patientName && <span className="block text-base font-semibold text-slate-900">{patientName}</span>}
               {isEdit
                 ? 'Terkunci. Perubahan perlu persetujuan owner.'
                 : (bpRequired ? '' : 'Tekanan darah boleh kosong.')}

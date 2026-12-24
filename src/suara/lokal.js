@@ -3,6 +3,7 @@
 import { bacaJam } from './aksi';
 import { bakukan, betulkan, jarak } from './bahasa';
 import { dariBank, contohAcak, CONTOH_UTAMA } from './bank';
+import { tanyaHariIni } from './tanya';
 import { muatDasar, daftarTerapis, daftarPasien, awalRekap, uangPeriode, pengeluaranKategori, sesiPeriode, pendapatanPerTerapis, pasienBaru, riwayat, booking, slotKosong, paket, stokTipis, cuti, ulasan, utilisasi, kosongPada, bertugas, ulangTahun, antre, jamRamai, dibatalkan, hariIni, jamKini, geser } from './data';
 
 const BLN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
@@ -26,6 +27,7 @@ export const periode = (q, ke, baku) => {
   const t = q.match(new RegExp(`(\\d{1,2})\\s+(${BLN.join('|')})`)) || q.match(/tanggal\s+(\d{1,2})/); if (t) { let m = t[2] ? BLN.indexOf(t[2]) + 1 : +h.slice(5, 7); let y = th || +h.slice(0, 4); if (!th && t[2] && ke > 0 && m < +h.slice(5, 7) - 6) y += 1; if (!t[2]) { const k = +h.slice(8); if (ada(q, 'bulan (lalu|kemarin)')) m -= 1; else if (ada(q, 'bulan depan')) m += 1; else if (ada(q, 'bulan ini')) { /* tetap */ } else if (ke > 0 && +t[1] < k) m += 1; else if (ke < 0 && +t[1] > k) m -= 1; if (m > 12) { m = 1; y += 1; } if (m < 1) { m = 12; y -= 1; } } const d = `${y}-${String(m).padStart(2, '0')}-${String(+t[1]).padStart(2, '0')}`; if (Number.isNaN(Date.parse(d)) || +t[1] < 1 || new Date(`${d}T00:00:00Z`).getUTCDate() !== +t[1]) return { salah: true }; return satu(d, `${tglUcap(d)}${y === +h.slice(0, 4) ? '' : ` ${y}`}`); }
   const mundur = q.match(/\b(\d{1,3}) (hari|minggu) (yang )?(lalu|terakhir|ke depan|lagi)/) || q.match(/\bse(hari|minggu|bulan) ()()(terakhir|ke depan)/);
   if (mundur) { const [, a, b, , c] = mundur; const x = b ? +a * (b === 'minggu' ? 7 : 1) : { hari: 1, minggu: 7, bulan: 30 }[a]; if (c === 'lalu' && b === 'minggu') return { dari: geser(senin, -x), sampai: geser(senin, 6 - x), nama: `${a} minggu lalu` }; if (c === 'lalu') return satu(geser(h, -x), tglUcap(geser(h, -x))); if (c === 'lagi') return satu(geser(h, x), tglUcap(geser(h, x))); return c === 'terakhir' ? { dari: geser(h, -x + 1), sampai: h, nama: `${x} hari terakhir` } : { dari: h, sampai: geser(h, x), nama: `${x} hari ke depan` }; }
+  if (/\b(setahun|1 tahun)( (terakhir|ini|penuh))?\b/.test(q)) return { dari: geser(h, -364), sampai: h, nama: '12 bulan terakhir' };
   const bl = q.match(/\b(\d{1,2}) bulan (yang )?(lalu|terakhir)/); if (bl) { const x = new Date(`${awal}T00:00:00Z`); x.setUTCMonth(x.getUTCMonth() - bl[1] + (bl[3] === 'lalu' ? 0 : 1)); const d = x.toISOString().slice(0, 10); return bl[3] === 'lalu' ? { dari: d, sampai: akhirBulan(d), nama: `${besar(BLN[+d.slice(5, 7) - 1])} ${d.slice(0, 4)}`, bulan: true } : { dari: d, sampai: h, nama: `${bl[1]} bulan terakhir` }; }
   if (/\b\d+ (bulan|tahun) (yang )?(lalu|terakhir|lagi)/.test(q)) return { salah: true };
   // "bulan kemarin" dan "senin kemarin" diperiksa sebelum "kemarin", "kemarin lusa" sebelum "lusa".
@@ -52,6 +54,9 @@ export const sapa = (t) => { const n = panggilan(); return n ? t.replace(/\bAnda
 // "Jadwal bapak hari ini", "izin Pak Adi": yang dimaksud pemilik sendiri.
 export const diri = (q) => { if (!panggilan()) return q; const t = q.replace(/\b(bapak|pak)\b(?=\s*$| (hari|besok|lusa|kemarin|minggu|bulan|tanggal|jam|pagi|siang|sore|malam|senin|selasa|rabu|kamis|jumat|sabtu|seharian|izin|cuti|libur|sakit|tidak|mau|kapan|apa|berapa)\b)/g, 'saya'); return ada(t, 'izin', 'cuti', 'libur') ? t.replace(new RegExp(`\\b(pak |bapak |fisio |terapis )*${depan()}\\b`, 'g'), 'saya') : t; };
 export const terapisPemilik = () => { const p = pecahNama(pemilik).filter((x) => x.length > 2); const n = (t) => pecahNama(t.nama).filter((x) => p.includes(x)).length; const a = daftarTerapis().filter(n).sort((x, y) => n(y) - n(x)); return a.length && (a.length === 1 || n(a[0]) > n(a[1])) ? a[0] : null; };
+// Panggilan sehari-hari terapis. Diganti hanya bila tidak ada pasien bernama persis itu.
+const PENDEK = { dila: 'nurfadilah', dil: 'nurfadilah', nis: 'annisa', pras: 'prasetyo', pra: 'prasetyo' };
+export const samakan = (t) => { const nama = namaSemua(); const T = new Set(daftarTerapis().flatMap((x) => pecahNama(x.nama))); return bakukan(t).split(' ').map((w) => (PENDEK[w] && !nama.has(w) && T.has(PENDEK[w]) ? PENDEK[w] : w)).join(' '); };
 const cariTerapis = (q, nama) => {
   const T = daftarTerapis().map((t) => t.nama); const w = q.split(' '); const cari = (f) => T.find((n) => pecahNama(n).some((x) => x.length > 2 && f(x)));
   const tegas = cari((x) => w.includes(x)); if (tegas) return tegas;
@@ -60,7 +65,7 @@ const cariTerapis = (q, nama) => {
   if (ada(q, '(jadwal|pasien|sesi|slot|target|booking|insentif) (saya|aku|ku)')) return terapisPemilik()?.nama;
   return undefined;
 };
-const cariPasien = (nama) => {
+export const cariPasien = (nama) => {
   const w = pecahNama(nama); if (!w.length) return []; const saring = (f) => daftarPasien().filter((o) => { const x = pecahNama(o.full_name); return w.every((y) => x.some((z) => z === y || (y.length > 3 && z.startsWith(y)) || f(y, z))); });
   const pas = saring(() => false); return pas.length ? pas : saring((y, z) => y.length > 4 && z.length > 4 && jarak(y, z) === 1);
 };
@@ -78,17 +83,23 @@ export const PER_HARI = { ucap: 'Itu hanya bisa ditanya per hari, misalnya *hari
 export const belumPaham = (t) => ({ ucap: `Saya dengar "${t.length > 60 ? `${t.slice(0, 60).trim()}...` : t}", tapi belum bisa menjawabnya. Coba salah satu ini.`, contoh: contohAcak(), takPaham: true });
 
 // Pertanyaan lanjutan: "kalau besok?" atau "kalau Rina?" memakai topik pertanyaan sebelumnya.
-export const POLA_WAKTU = new RegExp(`\\b(${[`\\d{1,2} (${BLN.join('|')})( 20\\d\\d)?`, 'tanggal \\d{1,2}', '(minggu|pekan|bulan|tahun) (ini|lalu|kemarin|depan)', '\\d{1,3} (hari|minggu|bulan) (yang )?(lalu|terakhir|lagi|ke depan)', 'se(minggu|bulan) terakhir', `(hari )?(${HARI.join('|')})( (lalu|kemarin|depan|ini))?`, 'hari ini', 'kemarin lusa', 'besok', 'lusa', 'kemarin', 'sekarang', 'tadi', 'nanti', `(bulan )?(${BLN.join('|')})( 20\\d\\d)?`, '(tahun )?20\\d\\d'].join('|')})\\b`, 'g');
-let ingat = null;
+export const POLA_WAKTU = new RegExp(`\\b(${[`\\d{1,2} (${BLN.join('|')})( 20\\d\\d)?`, 'tanggal \\d{1,2}', '(minggu|pekan|bulan|tahun) (ini|lalu|kemarin|depan)', '\\d{1,3} (hari|minggu|bulan) (yang )?(lalu|terakhir|lagi|ke depan)', 'se(minggu|bulan) terakhir', '(setahun|1 tahun)( (terakhir|penuh))?', `(hari )?(${HARI.join('|')})( (lalu|kemarin|depan|ini))?`, 'hari ini', 'kemarin lusa', 'besok', 'lusa', 'kemarin', 'sekarang', 'tadi', 'nanti', `(bulan )?(${BLN.join('|')})( 20\\d\\d)?`, '(tahun )?20\\d\\d'].join('|')})\\b`, 'g');
+const BAGIAN = /\b(pagi|siang|sore|malam)\b/g; const JENIS = /\b(terapis )?(pria|wanita|laki-laki|laki|perempuan|cowok|cewek)( saja)?\b/g;
+let ingat = null; export const kapanTanya = () => ingat?.pada || 0;
 export const lupaTopik = () => { ingat = null; };
 export const jawabLokal = async (tanya) => {
-  await muatDasar(); const nama = namaSemua(); const q = betulkan(diri(bakukan(tanya)).replace(/:/g, ' '), nama);
-  const lama = ingat && Date.now() - ingat.pada < 120000 ? ingat.q : null; const inti = q.replace(/^(terus |lalu |dan )?(kalau |kalo |bagaimana dengan |bagaimana kalau |untuk |yang )?/, '').replace(/ (bagaimana|berapa)$/, '').trim();
+  await muatDasar(); const nama = namaSemua(); const q = betulkan(diri(samakan(tanya)).replace(/:/g, ' '), nama);
+  // "Hari ini bagaimana?" selalu berarti ringkasan, bukan sambungan pertanyaan sebelumnya.
+  const lama = ingat && Date.now() - ingat.pada < 120000 && !tanyaHariIni(q) ? ingat.q : null; const inti = q.replace(/^(terus |lalu |dan )?(kalau |kalo |bagaimana dengan |bagaimana kalau |untuk |yang )?/, '').replace(/ (bagaimana|berapa|juga|saja)$/, '').trim();
   let tanyaPenuh = q;
   if (lama && inti) {
-    const sisaWaktu = inti.replace(POLA_WAKTU, ' ').trim(); const T = !sisaWaktu.includes(' ') && cariTerapis(sisaWaktu, nama);
-    if (!sisaWaktu) tanyaPenuh = `${lama.replace(POLA_WAKTU, ' ')} ${inti}`;
-    else if (T && /^(terus |lalu |dan )?(kalau|kalo|bagaimana dengan)/.test(q)) { const buang = daftarTerapis().flatMap((t) => pecahNama(t.nama)); tanyaPenuh = `${lama.split(' ').filter((w) => !buang.includes(w)).join(' ').replace(sisaWaktu === inti ? /$^/ : POLA_WAKTU, ' ')} ${inti}`; }
+    const kenapa = inti.match(/^(?:kok |jadi )?(?:kenapa|mengapa|penyebabnya|sebabnya)(?: (?:bisa |jadi |kok )?(naik|turun|menurun|meningkat|begitu|segitu|sepi|ramai|sedikit))?(?: apa)?$/);
+    const potong = inti.replace(POLA_WAKTU, ' ').replace(BAGIAN, ' ').replace(JENIS, ' ').replace(/\s+/g, ' ').trim(); const T = !potong.includes(' ') && cariTerapis(potong, nama); const w = inti.replace(potong, ' ');
+    // kata yang disebut lagi menggantikan yang lama: waktu dengan waktu, pagi dengan sore, pria dengan wanita
+    const dasar = [POLA_WAKTU, BAGIAN, JENIS].reduce((t, re) => (w.match(re) ? t.replace(re, ' ') : t), lama);
+    if (kenapa) tanyaPenuh = `kenapa ${/naik|meningkat|ramai/.test(kenapa[1] || '') ? 'naik' : 'turun'} ${lama}`;
+    else if (!potong) tanyaPenuh = `${dasar} ${inti}`;
+    else if (T && (/^(terus |lalu |dan )?(kalau|kalo|bagaimana dengan)/.test(q) || / (juga|saja)$/.test(q))) { const buang = daftarTerapis().flatMap((t) => pecahNama(t.nama)); tanyaPenuh = `${dasar.split(' ').filter((x) => !buang.includes(x)).join(' ')} ${inti}`; }
   }
   tanyaPenuh = tanyaPenuh.replace(/\s+/g, ' ').trim(); const h = await jawab(tanyaPenuh, nama);
   if (h?.orang) ingat = null; else if (h && !h.nav && !h.umum) ingat = { q: tanyaPenuh, pada: Date.now() }; return h;

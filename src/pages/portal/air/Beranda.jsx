@@ -1,0 +1,103 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CalendarPlus, ChevronDown, ChevronRight, Play } from 'lucide-react';
+import { KATA, buatAir, tinta, warnaAir } from './air';
+import { Penggaris, Wajah } from './SkalaAir';
+import { kalimat } from './semangat';
+import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, urai } from './data';
+
+const KELILING = 2 * Math.PI * 46;
+export const Cincin = ({ selesai, total }) => (
+  <span className="cincin"><svg viewBox="0 0 112 112" role="img" aria-label={`${selesai} dari ${total} latihan selesai`}><circle cx="56" cy="56" r="46" /><circle className="isi" cx="56" cy="56" r="46" style={{ strokeDasharray: KELILING, strokeDashoffset: KELILING * (1 - (total ? selesai / total : 0)) }} /></svg><b>{selesai}/{total}</b></span>
+);
+
+const Panduan = ({ teks }) => {
+  const [buka, setBuka] = useState(false), g = urai(teks);
+  return (
+    <section className="k panduan">
+      <button type="button" className="jd" aria-expanded={buka} onClick={() => setBuka((b) => !b)}><b>Panduan di rumah</b><ChevronDown size={20} style={{ transform: buka ? 'rotate(180deg)' : undefined }} /></button>
+      {buka && (g ? [['Lakukan', 'ok', g.lakukan], ['Hindari', 'awas', g.hindari], ['Hubungi terapis bila', 'bahaya', g.hubungi]].filter((x) => x[2].length).map(([j, c, l]) => <div key={j} className={`pd ${c}`}><h3>{j}</h3><ul>{l.map((t, i) => <li key={i}>{cap(t)}</li>)}</ul></div>) : <p className="ket tks">{teks}</p>)}
+    </section>
+  );
+};
+
+// Pulau kecil di atas: latihan berikutnya, diketuk untuk membesar.
+const Pulau = ({ program, media, mulai, sembunyi }) => {
+  const [buka, setBuka] = useState(false);
+  useEffect(() => { if (sembunyi) setBuka(false); }, [sembunyi]);
+  if (!program?.length) return null;
+  const sisa = program.filter((e) => !e.done_today), e = sisa[0]; const gambar = e && (media.posters[e.exercise_id] || media.images[e.exercise_id]?.[0]?.url);
+  return (
+    <div className={`pulau${buka && e ? ' buka' : ''}${sembunyi ? ' hilang' : ''}`} inert={sembunyi ? '' : undefined}>
+      {buka && e ? (
+        <div className="pulau-i"><button type="button" onClick={() => setBuka(false)}><span>Berikutnya</span><ChevronDown size={20} style={{ transform: 'rotate(180deg)' }} /></button>
+          <div>{gambar && <img src={gambar} alt="" />}<span><b>{e.title}</b><i>{e.dose}</i></span><button type="button" className="mulai" onClick={() => { setBuka(false); mulai(e); }}>Mulai</button></div></div>
+      ) : <button type="button" className="pulau-k" onClick={() => e && setBuka(true)} aria-expanded={e ? false : undefined}><i className={e ? '' : 'ok'} />{e ? `${sisa.length} latihan lagi` : 'Latihan hari ini selesai'}</button>}
+    </div>
+  );
+};
+
+const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba, pasang }) => {
+  const h = data.home, g = data.goals, gulung = useRef(null), p1 = useRef(null), p2 = useRef(null), hero = useRef(null), acuan = useRef({});
+  const total = data.program ? data.program.length : h.program_total || 0, selesai = data.program ? data.program.filter((e) => e.done_today).length : h.program_done_today || 0;
+  const n = nyeri.v, fase = data.postop?.phase_info?.no ? null : journeyOf(g), pf = data.postop?.phase_info;
+  acuan.current = { n: n ?? 0 };
+  const latar = useRef(null), [turun, setTurun] = useState(false);
+  useLayoutEffect(() => {
+    const e = latar.current;
+    const a = buatAir({
+      lapis1: p1.current, lapis2: p2.current, ukuran: () => [e.clientWidth, e.clientHeight],
+      // permukaan ikut isi halaman saat digulir; di luar layar = tidak digambar
+      sasaran: () => { const r = hero.current?.getBoundingClientRect(); return r ? r.top - e.getBoundingClientRect().top + 46 - acuan.current.n * 5 : null; },
+      warna: () => warnaAir(acuan.current.n), saat: (A) => { const r = hero.current?.getBoundingClientRect(); if (r && gulung.current?.dataset.g) { A.y = r.top - e.getBoundingClientRect().top + 46 - acuan.current.n * 5; A.v = 0; } },
+    });
+    return a.henti;
+  }, []);
+  useEffect(() => { const e = gulung.current; let t; const f = () => { e.dataset.g = '1'; setTurun(e.scrollTop > 24); clearTimeout(t); t = setTimeout(() => { delete e.dataset.g; }, 120); }; e.addEventListener('scroll', f, { passive: true }); return () => { e.removeEventListener('scroll', f); clearTimeout(t); }; }, []);
+
+  const seri = (data.progress?.entries || []).filter((x) => x.vas != null).slice(-8), awal = seri[0]?.vas, akhir = seri[seri.length - 1]?.vas;
+  const janji = h.next_appointment;
+  const semangat = kalimat({ n, selesai, total, seri: seri.map((x) => x.vas), beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
+  return (
+    <>
+      <div className="latar" ref={latar} aria-hidden="true"><svg className="skala-air"><path ref={p2} opacity=".45" /><path ref={p1} /></svg></div>
+      <Pulau program={data.program} media={media} mulai={mulaiLatihan} sembunyi={skalaTerbuka || turun} />
+      <div className="gl" ref={gulung}><div className="kolom beranda">
+        <h1 className="salam">{greeting()}, {h.first_name}</h1>
+        <p className="semangat">{semangat}</p>
+        <button type="button" ref={hero} className="hero" style={{ color: tinta(n ?? 0), visibility: skalaTerbuka ? 'hidden' : undefined }} onClick={(e) => bukaSkala(e.currentTarget.getBoundingClientRect())} aria-label={n == null ? 'Skala nyeri belum diisi. Ketuk untuk mengisi' : `Skala nyeri ${n} dari 10, ${KATA[n]}. Ketuk untuk mengubah`}>
+          <span className="hero-j"><b>Skala nyeri Anda</b><span>{n == null ? 'Belum diisi' : `${nyeri.dari === 'terapis' ? 'Dicatat terapis' : hariIni(nyeri.at) ? 'Diisi hari ini' : `Diisi ${fmtDate(nyeri.at)}`}`}</span></span>
+          {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={46} /><span>{KATA[n]}</span></span></span>}
+          <Penggaris n={n} />
+          <span className="hero-t">{hariIni(nyeri.at || 0) && nyeri.dari !== 'terapis' ? 'Ubah skala nyeri' : 'Isi nyeri hari ini'}</span>
+        </button>
+        <div className="kisi">
+          <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>Belum ada latihan</b></>}</button>
+          {janji ? (
+            <button type="button" className="k kotak kal" onClick={() => go('jad')} disabled={!data.features?.booking_enabled}><span>{fmtDate(janji.appointment_date, { weekday: 'long' })}</span><b>{new Date(janji.appointment_date).getDate()}</b><span className="kal-b"><b>Sesi {fmtTime(janji.appointment_date)}</b><i>{cap(daysUntil(janji.appointment_date))}</i></span></button>
+          ) : (
+            <button type="button" className="k kotak" onClick={() => go(data.features?.booking_enabled ? 'jad' : 'chat')}><span className="ik-b"><CalendarPlus size={24} /></span><b>{data.features?.booking_enabled ? 'Buat jadwal' : 'Minta jadwal'}</b></button>
+          )}
+        </div>
+        {seri.length > 1 && (
+          <button type="button" className="k tren" onClick={() => go('prog')}><span><b>{awal > akhir ? `Nyeri turun ${awal - akhir} poin` : awal < akhir ? `Nyeri naik ${akhir - awal} poin` : 'Nyeri tetap'}</b><i>Dari {awal} ke {akhir} dalam {seri.length} sesi</i></span><span className="batang" aria-hidden="true">{seri.map((x, i) => <u key={x.no} className={i === seri.length - 1 ? 'on' : ''} style={{ height: 5 + x.vas * 4.6 }} />)}</span></button>
+        )}
+        {(pf || fase) && (
+          <button type="button" className="k fase" onClick={() => go('prog')}>
+            <span className="jd"><b>{pf ? pf.label || `Fase ${pf.no}` : PHASES[fase.idx][0]}</b><i>Fase {pf ? pf.no : fase.idx + 1} dari {pf ? pf.total : 4}</i></span>
+            <span className="ruas" aria-hidden="true">{Array.from({ length: pf ? pf.total : 4 }, (_, i) => <u key={i}><b style={{ width: pf ? `${i < pf.no ? 100 : 0}%` : `${i < fase.idx ? 100 : i === fase.idx ? fase.pct : 0}%` }} /></u>)}</span>
+          </button>
+        )}
+        {h.week?.length > 0 && total > 0 && (
+          <section className="k"><span className="jd"><b>Minggu ini</b>{h.streak_days > 1 && <i>{h.streak_days} hari berturut-turut</i>}</span>
+            <div className="minggu">{h.week.map((d) => { const ok = d.done || (d.today && selesai > 0); return <span key={d.date} className={`${ok ? 'ok' : ''}${d.today ? ' kini' : ''}`}><i>{fmtDate(d.date, { weekday: 'short' })}</i><b aria-label={ok ? 'Latihan dilakukan' : 'Tidak ada latihan'}>{new Date(`${d.date}T00:00:00`).getDate()}</b></span>; })}</div></section>
+        )}
+        {h.latest_note && <section className="k"><b className="jdl">Catatan {h.therapist ? shortName(h.therapist) : 'terapis'}</b><p className="tks">{h.latest_note}</p></section>}
+        {h.latest_education && <Panduan teks={h.latest_education} />}
+        {status.program === 'gagal' && <p className="ket">Sebagian data belum bisa dimuat. Periksa internet.</p>}
+        {pasang}
+        <button type="button" className="keluar" onClick={keluar}>{coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'}<ChevronRight size={18} /></button>
+      </div></div>
+    </>
+  );
+};
+export default Beranda;
