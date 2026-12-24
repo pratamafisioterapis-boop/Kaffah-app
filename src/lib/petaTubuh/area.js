@@ -4,7 +4,7 @@ import { AREA, PETA } from './peta';
 import { BADAN } from './titik';
 
 const buka = {};
-const bacaPeta = (badan, pandang) => {
+export const bacaPeta = (badan, pandang) => {
   const n = `${badan}-${pandang}`;
   if (!buka[n]) {
     const p = PETA[badan][pandang], isi = new Uint8Array(p.w * p.h); let i = 0;
@@ -81,7 +81,7 @@ const tepi = (badan, pandang, bagian, s, y) => { // [tepi dalam, tepi luar] bagi
   }
   return [0, 1];
 };
-const padankan = (pandang, x, y) => {
+export const padankan = (pandang, x, y) => {
   const bagian = bagianDi('wanita', pandang, x, y), s = x < 0 ? -1 : 1, Y = antara(PATOKAN[bagian], y);
   const [a, b] = tepi('wanita', pandang, bagian, s, y), [c, d] = tepi('pria', pandang, bagian, s, Y);
   return [s * (c + (d - c) * jepit((Math.abs(x) - a) / Math.max(0.1, b - a))), Y];
