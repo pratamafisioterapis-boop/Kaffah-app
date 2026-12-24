@@ -1,12 +1,14 @@
 // Manifest PWA per tautan portal pasien. Aplikasi terpasang harus selalu dibuka di /p/<token> (bukan /login),
-// dan hanya link /p/... yang boleh ditangkap aplikasi (scope /p/). Parameter:
+// dan hanya link /p/... yang boleh ditangkap aplikasi (scope /p/).
+// Nama, warna, dan ikon dibaca dari kliniknya (n dan c hanya cadangan bila server tidak menjawab). Parameter:
 //   t = token tautan (wajib), n = nama klinik, c = warna tema (#rrggbb), h = kode serah-terima sesi (sekali pakai).
-const TOKEN = /^[A-Za-z0-9_-]{8,128}$/;
+import { TOKEN, klinikKaffah, logoTepercaya, merekKlinik } from './_lib/portalKlinik.js';
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const clean = (v, max) => String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   const q = req.query || {};
   const t = String(q.t || '');
   const h = String(q.h || '');
@@ -17,11 +19,15 @@ export default function handler(req, res) {
     return;
   }
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
-  const kaffah = host === 'kaffahphysio.id' || host === 'www.kaffahphysio.id';
-  const name = clean(q.n, 45) || (kaffah ? 'Kaffah Physiotherapy' : 'Clinara');
-  const theme = HEX.test(String(q.c || '')) ? String(q.c) : '#24719F';
+  const merek = await merekKlinik(t);
+  const kaffah = merek ? klinikKaffah(merek) : host === 'kaffahphysio.id' || host === 'www.kaffahphysio.id';
+  const name = clean(merek?.clinic_name, 45) || clean(q.n, 45) || (kaffah ? 'Kaffah Physiotherapy' : 'Clinara');
+  const theme = [merek?.brand_color, q.c].map((v) => String(v || '')).find((v) => HEX.test(v)) || '#24719F';
+  // Klinik tanpa logo memakai ikon Clinara. v berubah saat logo diganti, supaya aplikasi terpasang ikut memperbarui ikonnya.
+  const logo = !kaffah && logoTepercaya(merek?.logo_url) ? encodeURIComponent(merek.logo_url.split('/').pop().slice(-40)) : '';
   const icons = kaffah
     ? [{ src: '/logo192.png', sizes: '192x192', type: 'image/png' }, { src: '/logo512.png', sizes: '512x512', type: 'image/png' }]
+    : logo ? [192, 512].map((s) => ({ src: `/api/portal-icon?t=${t}&s=${s}&v=${logo}`, sizes: `${s}x${s}`, type: 'image/png' }))
     : [{ src: '/clinara-icon.png', sizes: '192x192', type: 'image/png' }, { src: '/clinara-icon-app.png', sizes: '512x512', type: 'image/png' }];
   const manifest = {
     id: `/p/${t}`,

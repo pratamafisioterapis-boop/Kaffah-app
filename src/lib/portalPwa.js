@@ -1,6 +1,8 @@
 // Pemasangan portal pasien sebagai aplikasi (PWA). Manifest dibuat per tautan oleh /api/portal-manifest supaya
 // aplikasi terpasang selalu dibuka di /p/<token>; link /p/... yang diketuk di Android dibuka di aplikasi.
 
+const KAFFAH_CLINIC_ID = 'bfdc3fd8-a052-4753-a5b7-229930b3237a';
+
 export const isStandalone = () => {
   try {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -16,8 +18,17 @@ export const detectPlatform = () => {
   return { ios, iosSafari, inApp, android: /Android/i.test(ua) };
 };
 
+// Ikon aplikasi terpasang: ikon Kaffah, logo klinik yang dijadikan persegi, atau Clinara bila klinik belum punya logo.
+// Aturannya sama dengan api/portal-manifest.js.
+export const IKON_CADANGAN = '/clinara-icon-app.png';
+export const ikonPortal = (token, branding, ukuran = 192) => {
+  const logo = branding?.logo_url || '';
+  if (logo.includes(KAFFAH_CLINIC_ID)) return ukuran > 192 ? '/logo512.png' : '/logo192.png';
+  return logo ? `/api/portal-icon?t=${token}&s=${ukuran}&v=${encodeURIComponent(logo.split('/').pop().slice(-40))}` : IKON_CADANGAN;
+};
+
 // Arahkan <link rel="manifest"> ke manifest tautan ini (kode serah-terima ikut bila ada).
-export const setPortalManifest = ({ token, name, color, handoff }) => {
+export const setPortalManifest = ({ token, name, color, handoff, ikon }) => {
   const q = new URLSearchParams({ t: token });
   if (name) q.set('n', name);
   if (/^#[0-9a-fA-F]{6}$/.test(color || '')) q.set('c', color);
@@ -25,6 +36,9 @@ export const setPortalManifest = ({ token, name, color, handoff }) => {
   let link = document.querySelector('link[rel="manifest"]');
   if (!link) { link = document.createElement('link'); link.rel = 'manifest'; document.head.appendChild(link); }
   link.href = `/api/portal-manifest?${q.toString()}`;
+  // iPhone memakai apple-touch-icon, bukan ikon di manifest
+  const sentuh = document.querySelector('link[rel="apple-touch-icon"]');
+  if (sentuh && ikon) sentuh.href = ikon;
   const title = document.querySelector('meta[name="apple-mobile-web-app-title"]');
   if (title && name) title.content = name.slice(0, 20);
 };
