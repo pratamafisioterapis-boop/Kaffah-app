@@ -27,6 +27,7 @@ import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFull
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
 import { holdChatMatches, isHoldUsable, describeHold } from "../_shared/wa_slot_hold.ts";
+import { CANCEL_PENDING_TAG } from "../_shared/wa_cancel_pending.ts";
 import { cleanPatientName, guessSender, hadirReply, inactiveHint, isOwnNumber, matchProfileToPatients, parseForwardedReminder, patientCallNameOf, sameName, senderHint, templateGreeting, unnamedPatientHint, type SenderGuess, type SenderPatient } from "../_shared/wa_sender.ts";
 import {
   isOpenAt,
@@ -358,7 +359,7 @@ const TOOLS = [
   {
     name: "cancel_booking",
     description:
-      "Batalkan jadwal pasien yang SUDAH terbooking atas permintaan pasien. appointment_id harus dari get_my_appointments. Panggil setelah jelas jadwal mana yang dibatalkan dan pasien memang tidak ingin dipindah ke waktu lain.",
+      "Batalkan jadwal pasien yang SUDAH terbooking atas permintaan pasien. appointment_id harus dari get_my_appointments. Panggil setelah jelas jadwal mana yang dibatalkan dan pasien memang tidak ingin dipindah ke waktu lain. Untuk pasien yang bilang tidak bisa hadir TANPA menyebut hari/jam pengganti, isi reason diawali tag \"" + CANCEL_PENDING_TAG + "\" (tag ini dipakai di riwayat; jadwal pengganti nanti dibuat baru lewat create_booking).",
     input_schema: {
       type: "object",
       properties: {
@@ -1807,6 +1808,14 @@ async function runToolCore(ctx: Ctx, name: string, input: any): Promise<unknown>
       if (appt.is_homecare) return { ok: false, error: "jadwal home care: serahkan ke admin" };
       const w = witaParts(new Date(appt.appointment_date));
       const plan = { appointment_id: appt.id, at: `${w.date} ${w.time}`, reason: String(input.reason || "").slice(0, 200) };
+      if (String(input.reason || "").includes(CANCEL_PENDING_TAG)) {
+        // Pembatalan otomatis tidak boleh menghapus rekap yang sudah ada kwitansi, pembayaran, atau invoice
+        // (trigger appointments menghapus daily_recaps saat dibatalkan). Yang sudah dibayar diserahkan ke admin.
+        const { data: paid } = await ctx.admin.from("daily_recaps").select("id").eq("appointment_id", appt.id)
+          .or("receipt_number.not.is.null,payment_method.not.is.null,prepaid_at.not.is.null,invoice_created_at.not.is.null")
+          .limit(1);
+        if (paid && paid.length) return { ok: false, error: "jadwal ini sudah ada pembayaran atau kwitansi; serahkan ke admin, jangan dibatalkan sendiri" };
+      }
       if (ctx.mode === "simulate") {
         ctx.actions.push({ type: "cancel_booking", simulated: true, ...plan });
         return { ok: true, simulated: true };
@@ -2130,6 +2139,9 @@ ${kaffahOnly ? `- FLYER: pasien menanyakan paket, daftar harga lengkap, atau Rec
 - GANTI NAMA PADA JADWAL (pasien minta nama/pasien pada booking diganti, mis. salah daftar atau jadwal dipakai orang lain: \"bukan atas nama Safa tapi Ramli\"): kamu yang menangani. Panggil get_my_appointments (pastikan jadwal yang dimaksud; bila beberapa, tanyakan) dan lookup_patient. Bila nama yang benar cocok dengan pasien terdaftar di nomor ini, panggil rename_booking_patient dengan patient_id-nya; bila tidak (pasien baru/tamu), panggil dengan new_name persis dari pasien. Berlaku untuk jadwal tamu maupun jadwal pasien terdaftar. Bila hasilnya galat (rekap sudah terisi, invoice, paket, home care) atau nama tidak jelas: handoff_to_admin, jangan membalas. Setelah berhasil balas singkat, mis. \"Baik {sapaan}, jadwal jam 15.00 sudah kami catat atas nama Ramli ya. Kami tunggu kedatangannya\". Pesan \"Hadir\" yang digabung dengan permintaan ganti nama tetap diproses (ganti nama dulu, lalu balas). Kamu tidak bisa memastikan nama baru itu pasien lama di nomor lain; catat sebagai nama yang diberikan pasien.
 - Jadwal home care: ubah/batal tetap serahkan ke admin.
 - Pasien membatalkan jadwal lewat chat (mis. "hari ini sy cancel"): JANGAN diserahkan ke admin kecuali jadwal itu home care. Bila jadwalnya ditemukan, proses CANCEL; bila tidak ditemukan atau pasien sudah jelas batal, balas "baik ka, terimakasih konfirmasinya ya" (sapaan sesuai pasien).
+- PASIEN TIDAK BISA HADIR, TANPA JADWAL PENGGANTI (kasus Reyna, 24 Des 2026): bila pasien bilang tidak bisa datang pada jadwal yang sudah terbooking (mis. "untuk physio reyna hari ini blm bisa krn masih ada kegiatan ... reyna gak ada yg ngantar") dan BELUM menyebut hari atau jam pengganti: panggil get_my_appointments, pastikan jadwal pasien dan tanggal yang dimaksud (kalau satu nomor punya beberapa pasien, pilih yang namanya disebut), lalu cancel_booking dengan reason diawali tag "${CANCEL_PENDING_TAG}". Balas singkat bahwa jadwal tanggal itu sudah dibatalkan, dan tanyakan hari serta jam pengganti. ATURAN INI MENGGANTIKAN saran "dijadwalkan ulang dulu" untuk kasus ini. JANGAN bilang jadwal "kami tahan dulu" dan JANGAN memanggil tahan pengingat untuk kasus ini.
+- SETELAH DIBATALKAN, PASIEN MEMILIH HARI/JAM PENGGANTI: jadwal yang dibatalkan sudah tidak ada di get_my_appointments, jadi JANGAN reschedule jadwal itu. Tawarkan slot lewat get_available_slots, lalu setelah pasien setuju buat jadwal baru dengan create_booking untuk pasien yang sama. Jangan menulis bahwa jadwal lama "dipindah" atau "dihapus".
+- Kabar telat (mis. "telat hujan") tetap diserahkan ke admin dan tidak pernah dianggap batal (aturan kabar telat).
 ${kaffahOnly ? `- Pasien bertanya HARGA per sesi (sebelum terapi): sebut tarif regular "200rb kak, sudah termasuk konsultasi, pemeriksaan dan terapinya" tanpa menambah biaya keluhan tambahan. Tambahan Rp25.000 hanya disebut bila pasien menanyakannya.
 ` : ""}
 - JAM HARI INI KURANG DARI 30 MENIT LAGI: slot yang masih kosong tetapi tinggal kurang dari 30 menit tidak muncul di daftar (lihat slots_terlalu_mepet). Itu BUKAN terisi: JANGAN menulis \"baru saja terisi/penuh/diambil pasien lain\". Bila pasien memilih jam seperti itu, panggil handoff_to_admin supaya admin yang menjadwalkan.

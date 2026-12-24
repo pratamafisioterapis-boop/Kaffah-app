@@ -407,3 +407,13 @@ Dibuat untuk kasus admin memblokir slot sebelum pasien setuju (mis. reschedule k
 - Pasien lain (bukan pemilik tahanan) tidak ditawari slot tahanan, dan AI tidak boleh menyebut ada tahanan atau "dipesan orang lain"; cukup tawarkan jam lain yang tersedia. Pemilik tahanan ditawari jadwal tahannya lewat konteks JADWAL TAHAN.
 - Nomor keluarga: form hold punya kolom "No. WA lain (opsional)" (`extra_phones`). Chat dari nomor utama atau nomor itu sama-sama dikenali sebagai pemilik hold. Pengaturannya langsung di form hold, tidak lewat data pasien.
 - Uji: `scripts/test-wa-slot-hold.ts`.
+
+## Pasien tidak bisa hadir, tanpa jadwal pengganti (kasus Reyna, 24 Des 2026)
+Kasus: pasien chat 07.55 "untuk physio reyna hari ini blm bisa krn ... gak ada yg ngantar", tanpa menyebut hari atau jam pengganti. Sebelumnya AI membalas "kami tahan dulu" dan menanyakan jadwal pengganti, sementara jadwal tetap terbooking.
+- Aturan baru di prompt: pasien yang tidak bisa hadir tanpa jadwal pengganti dibatalkan lewat `cancel_booking`, dengan reason diawali tag `[pasien tidak bisa hadir; jadwal pengganti belum ditentukan]`. AI lalu menanyakan hari dan jam pengganti. Aturan ini menggantikan saran "dijadwalkan ulang dulu" untuk kasus ini.
+- Pasien menyebut hari dan jam pengganti: jadwal yang dibatalkan tidak lagi dimuat di `get_my_appointments`, jadi AI membuat jadwal baru lewat `create_booking`. Jadwal lama tidak dihapus dan tidak dipindah. Status `cancelled` tetap tercatat di riwayat.
+- Pengaman: untuk pembatalan dengan tag ini, AI menolak bila rekap harian jadwal itu sudah punya kwitansi, metode pembayaran, prabayar, atau invoice. Kasus itu diserahkan ke admin.
+- Efek samping pembatalan (dari trigger database, dicek read-only): slot dibebaskan (`release_slot_on_cancel`), notifikasi Telegram owner, rekap harian yang belum dibayar dihapus (`trg_appointment_update_recap`), dan jadwal prabayar ditolak dengan error. Trigger reschedule tidak mengirim WA saat status berubah ke `cancelled`. Tidak ada WA otomatis ke pasien dari pembatalan ini.
+- Kabar telat tetap diserahkan ke admin dan tidak dianggap batal.
+- Catatan: jalur `cancel_booking` biasa (tanpa tag) belum diberi pengaman yang sama. Itu perilaku yang sudah ada sebelumnya.
+- Uji: `scripts/test-wa-cancel-pending.ts` (7 uji), termasuk kalimat Reyna.
