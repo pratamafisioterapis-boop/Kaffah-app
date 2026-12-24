@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Copy, Download, MoreVertical, MoreHorizontal, Share, PlusSquare } from 'lucide-react';
-import { detectPlatform, isStandalone } from '@/lib/portalPwa';
+import { detectPlatform, IKON_CADANGAN, isStandalone } from '@/lib/portalPwa';
 import './pasang.css';
 
 // Memasang portal ke layar utama. Android dan komputer: jendela pasang bawaan peramban, sekali ketuk (beforeinstallprompt,
@@ -43,14 +43,14 @@ const LANGKAH_ANDROID = [[MoreVertical, <>Ketuk <b>titik tiga</b> di samping ala
 
 const Langkah = ({ isi }) => <ol className="ps-langkah" style={{ '--n': isi.length }}>{isi.map(([I, t], i) => <li key={i} style={{ '--i': i }}><i><I size={21} aria-hidden="true" /></i><span>{t}</span></li>)}</ol>;
 
-// ikon yang sama dengan yang nanti muncul di layar utama (api/portal-manifest.js)
-const Ikon = ({ jadi }) => {
-  const kaffah = /(^|\.)kaffahphysio\.id$/.test(window.location.hostname);
-  return <div className={`ps-ikon${jadi ? ' jadi' : ''}`} aria-hidden="true"><img src={kaffah ? '/logo192.png' : '/clinara-icon-app.png'} alt="" />{jadi && <u><Check size={18} strokeWidth={3} /></u>}</div>;
+// ikon yang sama dengan yang nanti muncul di layar utama
+const Ikon = ({ src, jadi }) => {
+  const [gagal, setGagal] = useState(false);
+  return <div className={`ps-ikon${jadi ? ' jadi' : ''}`} aria-hidden="true"><img src={gagal ? IKON_CADANGAN : src} onError={() => setGagal(true)} alt="" />{jadi && <u><Check size={18} strokeWidth={3} /></u>}</div>;
 };
 
 /** Lembar pemasangan, muncul sendiri setelah pasien pertama kali masuk. */
-export const LembarPasang = ({ pasangan, branding, onTutup }) => {
+export const LembarPasang = ({ pasangan, branding, ikon, onTutup }) => {
   const { cara, plat, pasang, batal } = pasangan, [salin, setSalin] = useState(''), ref = useRef(null), nama = branding?.clinic_name || 'klinik';
   useEffect(() => { ref.current?.focus({ preventScroll: true }); const f = (e) => { if (e.key === 'Escape') onTutup(); }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [onTutup]);
   // peramban tidak selalu mengabari saat pemasangan selesai
@@ -63,7 +63,7 @@ export const LembarPasang = ({ pasangan, branding, onTutup }) => {
   return (
     <div className="alas ps-alas" onClick={onTutup}>
       <div ref={ref} tabIndex={-1} className="lapis ps" role="dialog" aria-modal="true" aria-labelledby="ps-judul" onClick={(e) => e.stopPropagation()}>
-        <Ikon jadi={jadi} />
+        <Ikon src={ikon} jadi={jadi} />
         <h2 id="ps-judul">{jadi ? 'Aplikasi terpasang' : cara === 'memasang' ? 'Sedang dipasang' : 'Pasang aplikasi'}<span>{jadi ? `Buka ${nama} dari layar utama.` : cara === 'memasang' ? 'Tunggu sebentar.' : 'Buka dari layar utama, tanpa tanggal lahir lagi.'}</span></h2>
         {cara === 'langsung' && <button type="button" className="tombol" onClick={pasang}><Download size={19} aria-hidden="true" />Pasang sekarang</button>}
         {cara === 'android' && <Langkah isi={LANGKAH_ANDROID} />}

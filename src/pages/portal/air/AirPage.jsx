@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { ClipboardList, Home, MessageCircle, Play, TrendingUp } from 'lucide-react';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
-import { detectPlatform, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
+import { detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
@@ -145,7 +145,7 @@ const AirPage = ({ coba = false }) => {
   // manifest di sana membatalkan tawaran pasang yang sudah siap.
   useEffect(() => {
     if (coba || !branding || branding.status === 'invalid') return undefined;
-    let hidup = true; const dasar = { token, name: branding.clinic_name, color: branding.brand_color };
+    let hidup = true; const dasar = { token, name: branding.clinic_name, color: branding.brand_color, ikon: ikonPortal(token, branding, 180) };
     setPortalManifest(dasar);
     if (session) { rememberPortal(token); if (!isStandalone() && !detectPlatform().android) portalApi.issueHandoff(session).then((h) => { if (hidup && h) setPortalManifest({ ...dasar, handoff: h }); }).catch(() => {}); }
     return () => { hidup = false; };
@@ -178,7 +178,7 @@ const AirPage = ({ coba = false }) => {
       <Helmet><title>{!coba && branding?.clinic_name ? `${branding.clinic_name} · Clinara` : 'Portal pasien'}</title><meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#ffffff" /></Helmet>
       {fase === 'muat' && <LayarMuat />}
       {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} onSiap={onSiap} />}
-      {fase === 'app' && ajak && <LembarPasang pasangan={pasangan} branding={branding} onTutup={tutupAjakan} />}
+      {fase === 'app' && ajak && <LembarPasang pasangan={pasangan} branding={branding} ikon={ikonPortal(token, branding)} onTutup={tutupAjakan} />}
       {fase === 'pilih' && <PilihTautan />}
       {(fase === 'masuk' || tirai) && <Masuk branding={branding} notice={ket} masuk={masuk} siap={siap} onUsai={onUsai} alasan={ALASAN} />}
       {fase === 'tutup' && <div className="tunggu"><h1 className="judul">Tautan tidak bisa dipakai<span>{branding?.clinic_name}</span></h1><p>{ket}</p></div>}

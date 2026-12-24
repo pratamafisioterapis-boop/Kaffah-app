@@ -21,9 +21,9 @@ const tambah = (d, k) => {
 
 const Nama = ({ branding }) => {
   const nama = branding.clinic_name || 'Portal pasien';
-  // lambang K dari logo Kaffah menjadi huruf pertama namanya
+  // khusus Kaffah: lambang K dari logonya menjadi huruf pertama. Klinik lain cukup namanya, tanpa logo.
   if (/^kaffah physiotherapy$/i.test(nama.trim())) return <p className="msk-nama kaffah" role="img" aria-label="Kaffah Physiotherapy"><img src="/kaffah-k.webp" alt="" width="25" height="45" /><span aria-hidden="true">affah Physiotherapy</span></p>;
-  return <p className={`msk-nama${nama.length > 20 ? ' panjang' : ''}`}>{branding.logo_url && <img src={branding.logo_url} alt="" />}<span>{nama}</span></p>;
+  return <p className={`msk-nama${nama.length > 20 ? ' panjang' : ''}`}><span>{nama}</span></p>;
 };
 
 const Masuk = ({ branding, notice, masuk, siap, onUsai, alasan }) => {

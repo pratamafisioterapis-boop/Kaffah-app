@@ -8,7 +8,7 @@
 .air .msk-ruang{flex:1 1 0;min-height:0}.air .msk .putar{touch-action:pan-y;cursor:grab;width:min(100%,280px);align-self:center;max-height:340px}
 
 .air .msk-nama{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;font-size:23px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:#07488a;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
-.air .msk-nama img{flex:none;width:40px;height:40px;object-fit:contain}.air .msk-nama.panjang{font-size:18px;text-align:left}
+.air .msk-nama img{flex:none;object-fit:contain}.air .msk-nama.panjang{font-size:19px}
 .air .msk-nama.kaffah{align-items:flex-end;gap:0;margin:0 -12px;font-size:min(27px,7vw);white-space:nowrap}.air .msk-nama.kaffah img{width:.8em;height:1.45em;margin:0 -1px 1px 0}.air .msk-nama.kaffah span{line-height:1.23}
 .air .msk .sapa h1{flex:none;margin:8px 0 clamp(12px,2.4vh,20px);text-align:center;font-size:min(23px,6.2vw);line-height:1.15;font-weight:750;letter-spacing:-.03em}
 .air .msk .sapa ul{flex:none;align-self:center;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,10px);max-width:100%}.air .msk .sapa li{display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.3;font-weight:500;color:#26282e}
