@@ -7,7 +7,7 @@ import { weld, meshopt } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { REGIO } from './regio.mjs';
 
-const [sumber, keluar] = process.argv.slice(2);
+const [sumber, keluar, hanya] = process.argv.slice(2); // hanya: nama satu regio (opsional)
 if (!sumber || !keluar) throw new Error('Pakai: node bangun.mjs <folder rilis atlas> <folder keluaran>');
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -75,7 +75,7 @@ function las({ pos, idx }) { // satukan titik yang berimpit agar permukaan mulus
 }
 
 fs.mkdirSync(keluar, { recursive: true });
-for (const [regio, r] of Object.entries(REGIO)) {
+for (const [regio, r] of Object.entries(REGIO).filter(([k]) => !hanya || k === hanya)) {
   const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(regio), hilang = [];
   doc.getRoot().getAsset().copyright = 'Z-Anatomy, CC BY-SA 4.0; BodyParts3D (c) DBCLS, CC BY 4.0';
   let tri = 0;

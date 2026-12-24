@@ -118,4 +118,17 @@ export const REGIO = {
       rectus_femoris_muscle vastus_medialis_muscle vastus_lateralis_muscle vastus_intermedius_muscle adductor_longus adductor_magnus gracilis_muscle sciatic_nerve`),
     halus: { long_head_of_biceps_femoris: 1, rectus_femoris_muscle: 1 },
   },
+  // tungkai utuh untuk portal pasien (sendi lutut dan panggul yang benar-benar menekuk, lihat src/components/portal/sendi3d)
+  tungkai: {
+    pusat: [-8, 50, 3], radius: 62,
+    struktur: s(`hip_bone femur tibia fibula patella talus calcaneus navicular_bone cuboid_bone medial_cuneiform_bone intermediate_cuneiform_bone lateral_cuneiform_bone
+      ${['first', 'second', 'third', 'fourth', 'fifth'].map((n) => `${n}_metatarsal_bone proximal_phalanx_of_${n}_finger_of_foot distal_phalanx_of_${n}_finger_of_foot ${n === 'first' ? '' : `middle_phalanx_of_${n}_finger_of_foot`}`).join(' ')}
+      medial_meniscus lateral_meniscus anterior_cruciate_ligament posterior_cruciate_ligament superficial_part_of_tibial_collateral_ligament fibular_collateral_ligament
+      rectus_femoris_muscle vastus_medialis_muscle vastus_lateralis_muscle vastus_intermedius_muscle sartorius_muscle tensor_fasciae_latae iliotibial_tract
+      adductor_longus adductor_magnus gracilis_muscle long_head_of_biceps_femoris short_head_of_biceps_femoris semitendinosus_muscle semimembranosus_muscle
+      gluteus_maximus_muscle gluteus_medius_muscle
+      medial_head_of_gastrocnemius lateral_head_of_gastrocnemius soleus_muscle calcaneal_tendon tibialis_anterior_muscle extensor_digitorum_longus extensor_hallucis_longus
+      fibularis_longus_muscle fibularis_brevis_muscle flexor_digitorum_longus`),
+    halus: { patella: 1 },
+  },
 };

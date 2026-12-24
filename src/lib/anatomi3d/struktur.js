@@ -72,6 +72,9 @@ isi('otot', {
   soleus_muscle: 'M. soleus', lateral_head_of_gastrocnemius: 'M. gastroknemius lateral', medial_head_of_gastrocnemius: 'M. gastroknemius medial', flexor_digitorum_brevis: 'M. fleksor digitorum brevis', abductor_hallucis: 'M. abduktor halusis', abductor_digiti_minimi_of_foot: 'M. abduktor digiti minimi pedis',
   fibularis_longus_muscle: ['M. peroneus longus', [-10, 4, 1, 9]], fibularis_brevis_muscle: ['M. peroneus brevis', [-10.5, 4, 1, 7]],
 });
+isi('otot', {
+  tensor_fasciae_latae: 'M. tensor fasia lata', tibialis_anterior_muscle: ['M. tibialis anterior', [-7, 5, 5, 11]], extensor_digitorum_longus: 'M. ekstensor digitorum longus', extensor_hallucis_longus: ['M. ekstensor halusis longus', [-8, 6, 9, 11]],
+});
 isi('saraf', {
   cauda_equina: 'Kauda ekuina dan akar saraf', white_matter_of_spinal_cord_2: 'Medula spinalis', spinal_ganglion: 'Ganglion radiks dorsalis', anterior_root_of_spinal_nerve: 'Radiks anterior', posterior_root_of_spinal_nerve: 'Radiks posterior',
   roots_of_brachial_plexus: 'Akar pleksus brakialis (C5–T1)', superior_trunk_of_brachial_plexus: 'Trunkus superior pleksus brakialis', middle_trunk_of_brachial_plexus: 'Trunkus medius pleksus brakialis', inferior_trunk_of_brachial_plexus: 'Trunkus inferior pleksus brakialis',

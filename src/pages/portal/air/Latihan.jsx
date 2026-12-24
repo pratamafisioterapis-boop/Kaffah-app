@@ -1,0 +1,55 @@
+import React, { useEffect, useState } from 'react';
+import { Activity, Check, ChevronLeft, ChevronRight, Play, Timer, X } from 'lucide-react';
+import { isHoldExercise } from '@/lib/exerciseTimer';
+import { Cincin } from './Beranda';
+import { panggil, toSteps } from './data';
+
+const Gambar = ({ e, media }) => {
+  const id = e.exercise_id, g = e.has_video ? media.posters[id] : media.images[id]?.[0]?.url;
+  return <span className="thumb">{g ? <img src={g} alt="" decoding="async" /> : <Activity size={26} strokeWidth={1.7} />}{e.has_video && <i><Play size={14} fill="currentColor" /></i>}</span>;
+};
+
+export const LembarLatihan = ({ e, media, onTutup, onTimer, onSelesai, onBatalkan }) => {
+  const [i, setI] = useState(0); const id = e.exercise_id, url = media.urls[id], g = media.images[id] || [], langkah = toSteps(e.how_to), tahan = isHoldExercise(e.exercise_type, e.dose, e.timer);
+  useEffect(() => { const f = (ev) => ev.key === 'Escape' && onTutup(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [onTutup]);
+  return (
+    <div className="lembar" role="dialog" aria-modal="true" aria-label={e.title}>
+      <div className="gl"><div className="kolom">
+        <div className="lb-media">
+          {e.has_video ? (url ? <video key={url} src={url} poster={media.posters[id] || undefined} controls playsInline preload="metadata" /> : <span>{url === null ? 'Video belum bisa diputar' : 'Memuat video'}</span>)
+            : g.length ? <img src={g[i].url} alt={`${e.title}, tahap ${i + 1}`} /> : <span><Activity size={44} strokeWidth={1.5} /></span>}
+          <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
+        </div>
+        {!e.has_video && g.length > 1 && <div className="tahap"><button type="button" aria-label="Tahap sebelumnya" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={22} /></button><span>Tahap {i + 1} dari {g.length}</span><button type="button" aria-label="Tahap berikutnya" disabled={i === g.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={22} /></button></div>}
+        <h1 className="judul">{e.title}<span>{e.dose}</span></h1>
+        {e.how_to && (langkah ? <ol className="langkah">{langkah.map((x, k) => <li key={k}>{x}</li>)}</ol> : <p className="tks">{e.how_to}</p>)}
+        {e.caution && <section className="k batas"><b className="jdl">Perhatian</b><p className="tks">{e.caution}</p></section>}
+        {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
+      </div></div>
+      <div className="lb-bawah"><div>
+        {tahan && <button type="button" className={e.done_today ? 'tipis' : 'tombol'} onClick={() => onTimer(e)}><Timer size={20} />Mulai timer</button>}
+        {e.done_today ? <button type="button" className="tipis" onClick={() => onBatalkan(e)}>Batalkan tanda selesai</button> : <button type="button" className={tahan ? 'tipis' : 'tombol'} onClick={() => onSelesai(e)}><Check size={20} strokeWidth={2.6} />Tandai selesai</button>}
+      </div></div>
+    </div>
+  );
+};
+
+const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => {
+  const p = data.program, selesai = (p || []).filter((e) => e.done_today).length;
+  return (
+    <div className="gl"><div className="kolom">
+      <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila nyeri lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>
+      {!p && status.program !== 'gagal' && [0, 1, 2].map((i) => <span key={i} className="rangka" style={{ height: 96 }} />)}
+      {status.program === 'gagal' && <section className="k"><p>Latihan belum bisa dimuat. Periksa internet.</p><button type="button" className="tombol" onClick={() => muat('program')}>Coba lagi</button></section>}
+      {p && p.length === 0 && <section className="k"><p>Terapis belum memberi latihan.</p></section>}
+      {p?.length > 0 && <section className="k lat-r"><Cincin selesai={selesai} total={p.length} /><b>{selesai === p.length ? 'Latihan hari ini selesai' : `${p.length - selesai} latihan lagi hari ini`}</b></section>}
+      {p?.map((e) => (
+        <div key={e.exercise_id} className={`k lat${e.done_today ? ' ok' : ''}`}>
+          <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{e.dose}</i></span></button>
+          <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={22} strokeWidth={3} /></button>
+        </div>
+      ))}
+    </div></div>
+  );
+};
+export default Latihan;
