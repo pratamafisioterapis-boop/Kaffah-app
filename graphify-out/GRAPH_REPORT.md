@@ -1,7 +1,7 @@
 # Graph Report - Kaffah-app  (2026-12-24)
 
 ## Corpus Check
-- 1765 files · ~1,748,410 words
+- 1765 files · ~1,748,413 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 34 file(s) not represented in the graph (top: .glb 14, (none) 7, .toml 4)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `650c229d`
+- Built from commit: `42dedb65`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -431,14 +431,14 @@
 - 3-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 3-file cycle: `src/suara/bank.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/bank.js`
 - 3-file cycle: `src/suara/bank.js -> src/suara/tanya.js -> src/suara/lokal.js -> src/suara/bank.js`
-- 3-file cycle: `src/suara/bank.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 3-file cycle: `src/suara/izin.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/izin.js`
+- 3-file cycle: `src/suara/bank.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 3-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/izin.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/bank.js -> src/suara/izin.js -> src/suara/aksi.js`
 - 4-file cycle: `src/suara/bank.js -> src/suara/tanya.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/bank.js`
-- 4-file cycle: `src/suara/bank.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 4-file cycle: `src/suara/aksi.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/izin.js -> src/suara/aksi.js`
+- 4-file cycle: `src/suara/bank.js -> src/suara/izin.js -> src/suara/lokal.js -> src/suara/tanya.js -> src/suara/bank.js`
 - 5-file cycle: `src/suara/aksi.js -> src/suara/ubah.js -> src/suara/lokal.js -> src/suara/bank.js -> src/suara/izin.js -> src/suara/aksi.js`
 
 ## Communities (387 total, 46 thin omitted)
@@ -1814,15 +1814,15 @@ Nodes (6): analyze(), corsHeaders, normalizeResult(), OUTCOMES, parseModelJson()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react` to `TherapistShell.jsx`, `App.jsx`, `cn`, `package.json`, `OwnerPresentationPage.jsx`, `OwnerFinanceDashboard.jsx`, `TabsList`, `PatientPortalPage.jsx`, `OwnerDecreesPage.jsx`, `DesignPreviewPage.jsx`, `SuperAdminClinics.jsx`, `TherapistLeaveRequests.jsx`, `PatientDialog.jsx`, `AdminQrisReconciliation.jsx`, `BSIBelumMasukTab.jsx`, `exerciseTimer.js`, `RotasiSetup.jsx`, `react-router-dom`, `Label`, `components/admin/DailyRecap.jsx`, `getCachedClinicId`, `fmtDate`, `AdminDashboard.jsx`, `InvoiceModal.jsx`, `LoginPage.jsx`, `insentifDokterParser.js`, `gerak.js`, `RecapVitalsDialog.jsx`, `waCloud.js`, `LandingPage.jsx`, `TherapistDashboard.jsx`, `MedicalRecordForm.jsx`, `AirPage.jsx`, `DashboardLayout.jsx`, `MouManagerModal.jsx`, `Beranda.jsx`, `DashboardTopbar.jsx`, `admin/PackageRecaps.jsx`, `utils.js`, `The Fixes`, `FeedbackManagementPage.jsx`, `soapFirst.js`, `FamilyManage.jsx`, `PlanChecklist.jsx`, `Button`, `PatientClinicalHistoryDrawer.jsx`, `simpleMode.js`, `SubjectiveTemplateBuilder.jsx`, `PemilihApp.jsx`, `RemunerationManager.jsx`, `booking/TherapistCard.jsx`, `MonthlyReportWidget.jsx`, `PemilihDpcApp.jsx`, `SoapFirstOverrides.jsx`, `ClinicTenantSitePage.jsx`, `PostopEpisodeDetail.jsx`, `Anatomy3DExplorer.jsx`, `PatientProgressPage.jsx`, `Pulau.jsx`, `PemilihSuaraPks.jsx`, `components/admin/FollowUpManagementPage.jsx`, `TherapistDocuments.jsx`, `MovementAnalysisPage.jsx`, `TherapistTodayPatientHistory.jsx`, `AiVsAdminBookingCard.jsx`, `ObjectiveProgressUpdate.jsx`, `patientPortal.js`, `JasaBulananPage.jsx`, `SoapPatientPdfButton.jsx`, `Asisten.jsx`, `SmartBookingPage.jsx`, `DailyRecapModal.jsx`, `layarPenuh.js`, `GoogleBusinessSettings.jsx`, `AdminAppointmentBooking.jsx`, `WaInboxPage.jsx`, `date-fns`, `InventoryPendingOrders.jsx`, `ManualBookingForm.jsx`, `ResumeMedisForm.jsx`, `TherapistHero.jsx`, `ResultView.jsx`, `TherapistWorkloadWidget.jsx`, `PostopObjectiveBuilder.jsx`, `SplashScreen.jsx`, `Masuk.jsx`, `usePatientList.js`, `carousel.jsx`, `usePresentationData.js`, `PayrollManagerModal.jsx`, `ClinaraLandingPage.jsx`, `KonversiDokterApp.jsx`, `BSIMutasiReconciliation.jsx`, `chart.jsx`, `AppointmentStateContext.jsx`, `getClinicTimezone`, `clinicTime.js`, `InvoiceModal.jsx`, `useSpeechTranscript.js`, `PemilihSetup.jsx`, `DateRangePicker`, `InvoiceTemplateKwitansi.jsx`, `therapistMonthlyReportData.js`, `CombinedFinanceReport.jsx`, `useToast`, `WaitingListPage.jsx`, `soapReminder.js`, `PemilihExtractPdf.jsx`, `FamilyManagerDialog.jsx`, `AlkesInvoiceModal.jsx`, `AdminCashHolding.jsx`, `searchPatientsWith`, `input-group.jsx`, `AdminCheckTransaksi.jsx`, `AdminChecklistHistory.jsx`, `form.jsx`, `OwnerFinanceDashboardWidget.jsx`, `BulletChartTargetVsRealization.jsx`, `PricingSection.jsx`, `AvailableSlotsWidget.jsx`?**
-  _High betweenness centrality (0.158) - this node is a cross-community bridge._
+  _High betweenness centrality (0.159) - this node is a cross-community bridge._
 - **Should `lokal.js` be split into smaller, more focused modules?**
   _Cohesion score 0.10077519379844961 - nodes in this community are weakly interconnected._
 - **Why does `D. Pengaturan & kredensial` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `api.js`, `useToast`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+  _High betweenness centrality (0.102) - this node is a cross-community bridge._
 - **Should `api.js` be split into smaller, more focused modules?**
   _Cohesion score 0.021986234021632252 - nodes in this community are weakly interconnected._
 - **Why does `bablastKey()` connect `Peta provider WhatsApp Kaffah (Watzap & Bablast)` to `handleInbound`, `wa-ai-reply/index.ts`, `normalizePhone`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
   _Cohesion score 0.026931567328918323 - nodes in this community are weakly interconnected._
 - **Should `tanya.js` be split into smaller, more focused modules?**
