@@ -61,11 +61,11 @@ t('avulsion fracture: tulang, sisi, dan template', () => {
   assert.deepEqual(labelPencarian(['Avulsion Fracture'], r), ['avulsion fracture tuberositas-tibia']);
   assert.equal(templateDenganBagian(S_AVULSI, r, 'Avulsion Fracture'), 'Pasien datang dengan keluhan nyeri dan keterbatasan fungsi pada tuberositas tibia kanan pasca fraktur. Dokter menyarankan (.....).');
   assert.match(templateDenganBagian(O, r, 'Avulsion Fracture'), /Fleksi lutut kanan : .*\nEkstensi lutut kanan : .*\nKekuatan otot paha depan /);
-  const sias = { 'avulsion fracture': [{ bagian: 'panggul-depan', sisi: 'kiri' }] };
+  const sias = { 'avulsion fracture': [{ bagian: 'sias', sisi: 'kiri' }] };
   const teks = templateDenganBagian(S_AVULSI, sias, 'Avulsion Fracture');
-  assert.ok(teks.includes('pada SIAS/SIAI kiri pasca'), teks);
+  assert.ok(teks.includes('pada SIAS kiri pasca'), teks);
   assert.deepEqual(bagianBeda(teks, sias, ['Avulsion Fracture']), []);
-  assert.deepEqual(bagianBeda(teks, r, ['Avulsion Fracture']), ['sias/siai kiri']);
+  assert.deepEqual(bagianBeda(teks, r, ['Avulsion Fracture']), ['sias kiri']);
 });
 t('post op debridement: sisi dari Data operasi, regio pengukuran ikut tempatnya', () => {
   const r = denganSisiOperasi({ 'post op debridement': [{ bagian: 'tumit', sisi: null }] }, 'left');
@@ -79,7 +79,9 @@ t('post op debridement: sisi dari Data operasi, regio pengukuran ikut tempatnya'
   assert.deepEqual(['lengan-atas', 'lengan-bawah', 'paha', 'lutut', 'tumit', 'tulang-ekor'].map(regio), ['shoulder', 'elbow_hand', 'hip', 'knee', 'ankle_foot', 'spine']);
 });
 t('setiap tempat avulsi dan debridement punya baris latihan dan saran', () => {
-  const sql = readFileSync(new URL('../supabase/migrations/20261226010000_avulsi_debridement_pilih_area.sql', import.meta.url), 'utf8');
-  ['avulsion fracture', 'post op debridement'].forEach((k) => infoBagian(k).daftar.filter((b) => !b.umum).forEach((b) => assert.ok(sql.includes(`('${k}', '${b.id}', '${b.nama}', `), `${k} ${b.id}`)));
+  const baca = (f) => readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8');
+  const sql = baca('20261226010000_avulsi_debridement_pilih_area');
+  const panggul = baca('20261226030000_avulsi_sias_siai');
+  ['avulsion fracture', 'post op debridement'].forEach((k) => infoBagian(k).daftar.filter((b) => !b.umum).forEach((b) => assert.ok(sql.includes(`('${k}', '${b.id}', '${b.nama}', `) || (k === 'avulsion fracture' && panggul.includes(`('${b.id}', '${b.nama}', `)), `${k} ${b.id}`)));
 });
 console.log(`${n} uji lolos`);
