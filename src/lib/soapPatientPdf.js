@@ -468,12 +468,34 @@ const renderBlocks = (L, blocks, { explainTests = false } = {}) => {
   }
 };
 
-const planItemRow = (L, name, dose, lay) => {
+const IMG_COLS = 3;
+const IMG_GAP = 3;
+const IMG_MAX_H = 42;
+
+// Susun gambar langkah latihan berjajar (maksimal 3 per baris) dengan perbandingan ukuran aslinya.
+const layoutImages = (doc, images) => {
+  const rows = [];
+  for (let i = 0; i < images.length; i += IMG_COLS) {
+    const items = images.slice(i, i + IMG_COLS);
+    const maxW = (CONTENT_W - 12 - IMG_GAP * (items.length - 1)) / items.length;
+    const sized = items.map((src) => {
+      const { width, height } = doc.getImageProperties(src);
+      const scale = Math.min(maxW / width, IMG_MAX_H / height);
+      return { src, w: width * scale, h: height * scale };
+    });
+    rows.push({ items: sized, h: Math.max(...sized.map((x) => x.h)) });
+  }
+  return rows;
+};
+
+const planItemRow = (L, name, dose, lay, images = []) => {
   const { doc } = L;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   const layLines = lay ? doc.splitTextToSize(clean(lay), CONTENT_W - 14) : [];
-  const h = 7 + layLines.length * lineHeight(9.5) + (dose ? 0 : -1);
+  const imageRows = layoutImages(doc, images);
+  const imagesH = imageRows.reduce((sum, row) => sum + row.h + IMG_GAP, 0);
+  const h = 7 + layLines.length * lineHeight(9.5) + (dose ? 0 : -1) + imagesH;
   L.ensure(h + 3);
   doc.setFillColor(...TEAL_SOFT);
   doc.roundedRect(MARGIN, L.y, CONTENT_W, h + 1.5, 1.8, 1.8, 'F');
@@ -491,6 +513,15 @@ const planItemRow = (L, name, dose, lay) => {
     L.text(l, MARGIN + 6, 9.5, { color: INK });
     L.y += lineHeight(9.5);
   });
+  L.y += 1;
+  imageRows.forEach((row) => {
+    let x = MARGIN + 6;
+    row.items.forEach((img) => {
+      doc.addImage(img.src, 'JPEG', x, L.y, img.w, img.h);
+      x += img.w + IMG_GAP;
+    });
+    L.y += row.h + IMG_GAP;
+  });
   L.y = top + h + 1.5 + 2.5;
 };
 
@@ -502,13 +533,14 @@ const planItemRow = (L, name, dose, lay) => {
  *   diagnoses: [label],
  *   record: { subjective, objective, assessment, plan, plan_data, education },
  *   exercises: { [id]: { n, h, d, p, c } },   // dari plan_exercises
+ *   exerciseImages: { [id]: [dataURL JPEG] },  // gambar tiap langkah (opsional)
  *   education: { [kunci diagnosa]: { name, what, cause, recovery, do, avoid, red } },
  *   caseExplanation: { [kunci diagnosa]: { overview, mechanism, causes, risks, refs } },  // hanya yang sudah direview
  *   logo: dataURL PNG (opsional)
  * }
  */
 export const generateSoapPatientPDF = (data) => {
-  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, education = {}, caseExplanation = {}, logo } = data;
+  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, logo } = data;
   const doc = new jsPDF('p', 'mm', 'a4');
   const patientName = clean(patient?.full_name || 'Pasien');
   const dateLabel = formatVisitDate(visitDate);
@@ -566,10 +598,10 @@ export const generateSoapPatientPDF = (data) => {
     L.y = top + h + 3;
   }
 
-  return finalizeDoc({ doc, L, record, exercises, eduList, education, caseExplanation, diagnoses, logo, patientName, visitDate });
+  return finalizeDoc({ doc, L, record, exercises, exerciseImages, eduList, education, caseExplanation, diagnoses, logo, patientName, visitDate });
 };
 
-const finalizeDoc = ({ doc, L, record, exercises, eduList, education = {}, caseExplanation = {}, diagnoses, logo, patientName, visitDate }) => {
+const finalizeDoc = ({ doc, L, record, exercises, exerciseImages = {}, eduList, education = {}, caseExplanation = {}, diagnoses, logo, patientName, visitDate }) => {
   // ── Keluhan (Subjective) ──
   const subjective = parseClinicalText(record.subjective);
   if (subjective.length) {
@@ -621,7 +653,7 @@ const finalizeDoc = ({ doc, L, record, exercises, eduList, education = {}, caseE
         const ex = exercises[id];
         const dose = [(planData.exDose?.[id] || '').trim() || ex.d, freqLabel(planData.exFreq?.[id])].filter(Boolean).join(' · ');
         const lay = [ex.h && `Cara: ${ex.h}`, ex.c && `Perhatian: ${ex.c}`].filter(Boolean).join(' ');
-        planItemRow(L, ex.n, dose, lay);
+        planItemRow(L, ex.n, dose, lay, exerciseImages[id]);
         glossaryTexts.push(ex.n, ex.h);
       });
     }
