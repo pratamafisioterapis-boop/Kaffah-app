@@ -77,6 +77,7 @@ t("home care lama lalu tanya jadwal: ditanya tempatnya, atau dicekkan bila pasie
   const q = chat(["K", "Mau terapi di klinik atau di rumah, Pak?"], ["P", "rumah aja"]);
   assert.equal(pilihRumah(q, "rumah aja"), true);
   assert.equal(pilihRumah(q, "di klinik aja"), false);
+  assert.equal(pilihRumah(chat(["K", "Sore masih ada kak"], ["P", "Dirmh saja"]), "Dirmh saja"), true);
 });
 
 const cek = (reply: string, o: Partial<Parameters<typeof periksaBalasan>[0]> = {}) =>
@@ -105,6 +106,7 @@ t("nama tidak ditanya ulang, janji tidak menggantung", () => {
   assert.equal(cek("Boleh dibantu nama lengkapnya kak?", { transcript: tr }), "nama_ditanya_ulang");
   assert.equal(cek("Boleh dibantu nama lengkapnya kak?"), null);
   assert.equal(cek("Baik kak, kami cek dulu ya"), "janji_tanpa_tindak_lanjut");
+  assert.equal(cek("Baik kak, kami sampaikan ke admin ya"), "janji_tanpa_tindak_lanjut");
   assert.equal(cek("Baik kak, kami tanyakan dulu ke Fisio ya", { aksi: ["notify_therapist"] }), null);
 });
 

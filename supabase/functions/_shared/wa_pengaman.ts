@@ -157,6 +157,7 @@ export function mintaJadwalBaru(body: string): boolean {
 
 /** Pasien menjawab "rumah" atas pertanyaan tempat di atas: lanjut sebagai percakapan home care. */
 export function pilihRumah(transcript: string, lastBody: string): boolean {
+  if (/^\s*di\s?(rumah|rmh)\s*(ku|saya)?\s*(aja|saja|ajh)\b/i.test(lastBody)) return true; // "Dirmh saja" (22 Des 2026)
   return TANYA_TEMPAT_RE.test(klinikTerakhir(transcript)) && /\brumah(nya)?\b|\brmh\b/i.test(lastBody) && !KLINIK_RE.test(lastBody);
 }
 
@@ -280,7 +281,7 @@ export function periksaBalasan(i: {
   }
 
   // 5. Berjanji mengecek/mengabari tanpa ada yang mengerjakan: pasien menunggu, tidak ada yang tahu.
-  if (/(kami|saya)\s+(cek|cekkan|tanyakan|pastikan|konfirmasi(kan)?)\s+(dulu|dahulu|terlebih)/i.test(r)
+  if (/(kami|saya)\s+(cek|cekkan|tanyakan|pastikan|konfirmasi(kan)?)\s+(dulu|dahulu|terlebih)|(kami|saya)\s+(sampaikan|teruskan)\s+(dulu\s+)?ke\s+(admin|tim\b|bagian)/i.test(r)
     && !ada("notify_therapist", "waiting_list", "handoff", "hold_reminder")) {
     return { jenis: "janji_tanpa_tindak_lanjut", keras: false, catatan: "Balasanmu berjanji mengecek dulu, padahal tidak ada yang akan mengecek setelah pesan ini. Cek sekarang dengan alat (jadwal, data pasien) lalu jawab langsung. Bila tidak bisa dijawab dari alat atau knowledge, panggil notify_therapist atau handoff_to_admin." };
   }
