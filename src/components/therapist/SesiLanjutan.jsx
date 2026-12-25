@@ -9,7 +9,7 @@ import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri'
 import KartuDermatom from '@/components/therapist/petaNyeri/KartuDermatom';
 import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
-import { adalahLingkar, bacaTemuan, kunciTemuan, masihBermasalah, nilaiPerubahan, ringkasTemuan, tulisAngka, tulisTemuan, TUJUAN } from '@/lib/temuanSoap';
+import { adalahLingkar, atrofiBelumDiukur, bacaTemuan, kunciTemuan, masihBermasalah, nilaiPerubahan, ringkasTemuan, tulisAngka, tulisTemuan, TUJUAN } from '@/lib/temuanSoap';
 import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLanjutan';
 
 const TOMBOL = 'min-h-[44px] rounded-xl border px-2 text-sm font-semibold leading-tight transition-colors active:scale-[0.98] disabled:opacity-60';
@@ -133,8 +133,8 @@ const BarisTemuan = ({ lalu, kini, onUbah, disabled }) => {
 const LOKASI_LINGKAR = ['Paha', 'Betis', 'Lutut', 'Pergelangan kaki', 'Lengan atas', 'Lengan bawah', 'Pergelangan tangan'];
 const CONTOH_TITIK = { Paha: '10 cm di atas patella', Betis: '10 cm di bawah patella', 'Lengan atas': '10 cm di atas siku', 'Lengan bawah': '10 cm di bawah siku' };
 /** Ukuran lingkar baru (cm), untuk bengkak atau atrofi. */
-const UkurLingkar = ({ onSimpan, onBatal, disabled }) => {
-  const [d, setD] = useState({ lokasi: '', sisi: '', titik: '', nilai: null, lain: null, tujuan: null });
+const UkurLingkar = ({ onSimpan, onBatal, disabled, lokasi = '', tujuan = null }) => {
+  const [d, setD] = useState({ lokasi, sisi: '', titik: CONTOH_TITIK[lokasi] || '', nilai: null, lain: null, tujuan });
   const set = (p) => setD((x) => ({ ...x, ...p }));
   const siap = d.lokasi && d.sisi && d.nilai != null && d.tujuan;
   const simpan = () => {
@@ -163,6 +163,33 @@ const UkurLingkar = ({ onSimpan, onBatal, disabled }) => {
         <button type="button" onClick={onBatal} className={cn(TOMBOL, DIAM)}>Batal</button>
         <button type="button" onClick={simpan} disabled={!siap || disabled} className={cn(TOMBOL, BIRU)}>Tambahkan</button>
       </div>
+    </div>
+  );
+};
+
+/** Ukur lingkar di Objective pasien baru atau keluhan baru. Bila template mencatat atrofi, ukurannya langsung ditawarkan. */
+export const KartuLingkar = ({ objective, onObjective, disabled }) => {
+  const [buka, setBuka] = useState(false);
+  const atrofi = atrofiBelumDiukur(objective);
+  if (buka) {
+    return (
+      <div className="mb-3">
+        <UkurLingkar
+          disabled={disabled}
+          lokasi={atrofi?.lokasi || ''}
+          tujuan={atrofi ? 'atrofi' : null}
+          onBatal={() => setBuka(false)}
+          onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t)); setBuka(false); }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="mb-3 space-y-1.5">
+      {atrofi && <p className="text-sm text-slate-700">Kalau ada atrofi, ukur lingkarnya supaya perubahannya terlihat di sesi berikutnya.</p>}
+      <button type="button" disabled={disabled} onClick={() => setBuka(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}>
+        <Ruler className="h-4 w-4" aria-hidden="true" /> Ukur lingkar
+      </button>
     </div>
   );
 };

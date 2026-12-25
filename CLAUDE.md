@@ -118,6 +118,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Klinik Kaffah: SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'. Klinik lain tetap memakai `SoapContinuationPrompt`.
 - Diagnosa yang pernah ditangani menampilkan data episode terakhirnya (`AcuanLama`) hanya sebagai pembanding. S dan O lama tidak disalin; Plan lama masuk hanya bila terapis menekan "Pakai Plan ini".
 - Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
+- Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
+- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan.
 - Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)

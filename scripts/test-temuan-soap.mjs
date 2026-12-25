@@ -1,7 +1,7 @@
 // Uji temuan Objective sesi lanjutan (src/lib/temuanSoap.js). Data karangan.
 // Jalankan: node scripts/test-temuan-soap.mjs
 import assert from 'node:assert/strict';
-import { bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, tulisTemuan } from '../src/lib/temuanSoap.js';
+import { atrofiBelumDiukur, bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, tulisTemuan } from '../src/lib/temuanSoap.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
@@ -108,5 +108,12 @@ t('tanda vital hari ini mengganti yang lama', () => {
   assert.equal(pasangVital('**Vital Sign:** TD 1\nX', 'TD 2'), '**Vital Sign:** TD 2\nX');
   assert.equal(pasangVital('X\n**Vital Sign:** TD 1', 'TD 2'), '**Vital Sign:** TD 2\nX');
   assert.equal(pasangVital('', ''), '');
+});
+t('atrofi yang belum diukur ditawarkan dengan lokasinya', () => {
+  assert.deepEqual(atrofiBelumDiukur('Inspeksi\n- Ditemukan atrofi otot quadriceps.'), { lokasi: 'Paha' });
+  assert.deepEqual(atrofiBelumDiukur('- Ditemukan atrofi otot sekitar bahu.'), { lokasi: 'Lengan atas' });
+  assert.deepEqual(atrofiBelumDiukur('Atrofi otot : Ada'), { lokasi: '' });
+  assert.equal(atrofiBelumDiukur('- Tidak ditemukan atrofi otot quadriceps.\nAtrofi otot : Tidak ada'), null);
+  assert.equal(atrofiBelumDiukur('- Ditemukan atrofi otot quadriceps.\n- Lingkar paha kiri : 42 cm, tujuan ukur atrofi'), null);
 });
 console.log(`${n} uji lulus`);

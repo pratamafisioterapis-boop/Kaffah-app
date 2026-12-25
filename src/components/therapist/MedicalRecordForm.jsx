@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Wand2, Stethoscope, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Wand2, Stethoscope, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic } from 'lucide-react';
 import { buildPlanText, mergePlanPhases } from '@/data/planModalities';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
@@ -30,11 +30,12 @@ import PlanChecklist from '@/components/therapist/PlanChecklist';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
 import { SoapContinuationPrompt, applyProgressNote } from '@/components/therapist/SoapContinuation';
 import QuickFollowUp from '@/components/therapist/QuickFollowUp';
-import SesiLanjutan, { TombolSoapLengkap } from '@/components/therapist/SesiLanjutan';
+import SesiLanjutan, { KartuLingkar, TombolSoapLengkap } from '@/components/therapist/SesiLanjutan';
 import { JenisKunjungan, AcuanLama } from '@/components/therapist/JenisKunjungan';
 import { useSaranPlan } from '@/components/therapist/SaranPlan';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
+import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
 import { keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan } from '@/lib/temuanSoap';
 import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
@@ -160,6 +161,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [riwayatDx, setRiwayatDx] = useState([]);
   const [planLama, setPlanLama] = useState({}); // recordId yang Plan-nya sudah dipakai
   const [saranBuka, setSaranBuka] = useState(false);
+  const [dikteBuka, setDikteBuka] = useState(false);
   const salinanRef = useRef(false); // form sedang memuat salinan kunjungan lalu
   // Layar sesi lanjutan: SOAP satu rangkaian diagnosa, jawaban yang tidak ada di Objective, dan Plan sesi lalu.
   const [rangkaian, setRangkaian] = useState([]);
@@ -360,6 +362,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   }, [diagnosis, templateCache]);
 
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
+  // Template sudah tertutup, jadi di HP bagian yang harus diisi langsung terbuka. Assessment terisi otomatis.
+  useEffect(() => { if (isKaffahClinic) setOpenSec((prev) => ({ ...prev, subjective: true, objective: true, plan: true })); }, [isKaffahClinic]);
+  const lamaRef = useLamaSoap(isKaffahClinic && !recordId);
   // Bagian tubuh per diagnosa. Sisi diagnosa pasca operasi mengikuti Data operasi.
   const sisiOperasi = postopEp.episode?.laterality || postopEp.draft.laterality;
   const region = useMemo(() => denganSisiOperasi(formData.diagnosis_region, sisiOperasi), [formData.diagnosis_region, sisiOperasi]);
@@ -872,6 +877,9 @@ if (isCreate) {
 
        if (result.error) throw result.error;
 
+       const idBaru = Array.isArray(result.data) ? result.data[0]?.id : result.data?.id;
+       if (isCreate && isKaffahClinic) simpanLamaSoap({ recordId: idBaru, clinicId: KAFFAH_CLINIC_ID, jenis: continuation ? jenis || (isContinuing ? 'lanjutan' : 'baru') : latestRecord ? 'baru' : 'pasien_baru', lama: lamaRef.current });
+
        // Tautkan diagnosa ke daily recap (terlihat oleh admin & owner)
        if (linkedRecapId && isValidUUID(linkedRecapId)) {
          // Tipe layanan diturunkan dari parent diagnosa (sama seperti form rekap admin);
@@ -1246,7 +1254,7 @@ if (isCreate) {
     if (!canAutosave || !draftWorthSaving()) return;
     const d = draftRef.current;
     const lab = JSON.stringify(d.formData.lab_radiology_data || null).length > 200000 ? null : d.formData.lab_radiology_data;
-    saveSoapDraft(draftKey, { ...d, formData: { ...d.formData, lab_radiology_data: lab } });
+    saveSoapDraft(draftKey, { ...d, lama: { ...lamaRef.current }, formData: { ...d.formData, lab_radiology_data: lab } });
   };
   const writeDraftRef = useRef(writeDraft);
   writeDraftRef.current = writeDraft;
@@ -1285,6 +1293,7 @@ if (isCreate) {
     setIsiLanjutan(d.isiLanjutan ? { ...ISI_KOSONG, ...d.isiLanjutan } : bacaPerkembangan(d.formData?.subjective));
     setPlanDasar(d.planDasar || d.formData?.plan_data || null);
     setTitikDiubah(!!d.titikDiubah);
+    if (d.lama?.mulai) lamaRef.current = { mulai: d.lama.mulai, detik: lamaRef.current.detik + (Number(d.lama.detik) || 0) };
     setPendingDraft(null);
     toast({ title: 'Draf dipulihkan', className: 'bg-blue-50 border-blue-200 text-blue-800' });
   };
@@ -1734,6 +1743,18 @@ if (isCreate) {
                         <TrendingUp className="h-3.5 w-3.5" /> Update kondisi
                       </button>
                     )}
+                    {isKaffahClinic && field.key === 'subjective' && (!ringkas || tambahan) && (
+                      <button
+                        type="button"
+                        onClick={() => setDikteBuka((v) => !v)}
+                        aria-expanded={dikteBuka}
+                        aria-label="Dikte Subjective"
+                        title="Dikte Subjective"
+                        className={`flex h-11 w-11 items-center justify-center rounded-app border ${dikteBuka ? 'border-app-accent bg-app-accent text-white' : 'border-slate-300 bg-white text-app-accent-hover hover:bg-app-soft'}`}
+                      >
+                        <Mic className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    )}
                     {isKaffahClinic && ((field.key === 'plan' && !postopSelected && diagnosis.length > 0) || (!(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0)) && (() => {
                       const plan = field.key === 'plan';
                       const buka = plan ? saranBuka : !!reopenTemplate[field.key];
@@ -1745,7 +1766,7 @@ if (isCreate) {
                           aria-expanded={buka}
                           aria-label={nama}
                           title={nama}
-                          className={`ml-auto flex h-11 w-11 items-center justify-center rounded-app border border-app-accent ${buka ? 'bg-app-accent text-white' : 'bg-white text-app-accent-hover hover:bg-app-soft'}`}
+                          className={`flex h-11 w-11 items-center justify-center rounded-app border border-app-accent ${buka ? 'bg-app-accent text-white' : 'bg-white text-app-accent-hover hover:bg-app-soft'}`}
                         >
                           <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -1832,14 +1853,11 @@ if (isCreate) {
                       onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
                     />
                   )}
-                  {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
-                    <SubjectiveQuickFields
-                      disabled={sfLocked}
-                      subjective={formData.subjective}
-                      onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
-                      showPain={!postopSelected}
-                      pain={bacaNyeri(formData)}
-                      onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
+                  {isKaffahClinic && (!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
+                    <KartuLingkar
+                      objective={formData.objective}
+                      onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
+                      disabled={sfLocked || !formData.patient_id}
                     />
                   )}
                   {isKaffahClinic && (!ringkas || tambahan) && field.key === 'subjective' && (
@@ -1851,7 +1869,17 @@ if (isCreate) {
                       onApply={(text) => applyStory(text, mergeAnamnesis)}
                     />
                   )}
-                  {isKaffahClinic && (!ringkas || tambahan) && field.key === 'subjective' && (
+                  {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
+                    <SubjectiveQuickFields
+                      disabled={sfLocked}
+                      subjective={formData.subjective}
+                      onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
+                      showPain={!postopSelected}
+                      pain={bacaNyeri(formData)}
+                      onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
+                    />
+                  )}
+                  {isKaffahClinic && (!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
                     <SubjectiveDictationBox
                       disabled={sfLocked}
                       onApply={(text) => applyStory(text, appendSubjective)}
@@ -1961,6 +1989,7 @@ if (isCreate) {
                   if (umumKurang) kurang.unshift(infoBagian(umumKurang).judul);
                   if (ringkas) kurang.splice(0, kurang.length, ...kurang.filter((k) => !['Subjective', 'Objective', 'Plan'].includes(k)), ...kurangRingkas.map((k) => k.teks));
                   else if (nrsMissing) kurang.unshift('NRS hari ini');
+                  else if (nprsRule.missing) kurang.push('Nyeri hari ini');
                   if (!kurang.length) return 'Semua lengkap';
                   const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', 'Area otot yang nyeri': 'Area', 'Tulang yang patah': 'Tulang', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
                   return (
