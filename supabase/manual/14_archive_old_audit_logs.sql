@@ -7,6 +7,10 @@
 -- migration auto_cashier), jadi langkah 2 mengisi daily_recaps.cashier_id dulu
 -- supaya laporan lama tidak berubah setelah log dihapus.
 -- Data tidak hilang: semua baris disalin dulu ke public.audit_logs_archive.
+--
+-- PENGECUALIAN: log Grup Keluarga (resource_type family_*) TIDAK diarsip.
+-- Layar Kelola Keluarga membaca riwayat itu langsung dari audit_logs untuk
+-- menampilkan siapa yang mengisi / menghapus, berapa pun umurnya.
 
 -- ===== Langkah 1: tabel arsip (hanya admin database yang bisa baca) =====
 CREATE TABLE IF NOT EXISTS public.audit_logs_archive
@@ -39,10 +43,12 @@ UPDATE public.daily_recaps r
 INSERT INTO public.audit_logs_archive
 SELECT * FROM public.audit_logs
 WHERE created_at < now() - interval '90 days'
+  AND resource_type NOT LIKE 'family\_%'
 ON CONFLICT (id) DO NOTHING;
 
 -- Cek: dua angka ini harus sama sebelum lanjut ke langkah 4.
-SELECT (SELECT count(*) FROM public.audit_logs WHERE created_at < now() - interval '90 days') AS di_audit_logs,
+SELECT (SELECT count(*) FROM public.audit_logs
+         WHERE created_at < now() - interval '90 days' AND resource_type NOT LIKE 'family\_%') AS di_audit_logs,
        (SELECT count(*) FROM public.audit_logs_archive)                                        AS di_arsip;
 
 -- ===== Langkah 4: hapus dari audit_logs, per 10.000 baris =====
@@ -52,6 +58,7 @@ WHERE id IN (
   SELECT a.id FROM public.audit_logs a
   JOIN public.audit_logs_archive z ON z.id = a.id
   WHERE a.created_at < now() - interval '90 days'
+    AND a.resource_type NOT LIKE 'family\_%'
   LIMIT 10000
 );
 

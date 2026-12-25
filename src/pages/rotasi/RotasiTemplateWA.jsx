@@ -174,7 +174,7 @@ const RotasiTemplateWA = () => {
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Template WA</h1>
           <p style={{ color: '#64748b', margin: '4px 0 0', fontSize: 13 }}>
-            Generate pesan daftar hadir per sesi untuk dikirim ke grup WhatsApp.
+            Untuk dikirim ke grup WhatsApp.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -215,7 +215,7 @@ const RotasiTemplateWA = () => {
         <p style={{ color: '#94a3b8' }}>Memuat jadwal...</p>
       ) : schedule.length === 0 ? (
         <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 10, padding: '14px 18px', color: '#9a3412', fontSize: 13, marginTop: 16 }}>
-          ⚠️ Belum ada jadwal terkonfirmasi atau tergenerate untuk tanggal ini.
+          Belum ada jadwal untuk tanggal ini.
         </div>
       ) : (
         <div className="rotasi-two-col" style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>

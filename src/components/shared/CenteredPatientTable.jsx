@@ -1,3 +1,4 @@
+import BilahHalaman from '@/components/shared/BilahHalaman';
 import { TABLE_FIT } from '@/lib/tableStyles';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -14,6 +15,7 @@ import {
   Search, Loader2, ChevronLeft, ChevronRight, User, MoreHorizontal, Smartphone, History
 } from 'lucide-react';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
+import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { cn } from "@/lib/utils";
 
@@ -25,7 +27,9 @@ const CenteredPatientTable = ({
     onPaginationChange, 
     onFilterChange, 
     onRefresh,
-    onRowClick
+    onRowClick,
+    aksi = [],
+    utama
 }) => {
     const isPWA = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     const [selectedPatient, setSelectedPatient] = useState(null);
@@ -126,42 +130,17 @@ const formatTanggal = (date) => {
   });
 };
    return (
-        <div className="bg-white rounded-app shadow-sm border border-slate-200 flex flex-col h-full">
-
-            {/* Toolbar */}
-            <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row gap-3 justify-between items-center bg-white rounded-t-app">
-                <div className="flex flex-wrap items-center gap-2 w-full">
-                    <div className="relative flex-1 min-w-[160px]">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                        <Input 
-                            placeholder="Cari nama, RM, atau No HP..." 
-                            value={searchInput}
-                            onChange={handleSearchChange}
-                            className="pl-9 h-9 text-xs"
-                        />
-                    </div>
-                    <div className="flex w-full gap-2 basis-full">
-                        <select
-                            value={status}
-                            onChange={(e) => handleStatusFilter(e.target.value)}
-                            className="h-9 text-xs border border-slate-200 rounded-md px-1.5 bg-white outline-none focus:border-indigo-500 flex-1 min-w-0"
-                        >
-                            <option value="all">Semua Status</option>
-                            <option value="aktif">Aktif</option>
-                            <option value="nonaktif">Nonaktif</option>
-                        </select>
-                        <select
-                             value={completeness}
-                             onChange={(e) => handleCompletenessFilter(e.target.value)}
-                             className="h-9 text-xs border border-slate-200 rounded-md px-1.5 bg-white outline-none focus:border-indigo-500 flex-1 min-w-0"
-                        >
-                            <option value="all">Semua Kelengkapan</option>
-                            <option value="complete">Lengkap</option>
-                            <option value="incomplete">Belum Lengkap</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+        <div className="space-y-4">
+        <BilahHalaman
+            cari={{ label: 'Cari nama, RM, HP', nilai: searchInput, onUbah: setSearchInput }}
+            saring={[
+                { label: 'Status', nilai: status, awal: 'all', onUbah: handleStatusFilter, pilihan: [{ nilai: 'all', label: 'Semua status' }, { nilai: 'aktif', label: 'Aktif' }, { nilai: 'nonaktif', label: 'Nonaktif' }] },
+                { label: 'Kelengkapan data', nilai: completeness, awal: 'all', onUbah: handleCompletenessFilter, pilihan: [{ nilai: 'all', label: 'Semua kelengkapan' }, { nilai: 'complete', label: 'Lengkap' }, { nilai: 'incomplete', label: 'Belum lengkap' }] },
+            ]}
+            aksi={aksi}
+            utama={utama}
+        />
+        <div className="bg-white rounded-app shadow-sm border border-slate-200 flex flex-col h-full overflow-hidden">
 
             {/* Mobile / PWA: kartu, tanpa geser horizontal */}
             <div className={cn("sm:hidden divide-y divide-slate-100 transition-opacity", isRefreshing && "opacity-60")}>
@@ -202,7 +181,7 @@ const formatTanggal = (date) => {
                                     <p className="font-semibold text-slate-900 text-sm leading-tight">{patient.full_name}</p>
                                     {patient.nickname && <p className="text-xs text-slate-500">{patient.nickname}</p>}
                                 </div>
-                                <div className="flex items-center gap-3 text-xs text-slate-500">
+                                <div className="flex flex-wrap items-center gap-x-1 text-[11.5px] leading-4 [&>span]:whitespace-nowrap text-slate-500">
                                     <span>{patient.gender} · {patient.formattedAge}</span>
                                     <span className="text-slate-300">·</span>
                                     <span>{patient.formattedBirthDate}</span>
@@ -372,6 +351,11 @@ const formatTanggal = (date) => {
                             <Button variant="outline" size="sm" onClick={() => setIsOpen(false)}>Tutup</Button>
                         </div>
                         <div className="p-5">
+                            {selectedPatient?.id && (
+                                <div className="mb-4">
+                                    <FollowUpProgressCard key={selectedPatient.id} patientId={selectedPatient.id} showEmpty />
+                                </div>
+                            )}
                             {loadingHistory ? (
                                 <div className="flex justify-center py-8"><Loader2 className="animate-spin text-indigo-500" /></div>
                             ) : historyData.length === 0 ? (
@@ -427,6 +411,7 @@ const formatTanggal = (date) => {
                     </div>
                 </div>
             )}
+        </div>
         </div>
     );
 };

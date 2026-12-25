@@ -111,7 +111,7 @@ const DailyEvaluationTab = () => {
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <Input
-              placeholder="Cari nama pasien atau No RM..."
+              placeholder="Nama atau No. RM"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 bg-white border-slate-200 focus:border-app-accent-bright focus:ring-app-accent-bright"

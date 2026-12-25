@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Receipt, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -11,11 +12,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import SearchableSelect from '@/components/ui/searchable-select';
 import RecapInvoiceItems, { itemsNetTotal } from '@/components/shared/RecapInvoiceItems';
 import AlkesInvoiceModal from './AlkesInvoiceModal';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const PAYMENT_METHODS = ['Cash', 'Qris', 'Transfer', 'Debit', 'Credit'];
 
 const todayWITA = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  new Intl.DateTimeFormat('en-CA', { timeZone: getClinicTimezone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
 
@@ -84,7 +86,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
         .select('*, patient:patients(full_name, medical_record_number)')
         .single();
       if (error) throw error;
-      toast({ title: 'Tersimpan', description: 'Penjualan alkes dicatat. Invoice siap dicetak.' });
+      toast({ title: 'Penjualan alkes dicatat. Invoice siap dicetak.' });
       setPatientId('');
       setItems([]);
       setNotes('');
@@ -98,7 +100,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
   };
 
   const handleDelete = async (sale) => {
-    if (!window.confirm(`Hapus penjualan alkes ${sale.patient?.full_name || ''} (${idr(sale.total)})?`)) return;
+    if (!(await confirmAction(`Hapus penjualan alkes ${sale.patient?.full_name || ''} (${idr(sale.total)})?`))) return;
     const { error } = await supabase.from('alkes_sales').delete().eq('id', sale.id);
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
@@ -116,7 +118,7 @@ const AlkesSalesDialog = ({ isOpen, onClose }) => {
           <DialogHeader>
             <DialogTitle>Penjualan Alkes</DialogTitle>
             <DialogDescription>
-              Pembelian alat kesehatan oleh pasien. Dicatat terpisah dari rekap: tidak memotong sesi paket dan tidak masuk insentif terapis.
+              Dicatat terpisah: tidak memotong sesi paket atau insentif terapis.
             </DialogDescription>
           </DialogHeader>
 

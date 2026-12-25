@@ -40,7 +40,7 @@ const PortalInboxCard = ({ therapistId }) => {
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-[17px] font-extrabold text-app-ink">Pesan pasien</h3>
-          <p className="text-sm text-slate-500">{total === 0 ? 'Tidak ada yang baru dari aplikasi pasien.' : 'Dari aplikasi pasien (Clinara). Ketuk untuk membalas.'}</p>
+          <p className="text-sm text-slate-500">{total === 0 ? 'Tidak ada yang baru.' : 'Ketuk untuk membalas.'}</p>
         </div>
         <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${counts.messages ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
           <MessageCircle className="h-4 w-4" /> {counts.messages}

@@ -22,9 +22,16 @@ import { supabase } from '@/lib/customSupabaseClient';
 // Import Pages/Components
 const DailyRecap = React.lazy(lazyRetry(() => import('@/components/admin/DailyRecap'), 'DailyRecap'));
 const FollowUpManagementPage = React.lazy(lazyRetry(() => import('@/components/admin/FollowUpManagementPage'), 'FollowUpManagementPage'));
+const PatientProgressPage = React.lazy(lazyRetry(() => import('@/pages/shared/PatientProgressPage'), 'PatientProgressPage'));
+const FamilyPatientsPage = React.lazy(lazyRetry(() => import('@/pages/shared/FamilyPatientsPage'), 'FamilyPatientsPage'));
+const ClinaraCsPage = React.lazy(lazyRetry(() => import('@/components/clinara-cs/ClinaraCsPage'), 'ClinaraCsPage'));
+const WaitingListPage = React.lazy(lazyRetry(() => import('@/components/admin/WaitingListPage'), 'WaitingListPage'));
+const WaInboxPage = React.lazy(lazyRetry(() => import('@/components/admin/WaInboxPage'), 'WaInboxPage'));
+const WaLeadsPage = React.lazy(lazyRetry(() => import('@/components/admin/WaLeadsPage'), 'WaLeadsPage'));
 const AdminAccountingDashboard = React.lazy(lazyRetry(() => import('@/components/admin/AdminAccountingDashboard'), 'AdminAccountingDashboard'));
 import AdminDashboardMetrics from '@/components/admin/AdminDashboardMetrics'; 
 import TodaysOverviewWidget from '@/components/admin/TodaysOverviewWidget';
+import ReminderConfirmationWidget from '@/components/shared/ReminderConfirmationWidget';
 import AdminDailyChecklistWidget from '@/components/admin/AdminDailyChecklistWidget';
 import SoapPendingBanner from '@/components/shared/SoapPendingBanner';
 import UnpaidSessionsCard from '@/components/shared/UnpaidSessionsCard';
@@ -320,7 +327,7 @@ await Promise.all([loadSlots(), loadStats()]);
       <div className="space-y-6 animate-in fade-in duration-200 ease-out pb-20">
 
         {/* ── Hero Banner ── */}
-        <PageHero image="/hero/clinara-owner-hero.webp" objectPosition="36% center" kicker={<HeroClock />} title="Selamat datang," highlight={<>Admin {clinicName || ''}!</>} description="Pusat kendali operasional dan manajemen klinik." wide />
+        <PageHero image="/hero/clinara-owner-hero.webp" objectPosition="36% center" kicker={<HeroClock />} title="Selamat datang," highlight={<>Admin {clinicName || ''}!</>} wide />
 
         {/* ── Periode Toolbar ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2">
@@ -335,6 +342,8 @@ await Promise.all([loadSlots(), loadStats()]);
                <h3 className="text-lg font-semibold text-slate-800 tracking-tight">Today's Overview</h3>
                <TodaysOverviewWidget />
              </div>
+
+             <ReminderConfirmationWidget />
 
              <SoapPendingBanner role="admin" />
              <UnpaidSessionsCard />
@@ -442,7 +451,7 @@ await Promise.all([loadSlots(), loadStats()]);
               {t.name}
             </p>
             <p className="text-xs text-slate-500">
-              Therapist
+              Terapis
             </p>
           </div>
         </div>
@@ -703,6 +712,12 @@ return (
         <Route path="/daily-recap" element={<DailyRecap />} />
         <Route path="/package-recaps" element={<OwnerPackageRecap />} />
         <Route path="/follow-up-management" element={<FollowUpManagementPage />} />
+        <Route path="/patient-progress" element={<PatientProgressPage />} />
+        <Route path="/family-patients" element={<FamilyPatientsPage />} />
+        <Route path="/waiting-list" element={<WaitingListPage />} />
+        <Route path="/lead-booking" element={<WaLeadsPage />} />
+        <Route path="/inbox" element={<WaInboxPage />} />
+        <Route path="/cs-clinara" element={<ClinaraCsPage />} />
         
         {/* Task 2: Add new route */}
         <Route path="/clinical-documents" element={<ClinicalDocuments />} />

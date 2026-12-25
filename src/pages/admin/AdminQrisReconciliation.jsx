@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import PageHero from '@/components/shared/PageHero';
 import {
   UploadCloud, CheckCircle2, AlertTriangle, QrCode, Loader2, Trash2, Link2, Unlink,
   ChevronLeft, ChevronRight, ChevronDown, Clock, FileText, User, Hourglass,
@@ -90,7 +91,7 @@ const ManualPicker = ({ t, pool, poolTrx, onSubmit }) => {
           className="w-full text-sm border border-slate-300 rounded-md bg-white px-2.5 py-2"
         />
         <div className="rounded-md border border-slate-200 divide-y divide-slate-100 max-h-64 overflow-y-auto">
-          {shown.length === 0 && <p className="px-2.5 py-3 text-xs text-slate-500">Tidak ada yang cocok. Yang ditampilkan: 3 hari sebelum sampai 30 hari sesudah tanggal transaksi (untuk bayar di muka). Ketik nama untuk mencari.</p>}
+          {shown.length === 0 && <p className="px-2.5 py-3 text-xs text-slate-500">Tidak ada yang cocok. Ketik nama untuk mencari.</p>}
           {shown.map(({ p }) => {
             const other = linkedBy[p.key];
             return (
@@ -137,7 +138,7 @@ const TrxPicker = ({ r, trxPool, onPick }) => {
       <div className="mt-2 space-y-2">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama pembayar di bank…" aria-label="Cari pembayar" className="w-full text-sm border border-slate-300 rounded-md bg-white px-2.5 py-2" />
         <div className="rounded-md border border-slate-200 divide-y divide-slate-100 max-h-64 overflow-y-auto">
-          {shown.length === 0 && <p className="px-2.5 py-3 text-xs text-slate-500">Tidak ada transaksi bank di laporan yang terunggah (30 hari sebelum sampai 3 hari sesudah).</p>}
+          {shown.length === 0 && <p className="px-2.5 py-3 text-xs text-slate-500">Tidak ada transaksi bank di laporan.</p>}
           {shown.map(({ t }) => (
             <button key={t.id} type="button" onClick={() => onPick(t)} className="w-full flex items-start justify-between gap-2 px-2.5 py-2 text-left hover:bg-slate-50">
               <span className="min-w-0">
@@ -669,7 +670,7 @@ const AdminQrisReconciliation = () => {
 
   return (
     <div
-      className="space-y-5 p-4 md:p-6 max-w-4xl mx-auto"
+      className="w-full space-y-5"
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={(e) => { if (e.currentTarget === e.target) setDragOver(false); }}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files?.[0]); }}
@@ -683,13 +684,15 @@ const AdminQrisReconciliation = () => {
         </div>
       )}
 
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Rekonsiliasi" highlight="QRIS" />
+
       {/* Header: navigasi tanggal + unggah */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-1 sm:justify-start">
           <Button size="icon" variant="outline" onClick={() => setDate(shiftDate(date, -1))} aria-label="Hari sebelumnya"><ChevronLeft className="w-4 h-4" /></Button>
           <Popover open={calOpen} onOpenChange={(o) => { if (o) setCalMonth(parseISO(date)); setCalOpen(o); }}>
             <PopoverTrigger asChild>
-              <button type="button" aria-label="Pilih tanggal" className="px-2 sm:px-3 py-1.5 text-base sm:text-lg font-bold text-slate-900 hover:bg-slate-100 rounded-md leading-tight text-left">{fmtLong(date)}</button>
+              <button type="button" aria-label="Pilih tanggal" className="px-2 sm:px-3 py-1.5 text-[15px] sm:text-lg font-bold text-slate-900 hover:bg-slate-100 rounded-md leading-tight text-center whitespace-nowrap">{fmtLong(date)}</button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
               <Calendar
@@ -710,11 +713,13 @@ const AdminQrisReconciliation = () => {
             </PopoverContent>
           </Popover>
           <Button size="icon" variant="outline" onClick={() => setDate(shiftDate(date, 1))} disabled={date >= todayStr()} aria-label="Hari berikutnya"><ChevronRight className="w-4 h-4" /></Button>
-          {date !== todayStr() && <Button size="sm" variant="ghost" onClick={() => setDate(todayStr())}>Hari ini</Button>}
         </div>
-        <Button onClick={() => fileInputRef.current?.click()} disabled={busy} className="gap-2">
+        <div className="flex gap-2 sm:ml-auto">
+        {date !== todayStr() && <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => setDate(todayStr())}>Hari ini</Button>}
+        <Button onClick={() => fileInputRef.current?.click()} disabled={busy} className="flex-1 gap-2 sm:flex-none">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />} Unggah PDF
         </Button>
+        </div>
       </div>
 
       {/* Konfirmasi bila PDF punya keanehan */}
@@ -756,7 +761,7 @@ const AdminQrisReconciliation = () => {
           {view.payerGroups.map((g) => (
             <div key={g.trxs.map((t) => t.id).join('+')} className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3 shadow-sm space-y-2 text-sm">
               <div>
-                <b>{g.trxs[0].customer_name}</b> membayar {g.trxs.length}x di bank ({g.trxs.map((t) => formatRp(t.amount)).join(' + ')} = <b>{formatRp(g.combos[0].sum)}</b>). Jumlahnya pas dengan beberapa pasien:
+                <b>{g.trxs[0].customer_name}</b> membayar {g.trxs.length}x ({g.trxs.map((t) => formatRp(t.amount)).join(' + ')} = <b>{formatRp(g.combos[0].sum)}</b>), pas dengan beberapa pasien:
               </div>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 {g.combos.map((c) => (
@@ -789,9 +794,9 @@ const AdminQrisReconciliation = () => {
                 </div>
                 <div className="mt-2 space-y-2">
                   {cands.length === 0
-                    ? <p className="text-xs text-slate-500">Tidak ada pembayaran QRIS bernominal sama di Daily Recap. Pakai "Cari dan pilih sendiri" di bawah: pasien yang salah dicatat cash/transfer, pemasukan lain-lain (tips, tapping), dan recap hari sebelum/sesudahnya juga bisa dipilih.</p>
+                    ? <p className="text-xs text-slate-500">Tidak ada recap bernominal sama. Pakai "Cari dan pilih sendiri".</p>
                     : <>
-                        <p className="text-xs text-slate-500">Ini pembayaran siapa? (diurutkan dari yang paling mirip nama dan jam akhir sesinya)</p>
+                        <p className="text-xs text-slate-500">Ini pembayaran siapa?</p>
                         <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                           {cands.map((c, i) => (
                             <Button key={c.p.recapId} size="sm" variant="outline" onClick={() => setMatch(t.id, c.p.recapId)} className="gap-1.5 h-auto min-h-9 py-1.5 justify-start text-left whitespace-normal">
@@ -806,7 +811,7 @@ const AdminQrisReconciliation = () => {
                       </>}
                   {combos.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-xs text-slate-500">Atau satu pembayaran untuk beberapa pasien (jumlahnya pas {formatRp(t.amount)}):</p>
+                      <p className="text-xs text-slate-500">Atau untuk beberapa pasien (total {formatRp(t.amount)}):</p>
                       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                         {combos.map((c) => (
                           <Button key={c.items.map((p) => p.recapId).join('+')} size="sm" variant="outline" onClick={() => setMatch(t.id, c.items.map((p) => p.recapId))} className="gap-1.5 h-auto min-h-9 py-1.5 justify-start text-left whitespace-normal border-emerald-300">
@@ -838,7 +843,7 @@ const AdminQrisReconciliation = () => {
               <div className="text-slate-500 flex items-center gap-1"><User className="w-3.5 h-3.5" /> {r.cashierName}</div>
             </div>
           ))}
-          {view.missing > 0 && <p className="text-xs text-slate-500">Kemungkinan: metode bayar salah dicatat (sebenarnya cash/transfer), nominal salah ketik, atau pembayaran belum masuk.</p>}
+          {view.missing > 0 && <p className="text-xs text-slate-500">Metode atau nominal salah dicatat, atau uang belum masuk.</p>}
         </section>
       )}
 
@@ -928,7 +933,7 @@ const AdminQrisReconciliation = () => {
         >
           <UploadCloud className="w-7 h-7 mx-auto text-emerald-600 mb-1" />
           <div className="font-medium">Klik atau seret PDF Laporan Transaksi ke halaman ini</div>
-          <div className="text-xs text-slate-400">BSI Merchant › Laporan Transaksi (PDF). Boleh satu hari atau rentang panjang (2 minggu, sebulan) dan boleh diunggah berulang; data yang sama tidak akan dobel.</div>
+          <div className="text-xs text-slate-400">Laporan Transaksi BSI Merchant (PDF). Data yang sama tidak dobel.</div>
         </button>
       )}
     </div>

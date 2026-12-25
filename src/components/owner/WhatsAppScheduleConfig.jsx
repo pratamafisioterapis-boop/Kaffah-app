@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Save, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
+import { useClinicTimezone } from '@/lib/clinicTime';
 
 const WhatsAppScheduleConfig = ({ category, onSave }) => {
   const { toast } = useToast();
@@ -17,6 +18,8 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Jam di sini = jam dinding zona waktu klinik (clinics.timezone), sama dengan clinic_now_hhmm() di database.
+  const { label: tz } = useClinicTimezone();
 
   useEffect(() => {
     fetchConfig();
@@ -70,10 +73,10 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
     }
 
     if (result.error) {
-        toast({ variant: "destructive", title: "Error", description: result.error.message });
+        toast({ variant: "destructive", title: "Gagal", description: result.error.message });
     } else {
         setConfig(nextConfig);
-        toast({ title: "Tersimpan", description: successMessage || "Konfigurasi jadwal berhasil disimpan." });
+        toast({ title: 'Konfigurasi jadwal berhasil disimpan.' });
         if (onSave) onSave();
     }
     setSaving(false);
@@ -103,7 +106,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
 
        <div className="pt-2 border-t border-slate-200">
            {category === 'booking_appointment' && (
-               <p className="text-sm text-slate-500 italic">Pesan akan dikirim segera setelah booking dibuat.</p>
+               <p className="text-sm text-slate-500 italic">Dikirim segera setelah booking.</p>
            )}
 
            {category === 'follow_up' && (
@@ -120,7 +123,7 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        <Label>hari sejak kunjungan terakhir.</Label>
                    </div>
                    <div className="flex items-center gap-3 flex-wrap">
-                       <Label>Jam Generate Antrian (WITA)</Label>
+                       <Label>Jam Generate Antrian ({tz})</Label>
                        <Input
                           type="time"
                           className="w-32"
@@ -138,17 +141,17 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                           <Trash2 className="w-3 h-3 mr-1" />
                           Hapus Jadwal
                        </Button>
-                       <span className="text-xs text-slate-500 w-full">Pesan follow up dibuat & masuk antrian pada jam ini setiap hari</span>
+                       <span className="text-xs text-slate-500 w-full">Dibuat setiap hari pada jam ini.</span>
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Kirim ke Watzpad (WITA)</Label>
+                       <Label>Jam Kirim ke Watzpad ({tz})</Label>
                        <Input
                           type="time"
                           className="w-32"
                           value={config.timing_value?.send_time || "07:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, send_time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan follow up dikirim otomatis pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dikirim otomatis pada jam ini.</span>
                    </div>
                </div>
            )}
@@ -177,14 +180,14 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
                        ))}
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Generate (WITA)</Label>
+                       <Label>Jam Generate ({tz})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
                           value={config.timing_value?.time || "08:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan masuk antrian pada jam ini, kirim manual</span>
+                       <span className="text-xs text-slate-500">Masuk antrian pada jam ini, kirim manual.</span>
                    </div>
                </div>
            )}
@@ -192,24 +195,24 @@ const WhatsAppScheduleConfig = ({ category, onSave }) => {
            {(category === 'therapy_reminder' || category === 'therapy_reminder_homecare' || category === 'birthday') && (
                <div className="space-y-3">
                    <div className="flex items-center gap-3">
-                       <Label>Jam Generate Pesan (WITA)</Label>
+                       <Label>Jam Generate Pesan ({tz})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
                           value={config.timing_value?.time || "06:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan dibuat & masuk antrian pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dibuat pada jam ini.</span>
                    </div>
                    <div className="flex items-center gap-3">
-                       <Label>Jam Kirim ke Watzpad (WITA)</Label>
+                       <Label>Jam Kirim ke Watzpad ({tz})</Label>
                        <Input 
                           type="time" 
                           className="w-32"
                           value={config.timing_value?.send_time || "07:00"}
                           onChange={(e) => setConfig({...config, timing_value: { ...config.timing_value, send_time: e.target.value }})}
                        />
-                       <span className="text-xs text-slate-500">Pesan dikirim otomatis via WhatsApp pada jam ini</span>
+                       <span className="text-xs text-slate-500">Dikirim otomatis pada jam ini.</span>
                    </div>
                </div>
            )}

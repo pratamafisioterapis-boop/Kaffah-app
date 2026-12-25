@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import { motion } from 'framer-motion';
 import { 
   User, Mail, Phone, Lock, Trash2, Edit2, 
@@ -85,11 +86,13 @@ const AdminManager = () => {
   const handleToggleCustodian = async (admin) => {
     const releasing = custodianId === admin.id;
     const current = admins.find((a) => a.id === custodianId);
+    // Penanda ini hanya label. Semua admin aktif tetap bisa menitip ke admin lain dan
+    // menyetor cash atas namanya sendiri ke keuangan.
     const message = releasing
-      ? `Lepas peran pemegang kas utama dari ${admin.full_name}? Selama belum ada penanda, semua admin bisa saling menyetor dan menyetor ke keuangan.`
+      ? `Lepas penanda pemegang kas utama dari ${admin.full_name}?`
       : current
-        ? `Jadikan ${admin.full_name} pemegang kas utama? ${current.full_name} tidak lagi menerima setoran dari admin lain dan tidak bisa menyetor ke keuangan. Admin lain mulai menyetor ke ${admin.full_name}.`
-        : `Jadikan ${admin.full_name} pemegang kas utama? Admin lain hanya bisa menyetor ke ${admin.full_name}, dan hanya ${admin.full_name} yang bisa menyetor ke keuangan.`;
+        ? `Pindahkan penanda pemegang kas utama dari ${current.full_name} ke ${admin.full_name}?`
+        : `Tandai ${admin.full_name} sebagai pemegang kas utama?`;
     if (!await confirmAction(message)) return;
 
     setCustodianBusy(true);
@@ -107,7 +110,7 @@ const AdminManager = () => {
     setLoading(true);
     const { data, error } = await getAdmins();
     if (data) setAdmins(data);
-    else toast({ variant: "destructive", title: "Error", description: error?.message });
+    else toast({ variant: "destructive", title: "Gagal", description: error?.message });
     setLoading(false);
   };
 
@@ -188,7 +191,7 @@ const AdminManager = () => {
           return;
         }
       }
-      toast({ title: "Admin Diperbarui", description: "Data admin berhasil disimpan." });
+      toast({ title: "Admin Diperbarui" });
       fetchAdmins();
       setIsDialogOpen(false);
     } else {
@@ -221,7 +224,7 @@ const AdminManager = () => {
         toast({ variant: "destructive", title: "Gagal Mengganti Password", description: message });
         return;
       }
-      toast({ title: "Password Diganti", description: `Password baru untuk ${resetAdmin.email} telah diset.` });
+      toast({ title: "Password Diganti" });
       closeResetDialog();
     } catch (err) {
       toast({ variant: "destructive", title: "Gagal Mengganti Password", description: err.message });
@@ -265,7 +268,7 @@ const AdminManager = () => {
           toast({ variant: "destructive", title: "Akun dibuat, foto gagal diupload", description: `${err.message}. Anda bisa menambahkan foto lewat tombol Edit.` });
         }
       }
-      if (!photoFailed) toast({ title: "Admin Berhasil Dibuat", description: `Akun untuk ${formData.email} telah aktif.` });
+      if (!photoFailed) toast({ title: "Admin Berhasil Dibuat" });
       fetchAdmins();
       setIsDialogOpen(false);
     } else {
@@ -299,10 +302,9 @@ const AdminManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-800">Manajemen Admin & Staff</h2>
-          <p className="text-sm text-slate-500">Buat akun untuk resepsionis atau admin klinik.</p>
         </div>
         <Button onClick={handleOpenDialog} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" /> Tambah Admin
@@ -336,21 +338,17 @@ const AdminManager = () => {
               animate={{ opacity: 1, scale: 1 }}
               className={`bg-white rounded-app border border-slate-200 shadow-sm overflow-hidden flex flex-col ${admin.is_active === false ? 'opacity-60' : ''}`}
             >
-              <div className="h-20 bg-slate-900 relative flex items-center justify-center">
-                  <ShieldAlert className="text-slate-700 w-24 h-24 absolute -bottom-8 -right-8 opacity-20" />
+              <div className="h-20 bg-app-soft relative overflow-hidden flex items-center justify-center">
+                  <ShieldAlert className="text-app-accent w-24 h-24 absolute -bottom-8 -right-8 opacity-10" />
                   <div className="z-10 flex flex-col items-center">
-                     <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">{admin.role.replace('_', ' ')}{admin.is_active === false ? ' · Nonaktif' : ''}</span>
+                     <span className="text-xs font-bold text-app-accent uppercase tracking-widest">{admin.role.replace('_', ' ')}{admin.is_active === false ? ' · Nonaktif' : ''}</span>
                   </div>
               </div>
               
               <div className="p-6 flex-1 flex flex-col gap-3">
-                <div className="-mt-12 mb-2 flex justify-center">
+                <div className="relative z-10 -mt-12 mb-2 flex justify-center">
                     <div className="w-16 h-16 rounded-full bg-white p-1 shadow-lg">
-                        <div className="w-full h-full rounded-full bg-slate-100 flex items-center justify-center overflow-hidden">
-                            {admin.avatar_url
-                              ? <img src={admin.avatar_url} alt={admin.full_name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                              : <User className="w-8 h-8 text-slate-500" />}
-                        </div>
+                        <AvatarOrang nama={admin.full_name} foto={admin.avatar_url} className="h-full w-full" fallbackClassName="text-base" />
                     </div>
                 </div>
                 
@@ -376,7 +374,7 @@ const AdminManager = () => {
                       <p className="text-xs text-slate-500">
                         {admin.is_active === false
                           ? 'Admin nonaktif tidak bisa dipilih.'
-                          : 'Menerima setoran dari admin lain dan satu-satunya yang menyetor ke keuangan.'}
+                          : 'Hanya penanda. Semua admin aktif tetap bisa menyetor cash.'}
                       </p>
                     </div>
                     <Switch
@@ -388,7 +386,7 @@ const AdminManager = () => {
                   </div>
                 )}
 
-                <div className="mt-auto pt-4 border-t border-slate-100 flex justify-center gap-2">
+                <div className="mt-auto pt-4 border-t border-slate-100 flex flex-wrap justify-center gap-1">
                    <Button variant="ghost" size="sm" onClick={() => handleOpenEdit(admin)} className="text-app-accent hover:bg-app-soft hover:text-app-accent-hover">
                       <Edit2 className="w-4 h-4 mr-2" /> Edit
                    </Button>
@@ -412,7 +410,7 @@ const AdminManager = () => {
           <DialogHeader>
             <DialogTitle>{editingId ? 'Edit Akun Admin' : 'Buat Akun Admin Baru'}</DialogTitle>
             <DialogDescription>
-              User ini akan memiliki akses penuh ke Dashboard Admin.
+              Akses penuh ke dashboard admin.
             </DialogDescription>
           </DialogHeader>
           
@@ -427,7 +425,7 @@ const AdminManager = () => {
                   </span>
                   <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
                </label>
-               <p className="text-xs text-slate-500">Foto profil (tampil di splash screen akun ini)</p>
+               <p className="text-xs text-slate-500">Tampil di splash screen akun ini.</p>
             </div>
 
             <div className="space-y-2">
@@ -480,7 +478,7 @@ const AdminManager = () => {
           <DialogHeader>
             <DialogTitle>Ganti Password Admin</DialogTitle>
             <DialogDescription>
-              Set password baru untuk {resetAdmin?.full_name} ({resetAdmin?.email}). Password lama tidak bisa dilihat.
+              Password baru untuk {resetAdmin?.full_name} ({resetAdmin?.email}). Password lama tidak bisa dilihat.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">

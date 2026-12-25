@@ -69,7 +69,7 @@ const PhysiotherapistManagementPage = () => {
     <div>
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-physio-hero.webp" title="Kelola" highlight="Terapis" description="Kelola terapis, jadwal, dan target performa." className="mb-8 sm:mb-9" />
+      <PageHero image="/hero/clinara-physio-hero.webp" title="Kelola" highlight="Terapis" className="mb-8 sm:mb-9" />
 
       <Tabs key={location.search} defaultValue={new URLSearchParams(location.search).get('tab') || 'list'} className="w-full space-y-6">
 
@@ -106,7 +106,7 @@ const PhysiotherapistManagementPage = () => {
 
         {/* ================= DATA TERAPIS ================= */}
         <TabsContent value="list">
-          <div className="bg-white rounded-app border border-slate-200 p-6 shadow-sm">
+          <div className="bg-white rounded-app border border-slate-200 p-3 sm:p-6 shadow-sm">
             <TherapistManager />
           </div>
         </TabsContent>

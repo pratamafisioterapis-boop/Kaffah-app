@@ -194,7 +194,7 @@ const RelawanUploadKTP = () => {
       if (!matchedKelurahan) {
         toast({
           title: 'Kecamatan sesuai dapil ✓',
-          description: `Kelurahan "${r.kelurahan || '-'}" tidak otomatis cocok, silakan pilih manual di dropdown.`,
+          description: `Kelurahan "${r.kelurahan || '-'}" belum cocok. Pilih manual.`,
         });
       } else {
         toast({ title: 'Berhasil membaca KTP', description: 'Silakan periksa & lengkapi data sebelum disimpan.' });
@@ -301,7 +301,7 @@ const RelawanUploadKTP = () => {
 
         <div className="r-main">
           <h1 className="r-page-title">Scan / Upload KTP</h1>
-          <p className="r-page-subtitle">Upload foto KTP, sistem akan otomatis membaca NIK, nama, dan alamat.</p>
+          <p className="r-page-subtitle">NIK, nama, dan alamat dibaca otomatis.</p>
           <div style={{
             display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 14px', borderRadius: 999,
             background: '#fef2f2', color: '#dc2626', fontSize: 12, fontWeight: 700, marginBottom: 18,

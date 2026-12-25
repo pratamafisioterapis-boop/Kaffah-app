@@ -349,7 +349,7 @@ const PemilihExtractPdf = () => {
     <div>
       <h1 className="p-page-title">Ekstrak Data dari PDF</h1>
       <p className="p-page-subtitle">
-        Upload dokumen resmi (mis. Sertifikat Rekapitulasi Model DAA1/DA1/DB1), lalu cari nama calon atau partai untuk melihat rincian perolehan suara per TPS.
+        Unggah Model DAA1/DA1/DB1, lalu cari calon atau partai.
       </p>
 
       <div className="p-card" style={{ padding: 20, marginBottom: 20 }}>

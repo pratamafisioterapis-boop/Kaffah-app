@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -85,7 +86,7 @@ const PemilihTimSukses = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data tim sukses ini?')) return;
+    if (!(await confirmAction('Hapus data tim sukses ini?'))) return;
     const { error } = await supabase.from('pemilih_tim_sukses').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();
@@ -95,14 +96,12 @@ const PemilihTimSukses = () => {
     <div>
       <h1 className="p-page-title">Tim Sukses & Relawan</h1>
       <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Kelola koordinator wilayah, relawan, dan target suara per orang. Kaitkan dengan akun login relawan
-        (dibuat di <Link to="/pemilih/setup?tab=relawan" style={{ color: '#dc2626', fontWeight: 700 }}>Setup &gt; Akun Relawan</Link>)
-        untuk melihat berapa data pemilih yang sudah mereka input.
+        Kaitkan <Link to="/pemilih/setup?tab=relawan" style={{ color: '#dc2626', fontWeight: 700 }}>Setup &gt; Akun Relawan</Link> untuk melihat jumlah inputnya.
       </p>
 
       <div className="p-card" style={{ padding: 20, marginBottom: 20 }}>
         <div className="p-grid-collapse" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-          <PemilihSelect
+          <PemilihSelect aria-label="Akun relawan"
             value={form.relawan_id}
             onChange={handlePickRelawan}
             options={relawanList.map((r) => ({ value: r.id, label: `${r.nama} (@${r.username})${r.is_active ? '' : ' — nonaktif'}` }))}
@@ -110,9 +109,9 @@ const PemilihTimSukses = () => {
             placeholder="Kaitkan Akun Relawan (opsional)"
             title="Pilih Akun Relawan"
           />
-          <input style={inputStyle} placeholder="Nama" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
-          <input style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
-          <input style={inputStyle} placeholder="Jabatan (mis. Koordinator Kecamatan)" value={form.jabatan} onChange={(e) => setForm({ ...form, jabatan: e.target.value })} />
+          <input aria-label="Nama" style={inputStyle} placeholder="Nama" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} />
+          <input aria-label="No. HP" style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
+          <input aria-label="Jabatan" style={inputStyle} placeholder="Jabatan (mis. Koordinator Kecamatan)" value={form.jabatan} onChange={(e) => setForm({ ...form, jabatan: e.target.value })} />
           <PemilihSelect
             value={form.kelurahan_id}
             onChange={(v) => setForm({ ...form, kelurahan_id: v })}
@@ -120,7 +119,7 @@ const PemilihTimSukses = () => {
             allLabel="Pilih Kelurahan (opsional)"
             title="Pilih Kelurahan"
           />
-          <input style={inputStyle} type="number" placeholder="Target suara" value={form.target_suara} onChange={(e) => setForm({ ...form, target_suara: e.target.value })} />
+          <input aria-label="Target suara" style={inputStyle} type="number" placeholder="Target suara" value={form.target_suara} onChange={(e) => setForm({ ...form, target_suara: e.target.value })} />
         </div>
         <button className="p-btn-primary" style={{ marginTop: 14 }} onClick={handleAdd} disabled={saving}>
           {saving ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />} Tambah Anggota

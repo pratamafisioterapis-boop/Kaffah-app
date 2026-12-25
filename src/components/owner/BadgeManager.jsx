@@ -33,7 +33,7 @@ const BadgeManager = () => {
     if (data) {
       setBadges(data);
     } else {
-      toast({ variant: "destructive", title: "Error", description: error?.message || "Failed to fetch badges" });
+      toast({ variant: "destructive", title: "Badge gagal dimuat", description: error?.message });
     }
     setLoading(false);
   };
@@ -65,7 +65,7 @@ const BadgeManager = () => {
     }
 
     if (result.data) {
-      toast({ title: "Berhasil", description: editingBadge ? "Badge diperbarui" : "Badge ditambahkan" });
+      toast({ title: editingBadge ? "Badge diperbarui" : "Badge ditambahkan" });
       fetchBadges();
       setIsDialogOpen(false);
     } else {
@@ -79,7 +79,7 @@ const BadgeManager = () => {
     
     const { error } = await deleteBadge(deleteConfirm.id);
     if (!error) {
-      toast({ title: "Terhapus", description: "Badge telah dihapus" });
+      toast({ title: 'Badge telah dihapus' });
       setBadges(prev => prev.filter(b => b.id !== deleteConfirm.id));
       setDeleteConfirm(null);
     } else {
@@ -94,7 +94,6 @@ const BadgeManager = () => {
            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
              <Shield className="w-5 h-5 text-app-accent" /> Pengaturan Badge Profesional
            </h3>
-           <p className="text-sm text-slate-500">Kelola badge dan label khusus untuk ditampilkan di profil terapis.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" /> Tambah Badge
@@ -118,7 +117,7 @@ const BadgeManager = () => {
               {badges.length === 0 ? (
                 <TableRow>
                    <TableCell colSpan={4} className="text-center py-8 text-slate-500 italic">
-                      Belum ada badge. Silakan tambahkan badge baru.
+                      Belum ada badge.
                    </TableCell>
                 </TableRow>
               ) : (
@@ -157,12 +156,9 @@ const BadgeManager = () => {
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{editingBadge ? 'Edit Badge' : 'Tambah Badge Baru'}</DialogTitle>
-            <DialogDescription>
-              Badge ini akan tersedia untuk dipilih pada profil terapis.
-            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4 py-4">
@@ -220,7 +216,7 @@ const BadgeManager = () => {
             <DialogHeader>
                <DialogTitle>Hapus Badge?</DialogTitle>
                <DialogDescription>
-                  Anda akan menghapus badge "{deleteConfirm?.label}". Badge ini akan hilang dari semua profil terapis yang menggunakannya.
+                  Badge "{deleteConfirm?.label}" akan hilang dari semua profil terapis.
                </DialogDescription>
             </DialogHeader>
             <DialogFooter>

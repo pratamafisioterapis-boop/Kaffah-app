@@ -126,7 +126,6 @@ const TherapistScheduleManager = () => {
 
     toast({ 
         title: "Jadwal Disalin", 
-        description: `Jadwal ${dayName} berhasil disalin (${slots.length} slot).`,
         className: "bg-app-soft border-app-accent/25"
     });
   };
@@ -209,7 +208,6 @@ const TherapistScheduleManager = () => {
 
         toast({
             title: "Paste Berhasil",
-            description: `Jadwal berhasil diterapkan ke ${config.label}.`,
             className: "bg-green-50 border-green-200"
         });
 
@@ -271,7 +269,6 @@ const TherapistScheduleManager = () => {
           </div>
           <div>
             <h2 className="text-xl font-bold text-slate-800">Manajemen Jadwal</h2>
-            <p className="text-sm text-slate-500">Pilih terapis untuk melihat dan mengatur jadwal</p>
           </div>
         </div>
         <div className="flex items-center gap-3 bg-app-soft/70 border border-app-accent/15 rounded-app px-4 py-2.5">
@@ -280,7 +277,6 @@ const TherapistScheduleManager = () => {
           </div>
           <div>
             <p className="text-sm font-semibold text-app-accent-hover leading-tight">Tim Fisioterapis</p>
-            <p className="text-xs text-slate-500 leading-tight">Bekerja bersama untuk pemulihan yang lebih baik</p>
           </div>
         </div>
       </div>
@@ -327,7 +323,7 @@ const TherapistScheduleManager = () => {
                             </div>
                         ) : (
                             <div className="p-3 bg-slate-100 border border-slate-200 rounded-app-sm text-slate-500 text-xs italic">
-                                Belum ada jadwal yang disalin. Klik tombol "Copy" pada salah satu hari.
+                                Salin jadwal dulu dengan tombol "Copy".
                             </div>
                         )}
                     </div>
@@ -492,7 +488,7 @@ const TherapistScheduleManager = () => {
           <DialogHeader>
             <DialogTitle>Hapus Jadwal?</DialogTitle>
             <DialogDescription>
-              Tindakan ini akan menghapus jadwal secara permanen.
+              Jadwal dihapus permanen.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -528,7 +524,7 @@ const TherapistScheduleManager = () => {
                     </div>
                 )}
                 <p className="font-medium text-slate-700">
-                    Jadwal lama pada hari-hari tersebut akan dihapus dan digantikan dengan jadwal baru. Lanjutkan?
+                    Jadwal lama di hari itu akan diganti. Lanjutkan?
                 </p>
             </DialogDescription>
           </DialogHeader>

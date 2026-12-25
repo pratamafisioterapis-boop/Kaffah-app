@@ -145,7 +145,8 @@ const handleExportExcel = (mode = 'accrual') => {
     // diubah.
     // Pembayaran paket di awal hanya masuk mode kas (di mode akrual nominalnya sudah
     // tersebar per sesi lewat nominal paket).
-    ...data.patientIncome.filter(item => isCashBasis || !item.is_package_payment).map(item => {
+    // (Praxis berbasis kas: amount-nya sudah nominal bayar, jadi ikut di kedua mode.)
+    ...data.patientIncome.filter(item => isCashBasis || !item.is_package_payment || Number(item.amount) > 0).map(item => {
       const packageLabel = item.package_name || '-';
       const paket = item.session_number && item.session_number >= 2
         ? `Sesi ke-${item.session_number} (${packageLabel})`
@@ -342,13 +343,13 @@ combinedExpenses.sort((a, b) => {
 
   const sources = isIncome
     ? [
-        { key: 'owner', label: 'Owner', value: subTotalOwnerInc, color: '#0d9488' },
-        { key: 'admin', label: 'Admin', value: subTotalAdminInc, color: '#2563eb' },
-        { key: 'patient', label: 'Pasien', value: subTotalPatientInc, color: '#7c3aed' },
+        { key: 'owner', label: 'Owner', value: subTotalOwnerInc, color: '#0b3d75' },
+        { key: 'admin', label: 'Admin', value: subTotalAdminInc, color: '#82bcff' },
+        { key: 'patient', label: 'Pasien', value: subTotalPatientInc, color: '#0071e3' },
       ]
     : [
-        { key: 'owner', label: 'Owner', value: subTotalOwnerExp, color: '#d97706' },
-        { key: 'admin', label: 'Admin', value: subTotalAdminExp, color: '#e11d48' },
+        { key: 'owner', label: 'Owner', value: subTotalOwnerExp, color: '#7c1f1c' },
+        { key: 'admin', label: 'Admin', value: subTotalAdminExp, color: '#d92d27' },
       ];
 
   const incomeRow = (row, idx) => ({
@@ -405,7 +406,7 @@ combinedExpenses.sort((a, b) => {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleExportExcel('cash')} className="flex flex-col items-start gap-0.5 py-2">
                 <span className="text-xs font-semibold">Real-time (Kas Masuk)</span>
-                <span className="text-xs text-slate-500">Nominal hanya dicatat saat uang benar-benar diterima; sesi lanjutan tertulis 0</span>
+                <span className="text-xs text-slate-500">Dicatat saat uang diterima; sesi lanjutan 0.</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -422,7 +423,7 @@ combinedExpenses.sort((a, b) => {
                 <p className="text-xs text-slate-500 mt-1.5 break-words">{fmtRp(value)}</p>
               </div>
               {key === 'net' && (
-                <Ring pct={margin} color={netProfit >= 0 ? '#2563eb' : '#d97706'} className="w-[84px] shrink-0">
+                <Ring pct={margin} color={netProfit >= 0 ? '#0071e3' : '#b96400'} className="w-[84px] shrink-0">
                   <b className="text-sm font-black tabular-nums text-app-ink">{fmtPct(margin)}</b>
                 </Ring>
               )}

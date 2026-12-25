@@ -3,7 +3,7 @@ import { ListChecks, Plus, Pencil, Trash2, Loader2, ArrowUp, ArrowDown, Power, U
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
@@ -127,10 +127,10 @@ const AdminChecklistManager = () => {
             Checklist Task Admin Harian
           </h3>
           <p className="text-sm text-slate-500 mt-0.5">
-            Daftar tugas ini akan muncul otomatis di Dashboard Admin (tab Operational) setiap hari.
+            Tampil di dashboard admin setiap hari.
           </p>
         </div>
-        <Button onClick={openAddDialog} className="bg-app-ink hover:bg-[#0b1830] gap-2 rounded-app">
+        <Button onClick={openAddDialog} className="bg-app-accent hover:bg-app-accent-hover gap-2 rounded-app">
           <Plus className="w-4 h-4" /> Tambah Task
         </Button>
       </div>
@@ -142,7 +142,7 @@ const AdminChecklistManager = () => {
           className={cn(
             "shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-app text-sm font-medium border transition-colors",
             scope === null
-              ? "bg-app-ink text-white border-app-ink"
+              ? "bg-app-accent text-white border-app-accent"
               : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
           )}
         >
@@ -156,7 +156,7 @@ const AdminChecklistManager = () => {
             className={cn(
               "shrink-0 px-3.5 py-2 rounded-app text-sm font-medium border transition-colors",
               scope === admin.id
-                ? "bg-app-ink text-white border-app-ink"
+                ? "bg-app-accent text-white border-app-accent"
                 : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
             )}
           >
@@ -229,10 +229,9 @@ const AdminChecklistManager = () => {
 
       {/* Add Dialog */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle>Tambah Task Checklist</DialogTitle>
-            <DialogDescription>Task ini akan tampil di dashboard admin setiap hari.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="flex flex-col gap-2">
@@ -256,7 +255,7 @@ const AdminChecklistManager = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddOpen(false)}>Batal</Button>
-            <Button onClick={() => handleSave(false)} disabled={isProcessing} className="bg-app-ink hover:bg-[#0b1830]">
+            <Button onClick={() => handleSave(false)} disabled={isProcessing} className="bg-app-accent hover:bg-app-accent-hover">
               {isProcessing && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
             </Button>
           </DialogFooter>
@@ -265,7 +264,7 @@ const AdminChecklistManager = () => {
 
       {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle>Edit Task Checklist</DialogTitle>
           </DialogHeader>
@@ -289,7 +288,7 @@ const AdminChecklistManager = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditOpen(false)}>Batal</Button>
-            <Button onClick={() => handleSave(true)} disabled={isProcessing} className="bg-app-ink hover:bg-[#0b1830]">
+            <Button onClick={() => handleSave(true)} disabled={isProcessing} className="bg-app-accent hover:bg-app-accent-hover">
               {isProcessing && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
             </Button>
           </DialogFooter>
@@ -302,7 +301,7 @@ const AdminChecklistManager = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Task Ini?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{selectedItem?.title}" akan dihapus permanen beserta riwayat penyelesaiannya. Tindakan ini tidak bisa dibatalkan.
+              "{selectedItem?.title}" dan riwayat penyelesaiannya dihapus permanen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

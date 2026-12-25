@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -72,7 +73,7 @@ const PemilihRelawanAkun = () => {
   };
 
   const handleDelete = async (row) => {
-    if (!window.confirm(`Hapus akun relawan "${row.nama}"? Login akun ini akan dinonaktifkan permanen.`)) return;
+    if (!(await confirmAction(`Hapus akun relawan "${row.nama}"? Login akun ini akan dinonaktifkan permanen.`))) return;
     const { error } = await supabase.rpc('pemilih_delete_relawan_account', { p_relawan_id: row.id });
     if (error) toast({ title: 'Gagal menghapus akun', description: error.message, variant: 'destructive' });
     else {
@@ -82,8 +83,8 @@ const PemilihRelawanAkun = () => {
   };
 
   const handleResetPassword = async () => {
-    if (!resetPassword.trim() || resetPassword.length < 6) {
-      toast({ title: 'Password minimal 6 karakter', variant: 'destructive' });
+    if (!resetPassword.trim() || resetPassword.length < 8) {
+      toast({ title: 'Password minimal 8 karakter', variant: 'destructive' });
       return;
     }
     setResetSaving(true);
@@ -105,12 +106,12 @@ const PemilihRelawanAkun = () => {
     <div>
       <h1 className="p-page-title">Akun Relawan</h1>
       <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Buat akun login untuk relawan. Relawan hanya bisa login ke PWA khusus untuk input data KTP.
+        Relawan hanya bisa menginput KTP.
       </p>
 
       <div className="p-card" style={{ padding: 20, marginBottom: 20 }}>
         <div className="p-grid-collapse" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-          <input
+          <input aria-label="Nama"
             style={inputStyle}
             placeholder="Nama"
             value={form.nama}
@@ -119,19 +120,19 @@ const PemilihRelawanAkun = () => {
               setForm((prev) => ({ ...prev, nama, ...deriveDefaults(nama) }));
             }}
           />
-          <input style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
-          <input style={inputStyle} placeholder="Alamat" value={form.alamat} onChange={(e) => setForm({ ...form, alamat: e.target.value })} />
-          <input
+          <input aria-label="No. HP" style={inputStyle} placeholder="No. HP" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} />
+          <input aria-label="Alamat" style={inputStyle} placeholder="Alamat" value={form.alamat} onChange={(e) => setForm({ ...form, alamat: e.target.value })} />
+          <input aria-label="Username"
             style={inputStyle}
             placeholder="Username, atau email lengkap"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/[^a-z0-9._@-]/g, '') })}
           />
           <div style={{ position: 'relative' }}>
-            <input
+            <input aria-label="Password"
               style={{ ...inputStyle, width: '100%', paddingRight: 34 }}
               type={showPassword ? 'text' : 'password'}
-              placeholder="Password (min. 6 karakter)"
+              placeholder="Password (min. 8 karakter)"
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
@@ -145,7 +146,7 @@ const PemilihRelawanAkun = () => {
           </div>
         </div>
         <p style={{ margin: '10px 0 0', fontSize: 11.5, color: '#94a3b8' }}>
-          Username & password otomatis mengikuti nama depan selama diketik (mis. "Umi Sari" → username <code>umi@tim.com</code>, password <code>umi123</code>). Kalau diedit manual, isikan Nama dulu sampai selesai baru sesuaikan username/password — karena mengubah Nama lagi akan menimpanya ulang.
+          Username dan password mengikuti nama depan.
         </p>
         <button className="p-btn-primary" style={{ marginTop: 14 }} onClick={handleAdd} disabled={saving}>
           {saving ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />} Tambah Akun Relawan
@@ -219,10 +220,10 @@ const PemilihRelawanAkun = () => {
             <p style={{ margin: '0 0 14px', color: '#64748b', fontSize: 13 }}>
               Untuk akun relawan <b>{resetTarget.nama}</b> (@{resetTarget.username})
             </p>
-            <input
+            <input aria-label="Password baru"
               className="p-input"
               type="text"
-              placeholder="Password baru (min. 6 karakter)"
+              placeholder="Password baru (min. 8 karakter)"
               value={resetPassword}
               onChange={(e) => setResetPassword(e.target.value)}
               autoFocus

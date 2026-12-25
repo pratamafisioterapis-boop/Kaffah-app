@@ -65,26 +65,25 @@ const GoogleReviewSettings = () => {
     <div className="bg-white p-6 rounded-app border border-slate-200 space-y-3 max-w-xl">
       <h3 className="font-semibold text-slate-800 flex items-center gap-2"><MapPin className="w-4 h-4" /> Google Place ID</h3>
       <p className="text-sm text-slate-500">
-        Dipakai untuk mengarahkan feedback pasien dengan rating 4-5 bintang ke halaman "Tulis Ulasan Google" klinik.
+        Rating 4–5 diarahkan ke Google Review.
       </p>
       <div className="flex items-start gap-2 bg-app-soft text-app-accent-hover text-xs p-3 rounded-app-sm">
         <Info className="w-4 h-4 mt-0.5 shrink-0" />
         <span>
-          Wajib diisi supaya redirect ke Google Review berfungsi. Cari lewat{' '}
+          Wajib. Cari di{' '}
           <a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" rel="noreferrer" className="underline">
             Google Place ID Finder
-          </a>{' '}
-          menggunakan nama & alamat klinik.
+          </a>.
         </span>
       </div>
       <div className="flex gap-2">
-        <Input placeholder="ChIJ..." value={placeIdInput} onChange={(e) => setPlaceIdInput(e.target.value)} />
+        <Input aria-label="Google Place ID" placeholder="ChIJ..." value={placeIdInput} onChange={(e) => setPlaceIdInput(e.target.value)} />
         <Button onClick={handleSave} disabled={saving} className="bg-app-accent shrink-0">
           {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan
         </Button>
       </div>
       {!clinic?.google_place_id && (
-        <p className="text-xs text-amber-600">Belum diisi — feedback rating tinggi belum bisa diarahkan ke Google Review.</p>
+        <p className="text-xs text-amber-600">Belum diisi. Rating tinggi belum diarahkan ke Google Review.</p>
       )}
     </div>
   );

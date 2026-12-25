@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -31,7 +32,7 @@ const PemilihKategoriProgram = () => {
   };
 
   const deleteItem = async (id) => {
-    if (!window.confirm('Hapus kategori program ini? Data pemilih yang memakai kategori ini akan otomatis dikosongkan.')) return;
+    if (!(await confirmAction('Hapus kategori ini? Kategori di data pemilih jadi kosong.'))) return;
     const { error } = await supabase.from('pemilih_kategori_program').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();
@@ -53,12 +54,12 @@ const PemilihKategoriProgram = () => {
     <div>
       <h1 className="p-page-title">Setup Kategori Program</h1>
       <p className="p-page-subtitle">
-        Kelola daftar Kategori Program yang muncul di dropdown form Scan/Upload KTP.
+        Muncul di form Upload KTP.
       </p>
 
       <div className="p-card" style={{ padding: 20 }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-          <input
+          <input aria-label="Nama kategori"
             className="p-input"
             style={{ flex: 1, minWidth: 180 }}
             placeholder="Nama kategori program baru..."

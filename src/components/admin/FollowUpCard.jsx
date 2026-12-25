@@ -20,6 +20,12 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { format, parseISO } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { interpolateTemplate } from '@/lib/api';
+import {
+  THERAPY_REMINDER_BUTTONS,
+  getTherapyReminderPreview,
+  isTherapyReminder
+} from '@/lib/reminderTemplate';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
 
 const FollowUpCard = ({
   item,
@@ -30,8 +36,13 @@ const FollowUpCard = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { clinicName } = useAuth();
 
-  const displayMessage = interpolateTemplate(item.message_content, item);
+  // Reminder terapi dikirim memakai template WABA, jadi pratinjaunya juga isi template.
+  const isTemplateReminder = isTherapyReminder(item);
+  const displayMessage = isTemplateReminder
+    ? getTherapyReminderPreview(item, clinicName)
+    : interpolateTemplate(item.message_content, item);
 
   const handleCopyMessage = async () => {
     try {
@@ -110,9 +121,9 @@ const patientName =
       return {
         label: 'Follow Up Rutin',
         icon: <MessageCircle className="w-3 h-3" />,
-        header: 'from-purple-50 to-white',
-        avatar: 'bg-purple-100 text-purple-700',
-        badge: 'bg-purple-100 text-purple-700 border-purple-200'
+        header: 'from-blue-50 to-white',
+        avatar: 'bg-blue-100 text-blue-700',
+        badge: 'bg-blue-100 text-blue-700 border-blue-200'
       };
 
     // 🔶 PAKET EXPIRED
@@ -131,9 +142,9 @@ const patientName =
       return {
         label: 'Ulang Tahun',
         icon: <MessageCircle className="w-3 h-3" />,
-        header: 'from-pink-50 to-white',
-        avatar: 'bg-pink-100 text-pink-700',
-        badge: 'bg-pink-100 text-pink-700 border-pink-200'
+        header: 'from-blue-50 to-white',
+        avatar: 'bg-blue-100 text-blue-700',
+        badge: 'bg-blue-100 text-blue-700 border-blue-200'
       };
 
     // 🎁 REWARD REFERRAL
@@ -193,6 +204,23 @@ const patientName =
   // tombolnya tidak boleh ikut terkunci walau status-nya sudah bukan pending.
   const locksOnSend = item.follow_up_type === 'follow_up';
   const isPending = item.status === 'pending';
+
+  // Balasan pasien pada reminder terapi: tombol Hadir / Reschedule / Cancel, atau balasan teks
+  // yang menandakan akan datang ("baik", "insyaallah iya", ...) yang juga dicatat sebagai Hadir.
+  const REPLY_CONFIG = {
+    hadir: { label: 'Hadir', badge: 'bg-green-100 text-green-700 border-green-200' },
+    reschedule: { label: 'Minta ubah jadwal', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+    cancel: { label: 'Minta batal', badge: 'bg-red-100 text-red-700 border-red-200' },
+    pending: { label: 'Belum konfirmasi', badge: 'bg-slate-100 text-slate-600 border-slate-200' }
+  };
+  // Reminder yang sudah terkirim tetapi belum dibalas pasien.
+  const awaitingReply =
+    isTemplateReminder && !item.patient_reply && ['sent', 'completed'].includes(item.status);
+  const replyConfig = item.patient_reply
+    ? REPLY_CONFIG[item.patient_reply]
+    : awaitingReply
+      ? REPLY_CONFIG.pending
+      : null;
   const isLocked = locksOnSend && !isPending;
 
   const handleSendWhatsApp = () => {
@@ -362,6 +390,16 @@ const packageRisk = getPackageRisk();
     </Badge>
   )}
 
+  {replyConfig && (
+    <Badge
+      variant="outline"
+      className={`text-xs px-1.5 sm:px-2 py-0.5 rounded-full font-semibold ${replyConfig.badge}`}
+      title={item.patient_reply_at ? `Dibalas ${format(parseISO(item.patient_reply_at), 'HH:mm', { locale: idLocale })}` : undefined}
+    >
+      {replyConfig.label}
+    </Badge>
+  )}
+
 </div>
 
             <div className="flex items-center flex-wrap text-xs text-slate-600 mt-2 gap-x-3 gap-y-1">
@@ -508,6 +546,24 @@ const packageRisk = getPackageRisk();
               {expanded ? 'Tutup Pesan' : 'Lihat Selengkapnya'}
             </button>
           )}
+
+          {isTemplateReminder && (
+            <div className="mt-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap gap-1.5">
+                {THERAPY_REMINDER_BUTTONS.map((label) => (
+                  <span
+                    key={label}
+                    className="px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 text-slate-600 text-xs font-medium"
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-400">
+                Dikirim sebagai template dengan 3 tombol balasan.
+              </p>
+            </div>
+          )}
         </div>
 
       </div>
@@ -517,7 +573,7 @@ const packageRisk = getPackageRisk();
 
   <Button
     size="sm"
-    className="flex-1 min-w-[90px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-app-sm sm:rounded-app gap-1 h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
+    className="flex-1 min-w-0 sm:min-w-[90px] bg-emerald-600 hover:bg-emerald-700 text-white rounded-app-sm sm:rounded-app gap-1 h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
     onClick={handleSendWhatsApp}
     disabled={isProcessing || isLocked}
   >
@@ -530,7 +586,7 @@ const packageRisk = getPackageRisk();
   <Button
     size="sm"
     variant="outline"
-    className="flex-1 min-w-[90px] rounded-app-sm sm:rounded-app h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
+    className="flex-1 min-w-0 sm:min-w-[90px] rounded-app-sm sm:rounded-app h-8 sm:h-9 text-xs sm:text-sm px-2.5 sm:px-3 disabled:opacity-50"
     onClick={() => handleAction(onComplete)}
     disabled={isProcessing || isLocked}
   >

@@ -14,3 +14,8 @@ serviceAccount*.json
 illustration-runs/
 __pycache__/
 perf-results/
+supabase/.temp-knowledge.sql
+.claude/settings.local.json
+
+# Runtime state graphify (per sesi, bukan sumber)
+graphify-out/cache/hook_sessions/

@@ -54,7 +54,7 @@ const InventoryStockPage = () => {
       <div className="space-y-6 animate-in fade-in duration-200 ease-out pb-12">
 
         {/* Hero Banner */}
-        <PageHero image="/hero/clinara-stock-hero.webp" title="Stok" highlight="Barang" description="Kelola barang operasional klinik, kuantitas, satuan, dan harga." />
+        <PageHero image="/hero/clinara-stock-hero.webp" title="Stok" highlight="Barang" />
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

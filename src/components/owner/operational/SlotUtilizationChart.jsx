@@ -5,6 +5,7 @@ import { AlertCircle, RefreshCw, LayoutGrid } from 'lucide-react';
 import FinanceTile, { TileLoading } from '@/components/owner/finance/FinanceTile';
 import { Ring } from '@/components/owner/finance/charts';
 import { getCachedClinicId } from '@/lib/api';
+import { clinicToday } from '@/lib/clinicTime';
 
 const SlotUtilizationChart = ({ className }) => {
   const [data, setData] = useState([]);
@@ -16,11 +17,8 @@ const SlotUtilizationChart = ({ className }) => {
   setError(null);
 
   try {
-    // Gunakan timezone Asia/Makassar (WITA) agar sesuai dengan server
-    const now = new Date();
-    const offset = 8; // WITA = UTC+8
-    const wita = new Date(now.getTime() + (offset * 60 * 60 * 1000));
-    const today = wita.toISOString().split('T')[0];
+    // Tanggal hari ini menurut zona waktu klinik (clinics.timezone)
+    const today = clinicToday();
 
     const { data: sessionData } = await supabase.auth.getSession();
     const userId = sessionData?.session?.user?.id;
@@ -54,7 +52,7 @@ const SlotUtilizationChart = ({ className }) => {
    
 
     setData([
-      { name: 'Terisi', value: filled, color: '#6366f1' },
+      { name: 'Terisi', value: filled, color: '#0a84ff' },
       { name: 'Kosong', value: empty, color: '#e2e8f0' }
     ]);
 
@@ -90,9 +88,9 @@ const SlotUtilizationChart = ({ className }) => {
   // hijau → indigo (penuh), bukan lompatan 3 tingkat.
   const UTILIZATION_COLOR_STOPS = [
     { p: 0, rgb: [239, 68, 68] },   // red-500
-    { p: 50, rgb: [245, 158, 11] }, // amber-500
-    { p: 80, rgb: [16, 185, 129] }, // emerald-500
-    { p: 100, rgb: [99, 102, 241] } // indigo-500
+    { p: 50, rgb: [245, 154, 0] }, // amber-500
+    { p: 80, rgb: [40, 169, 90] }, // emerald-500
+    { p: 100, rgb: [40, 169, 90] } // indigo-500
   ];
   const getUtilizationColor = (pct) => {
     const clamped = Math.min(100, Math.max(0, pct));

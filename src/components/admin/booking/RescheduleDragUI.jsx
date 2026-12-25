@@ -180,7 +180,7 @@ export const RescheduleConfirmDialog = ({ pending, therapists, saving, onConfirm
       <DialogContent className="w-[95vw] max-w-lg bg-white">
         <DialogHeader>
           <DialogTitle>Pindahkan appointment?</DialogTitle>
-          <DialogDescription>Periksa jadwal baru sebelum disimpan.</DialogDescription>
+          <DialogDescription>Periksa jadwal baru, lalu simpan.</DialogDescription>
         </DialogHeader>
         {body}
         <DialogFooter className="flex flex-col gap-2 sm:flex-row">

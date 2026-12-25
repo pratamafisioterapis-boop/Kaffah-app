@@ -112,7 +112,7 @@ const PackageHistory = () => {
       {/* Mobile cards */}
       <div className="sm:hidden space-y-3">
         {loading ? (
-          <div className="text-center py-8">Loading...</div>
+          <div className="text-center py-8">Memuat…</div>
         ) : filteredPackages.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">Tidak ada data paket ditemukan.</div>
         ) : (
@@ -158,7 +158,7 @@ const PackageHistory = () => {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8">Loading...</TableCell>
+                <TableCell colSpan={6} className="text-center py-8">Memuat…</TableCell>
               </TableRow>
             ) : filteredPackages.length === 0 ? (
               <TableRow>

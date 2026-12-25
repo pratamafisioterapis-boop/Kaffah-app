@@ -13,6 +13,10 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { subscribeConfirm } from '@/lib/confirmAction';
 
+// Tombolnya menyebut tindakannya, bukan sekadar "Ya".
+const AKSI = [[/^hapus/i, 'Hapus'], [/^batalkan/i, 'Ya, batalkan'], [/^keluarkan/i, 'Keluarkan'], [/^putuskan/i, 'Putuskan'], [/^kirim/i, 'Kirim'], [/^nonaktifkan/i, 'Nonaktifkan'], [/^terapkan/i, 'Terapkan'], [/^pindah/i, 'Pindahkan']];
+const labelAksi = (m) => AKSI.find(([re]) => re.test(String(m).trim()))?.[1];
+
 const DESTRUCTIVE = /hapus|delete|nonaktifkan|batalkan|peringatan/i;
 
 // Mount once near the app root. Requests are queued, so two confirmations fired
@@ -48,7 +52,7 @@ const ConfirmHost = () => {
             onClick={() => settle(true)}
             className={cn(destructive && buttonVariants({ variant: 'destructive' }))}
           >
-            {options.confirmLabel || (destructive ? 'Ya, lanjutkan' : 'Lanjutkan')}
+            {options.confirmLabel || labelAksi(message) || (destructive ? 'Ya, lanjutkan' : 'Lanjutkan')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

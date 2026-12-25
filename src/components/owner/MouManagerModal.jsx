@@ -235,7 +235,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
       return;
     }
 
-    toast({ title: 'Berhasil', description: 'Draft MOU tersimpan.' });
+    toast({ title: 'Draft MOU tersimpan.' });
     setForm((prev) => ({ ...prev, id: data.id }));
     setRecords((prev) => {
       const exists = prev.some((r) => r.id === data.id);
@@ -247,12 +247,12 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction('Yakin ingin menghapus dokumen MOU ini?')) return;
+    if (!await confirmAction('Hapus dokumen MOU ini?')) return;
     const { success, error } = await deleteMouDocument(id);
     if (success) {
       setRecords((prev) => prev.filter((r) => r.id !== id));
       if (form?.id === id) setForm(emptyForm(therapist, clinic, records.filter((r) => r.id !== id)));
-      toast({ title: 'Terhapus', description: 'Dokumen MOU telah dihapus.' });
+      toast({ title: 'Dokumen MOU telah dihapus.' });
     } else {
       toast({ variant: 'destructive', title: 'Gagal', description: error?.message });
     }
@@ -311,7 +311,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
       return;
     }
     setRecords((prev) => prev.map((r) => (r.id === record.id ? updated : r)));
-    toast({ title: 'Berhasil', description: 'Halaman terakhir diganti dengan scan tanda tangan — dokumen lengkap kini tampil di akun terapis.' });
+    toast({ title: 'Halaman terakhir diganti dengan scan tanda tangan', description: 'dokumen lengkap kini tampil di akun terapis.' });
   };
 
   const handleViewSigned = async (record) => {
@@ -362,7 +362,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
   if (!form) {
     return (
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[700px]">
           <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-slate-300" /></div>
         </DialogContent>
       </Dialog>
@@ -377,13 +377,13 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
             <ScrollText className="w-5 h-5 text-emerald-600" /> MOU Kemitraan: {therapist?.name}
           </DialogTitle>
           <DialogDescription>
-            Buat/edit draft Perjanjian Kerjasama Kemitraan tahunan, unduh untuk ditandatangani, lalu unggah kembali versi yang sudah ditandatangani.
+            Buat draft, unduh untuk ditandatangani, lalu unggah kembali.
           </DialogDescription>
         </DialogHeader>
 
         {!therapist?.join_date && (
           <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-app-sm p-2.5">
-            Tanggal bergabung terapis ini belum diisi. Isi terlebih dahulu di form edit profil terapis supaya periode MOU dapat dihitung otomatis.
+            Isi tanggal bergabung di profil terapis dulu.
           </p>
         )}
 
@@ -481,7 +481,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
               <p className="text-xs font-semibold text-slate-700">KOMPENSASI (Pasal 4)</p>
               {isFirstYear && (
                 <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-app-sm p-2 mt-1.5">
-                  Tahun ke-1 memakai format kontrak fisioterapis baru: belum ada Remunerasi &amp; Komisi Cuti Tahunan (Pasal 4), dan Pasal 6 memakai "Izin Tidak Hadir" — bukan hak Cuti penuh.
+                  Tahun ke-1 belum ada remunerasi dan komisi cuti (Pasal 4 dan 6).
                 </p>
               )}
             </div>
@@ -511,7 +511,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
                   Lampiran I — Insentif Jasa Keprofesian per Tipe Pasien
                 </label>
                 <p className="text-xs text-slate-500">
-                  Diprefill dari Tarif Jasa klinik — sesuaikan kalau terapis ini punya tarif custom per tipe pasien. Baris dengan nilai Rp 0 tidak ditampilkan di Lampiran.
+                  Diisi dari Tarif Jasa klinik. Baris Rp 0 tidak ditampilkan.
                 </p>
                 <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1 rounded-app-sm border border-slate-200 p-2 bg-white">
                   {form.compensation.patient_type_rates.map((row, idx) => (
@@ -533,7 +533,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
                 <label className="text-xs font-medium text-slate-600">Keterangan Insentif Jasa Keprofesian</label>
                 <Textarea rows={2} value={form.compensation.professional_incentive_note} onChange={(e) => updateComp({ professional_incentive_note: e.target.value })} placeholder="mis. sesuai lampiran ketentuan insentif jasa keprofesian klinik" />
                 <p className="text-xs text-slate-500">
-                  Belum ada Tipe Pasien/Tarif Jasa di Setup, jadi Pasal 4 ayat 3 memakai catatan bebas ini. Tambahkan Tarif Jasa per Tipe Pasien di menu Setup untuk otomatis menghasilkan Lampiran I.
+                  Tarif Jasa belum diisi, jadi Pasal 4 ayat 3 memakai catatan ini.
                 </p>
               </div>
             )}
@@ -571,7 +571,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
             </Button>
           </div>
           <p className="text-xs text-slate-500 -mt-1">
-            Cetak &amp; tanda tangani draft di atas materai, lalu unggah foto/scan HALAMAN TERAKHIR saja (yang ada tanda tangan) pada baris riwayat di bawah. Akan muncul pratinjau dulu — putar dulu di sana kalau posisi fotonya belum tegak — baru sistem menggabungkannya dengan Pasal 1-11 sehingga dokumen lengkap tampil di menu Dokumen milik terapis.
+            Unggah scan halaman terakhir yang sudah ditandatangani di atas materai.
           </p>
         </div>
 
@@ -612,7 +612,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
                         <Button size="sm" variant="ghost" className="h-8 gap-1 text-emerald-600" onClick={() => handleDownloadSigned(r)} disabled={viewingSignedId === r.id} title="Download">
                           <Download className="w-3.5 h-3.5" /> Download
                         </Button>
-                        <label className="cursor-pointer" title="Ganti scan halaman terakhir — pakai ini kalau file yang sudah diupload rusak/tidak bisa dibuka">
+                        <label className="cursor-pointer" title="Ganti scan halaman terakhir">
                           <span className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">
                             {uploadingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
                           </span>
@@ -626,7 +626,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
                         </label>
                       </>
                     ) : (
-                      <label className="cursor-pointer" title="Foto/scan halaman terakhir (bertanda tangan) — otomatis digabung dengan Pasal 1-11">
+                      <label className="cursor-pointer" title="Scan halaman terakhir bertanda tangan">
                         <span className="inline-flex items-center gap-1 h-8 px-3 text-xs font-medium rounded-md border border-emerald-200 text-emerald-700 hover:bg-emerald-50">
                           {uploadingId === r.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
                           Upload Scan Hal. Terakhir
@@ -667,7 +667,7 @@ const MouManagerModal = ({ open, onClose, therapist }) => {
           <DialogHeader>
             <DialogTitle>Pratinjau Scan Halaman Terakhir</DialogTitle>
             <DialogDescription>
-              Kalau posisinya belum tegak (mis. foto HP tersimpan miring), putar dulu sebelum digabung ke dokumen.
+              Putar dulu bila fotonya miring.
             </DialogDescription>
           </DialogHeader>
           {scanPreview && (

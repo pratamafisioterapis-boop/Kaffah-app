@@ -155,7 +155,7 @@ const annotate = (tokens) => {
       tok.labelType = before.trim() === '' || /:\s*$/.test(before) || /\.\s*$/.test(before);
       const labelMatch = before.match(/([^.:]*?)\s*:\s*$/);
       tok.label = keepLabel || (labelMatch ? labelMatch[1].trim() : '');
-      if (!tok.varKey && /tanggal[^:.]*:?\s*$/i.test(before)) tok.t = 'date';
+      if (!tok.varKey && /tanggal[^:.\u0000]*:?\s*$/i.test(before)) tok.t = 'date';
     }
     before += '\u0000';
   });

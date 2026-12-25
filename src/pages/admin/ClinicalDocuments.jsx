@@ -34,7 +34,7 @@ const ClinicalDocuments = () => {
 
       <div className="space-y-6 animate-in fade-in duration-200 ease-out">
         {/* Hero Banner */}
-        <PageHero image="/hero/clinara-clinicaldoc-hero.webp" title="Dokumen" highlight="Klinis" description="Generate resume medis dan surat keterangan fisioterapi." />
+        <PageHero image="/hero/clinara-clinicaldoc-hero.webp" title="Dokumen" highlight="Klinis" />
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
           <TabsList className="grid w-full max-w-md grid-cols-2 bg-slate-100 p-1">

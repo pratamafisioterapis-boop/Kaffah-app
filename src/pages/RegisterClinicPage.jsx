@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
-import { Building2, User, Mail, Phone, Lock, Loader2, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Building2, User, Mail, Phone, Lock, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabaseUrl, supabaseAnonKey } from '@/lib/customSupabaseClient';
 import { Button } from '@/components/ui/button';
@@ -148,7 +148,7 @@ const RegisterClinicPage = () => {
                 </span>
                 <h1 className="mt-4 text-2xl font-bold text-clinara-navy">Daftarkan Klinik Anda</h1>
                 <p className="mt-2 text-sm text-slate-500">
-                  Coba gratis 7 hari. Aktif saat itu juga, tanpa kartu kredit.
+                  Gratis 7 hari, tanpa kartu kredit.
                 </p>
               </div>
 
@@ -177,12 +177,12 @@ const RegisterClinicPage = () => {
 
               {inviteState === 'valid' && (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <Field icon={Building2} type="text" name="clinic_name" value={form.clinic_name} onChange={setField('clinic_name')} placeholder="Nama Klinik" autoComplete="off" required />
-                <Field icon={User} type="text" name="owner_full_name" value={form.owner_full_name} onChange={setField('owner_full_name')} placeholder="Nama Lengkap Pemilik" autoComplete="off" required />
-                <Field icon={Mail} type="email" name="clinic_owner_email" value={form.email} onChange={setField('email')} placeholder="Email" autoCapitalize="none" autoCorrect="off" autoComplete="off" required />
-                <Field icon={Phone} type="tel" name="phone" value={form.phone} onChange={setField('phone')} placeholder="No. Telepon (opsional)" autoComplete="off" />
-                <Field icon={Lock} type="password" name="new-clinic-password" value={form.password} onChange={setField('password')} placeholder={`Password (${PASSWORD_HINT})`} autoComplete="new-password" required />
-                <Field icon={Lock} type="password" name="confirm-clinic-password" value={form.confirm_password} onChange={setField('confirm_password')} placeholder="Konfirmasi Password" autoComplete="new-password" required />
+                <Field aria-label="Nama klinik" icon={Building2} type="text" name="clinic_name" value={form.clinic_name} onChange={setField('clinic_name')} placeholder="Nama Klinik" autoComplete="off" required />
+                <Field aria-label="Nama pemilik" icon={User} type="text" name="owner_full_name" value={form.owner_full_name} onChange={setField('owner_full_name')} placeholder="Nama Lengkap Pemilik" autoComplete="off" required />
+                <Field aria-label="Email" icon={Mail} type="email" name="clinic_owner_email" value={form.email} onChange={setField('email')} placeholder="Email" autoCapitalize="none" autoCorrect="off" autoComplete="off" required />
+                <Field aria-label="No. telepon" icon={Phone} type="tel" name="phone" value={form.phone} onChange={setField('phone')} placeholder="No. Telepon (opsional)" autoComplete="off" />
+                <Field aria-label="Password" icon={Lock} type="password" name="new-clinic-password" value={form.password} onChange={setField('password')} placeholder={`Password (${PASSWORD_HINT})`} autoComplete="new-password" required />
+                <Field aria-label="Konfirmasi password" icon={Lock} type="password" name="confirm-clinic-password" value={form.confirm_password} onChange={setField('confirm_password')} placeholder="Konfirmasi Password" autoComplete="new-password" required />
 
                 <Button
                   type="submit"
@@ -202,11 +202,6 @@ const RegisterClinicPage = () => {
               </form>
               )}
 
-              <div className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-                <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-clinara-teal" /> Gratis mendaftar</span>
-                <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-clinara-teal" /> Aktif saat itu juga</span>
-                <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-clinara-teal" /> Tanpa kontrak jangka panjang</span>
-              </div>
             </div>
 
             <div className="bg-clinara-bg p-4 text-center border-t border-slate-100">

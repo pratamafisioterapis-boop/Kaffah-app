@@ -8,14 +8,14 @@ import { cn } from '@/lib/utils';
 
 export const PROGRESS_LINE_RE = /(^|\n)Update Kondisi:[^\n]*/i;
 
-const STATES = [
+export const STATES = [
   { key: 'better', label: 'Membaik', active: 'bg-emerald-600 border-emerald-600 text-white' },
   { key: 'same', label: 'Tetap', active: 'bg-slate-600 border-slate-600 text-white' },
   { key: 'worse', label: 'Memburuk', active: 'bg-rose-600 border-rose-600 text-white' },
 ];
 
 // Kalimat per parameter untuk tiap perubahan.
-const ITEMS = [
+export const ITEMS = [
   { key: 'tenderness', label: 'Nyeri tekan', text: { better: 'nyeri tekan berkurang', same: 'nyeri tekan tetap', worse: 'nyeri tekan meningkat' } },
   { key: 'spasm', label: 'Spasme / tegang otot', text: { better: 'spasme otot berkurang', same: 'spasme otot tetap', worse: 'spasme otot meningkat' } },
   { key: 'swelling', label: 'Bengkak', text: { better: 'bengkak berkurang', same: 'bengkak tetap', worse: 'bengkak bertambah' } },
@@ -33,7 +33,7 @@ const HOME_PROGRAM = [
 ];
 
 // Ambil skor nyeri "sekarang" dari Objective sebelumnya (hasil salinan), mis. "Nyeri 0-10: sekarang 6".
-const previousVas = (text) => {
+export const previousVas = (text) => {
   const m = /nyeri[^.\n]*?sekarang\D{0,3}(\d{1,2})(?!\d)/i.exec(text || '') || /NPRS[^\d\n]{0,20}(\d{1,2})(?!\d)/i.exec(text || '');
   const n = m ? Number(m[1]) : NaN;
   return Number.isFinite(n) && n >= 0 && n <= 10 ? n : null;
@@ -55,7 +55,24 @@ const Chip = ({ active, tone, onClick, children }) => (
 
 const vasTone = (n) => (n <= 3 ? 'bg-emerald-500 border-emerald-500 text-white' : n <= 6 ? 'bg-amber-500 border-amber-500 text-white' : 'bg-rose-500 border-rose-500 text-white');
 
-export const buildProgressLine = ({ vas, prevVas, states, home }) => {
+// NRS hari ini yang sudah dipilih di baris "Update Kondisi" (null bila belum).
+export const currentProgressVas = (text) => {
+  const line = PROGRESS_LINE_RE.exec(text || '')?.[0] || '';
+  const m = /nyeri sekarang\s*(\d{1,2})\/10/i.exec(line);
+  return m ? Number(m[1]) : null;
+};
+
+// Pasang / ganti / hapus baris "Update Kondisi" di Objective.
+export const applyProgressLine = (text, line) => {
+  const base = (text || '').trim();
+  if (!line) return base.replace(PROGRESS_LINE_RE, '').trim();
+  return PROGRESS_LINE_RE.test(base)
+    ? base.replace(PROGRESS_LINE_RE, (_, lead) => `${lead}${line}`)
+    : [base, line].filter(Boolean).join('\n');
+};
+
+// detail: lokasi per parameter, mis. { spasm: 'hamstring' } -> "spasme otot berkurang (hamstring)".
+export const buildProgressLine = ({ vas, prevVas, states, home, detail }) => {
   const parts = [];
   if (vas !== undefined) {
     let nyeri = `nyeri sekarang ${vas}/10`;
@@ -64,7 +81,7 @@ export const buildProgressLine = ({ vas, prevVas, states, home }) => {
     }
     parts.push(nyeri);
   }
-  ITEMS.forEach((it) => { if (states[it.key]) parts.push(it.text[states[it.key]]); });
+  ITEMS.forEach((it) => { if (states[it.key]) parts.push(`${it.text[states[it.key]]}${detail?.[it.key] ? ` (${detail[it.key]})` : ''}`); });
   const h = HOME_PROGRAM.find((o) => o.key === home);
   if (h) parts.push(h.text);
   if (!parts.length) return '';
@@ -74,10 +91,11 @@ export const buildProgressLine = ({ vas, prevVas, states, home }) => {
 
 /**
  * @param currentText Objective saat ini (hasil salinan terapi sebelumnya)
+ * @param lastVas     nyeri kunjungan yang disalin (angkanya sendiri tidak ikut tersalin)
  * @param onApply     (newObjectiveText) => void
  */
-const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
-  const prevVas = useMemo(() => previousVas(currentText), [currentText]);
+const ObjectiveProgressUpdate = ({ currentText, lastVas = null, onApply }) => {
+  const prevVas = useMemo(() => previousVas(currentText) ?? lastVas, [currentText, lastVas]);
   const [vas, setVas] = useState(undefined);
   const [states, setStates] = useState({});
   const [home, setHome] = useState(undefined);
@@ -112,7 +130,7 @@ const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
   return (
     <div className="space-y-4 pb-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">Klik perubahan kondisi pasien dibanding terapi sebelumnya. Yang tidak diklik tidak ikut ditulis.</p>
+        <p className="text-xs text-slate-500">Yang tidak diklik tidak ditulis.</p>
         <button type="button" onClick={reset} disabled={count === 0} className="flex shrink-0 items-center gap-1 text-xs text-slate-500 hover:text-rose-600 disabled:opacity-40">
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -182,7 +200,7 @@ const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
           placeholder="Klik perubahan di atas, barisnya muncul di sini."
           className="block w-full resize-y rounded-app border border-app-accent/15 bg-white px-3 py-2.5 text-sm leading-relaxed text-slate-800 outline-none focus:ring-2 focus:ring-app-accent/25"
         />
-        <p className="mt-1 text-xs text-slate-500">Ditambahkan sebagai baris "Update Kondisi" di akhir Objective (menggantikan baris lama bila sudah ada).</p>
+        <p className="mt-1 text-xs text-slate-500">Ditambahkan di akhir Objective.</p>
       </div>
 
       <Button type="button" onClick={apply} disabled={!finalLine.trim()} className="h-11 w-full gap-2 rounded-app bg-app-accent text-sm font-semibold hover:bg-app-accent-hover">

@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import WeeklyScheduleView from '@/components/owner/WeeklyScheduleView';
 import { Badge } from '@/components/ui/badge';
 import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format, addDays } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getTimeOffLabel } from '@/lib/timeOffLabel';
 import { useToast } from '@/components/ui/use-toast';
 
 import {
@@ -37,7 +38,7 @@ const OwnerBookingCalendar = () => {
   const { toast } = useToast();
   const [date, setDate] = useState(new Date());
   const [loading, setLoading] = useState(true);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
   const [hasWaApiKey, setHasWaApiKey] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
@@ -69,14 +70,11 @@ const OwnerBookingCalendar = () => {
 
   const loadWaSettings = async () => {
     if (!userDetails?.clinic_id) return;
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('id, enabled, api_key')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
-    if (data) setIsBablastEnabled(data.enabled);
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
+    if (data) setIsWatzapEnabled(data.enabled);
     // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
-    setHasWaApiKey(!!data?.api_key?.trim());
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
 
@@ -248,19 +246,7 @@ const OwnerBookingCalendar = () => {
           });
           return;
         }
-        // Kategori disimpan sebagai "<Kategori> - <catatan>" (lihat TherapistTimeOffForm).
-        // Ambil kategorinya saja — jangan cari kata "cuti" di seluruh string,
-        // karena kategori yang valid adalah Cuti/Sakit/Libur/Training/Izin Pribadi/Lainnya
-        // dan catatan bebas bisa memuat kata apa saja, termasuk "cuti" secara kebetulan.
-        const category = (row.reason || '').split(' - ')[0].trim().toLowerCase();
-        const label = category.includes('sakit') ? 'Sakit'
-          : category.includes('training') ? 'Training'
-          : category.includes('cuti') ? 'Cuti'
-          : category.includes('izin') ? 'Izin Pribadi'
-          : category.includes('libur') ? 'Libur'
-          : category.includes('organisasi') ? 'Kegiatan Organisasi'
-          : category === 'event' ? 'Event'
-          : (row.reason || '').split(' - ')[0].trim() || 'Lainnya';
+        const label = getTimeOffLabel(row);
         // Libur mingguan tidak menutup hari itu bila terapis punya slot aktif dari jadwal pengganti.
         if (row.leave_type === 'weekly_off' && (['aktif', 'terisi', 'terkunci'].includes(statusMap[row.therapist_id]) || hasExtraShift.has(row.therapist_id))) {
           replacementMap[row.therapist_id] = true;
@@ -367,7 +353,6 @@ const OwnerBookingCalendar = () => {
       <div className="bg-white rounded-app shadow-sm border border-slate-100 p-4 sm:p-6 sticky top-4 z-20 overflow-hidden space-y-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Booking Calendar</h1>
-          <p className="text-slate-500 text-sm">Owner View: Manage Appointments</p>
         </div>
 
         <div className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
@@ -421,7 +406,7 @@ const OwnerBookingCalendar = () => {
                     ...(newValue && { last_enabled_at: new Date().toISOString() })
                   })
                   .eq('id', current.id)
-                  .select()
+                  .select('id, enabled')
                   .single();
               } else {
                 result = await supabase
@@ -431,31 +416,30 @@ const OwnerBookingCalendar = () => {
                     enabled: true,
                     last_enabled_at: new Date().toISOString()
                   })
-                  .select()
+                  .select('id, enabled')
                   .single();
               }
 
               const { data, error } = result;
               if (!error && data) {
-                setIsBablastEnabled(data.enabled);
+                setIsWatzapEnabled(data.enabled);
                 toast({
-                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif',
-                  description: data.enabled ? 'WhatsApp otomatis diaktifkan' : 'WhatsApp otomatis dimatikan'
+                  title: data.enabled ? 'Bablast Aktif' : 'Bablast Nonaktif'
                 });
               }
             }}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 shrink-0 ${
-              isBablastEnabled ? 'bg-app-accent' : 'bg-gray-300'
+              isWatzapEnabled ? 'bg-app-accent' : 'bg-gray-300'
             }`}
           >
             <span
               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
-                isBablastEnabled ? 'translate-x-6' : 'translate-x-1'
+                isWatzapEnabled ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
           </button>
           </div>
-          <p className="text-xs text-slate-500 leading-snug pl-9">Otomatis kirim notifikasi via WhatsApp</p>
+          <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
         </div>
         )}
 
@@ -608,18 +592,13 @@ const OwnerBookingCalendar = () => {
       )}
 
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-full sm:max-w-lg md:max-w-xl lg:max-w-2xl max-h-[90vh] overflow-y-auto bg-white p-4 sm:p-6">
           <DialogHeader className="mb-4">
              <DialogTitle>
                 {activeModal?.type === 'slot' && 'Booking Slot'}
                 {activeModal?.type === 'manual' && 'Booking Manual'}
                 {activeModal?.type === 'detail' && 'Detail Appointment'}
              </DialogTitle>
-             <DialogDescription>
-                {activeModal?.type === 'slot' && 'Isi data pasien untuk konfirmasi slot ini.'}
-                {activeModal?.type === 'manual' && 'Buat jadwal manual di luar slot tersedia.'}
-                {activeModal?.type === 'detail' && 'Informasi detail jadwal yang sudah di-booking.'}
-             </DialogDescription>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (
@@ -655,12 +634,9 @@ const OwnerBookingCalendar = () => {
       </Dialog>
 
       <Dialog open={showHistoryModal} onOpenChange={setShowHistoryModal}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Riwayat Appointment</DialogTitle>
-            <DialogDescription>
-              History appointment pasien
-            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">

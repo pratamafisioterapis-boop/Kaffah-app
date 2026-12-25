@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getAllPhysiotherapists } from '@/lib/api';
 import { getTherapistMonthlyReportData, getDefaultReportPeriod } from '@/lib/therapistMonthlyReportData';
 import { generateTherapistMonthlyReportPDF, therapistMonthlyReportFileName } from '@/lib/therapistMonthlyReportPdf';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,7 +48,7 @@ const TherapistMonthlyReportManager = () => {
       });
       const doc = generateTherapistMonthlyReportPDF(data, notes);
       doc.save(therapistMonthlyReportFileName(data));
-      toast({ title: 'Laporan Berhasil Dibuat', description: 'PDF laporan evaluasi bulanan telah diunduh.' });
+      toast({ title: 'Laporan Berhasil Dibuat' });
     } catch (err) {
       console.error('generate therapist monthly report error:', err);
       toast({ variant: 'destructive', title: 'Gagal Membuat Laporan', description: err.message || 'Terjadi kesalahan.' });
@@ -64,9 +64,6 @@ const TherapistMonthlyReportManager = () => {
           <FileBarChart2 className="w-5 h-5 text-indigo-600" />
           Laporan Evaluasi Bulanan Terapis
         </CardTitle>
-        <CardDescription>
-          Buat PDF laporan kinerja &amp; evaluasi bulanan per terapis: kunjungan, diagnosa, target, kepatuhan SOAP, KPI, dan catatan pengembangan.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid sm:grid-cols-3 gap-4">
@@ -103,7 +100,7 @@ const TherapistMonthlyReportManager = () => {
             placeholder="Kekuatan, area yang perlu diperbaiki, dan action plan untuk bulan depan..."
             rows={4}
           />
-          <p className="text-xs text-slate-500">Catatan ini akan dicetak di bagian akhir laporan sebelum tanda tangan.</p>
+          <p className="text-xs text-slate-500">Dicetak di akhir laporan, sebelum tanda tangan.</p>
         </div>
 
         <div className="flex justify-end">

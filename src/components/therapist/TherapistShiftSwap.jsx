@@ -124,8 +124,7 @@ const TherapistShiftSwap = ({ therapist }) => {
       return;
     }
     toast({
-      title: 'Pengajuan terkirim',
-      description: 'Owner / terapis kepala sudah diberi tahu dan akan menyetujui atau menolak.',
+      title: 'Pengajuan terkirim ke owner / terapis kepala.',
       className: 'bg-green-50 text-green-800 border-green-200',
     });
     setDate(''); setTarget(null); setNotes('');
@@ -150,14 +149,14 @@ const TherapistShiftSwap = ({ therapist }) => {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-5">
         <section className="rounded-app border border-slate-200 bg-white shadow-sm p-4 sm:p-5 space-y-4">
           <h3 className="font-bold text-slate-800 flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-app-accent text-white text-xs flex items-center justify-center"><Repeat className="w-3.5 h-3.5" /></span>
             Ubah shift di tanggal yang sama
           </h3>
-          <p className="text-xs text-slate-500 -mt-2">Hanya untuk jadwal Anda sendiri (untuk tukar jadwal Minggu dengan terapis lain, pakai tab Tukar Jadwal) dan hanya bisa jika belum ada pasien yang booking di jam yang berubah.</p>
+          <p className="text-xs text-slate-500 -mt-2">Hanya bila belum ada pasien di jam yang berubah.</p>
 
           <div className="space-y-1.5">
             <Label htmlFor="swap-date">Tanggal</Label>
@@ -170,13 +169,13 @@ const TherapistShiftSwap = ({ therapist }) => {
             )}
             {blockedReason && <p className="text-xs text-red-600 flex items-center gap-1"><Info className="w-3.5 h-3.5" />{blockedReason}</p>}
             {!blockedReason && conflicts > 0 && (
-              <p className="text-xs text-red-600 flex items-center gap-1"><Info className="w-3.5 h-3.5" />Sudah ada {conflicts} pasien yang booking di jam yang terdampak, tukar shift tidak bisa diajukan.</p>
+              <p className="text-xs text-red-600 flex items-center gap-1"><Info className="w-3.5 h-3.5" />Ada {conflicts} pasien di jam itu. Tukar shift tidak bisa diajukan.</p>
             )}
           </div>
 
           <div className="space-y-2">
             <Label>Pilih shift tujuan</Label>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {shiftOptions.map((opt) => {
                 const selected = target?.start === opt.start && target?.end === opt.end;
                 const same = sameAsCurrent(opt);
@@ -209,7 +208,7 @@ const TherapistShiftSwap = ({ therapist }) => {
             </div>
             {target && date && !blockedReason && !sameAsCurrent(target) && (
               <p className="text-xs rounded-app-sm bg-blue-50 text-blue-800 px-3 py-2">
-                Pada {formatLongDate(date)} Anda bekerja di <b>{target.name} {target.start}–{target.end}</b>. Slot booking tanggal itu menyesuaikan setelah disetujui.
+                {formatLongDate(date)}: {target.name} {target.start}–{target.end}, setelah disetujui.
               </p>
             )}
           </div>

@@ -65,7 +65,7 @@ const InventoryRestockModal = ({ isOpen, onClose, item, onSuccess }) => {
               <input type="checkbox" className="mt-1" checked={inTransit} onChange={(e) => setInTransit(e.target.checked)} />
               <span>
                 <span className="font-semibold">Pembelian online, barang belum datang</span>
-                <span className="block text-xs text-amber-800">Dicatat hari ini, tapi stok baru bertambah setelah barang diterima di tab "Pesanan Dikirim".</span>
+                <span className="block text-xs text-amber-800">Stok bertambah setelah diterima di "Pesanan Dikirim".</span>
               </span>
             </label>
           )}

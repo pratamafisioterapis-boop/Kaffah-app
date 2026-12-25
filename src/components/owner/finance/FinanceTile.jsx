@@ -1,4 +1,5 @@
 import React from 'react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TONES } from '@/components/owner/finance/financeTheme';
 
@@ -34,7 +35,7 @@ export const TileEmpty = ({ children }) => (
 
 export const TileLoading = ({ className }) => (
   <div className={cn('flex justify-center py-10', className)}>
-    <div className="w-6 h-6 rounded-full border-2 border-slate-200 border-t-slate-500 animate-spin motion-reduce:animate-none" />
+    <Loader2 className="w-6 h-6 animate-spin text-app-accent" />
   </div>
 );
 

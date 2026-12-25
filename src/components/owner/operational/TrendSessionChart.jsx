@@ -124,8 +124,8 @@ const TrendSessionChart = ({ className }) => {
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block overflow-visible" role="img" aria-label="Tren sesi per hari minggu ini">
             <defs>
               <linearGradient id="opTrendFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#6366f1" stopOpacity="0.3" />
-                <stop offset="1" stopColor="#6366f1" stopOpacity="0" />
+                <stop offset="0" stopColor="#0a84ff" stopOpacity="0.3" />
+                <stop offset="1" stopColor="#0a84ff" stopOpacity="0" />
               </linearGradient>
             </defs>
             {[0, 1, 2].map(g => {
@@ -133,11 +133,11 @@ const TrendSessionChart = ({ className }) => {
               return <line key={g} x1={L} x2={W - R} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="3 4" />;
             })}
             {n > 1 && <path d={`${line}L${X(n - 1)} ${H - B}L${X(0)} ${H - B}Z`} fill="url(#opTrendFill)" />}
-            <path d={line} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-            {n > 0 && <line x1={X(sel)} x2={X(sel)} y1={T - 6} y2={H - B} stroke="#6366f1" strokeOpacity="0.4" />}
+            <path d={line} fill="none" stroke="#0a84ff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            {n > 0 && <line x1={X(sel)} x2={X(sel)} y1={T - 6} y2={H - B} stroke="#0a84ff" strokeOpacity="0.4" />}
             {data.map((p, i) => (
               <g key={p.fullDate}>
-                <circle cx={X(i)} cy={Y(p.sessions)} r={i === sel ? 5.5 : 3.2} fill={i === sel ? '#6366f1' : '#fff'} stroke="#6366f1" strokeWidth="2" />
+                <circle cx={X(i)} cy={Y(p.sessions)} r={i === sel ? 5.5 : 3.2} fill={i === sel ? '#0a84ff' : '#fff'} stroke="#0a84ff" strokeWidth="2" />
                 <text x={X(i)} y={H - 5} textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#64748b">{p.date}</text>
               </g>
             ))}

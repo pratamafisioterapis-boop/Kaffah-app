@@ -6,6 +6,9 @@ import { FileBarChart2, Users, ClipboardCheck, ClipboardX, Loader2, ChevronDown,
 import { cn } from '@/lib/utils';
 import { createMedicalRecord, getTherapistSoapLockStatus, getMedicalRecords } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 /**
  * Menghitung periode laporan:
@@ -36,6 +39,8 @@ const getReportPeriod = () => {
 };
 
 const MonthlyReportWidget = ({ therapistId, therapistUserId }) => {
+  const navigate = useNavigate();
+  const { userDetails } = useAuth();
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -172,6 +177,11 @@ const handleOpenSoapModal = () => {
   };
 
   const handleSelectRecap = (recap) => {
+    // Kaffah: satu pintu isi SOAP, supaya diagnosa dan pengecekan isinya ikut berlaku.
+    if (userDetails?.clinic_id === KAFFAH_CLINIC_ID && recap.patient_id) {
+      navigate(`/therapist/records/new/${recap.patient_id}?date=${recap.recap_date}&dailyRecapId=${recap.id}`);
+      return;
+    }
     setSelectedRecap(recap);
     setSoapForm({ subjective: '', objective: '', assessment: '', plan: '' });
     setShowPrevious(false);
@@ -201,7 +211,7 @@ const handleOpenSoapModal = () => {
       plan: record.plan || '',
     });
     setShowPrevious(false);
-    toast({ title: 'SOAP Disalin', description: 'Isi SOAP sebelumnya telah disalin ke form. Silakan sesuaikan bila perlu.' });
+    toast({ title: 'SOAP Disalin' });
   };
 
   const handleSaveSOAP = async () => {
@@ -233,7 +243,7 @@ const handleOpenSoapModal = () => {
       const { error } = await createMedicalRecord(payload);
       if (error) throw new Error(error.message);
 
-      toast({ title: 'SOAP Tersimpan!', description: `SOAP untuk ${selectedRecap.patient_name} berhasil disimpan.` });
+      toast({ title: 'SOAP Tersimpan!' });
 
       // SOAP ini yang membuat jumlah SOAP belum diisi turun di bawah ambang
       // batas -> jadwal baru saja terbuka kembali. Beri tahu terapis
@@ -242,8 +252,7 @@ const handleOpenSoapModal = () => {
         const { data: lockStatusAfter } = await getTherapistSoapLockStatus(therapistId);
         if (!lockStatusAfter?.locked) {
           toast({
-            title: '🔓 Jadwal Anda Telah Dibuka!',
-            description: 'Kerja bagus! SOAP ini melengkapi kekurangan Anda dan jadwal booking Anda kini terbuka kembali. Yuk langsung lengkapi SOAP lain yang masih tersisa, jangan ditunda-tunda.',
+            title: 'Jadwal terbuka lagi. SOAP Anda sudah lengkap.',
             className: 'bg-green-50 border-green-200 text-green-800',
             duration: 8000,
           });

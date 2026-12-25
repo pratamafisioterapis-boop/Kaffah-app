@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { differenceInYears } from 'date-fns';
 import { ArrowLeft, ArrowRight, Search, Users, CheckCircle2, AlertTriangle, Phone, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,8 +35,9 @@ const SmartReturningPatientStep = ({ onBack, onSwitchToNew, onNext }) => {
       return;
     }
 
+    // Nomor HP dan tanggal lahir dimasking di server: jangan diisi dari hasil.
     setPatient(found);
-    setPhone(found.phone || '');
+    setPhone('');
 
     const historyRes = await getPatientTherapistHistory(found.id);
     setPreferredTherapistsState(
@@ -51,7 +51,7 @@ const SmartReturningPatientStep = ({ onBack, onSwitchToNew, onNext }) => {
       setError('Nomor WhatsApp wajib diisi.');
       return;
     }
-    const age = patient.birth_date ? differenceInYears(new Date(), new Date(patient.birth_date)) : '';
+    const age = patient.age ?? '';
     onNext({
       patientId: patient.id,
       patientData: {

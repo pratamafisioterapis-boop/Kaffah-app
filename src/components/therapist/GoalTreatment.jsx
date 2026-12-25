@@ -32,7 +32,7 @@ const GoalTreatment = ({ goals, onChange, previousGoals, suggestions = [] }) => 
           </Button>
         )}
       </div>
-      <p className="mb-3 text-xs text-slate-500">Target terapi yang dilihat pasien di aplikasi Clinara, beserta progresnya. Perbarui progres tiap sesi.</p>
+      <p className="mb-3 text-xs text-slate-500">Tampil di aplikasi pasien. Perbarui tiap sesi.</p>
       {open.length > 0 && list.length < MAX_GOALS && (
         <div className="mb-3" aria-label="Saran goal">
           <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">

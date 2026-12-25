@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import SearchableSelect from '@/components/ui/searchable-select';
-import { rankDiagnosisOptions } from '@/lib/diagnosisSearch';
+import { rankDiagnosisAktif } from '@/lib/diagnosisSearch';
 import { Calendar as CalendarIcon, Loader2, RefreshCw, Trash2, Paperclip, ExternalLink } from 'lucide-react';
 import { 
 fetchPhysiotherapists, 
@@ -711,7 +711,7 @@ onSuccess();
 }
 } catch (error) {
 console.error("Submit error:", error);
-toast({ variant: "destructive", title: "Error", description: error.message || "Gagal menyimpan data." });
+toast({ variant: "destructive", title: "Gagal", description: error.message || "Gagal menyimpan data." });
 } finally {
 setIsSubmitting(false);
 }
@@ -835,7 +835,7 @@ Beli Baru
 options={diagnoses}
 value={formData.diagnosis}
 onChange={(val) => handleChange('diagnosis', val)}
-rankOptions={rankDiagnosisOptions}
+rankOptions={rankDiagnosisAktif}
 multiple={true}
 allowCreate={true}
 />
@@ -896,7 +896,7 @@ allowCreate={true}
 </div>
 </div>
 
-<div className="grid grid-cols-2 items-end gap-3 md:gap-4">
+<div className="grid grid-cols-2 items-start gap-3 md:gap-4">
 <div className="space-y-2 min-w-0">
 <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
 <Input

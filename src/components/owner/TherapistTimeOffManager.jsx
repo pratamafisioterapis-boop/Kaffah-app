@@ -44,7 +44,6 @@ const TherapistTimeOffManager = ({ readOnly = false }) => {
           </div>
           <div>
             <h2 className="text-xl font-bold text-slate-800">Manajemen Cuti Terapis</h2>
-            <p className="text-sm text-slate-500">Kelola izin dan hari libur fisioterapis</p>
           </div>
         </div>
         <div className="flex items-center gap-3 bg-app-soft/70 border border-app-accent/15 rounded-app px-4 py-2.5 shrink-0">
@@ -53,7 +52,6 @@ const TherapistTimeOffManager = ({ readOnly = false }) => {
           </div>
           <div>
             <p className="text-sm font-semibold text-app-accent-hover leading-tight">Tim Fisioterapis</p>
-            <p className="text-xs text-slate-500 leading-tight">Bekerja bersama untuk pemulihan yang lebih baik</p>
           </div>
         </div>
       </div>
@@ -76,7 +74,6 @@ const TherapistTimeOffManager = ({ readOnly = false }) => {
       {!selectedTherapist ? (
          <div className="flex flex-col items-center justify-center py-16 text-slate-500 bg-slate-50/50 border-2 border-dashed border-slate-200 rounded-app">
             <User className="w-16 h-16 mb-4 opacity-30" />
-            <p className="font-medium">Silakan pilih salah satu card terapis di atas untuk melihat{readOnly ? '' : ' dan menambah'} cuti</p>
          </div>
       ) : (
          <div className="grid lg:grid-cols-3 gap-8">

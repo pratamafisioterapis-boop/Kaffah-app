@@ -17,7 +17,7 @@ const ExtendPackageModal = ({ open, onOpenChange, onExtend, isLoading }) => {
 
     const handleSubmit = () => {
         if (!newEndDate) {
-            toast({ variant: "destructive", title: "Error", description: "Tanggal berakhir baru wajib diisi" });
+            toast({ variant: "destructive", title: "Gagal", description: "Tanggal berakhir baru wajib diisi" });
             return;
         }
 
@@ -25,7 +25,7 @@ const ExtendPackageModal = ({ open, onOpenChange, onExtend, isLoading }) => {
         const today = new Date().toISOString().split('T')[0];
 
         if (isoDate <= today) {
-             toast({ variant: "destructive", title: "Error", description: "Tanggal berakhir harus lebih besar dari hari ini" });
+             toast({ variant: "destructive", title: "Gagal", description: "Tanggal berakhir harus lebih besar dari hari ini" });
              return;
         }
 

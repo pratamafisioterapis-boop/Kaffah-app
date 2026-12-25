@@ -1,0 +1,31 @@
+/* Bola suara: tengah bawah, di atas isi halaman, di bawah modal. */
+/* Warna hex di sini hanya untuk arsiran bola (gambar), bukan warna UI. */
+.ts{--b:104px;position:fixed;z-index:48;left:50%;bottom:0;width:0;height:0;font-family:var(--app-font,system-ui),sans-serif;pointer-events:none}
+html[data-ksuara] #kd,html[data-ksuara] [data-kfab='']{opacity:0;pointer-events:none}
+.ts-bola{position:absolute;left:calc(var(--b)/-2);bottom:calc(env(safe-area-inset-bottom) + 14px);width:var(--b);height:var(--b);padding:0;border:0;border-radius:50%;background:none;transform:scale(.72);transform-origin:50% 80%;transition:transform .5s cubic-bezier(.2,1.25,.35,1);touch-action:none;pointer-events:none;-webkit-tap-highlight-color:transparent}
+.ts-bola canvas{pointer-events:auto;border-radius:50%}
+.ts[data-k=dengar] .ts-bola,.ts[data-k=bicara] .ts-bola{transform:scale(.9)}.ts[data-k=pikir] .ts-bola{transform:scale(.8)}
+.ts .ts-bola:active{transform:scale(.66);transition-duration:.12s}
+.ts-bola:focus-visible{outline:3px solid var(--app-accent-bright);outline-offset:-2px}
+.ts-bola::before{content:'';position:absolute;inset:4%;border-radius:50%;background:#071a33;box-shadow:0 10px 26px rgb(10 60 140/.38),0 2px 6px rgb(0 20 60/.28);transition:box-shadow .4s}
+.ts[data-k=dengar] .ts-bola::before,.ts[data-k=bicara] .ts-bola::before{box-shadow:0 0 44px 6px rgb(50 140 255/.6),0 8px 22px rgb(10 60 140/.4)}
+.ts-air{position:relative;display:block;width:114%;height:114%;margin:-7%;max-width:none}.ts-air[data-polos]{width:100%;height:100%;margin:0;background:radial-gradient(circle at 34% 24%,#fff 0,#9fd8ff 9%,#2f7fd6 34%,#0c2f66 66%,#050d1c 100%)}
+.ts-bola>i{position:absolute;inset:0;border-radius:50%;border:2px solid rgb(70 155 255/.55);opacity:0}
+.ts[data-k=dengar] .ts-bola>i{animation:ts-cincin 1.8s cubic-bezier(.2,.6,.3,1) infinite}.ts[data-k=dengar] .ts-bola>i+i{animation-delay:.9s}
+@keyframes ts-cincin{from{transform:scale(.95);opacity:.8}to{transform:scale(1.55);opacity:0}}
+.ts-awan{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 126px);left:0;translate:-50% 0;width:max-content;max-width:min(calc(100vw - 32px),420px);max-height:min(56vh,430px);overflow-y:auto;overscroll-behavior:contain;padding:13px 17px;border-radius:24px;background:#fff;box-shadow:0 14px 40px rgb(15 40 90/.2),0 2px 8px rgb(15 40 90/.08),inset 0 0 0 1px rgb(255 255 255/.9);color:rgb(var(--app-ink-rgb));pointer-events:auto;transform-origin:50% 100%;animation:ts-awan .32s cubic-bezier(.2,1.1,.35,1) both}
+@media (hover:hover) and (pointer:fine){.ts-awan{background:rgb(255 255 255/.82);backdrop-filter:blur(22px) saturate(1.7)}}
+@keyframes ts-awan{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.ts-awan p{margin:0;font-size:16px;line-height:23px;font-weight:500;letter-spacing:-.008em;text-align:center;overflow-wrap:anywhere;text-wrap:pretty}.ts-awan p b{font-weight:700;color:var(--app-accent)}.ts-awan p[data-tanya]{color:rgb(var(--app-muted-rgb));font-weight:400}.ts-awan p+p{margin-top:8px}.ts-awan p[data-galat=true]{color:theme('colors.red.700')}
+.ts-awan ol{margin:10px 0 0;padding:0;list-style:none;counter-reset:n;text-align:left}.ts-awan li{counter-increment:n;display:flex;gap:10px;padding:7px 0;font-size:15px;line-height:21px;overflow-wrap:anywhere}.ts-awan li+li{border-top:1px solid rgb(var(--app-border-rgb)/.6)}.ts-awan li::before{content:counter(n);flex:none;width:21px;height:21px;border-radius:50%;background:var(--app-accent-soft);color:var(--app-accent);font-size:12.5px;font-weight:700;text-align:center}
+.ts-awan ul{margin:10px 0 0;padding:0;list-style:none;text-align:left}.ts-awan ul li{display:block;font-size:14px;line-height:20px;font-variant-numeric:tabular-nums}.ts-awan ul li::before{content:none}.ts-awan li b{font-weight:600}
+.ts-awan section{margin-top:12px;text-align:left}.ts-awan h3{margin:0 0 2px;font-size:13px;line-height:20px;font-weight:600;color:rgb(var(--app-muted-rgb))}
+.ts-awan button{display:block;width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid rgb(var(--app-border-rgb)/.6);background:none;font-size:15px;line-height:21px;font-weight:500;text-align:left;overflow-wrap:anywhere;color:var(--app-accent)}.ts-awan button:focus-visible{outline:2px solid var(--app-accent);outline-offset:-2px;border-radius:8px}.ts-awan .ts-daftar{margin-top:6px;border:0;text-align:center}
+/* Setuju, ubah, batal: selalu terlihat walau isi gelembung panjang. */
+.ts-awan .ts-pilih{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.ts-awan .ts-pilih button{min-height:48px;padding:8px 6px;border:1px solid rgb(var(--app-border-rgb));border-radius:14px;background:#fff;text-align:center;font-weight:600;color:rgb(var(--app-ink-rgb))}.ts-awan .ts-pilih button:first-child{border-color:transparent;background:var(--app-accent);color:#fff}.ts-awan .ts-pilih[data-bahaya] button:first-child{background:theme('colors.red.600')}
+@media (min-width:900px){.ts-awan p{font-size:17px;line-height:25px}}
+@media (prefers-reduced-motion:reduce){.ts-awan{animation-duration:.01s}.ts-bola{transition:none;animation:none!important}.ts-bola>i{animation:none!important}}
+@media print{.ts{display:none}}
+@keyframes ts-datang{from{transform:translateY(70px) scale(.2);opacity:0}}
+.ts .ts-bola{animation:ts-datang .5s cubic-bezier(.2,1.15,.35,1) backwards}
+.ts[data-pergi] .ts-bola{transform:translateY(60px) scale(.2)!important;opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.5,0,.8,.4),opacity .26s}

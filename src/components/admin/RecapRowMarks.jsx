@@ -20,11 +20,11 @@ export function PortalStatusButton({ sentAt, onClick, className }) {
       onClick={onClick}
       title={title}
       className={cn(
-        'inline-flex h-7 w-full min-w-[84px] items-center justify-center gap-1.5 rounded-md border border-green-200 bg-white px-2 text-xs font-medium text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 xl:h-9 xl:px-3 xl:text-sm',
+        'inline-flex h-7 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-green-200 bg-white px-1 text-xs font-medium text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 min-[1560px]:h-9 min-[1560px]:px-3 min-[1560px]:text-sm',
         className
       )}
     >
-      <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <Link2 className="hidden h-3.5 w-3.5 shrink-0 min-[1560px]:block" aria-hidden="true" />
       Portal
       <Icon
         className={cn('h-3.5 w-3.5 shrink-0', sent ? 'text-emerald-600' : 'text-amber-500')}

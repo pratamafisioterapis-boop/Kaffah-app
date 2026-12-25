@@ -116,7 +116,7 @@ const OwnerDiscountPanel = ({ appointment, onChanged }) => {
         </div>
       ) : (
         <p className="text-xs text-slate-600">
-          Tagihan terbentuk setelah terapis mengisi rekap. Diskon yang diatur di sini otomatis berlaku saat invoice terbit.
+          Diskon berlaku otomatis saat invoice terbit.
           {pendingText && <> <b className="text-amber-800">Diskon terjadwal: {pendingText}.</b></>}
         </p>
       )}

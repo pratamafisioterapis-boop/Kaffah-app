@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import { motion } from 'framer-motion';
-import { Trash2, ExternalLink, RefreshCw, FolderOpen, Loader2, User, Download } from 'lucide-react';
+import { Trash2, ExternalLink, RefreshCw, FolderOpen, Loader2, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { getClinicDriveUploads, deleteDriveUpload } from '@/lib/api';
@@ -50,7 +51,7 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
     setIsDeleting(true);
     const { success, error } = await deleteDriveUpload(deleteTarget.id);
     if (success) {
-      toast({ title: 'Terhapus', description: 'Konten terapis telah dihapus dari Drive.' });
+      toast({ title: 'Konten terapis telah dihapus dari Drive.' });
       setUploads((prev) => prev.filter((u) => u.id !== deleteTarget.id));
       setDeleteTarget(null);
     } else {
@@ -60,17 +61,13 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
   };
 
   return (
-    <div className="bg-white rounded-app shadow-sm border border-slate-200 p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-900 mb-1 flex items-center gap-2">
-            <FolderOpen className="w-5 h-5 text-app-accent" /> Konten Upload Terapis
-          </h3>
-          <p className="text-sm text-slate-500">Pantau dan kelola konten yang diunggah terapis ke Google Drive klinik.</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={fetchUploads} disabled={loading} className="gap-2">
+    <div className="bg-white rounded-app shadow-sm border border-slate-200 p-4 space-y-4 sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="min-w-0 text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2">
+          <FolderOpen className="w-5 h-5 shrink-0 text-app-accent" /> Konten Upload Terapis
+        </h3>
+        <Button variant="outline" size="icon" onClick={fetchUploads} disabled={loading} className="h-9 w-9 shrink-0" aria-label="Muat ulang" title="Muat ulang">
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
         </Button>
       </div>
 
@@ -89,10 +86,8 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
               animate={{ opacity: 1, y: 0 }}
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-app-sm border border-slate-100 hover:border-slate-300 transition-colors"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  <User className="w-4 h-4" />
-                </div>
+              <div className="flex items-start gap-3 min-w-0">
+                <AvatarOrang nama={item.therapist_name} foto={item.therapist_avatar} className="h-10 w-10" />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-700 break-words">{item.file_name}</p>
                   <p className="text-xs text-slate-500 break-words">
@@ -131,7 +126,7 @@ const TherapistDriveUploadsManager = ({ allowDelete = true }) => {
                 <Trash2 className="w-5 h-5" /> Hapus Konten Terapis
               </DialogTitle>
               <DialogDescription className="pt-2">
-                Hapus "{deleteTarget?.file_name}" milik {deleteTarget?.therapist_name} secara permanen dari Google Drive? Tindakan ini tidak dapat dibatalkan.
+                Hapus "{deleteTarget?.file_name}" milik {deleteTarget?.therapist_name} dari Google Drive? Tidak bisa dibatalkan.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2 sm:gap-0">

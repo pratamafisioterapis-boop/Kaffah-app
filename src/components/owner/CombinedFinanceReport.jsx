@@ -62,7 +62,7 @@ const DetailedTable = ({ title, data, type }) => {
                                     </span>
                                     <span className={cn(
                                         "px-2 py-0.5 rounded text-xs font-bold border shrink-0",
-                                        item.source === 'Owner' ? "bg-purple-50 text-purple-700 border-purple-100" :
+                                        item.source === 'Owner' ? "bg-slate-100 text-slate-700 border-slate-200" :
                                         item.source === 'Admin' ? "bg-amber-50 text-amber-700 border-amber-100" :
                                         "bg-blue-50 text-blue-700 border-blue-100"
                                     )}>
@@ -71,17 +71,17 @@ const DetailedTable = ({ title, data, type }) => {
                                 </div>
                                 <div className="grid grid-cols-2 gap-2 text-xs">
                                     <div>
-                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Category</p>
+                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Kategori</p>
                                         <p className="text-slate-700 font-medium">{item.category || '-'}</p>
                                     </div>
                                     <div>
-                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Amount</p>
+                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Jumlah</p>
                                         <p className={cn("font-bold", isIncome ? "text-emerald-600" : "text-rose-600")}>
                                             {new Intl.NumberFormat('id-ID').format(item.amount)}
                                         </p>
                                     </div>
                                     <div className="col-span-2">
-                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Description</p>
+                                        <p className="text-slate-500 uppercase tracking-wide text-xs mb-0.5">Keterangan</p>
                                         <p className="text-slate-500">{item.description || '-'}</p>
                                     </div>
                                 </div>
@@ -95,11 +95,11 @@ const DetailedTable = ({ title, data, type }) => {
                     <table className="w-full text-sm text-left">
                         <thead className="bg-slate-50/80 text-xs uppercase text-slate-500 font-semibold border-b border-slate-200">
                             <tr>
-                                <th className="px-6 py-3 w-[15%]">Date</th>
+                                <th className="px-6 py-3 w-[15%]">Tanggal</th>
                                 <th className="px-6 py-3 w-[15%]">Source</th>
-                                <th className="px-6 py-3 w-[20%]">Category</th>
-                                <th className="px-6 py-3 w-[30%]">Description</th>
-                                <th className="px-6 py-3 w-[20%] text-right">Amount</th>
+                                <th className="px-6 py-3 w-[20%]">Kategori</th>
+                                <th className="px-6 py-3 w-[30%]">Keterangan</th>
+                                <th className="px-6 py-3 w-[20%] text-right">Jumlah</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -118,7 +118,7 @@ const DetailedTable = ({ title, data, type }) => {
                                         <td className="px-6 py-3">
                                             <span className={cn(
                                                 "px-2 py-0.5 rounded text-xs font-bold border",
-                                                item.source === 'Owner' ? "bg-purple-50 text-purple-700 border-purple-100" :
+                                                item.source === 'Owner' ? "bg-slate-100 text-slate-700 border-slate-200" :
                                                 item.source === 'Admin' ? "bg-amber-50 text-amber-700 border-amber-100" :
                                                 "bg-blue-50 text-blue-700 border-blue-100"
                                             )}>
@@ -213,7 +213,7 @@ const CombinedFinanceReport = ({ dateRange }) => {
 
       } catch (error) {
         console.error("Combined Report Error:", error);
-        toast({ variant: "destructive", title: "Error", description: "Failed to load report data." });
+        toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat laporan." });
       } finally {
         setLoading(false);
       }
@@ -226,10 +226,10 @@ const CombinedFinanceReport = ({ dateRange }) => {
       setExporting(true);
       try {
           generateExcelReport(data.income, data.expenses, dateRange);
-          toast({ title: "Success", description: "Excel report downloaded successfully." });
+          toast({ title: "Berhasil", description: "Laporan Excel terunduh." });
       } catch (error) {
           console.error(error);
-          toast({ variant: "destructive", title: "Error", description: "Failed to generate Excel report." });
+          toast({ variant: "destructive", title: "Gagal", description: "Gagal membuat laporan Excel." });
       } finally {
           setExporting(false);
       }
@@ -239,10 +239,10 @@ const CombinedFinanceReport = ({ dateRange }) => {
       setExporting(true);
       try {
           generatePDFReport(data.income, data.expenses, dateRange);
-          toast({ title: "Success", description: "PDF report downloaded successfully." });
+          toast({ title: "Berhasil", description: "Laporan PDF terunduh." });
       } catch (error) {
           console.error(error);
-          toast({ variant: "destructive", title: "Error", description: "Failed to generate PDF report." });
+          toast({ variant: "destructive", title: "Gagal", description: "Gagal membuat laporan PDF." });
       } finally {
           setExporting(false);
       }

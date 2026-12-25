@@ -26,6 +26,7 @@ import { toast } from '@/components/ui/use-toast';
 import { formatTimeIndonesia } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) => {
   const [filterText, setFilterText] = useState('');
@@ -52,14 +53,14 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         if (aptError) throw aptError;
 
         const startTime = new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Makassar',
+          timeZone: getClinicTimezone(),
           hour: '2-digit',
           minute: '2-digit',
           hour12: false
         }).format(new Date(apt.appointment_date)); // HH:mm (WITA)
 
         const slotDate = new Intl.DateTimeFormat('en-CA', {
-          timeZone: 'Asia/Makassar',
+          timeZone: getClinicTimezone(),
           year: 'numeric', month: '2-digit', day: '2-digit'
         }).format(new Date(apt.appointment_date)); // yyyy-MM-dd (WITA)
 
@@ -91,7 +92,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         if (slotError) throw slotError;
 
         toast({
-          title: "Appointment Cancelled",
+          title: "Janji temu dibatalkan",
           description: "Appointment dibatalkan & slot dibuka kembali.",
           className: "bg-green-50 border-green-200 text-green-800"
         });
@@ -131,7 +132,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
     console.error("Update status error:", error);
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: "Gagal memperbarui status appointment"
     });
   } finally {
@@ -169,7 +170,7 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
   };
 
   if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading appointments...</div>;
+    return <div className="p-8 text-center text-slate-500">Memuat janji temu…</div>;
   }
 
   return (
@@ -203,20 +204,20 @@ const AppointmentList = ({ appointments, onUpdate, loading, isAdmin = false }) =
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Date & Time</TableHead>
-              <TableHead>Patient</TableHead>
-              {isAdmin && <TableHead>Therapist</TableHead>}
+              <TableHead>Tanggal & Jam</TableHead>
+              <TableHead>Pasien</TableHead>
+              {isAdmin && <TableHead>Terapis</TableHead>}
               <TableHead>Complaint</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredAppointments.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-8 text-slate-500">
-                  No appointments found matching your filters.
+                  Tidak ada janji temu yang cocok.
                 </TableCell>
               </TableRow>
             ) : (

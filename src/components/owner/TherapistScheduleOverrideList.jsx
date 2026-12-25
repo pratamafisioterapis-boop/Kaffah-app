@@ -107,7 +107,7 @@ const TherapistScheduleOverrideList = ({ therapist, refreshTrigger }) => {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Hapus Jadwal Pengganti?</DialogTitle>
-            <DialogDescription>Data yang dihapus tidak dapat dikembalikan.</DialogDescription>
+            <DialogDescription>Tidak bisa dikembalikan.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteId(null)}>Batal</Button>

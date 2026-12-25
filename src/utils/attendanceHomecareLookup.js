@@ -1,16 +1,16 @@
+import { getClinicTimezone } from '@/lib/clinicTime';
 // Groups a list of appointments into per-therapist, per-date homecare
 // context consumed by resolveAttendanceStatus: which part(s) of the day a
 // therapist spent on a homecare visit (so a morning visit can delay when
 // they're expected to clock in at the clinic), and whether the day's last
 // session was homecare (so a missing checkout isn't flagged — they may
 // never come back to the clinic that day).
-const CLINIC_TIMEZONE = 'Asia/Makassar';
 
 const ACTIVE_STATUSES = new Set(['confirmed', 'rescheduled', 'ongoing', 'completed']);
 
 const toLocalDateAndMinutes = (isoString) => {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: CLINIC_TIMEZONE,
+    timeZone: getClinicTimezone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

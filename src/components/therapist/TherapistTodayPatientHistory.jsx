@@ -4,16 +4,12 @@ import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setD
 import { formatTime } from '@/lib/dateFormatHelpers';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, History, ChevronRight, CalendarCheck, Clock, Play, Square } from 'lucide-react';
+import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
+import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
 
 const TYPE_COLOR_PALETTE = [
-  'bg-app-soft text-app-accent-hover border-app-accent/25',
-  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'bg-amber-50 text-amber-700 border-amber-200',
-  'bg-rose-50 text-rose-700 border-rose-200',
-  'bg-sky-50 text-sky-700 border-sky-200',
-  'bg-violet-50 text-violet-700 border-violet-200',
+  'bg-slate-50 text-slate-700 border-slate-200',
 ];
 
 export const colorForLabel = (label) => {
@@ -46,6 +42,20 @@ const getDiagnosisList = (recap) => {
   return recap.diagnosis ? [recap.diagnosis] : [];
 };
 
+// Sesi yang dipakai tombol kartu: yang sedang berjalan, lalu yang belum selesai, lalu yang pertama.
+const activeSessionOf = (p) => p.visits.find((v) => v.start_time && !v.end_time) || p.visits.find((v) => !v.end_time) || p.visits[0];
+
+// Urutan kartu: sedang berlangsung, menunggu, selesai; di tiap kelompok menurut jam appointment.
+const sessionRank = (v) => (v?.end_time ? 2 : v?.start_time ? 0 : 1);
+const sessionTime = (v) => {
+  const t = new Date(v?.appointment?.appointment_date || v?.start_time || NaN).getTime();
+  return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+};
+const bySession = (a, b) => {
+  const x = activeSessionOf(a); const y = activeSessionOf(b);
+  return sessionRank(x) - sessionRank(y) || sessionTime(x) - sessionTime(y);
+};
+
 // "3 hari lalu" up to a week, "2 minggu lalu" up to 4 weeks, "2 bulan lalu" beyond that.
 const formatLastVisitGap = (lastDateStr, todayStr) => {
   if (!lastDateStr) return null;
@@ -65,6 +75,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
   const [recaps, setRecaps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const [exercisePatient, setExercisePatient] = useState(null);
   // patientId -> { lastVisitDate, fallbackDiagnosis }
   const [enrichment, setEnrichment] = useState({});
   const [actionLoadingId, setActionLoadingId] = useState(null);
@@ -120,7 +131,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
           : r)));
       }
     } catch (err) {
-      toast({ variant: 'destructive', title: 'Error', description: err.message });
+      toast({ variant: 'destructive', title: 'Gagal', description: err.message });
     } finally {
       setActionLoadingId(null);
     }
@@ -141,10 +152,10 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
 
   // Pasien dianggap selesai bila sesi aktifnya sudah diakhiri (sama dengan logika tombol Akhiri Sesi).
   const visiblePatients = useMemo(() => todaysPatients.filter((p) => {
-    const session = p.visits.find((v) => !v.end_time) || p.visits[0];
+    const session = activeSessionOf(p);
     const isDone = !!session?.end_time;
     return filter === 'all' || (filter === 'done' ? isDone : !isDone);
-  }), [todaysPatients, filter]);
+  }).sort(bySession), [todaysPatients, filter]);
 
   // For each real patient, look up their last visit before today so the
   // therapist can see "3 hari lalu" and — when today's session has no
@@ -177,12 +188,12 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-3 pt-4 lg:px-5">
         <h3 className="text-[17px] font-extrabold text-app-ink">Pasien hari ini</h3>
-        <div className="grid flex-1 grid-flow-col auto-cols-fr gap-[3px] rounded-[11px] border border-app-border bg-[#F5F9FC] p-[3px] max-sm:basis-full sm:flex-none" role="group" aria-label="Filter pasien">
+        <div data-kseg="" className="grid flex-1 grid-flow-col auto-cols-fr gap-[3px] rounded-[11px] border border-app-border bg-[#F5F9FC] p-[3px] max-sm:basis-full sm:flex-none" role="group" aria-label="Filter pasien">
           {[['all', 'Semua'], ['wait', 'Menunggu'], ['done', 'Selesai']].map(([k, l]) => (
             <button
               key={k}
               type="button"
-              onClick={() => setFilter(k)}
+              onClick={() => setFilter(k)} aria-pressed={filter === k}
               className={cn('min-h-8 rounded-lg px-3 text-[13px] font-bold transition', filter === k ? 'bg-white text-app-ink shadow-[0_1px_3px_rgba(10,40,60,.2)]' : 'text-app-muted')}
             >
               {l}
@@ -212,8 +223,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
             const patientEnrichment = p.patientId ? enrichment[p.patientId] : null;
             const usingFallback = todaysDiagnosis.length === 0 && (patientEnrichment?.fallbackDiagnosis?.length > 0);
             const diagnosisList = usingFallback ? patientEnrichment.fallbackDiagnosis : todaysDiagnosis;
-            // Active session = first visit not yet finished, else the latest one.
-            const sessionRecap = p.visits.find((v) => !v.end_time) || p.visits[0];
+            const sessionRecap = activeSessionOf(p);
             const gapLabel = formatLastVisitGap(patientEnrichment?.lastVisitDate, todayISO);
 
             const stripe = sessionRecap?.end_time ? 'bg-[#1E8A5F]' : sessionRecap?.start_time ? 'bg-[#F2A93B]' : 'bg-[#DCE7EE]';
@@ -303,17 +313,25 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                   )}
                 </div>
               )}
+              {p.patientId && (
+                <div className="px-2 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setExercisePatient({ id: p.patientId, name: p.name })}
+                    className="h-8 w-full text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                  >
+                    <Dumbbell className="w-3 h-3 mr-1.5" />Latihan
+                  </button>
+                </div>
+              )}
               </div>
             );
           })}
         </div>
       )}
 
-      {!loading && todaysPatients.length > 0 && (
-        <div className="flex items-center gap-1.5 border-t border-app-border px-5 py-3 text-xs text-app-muted">
-          <History className="w-3 h-3" /> Ketuk pasien untuk lihat riwayat diagnosa &amp; SOAP lengkap
-        </div>
-      )}
+
+      <ClinicExerciseSessionDialog open={!!exercisePatient} onClose={() => setExercisePatient(null)} patient={exercisePatient} />
 
       <PatientClinicalHistoryDrawer
         isOpen={!!selectedPatient}

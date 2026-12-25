@@ -9,7 +9,7 @@ import {
   User, Clock, Menu, ChevronRight, Bell, Search, LayoutDashboard,
   FileText, Package, ClipboardList, Database, DollarSign, ChevronDown,
   MessageSquare, Plus, Boxes, Wallet, FileSearch, FileSpreadsheet, ShieldCheck, Award,
-  UploadCloud, UserCog, MonitorPlay, ImagePlus, Bone, BookOpen, Star, Crown, Eye, Smartphone, QrCode, Scale
+  UploadCloud, UserCog, MonitorPlay, ImagePlus, Dumbbell, Bone, BookOpen, Star, Crown, Eye, Smartphone, QrCode, Scale
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
@@ -18,10 +18,13 @@ import { useDesignTheme } from '@/contexts/ThemeContext';
 import { DESIGN_THEMES, DEFAULT_THEME_KEY } from '@/config/designThemes';
 import { cn } from '@/lib/utils';
 import { isNavItemDisabled } from '@/lib/featureCatalog';
+import { POSTOP_HIDDEN_PATHS, arrangeNavItems } from '@/lib/navItems';
 import { isLightLoadModeEnabled, LIGHT_LOAD_ALLOWED_PATHS } from '@/lib/lightLoadMode';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
 import { preloadHeroImages } from '@/lib/preloadHeroImages';
+import { useClinicSetting } from '@/lib/clinicSettings';
+import { isOnInboxDomain } from '@/lib/domainRouting';
 
 // Icon Mapping
 const iconMap = {
@@ -52,6 +55,7 @@ const iconMap = {
   ShieldCheck,
   MonitorPlay,
   ImagePlus,
+  Dumbbell,
   Bone,
   Clock,
   BookOpen,
@@ -97,6 +101,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
   const navActive = activeTheme.navActive;
   // Data klinik terakhir disimpan di perangkat agar menu langsung tampil saat
   // refresh, tanpa menunggu dua fetch berurutan (user lalu klinik).
+  const hiddenMenuPaths = useClinicSetting('menu.hidden', null);
   const [cachedClinic] = useState(readClinicInfoCache);
   const [clinicInfo, setClinicInfo] = useState(cachedClinic?.data ?? null);
   // Nav items must stay hidden until we know this clinic's disabled-feature
@@ -129,6 +134,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
           logo_url: row.logo_url,
           disabled_features_by_role: row.disabled_features_by_role,
           patient_portal_enabled: row.patient_portal_enabled,
+          postop_enabled: row.postop_enabled,
         };
         if (active && data) {
           setClinicInfo(data);
@@ -233,12 +239,17 @@ const isPWA =
     // Don't show any nav items (which would include ones this clinic has
     // disabled) until we actually know its disabled-feature list.
     if (!clinicFeaturesLoaded) return [];
-    let processed = processNavItems(navItems);
+    // Sebelum data akun siap, pakai klinik terakhir di perangkat agar susunan menu tidak berkedip saat refresh.
+    let processed = arrangeNavItems(processNavItems(navItems), role, userDetails?.clinic_id || cachedClinic?.clinicId);
     // Menu khusus satu klinik (clinicOnly = id klinik) disembunyikan di klinik lain.
     // Menu yang butuh fitur Clinara pasien hanya tampil di klinik yang diaktifkan Super Admin.
+    const hiddenPaths = Array.isArray(hiddenMenuPaths) ? hiddenMenuPaths : [];
     const clinicAllowed = (it) =>
+      !(it.path && hiddenPaths.includes(it.path)) &&
       (!it.clinicOnly || it.clinicOnly === userDetails?.clinic_id) &&
-      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true);
+      (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true) &&
+      (!it.requiresPostop || clinicInfo?.postop_enabled === true) &&
+      !(clinicInfo?.postop_enabled === true && it.path && POSTOP_HIDDEN_PATHS.includes(it.path));
     processed = processed
       .filter(clinicAllowed)
       .map((it) => (it.submenu ? { ...it, submenu: it.submenu.filter(clinicAllowed) } : it));
@@ -258,7 +269,7 @@ const isPWA =
         return isNavItemDisabled(item.label, role, disabledFeatures) ? null : item;
       })
       .filter(Boolean);
-  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id]);
+  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id, cachedClinic, hiddenMenuPaths]);
 
   const displayedNavItems = useMemo(() => {
     if (role !== 'owner' || !menuSearchQuery.trim()) return finalNavItems;
@@ -289,8 +300,7 @@ const isPWA =
     try {
       await signOut();
       toast({
-        title: "Logged Out",
-        description: "You have been successfully logged out.",
+        title: 'Anda sudah keluar.',
         className: "bg-slate-900 border-cyan-500/50 text-white"
       });
       navigate('/login');
@@ -338,10 +348,12 @@ const isPWA =
             <div className="relative">
                <div className="w-16 h-16 bg-white flex items-center justify-center overflow-hidden border border-app-border" style={{ borderRadius: activeTheme.radius }}>
                  {clinicInfo ? (
+                   clinicInfo.logo_url ? (
                    <img
-                     src={clinicInfo.logo_url || "/clinara-logo.png"}
+                     src={clinicInfo.logo_url}
                      alt={clinicInfo.name || "Clinic Logo"}
                      className="w-full h-full object-contain p-1" loading="lazy" decoding="async" />
+                   ) : null
                  ) : (
                    <div className="w-full h-full animate-pulse bg-app-soft" />
                  )}
@@ -516,6 +528,12 @@ const isPWA =
     </div>
   );
 
+  // Aplikasi Inbox (inbox.clinara.id): tanpa sidebar, topbar (cari/lonceng/pengguna), dan tombol + menu.
+  // Halaman inbox mengatur layar penuhnya sendiri.
+  if (isOnInboxDomain()) {
+    return <div className="min-h-[100dvh] w-full">{children}</div>;
+  }
+
   // Akun terapis memakai kerangka sendiri (rail ikon + tab bar bawah); logika menu di atas tetap dipakai bersama.
   if (role === 'therapist') {
     return (
@@ -569,7 +587,7 @@ const isPWA =
       </aside>
 
       <main className={cn(
-        "flex-1 flex flex-col lg:ml-[280px] min-h-screen w-full max-w-full overflow-x-hidden transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 px-2 sm:px-0",
+        "flex-1 flex flex-col lg:ml-[280px] min-h-screen w-full max-w-full overflow-x-hidden transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 px-0",
         isPWA && (role === 'therapist' || role === 'admin' || role === 'super_admin') ? "pt-0" : "pt-0"
       )}>
 
@@ -602,7 +620,7 @@ const isPWA =
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => { setIsFabOpen(false); setFabExpandedParent(null); }}
-                className="lg:hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[75]"
+                className="lg:hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[75]"
               />
             )}
           </AnimatePresence>
@@ -616,7 +634,7 @@ const isPWA =
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
                 transition={{ duration: 0.18 }}
-                className="flex flex-col items-end gap-3 max-h-[38vh] overflow-y-auto pr-1 pb-1"
+                className="flex flex-col items-end gap-3 max-h-[calc(100dvh-8rem)] overflow-y-auto pr-1 pb-1"
               >
                 {finalNavItems.map((item, idx) => {
                   const Icon = iconMap[item.icon] || Home;
@@ -629,15 +647,25 @@ const isPWA =
                   return (
                     <div key={idx} className="flex flex-col items-end gap-2 shrink-0 w-full">
                       <button
-                        onClick={() => {
+                        aria-expanded={hasSubmenu ? isExpanded : undefined}
+                        onClick={(e) => {
                           if (hasSubmenu) {
                             setFabExpandedParent(isExpanded ? null : idx);
+                            if (!isExpanded) {
+                              // Setelah submenu selesai terbuka, geser daftar agar semua isinya terlihat.
+                              const grup = e.currentTarget.parentElement;
+                              const diam = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                              setTimeout(() => grup.scrollIntoView({ block: 'nearest', behavior: diam ? 'auto' : 'smooth' }), 200);
+                            }
                             return;
                           }
                           if (item.onClick) { item.onClick(); } else { navigate(item.path); }
                           setIsFabOpen(false);
                         }}
-                        className="flex items-center gap-2 shrink-0 self-end"
+                        className={cn(
+                          "flex items-center gap-2 shrink-0 self-end transition-opacity",
+                          fabExpandedParent !== null && !isExpanded && "opacity-60"
+                        )}
                       >
                         <span className={cn(
                           "text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap flex items-center gap-1",
@@ -651,7 +679,7 @@ const isPWA =
                           )}
                         </span>
                         <span className={cn(
-                          "w-9 h-9 rounded-full flex items-center justify-center shadow-md border shrink-0",
+                          "w-10 h-10 rounded-full flex items-center justify-center shadow-md border shrink-0",
                           isActive
                             ? "border-transparent"
                             : "bg-white border-slate-200"
@@ -668,36 +696,32 @@ const isPWA =
                               animate={{ opacity: 1, height: 'auto' }}
                               exit={{ opacity: 0, height: 0 }}
                               transition={{ duration: 0.15 }}
-                              className="flex flex-col items-end gap-2 pr-1 overflow-hidden self-end"
+                              className="relative flex flex-col items-end overflow-hidden self-end"
                             >
+                              {/* Garis penghubung, segaris dengan tengah ikon menu induk (40px) */}
+                              <span aria-hidden="true" className="absolute right-[19px] inset-y-0 w-0.5 bg-white/50" />
                               {item.submenu.map((sub, subIdx) => {
-                                const SubIcon = iconMap[sub.icon] || Home;
                                 const isSubActive = location.pathname === sub.path;
                                 return (
                                   <button
                                     key={subIdx}
+                                    aria-current={isSubActive ? 'page' : undefined}
                                     onClick={() => {
                                       if (sub.onClick) { sub.onClick(); } else { navigate(sub.path); }
                                       setIsFabOpen(false);
                                       setFabExpandedParent(null);
                                     }}
-                                    className="flex items-center gap-2 shrink-0"
+                                    className={cn(
+                                      "relative flex items-center gap-2 min-h-[40px] shrink-0 text-sm text-white whitespace-nowrap",
+                                      isSubActive ? "font-bold" : "font-medium"
+                                    )}
                                   >
-                                    <span className={cn(
-                                      "text-xs font-medium px-2 py-1 rounded-app-sm shadow-sm border whitespace-nowrap",
-                                      isSubActive
-                                        ? "text-white"
-                                        : "bg-slate-50 text-slate-600 border-slate-200"
-                                    )} style={isSubActive ? { background: 'var(--app-accent, #2563eb)', borderColor: 'var(--app-accent, #2563eb)' } : undefined}>
-                                      {sub.label}
-                                    </span>
-                                    <span className={cn(
-                                      "w-7 h-7 rounded-full flex items-center justify-center shadow-sm border shrink-0",
-                                      isSubActive
-                                        ? "border-transparent"
-                                        : "bg-white border-slate-200"
-                                    )} style={isSubActive ? { background: 'var(--app-accent, #2563eb)' } : undefined}>
-                                      <SubIcon className={cn("w-3.5 h-3.5", isSubActive ? "text-white" : "text-slate-500")} />
+                                    {sub.label}
+                                    <span aria-hidden="true" className="w-10 flex items-center justify-center shrink-0">
+                                      <span className={cn(
+                                        "rounded-full",
+                                        isSubActive ? "w-4 h-4 border-[3px] border-white bg-app-accent" : "w-2.5 h-2.5 bg-white"
+                                      )} />
                                     </span>
                                   </button>
                                 );
@@ -722,7 +746,7 @@ const isPWA =
                   <span className="text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap bg-white text-red-500 border-red-200">
                     Keluar Aplikasi
                   </span>
-                  <span className="w-9 h-9 rounded-full flex items-center justify-center shadow-md border shrink-0 bg-white border-red-200">
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center shadow-md border shrink-0 bg-white border-red-200">
                     <LogOut className="w-4 h-4 text-red-500" />
                   </span>
                 </button>
@@ -735,6 +759,9 @@ const isPWA =
               setIsFabOpen(prev => !prev);
               setFabExpandedParent(null);
             }}
+            aria-label={isFabOpen ? 'Tutup menu' : 'Buka menu'}
+            aria-expanded={isFabOpen}
+            data-kfab={isFabOpen ? "buka" : ""}
             className={cn(
               "w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform shrink-0",
               isFabOpen ? "bg-slate-900 rotate-45" : ""

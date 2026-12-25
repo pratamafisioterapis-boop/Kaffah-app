@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { stripSignatureBackground } from '@/lib/signatureImage';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 // Palet mengikuti logo Kaffah (biru langit + biru tua).
 const INK = [26, 30, 41];
@@ -48,7 +49,10 @@ export const generateDecreePDF = async (decree = {}, clinic = {}) => {
   const doc = new jsPDF('p', 'mm', 'a4');
   let y = MTOP;
   const clinicName = clinic.name || 'Klinik Fisioterapi';
-  const logo = (await loadImage(LOGO_URL)) || (await loadImage(clinic.logo_url));
+  // Logo kop khusus hanya untuk klinik Kaffah; klinik lain memakai logonya sendiri, atau kosong bila belum ada.
+  const logo = (clinic.id || decree.clinic_id) === KAFFAH_CLINIC_ID
+    ? ((await loadImage(LOGO_URL)) || (await loadImage(clinic.logo_url)))
+    : (await loadImage(clinic.logo_url));
 
   const ensure = (h) => { if (y + h > PAGE_H - MBOTTOM) { doc.addPage(); y = MTOP; } };
 

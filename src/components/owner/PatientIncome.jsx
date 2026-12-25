@@ -291,7 +291,7 @@ const realIncome = filteredIncomeData.reduce(
           <div className="flex items-center gap-3 rounded-app border bg-white px-4 py-3 shadow-sm">
   <div className="flex flex-col">
     <span className="text-xs text-muted-foreground">
-      Payment Method
+      Metode Pembayaran
     </span>
 
     <select
@@ -436,7 +436,7 @@ const realIncome = filteredIncomeData.reduce(
     <TableHead>Tanggal Daily Recap</TableHead>
     <TableHead>Nama Pasien</TableHead>
     <TableHead>Tipe Pasien</TableHead>
-    <TableHead>Payment Method</TableHead>
+    <TableHead>Metode Pembayaran</TableHead>
 <TableHead className="text-right">Harga Paket</TableHead>
 <TableHead className="text-right">Pendapatan</TableHead>
   </TableRow>

@@ -1,0 +1,5 @@
+Gambar .jpg di folder ini berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Dibuat dari model di public/anatomi3d (lihat LISENSI.txt di sana): Z-Anatomy (CC BY-SA 4.0) dan BodyParts3D, (c) The Database Center for Life Science.
+Perubahan: keadaan sakit digambarkan dengan mengubah bentuk dan warna model, lalu dipotret menjadi gambar.

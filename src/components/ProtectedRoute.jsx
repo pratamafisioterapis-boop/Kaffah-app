@@ -1,7 +1,8 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading, userDetails, isSwitching } = useAuth();
@@ -14,9 +15,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (loading || isSwitching || detailsStale) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-app-accent" />
-      </div>
+      <LayarMuat />
     );
   }
 
@@ -38,8 +37,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-2">Access Denied</h2>
           <p className="text-slate-600 mb-6">
-            You don't have the required permissions to access this page. 
-            Your current role is <span className="font-semibold text-slate-800">{userRole}</span>.
+            Akun Anda (<span className="font-semibold text-slate-800">{userRole}</span>) tidak punya akses ke halaman ini.
           </p>
           <a 
             href="/" 

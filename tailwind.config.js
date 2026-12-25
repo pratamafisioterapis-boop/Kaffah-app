@@ -1,3 +1,38 @@
+const tw = require('tailwindcss/colors');
+const plugin = require('tailwindcss/plugin');
+
+// Palet halaman staf (lihat src/gaya/kaca.css): satu biru, hijau, kuning, merah, ungu.
+// Tiap warna jadi variabel, sehingga halaman publik tetap memakai warna Tailwind bawaan.
+const KACA = {
+  'biru': {50: '#ecf5ff', 100: '#d8eaff', 200: '#b5d7ff', 300: '#82bcff', 400: '#479bff', 500: '#0a84ff', 600: '#0071e3', 700: '#005bbd', 800: '#064a94', 900: '#0b3d75', 950: '#082749'},
+  'hijau': {50: '#ebfaf0', 100: '#d2f3dd', 200: '#a8e6bd', 300: '#71d394', 400: '#3cbf6c', 500: '#28a95a', 600: '#1a8443', 700: '#166c38', 800: '#165a31', 900: '#134a2a', 950: '#08291a'},
+  'kuning': {50: '#fff8e8', 100: '#ffeec6', 200: '#ffdd8e', 300: '#ffc752', 400: '#ffb020', 500: '#f59a00', 600: '#b96400', 700: '#965000', 800: '#7d4206', 900: '#68370a', 950: '#3b1c02'},
+  'merah': {50: '#fff0f0', 100: '#ffdfde', 200: '#ffc5c3', 300: '#ff9d99', 400: '#fb6a64', 500: '#f0443e', 600: '#d92d27', 700: '#b5221d', 800: '#961f1b', 900: '#7c1f1c', 950: '#430b09'},
+  'ungu': {50: '#f6f2ff', 100: '#ece5ff', 200: '#dccfff', 300: '#c2a9ff', 400: '#a47bfa', 500: '#8a56f0', 600: '#7540dc', 700: '#6131ba', 800: '#512b98', 900: '#43267a', 950: '#291452'},
+};
+const KELUARGA = {
+  biru: ['blue', 'sky', 'cyan', 'indigo', 'teal'],
+  hijau: ['green', 'emerald', 'lime'],
+  kuning: ['amber', 'yellow', 'orange'],
+  merah: ['red', 'rose'],
+  ungu: ['violet', 'purple', 'fuchsia', 'pink'],
+};
+const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `${n >> 16} ${(n >> 8) & 255} ${n & 255}`; };
+const warna = {}; const bawaan = {}; const kaca = {};
+for (const [k, nama] of Object.entries(KELUARGA)) for (const n of nama) {
+  warna[n] = {};
+  for (const t of Object.keys(KACA[k])) {
+    warna[n][t] = `rgb(var(--w-${n}-${t}) / <alpha-value>)`;
+    bawaan[`--w-${n}-${t}`] = rgb(tw[n][t]); kaca[`--w-${n}-${t}`] = rgb(KACA[k][t]);
+  }
+}
+// 'asli-*': warna Tailwind bawaan, untuk warna yang menandai orang (jadwal rotasi).
+for (const n of Object.values(KELUARGA).flat()) warna[`asli-${n}`] = tw[n];
+// Jarak di halaman staf dibulatkan ke kelipatan 8.
+const JARAK = { 2.5: ['.625rem', '.5rem'], 3.5: ['.875rem', '1rem'], 5: ['1.25rem', '1rem'], 7: ['1.75rem', '1.5rem'] };
+const jarak = (ks) => Object.fromEntries(ks.map((k) => [k, `var(--j-${String(k).replace('.', '_')})`]));
+for (const [k, [a, b]] of Object.entries(JARAK)) { bawaan[`--j-${k.replace('.', '_')}`] = a; kaca[`--j-${k.replace('.', '_')}`] = b; }
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
 	darkMode: ['class'],
@@ -16,7 +51,11 @@ module.exports = {
     		}
     	},
     	extend: {
+    		padding: jarak([3.5, 5, 7]),
+    		gap: jarak([2.5, 3.5, 5, 7]),
+    		space: jarak([2.5, 3.5, 5, 7]),
     		colors: {
+    			...warna,
     			border: 'hsl(var(--border))',
     			input: 'hsl(var(--input))',
     			ring: 'hsl(var(--ring))',
@@ -139,5 +178,8 @@ module.exports = {
     		}
     	}
     },
-	plugins: [require('tailwindcss-animate')],
+	plugins: [
+		require('tailwindcss-animate'),
+		plugin(({ addBase }) => addBase({ ':root': bawaan, "html[data-kaca='on']": kaca })),
+	],
 };

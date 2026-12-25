@@ -5,12 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Mail, Lock, UserCircle, Upload, Bell, EyeOff } from 'lucide-react';
+import { Loader2, Mail, Lock, UserCircle, Upload, EyeOff } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { isLightLoadClinic, getStoredLightLoadMode, setLightLoadModeEnabled } from '@/lib/lightLoadMode';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
 import { prepareImageForUpload } from '@/lib/imageUpload';
-import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
 import PageHero from '@/components/shared/PageHero';
 import { validatePassword, PASSWORD_HINT } from '@/lib/passwordPolicy';
 
@@ -120,12 +119,12 @@ const AdminAccountSettings = () => {
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Akun" description="Kelola profil, email, dan password akun Anda." />
+      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Akun" />
 
       <div className="space-y-6 max-w-xl">
         <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
           <h3 className="font-semibold text-slate-800 flex items-center gap-2"><UserCircle className="w-4 h-4" /> Foto Profil (Splash Screen)</h3>
-          <p className="text-sm text-slate-500">Foto ini hanya tampil di splash screen saat Anda membuka aplikasi. Jika tidak diganti, splash screen akan memakai logo klinik.</p>
+          <p className="text-sm text-slate-500">Tampil di splash screen. Kosong: memakai logo klinik.</p>
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border">
               {avatarUrl ? <img src={avatarUrl} alt="Foto Profil" className="w-full h-full object-cover" loading="lazy" decoding="async" /> : <UserCircle className="w-6 h-6 text-slate-500" />}
@@ -141,7 +140,7 @@ const AdminAccountSettings = () => {
 
         <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
           <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Upload className="w-4 h-4" /> Tanda Tangan Admin</h3>
-          <p className="text-sm text-slate-500">Dipakai di invoice pasien jika klinik diatur dengan penanda tangan admin. Invoice yang Anda buat akan memuat nama dan tanda tangan ini.</p>
+          <p className="text-sm text-slate-500">Dipakai di invoice yang Anda buat.</p>
           <div className="flex items-center gap-4">
             <div className="w-32 h-16 rounded-app-sm overflow-hidden bg-slate-50 flex items-center justify-center border">
               {signatureUrl ? <img src={signatureUrl} alt="Tanda Tangan" className="w-full h-full object-contain" loading="lazy" decoding="async" /> : <span className="text-xs text-slate-500">Belum ada</span>}
@@ -178,12 +177,6 @@ const AdminAccountSettings = () => {
           <Button onClick={handleUpdatePassword} disabled={savingPassword} className="bg-app-accent">
             {savingPassword && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan Password
           </Button>
-        </div>
-
-        <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
-          <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Bell className="w-4 h-4" /> Notifikasi Push</h3>
-          <p className="text-sm text-slate-500">Pilih jenis notifikasi push yang ingin Anda terima sebagai admin.</p>
-          <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.admin} />
         </div>
       </div>
 

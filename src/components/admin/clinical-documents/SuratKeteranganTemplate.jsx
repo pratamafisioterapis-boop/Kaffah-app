@@ -1,5 +1,7 @@
 import React, { forwardRef, useEffect, useState } from 'react';
 import { stripSignatureBackground } from '@/lib/signatureImage';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
+import SuratKeteranganTemplateKaffah from './SuratKeteranganTemplateKaffah';
 
 const formatDate = (value) => {
   if (!value) return '-';
@@ -16,7 +18,7 @@ const calcAge = (birthDate) => {
   return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
 };
 
-const SuratKeteranganTemplate = forwardRef(({ data, clinic }, ref) => {
+const SuratKeteranganTemplateDefault = forwardRef(({ data, clinic }, ref) => {
   const age = data?.age ?? calcAge(data?.birth_date);
 
   // Strip the signature scan's background to transparent and boost contrast,
@@ -52,7 +54,7 @@ const SuratKeteranganTemplate = forwardRef(({ data, clinic }, ref) => {
       {/* LETTERHEAD — logo pinned left, text truly centered on the page via a mirrored spacer column */}
       <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr 96px', alignItems: 'center', gap: '16px', paddingBottom: '18px' }}>
         <div>
-          <img src={clinic?.logo_url || '/clinara-logo.png'} alt="logo" style={{ width: '84px', height: '84px', objectFit: 'contain' }} loading="lazy" decoding="async" />
+          {clinic?.logo_url && <img src={clinic.logo_url} alt="logo" style={{ width: '84px', height: '84px', objectFit: 'contain' }} loading="lazy" decoding="async" />}
         </div>
         <div style={{ textAlign: 'center' }}>
           <p style={{ fontWeight: 800, fontSize: '19px', margin: 0, letterSpacing: '0.6px', color: '#0f172a' }}>
@@ -142,5 +144,12 @@ const SuratKeteranganTemplate = forwardRef(({ data, clinic }, ref) => {
     </div>
   );
 });
+
+// Kaffah memakai desain surat sendiri (senada dengan kwitansi).
+const SuratKeteranganTemplate = forwardRef((props, ref) => (
+  props.clinic?.id === KAFFAH_CLINIC_ID
+    ? <SuratKeteranganTemplateKaffah ref={ref} {...props} />
+    : <SuratKeteranganTemplateDefault ref={ref} {...props} />
+));
 
 export default SuratKeteranganTemplate;

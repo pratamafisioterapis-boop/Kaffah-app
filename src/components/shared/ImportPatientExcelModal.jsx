@@ -196,7 +196,7 @@ const ImportPatientExcelModal = ({ isOpen, onClose, onSuccess }) => {
     }
 
     setResultSummary({ imported: data?.length || 0, skipped: invalidCount });
-    toast({ title: "Import Selesai", description: `Berhasil menambahkan ${data?.length || 0} pasien baru.` });
+    toast({ title: "Import Selesai" });
     onSuccess?.();
   };
 
@@ -208,7 +208,7 @@ const ImportPatientExcelModal = ({ isOpen, onClose, onSuccess }) => {
             <Upload className="w-5 h-5" /> Import Pasien dari Excel
           </DialogTitle>
           <DialogDescription>
-            Upload file Excel/CSV untuk menambahkan banyak pasien sekaligus.
+            Unggah Excel atau CSV.
           </DialogDescription>
         </DialogHeader>
 
@@ -219,9 +219,7 @@ const ImportPatientExcelModal = ({ isOpen, onClose, onSuccess }) => {
                 <Info className="h-4 w-4 text-app-accent" />
                 <AlertTitle className="text-app-accent-hover">Petunjuk Format</AlertTitle>
                 <AlertDescription className="text-app-accent-hover text-sm mt-1">
-                  Kolom yang wajib diisi hanya <b>Nama Pasien</b> — kolom lain boleh dikosongkan dan bisa dilengkapi belakangan.
-                  Nomor Rekam Medis otomatis dibuat jika kolom "No. RM" kosong.
-                  Simpan kolom No. HP/NIK sebagai format Teks di Excel agar angka 0 di depan tidak hilang.
+                  Hanya Nama yang wajib. Simpan No. HP/NIK sebagai Teks di Excel.
                 </AlertDescription>
               </Alert>
 

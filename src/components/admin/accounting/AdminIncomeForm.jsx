@@ -81,7 +81,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch subcategories:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load categories." });
+      toast({ variant: "destructive", title: "Kategori gagal dimuat" });
     }
   };
 
@@ -97,7 +97,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       }
     } catch (err) {
       console.error("Failed to fetch bank accounts:", err);
-      toast({ variant: "destructive", title: "Error", description: "Failed to load bank accounts." });
+      toast({ variant: "destructive", title: "Rekening gagal dimuat" });
     }
   };
 
@@ -126,7 +126,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.amount || !form.category || !form.sub_category || !form.transaction_date || !form.bank_account_id || !form.payment_method) {
-      toast({ variant: "destructive", title: "Missing Fields", description: "Please fill in all required fields including Bank Account and Metode Pembayaran." });
+      toast({ variant: "destructive", title: "Data belum lengkap", description: "Isi semua yang wajib, termasuk rekening dan metode pembayaran." });
       return;
     }
 
@@ -136,7 +136,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (isEditMode) {
         const { error } = await updateAdminIncome(initialData.id, form);
         if (error) throw error;
-        toast({ title: "Income Updated", description: "Income record updated successfully." });
+        toast({ title: 'Pemasukan diperbarui.' });
       } else {
         const currentTime = format(new Date(), 'HH:mm:ss');
         const payload = {
@@ -146,7 +146,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
 };
         const { error } = await createAdminIncome(payload);
         if (error) throw error;
-        toast({ title: "Income Recorded", description: "Successfully added new income record." });
+        toast({ title: 'Pemasukan tercatat.' });
       }
 
       if (!isEditMode) {
@@ -163,7 +163,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       if (onSuccess) onSuccess();
 
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: error.message || "Failed to save income." });
+      toast({ variant: "destructive", title: "Pemasukan gagal disimpan", description: error.message });
     } finally {
       setLoading(false);
     }
@@ -171,11 +171,11 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
 
   return (
     <form onSubmit={handleSubmit} className={`space-y-4 ${!isEditMode ? 'bg-white p-6 rounded-app border border-slate-200' : ''}`}>
-      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Record Income</h3>}
+      {!isEditMode && <h3 className="text-lg font-semibold text-slate-900 mb-4">Catat Pemasukan</h3>}
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="income-date">Date</Label>
+          <Label htmlFor="income-date">Tanggal</Label>
           <Input 
             id="income-date" 
             type="date" 
@@ -185,7 +185,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
         </div>
         
         <div className="space-y-2">
-          <Label htmlFor="income-amount">Amount (IDR)</Label>
+          <Label htmlFor="income-amount">Jumlah (Rp)</Label>
           <Input 
             id="income-amount" 
             type="number" 
@@ -197,25 +197,25 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="sub_category">Sub Category</Label>
+        <Label htmlFor="sub_category">Sub Kategori</Label>
         <SearchableSelect
           options={subcategories}
           value={form.sub_category}
           onChange={handleSubCategoryChange}
-          placeholder="Select sub category..."
+          placeholder="Pilih sub kategori"
           allowCreate={false}
           notFoundText="No sub category found."
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="source">Main Category (Auto-filled)</Label>
+        <Label htmlFor="source">Kategori Utama (otomatis)</Label>
         <Input 
           id="source" 
           value={form.category}
           readOnly
           className="bg-slate-50 text-slate-500 cursor-not-allowed"
-          placeholder="Main category will appear here..."
+          placeholder="Terisi otomatis"
         />
       </div>
 
@@ -225,7 +225,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
           options={bankAccounts}
           value={form.bank_account_id}
           onChange={(val) => setForm({...form, bank_account_id: val})}
-          placeholder="Select bank account..."
+          placeholder="Pilih rekening"
           allowCreate={false}
           notFoundText="No bank account found."
         />
@@ -240,7 +240,7 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
             const opt = paymentMethods.find(o => o.value === val);
             setForm({...form, payment_method: opt?.label || val});
           }}
-          placeholder="Pilih metode pembayaran..."
+          placeholder="Pilih metode…"
           allowCreate={true}
         />
         {feePreview && (
@@ -251,10 +251,10 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="income-desc">Description</Label>
+        <Label htmlFor="income-desc">Keterangan</Label>
         <Input 
           id="income-desc" 
-          placeholder="Enter description..."
+          placeholder="Mis. sewa alat"
           value={form.description}
           onChange={(e) => setForm({...form, description: e.target.value})}
         />
@@ -263,12 +263,12 @@ const AdminIncomeForm = ({ onSuccess, onCancel, initialData = null }) => {
       <div className="flex gap-3 pt-2">
         {isEditMode && (
           <Button type="button" variant="outline" onClick={onCancel} className="flex-1">
-            Cancel
+            Batal
           </Button>
         )}
         <Button type="submit" disabled={loading} className={`flex-1 ${isEditMode ? 'bg-app-accent hover:bg-app-accent-hover' : 'bg-green-600 hover:bg-green-700'}`}>
           {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-          {isEditMode ? 'Save Changes' : 'Record Income'}
+          {isEditMode ? 'Simpan Perubahan' : 'Catat Pemasukan'}
         </Button>
       </div>
     </form>

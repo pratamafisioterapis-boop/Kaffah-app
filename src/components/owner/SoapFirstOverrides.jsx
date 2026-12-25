@@ -21,6 +21,7 @@ import {
   flagRecapIncentive,
   markIncentiveFlags,
 } from '@/lib/soapFirst';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const fmtDateTime = (v) => {
   try { return format(new Date(v), 'dd MMM yyyy HH:mm', { locale: idLocale }); } catch { return v || '-'; }
@@ -180,9 +181,9 @@ const OverrideQueue = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{decision?.approve ? 'Setujui pengajuan' : 'Tolak pengajuan'}</DialogTitle>
-            <DialogDescription>Keputusan dicatat beserta nama Anda dan pemohon diberi tahu.</DialogDescription>
+            <DialogDescription>Pemohon akan diberi tahu.</DialogDescription>
           </DialogHeader>
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Catatan (opsional)" />
+          <Textarea aria-label="Catatan" value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="Catatan (opsional)" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setDecision(null)} disabled={saving}>Batal</Button>
             <Button onClick={confirmDecision} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Konfirmasi</Button>
@@ -195,8 +196,8 @@ const OverrideQueue = () => {
 
 const SoapAudit = () => {
   const { toast } = useToast();
-  const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-  const weekAgo = new Date(Date.now() + 8 * 3600 * 1000 - 6 * 86400000).toISOString().slice(0, 10);
+  const today = clinicShifted().toISOString().slice(0, 10);
+  const weekAgo = clinicShifted(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
   const [start, setStart] = useState(weekAgo);
   const [end, setEnd] = useState(today);
   const [onlyZero, setOnlyZero] = useState(false);
@@ -265,7 +266,7 @@ const SoapAudit = () => {
         <div className="space-y-1"><Label className="text-xs">Sampai</Label><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="h-9" /></div>
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={onlyZero} onChange={(e) => setOnlyZero(e.target.checked)} /> Hanya insentif nol</label>
       </div>
-      <p className="text-xs text-slate-500">Audit manual: buka SOAP untuk dibaca. Bila SOAP dinilai asal-asalan, tandai agar jasa sesi itu nol (terapis hanya melihat label netral).</p>
+      <p className="text-xs text-slate-500">Tandai bila SOAP asal-asalan; jasa sesinya jadi nol.</p>
       {loading ? (
         <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
       ) : (
@@ -318,7 +319,7 @@ const SoapAudit = () => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{flagTarget?.zero ? 'Tandai SOAP asal-asalan' : 'Cabut tanda'}</DialogTitle>
-            <DialogDescription>{flagTarget?.zero ? 'Jasa insentif sesi ini dihitung nol. Terapis hanya melihat label netral.' : 'Jasa insentif sesi ini dihitung kembali sesuai aturan waktu.'}</DialogDescription>
+            <DialogDescription>{flagTarget?.zero ? 'Jasa sesi ini jadi nol. Terapis melihat label netral.' : 'Jasa sesi ini dihitung kembali.'}</DialogDescription>
           </DialogHeader>
           {flagTarget?.zero && <Textarea value={flagReason} onChange={(e) => setFlagReason(e.target.value)} rows={3} placeholder="Alasan penilaian (wajib)" />}
           <DialogFooter>
@@ -334,17 +335,22 @@ const SoapAudit = () => {
 const SOAP_FIELDS = [['subjective', 'Subjective'], ['objective', 'Objective'], ['assessment', 'Assessment'], ['plan', 'Plan']];
 
 // Revisi SOAP oleh terapis langsung berlaku (tanpa persetujuan); owner cukup diberi tahu
-// dan bisa melihat isi sebelum/sesudah di sini.
+// dan bisa melihat isi sebelum/sesudah di sini. Perapian massal (revised_by kosong) punya daftar sendiri
+// supaya tidak menenggelamkan revisi terapis.
 const SoapRevisions = () => {
   const [rows, setRows] = useState([]);
   const [patients, setPatients] = useState({});
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
+  const [otomatis, setOtomatis] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
     (async () => {
-      const { data } = await supabase.from('soap_revisions').select('*').order('created_at', { ascending: false }).limit(100);
+      const q = supabase.from('soap_revisions').select('*');
+      const { data } = await (otomatis ? q.is('revised_by', null) : q.not('revised_by', 'is', null))
+        .order('created_at', { ascending: false }).limit(otomatis ? 500 : 100);
       const list = data || [];
       const ids = [...new Set(list.map((r) => r.medical_record_id).filter(Boolean))];
       const names = {};
@@ -361,15 +367,21 @@ const SoapRevisions = () => {
       setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, []);
-
-  if (loading) return <div className="py-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>;
-  if (rows.length === 0) return <p className="text-sm text-slate-500 py-6 text-center">Belum ada revisi SOAP.</p>;
+  }, [otomatis]);
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">Revisi SOAP oleh terapis langsung berlaku dan tidak perlu persetujuan. Daftar ini untuk memantau perubahannya.</p>
-      {rows.map((r) => {
+      <div className="flex flex-wrap gap-2">
+        {[[false, 'Oleh terapis'], [true, 'Dirapikan otomatis']].map(([nilai, label]) => (
+          <Button key={label} size="sm" variant={otomatis === nilai ? 'default' : 'outline'} className="h-8" aria-pressed={otomatis === nilai} onClick={() => setOtomatis(nilai)}>{label}</Button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500">
+        {otomatis ? `${loading ? '' : `${rows.length} SOAP. `}Salinan sesi lalu yang dibuang; isi asli ada di "Sebelum & sesudah".` : 'Revisi langsung berlaku; daftar ini untuk pantauan.'}
+      </p>
+      {loading && <div className="py-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>}
+      {!loading && rows.length === 0 && <p className="text-sm text-slate-500 py-6 text-center">Belum ada revisi SOAP.</p>}
+      {!loading && rows.map((r) => {
         const open = openId === r.id;
         return (
           <div key={r.id} className="rounded-app border bg-white p-3 space-y-2">
@@ -403,7 +415,6 @@ const SoapFirstOverrides = () => (
   <div className="space-y-4">
     <div>
       <h1 className="text-xl font-bold text-slate-900">Pengajuan & Audit SOAP</h1>
-      <p className="text-sm text-slate-500">Setujui pengecualian dari admin dan audit SOAP yang menentukan insentif terapis.</p>
     </div>
     <UnpaidSessionsCard />
     <Tabs defaultValue={['queue', 'audit', 'revisions'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'queue'}>

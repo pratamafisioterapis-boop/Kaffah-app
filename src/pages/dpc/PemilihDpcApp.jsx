@@ -177,7 +177,7 @@ const PemilihDpcApp = () => {
         ) : !selectedDapil ? (
           <div className="p-card" style={{ padding: 40, textAlign: 'center' }}>
             <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-              Akun ini belum terhubung ke dapil manapun. Hubungi admin untuk mengatur ulang akun Anda.
+              Akun belum terhubung ke dapil. Hubungi admin.
             </p>
           </div>
         ) : (

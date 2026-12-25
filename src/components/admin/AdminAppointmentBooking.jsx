@@ -16,14 +16,14 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription
+  DialogTitle
 } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format, addDays, isValid } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
+import { getTimeOffLabel } from '@/lib/timeOffLabel';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import WorkloadHint from '@/components/admin/WorkloadHint';
@@ -40,6 +40,7 @@ import {
 
 import TherapistCard from './booking/TherapistCard';
 import SlotBookingForm from './booking/SlotBookingForm';
+import SlotHoldForm from '@/components/admin/booking/SlotHoldForm';
 import ManualBookingForm from './booking/ManualBookingForm';
 import BookedSlotDetailModal from './booking/BookedSlotDetailModal';
 import ScheduleTemplateModal from './booking/ScheduleTemplateModal';
@@ -76,10 +77,12 @@ const AdminAppointmentBooking = () => {
   const [activeModal, setActiveModal] = useState(null);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 const [patientHistory, setPatientHistory] = useState([]);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
+  const [hasWaApiKey, setHasWaApiKey] = useState(false);
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [weekRefreshKey, setWeekRefreshKey] = useState(0);
+  const [holds, setHolds] = useState([]); // jadwal tahan (hold) aktif untuk tanggal yang dibuka
 const formattedDateFull = date
   ? format(date, "EEEE, dd MMMM yyyy", { locale: idLocale })
   : '';
@@ -90,15 +93,11 @@ const formattedDateFull = date
   const fetchWASettings = async () => {
     if (!userDetails?.clinic_id) return;
 
-    const { data } = await supabase
-      .from('wa_settings')
-      .select('enabled')
-      .eq('clinic_id', userDetails.clinic_id)
-      .maybeSingle();
-
-    if (data) {
-      setIsBablastEnabled(data.enabled);
-    }
+    // Status saja (tanpa kunci): lihat wa_settings_status().
+    const { data } = await supabase.rpc('wa_settings_status');
+    if (data) setIsWatzapEnabled(data.enabled);
+    // WaAuto hanya relevan bagi klinik yang sudah mengisi API key Watzap.
+    setHasWaApiKey(!!data?.has_api_key);
   };
 
   fetchWASettings();
@@ -139,7 +138,10 @@ const formattedDateFull = date
   const therapistsRef = useRef(therapists);
   therapistsRef.current = therapists;
   useCalendarAutoRefresh(() => {
-    if (therapistsRef.current.length > 0) fetchDayData(dateRef.current);
+    if (therapistsRef.current.length > 0) {
+      fetchDayData(dateRef.current);
+      setWeekRefreshKey((k) => k + 1);
+    }
   });
 
   // SOAP lock berbasis umur bisa berubah murni karena waktu berjalan (tanpa ada
@@ -296,19 +298,7 @@ const formattedDateFull = date
           });
           return;
         }
-        // Kategori disimpan sebagai "<Kategori> - <catatan>" (lihat TherapistTimeOffForm).
-        // Ambil kategorinya saja — jangan cari kata "cuti" di seluruh string,
-        // karena kategori yang valid adalah Cuti/Sakit/Libur/Training/Izin Pribadi/Lainnya
-        // dan catatan bebas bisa memuat kata apa saja, termasuk "cuti" secara kebetulan.
-        const category = (row.reason || '').split(' - ')[0].trim().toLowerCase();
-        const label = category.includes('sakit') ? 'Sakit'
-          : category.includes('training') ? 'Training'
-          : category.includes('cuti') ? 'Cuti'
-          : category.includes('izin') ? 'Izin Pribadi'
-          : category.includes('libur') ? 'Libur'
-          : category.includes('organisasi') ? 'Kegiatan Organisasi'
-          : category === 'event' ? 'Event'
-          : (row.reason || '').split(' - ')[0].trim() || 'Lainnya';
+        const label = getTimeOffLabel(row);
         // Libur mingguan tidak menutup hari itu bila terapis punya slot aktif dari jadwal pengganti.
         if (row.leave_type === 'weekly_off' && (['aktif', 'terisi', 'terkunci'].includes(statusMap[row.therapist_id]) || hasExtraShift.has(row.therapist_id))) {
           replacementMap[row.therapist_id] = true;
@@ -318,9 +308,19 @@ const formattedDateFull = date
         reasonMap[row.therapist_id] = label;
       });
 
+      // Jadwal tahan aktif pada hari ini (WITA). Hanya admin/owner yang bisa membacanya (RLS).
+      const { data: holdRows } = await supabase
+        .from('slot_holds')
+        .select('id, therapist_id, patient_name, patient_phone, hold_start, duration_minutes, hold_mode, expires_at')
+        .eq('status', 'active')
+        .gt('expires_at', new Date().toISOString())
+        .gte('hold_start', `${dateStr}T00:00:00+08:00`)
+        .lt('hold_start', `${dateStr}T23:59:59+08:00`);
+
       if (seq !== fetchSeqRef.current) return;
 
       setAppointments(mappedApps);
+      setHolds(holdRows || []);
       setSchedulesMap(newSchedulesMap);
       setTherapistLeaveStatus(statusMap);
       setTherapistLeaveReason(reasonMap);
@@ -399,7 +399,7 @@ const formattedDateFull = date
       });
       if (updateError) throw updateError;
 
-      toast({ title: 'Berhasil reschedule', description: 'Appointment dipindahkan.' });
+      toast({ title: 'Berhasil reschedule' });
       setPendingMove(null);
 
       if (to.dateKey !== format(dateRef.current, 'yyyy-MM-dd')) {
@@ -419,6 +419,23 @@ const formattedDateFull = date
   const handleSuccess = () => {
     setTimeout(() => fetchDayData(date), 200);
     setWeekRefreshKey((k) => k + 1);
+  };
+  // Booking dibuat atau diubah lewat perintah suara.
+  const segarkanRef = useRef(handleSuccess);
+  segarkanRef.current = handleSuccess;
+  useEffect(() => {
+    const f = () => segarkanRef.current();
+    window.addEventListener('k-jadwal-berubah', f);
+    return () => window.removeEventListener('k-jadwal-berubah', f);
+  }, []);
+const handleHoldRelease = async (hold) => {
+    const { error } = await supabase.rpc('slot_hold_release', { p_hold_id: hold.id });
+    if (error) {
+      toast({ variant: 'destructive', title: 'Gagal melepas jadwal tahan', description: error.message });
+      return;
+    }
+    toast({ title: 'Jadwal tahan dilepas' });
+    handleSuccess();
   };
 const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
@@ -492,24 +509,21 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
   {/* TITLE */}
   <div>
-    <h1 className="text-2xl font-bold text-slate-800">
+    <h1 className="text-xl sm:text-2xl font-bold text-slate-800">
       Booking Appointment
     </h1>
-    <p className="text-slate-500 text-sm">
-      Kelola jadwal dan booking pasien secara real-time
-    </p>
   </div>
 
   {/* View Mode Toggle */}
-  <div className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
+  <div data-kseg="" className="grid grid-cols-2 gap-1 p-1 rounded-app bg-slate-100 sm:inline-grid sm:w-auto">
     {[
-      { key: 'day', label: 'Jadwal Harian', icon: CalendarIcon },
-      { key: 'week', label: 'Jadwal Mingguan', icon: CalendarRange },
+      { key: 'day', label: 'Harian', icon: CalendarIcon },
+      { key: 'week', label: 'Mingguan', icon: CalendarRange },
     ].map(({ key, label, icon: Icon }) => (
       <button
         key={key}
         type="button"
-        onClick={() => setViewMode(key)}
+        onClick={() => setViewMode(key)} aria-pressed={viewMode === key}
         className={`flex items-center justify-center gap-2 px-4 py-2 rounded-app-sm text-sm font-semibold transition-[color,background-color,border-color,box-shadow,transform,opacity] ${
           viewMode === key
             ? 'bg-white text-slate-900 shadow-sm'
@@ -522,7 +536,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     ))}
   </div>
 
-  {/* Bablast Toggle */}
+  {/* Saklar WhatsApp otomatis (Watzap) = wa_settings.enabled */}
+  {hasWaApiKey && (
   <div className="bg-slate-50 border border-slate-200 rounded-app px-3.5 py-2 space-y-0.5">
 
   <div className="flex items-center justify-between gap-2">
@@ -559,7 +574,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         })
       })
       .eq('id', current.id)
-      .select()
+      .select('id, enabled')
       .single();
   } else {
     // belum ada row untuk klinik ini -> buat baru
@@ -570,7 +585,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         enabled: true,
         last_enabled_at: new Date().toISOString()
       })
-      .select()
+      .select('id, enabled')
       .single();
   }
 
@@ -578,50 +593,47 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
 
   if (!error && data) {
 
-    setIsBablastEnabled(data.enabled);
+    setIsWatzapEnabled(data.enabled);
 
     toast({
       title: data.enabled
         ? 'Bablast Aktif'
-        : 'Bablast Nonaktif',
-
-      description: data.enabled
-        ? 'WhatsApp otomatis diaktifkan'
-        : 'WhatsApp otomatis dimatikan'
+        : 'Bablast Nonaktif'
     });
 
   }
 
 }}
     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 shrink-0 ${
-      isBablastEnabled
+      isWatzapEnabled
         ? 'bg-app-accent'
         : 'bg-gray-300'
     }`}
   >
     <span
       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-300 ${
-        isBablastEnabled
+        isWatzapEnabled
           ? 'translate-x-6'
           : 'translate-x-1'
       }`}
     />
   </button>
   </div>
-  <p className="text-xs text-slate-500 leading-snug pl-9">Otomatis kirim notifikasi via WhatsApp</p>
+  <p className="text-xs text-slate-500 leading-snug pl-9">Kirim WhatsApp otomatis</p>
   </div>
+  )}
 
   {/* Controls Row */}
   <div className={`items-center gap-1.5 w-full min-w-0 ${viewMode === 'day' ? 'flex' : 'hidden'}`}>
 
     {/* Date Controller */}
-    <div className="flex items-center gap-0.5 min-w-0 flex-1 h-9 overflow-hidden bg-slate-50 p-0.5 rounded-app-sm border border-slate-200">
+    <div className="flex items-center gap-0.5 min-w-0 flex-1 h-11 overflow-hidden bg-slate-50 p-0.5 rounded-[14px] border border-slate-200">
 
   {/* tombol kiri */}
   <Button
     variant="ghost"
     size="icon"
-    className="h-7 w-7 shrink-0"
+    className="h-10 w-10 rounded-xl shrink-0"
     onClick={() => setDate(addDays(date, -1))}
   >
     <ChevronLeft className="w-4 h-4" />
@@ -636,8 +648,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
       >
         <CalendarIcon className="mr-1 h-3.5 w-3.5 shrink-0 text-slate-500 hidden sm:block" />
 
-        <span className="text-[10px] sm:text-sm font-semibold tracking-tight break-words sm:truncate text-slate-700">
-  {formattedDateFull}
+        <span className="truncate text-[14px] sm:text-[15px] font-semibold text-slate-700">
+  <span className="sm:hidden">{date ? format(date, 'EEE, d MMM yyyy', { locale: idLocale }) : ''}</span><span className="hidden sm:inline">{formattedDateFull}</span>
 </span>
       </Button>
     </PopoverTrigger>
@@ -656,7 +668,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
   <Button
     variant="ghost"
     size="icon"
-    className="h-7 w-7 shrink-0"
+    className="h-10 w-10 rounded-xl shrink-0"
     onClick={() => setDate(addDays(date, 1))}
   >
     <ChevronRight className="w-4 h-4" />
@@ -668,7 +680,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
     <Button
       variant="outline"
       size="icon"
-      className="h-9 w-9 shrink-0 bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
+      className="h-11 w-11 rounded-[14px] shrink-0 bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
       onClick={() => setShowTemplateModal(true)}
       title="Copy Template Jadwal Tersedia"
     >
@@ -786,6 +798,8 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
                 onSlotClick={(slot, t) => setActiveModal({ type: 'slot', data: { slot, therapist: t } })}
                 onManualBooking={(t) => setActiveModal({ type: 'manual', data: { therapist: t } })}
                 onAppointmentClick={(app) => setActiveModal({ type: 'detail', data: app })}
+                holds={holds.filter((h) => h.therapist_id === therapist.id)}
+                onHoldRelease={handleHoldRelease}
                 onPatientClick={handleViewHistory}
                 onAppointmentPointerDown={onAppointmentPointerDown}
                 dragActive={!!dragApp}
@@ -822,21 +836,44 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
       />
 
       <Dialog open={!!activeModal} onOpenChange={(open) => !open && closeModal()}>
-        <DialogContent className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="w-full max-w-xl bg-white p-6 rounded-app-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader className="mb-4">
             <DialogTitle>
               {activeModal?.type === 'slot' && 'Booking Slot'}
+              {activeModal?.type === 'hold' && 'Tahan Jadwal'}
               {activeModal?.type === 'manual' && 'Booking Manual'}
               {activeModal?.type === 'detail' && 'Detail Appointment'}
             </DialogTitle>
           </DialogHeader>
 
           {activeModal?.type === 'slot' && (
-            <SlotBookingForm
+            <>
+              <div className="mb-4 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveModal({ type: 'hold', data: activeModal.data, date: activeModal.date })}
+                >
+                  Tahan jadwal ini (tanpa booking)
+                </Button>
+              </div>
+              <SlotBookingForm
+                slot={activeModal.data.slot}
+                therapist={activeModal.data.therapist}
+                date={activeModal.date || date}
+                leaveStatus={getModalLeaveStatus()}
+                onClose={closeModal}
+                onSuccess={handleSuccess}
+              />
+            </>
+          )}
+
+          {activeModal?.type === 'hold' && (
+            <SlotHoldForm
               slot={activeModal.data.slot}
               therapist={activeModal.data.therapist}
               date={activeModal.date || date}
-              leaveStatus={getModalLeaveStatus()}
               onClose={closeModal}
               onSuccess={handleSuccess}
             />
@@ -867,12 +904,9 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
         open={showHistoryModal}
         onOpenChange={setShowHistoryModal}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Riwayat Appointment</DialogTitle>
-            <DialogDescription>
-              History appointment pasien
-            </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 mt-4">
@@ -912,7 +946,7 @@ const handleViewHistory = async (patientId, guestName, guestPhone) => {
                               : 'bg-slate-200 text-slate-700'
                           }
                         >
-                          {isCancelled ? 'Cancelled' : isUpcoming ? 'Upcoming' : item.status || '-'}
+                          {isCancelled ? 'Dibatalkan' : isUpcoming ? 'Akan datang' : ({ confirmed: 'Terkonfirmasi', rescheduled: 'Dijadwal ulang', completed: 'Selesai', pending: 'Menunggu' })[item.status?.toLowerCase()] || item.status || '-'}
                         </Badge>
                       </div>
 

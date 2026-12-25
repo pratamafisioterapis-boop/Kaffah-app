@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -99,7 +100,7 @@ const PemilihData = () => {
   };
 
   const deleteRow = async (id) => {
-    if (!window.confirm('Hapus data pemilih ini secara permanen?')) return;
+    if (!(await confirmAction('Hapus data pemilih ini secara permanen?'))) return;
     const row = rows.find((r) => r.id === id);
     const { error } = await supabase.from('pemilih_data').delete().eq('id', id);
     if (error) { toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' }); return; }
@@ -328,19 +329,19 @@ const PemilihData = () => {
               <button onClick={() => setEditRow(null)} style={{ color: '#9ca3af' }}><X size={19} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <input className="p-input" placeholder="Nama" value={editRow.nama || ''} onChange={(e) => setEditRow({ ...editRow, nama: e.target.value })} />
-              <input className="p-input" placeholder="NIK" value={editRow.nik || ''} onChange={(e) => setEditRow({ ...editRow, nik: e.target.value })} />
-              <input className="p-input" placeholder="No. HP" value={editRow.no_hp || ''} onChange={(e) => setEditRow({ ...editRow, no_hp: e.target.value })} />
-              <input className="p-input" placeholder="Alamat" value={editRow.alamat || ''} onChange={(e) => setEditRow({ ...editRow, alamat: e.target.value })} />
+              <input aria-label="Nama" className="p-input" placeholder="Nama" value={editRow.nama || ''} onChange={(e) => setEditRow({ ...editRow, nama: e.target.value })} />
+              <input aria-label="NIK" className="p-input" placeholder="NIK" value={editRow.nik || ''} onChange={(e) => setEditRow({ ...editRow, nik: e.target.value })} />
+              <input aria-label="No. HP" className="p-input" placeholder="No. HP" value={editRow.no_hp || ''} onChange={(e) => setEditRow({ ...editRow, no_hp: e.target.value })} />
+              <input aria-label="Alamat" className="p-input" placeholder="Alamat" value={editRow.alamat || ''} onChange={(e) => setEditRow({ ...editRow, alamat: e.target.value })} />
               <div style={{ display: 'flex', gap: 10 }}>
-                <input className="p-input" placeholder="RT" value={editRow.rt || ''} onChange={(e) => setEditRow({ ...editRow, rt: e.target.value })} />
-                <input className="p-input" placeholder="RW" value={editRow.rw || ''} onChange={(e) => setEditRow({ ...editRow, rw: e.target.value })} />
-                <input className="p-input" placeholder="TPS" value={editRow.tps || ''} onChange={(e) => setEditRow({ ...editRow, tps: e.target.value })} />
+                <input aria-label="RT" className="p-input" placeholder="RT" value={editRow.rt || ''} onChange={(e) => setEditRow({ ...editRow, rt: e.target.value })} />
+                <input aria-label="RW" className="p-input" placeholder="RW" value={editRow.rw || ''} onChange={(e) => setEditRow({ ...editRow, rw: e.target.value })} />
+                <input aria-label="TPS" className="p-input" placeholder="TPS" value={editRow.tps || ''} onChange={(e) => setEditRow({ ...editRow, tps: e.target.value })} />
               </div>
               <select className="p-select" value={editRow.kategori_dukungan} onChange={(e) => setEditRow({ ...editRow, kategori_dukungan: e.target.value })}>
                 {Object.entries(KATEGORI_LABEL).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
-              <PemilihSelect
+              <PemilihSelect aria-label="Kategori program"
                 value={editRow.kategori_program_id || ''}
                 onChange={(v) => setEditRow({ ...editRow, kategori_program_id: v })}
                 options={kategoriProgramList.map((k) => ({ value: k.id, label: k.nama }))}

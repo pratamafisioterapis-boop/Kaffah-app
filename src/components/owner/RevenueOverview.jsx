@@ -11,6 +11,8 @@ import {
 import { getOwnerIncome, getOwnerExpenditures, getAdminIncome, getAdminExpenses, getPatientIncomeFromPackages, getBepFinancials, getCachedClinicId } from '@/lib/api';
 import { supabase } from '@/lib/customSupabaseClient';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import useMonthlyFinance from '@/hooks/useMonthlyFinance';
 import BreakEvenPointWidget from '@/components/owner/BreakEvenPointWidget';
 import ProfitMarginTrendWidget from '@/components/owner/ProfitMarginTrendWidget';
@@ -23,14 +25,14 @@ import { TONES, CHART_COLORS, fmtShort, fmtRp, fmtPct } from '@/components/owner
 
 const getPaymentMethodStyle = (method = '') => {
   const key = method.toLowerCase();
-  if (key.includes('qris')) return { icon: QrCode, color: 'text-emerald-600', bg: 'bg-emerald-50' };
-  if (key.includes('cash') || key.includes('tunai')) return { icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-50' };
-  if (key.includes('transfer') || key.includes('bank')) return { icon: Landmark, color: 'text-indigo-600', bg: 'bg-indigo-50' };
+  if (key.includes('qris')) return { icon: QrCode, color: 'text-blue-700', bg: 'bg-blue-50' };
+  if (key.includes('cash') || key.includes('tunai')) return { icon: Wallet, color: 'text-blue-700', bg: 'bg-blue-50' };
+  if (key.includes('transfer') || key.includes('bank')) return { icon: Landmark, color: 'text-blue-700', bg: 'bg-blue-50' };
   if (key.includes('paket') || key.includes('package')) return { icon: Package, color: 'text-violet-600', bg: 'bg-violet-50' };
   return { icon: HelpCircle, color: 'text-slate-500', bg: 'bg-slate-100' };
 };
 
-const THERAPIST_COLORS = ['#0d9488', '#2563eb', '#7c3aed', '#d97706', '#059669', '#e11d48'];
+const THERAPIST_COLORS = ['#0071e3'];
 
 const Delta = ({ value, inverse = false }) => {
   if (value == null || !Number.isFinite(value)) return null;
@@ -62,6 +64,8 @@ const KpiTile = ({ tone, icon, title, value, series, inverse, className }) => {
 };
 
 const RevenueOverview = ({ dateRange }) => {
+  const { userDetails } = useAuth();
+  const hidePackageVsNonPackage = userDetails?.clinic_id === PRAXIS_CLINIC_ID;
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -114,7 +118,7 @@ const RevenueOverview = ({ dateRange }) => {
           .lte('revenue_date', dateRange.endDate)
           .is('package_tracking_id', null),
         supabase.from('daily_recaps')
-          .select('therapist_name, patient_type, payment_method, package_tracking_id, amount, tips_amount, goods_amount, goods_payment_method, payment_splits:daily_recap_payment_splits(payment_method, amount), package_tracking!inner(nominal, total_sessions)')
+          .select('therapist_name, patient_type, payment_method, package_tracking_id, amount, tips_amount, goods_amount, goods_payment_method, payment_splits:daily_recap_payment_splits(payment_method, amount), package_tracking!fk_daily_recaps_package_tracking!inner(nominal, total_sessions)')
           .eq('clinic_id', clinicId)
           .gte('recap_date', dateRange.startDate)
           .lte('recap_date', dateRange.endDate)
@@ -159,7 +163,7 @@ const RevenueOverview = ({ dateRange }) => {
       });
     } catch (error) {
       console.error('Error fetching finance overview:', error);
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat data finance.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat data finance.' });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -213,13 +217,19 @@ const RevenueOverview = ({ dateRange }) => {
   const therapistTotal = therapistRevenue.reduce((s, t) => s + t.revenue, 0);
 
   // ── Pemasukan Paket vs Non-Paket (sesuai date range) ──
-  // Pemasukan paket dihitung dari pembayaran yang benar-benar masuk (amount di
-  // daily_recaps), bukan diamortisasi per sesi.
+  // Sesi paket biasanya ber-amount 0 (bayar di awal), jadi pemasukan paket
+  // diakui per sesi: nominal paket / total sesi — sama dengan widget revenue
+  // per terapis & total pemasukan, supaya angkanya konsisten.
   const packageVsNonPackage = useMemo(() => {
     const nonPaketRecaps = (data.nonPkgRecaps || []).filter(r => (Number(r.amount) || 0) > 0);
-    const paketRecaps = (data.pkgRecaps || []).filter(r => (Number(r.amount) || 0) > 0);
+    const paketValue = r => {
+      const pt = r.package_tracking;
+      const perSession = pt && Number(pt.total_sessions) > 0 ? Number(pt.nominal) / Number(pt.total_sessions) : 0;
+      return perSession || Number(r.amount) || 0;
+    };
+    const paketRecaps = (data.pkgRecaps || []).filter(r => paketValue(r) > 0);
     const nonPaket = nonPaketRecaps.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-    const paket = paketRecaps.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    const paket = paketRecaps.reduce((s, r) => s + paketValue(r), 0);
     const total = nonPaket + paket;
     return {
       nonPaket: Math.round(nonPaket),
@@ -370,7 +380,7 @@ const RevenueOverview = ({ dateRange }) => {
           className="col-span-2 md:col-span-2 md:row-span-2"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <Ring pct={ringPct} color={showMargin ? '#059669' : '#d97706'} className="w-[132px] shrink-0 mx-auto sm:mx-0">
+            <Ring pct={ringPct} color={showMargin ? '#1a8443' : '#b96400'} className="w-[132px] shrink-0 mx-auto sm:mx-0">
               <b className="text-2xl font-black tabular-nums leading-none text-app-ink">
                 <AnimatedNumber value={ringPct} format={fmtPct} />
               </b>
@@ -381,8 +391,8 @@ const RevenueOverview = ({ dateRange }) => {
                 <span className="w-2 h-2 rounded-full bg-current" />
                 {isHealthy ? 'Sehat' : 'Waspada'}
               </span>
-              {miniBar('margin', 'Margin', metrics.margin, '#059669')}
-              {miniBar('ratio', 'Biaya / Pendapatan', metrics.ratio, '#d97706')}
+              {miniBar('margin', 'Margin', metrics.margin, '#1a8443')}
+              {miniBar('ratio', 'Biaya / Pendapatan', metrics.ratio, '#b96400')}
             </div>
           </div>
         </FinanceTile>
@@ -392,8 +402,8 @@ const RevenueOverview = ({ dateRange }) => {
         <KpiTile tone="neg" icon={TrendingDown} title="Biaya" value={metrics.totalExpenses} series={series('expense')} inverse className="col-span-1 md:col-span-2" />
 
         {/* Dana paket */}
-        <FinanceTile tone="warn" icon={Package} title="Dana Paket" className="col-span-1 md:col-span-2">
-          <p className="text-[26px] sm:text-3xl font-black tabular-nums leading-none text-amber-600" title={fmtRp(danaPacket.total)}>
+        <FinanceTile tone="vio" icon={Package} title="Dana Paket" className="col-span-1 md:col-span-2">
+          <p className="text-[26px] sm:text-3xl font-black tabular-nums leading-none text-violet-600" title={fmtRp(danaPacket.total)}>
             <AnimatedNumber value={danaPacket.total} format={fmtShort} />
           </p>
           <div className="flex flex-wrap gap-2 mt-3">
@@ -444,7 +454,7 @@ const RevenueOverview = ({ dateRange }) => {
                     >
                       <span className="flex items-center justify-between gap-2 text-[13px] font-bold">
                         <span className="min-w-0 break-words">{pm.method}</span>
-                        <st.icon className="w-4 h-4 shrink-0" />
+                        <st.icon className="w-4 h-4 shrink-0" style={{ color: pm.color }} />
                       </span>
                       <span className="text-lg font-black tabular-nums leading-none" title={fmtRp(pm.amount)}>{fmtShort(pm.amount)}</span>
                       <span className="text-xs opacity-80">{pm.pct}%</span>
@@ -489,14 +499,15 @@ const RevenueOverview = ({ dateRange }) => {
           )}
         </FinanceTile>
 
-        {/* Paket vs non-paket */}
+        {/* Paket vs non-paket (disembunyikan di Praxis) */}
+        {!hidePackageVsNonPackage && (
         <FinanceTile tone="vio" icon={Package} title="Paket vs Non-Paket" className="col-span-2 md:col-span-2 lg:col-span-2">
           {packageVsNonPackage.total === 0 ? (
             <TileEmpty>Belum ada pemasukan pada periode ini.</TileEmpty>
           ) : (
             <>
               <div className="flex h-8 gap-0.5 rounded-xl overflow-hidden bg-slate-100">
-                {[['paket', packageVsNonPackage.paket, '#7c3aed'], ['non', packageVsNonPackage.nonPaket, '#2563eb']].map(([k, v, c]) => (
+                {[['paket', packageVsNonPackage.paket, '#7540dc'], ['non', packageVsNonPackage.nonPaket, '#0071e3']].filter(([, v]) => v > 0).map(([k, v, c]) => (
                   <button
                     key={k}
                     type="button"
@@ -528,6 +539,7 @@ const RevenueOverview = ({ dateRange }) => {
             </>
           )}
         </FinanceTile>
+        )}
 
         <PromoDiscountWidget key={`promo-${refreshKey}`} dateRange={dateRange} className="col-span-2 md:col-span-2 lg:col-span-2" />
       </div>
