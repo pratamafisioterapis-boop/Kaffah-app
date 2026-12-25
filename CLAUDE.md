@@ -123,6 +123,17 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
+## Rekam anamnesis di SOAP
+
+- Layar `AnamnesisRecorder.jsx`, perekam `useSpeechTranscript.js`, penyusun cerita `src/lib/anamnesisStory.js`. Tanpa AI dan tanpa jaringan selain pengenalan suara browser.
+- Jangan menebak: yang ambigu masuk `check`, angka nyeri ganda masuk `nrsOptions` (dipilih terapis), ucapan yang tidak tertulis di cerita masuk `leftovers`. Tidak boleh ada ucapan yang hilang diam-diam.
+- Pertanyaan yang dijawab "tidak" tidak boleh menjadi fakta. Kata baru ditambahkan di kamus (`REPLACEMENTS`, `ACTIVITIES`, `HISTORY`, `SYMPTOMS`), bukan sebagai aturan khusus.
+- Kata "sejak N ..." hanya untuk awal keluhan karena dibaca `onsetHelpers`; lama penyakit ditulis "(sudah N tahun)".
+- Browser bisa menyatukan tanya dan jawab dalam satu baris: dipotong dari jeda bicara (`jedaUcapan.js`), lalu dari pola pertanyaan (`breakQuestions`). Aturan baru diuji juga dengan percakapan satu baris.
+- Suntingan terapis dan rekaman yang belum dimasukkan tidak boleh hilang: tersimpan di draf perangkat, dan form mengingatkan sebelum disimpan.
+- Topik dan jawaban yang terpisah baris ("bisa jongkok" - "tidak bisa") disatukan di `pairTopic`; jawaban yang bisa milik dua pertanyaan dibuat `unsure`, bukan ditebak.
+- Uji: `node scripts/test-anamnesis-story.mjs` dan `node scripts/test-percakapan-anamnesis.mjs` (percakapan di `percakapan-anamnesis.mjs`, dibaca empat cara). Fakta salah harus 0. Ucapan nyata yang salah dibaca ditambahkan ke sana, tanpa identitas pasien.
+
 ## Ringkasan pasien di beranda terapis
 
 - Kartu "Pasien hari ini" dan tab Ringkasan (`RingkasanPasien.jsx`) memakai satu perhitungan, `ringkasPasien` (`src/lib/ringkasanPasien.js`; datanya diambil di `ringkasanPasienApi.js`).

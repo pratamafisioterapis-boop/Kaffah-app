@@ -45,6 +45,7 @@ import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
 import { PROGRESS_LINE_RE, applyProgressLine, buildProgressLine, currentProgressVas, previousVas } from '@/components/therapist/ObjectiveProgressUpdate';
 import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import { mergeAnamnesis } from '@/lib/anamnesisStory';
+import { confirmAction } from '@/lib/confirmAction';
 import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
 import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields';
 import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri';
@@ -182,6 +183,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // browser dimatikan sistem, atau layar mati sebelum sempat disimpan.
   const draftKey = soapDraftKey(therapist?.id, dailyRecapId || recordId || paramPatientId || 'new');
   const [pendingDraft, setPendingDraft] = useState(() => loadSoapDraft(soapDraftKey(therapist?.id, dailyRecapId || recordId || paramPatientId || 'new')));
+  // Rekaman anamnesis hanya disimpan bila pasiennya pasti, supaya tidak terbawa ke pasien lain.
+  const rekamKey = draftKey && (dailyRecapId || recordId || (paramPatientId && paramPatientId !== 'select')) ? `${draftKey}:anamnesis` : null;
+  const rekamanRef = useRef({}); // rekaman yang belum dimasukkan ke SOAP
   const draftRef = useRef(null);
   const baselineRef = useRef(null); // isi record yang baru dimuat dari server (mode edit)
   const savedRef = useRef(false);
@@ -895,6 +899,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    if (Object.values(rekamanRef.current).some(Boolean)
+      && !(await confirmAction('Rekaman anamnesis belum dimasukkan ke SOAP dan akan terhapus. Simpan tanpa rekaman itu?', { confirmLabel: 'Simpan tanpa rekaman', cancelLabel: 'Kembali' }))) {
+      setOpenSec((prev) => ({ ...prev, subjective: true }));
+      setTimeout(() => document.querySelector('section[aria-label="Rekam anamnesis"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      return;
+    }
+
     setLoading(true);
     try {
        // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
@@ -1038,6 +1049,8 @@ if (isCreate) {
 
        savedRef.current = true;
        clearSoapDraft(draftKey);
+       clearSoapDraft(rekamKey);
+       clearSoapDraft(rekamKey && `${rekamKey}-baru`);
        navigate(-1);
        // Halaman tujuan baru terpasang setelah navigasi; kirim ulang agar status SOAP-nya ikut segar.
        setTimeout(() => {
@@ -1650,7 +1663,8 @@ if (isCreate) {
                 onTarget={ubahTarget}
                 tandaiPlan={tandaiPlan}
                 onCerita={pakaiCerita}
-                storageKey={draftKey ? `${draftKey}:anamnesis` : null}
+                onRekaman={(ada) => { rekamanRef.current.utama = ada; }}
+                storageKey={rekamKey}
                 disabled={sfLocked}
               />
             )}
@@ -1981,9 +1995,10 @@ if (isCreate) {
                   {(!ringkas || tambahan) && field.key === 'subjective' && (
                     // key: rekaman tidak boleh terbawa saat pasien pada form berganti.
                     <AnamnesisRecorder
-                      key={`${draftKey}:${formData.patient_id || ''}`}
+                      key={`${rekamKey}:${formData.patient_id || ''}:${tambahan}`}
                       disabled={sfLocked}
-                      storageKey={draftKey && (dailyRecapId || recordId || paramPatientId) ? `${draftKey}:anamnesis${tambahan ? '-baru' : ''}` : null}
+                      storageKey={rekamKey && tambahan ? `${rekamKey}-baru` : rekamKey}
+                      onPending={(ada) => { rekamanRef.current[tambahan ? 'baru' : 'utama'] = ada; }}
                       onApply={(text) => applyStory(text, mergeAnamnesis)}
                     />
                   )}
