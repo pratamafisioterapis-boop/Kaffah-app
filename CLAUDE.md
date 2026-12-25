@@ -108,6 +108,11 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
 
+## Ilustrasi kasus di PDF pasien
+
+- Gambar "Normal | sakit" di bagian Penjelasan Kasus: teks dan daftar diagnosa di `src/lib/ilustrasiKasus/data.js`, gambar dan letak angka dibuat oleh `tools/ilustrasi-kasus` (jangan diubah dengan tangan). Rincian dan aturan di `docs/ILUSTRASI_KASUS.md`.
+- Diagnosa umum sengaja tanpa gambar. Baris lisensi di bawah gambar wajib tetap ada. Kasus 3D yang diubah di `src/lib/anatomi3d/kasus` tidak otomatis mengubah gambar PDF; buat ulang gambarnya.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

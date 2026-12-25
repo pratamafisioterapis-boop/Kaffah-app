@@ -81,11 +81,12 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
 
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, logo] = await Promise.all([
+      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, logo] = await Promise.all([
         getEducationForDiagnoses(diagnoses),
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
+        import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus(diagnoses)).catch(() => ({})),
         loadLogo(),
       ]);
 
@@ -99,6 +100,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         exerciseImages,
         education: education || {},
         caseExplanation: caseExplanation || {},
+        illustrations,
         logo,
       });
 

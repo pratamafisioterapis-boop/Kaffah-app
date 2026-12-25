@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:transparent}#p{width:900px;height:680px;position:relative}canvas{width:100%;height:100%}#l,#g{position:absolute;opacity:0;top:0;left:0}</style>
+<script>
+// Waktu buatan: tiap bingkai maju 50 ms, dan selama peralihan (window.lompat) tidak ada yang digambar, jadi memotret jauh lebih cepat.
+(() => {
+  let t = 1000; const nanti = window.requestAnimationFrame.bind(window), saluran = new MessageChannel(), antre = [];
+  saluran.port1.onmessage = () => antre.shift()?.();
+  performance.now = () => t;
+  window.bingkai = 0;
+  window.requestAnimationFrame = (f) => { const jalan = () => { t += 50; window.bingkai += 1; f(t); }; if (window.lompat) { antre.push(jalan); saluran.port2.postMessage(0); return 1; } return nanti(jalan); };
+  for (const n of ['drawElements', 'drawArrays']) { const g = WebGL2RenderingContext.prototype[n]; WebGL2RenderingContext.prototype[n] = function gambar(...a) { if (!window.lompat) g.apply(this, a); }; }
+})();
+</script><div id="p"><canvas id="c"></canvas><svg id="g"></svg><div id="l"></div></div><script type="module" src="./main.js"></script>
