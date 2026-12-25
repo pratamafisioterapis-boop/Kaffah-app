@@ -96,7 +96,7 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
         )}
         </div>
         <div className="lajur">
-        {h.latest_note && <section className="k"><b className="jdl">Catatan {h.therapist ? shortName(h.therapist) : 'terapis'}</b><p className="tks">{h.latest_note}</p></section>}
+        {h.latest_note && <section className="k"><b className="jdl">Catatan untuk pasien</b><p className="tks">{h.latest_note}</p>{h.therapist && <p className="ket">Dari {shortName(h.therapist)}</p>}</section>}
         {h.latest_education && <Panduan teks={h.latest_education} />}
         {status.program === 'gagal' && <p className="ket">Sebagian data belum bisa dimuat. Periksa internet.</p>}
         {pasang}

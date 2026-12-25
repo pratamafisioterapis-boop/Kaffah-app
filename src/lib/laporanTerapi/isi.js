@@ -3,6 +3,7 @@
 import { bacaKeluhan, seriSekarang, susunPemeriksaan } from '../ringkasanPasien.js';
 import { findGlossaryEntry } from '../soapGlossary.js';
 import { susunSetelah } from '../setelahTerapi.js';
+import { kemajuanAktivitas } from '../aktivitas.js';
 
 const besar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const KATA = new Set(['tenderness', 'spasm', 'swelling', 'neuro']);
@@ -60,7 +61,7 @@ export const susunHasil = (seri) => {
 
 /**
  * riwayat: semua SOAP pasien sampai kunjungan ini, yang ini bertanda `ini: true`:
- *   [{ subjective, objective, soap_continuation, created_at, tanggal: 'yyyy-mm-dd', diagnosis: [label], nyeri }]
+ *   [{ subjective, objective, soap_continuation, plan_data (aktivitas), created_at, tanggal: 'yyyy-mm-dd', diagnosis: [label], nyeri }]
  * kunjungan: ['yyyy-mm-dd'] semua tanggal kunjungan pasien; null = riwayat gagal dimuat, urutan kunjungan tidak disebut.
  */
 export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah = null, vital = null }) => {
@@ -93,6 +94,7 @@ export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah
   return {
     ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, nyeri, hasil, membaik,
     adaAwal: hasil.some((h) => h.awal),
+    aktivitas: Array.isArray(ini.plan_data?.aktivitas) ? kemajuanAktivitas([...seri].reverse().map((r) => r.plan_data)) : [],
     setelah: susunSetelah(setelah, { nyeri: kini, objective: ini.objective, sistolik: vital?.systolic, diastolik: vital?.diastolic }),
     target: goals.map((g) => String(g?.text || '').trim()).filter(Boolean).slice(0, 5),
   };

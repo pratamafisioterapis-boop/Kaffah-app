@@ -11,7 +11,7 @@ const kutip = (t, n = 80) => { const s = satuSpasi(t); return s.length > n ? `${
 
 // Baris yang ditulis tombol, bukan cerita atau pemeriksaan terapis.
 const BARIS_SKOR = /^\s*(?:[-•]\s*)?\**\s*(?:skala nyeri(?: *\((?:nrs|nprs|vas)\))?|nprs|nrs|vas)\s*:?\**\s*[:=]?\s*\(?\s*\d{0,2}\s*\)?\s*(?:\/\s*10)?\s*\.?\s*$/i;
-const BARIS_SKRINING = /^\s*\**\s*Skrining red flag\s*:/i;
+const BARIS_SKRINING = /^\s*\**\s*(?:Skrining red flag|Aktivitas)\s*:/i;
 const BARIS_VITAL = /^\s*(?:[-•]\s*)?\**\s*(?:Vital Signs?|Tanda Vital|TTV|TD|Tekanan darah|Nadi|RR|SpO2|Suhu|BB|TB)\b/i;
 const isiPokok = (teks, re) => String(teks || '').split('\n').filter((b) => b.trim() && !re.some((r) => r.test(b))).join('\n').trim();
 
