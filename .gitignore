@@ -19,3 +19,4 @@ supabase/.temp-knowledge.sql
 
 # Runtime state graphify (per sesi, bukan sumber)
 graphify-out/cache/hook_sessions/
+graphify-out/cache/last_query_stamp

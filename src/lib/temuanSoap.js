@@ -23,6 +23,10 @@ const PASANGAN = [ // [baik, buruk]
 // "Ada" atau "Ya" pada label ini justru baik atau tidak punya arah; tidak ditawarkan sebagai pilihan.
 const TANPA_ARAH = /pulsasi|denyut|refleks(?! patologis)|twitch|kontraksi|gerak pasif|ritme|tanpa lag|mandiri|teraba/i;
 
+// Refleks tendon punya empat hasil. Hanya "normal" yang baik; sisanya masih bermasalah.
+const REFLEKS = ['normal', 'menurun', 'hilang', 'meningkat'];
+const LABEL_REFLEKS = /^refleks\b(?!.*patologis)/i;
+
 const TURUN_BAIK = /tonus|ashworth|\bodi\b|oswestry|\bndi\b|disability|spadi|\bdash\b|womac|\blag\b|\btug\b|timed up|jari-lantai|occiput|memar|bengkak|edema|refill|skoliometer|kifosis|selisih|perbedaan|\bird\b|gatal|intermalleolar|desaturasi|girdle questionnaire|luka/i;
 const ARAH_TIDAK_PASTI = /ekstensi (?:lutut|siku|knee|elbow)|panjang|hamstring|popliteal|tilt|q-angle|stump/i;
 const LINGKAR = /\blingkar\b/i;
@@ -100,12 +104,15 @@ const uraikan = (potong, judul) => {
 
   const teks = awal.replace(/^full(?: rom)?$/i, 'penuh');
   const derajat = /^(positif|negatif)\s+pada\s+(\d{1,3})\s*derajat$/i.exec(teks);
-  const nama = (derajat ? derajat[1] : teks).toLowerCase();
-  const pasang = PASANGAN.find((p) => p.some((x) => x.toLowerCase() === nama));
-  if (!pasang || TANPA_ARAH.test(label)) return [];
+  // "menurun pada area wrist": hasil sensasi dengan lokasinya.
+  const area = /^(normal|menurun)\s+pada\s+(.{2,80})$/i.exec(teks);
+  const nama = (derajat ? derajat[1] : area ? area[1] : teks).toLowerCase();
+  const refleks = LABEL_REFLEKS.test(label);
+  const pasang = refleks ? (REFLEKS.includes(nama) ? REFLEKS : null) : PASANGAN.find((p) => p.some((x) => x.toLowerCase() === nama));
+  if (!pasang || (!refleks && TANPA_ARAH.test(label))) return [];
   return [{
     key: kunciTemuan(label), label, jenis: 'pilih', pasangan: pasang, nyeri,
-    nilai: pasang.find((x) => x.toLowerCase() === nama), derajat: derajat ? Number(derajat[2]) : null, ket: sisa.slice(1).join(', '),
+    nilai: pasang.find((x) => x.toLowerCase() === nama), derajat: derajat ? Number(derajat[2]) : null, ket: sisa.slice(1).join(', '), ...(area ? { area: area[2] } : {}),
   }];
 };
 
@@ -129,7 +136,7 @@ const isiTemuan = (t) => {
   const unit = !t.unit ? '' : t.unit === '%' ? '%' : ` ${t.unit}`;
   const nilai = t.nilai === null || t.nilai === undefined ? ''
     : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${unit}`
-      : `${t.nilai}${t.derajat != null && t.nilai === t.pasangan?.[1] ? ` pada ${t.derajat} derajat` : ''}`;
+      : `${t.nilai}${t.derajat != null && t.nilai === t.pasangan?.[1] ? ` pada ${t.derajat} derajat` : t.area ? ` pada ${t.area}` : ''}`;
   return [
     nilai,
     t.nyeri === true ? 'nyeri Ada' : t.nyeri === false ? 'nyeri Tidak ada' : '',
@@ -141,7 +148,7 @@ const isiTemuan = (t) => {
 export const ringkasTemuan = (t) => {
   if (!t) return '';
   const u = t.skala5 ? '/5' : t.unit === 'derajat' ? '°' : t.unit === '%' ? '%' : t.unit ? ` ${t.unit}` : '';
-  const n = t.nilai === null || t.nilai === undefined ? '' : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${u}` : `${String(t.nilai).toLowerCase()}${t.derajat != null ? ` (${t.derajat}°)` : ''}`;
+  const n = t.nilai === null || t.nilai === undefined ? '' : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${u}` : `${String(t.nilai).toLowerCase()}${t.derajat != null ? ` (${t.derajat}°)` : t.area ? ` pada ${t.area}` : ''}`;
   return [n, t.nyeri === true ? 'nyeri' : t.nyeri === false && !n ? 'tanpa nyeri' : ''].filter(Boolean).join(', ');
 };
 
@@ -170,7 +177,9 @@ export const tulisTemuan = (objective, key, t, lalu) => {
 export const nilaiPerubahan = (t, lalu) => {
   if (!t || !lalu) return null;
   if (t.jenis !== 'angka') {
-    const skor = (x) => (x.nilai ? (x.nilai === x.pasangan[0] ? 0 : 2) : 0) + (x.nyeri ? 1 : 0);
+    // Refleks: hilang lebih buruk dari menurun; ke atau dari "meningkat" tidak punya arah.
+    if (t.pasangan === REFLEKS && t.nilai !== lalu.nilai && [t.nilai, lalu.nilai].includes('meningkat') && ![t.nilai, lalu.nilai].includes('normal')) return { arah: 'netral', teks: 'Berubah' };
+    const skor = (x) => (x.nilai ? (x.nilai === x.pasangan[0] ? 0 : x.nilai === 'hilang' ? 3 : 2) : 0) + (x.nyeri ? 1 : 0);
     if ((t.nilai && !lalu.nilai) || (t.nyeri !== null && lalu.nyeri === null) || (lalu.nilai && !t.nilai)) return null;
     const d = skor(t) - skor(lalu);
     if (!d && t.derajat != null && lalu.derajat != null && t.derajat !== lalu.derajat) return t.derajat > lalu.derajat ? { arah: 'baik', teks: 'Membaik' } : { arah: 'buruk', teks: 'Memburuk' };
@@ -196,7 +205,7 @@ export const nilaiPerubahan = (t, lalu) => {
 /** Masih bermasalah di sesi lalu, jadi layak ditawarkan duluan. */
 export const masihBermasalah = (t) => (
   t.jenis === 'angka' ? !(t.skala5 && t.nilai >= 5) && !(/tonus/i.test(t.label) && t.nilai === 0)
-    : t.nyeri === true || (t.jenis === 'pilih' && t.nilai === t.pasangan[1])
+    : t.nyeri === true || (t.jenis === 'pilih' && t.nilai !== t.pasangan[0])
 );
 
 // ── Temuan tanpa angka: spasme, nyeri tekan, bengkak, kesemutan ──

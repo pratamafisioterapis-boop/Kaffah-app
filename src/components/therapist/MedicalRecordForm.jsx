@@ -47,7 +47,7 @@ import SubjectiveQuickFields from '@/components/therapist/SubjectiveQuickFields'
 import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri';
 import KartuDermatom from '@/components/therapist/petaNyeri/KartuDermatom';
 import { adaLokasi, tulisLokasi } from '@/lib/petaTubuh/titik';
-import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
+import { pisahDermatom, rabaLalu } from '@/lib/petaTubuh/dermatom';
 import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
 import { TemuanKolom, DialogAlasan } from '@/components/therapist/CekSoap';
@@ -1191,8 +1191,10 @@ if (isCreate) {
   const ringkas = isContinuing && isKaffahClinic && !postopSelected && !recordId;
   const tertutup = ringkas && !soapLengkap && !tambahan;
   const lalu = useMemo(() => keadaanLalu(ringkas ? rangkaian : []), [ringkas, rangkaian]);
+  const raba = useMemo(() => rabaLalu(ringkas ? rangkaian : []), [ringkas, rangkaian]);
   // NRS hari ini wajib di kunjungan lanjutan bila kunjungan lalu sudah mencatat NRS.
   const nrsDari = (r) => previousVas(r?.objective) ?? nrsFromSubjective(r?.subjective);
+  const riwayatNyeri = useMemo(() => (ringkas ? rangkaian.map((r) => ({ nyeri: nrsDari(r), tanggal: r.created_at })) : []), [ringkas, rangkaian]);
   const lastNrs = ringkas ? (rangkaian.map(nrsDari).find((n) => n !== null) ?? null) : nrsDari(latestRecord);
   const nrsRequired = isContinuing && !postopSelected && lastNrs !== null;
   const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
@@ -1576,6 +1578,8 @@ if (isCreate) {
                 isi={isiLanjutan}
                 onIsi={ubahIsi}
                 lalu={lalu}
+                raba={raba}
+                riwayatNyeri={riwayatNyeri}
                 nyeriLalu={lastNrs}
                 nyeriWajib={nrsRequired || nprsRule.required}
                 vitalsLine={vitalsLine}
