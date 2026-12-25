@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getClinicTimezone } from '@/lib/clinicTime';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -22,7 +23,7 @@ const formatDateTime = (iso) => {
   if (!iso) return null;
   try {
     return new Date(iso).toLocaleString('id-ID', {
-      timeZone: 'Asia/Jakarta',
+      timeZone: getClinicTimezone(),
       day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
     });
   } catch (_e) {
@@ -71,10 +72,9 @@ const GoogleSheetsSettings = () => {
       toast({ variant: 'destructive', title: 'Gagal Membuat Spreadsheet', description: error.message });
     } else {
       toast({
-        title: 'Berhasil',
-        description: data?.alreadyExists
-          ? 'Spreadsheet backup sudah ada sebelumnya.'
-          : 'Spreadsheet backup berhasil dibuat & data awal sudah disinkronkan.',
+        title: data?.alreadyExists
+          ? 'Spreadsheet backup sudah ada'
+          : 'Spreadsheet backup dibuat, data sudah disinkronkan',
       });
       await fetchAll();
     }
@@ -87,7 +87,7 @@ const GoogleSheetsSettings = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Sinkronisasi', description: error.message });
     } else {
-      toast({ title: 'Berhasil', description: 'Data terbaru sudah disinkronkan ke Google Sheets.' });
+      toast({ title: 'Data terbaru sudah disinkronkan ke Google Sheets.' });
     }
     await fetchAll();
     setSyncing(false);
@@ -99,7 +99,7 @@ const GoogleSheetsSettings = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: error.message });
     } else {
-      toast({ title: 'Tersimpan', description: 'Pengaturan backup Google Sheets berhasil disimpan.' });
+      toast({ title: 'Pengaturan backup Google Sheets berhasil disimpan.' });
       await fetchAll();
     }
     setSaving(false);
@@ -121,8 +121,7 @@ const GoogleSheetsSettings = () => {
           Backup Data ke Google Sheets
         </h2>
         <p className="text-slate-500 mt-1">
-          Simpan salinan data penting klinik ini (pasien, appointment, keuangan, rekam medis, dll) ke 1 Google Spreadsheet
-          dengan kolom yang rapi dan relevan &mdash; bukan data mentah. Berguna sebagai cadangan apabila terjadi masalah pada aplikasi.
+          Salinan data klinik ke satu Google Spreadsheet.
         </p>
       </div>
 
@@ -135,10 +134,7 @@ const GoogleSheetsSettings = () => {
           {!driveConnected && (
             <div className="bg-amber-50 border border-amber-200 rounded-app-sm p-4 text-sm text-amber-800 flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <span>
-                Hubungkan akun Google Drive Anda terlebih dahulu di tab <strong>Google Drive</strong> sebelum membuat
-                spreadsheet backup (memakai koneksi akun Google yang sama).
-              </span>
+              Hubungkan Google Drive dulu di tab Google Drive.
             </div>
           )}
 
@@ -146,7 +142,6 @@ const GoogleSheetsSettings = () => {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-base">Status Spreadsheet Backup</Label>
-                <p className="text-xs text-slate-500">Satu spreadsheet per klinik, berisi beberapa tab data.</p>
               </div>
               {hasSpreadsheet ? (
                 <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
@@ -196,7 +191,6 @@ const GoogleSheetsSettings = () => {
             <div className="bg-white p-4 rounded-app-sm border border-slate-200 space-y-4">
               <div>
                 <Label className="text-base">Data yang Disinkronkan</Label>
-                <p className="text-xs text-slate-500">Pilih data mana saja yang ingin dimasukkan ke spreadsheet.</p>
               </div>
 
               <div className="space-y-2">
@@ -221,7 +215,7 @@ const GoogleSheetsSettings = () => {
               <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                 <div>
                   <Label className="text-sm">Sinkronisasi Otomatis Harian</Label>
-                  <p className="text-xs text-slate-500">Sistem akan menyinkronkan data setiap malam secara otomatis.</p>
+                  <p className="text-xs text-slate-500">Disinkronkan otomatis setiap malam.</p>
                 </div>
                 <Switch checked={autoSyncEnabled} onCheckedChange={setAutoSyncEnabled} />
               </div>

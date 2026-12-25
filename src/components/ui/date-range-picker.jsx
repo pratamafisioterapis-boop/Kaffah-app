@@ -38,7 +38,7 @@ const buildPresets = () => {
 // Gaya tombol pemicu. `toolbar` = bar "PERIODE" di dashboard, `field` = pengganti
 // <Input type="date"> di form/filter, `dark` = untuk latar gelap.
 const TRIGGER_VARIANTS = {
-  toolbar: 'rounded-app-sm border border-app-border bg-white px-3 py-1.5 text-xs shadow-sm text-app-ink hover:border-app-accent/50',
+  toolbar: 'h-11 rounded-[14px] border border-app-border bg-white px-4 text-sm shadow-sm text-app-ink hover:border-app-accent/50',
   field: 'h-10 rounded-md border border-input bg-white px-3 text-sm text-slate-800 hover:border-app-accent/50',
   dark: 'h-10 rounded-md border border-white/10 bg-white/[0.06] px-3 text-sm text-white hover:bg-white/10',
 };
@@ -112,7 +112,7 @@ const DateRangePicker = ({
           )}
         >
           {isToolbar && label ? (
-            <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-app-accent">{label}</span>
+            <span className="shrink-0 text-[13px] font-semibold text-app-accent">{label}</span>
           ) : (
             <CalendarRange className="h-4 w-4 shrink-0 text-app-accent" />
           )}
@@ -125,7 +125,8 @@ const DateRangePicker = ({
       <PopoverContent
         align={align}
         sideOffset={8}
-        className="w-auto max-w-[calc(100vw-1rem)] overflow-hidden rounded-2xl border-app-border bg-white p-0 text-app-ink shadow-xl"
+        collisionPadding={8}
+        className="w-auto max-w-[calc(100vw-1rem)] max-h-[var(--radix-popover-content-available-height)] overflow-x-hidden overflow-y-auto rounded-2xl border-app-border bg-white p-0 text-app-ink shadow-xl"
       >
         <div className="flex flex-col md:flex-row">
           <div className="flex gap-1.5 overflow-x-auto border-b border-app-border bg-slate-50/70 p-2.5 [scrollbar-width:none] md:w-44 md:flex-col md:gap-1 md:overflow-visible md:border-b-0 md:border-r md:bg-transparent md:p-3 [&::-webkit-scrollbar]:hidden">

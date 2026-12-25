@@ -110,7 +110,7 @@ const DailyRecapsDetailModal = ({
 
   const handleTimeClick = async (recap) => {
     if (recap.is_virtual) {
-        toast({ title: "Action Required", description: "Virtual appointments cannot be started from detail view yet. Please use Daily Recaps main view." });
+        toast({ title: "Perlu tindakan", description: "Virtual appointments cannot be started from detail view yet. Please use Daily Recaps main view." });
         return;
     }
     
@@ -132,7 +132,7 @@ const { error } = await setDailyRecapStartTime(recap.id, timeString);
   fetchRecaps();
 }, 300);
     } catch (error) {
-        toast({ variant: "destructive", title: "Failed", description: error.message });
+        toast({ variant: "destructive", title: "Gagal", description: error.message });
     } finally {
         setActionLoadingId(null);
     }

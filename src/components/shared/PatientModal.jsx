@@ -1,4 +1,6 @@
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
+import { InfoTip } from '@/components/ui/info-tip';
+import { searchPatientsWith } from '@/lib/patientSearch';
 import React, { useState, useEffect } from 'react';
 import { 
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription 
@@ -18,6 +20,7 @@ import DatePicker from '@/components/DatePicker';
 import {
     generateNextRM,
     generateNickname,
+    isCustomNickname,
     parseBirthDate,
     formatBirthDateDisplay,
     calculateAge
@@ -39,7 +42,31 @@ import { id } from 'date-fns/locale';
 const RELIGION_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'];
 const MAX_KTP_SIZE = 5 * 1024 * 1024;
 
-const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess }) => {
+// Pemilik nomor HP pasien. phone_owner_mode: '' = belum dipastikan, 'self' = dipastikan nomor pasien sendiri
+// (disimpan phone_owner_relation = 'sendiri'), 'family' = nomor milik keluarga. Hubungan = pemilik nomor terhadap pasien.
+const EMPTY_PHONE_OWNER = { phone_owner_mode: '', phone_owner_name: '', phone_owner_relation: '', phone_owner_title: 'Kak' };
+const phoneOwnerModeOf = (p) => (p?.phone_owner_name ? 'family' : (p?.phone_owner_relation === 'sendiri' ? 'self' : ''));
+const PHONE_OWNER_RELATIONS = [
+    { value: 'anak', label: 'Anak pasien' },
+    { value: 'menantu', label: 'Menantu pasien' },
+    { value: 'suami', label: 'Suami pasien' },
+    { value: 'istri', label: 'Istri pasien' },
+    { value: 'orang_tua', label: 'Orang tua pasien' },
+    { value: 'mertua', label: 'Mertua pasien' },
+    { value: 'saudara', label: 'Saudara pasien' },
+    { value: 'cucu', label: 'Cucu pasien' },
+    { value: 'lainnya', label: 'Lainnya' },
+];
+const PHONE_OWNER_DEFAULT_TITLE = { anak: 'Kak', saudara: 'Kak', cucu: 'Kak', suami: 'Bapak', istri: 'Ibu' };
+
+// Bagian bawah formulir (di luar layar) dipasang sesudah panel tampil, supaya modal langsung muncul.
+const Nanti = ({ children }) => {
+    const [ada, setAda] = useState(false);
+    useEffect(() => { const t = setTimeout(() => React.startTransition(() => setAda(true)), 120); return () => clearTimeout(t); }, []);
+    return ada ? children : <div aria-hidden="true" style={{ height: 900 }} />;
+};
+
+const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess, prefill = null }) => {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     const [fetchingRM, setFetchingRM] = useState(false);
@@ -62,7 +89,8 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         religion: '',
         additional_info_option_id: '',
         status: 'aktif',
-        referred_by_patient_id: null
+        referred_by_patient_id: null,
+        ...EMPTY_PHONE_OWNER
     });
 
     // KTP: file baru yang dipilih, path KTP tersimpan, dan URL preview-nya
@@ -119,14 +147,16 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         const handle = setTimeout(async () => {
             setReferrerSearching(true);
             try {
-                let query = supabase
-                    .from('patients')
-                    .select('id, full_name, nickname, phone, medical_record_number')
-                    .or(`full_name.ilike.%${q}%,phone.ilike.%${q}%,medical_record_number.ilike.%${q}%`)
-                    .eq('status', 'aktif')
-                    .limit(8);
-                if (mode === 'edit' && patient?.id) query = query.neq('id', patient.id);
-                const { data, error } = await query;
+                const { data, error } = await searchPatientsWith(referrerQuery, (orFilter) => {
+                    let query = supabase
+                        .from('patients')
+                        .select('id, full_name, nickname, phone, medical_record_number')
+                        .or(orFilter)
+                        .eq('status', 'aktif')
+                        .limit(8);
+                    if (mode === 'edit' && patient?.id) query = query.neq('id', patient.id);
+                    return query;
+                });
                 if (!error) setReferrerResults(data || []);
             } catch (err) {
                 console.error('Referrer search failed:', err);
@@ -154,7 +184,8 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         if (isOpen) {
             setErrors({});
             setShowDeleteConfirm(false);
-            setNicknameManuallyEdited(false);
+            // Panggilan yang bukan hasil otomatis dianggap diisi admin: jangan disusun ulang saat form dibuka.
+            setNicknameManuallyEdited(mode === 'edit' && isCustomNickname(patient));
             setKtpFile(null);
             setKtpPath(mode === 'edit' && patient ? (patient.ktp_photo_path || null) : null);
             fetchOptions();
@@ -176,7 +207,11 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     religion: patient.religion || '',
                     additional_info_option_id: patient.additional_info_option_id || '',
                     status: patient.status || 'aktif',
-                    referred_by_patient_id: patient.referred_by_patient_id || null
+                    referred_by_patient_id: patient.referred_by_patient_id || null,
+                    phone_owner_mode: phoneOwnerModeOf(patient),
+                    phone_owner_name: patient.phone_owner_name || '',
+                    phone_owner_relation: patient.phone_owner_name ? (patient.phone_owner_relation || '') : '',
+                    phone_owner_title: patient.phone_owner_title || 'Kak'
                 });
 
                 if (patient.referred_by_patient_id) {
@@ -193,19 +228,20 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 // Initialize for add
                 setFormData({
                     medical_record_number: 'Loading...',
-                    full_name: '',
+                    full_name: prefill?.full_name || '',
                     nickname: '',
                     birth_date_display: '',
                     birth_date_iso: '',
                     gender: '',
-                    phone: '',
+                    phone: prefill?.phone || '',
                     nik: '',
                     address: '',
                     occupation: '',
                     religion: '',
                     additional_info_option_id: '',
                     status: 'aktif',
-                    referred_by_patient_id: null
+                    referred_by_patient_id: null,
+                    ...EMPTY_PHONE_OWNER
                 });
                 setSelectedReferrer(null);
                 setReferrerQuery('');
@@ -333,6 +369,10 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
 
         if (!formData.gender) newErrors.gender = "Jenis kelamin wajib dipilih";
         if (!formData.phone.trim()) newErrors.phone = "Nomor HP wajib diisi";
+        if (formData.phone_owner_mode === 'family') {
+            if (!formData.phone_owner_name.trim()) newErrors.phone_owner_name = "Nama pemilik nomor wajib diisi";
+            if (!formData.phone_owner_relation) newErrors.phone_owner_relation = "Hubungan wajib dipilih";
+        }
 
         if (mode === 'add') {
             if (fetchingRM) {
@@ -358,6 +398,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
 
         setLoading(true);
         let uploadedPath = null;
+        let createdPatient = null;
         try {
             // Upload KTP baru (bucket privat, folder per klinik)
             if (ktpFile) {
@@ -385,11 +426,27 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                 address: formData.address,
                 occupation: formData.occupation.trim() || null,
                 religion: formData.religion || null,
-                additional_info_option_id: formData.additional_info_option_id || null,
+                additional_info_option_id: (formData.additional_info_option_id && formData.additional_info_option_id !== 'none') ? formData.additional_info_option_id : null,
                 status: formData.status,
                 nickname_custom: true,
                 referred_by_patient_id: formData.referred_by_patient_id || null
             };
+
+            // Pemilik nomor HP: dikirim bila dipastikan (pasien sendiri / keluarga), atau bila sebelumnya pernah diisi
+            // (supaya bisa dikosongkan lagi).
+            if (formData.phone_owner_mode === 'family') {
+                payload.phone_owner_name = formData.phone_owner_name.trim();
+                payload.phone_owner_relation = formData.phone_owner_relation;
+                payload.phone_owner_title = formData.phone_owner_title || 'Kak';
+            } else if (formData.phone_owner_mode === 'self') {
+                payload.phone_owner_name = null;
+                payload.phone_owner_relation = 'sendiri';
+                payload.phone_owner_title = null;
+            } else if (mode === 'edit' && (patient?.phone_owner_name || patient?.phone_owner_relation)) {
+                payload.phone_owner_name = null;
+                payload.phone_owner_relation = null;
+                payload.phone_owner_title = null;
+            }
 
             // Kolom KTP hanya dikirim bila berubah, supaya data lama tidak tertimpa
             const originalKtpPath = mode === 'edit' ? (patient?.ktp_photo_path || null) : null;
@@ -399,19 +456,26 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
             }
 
             if (mode === 'add') {
-                const { error } = await createPatient(payload);
+                const { data: created, error } = await createPatient(payload);
                 if (error) throw error;
-                toast({ title: "Berhasil", description: "Data pasien baru berhasil disimpan." });
+                createdPatient = created;
+                toast({ title: 'Data pasien baru berhasil disimpan.' });
             } else {
+                // Panggilan hanya dikirim bila diubah di form ini, supaya form dengan data lama
+                // tidak menimpa panggilan yang baru saja diisi di tempat lain.
+                if (payload.nickname === (patient.nickname || '')) {
+                    delete payload.nickname;
+                    delete payload.nickname_custom;
+                }
                 const { error } = await updatePatient(patient.id, payload);
                 if (error) throw error;
-                toast({ title: "Berhasil", description: "Data pasien berhasil diperbarui." });
+                toast({ title: 'Data pasien berhasil diperbarui.' });
             }
             // Hapus file KTP lama yang sudah diganti/dihapus
             if (originalKtpPath && originalKtpPath !== finalKtpPath) {
                 await supabase.storage.from('patient-ktp').remove([originalKtpPath]);
             }
-            onSuccess();
+            await onSuccess(createdPatient);
             onClose();
         } catch (error) {
             console.error("Save error:", error);
@@ -433,7 +497,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
         try {
             const { error } = await deletePatient(patient.id);
             if (error) throw error;
-            toast({ title: "Berhasil", description: "Data pasien berhasil dihapus." });
+            toast({ title: 'Data pasien berhasil dihapus.' });
             onSuccess();
             onClose();
         } catch (error) {
@@ -465,7 +529,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                     <DialogHeader>
                         <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 pr-6">{mode === 'add' ? 'Tambah Pasien Baru' : 'Edit Data Pasien'}</DialogTitle>
                         <DialogDescription className="text-xs sm:text-sm text-slate-500">
-                            Lengkapi informasi pasien di bawah ini. Field dengan tanda (*) wajib diisi.
+                            Tanda * wajib diisi.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -615,6 +679,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                         </div>
                     </div>
 
+                    <Nanti><div className="space-y-5">
                     {/* Row 4: Phone & NIK */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -639,6 +704,88 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                                 placeholder="16 digit NIK"
                             />
                         </div>
+                    </div>
+
+                    {/* Row 4b: Pemilik nomor HP (nomor milik keluarga yang mendaftarkan, bukan pasien sendiri) */}
+                    <div className="space-y-3 rounded-app border border-slate-200 p-3">
+                        <div className="flex items-center gap-1.5">
+                            <Label className="text-sm font-medium text-slate-700">Pemilik Nomor HP</Label>
+                            <InfoTip>Pilih "Keluarga" bila nomor milik keluarga, agar agent menyapa pemilik nomor. Tekan lagi untuk mengosongkan.</InfoTip>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={formData.phone_owner_mode === 'self' ? 'default' : 'outline'}
+                                onClick={() => handleValueChange('phone_owner_mode', formData.phone_owner_mode === 'self' ? '' : 'self')}
+                            >
+                                Pasien sendiri
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={formData.phone_owner_mode === 'family' ? 'default' : 'outline'}
+                                onClick={() => handleValueChange('phone_owner_mode', formData.phone_owner_mode === 'family' ? '' : 'family')}
+                            >
+                                Keluarga
+                            </Button>
+                        </div>
+                        {formData.phone_owner_mode === '' && (
+                            <p className="text-xs text-amber-600">Agent akan bertanya sekali siapa yang chat.</p>
+                        )}
+                        {formData.phone_owner_mode === 'family' && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="space-y-2">
+                                    <Label htmlFor="phone_owner_name" className="text-sm font-medium text-slate-700">Nama Pemilik Nomor <span className="text-red-500">*</span></Label>
+                                    <Input
+                                        id="phone_owner_name"
+                                        name="phone_owner_name"
+                                        value={formData.phone_owner_name}
+                                        onChange={handleInputChange}
+                                        placeholder="mis. Dewi"
+                                        className={cn(errors.phone_owner_name ? "border-red-500 focus:ring-red-200" : "")}
+                                    />
+                                    {errors.phone_owner_name && <span className="text-xs text-red-500 font-medium">{errors.phone_owner_name}</span>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-slate-700">Hubungan dengan Pasien <span className="text-red-500">*</span></Label>
+                                    <Select
+                                        value={formData.phone_owner_relation}
+                                        onValueChange={(val) => {
+                                            handleValueChange('phone_owner_relation', val);
+                                            const title = PHONE_OWNER_DEFAULT_TITLE[val];
+                                            if (title) handleValueChange('phone_owner_title', title);
+                                        }}
+                                    >
+                                        <SelectTrigger className={cn("border-slate-300", errors.phone_owner_relation ? "border-red-500" : "")}>
+                                            <SelectValue placeholder="Pilih hubungan..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {PHONE_OWNER_RELATIONS.map(r => (
+                                                <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.phone_owner_relation && <span className="text-xs text-red-500 font-medium">{errors.phone_owner_relation}</span>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-slate-700">Sapaan di WhatsApp</Label>
+                                    <Select
+                                        value={formData.phone_owner_title}
+                                        onValueChange={(val) => handleValueChange('phone_owner_title', val)}
+                                    >
+                                        <SelectTrigger className="border-slate-300">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {['Kak', 'Ibu', 'Bapak'].map(t => (
+                                                <SelectItem key={t} value={t}>{t}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Row 5: Info Tambahan */}
@@ -732,7 +879,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                             </button>
                         )}
                         <p className="text-xs text-slate-500">
-                            Jika pasien ini direferensikan oleh pasien lama, cari &amp; pilih nama pasien tersebut agar reward WhatsApp otomatis terkirim ke pasien lama saat terapi pertama pasien ini selesai.
+                            Pasien lama mendapat reward setelah terapi pertama selesai.
                         </p>
                     </div>
 
@@ -814,6 +961,7 @@ const PatientModal = ({ isOpen, onClose, patient = null, mode = 'add', onSuccess
                         )}
                         <input id="ktp" type="file" accept="image/*" className="hidden" onChange={handleKtpChange} />
                     </div>
+                    </div></Nanti>
                 </div>
 
                 <div className="sticky bottom-0 shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 bg-white sm:bg-slate-50/50">

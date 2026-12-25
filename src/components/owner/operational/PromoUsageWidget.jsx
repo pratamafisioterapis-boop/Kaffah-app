@@ -13,14 +13,14 @@ import FinanceTile, { TileLoading } from '@/components/owner/finance/FinanceTile
 const UNCATEGORIZED_LABEL = 'Tanpa Kategori';
 
 const COLOR_PALETTE = [
-  { color: '#f59e0b', bg: 'bg-amber-50',   text: 'text-amber-600'   },
-  { color: '#6366f1', bg: 'bg-indigo-50',  text: 'text-indigo-600'  },
-  { color: '#10b981', bg: 'bg-emerald-50', text: 'text-emerald-600' },
-  { color: '#ec4899', bg: 'bg-pink-50',    text: 'text-pink-600'    },
-  { color: '#06b6d4', bg: 'bg-cyan-50',    text: 'text-cyan-600'    },
-  { color: '#8b5cf6', bg: 'bg-violet-50',  text: 'text-violet-600'  },
-  { color: '#f43f5e', bg: 'bg-rose-50',    text: 'text-rose-600'    },
-  { color: '#84cc16', bg: 'bg-lime-50',    text: 'text-lime-600'    },
+  { color: '#0071e3', bg: 'bg-blue-50', text: 'text-blue-600'   },
+  { color: '#5eb5ff', bg: 'bg-blue-50', text: 'text-blue-600'  },
+  { color: '#0b3d75', bg: 'bg-blue-50', text: 'text-blue-500' },
+  { color: '#94a3b8', bg: 'bg-blue-100', text: 'text-blue-900'    },
+  { color: '#2f8ff0', bg: 'bg-blue-50', text: 'text-blue-600'    },
+  { color: '#475569', bg: 'bg-slate-100', text: 'text-slate-600'  },
+  { color: '#b5d7ff', bg: 'bg-blue-50', text: 'text-blue-700'    },
+  { color: '#cbd5e1', bg: 'bg-slate-100', text: 'text-slate-500'    },
 ];
 
 const PromoUsageWidget = ({ dateRange, className }) => {
@@ -73,7 +73,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
           .sort((a, b) => b.count - a.count);
       });
 
-      toast({ title: 'Jenis diskon disimpan', description: `Sesi ditandai sebagai "${label}".` });
+      toast({ title: 'Jenis diskon disimpan' });
     } catch (err) {
       console.error('handleAssignDiscountLabel error:', err);
       toast({ title: 'Gagal menyimpan', description: 'Tidak dapat menyimpan jenis diskon. Coba lagi.', variant: 'destructive' });
@@ -183,7 +183,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
   const maxCount = data[0]?.count || 1;
 
   return (
-    <FinanceTile tone="warn" icon={Tag} title="Sesi Promo" className={className}>
+    <FinanceTile tone="acc" icon={Tag} title="Sesi Promo" className={className}>
       {loading ? (
         <TileLoading className="py-14" />
       ) : (
@@ -254,7 +254,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
                 Sesi Tanpa Kategori Diskon
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                {uncategorizedRecaps.length} sesi punya diskon tapi belum diisi "Jenis Diskon"-nya. Buka rekap harian pasien ini untuk melengkapi kategorinya.
+                {uncategorizedRecaps.length} sesi belum diisi Jenis Diskon.
               </DialogDescription>
               <DialogClose className="absolute right-4 top-4 before:absolute before:-inset-2 before:content-[''] rounded-full p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-600 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300">
                 <X className="w-4 h-4" />
@@ -285,7 +285,7 @@ const PromoUsageWidget = ({ dateRange, className }) => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <SearchableSelect
+                    <SearchableSelect aria-label="Jenis diskon"
                       options={discountOptions}
                       value=""
                       onChange={(val) => handleAssignDiscountLabel(r.id, val)}

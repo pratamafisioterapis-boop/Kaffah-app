@@ -14,7 +14,7 @@ import {
   setDailyRecapEndTime,
   getAllRecapOptions
 } from '@/lib/api';
-import { cn } from '@/lib/utils';
+import { cn, buildRecapOptionsMap, resolveRecapServiceLabel } from '@/lib/utils';
 import { 
   formatDateIndonesian, 
   formatTime, 
@@ -123,10 +123,7 @@ const DailyRecap = ({ hideControls = false }) => {
     const fetchOptions = async () => {
       const { data, error } = await getAllRecapOptions();
       if (data && !error) {
-        const mapping = {};
-        data.forEach(opt => {
-          mapping[opt.id] = opt.label;
-        });
+        const mapping = buildRecapOptionsMap(data);
         setOptionsMap(mapping);
       }
     };
@@ -221,7 +218,7 @@ const DailyRecap = ({ hideControls = false }) => {
       }
     } catch (err) { 
       console.error("❌ Error fetching recaps:", err);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
     } finally { 
       if (isMounted.current) setLoadingRecaps(false); 
     }
@@ -276,7 +273,7 @@ const DailyRecap = ({ hideControls = false }) => {
       }
     } catch (e) {
       console.error("[UI] Exception in handleStartRecap:", e);
-      toast({ variant: "destructive", title: "Error", description: e.message });
+      toast({ variant: "destructive", title: "Gagal", description: e.message });
     } finally { 
       setActionLoadingId(null); 
     }
@@ -318,7 +315,7 @@ const DailyRecap = ({ hideControls = false }) => {
   } catch (e) {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: e.message
     });
   } finally {
@@ -451,7 +448,7 @@ const getPremiumPastelBadge = (text) => {
             </div>
           ) : (
             recaps.map((recap, idx) => {
-              const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+              const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
               const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
               const packageLabel = recap.package_type || '-';
 
@@ -567,7 +564,7 @@ const getPremiumPastelBadge = (text) => {
                  </div>
                </td></tr> :
                recaps.map((recap, idx) => {
-                 const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+                 const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
                  const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
                  const packageLabel = recap.package_type || '-';
                  

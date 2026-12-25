@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Label } from '@/components/ui/label';
+import { tzLabel } from '@/lib/clinicTime';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   Calendar, User, Phone, MapPin, Search, 
@@ -73,7 +75,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
       if (data) setSchedules(data);
     } catch (error) {
       console.error("Failed to load schedules", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat jadwal terapis." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat jadwal terapis." });
     } finally {
       setLoading(false);
     }
@@ -211,7 +213,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
        const errorMsg = error.message || "Terjadi kesalahan sistem.";
        
        if (error.code === 'PGRST203') {
-           toast({ variant: "destructive", title: "System Error", description: "Konflik fungsi database (PGRST203). Hubungi admin." });
+           toast({ variant: "destructive", title: "Galat sistem", description: "Konflik fungsi database (PGRST203). Hubungi admin." });
        } else if (errorMsg.includes('Slot sudah di-booking') || error.code === 'P0001') {
            toast({ variant: "destructive", title: "Jadwal Bentrok", description: "Slot waktu ini sudah terisi. Silakan pilih waktu lain." });
        } else {
@@ -227,7 +229,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
     return patients.map(p => ({
       value: p.id,
       label: `${p.full_name} (${p.medical_record_number})`,
-      description: p.phone || 'No phone'
+      description: p.phone || 'Tanpa nomor HP'
     }));
   }, [patients]);
 
@@ -237,7 +239,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-<div className="grid md:grid-cols-2 gap-6">
+<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Left: Date & Slot Selection */}
           <div className="space-y-6">
              <Card>
@@ -265,7 +267,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
              </Card>
 
              <Card>
-               <CardHeader><CardTitle className="text-sm">2. Pilih Slot Waktu (WIB)</CardTitle></CardHeader>
+               <CardHeader><CardTitle className="text-sm">2. Pilih Slot Waktu ({tzLabel()})</CardTitle></CardHeader>
                <CardContent>
                   {/* TASK 5: Leave Error State */}
                   {leaveStatus?.isOnLeave ? (
@@ -273,8 +275,7 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
                          <CalendarOff className="w-8 h-8 text-amber-400 mx-auto mb-2" />
                          <p className="text-amber-800 font-semibold">Anda Sedang Cuti</p>
                          <p className="text-xs text-amber-600 px-4 mt-1">
-                             Tidak bisa menerima appointment pada tanggal ini.
-                             <br/>Cuti sampai: {format(new Date(leaveStatus.endDate), 'd MMM yyyy')}
+                             Cuti sampai {format(new Date(leaveStatus.endDate), 'd MMM yyyy')}. Tidak bisa menerima appointment.
                          </p>
                      </div>
                   ) : availableSlots.length === 0 ? (
@@ -348,36 +349,48 @@ const TherapistAppointmentScheduler = ({ therapist }) => {
                         />
                         {patients.length === 0 && !patientsLoading && (
                            <p className="text-xs text-red-500 mt-1">
-                             Gagal memuat daftar pasien. Coba reload.
+                             Gagal memuat pasien. Muat ulang.
                            </p>
                         )}
                      </div>
                   ) : (
                      <div className="space-y-3">
-                        <Input 
-                          placeholder="Nama Lengkap" 
-                          value={guestData.name}
-                          onChange={e => setGuestData({...guestData, name: e.target.value})}
-                          disabled={!!leaveStatus?.isOnLeave}
-                        />
-                        <Input 
-                          placeholder="Nomor HP/WA" 
-                          value={guestData.phone}
-                          onChange={e => setGuestData({...guestData, phone: e.target.value})}
-                          disabled={!!leaveStatus?.isOnLeave}
-                        />
-                        <Input 
-                          placeholder="Alamat" 
-                          value={guestData.address}
-                          onChange={e => setGuestData({...guestData, address: e.target.value})}
-                          disabled={!!leaveStatus?.isOnLeave}
-                        />
-                        <Textarea 
-                          placeholder="Keluhan Utama" 
-                          value={guestData.complaint}
-                          onChange={e => setGuestData({...guestData, complaint: e.target.value})}
-                          disabled={!!leaveStatus?.isOnLeave}
-                        />
+                        <div className="space-y-1">
+                          <Label htmlFor="guest-name">Nama Lengkap</Label>
+                          <Input
+                            id="guest-name"
+                            value={guestData.name}
+                            onChange={e => setGuestData({...guestData, name: e.target.value})}
+                            disabled={!!leaveStatus?.isOnLeave}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="guest-phone">Nomor HP/WA</Label>
+                          <Input
+                            id="guest-phone"
+                            value={guestData.phone}
+                            onChange={e => setGuestData({...guestData, phone: e.target.value})}
+                            disabled={!!leaveStatus?.isOnLeave}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="guest-address">Alamat</Label>
+                          <Input
+                            id="guest-address"
+                            value={guestData.address}
+                            onChange={e => setGuestData({...guestData, address: e.target.value})}
+                            disabled={!!leaveStatus?.isOnLeave}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="guest-complaint">Keluhan Utama</Label>
+                          <Textarea
+                            id="guest-complaint"
+                            value={guestData.complaint}
+                            onChange={e => setGuestData({...guestData, complaint: e.target.value})}
+                            disabled={!!leaveStatus?.isOnLeave}
+                          />
+                        </div>
                      </div>
                   )}
 

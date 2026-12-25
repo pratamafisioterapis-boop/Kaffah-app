@@ -67,7 +67,7 @@ const NationalHolidayManager = () => {
         <div>
           <h3 className="text-base font-bold text-slate-800">Hari Libur Nasional</h3>
           <p className="text-xs text-slate-500">
-            Hari libur nasional yang jatuh di hari <b>Minggu</b> membuat terapis tidak mendapat jatah libur mingguan (<b>Senin / Selasa</b>) setelahnya (otomatis tetap masuk).
+            Libur nasional di hari <b>Minggu</b> menghapus jatah libur mingguan berikutnya.
           </p>
         </div>
       </div>
@@ -97,11 +97,11 @@ const NationalHolidayManager = () => {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-slate-800 break-words sm:truncate">{h.name}</p>
                 <p className="text-xs text-slate-500">{format(parseISO(h.holiday_date), 'EEEE, d MMMM yyyy', { locale: idLocale })}</p>
+                {isSunday(h.holiday_date) && (
+                  <Badge variant="outline" className="mt-1 text-xs border-rose-200 text-rose-700 bg-rose-50">Minggu · tanpa jatah libur Senin/Selasa</Badge>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {isSunday(h.holiday_date) && (
-                  <Badge variant="outline" className="text-xs border-rose-200 text-rose-700 bg-rose-50">Minggu · tanpa jatah libur Senin/Selasa</Badge>
-                )}
                 <Button variant="ghost" size="icon" onClick={() => handleDelete(h)} aria-label={`Hapus ${h.name}`}>
                   <Trash2 className="w-4 h-4 text-red-500" />
                 </Button>

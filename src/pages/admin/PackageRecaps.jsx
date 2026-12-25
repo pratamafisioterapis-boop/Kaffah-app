@@ -1,7 +1,8 @@
+import BilahHalaman from '@/components/shared/BilahHalaman';
 import React, { useState, useEffect } from 'react';
 import { 
     Search, Package, Clock, CheckCircle, 
-    AlertTriangle, Loader2, Filter, ChevronLeft, ChevronRight, Plus, Receipt
+    AlertTriangle, Loader2, Filter, ArrowUp, ArrowDown, ArrowUpDown, ChevronLeft, ChevronRight, Plus, Receipt
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,29 @@ import { isRenewalEnabled, getRenewalTerms } from '@/lib/packageRenewalTerms';
 import RenewPackageDialog from '@/components/admin/RenewPackageDialog';
 import PackagePaymentReceiptModal from '@/components/admin/PackagePaymentReceiptModal';
 
+const SortableTh = ({ label, sortKey, sort, onSort }) => {
+    const active = sort.key === sortKey;
+    const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+    return (
+        <th
+            className="px-4 py-3 text-center"
+            aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+        >
+            <button
+                type="button"
+                onClick={() => onSort(sortKey)}
+                className={cn(
+                    "inline-flex items-center gap-1.5 font-semibold hover:text-slate-900 transition-colors",
+                    active && "text-slate-900"
+                )}
+            >
+                {label}
+                <Icon className={cn("h-3.5 w-3.5", !active && "opacity-40")} />
+            </button>
+        </th>
+    );
+};
+
 // Shared Logic Component
 export const PackageRecapsContent = () => {
     const { toast } = useToast();
@@ -41,6 +65,14 @@ export const PackageRecapsContent = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // all, aktif, pending, expired, selesai
+
+    // Sorting (null = urutan default)
+    const [sort, setSort] = useState({ key: null, dir: 'asc' });
+    const toggleSort = (key) => setSort((prev) => {
+        if (prev.key !== key) return { key, dir: 'asc' };
+        if (prev.dir === 'asc') return { key, dir: 'desc' };
+        return { key: null, dir: 'asc' };
+    });
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -59,7 +91,7 @@ export const PackageRecapsContent = () => {
     useEffect(() => {
         // Reset to first page whenever filters change
         setCurrentPage(1);
-    }, [searchTerm, statusFilter, itemsPerPage]);
+    }, [searchTerm, statusFilter, itemsPerPage, sort]);
 
     const fetchPackages = async () => {
         setIsLoading(true);
@@ -87,7 +119,7 @@ export const PackageRecapsContent = () => {
             }
         } catch (error) {
             console.error("Error fetching packages:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat data paket." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data paket." });
         } finally {
             setIsLoading(false);
         }
@@ -209,8 +241,32 @@ export const PackageRecapsContent = () => {
              return dateB - dateA; // Newest first
         });
 
+        if (sort.key) {
+            const ts = (v) => (v ? new Date(v).getTime() : NaN);
+            const getVal = (p) => {
+                switch (sort.key) {
+                    case 'name': return (p.patients?.full_name || '').toLowerCase();
+                    case 'package': return (p.package_name || '').toLowerCase();
+                    case 'start': return ts(p.start_date);
+                    case 'end': return ts(p.extended_until || p.end_date);
+                    default: return '';
+                }
+            };
+            const mult = sort.dir === 'asc' ? 1 : -1;
+            result.sort((a, b) => {
+                const va = getVal(a), vb = getVal(b);
+                const missA = va === '' || Number.isNaN(va);
+                const missB = vb === '' || Number.isNaN(vb);
+                if (missA && missB) return 0;
+                if (missA) return 1; // data kosong selalu di bawah
+                if (missB) return -1;
+                if (typeof va === 'string') return va.localeCompare(vb, 'id', { numeric: true, sensitivity: 'base' }) * mult;
+                return (va - vb) * mult;
+            });
+        }
+
         return result;
-    }, [packages, searchTerm, statusFilter]);
+    }, [packages, searchTerm, statusFilter, sort]);
 
     // Pagination Logic
     const totalPages = Math.max(1, Math.ceil(filteredAndSortedPackages.length / itemsPerPage));
@@ -340,85 +396,14 @@ export const PackageRecapsContent = () => {
 
     return (
         <div className="space-y-6">
-            <PageHero image="/hero/clinara-package-hero.webp" title="Rekap" highlight="Paket" description="Kelola status dan riwayat paket pasien." />
+            <PageHero image="/hero/clinara-package-hero.webp" title="Rekap" highlight="Paket" />
 
-            {renewalOn && (
-                <div className="flex justify-end">
-                    <Button onClick={() => setRenewOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" /> {terms.action}
-                    </Button>
-                </div>
-            )}
+            <BilahHalaman
+                cari={{ label: 'Cari pasien', nilai: searchTerm, onUbah: setSearchTerm }}
+                saring={[{ label: 'Status paket', nilai: statusFilter, awal: 'all', onUbah: setStatusFilter, pilihan: [{ nilai: 'all', label: 'Semua', jumlah: counts.all }, { nilai: 'aktif', label: 'Aktif', jumlah: counts.aktif }, { nilai: 'pending', label: 'Pending / Belum Dimulai', jumlah: counts.pending }, { nilai: 'expired', label: 'Expired', jumlah: counts.expired }, { nilai: 'selesai', label: 'Selesai', jumlah: counts.selesai }] }]}
+                utama={renewalOn ? { label: terms.action, onClick: () => setRenewOpen(true) } : null}
+            />
 
-
-            {/* Restructured Filter Section */}
-            <div className="bg-white p-4 sm:p-5 rounded-app border border-slate-200 shadow-sm">
-                <div className="flex flex-col gap-3 sm:gap-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6">
-                        {/* Search Input */}
-                        <div className="space-y-1.5 sm:space-y-2">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Cari Pasien</Label>
-                            <div className="relative">
-                                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                                <Input
-                                    placeholder="Ketik nama pasien..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="pl-9 h-9 sm:h-10 py-2 sm:py-2.5 bg-slate-50 border-slate-300 focus:ring-2 focus:ring-app-accent-bright rounded-app-sm shadow-sm"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Status Dropdown */}
-                        <div className="space-y-1.5 sm:space-y-2">
-                            <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Filter Status</Label>
-                            <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                <SelectTrigger className="h-9 sm:h-10 py-2 sm:py-2 bg-slate-50 border-slate-300 focus:ring-2 focus:ring-app-accent-bright rounded-app-sm shadow-sm">
-                                    <SelectValue placeholder="Pilih Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">
-                                        <div className="flex items-center gap-2">
-                                            <Package className="w-4 h-4 text-slate-500" />
-                                            <span>Semua</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.all}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="aktif">
-                                        <div className="flex items-center gap-2">
-                                            <CheckCircle className="w-4 h-4 text-green-500" />
-                                            <span>Aktif</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.aktif}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="pending">
-                                        <div className="flex items-center gap-2">
-                                            <Clock className="w-4 h-4 text-app-accent-bright" />
-                                            <span>Pending / Belum Dimulai</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.pending}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="expired">
-                                        <div className="flex items-center gap-2">
-                                            <AlertTriangle className="w-4 h-4 text-red-500" />
-                                            <span>Expired</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.expired}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                    <SelectItem value="selesai">
-                                        <div className="flex items-center gap-2">
-                                            <CheckCircle className="w-4 h-4 text-slate-500" />
-                                            <span>Selesai</span>
-                                            <Badge variant="secondary" className="ml-auto text-xs h-5 px-1.5">{counts.selesai}</Badge>
-                                        </div>
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
             {/* CARD LAYOUT PWA */}
             <div className="sm:hidden space-y-3">
                     {isLoading ? (
@@ -491,12 +476,12 @@ export const PackageRecapsContent = () => {
                     <table className="w-full text-sm text-left">
                         <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
                             <tr>
-                                <th className="px-4 py-3 text-center">Nama Pasien</th>
-                                <th className="px-4 py-3 text-center">Jenis Paket</th>
+                                <SortableTh label="Nama Pasien" sortKey="name" sort={sort} onSort={toggleSort} />
+                                <SortableTh label="Jenis Paket" sortKey="package" sort={sort} onSort={toggleSort} />
                                 <th className="px-4 py-3 text-center">Sesi Terpakai</th>
                                 <th className="px-4 py-3 text-center">Sisa Sesi</th>
-                                <th className="px-4 py-3 text-center">Tgl Beli</th>
-                                <th className="px-4 py-3 text-center">Tgl Selesai</th>
+                                <SortableTh label="Tgl Beli" sortKey="start" sort={sort} onSort={toggleSort} />
+                                <SortableTh label="Tgl Selesai" sortKey="end" sort={sort} onSort={toggleSort} />
                                 <th className="px-4 py-3 text-center">Sisa Hari</th>
                                 <th className="px-4 py-3 text-center">Status</th>
                                 {renewalOn && <th className="px-4 py-3 text-center">Aksi</th>}

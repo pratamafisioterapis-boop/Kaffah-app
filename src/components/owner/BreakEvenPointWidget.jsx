@@ -117,7 +117,7 @@ const BreakEvenPointWidget = ({ className }) => {
   const detailConfigs = useMemo(() => ({
     fixedCost: {
       title: 'Rincian Fixed Cost',
-      icon: <Wallet />, iconClassName: 'text-amber-400',
+      icon: <Wallet />, iconClassName: 'text-amber-600',
       totalAmount: totalFixedCost,
       emptyText: 'Belum ada fixed cost.',
       rows: [...items]
@@ -126,7 +126,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     expense: {
       title: 'Rincian Pengeluaran',
-      icon: <Receipt />, iconClassName: 'text-rose-400',
+      icon: <Receipt />, iconClassName: 'text-rose-600',
       periodLabel: expensePeriodLabel,
       totalAmount: ownerExpense + adminExpense,
       emptyText: 'Belum ada pengeluaran di periode ini.',
@@ -138,7 +138,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     transport: {
       title: 'Rincian Transport Terapis',
-      icon: <Bus />, iconClassName: 'text-cyan-400',
+      icon: <Bus />, iconClassName: 'text-cyan-600',
       periodLabel: expensePeriodLabel,
       totalAmount: transportTotal,
       emptyText: 'Belum ada transport terapis di periode ini.',
@@ -148,7 +148,7 @@ const BreakEvenPointWidget = ({ className }) => {
     },
     incentive: {
       title: 'Rincian Insentif Terapis',
-      icon: <Coins />, iconClassName: 'text-emerald-400',
+      icon: <Coins />, iconClassName: 'text-emerald-600',
       periodLabel: expensePeriodLabel,
       totalAmount: incentiveTotal,
       emptyText: 'Belum ada insentif terapis di periode ini.',
@@ -160,10 +160,10 @@ const BreakEvenPointWidget = ({ className }) => {
   const activeModal = activeDetail ? detailConfigs[activeDetail] : null;
 
   const segments = [
-    { key: 'fixedCost', label: 'Fixed', value: totalFixedCost, color: '#0d9488', source: null },
-    { key: 'expense', label: 'Belanja', value: ownerExpense + adminExpense, color: '#2563eb', source: null },
-    { key: 'transport', label: 'Transport', value: transportTotal, color: '#d97706', source: transportSource },
-    { key: 'incentive', label: 'Insentif', value: incentiveTotal, color: '#7c3aed', source: incentiveSource },
+    { key: 'fixedCost', label: 'Fixed', value: totalFixedCost, color: '#0071e3', source: null },
+    { key: 'expense', label: 'Belanja', value: ownerExpense + adminExpense, color: '#5eb5ff', source: null },
+    { key: 'transport', label: 'Transport', value: transportTotal, color: '#0b3d75', source: transportSource },
+    { key: 'incentive', label: 'Insentif', value: incentiveTotal, color: '#94a3b8', source: incentiveSource },
   ];
   const picked = segments.find(sg => sg.key === selected);
   const scaleMax = Math.max(revenueThisMonth, totalCost, 1) * 1.04;
@@ -188,7 +188,7 @@ const BreakEvenPointWidget = ({ className }) => {
       ) : !isConfigured ? (
         <div className="rounded-app border border-dashed border-slate-200 bg-slate-50 p-5 text-center">
           <Info className="w-5 h-5 text-teal-600 mx-auto mb-2" />
-          <p className="text-sm text-slate-500">Belum ada fixed cost. Atur di menu Accounting System untuk melihat titik impas.</p>
+          <p className="text-sm text-slate-500">Belum ada fixed cost. Isi di Accounting.</p>
         </div>
       ) : (
         <>
@@ -280,7 +280,7 @@ const BreakEvenPointWidget = ({ className }) => {
 
           {showNote && (
             <p className="text-xs text-slate-500 italic mt-2">
-              *Biaya {expensePeriodLabel}; pemasukan {revenuePeriodLabel}. Pengeluaran di luar pos yang sudah masuk Fixed Cost &amp; slip gaji supaya tidak dobel. Transport &amp; insentif terapis diakrual harian sampai payroll periode itu dibuat, lalu mengikuti slip gaji.
+              Biaya {expensePeriodLabel}, pemasukan {revenuePeriodLabel}. Transport dan insentif diakrual sampai payroll dibuat.
             </p>
           )}
         </>

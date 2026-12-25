@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import PageHero from '@/components/shared/PageHero';
 import { Helmet } from 'react-helmet';
 import { format, parseISO } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
@@ -124,13 +125,12 @@ const AdminCashHolding = () => {
   useEffect(() => { if (showDetail || showSetor) loadDetail(); }, [showDetail, showSetor, loadDetail]);
 
   const nameOf = (id) => names[id] || holdings.find((h) => h.user_id === id)?.full_name || 'Admin';
-  // Admin nonaktif tidak muncul sebagai penerima. Bila pemegang kas utama sudah ditandai,
-  // hanya dia penerima setoran antar admin.
+  // Admin nonaktif tidak muncul sebagai penerima. Semua admin aktif boleh menitip ke
+  // admin lain dan menyetor ke keuangan; tiap admin hanya menyetor cash atas namanya sendiri.
   const activeAdmins = admins.filter((a) => a.is_active !== false);
-  const otherAdmins = activeAdmins.filter((a) => a.id !== userDetails?.id && (!custodianId || a.id === custodianId));
-  const iAmCustodian = !!custodianId && custodianId === userDetails?.id;
+  const otherAdmins = activeAdmins.filter((a) => a.id !== userDetails?.id);
   const canToAdmin = otherAdmins.length > 0;
-  const canToFinance = !custodianId || iAmCustodian;
+  const canToFinance = true;
 
   const incomingPending = useMemo(
     () => handovers.filter((x) => x.status === 'pending' && x.to_user_id === userDetails?.id),
@@ -246,7 +246,7 @@ const AdminCashHolding = () => {
   };
 
   const confirm = async (x) => {
-    if (!(await confirmAction(`Konfirmasi sudah menerima ${formatRp(x.amount)} dari ${nameOf(x.from_user_id)}? Pastikan uang fisik sudah dihitung.`))) return;
+    if (!(await confirmAction(`Sudah menerima ${formatRp(x.amount)} dari ${nameOf(x.from_user_id)}? Hitung uang fisiknya dulu.`))) return;
     resolve(x.id, 'confirm');
   };
   const cancel = async (x) => {
@@ -275,16 +275,15 @@ const AdminCashHolding = () => {
     .reduce((s, x) => s + Number(x.petty_replenish || 0), 0);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-6">
+    <div className="w-full space-y-5">
       <Helmet><title>Cash Dipegang | Kaffah</title></Helmet>
 
+      <PageHero image="/hero/clinara-accounting-hero.webp" title="Cash Dipegang" highlight="Admin" />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900"><Wallet className="h-5 w-5" /> Cash Dipegang Admin</h1>
-          <p className="text-sm text-slate-500">Uang tunai dari pasien yang masih dipegang admin dan belum diserahkan ke keuangan. Tip terapis tidak ikut dihitung.</p>
-        </div>
+        <p className="text-sm text-slate-500">Cash pasien yang belum disetor. Tidak termasuk tip terapis.</p>
         {isAdmin && (
-          <Button onClick={openDialog} disabled={loading || myBalance <= 0 || (!canToAdmin && !canToFinance)}>
+          <Button className="w-full sm:w-auto" onClick={openDialog} disabled={loading || myBalance <= 0 || (!canToAdmin && !canToFinance)}>
             <Wallet className="mr-2 h-4 w-4" /> Setor Cash
           </Button>
         )}
@@ -302,7 +301,7 @@ const AdminCashHolding = () => {
                 <div>
                   <h2 className="flex items-center gap-2 text-sm font-semibold"><Wallet className="h-4 w-4" /> Kas Kecil</h2>
                   <p className="text-xs text-slate-500">
-                    Uang pegangan untuk belanja tunai kecil. Saat admin setor pendapatan, belanja yang sudah terpakai dipotong dari setoran, lalu kas kecil kembali penuh {formatRp(petty.plafon)}.
+                    Untuk belanja kecil. Dipotong dari setoran, lalu kembali {formatRp(petty.plafon)}.
                   </p>
                 </div>
                 {Number(petty.balance) < Number(petty.plafon) / 3 && (
@@ -317,9 +316,12 @@ const AdminCashHolding = () => {
               {pettyExpenses.length > 0 && (
                 <div className="mt-3 divide-y rounded-lg border text-sm">
                   {pettyExpenses.map((e) => (
-                    <div key={e.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                      <span className="min-w-0 break-words">{fmtDate(e.transaction_date)} · {e.sub_category || 'Pengeluaran'}{e.description ? ` · ${e.description}` : ''}</span>
-                      <span className="shrink-0 tabular-nums text-red-600">-{formatRp(e.amount)}</span>
+                    <div key={e.id} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <span className="min-w-0">
+                        <span className="block break-words font-semibold leading-snug text-slate-800">{e.description || e.sub_category || 'Pengeluaran'}</span>
+                        <span className="mt-0.5 block text-xs text-slate-500">{fmtDate(e.transaction_date)}{e.sub_category && e.description && e.sub_category.trim().toLowerCase() !== e.description.trim().toLowerCase() ? ` · ${e.sub_category}` : ''}</span>
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-red-600">-{formatRp(e.amount)}</span>
                     </div>
                   ))}
                 </div>
@@ -497,12 +499,12 @@ const AdminCashHolding = () => {
                 ))}
               </div>
               {setorBreakdown.unmatched > 0 && (
-                <p className="mt-1.5 text-xs text-slate-500">Sisa {formatRp(setorBreakdown.unmatched)} berasal dari catatan di luar daftar ini (sebelum pencatatan atau lebih dari 300 transaksi terakhir).</p>
+                <p className="mt-1.5 text-xs text-slate-500">Sisa {formatRp(setorBreakdown.unmatched)} berasal dari catatan sebelum daftar ini.</p>
               )}
               {setorBreakdown.held.length > 0 && (
                 <p className="mt-1.5 text-xs text-amber-700">Masih dipegang: {setorBreakdown.held.length} transaksi, total {formatRp(setorBreakdown.held.reduce((t, i) => t + (i.amount - i.used), 0))}.</p>
               )}
-              <p className="mt-1.5 text-xs text-slate-400">Dicocokkan dari cash yang paling lama masuk. Cash tips terapis tidak dihitung.</p>
+              <p className="mt-1.5 text-xs text-slate-400">Cash terlama dicocokkan lebih dulu.</p>
             </div>
           </div>
         </DialogContent>
@@ -519,7 +521,7 @@ const AdminCashHolding = () => {
               <Select value={form.toType} onValueChange={(v) => setForm((f) => ({ ...f, toType: v, ...defaultsFor(v) }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {canToAdmin && <SelectItem value="admin">Penerima setoran utama (perlu konfirmasi)</SelectItem>}
+                  {canToAdmin && <SelectItem value="admin">Titip ke admin lain (perlu konfirmasi)</SelectItem>}
                   {canToFinance && <SelectItem value="finance">Tim Keuangan (langsung tercatat)</SelectItem>}
                 </SelectContent>
               </Select>
@@ -527,7 +529,7 @@ const AdminCashHolding = () => {
 
             {form.toType === 'admin' && (
               <div className="space-y-1.5">
-                <Label>{custodianId ? 'Penerima (setoran utama)' : 'Admin penerima'}</Label>
+                <Label>Admin penerima</Label>
                 <Select value={form.toUser} onValueChange={(v) => setForm((f) => ({ ...f, toUser: v }))}>
                   <SelectTrigger><SelectValue placeholder="Pilih admin" /></SelectTrigger>
                   <SelectContent>
@@ -553,8 +555,8 @@ const AdminCashHolding = () => {
                 <Label>Isi ulang kas kecil dari pendapatan (Rp)</Label>
                 <Input type="number" inputMode="numeric" value={form.replenish} onChange={(e) => setForm((f) => ({ ...f, replenish: e.target.value }))} />
                 <p className="text-xs text-slate-600">
-                  Pembelian dari kas kecil yang belum diganti: <b>{formatRp(pettyNeeded)}</b>. Uang ini tidak disetor, tetap Anda pegang agar kas kecil kembali {formatRp(petty?.plafon)}.
-                  Total keluar dari cash pendapatan: <b>{formatRp((parseFloat(form.amount) || 0) + (parseFloat(form.replenish) || 0))}</b> dari {formatRp(myBalance)}.
+                  Belanja <b>{formatRp(pettyNeeded)}</b> belum diganti. Tetap Anda pegang agar kas kecil kembali {formatRp(petty?.plafon)}.
+              Total keluar: <b>{formatRp((parseFloat(form.amount) || 0) + (parseFloat(form.replenish) || 0))}</b> dari {formatRp(myBalance)}.
                 </p>
               </div>
             )}

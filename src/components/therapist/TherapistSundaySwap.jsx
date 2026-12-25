@@ -98,7 +98,6 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
     }
     toast({
       title: 'Permintaan terkirim',
-      description: `${substitute.name} diberi tahu. Setelah ia setuju, owner akan menyetujui.`,
       className: 'bg-green-50 text-green-800 border-green-200',
     });
     setDate(''); setNotes('');
@@ -150,8 +149,8 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
             <UserCheck className="w-4 h-4 text-amber-600" /> Permintaan untuk Anda
             <span className="text-xs font-bold bg-red-500 text-white rounded-full px-2 py-0.5">{incoming.length}</span>
           </h3>
-          <p className="text-xs text-slate-500 -mt-1">Rekan Anda meminta Anda menggantikan jadwal masuknya di hari Minggu. Anda wajib menyetujui sebelum diteruskan ke owner.</p>
-          <div className="grid gap-3 lg:grid-cols-2">
+          <p className="text-xs text-slate-500 -mt-1">Anda diminta menggantikan jadwal Minggu. Setujui dulu, lalu owner.</p>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {incoming.map((r) => (
               <SundaySwapCard
                 key={r.id}
@@ -199,14 +198,14 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3 space-y-5">
           <section className="rounded-app border border-slate-200 bg-white shadow-sm p-4 sm:p-5 space-y-4">
             <h3 className="font-bold text-slate-800 flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-app-accent text-white text-xs flex items-center justify-center"><CalendarClock className="w-3.5 h-3.5" /></span>
               Tukar jadwal masuk hari Minggu
             </h3>
-            <p className="text-xs text-slate-500 -mt-2">Pilih terapis yang libur di hari Minggu itu untuk menggantikan Anda. Ia wajib menyetujui, lalu owner menyetujui.</p>
+            <p className="text-xs text-slate-500 -mt-2">Terapis pengganti menyetujui dulu, lalu owner.</p>
 
             <div className="space-y-1.5">
               <Label htmlFor="sunday-date">Tanggal Minggu</Label>
@@ -222,7 +221,7 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
                 ) : candidates.length === 0 ? (
                   <p className="text-xs text-slate-500">Tidak ada terapis yang libur di tanggal ini.</p>
                 ) : (
-                  <div className="grid sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {candidates.map((c) => {
                       const selected = substitute?.id === c.id;
                       return (
@@ -244,9 +243,7 @@ const TherapistSundaySwap = ({ therapist, onChanged }) => {
                 )}
                 {substitute && (
                   <p className="text-xs rounded-app-sm bg-blue-50 text-blue-800 px-3 py-2">
-                    Pada {format(parseISO(date), 'dd-MM-yyyy')} <b>{substitute.name}</b> masuk menggantikan Anda
-                    ({String(therapist.work_start_time).slice(0, 5)}–{String(therapist.work_end_time).slice(0, 5)}), dan Anda libur.
-                    {' '}Karena Anda libur di hari Minggu ini, <b>jatah libur mingguan Anda setelahnya (Senin / Selasa) dibatalkan</b> (Anda tetap masuk); jatah libur itu diberikan kepada <b>{substitute.name}</b> di hari yang sama.
+                    {format(parseISO(date), 'dd-MM-yyyy')}: <b>{substitute.name}</b> menggantikan Anda ({String(therapist.work_start_time).slice(0, 5)}–{String(therapist.work_end_time).slice(0, 5)}). Jatah libur mingguan Anda pindah ke <b>{substitute.name}</b>.
                   </p>
                 )}
               </div>

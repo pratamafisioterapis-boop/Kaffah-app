@@ -135,7 +135,7 @@ if (
 ) {
   toast({
     variant: "destructive",
-    title: "Error",
+    title: "Gagal",
     description: "Sub Category wajib dipilih."
   });
   setLoading(false);
@@ -177,10 +177,7 @@ if (
       if (result.error) throw result.error;
 
       toast({
-        title: "Success",
-        description: isEditing
-          ? `Successfully updated ${type} record.`
-          : `Successfully created new ${type} record.`
+        title: isEditing ? 'Data diperbarui' : 'Data disimpan'
       });
       
       onSuccess?.();
@@ -188,8 +185,8 @@ if (
       console.error("Submission error:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to save record."
+        title: "Gagal menyimpan",
+        description: error.message
       });
     } finally {
       setLoading(false);
@@ -232,7 +229,7 @@ if (
             <label className="text-xs font-semibold text-slate-600">Kategori Utama</label>
             <div className="h-9 px-3 flex items-center rounded-app text-sm text-slate-500"
               style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              {formData.category || 'Otomatis terisi setelah pilih sub kategori'}
+              {formData.category || 'Terisi otomatis'}
             </div>
           </div>
         </>
@@ -243,8 +240,7 @@ if (
           <label className="text-xs font-semibold text-slate-600">
             Nama Peminjam <span className="text-red-400">*</span>
           </label>
-          <Input name="custom_name" value={formData.custom_name} onChange={handleChange}
-            placeholder="Masukkan nama..." required
+          <Input name="custom_name" value={formData.custom_name} onChange={handleChange} required
             className="h-9 text-sm rounded-app border-slate-200" />
         </div>
       )}
@@ -276,7 +272,7 @@ if (
               const opt = paymentMethods.find(o => o.value === val);
               handleSelectChange('payment_method', opt?.label || val);
             }}
-            placeholder="Pilih metode pembayaran..."
+            placeholder="Pilih metode…"
             allowCreate={true}
           />
           {feePreview && (
@@ -288,13 +284,12 @@ if (
       )}
 
       {type === 'receivable' && (
-        <p className="text-xs text-slate-500 -mt-1">Piutang baru otomatis berstatus "Belum Lunas". Tandai lunas dari daftar piutang setelah dibayar.</p>
+        <p className="text-xs text-slate-500 -mt-1">Berstatus "Belum Lunas" sampai ditandai lunas.</p>
       )}
 
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-slate-600">Deskripsi</label>
-        <Textarea name="description" value={formData.description} onChange={handleChange}
-          placeholder="Masukkan keterangan..." rows={3}
+        <Textarea name="description" value={formData.description} onChange={handleChange} rows={3}
           className="text-sm rounded-app border-slate-200 resize-none" />
       </div>
 
@@ -306,7 +301,7 @@ if (
         </button>
         <button type="submit" disabled={loading}
           className="flex-1 h-9 rounded-app text-xs font-bold text-white transition-[color,background-color,border-color,box-shadow,transform,opacity] flex items-center justify-center gap-2"
-          style={{ background: type === 'expenditure' ? '#e11d48' : type === 'income' ? '#059669' : '#0891b2' }}>
+          style={{ background: type === 'expenditure' ? '#d92d27' : type === 'income' ? '#1a8443' : '#0071e3' }}>
           {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
           {loading ? 'Menyimpan...' : (isEditing ? 'Simpan Perubahan' : 'Simpan')}
         </button>

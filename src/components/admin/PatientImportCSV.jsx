@@ -78,7 +78,7 @@ const PatientImportCSV = ({ onImportSuccess }) => {
         setCsvText(textContent);
         const data = await parseCSVForPreview(textContent);
         if (data.length === 0) {
-            toast({ variant: "destructive", title: "Error", description: "File CSV kosong atau format salah." });
+            toast({ variant: "destructive", title: "Gagal", description: "File CSV kosong atau format salah." });
         }
         setParsedData(data);
         const newCache = {};
@@ -90,7 +90,7 @@ const PatientImportCSV = ({ onImportSuccess }) => {
         setRmPreviewCache(newCache);
     } catch (err) {
         console.error("Parse error", err);
-        toast({ variant: "destructive", title: "Error", description: "Gagal memproses file CSV: " + err.message });
+        toast({ variant: "destructive", title: "Gagal", description: "Gagal memproses file CSV: " + err.message });
         setCsvText('');
     } finally {
         setProcessingFile(false);

@@ -101,9 +101,9 @@ const SessionTimelinessChart = ({ dateRange, className }) => {
       });
 
       setChartData([
-        { category: 'On-Time', value: onTimeCount, color: '#10b981' }, // Green
-        { category: 'Late Start', value: lateStartCount, color: '#f59e0b' }, // Amber
-        { category: 'Over Duration', value: overDurationCount, color: '#ef4444' }, // Red
+        { category: 'On-Time', value: onTimeCount, color: '#28a95a' }, // Green
+        { category: 'Late Start', value: lateStartCount, color: '#f59a00' }, // Amber
+        { category: 'Over Duration', value: overDurationCount, color: '#f0443e' }, // Red
       ]);
 
     } catch (err) {
@@ -118,12 +118,12 @@ const SessionTimelinessChart = ({ dateRange, className }) => {
     fetchTimelinessData();
   }, [dateRange]);
 
-  const complianceColor = complianceRate >= 80 ? '#10b981' : complianceRate >= 50 ? '#f59e0b' : '#ef4444';
+  const complianceColor = complianceRate >= 80 ? '#28a95a' : complianceRate >= 50 ? '#f59a00' : '#f0443e';
 
   const bars = [
-    { key: 'on', label: 'On-Time', value: stats.onTime, color: '#10b981', cls: 'bg-emerald-50 text-emerald-600', hint: 'Sesi tepat waktu' },
-    { key: 'late', label: 'Late Start', value: stats.lateStart, color: '#f59e0b', cls: 'bg-amber-50 text-amber-600', hint: 'Mulai terlambat lebih dari 5 menit' },
-    { key: 'over', label: 'Over Dur.', value: stats.overDuration, color: '#ef4444', cls: 'bg-rose-50 text-rose-600', hint: 'Durasi lebih dari 5 menit dari jadwal' },
+    { key: 'on', label: 'On-Time', value: stats.onTime, color: '#28a95a', cls: 'bg-emerald-50 text-emerald-600', hint: 'Sesi tepat waktu' },
+    { key: 'late', label: 'Late Start', value: stats.lateStart, color: '#f59a00', cls: 'bg-amber-50 text-amber-600', hint: 'Mulai terlambat lebih dari 5 menit' },
+    { key: 'over', label: 'Over Dur.', value: stats.overDuration, color: '#f0443e', cls: 'bg-rose-50 text-rose-600', hint: 'Durasi lebih dari 5 menit dari jadwal' },
   ];
   const maxValue = Math.max(...bars.map(b => b.value), 1) * 1.12;
   const picked = bars.find(b => b.key === focus);

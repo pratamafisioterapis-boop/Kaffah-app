@@ -2,6 +2,7 @@ import { differenceInYears, parseISO, isValid, format, parse } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getCachedClinicId } from '@/lib/api';
+import { callNameOf } from '@/lib/callName';
 
 /**
  * Calculates age from birth date
@@ -194,7 +195,7 @@ export const generateNickname = (fullName, birthDate, gender) => {
     const age = calculateAge(birthDate);
     if (age === null) return '';
 
-    const firstName = fullName.trim().split(' ')[0];
+    const firstName = callNameOf(fullName);
     const genderCode = normalizeGender(gender); // L or P
 
     let prefix = '';
@@ -210,6 +211,15 @@ export const generateNickname = (fullName, birthDate, gender) => {
     }
 
     return `${prefix} ${firstName}`;
+};
+
+/**
+ * True bila panggilan tersimpan berbeda dari hasil otomatis, artinya diisi admin
+ * (mis. "Ibu Contoh" untuk "E. Contoh Pasien") dan tidak boleh disusun ulang.
+ */
+export const isCustomNickname = (patient) => {
+    const saved = (patient?.nickname || '').trim();
+    return !!saved && saved !== generateNickname(patient.full_name, patient.birth_date, patient.gender);
 };
 
 /**

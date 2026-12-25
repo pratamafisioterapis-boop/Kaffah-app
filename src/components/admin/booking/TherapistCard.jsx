@@ -16,6 +16,8 @@ import {
 const TherapistCard = ({ 
   therapist, 
   appointments = [], 
+  holds = [], 
+  onHoldRelease, 
   scheduleSlots = [], // Raw slots with 'status'
   onSlotClick, 
   onManualBooking,
@@ -30,6 +32,7 @@ const TherapistCard = ({
   swapPartner = null, // nama rekan tukar jadwal Minggu (jika hari ini hasil tukar jadwal)
   replacement = false, // hari libur mingguan yang diganti jadwal pengganti izin
   partialLeaves, // izin jam tertentu di hari ini: [{ start, end, label }]
+  terang = false, // kepala kartu terang (kalender terapis)
   soapStatus = null // { unfilled_count, threshold_count, period_start, period_end, locked }
 }) => {
   
@@ -108,14 +111,14 @@ const TherapistCard = ({
         isWeeklyOff && "ring-2 ring-slate-300"
       )}>
         <CardHeader className={cn(
-  "relative py-4 md:py-6 px-3 md:px-5 border-b text-white",
-  "bg-gradient-to-br backdrop-blur-xl",
-  isWeeklyOff ? "from-slate-600/90 to-slate-700/90" : "from-slate-800/90 to-slate-900/90",
-  "border-white/10"
+  "relative py-4 md:py-6 px-3 md:px-5 border-b",
+  terang
+    ? "bg-app-soft text-app-ink border-app-accent/10"
+    : cn("text-white bg-gradient-to-br backdrop-blur-xl border-white/10", isWeeklyOff ? "from-slate-600/90 to-slate-700/90" : "from-slate-800/90 to-slate-900/90")
 )}>
 
           {/* Manual Booking Button – Top Right */}
-          <div className="absolute top-3 md:top-5 right-3 md:right-5 z-20">
+          <div className={cn("absolute right-3 md:right-5 z-20", terang ? "top-1/2 -translate-y-1/2" : "top-3 md:top-5")}>
             {isLeave ? (
               <Button aria-label="Tambah"
                 variant="outline"
@@ -143,6 +146,7 @@ const TherapistCard = ({
     (isFullBooked || isNoSchedule) && 
     "border-app-accent-bright text-app-accent bg-app-soft shadow-md ring-2 ring-app-accent/25 animate-pulse"
   )}
+  aria-label="Booking manual"
   onClick={() => onManualBooking(therapist)}
 >
   <Plus className="h-3.5 w-3.5 md:h-4 md:w-4" />
@@ -161,14 +165,14 @@ const TherapistCard = ({
   )}
 >
       <AvatarImage src={therapist.avatar_url || ''} className="object-cover object-top" />
-      <AvatarFallback className="bg-slate-900 text-white text-base font-bold">
+      <AvatarFallback className={cn("text-base font-bold", terang ? "bg-white text-app-accent" : "bg-slate-900 text-white")}>
         {therapist.name ? therapist.name.charAt(0) : 'T'}
       </AvatarFallback>
     </Avatar>
 
     <div className="flex flex-col min-w-0 pr-10 md:pr-12">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CardTitle className="text-sm md:text-lg font-semibold text-white leading-tight break-words">
+        <CardTitle className={cn("text-sm min-[1280px]:text-base font-semibold leading-tight break-words pr-8", terang ? "text-app-ink" : "text-white")}>
           {therapist.name || 'Unnamed Therapist'}
         </CardTitle>
 
@@ -214,7 +218,7 @@ const TherapistCard = ({
         )}
       </div>
 
-      <p className="text-xs md:text-sm text-white/80">
+      <p className={cn("text-xs md:text-sm", terang ? "text-app-muted" : "text-white/80")}>
         {therapist.specialization || 'Fisioterapis'}
       </p>
 
@@ -224,8 +228,8 @@ const TherapistCard = ({
             <div className={cn(
               "flex items-center gap-1 mt-1.5 w-fit text-xs font-semibold px-2 py-0.5 rounded-full border",
               soapStatus.unfilled_count >= soapStatus.threshold_count
-                ? "bg-red-500/20 text-red-100 border-red-400/40"
-                : "bg-amber-500/20 text-amber-100 border-amber-400/40"
+                ? (terang ? "bg-red-50 text-red-700 border-red-200" : "bg-red-500/20 text-red-100 border-red-400/40")
+                : (terang ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-amber-500/20 text-amber-100 border-amber-400/40")
             )}>
               <FileWarning className="w-3 h-3 shrink-0" />
               {soapStatus.unfilled_count} SOAP belum diisi
@@ -233,11 +237,11 @@ const TherapistCard = ({
           </TooltipTrigger>
           <TooltipContent>
             <p>
-              {soapStatus.unfilled_count} kunjungan belum diisi SOAP
+              {soapStatus.unfilled_count} SOAP kosong
               {soapStatus.period_start && soapStatus.period_end
-                ? ` dalam periode ${format(new Date(soapStatus.period_start), 'dd MMM')} - ${format(new Date(soapStatus.period_end), 'dd MMM')}`
+                ? ` pada ${format(new Date(soapStatus.period_start), 'dd MMM')} - ${format(new Date(soapStatus.period_end), 'dd MMM')}`
                 : ''}
-              {soapStatus.unfilled_count >= soapStatus.threshold_count ? ' (mencapai ambang kunci)' : ''}.
+              {soapStatus.unfilled_count >= soapStatus.threshold_count ? '. Jadwal terkunci' : ''}.
             </p>
           </TooltipContent>
         </Tooltip>
@@ -256,7 +260,7 @@ const TherapistCard = ({
                 <div className={cn("w-1.5 h-1.5 rounded-full", isLeave ? "bg-gray-400" : "bg-emerald-500")}></div>
                  Slot Kosong
                </h4>
-              <span className="hidden md:block text-xs text-slate-500 font-medium">{isLeave ? 0 : availableSlots.length} available</span>
+              <span className="hidden md:block text-xs text-slate-500 font-medium">{isLeave ? 0 : availableSlots.length} tersedia</span>
             </div>
             
             <div className="grid grid-cols-2 gap-2">
@@ -314,9 +318,9 @@ const TherapistCard = ({
                   );
                 })
               ) : (
-                <div className="w-full py-4 text-center bg-slate-50 rounded-app-sm border border-dashed border-slate-200">
+                <div className="col-span-2 w-full py-4 text-center bg-slate-50 rounded-app-sm border border-dashed border-slate-200">
                    <span className="text-xs text-slate-500 italic">
-                      {isSoapLocked && !isFullBooked && 'Terapis terkunci: SOAP belum lengkap'}
+                      {isSoapLocked && !isFullBooked && 'Terkunci: SOAP belum lengkap'}
                       {isLeave && !isSoapLocked && !isFullBooked && `Terapis sedang ${
                         isWeeklyOff
                           ? (leaveReason || 'libur')
@@ -324,7 +328,7 @@ const TherapistCard = ({
                           ? 'tidak aktif'
                           : (leaveReason || leaveStatus.replace(/_/g, ' '))
                       }`}
-                      {isFullBooked && 'Semua slot hari ini sudah terbooking'}
+                      {isFullBooked && 'Slot penuh'}
                       {!isLeave && !isFullBooked && 'Tidak ada slot kosong'}
                       {replacement && !isLeave && availableSlots.length === 0 && !isFullBooked && (
                         <>
@@ -335,7 +339,7 @@ const TherapistCard = ({
                    </span>
                 {isFullBooked && (
        <p className="text-xs text-slate-500 mt-1">
-         Slot penuh (manual booking tetap tersedia)
+         Slot penuh (booking manual tetap bisa)
        </p>
      )}
   </div>
@@ -350,10 +354,37 @@ const TherapistCard = ({
                  <div className="w-1.5 h-1.5 rounded-full bg-slate-400"></div>
                  Slot Terisi
                </h4>
-               <span className="hidden md:block text-xs text-slate-500 font-medium">{sortedAppointments.length} booked</span>
+               <span className="hidden md:block text-xs text-slate-500 font-medium">{sortedAppointments.length} terisi</span>
             </div>
 
             <div className="space-y-1.5">
+              {holds.map((h) => (
+                <div
+                  key={`hold-${h.id}`}
+                  className="flex items-center gap-2 md:gap-4 p-2 md:p-3 rounded-app border border-dashed border-amber-400 bg-amber-50"
+                >
+                  <div className="shrink-0 text-[13px] md:text-sm font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-app-sm border border-white/40 shadow-sm">
+                    {formatTimeIndonesia(h.hold_start) || "--:--"}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-slate-800 break-words sm:truncate">
+                      <span className="text-amber-700 mr-1">Ditahan</span>{h.patient_name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {h.hold_mode === 'until_reply'
+                        ? 'sampai pasien membalas'
+                        : `sampai ${formatTimeIndonesia(h.expires_at) || '--:--'}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onHoldRelease?.(h)}
+                    className="shrink-0 text-xs font-semibold text-amber-800 hover:underline px-2 py-1"
+                  >
+                    Lepas
+                  </button>
+                </div>
+              ))}
               {sortedAppointments.length > 0 ? (
                 sortedAppointments.map((app) => {
                   const timeString = formatTimeIndonesia(app.appointment_date) || "--:--";
@@ -386,7 +417,7 @@ const TherapistCard = ({
                       onPointerDown={isCancelled ? undefined : (e) => onAppointmentPointerDown?.(e, app)}
                       onClick={isCancelled ? undefined : () => onAppointmentClick(app)}
                     >
-                      <div className="shrink-0 font-mono text-xs md:text-sm font-semibold text-slate-800 bg-white/80 px-3 py-1.5 rounded-app-sm border border-white/40 shadow-sm">
+                      <div className="shrink-0 text-[13px] md:text-sm font-bold text-slate-800 bg-white/80 px-2.5 py-1 rounded-app-sm border border-white/40 shadow-sm">
                           {timeString}
                        </div>
                        <div className="flex-1 min-w-0">
@@ -400,7 +431,7 @@ const TherapistCard = ({
   type="button"
   onClick={(e) => {
     e.stopPropagation();
-    onPatientClick?.(app.patient?.id || app.patient_id, app.guest_name, app.guest_phone);
+    onPatientClick?.(app.patient?.id || app.patient_id, app.guest_name, app.guest_phone_is_booker ? null : app.guest_phone);
   }}
   className="text-sm font-semibold text-slate-800 break-words sm:truncate hover:text-app-accent transition-colors text-left"
 >
@@ -408,21 +439,38 @@ const TherapistCard = ({
                             </button>
                           )}
                           {app.is_new_patient && (
-                            <span className="shrink-0 text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+                            <span className="shrink-0 text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200">
                               Baru
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-500 break-words sm:truncate">
-                            {app.duration_minutes} min • {app.status}
-                          </p>
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+                          <span className="break-words sm:truncate">
+                            {app.duration_minutes} menit • {({ confirmed: 'Terkonfirmasi', rescheduled: 'Dijadwal ulang', completed: 'Selesai', pending: 'Menunggu' })[app.status?.toLowerCase()] || app.status}
+                          </span>
+                          {app.is_homecare && !isCancelled && (
+                            app.homecare_time_type === 'dalam' ? (
+                              <span className="shrink-0 font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 border border-sky-200">
+                                Dalam jam kerja
+                              </span>
+                            ) : app.homecare_time_type === 'luar' ? (
+                              <span className="shrink-0 font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                Luar jam kerja
+                              </span>
+                            ) : (
+                              <span className="shrink-0 font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                Jam kerja belum diisi
+                              </span>
+                            )
+                          )}
+                        </div>
                        </div>
                     </div>
                   );
                 })
-              ) : (
+              ) : holds.length === 0 ? (
                 <span className="text-xs text-slate-500 italic pl-1">Belum ada booking</span>
-              )}
+              ) : null}
             </div>
           </div>
         </CardContent>

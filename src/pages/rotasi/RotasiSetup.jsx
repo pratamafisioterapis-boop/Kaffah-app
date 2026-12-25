@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -18,9 +20,6 @@ const RotasiSetup = () => {
     <div>
       <RotasiPwaStyles />
       <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Setup</h1>
-      <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Kelola data master: Eselon, Profesi, Diagnosa, Slot Aktif Terapis, dan Cuti/Ijin Terapis.
-      </p>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
         {TABS.map((tab) => (
@@ -117,12 +116,12 @@ const EselonSection = () => {
       setEditingId(null);
     } else {
       console.error('Gagal update eselon:', error);
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data eselon ini? Semua pasien yang masih memakai eselon ini akan otomatis dikosongkan (bukan ikut terhapus).')) return;
+    if (!(await confirmAction('Hapus eselon ini? Eselon di data pasien jadi kosong.'))) return;
     await supabase.from('rotasi_patient_insurance_types').delete().eq('insurance_type_id', id);
     await supabase.from('rotasi_patients').update({ insurance_type_id: null }).eq('insurance_type_id', id);
     const { error } = await supabase.from('rotasi_insurance_types').delete().eq('id', id);
@@ -130,20 +129,20 @@ const EselonSection = () => {
       setItems((prev) => prev.filter((it) => it.id !== id));
     } else {
       console.error('Gagal hapus eselon:', error);
-      window.alert('Gagal menghapus data: ' + error.message);
+      beriTahu('Gagal menghapus data: ' + error.message);
     }
   };
 
   return (
     <div>
       <form onSubmit={handleAdd} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <input
+        <input aria-label="Nama eselon"
           value={form.name}
           onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
           placeholder="Nama eselon baru..."
           style={inputStyle}
         />
-        <input
+        <input aria-label="Bobot"
           type="number"
           value={form.priority_weight}
           onChange={(e) => setForm((f) => ({ ...f, priority_weight: e.target.value }))}
@@ -292,7 +291,7 @@ const SimpleMasterSection = ({ tableName, addPlaceholder, emptyText, columnLabel
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data ini?')) return;
+    if (!(await confirmAction('Hapus data ini?'))) return;
     const { error } = await supabase.from(tableName).delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -453,7 +452,7 @@ const SlotSection = () => {
       setItems((prev) => [...prev, data].sort((a, b) => (a.start_time || '').localeCompare(b.start_time || '')));
       setForm({ therapist_id: '', start_time: '', end_time: '' });
     } else {
-      window.alert('Gagal menambah jam kerja: ' + error.message);
+      beriTahu('Gagal menambah jam kerja: ' + error.message);
     }
     setSaving(false);
   };
@@ -502,12 +501,12 @@ const SlotSection = () => {
       );
       setEditingId(null);
     } else {
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus jam kerja ini?')) return;
+    if (!(await confirmAction('Hapus jam kerja ini?'))) return;
     const { error } = await supabase.from('rotasi_slots').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -693,11 +692,11 @@ const SlotGlobalSection = () => {
 
   const handleApplyWeekdayDefault = async () => {
     if (!applyRange.from_date || !applyRange.to_date) {
-      window.alert('Isi tanggal mulai dan tanggal selesai dulu.');
+      beriTahu('Isi tanggal mulai dan tanggal selesai dulu.');
       return;
     }
     if (applyRange.from_date > applyRange.to_date) {
-      window.alert('Tanggal mulai harus sebelum tanggal selesai.');
+      beriTahu('Tanggal mulai harus sebelum tanggal selesai.');
       return;
     }
     const start = new Date(applyRange.from_date + 'T00:00:00');
@@ -711,10 +710,10 @@ const SlotGlobalSection = () => {
       });
     }
     if (rows.length === 0) {
-      window.alert('Rentang tanggal itu tidak mengandung hari kerja Senin-Jumat.');
+      beriTahu('Rentang tanggal itu tidak mengandung hari kerja Senin-Jumat.');
       return;
     }
-    if (!window.confirm(`Terapkan 9 sesi default ke ${rows.length / 9} hari kerja (Senin-Jumat) dari ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`)) return;
+    if (!(await confirmAction(`Terapkan 9 sesi ke ${rows.length / 9} hari kerja, ${formatTanggal(applyRange.from_date)} sampai ${formatTanggal(applyRange.to_date)}?`))) return;
     setApplying(true);
     const { error } = await supabase
       .from('rotasi_global_slots')
@@ -723,7 +722,7 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setApplyRange({ from_date: '', to_date: '' });
     } else {
-      window.alert('Gagal menerapkan default: ' + error.message);
+      beriTahu('Gagal menerapkan default: ' + error.message);
     }
     setApplying(false);
   };
@@ -749,7 +748,7 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setForm({ slot_date: '', label: '', start_time: '', end_time: '', capacity: '' });
     } else {
-      window.alert('Gagal menambah slot global: ' + error.message);
+      beriTahu('Gagal menambah slot global: ' + error.message);
     }
     setSaving(false);
   };
@@ -784,23 +783,23 @@ const SlotGlobalSection = () => {
       await fetchItems();
       setEditingId(null);
     } else {
-      window.alert('Gagal menyimpan perubahan: ' + error.message);
+      beriTahu('Gagal menyimpan perubahan: ' + error.message);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus slot ini?')) return;
+    if (!(await confirmAction('Hapus slot ini?'))) return;
     const { error } = await supabase.from('rotasi_global_slots').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
-    else window.alert('Gagal menghapus data: ' + error.message);
+    else beriTahu('Gagal menghapus data: ' + error.message);
   };
 
   const handleDeleteDate = async (dateStr) => {
-    if (!window.confirm(`Hapus semua slot pada ${formatTanggal(dateStr)}?`)) return;
+    if (!(await confirmAction(`Hapus semua slot pada ${formatTanggal(dateStr)}?`))) return;
     setDeletingDate(dateStr);
     const { error } = await supabase.from('rotasi_global_slots').delete().eq('slot_date', dateStr);
     if (!error) setItems((prev) => prev.filter((it) => it.slot_date !== dateStr));
-    else window.alert('Gagal menghapus data: ' + error.message);
+    else beriTahu('Gagal menghapus data: ' + error.message);
     setDeletingDate(null);
   };
 
@@ -838,7 +837,7 @@ const SlotGlobalSection = () => {
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#1e293b' }}>Terapkan Default 9 Sesi ke Hari Kerja (Senin–Jumat)</h3>
         </div>
         <p style={{ fontSize: 12.5, color: '#64748b', margin: '4px 0 14px' }}>
-          Pilih rentang tanggal. Sistem otomatis mengisi Sesi I–IX ke setiap hari Senin sampai Jumat di rentang itu (Sabtu &amp; Minggu dilewati).
+          Sesi I–IX diisi untuk Senin–Jumat di rentang ini.
         </p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -925,7 +924,7 @@ const SlotGlobalSection = () => {
       {loading ? (
         <p style={{ color: '#94a3b8' }}>Memuat...</p>
       ) : groups.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>Belum ada slot global. Terapkan default di atas untuk memulai.</p>
+        <p style={{ color: '#94a3b8' }}>Belum ada slot global.</p>
       ) : (
         <>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1111,7 +1110,7 @@ const CutiSection = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus data cuti/ijin ini?')) return;
+    if (!(await confirmAction('Hapus data cuti/ijin ini?'))) return;
     const { error } = await supabase.from('rotasi_therapist_leave').delete().eq('id', id);
     if (!error) setItems((prev) => prev.filter((it) => it.id !== id));
   };
@@ -1145,14 +1144,14 @@ const CutiSection = () => {
         </select>
         {form.tipe === 'parsial' && (
           <>
-            <input
+            <input aria-label="Jam mulai"
               type="time"
               value={form.start_time}
               onChange={(e) => setForm((f) => ({ ...f, start_time: e.target.value }))}
               style={{ ...inputStyle, width: 120, flex: 'none' }}
               placeholder="Jam mulai"
             />
-            <input
+            <input aria-label="Jam selesai"
               type="time"
               value={form.end_time}
               onChange={(e) => setForm((f) => ({ ...f, end_time: e.target.value }))}
@@ -1161,7 +1160,7 @@ const CutiSection = () => {
             />
           </>
         )}
-        <input
+        <input aria-label="Alasan"
           value={form.reason}
           onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
           placeholder="Alasan (opsional)..."

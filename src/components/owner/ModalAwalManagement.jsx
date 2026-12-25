@@ -39,9 +39,9 @@ const SOURCE_OPTIONS = [
 
 const sourceStyle = (source) => {
   const map = {
-    'Modal Sendiri': { bg: '#eef2ff', color: '#4338ca', border: '#c7d2fe' },
-    'Investor': { bg: '#ecfdf5', color: '#059669', border: '#a7f3d0' },
-    'Pinjaman Bank': { bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' },
+    'Modal Sendiri': { bg: '#eef2ff', color: '#005bbd', border: '#c7d2fe' },
+    'Investor': { bg: '#ecfdf5', color: '#1a8443', border: '#a7f3d0' },
+    'Pinjaman Bank': { bg: '#fff7ed', color: '#965000', border: '#fed7aa' },
     'Lainnya': { bg: '#f8fafc', color: '#475569', border: '#e2e8f0' },
   };
   return map[source] || map['Lainnya'];
@@ -246,7 +246,6 @@ const ModalAwalManagement = () => {
                   Manajemen Keuangan
                 </p>
                 <h1 className="text-xl md:text-2xl font-bold tracking-tight">Modal Awal</h1>
-                <p className="text-slate-500 text-xs mt-1">Pencatatan suntikan modal & investasi awal klinik.</p>
               </div>
             </div>
 
@@ -355,14 +354,14 @@ const ModalAwalManagement = () => {
                           <button
                             onClick={() => openEditForm(item)}
                             className="w-7 h-7 rounded-app-sm flex items-center justify-center"
-                            style={{ background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe' }}
+                            style={{ background: '#eff6ff', color: '#0071e3', border: '1px solid #bfdbfe' }}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => openDelete(item)}
                             className="w-7 h-7 rounded-app-sm flex items-center justify-center"
-                            style={{ background: '#fff1f2', color: '#e11d48', border: '1px solid #fecdd3' }}
+                            style={{ background: '#fff1f2', color: '#d92d27', border: '1px solid #fecdd3' }}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -486,15 +485,12 @@ const ModalAwalManagement = () => {
 
       {/* ── Add / Edit Modal ── */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-app-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[480px] rounded-app-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Wallet className="w-5 h-5 text-emerald-600" />
               {formMode === 'add' ? 'Tambah Modal Awal' : 'Edit Modal Awal'}
             </DialogTitle>
-            <DialogDescription>
-              Catat suntikan modal atau investasi awal untuk klinik.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-2">
@@ -596,7 +592,7 @@ const ModalAwalManagement = () => {
                   <div>
                     <p className="text-xs font-semibold text-slate-700">Aset Tetap (Ada Nilai Jual Kembali)</p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Aktifkan jika barang ini masih bisa dijual di kemudian hari, bukan habis pakai/consumable.
+                      Aktifkan bila barang bisa dijual lagi.
                     </p>
                   </div>
                 </div>
@@ -645,9 +641,7 @@ const ModalAwalManagement = () => {
               Konfirmasi Hapus
             </DialogTitle>
             <DialogDescription>
-              Hapus catatan modal awal sebesar{' '}
-              <span className="font-semibold text-slate-700">{formatCurrency(deletingItem?.amount)}</span>{' '}
-              tanggal {formatDate(deletingItem?.date)}? Tindakan ini tidak dapat dibatalkan.
+              Hapus modal awal <span className="font-semibold text-slate-700">{formatCurrency(deletingItem?.amount)}</span> tanggal {formatDate(deletingItem?.date)}? Tidak bisa dibatalkan.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -266,7 +266,7 @@ const PemilihTpsInputByParty = ({ selectedDapil, kelurahanList, calegMasterRows,
         <div className="p-card" style={{ padding: 50, textAlign: 'center' }}>
           <Table2 size={32} color="#d4d4d8" style={{ marginBottom: 10 }} />
           <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-            Dapil ini belum punya kelurahan. Tambahkan dulu di tab Setup Dapil.
+            Tambahkan kelurahan di Setup Dapil dulu.
           </p>
         </div>
       ) : loading ? (
@@ -343,7 +343,7 @@ const PemilihTpsInputByParty = ({ selectedDapil, kelurahanList, calegMasterRows,
             </div>
           )}
           <p style={{ margin: '10px 0 0', fontSize: 10.5, color: '#9ca3af' }}>
-            Kolom "Partai" menunjukkan suara partai tanpa calon; baris terakhir adalah total seluruh TPS.
+            "Partai" = suara tanpa calon.
           </p>
         </div>
       )}
@@ -398,7 +398,7 @@ const PemilihTpsInputByParty = ({ selectedDapil, kelurahanList, calegMasterRows,
           <div className="p-modal" style={{ padding: 22, width: 380, maxWidth: '90vw' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 6px', fontWeight: 700, fontSize: 15 }}>Hapus TPS {String(deletingTps).padStart(2, '0')}?</h3>
             <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: 13 }}>
-              Semua nilai suara caleg untuk TPS ini di {selectedKelurahanName}{party ? ` — ${party}` : ''} — Tahun {year} akan dihapus permanen.
+              Semua suara TPS ini di {selectedKelurahanName}{party ? ` — ${party}` : ''} tahun {year} dihapus permanen.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button className="p-btn-ghost" onClick={() => setDeletingTps(null)}>Batal</button>

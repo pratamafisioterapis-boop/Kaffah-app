@@ -73,7 +73,7 @@ const AppointmentManagement = () => {
 
     } catch (error) {
       console.error("Error fetching data:", error);
-      if (!cached) toast({ variant: "destructive", title: "Error loading data" });
+      if (!cached) toast({ variant: "destructive", title: "Gagal memuat data" });
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ const AppointmentManagement = () => {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Daftar Janji (List View)</h1>
+          <h1 className="text-3xl font-bold text-slate-900">Daftar Janji</h1>
           <p className="text-slate-600">Kelola semua janji temu dalam tampilan daftar.</p>
         </div>
         

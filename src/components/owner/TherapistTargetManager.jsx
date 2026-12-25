@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import AvatarOrang from '@/components/shared/AvatarOrang';
 import {
   Plus, Edit2, Trash2, Save, Target,
   Loader2, CheckCircle, CalendarDays, ArrowRightCircle
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -147,14 +148,13 @@ const TherapistTargetManager = () => {
           })));
         }
         toast({
-          title: 'Target Dilanjutkan Otomatis',
-          description: `${created} target periode ini dibuat otomatis dari target periode sebelumnya yang belum tercapai.`,
+          title: `${created} target dilanjutkan dari periode sebelumnya`,
         });
       }
       if (typesRes.data) setPatientTypes(typesRes.data);
     } catch (error) {
       console.error("Error fetching data:", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
     } finally {
       setLoading(false);
     }
@@ -248,7 +248,7 @@ const TherapistTargetManager = () => {
     if (result.error) {
       toast({ variant: "destructive", title: "Gagal Menyimpan", description: result.error.message });
     } else {
-      toast({ title: "Berhasil", description: "Target terapis telah disimpan." });
+      toast({ title: 'Target terapis telah disimpan.' });
       fetchData();
       setIsDialogOpen(false);
     }
@@ -256,10 +256,10 @@ const TherapistTargetManager = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirmAction("Yakin ingin menghapus target ini?")) return;
+    if (!await confirmAction('Hapus target ini?')) return;
     const { error } = await deleteTherapistTarget(id);
     if (!error) {
-      toast({ title: "Terhapus", description: "Data target dihapus." });
+      toast({ title: 'Data target dihapus.' });
       fetchData();
     } else {
       toast({ variant: "destructive", title: "Gagal", description: error.message });
@@ -307,10 +307,7 @@ const TherapistTargetManager = () => {
       if (error) throw error;
 
       toast({
-        title: 'Target Periode Berikutnya Dibuat',
-        description: achieved
-          ? `Target naik jadi ${nextTargetVisits} kunjungan (+2% x kapasitas maksimal ${maxCapacity} pasien, karena target periode ini tercapai).`
-          : `Target disamakan jadi ${nextTargetVisits} kunjungan (target periode ini belum tercapai).`,
+        title: `Target berikutnya ${nextTargetVisits} kunjungan`,
       });
       fetchData();
     } catch (err) {
@@ -369,10 +366,6 @@ const TherapistTargetManager = () => {
    label: t.name
 }));
 
-  const getInitials = (name) => {
-    if (!name) return 'TH';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-  };
 
   return (
     <div className="space-y-6">
@@ -381,7 +374,6 @@ const TherapistTargetManager = () => {
            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
              <Target className="w-6 h-6 text-app-accent" /> Target Terapis
            </h2>
-           <p className="text-slate-500">Atur target kunjungan terapis berdasarkan periode.</p>
         </div>
         <Button onClick={() => handleOpenDialog()} className="bg-app-accent hover:bg-app-accent-hover">
            <Plus className="w-4 h-4 mr-2" /> Tambah Target
@@ -394,7 +386,6 @@ const TherapistTargetManager = () => {
         <div className="bg-white border rounded-app shadow-sm text-center py-12">
           <div className="flex flex-col items-center justify-center text-slate-500">
             <p className="font-medium">Belum ada target terapis</p>
-            <p className="text-sm mt-1">Klik 'Tambah Target' untuk membuat target baru</p>
           </div>
         </div>
       ) : (
@@ -414,30 +405,27 @@ const TherapistTargetManager = () => {
               <div key={item.id} className="card-premium relative overflow-hidden border-0 ring-1 ring-slate-100 group">
                 <div className={`absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b ${accent}`} />
                 <div className="p-5 pl-6">
-                  <div className="flex items-start justify-between gap-2 mb-4">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-app bg-gradient-to-br from-app-accent to-indigo-700 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-md">
-                        {getInitials(therapistName)}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 break-words sm:truncate" title={therapistName}>{therapistName}</p>
-                        <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 min-w-0">
-                          <CalendarDays className="w-3 h-3 shrink-0" />
-                          <span className="break-words sm:truncate">
-                            {item.start_date && item.end_date ? `${formatDate(item.start_date)} s/d ${formatDate(item.end_date)}` : '-'}
-                          </span>
-                        </p>
-                      </div>
+                      <AvatarOrang nama={therapistName} foto={therapists.find((t) => t.id === item.therapist_id)?.avatar_url} className="h-11 w-11" />
+                      <p className="min-w-0 text-sm font-semibold leading-5 text-slate-900 break-words" title={therapistName}>{(therapistName || '').replace(/,(?=\S)/g, ', ')}</p>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleOpenDialog(item)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Ubah target" onClick={() => handleOpenDialog(item)}>
                         <Edit2 className="w-3.5 h-3.5 text-slate-500 hover:text-app-accent" />
                       </Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleDelete(item.id)}>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Hapus target" onClick={() => handleDelete(item.id)}>
                         <Trash2 className="w-3.5 h-3.5 text-slate-500 hover:text-red-600" />
                       </Button>
                     </div>
                   </div>
+
+                  <p className="flex items-center gap-1.5 mt-2.5 mb-3 text-xs text-slate-500">
+                    <CalendarDays className="w-3.5 h-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">
+                      {item.start_date && item.end_date ? `${formatDate(item.start_date)} s/d ${formatDate(item.end_date)}` : '-'}
+                    </span>
+                  </p>
 
                   <div className="flex items-end justify-between mb-2 gap-2">
                     <div className="min-w-0">
@@ -495,12 +483,9 @@ const TherapistTargetManager = () => {
       )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[550px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[550px]">
           <DialogHeader>
             <DialogTitle>{editingTarget ? 'Edit Target' : 'Buat Target Baru'}</DialogTitle>
-            <DialogDescription>
-              Tentukan target kunjungan untuk terapis dalam periode tertentu.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
@@ -521,11 +506,7 @@ const TherapistTargetManager = () => {
                             : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                       >
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs ${
-                          isActive ? 'bg-app-accent text-white' : 'bg-slate-100 text-slate-500'
-                        }`}>
-                          {getInitials(t.name)}
-                        </div>
+                        <AvatarOrang nama={t.name} foto={t.avatar_url} className="h-9 w-9" fallbackClassName={isActive ? 'bg-app-accent text-white' : undefined} />
                         <span className="text-xs font-medium text-slate-700 break-words sm:truncate w-full">{t.name}</span>
                       </button>
                     );
@@ -554,7 +535,7 @@ const TherapistTargetManager = () => {
             </div>
 
             <div className="space-y-2">
-               <label className="text-sm font-medium text-slate-700">Exclude Tipe Pasien (Tidak Dihitung)</label>
+               <label className="text-sm font-medium text-slate-700">Tipe Pasien yang Tidak Dihitung</label>
                <div className="p-3 border rounded-md max-h-40 overflow-y-auto bg-slate-50">
                  {patientTypes.length === 0 ? (
                    <p className="text-xs text-slate-500 italic">Tidak ada tipe pasien tersedia.</p>
@@ -579,7 +560,7 @@ const TherapistTargetManager = () => {
                  )}
                </div>
                <p className="text-xs text-slate-500">
-                  Pilih tipe pasien yang <strong>tidak akan dihitung</strong> dalam pencapaian target.
+                  Tidak dihitung dalam target.
                </p>
             </div>
 

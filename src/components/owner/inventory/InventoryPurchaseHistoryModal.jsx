@@ -125,7 +125,7 @@ const InventoryPurchaseHistoryModal = ({ isOpen, onClose, item, onItemsChange })
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="bg-slate-100 p-4 rounded-full mb-3"><Receipt className="w-8 h-8 text-slate-500" /></div>
                 <h3 className="text-sm font-medium text-slate-900">Belum ada riwayat penjualan</h3>
-                <p className="text-slate-500 text-xs mt-1">Riwayat akan muncul setelah barang dijual ke pasien.</p>
+                <p className="text-slate-500 text-xs mt-1">Belum ada penjualan.</p>
               </div>
             ) : (
               <>
@@ -165,7 +165,7 @@ const InventoryPurchaseHistoryModal = ({ isOpen, onClose, item, onItemsChange })
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="bg-slate-100 p-4 rounded-full mb-3"><ClipboardList className="w-8 h-8 text-slate-500" /></div>
                 <h3 className="text-sm font-medium text-slate-900">Belum ada riwayat pengambilan</h3>
-                <p className="text-slate-500 text-xs mt-1">Riwayat akan muncul setelah barang diambil.</p>
+                <p className="text-slate-500 text-xs mt-1">Belum ada pengambilan.</p>
               </div>
             ) : (
               <>
@@ -200,7 +200,7 @@ const InventoryPurchaseHistoryModal = ({ isOpen, onClose, item, onItemsChange })
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="bg-slate-100 p-4 rounded-full mb-3"><PackagePlus className="w-8 h-8 text-slate-500" /></div>
               <h3 className="text-sm font-medium text-slate-900">Belum ada riwayat pembelian</h3>
-              <p className="text-slate-500 text-xs mt-1">Riwayat akan muncul setelah stok ditambahkan.</p>
+              <p className="text-slate-500 text-xs mt-1">Belum ada pembelian.</p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">

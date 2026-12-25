@@ -66,7 +66,7 @@ const TargetFillReminder = () => {
           Target periode baru perlu diisi
         </p>
         <p className="text-sm text-emerald-800 mt-0.5">
-          {names.join(', ')} mencapai target periode sebelumnya. Silakan isi target periode ini.
+          {names.join(', ')} mencapai target sebelumnya. Isi target baru.
         </p>
       </div>
       <Link

@@ -50,7 +50,7 @@ const OwnerDailyRecap = () => {
       return;
     }
 
-    if (!await confirmAction(`PERINGATAN: Anda akan menghapus SEMUA data rekap harian dari tanggal ${deleteDateRange.startDate} sampai ${deleteDateRange.endDate}. Tindakan ini tidak dapat dibatalkan. Lanjutkan?`)) {
+    if (!await confirmAction(`Hapus SEMUA rekap harian ${deleteDateRange.startDate} sampai ${deleteDateRange.endDate}? Tidak bisa dibatalkan.`)) {
         return;
     }
 
@@ -65,8 +65,7 @@ const OwnerDailyRecap = () => {
       if (error) throw error;
 
       toast({
-        title: "Penghapusan Berhasil",
-        description: `${count || 'Sejumlah'} data rekap harian telah dihapus permanen.`
+        title: "Penghapusan Berhasil"
       });
       setDeleteDialogOpen(false);
       // tidak perlu reload, realtime sudah handle update
@@ -95,7 +94,7 @@ const OwnerDailyRecap = () => {
             </DialogTitle>
             <DialogDescription>
               Pilih rentang tanggal data yang ingin dihapus. <br/>
-              <span className="font-bold text-red-500">PERINGATAN: Data yang dihapus tidak dapat dikembalikan!</span>
+              <span className="font-bold text-red-500">Data yang dihapus tidak bisa dikembalikan.</span>
             </DialogDescription>
           </DialogHeader>
           

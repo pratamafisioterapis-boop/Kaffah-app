@@ -14,13 +14,13 @@ const CalendarView = ({ appointments, currentDate, onDateChange, onEventClick, t
     
     // Some preset pleasant colors
     const colors = [
-      'bg-indigo-500 border-indigo-600',
-      'bg-pink-500 border-pink-600',
-      'bg-orange-500 border-orange-600',
-      'bg-teal-500 border-teal-600',
-      'bg-cyan-500 border-cyan-600',
-      'bg-purple-500 border-purple-600',
-      'bg-lime-500 border-lime-600',
+      'bg-asli-indigo-500 border-asli-indigo-600',
+      'bg-asli-pink-500 border-asli-pink-600',
+      'bg-asli-orange-500 border-asli-orange-600',
+      'bg-asli-teal-500 border-asli-teal-600',
+      'bg-asli-cyan-500 border-asli-cyan-600',
+      'bg-asli-purple-500 border-asli-purple-600',
+      'bg-asli-lime-500 border-asli-lime-600',
       'bg-rose-500 border-rose-600',
     ];
 

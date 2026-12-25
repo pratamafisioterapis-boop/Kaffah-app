@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 
@@ -139,14 +141,14 @@ const RotasiHistory = () => {
   }, [groupedByDate, search, filterTherapist, patientMap, therapistMap]);
 
   const handleDelete = async (date) => {
-    if (!window.confirm(`Hapus riwayat jadwal ${new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}?\n\nSemua data pembagian terapis pada hari ini akan dihapus permanen.`)) return;
+    if (!(await confirmAction(`Hapus riwayat ${new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}? Pembagian terapis hari itu hilang permanen.`))) return;
     setDeletingDate(date);
     const { error } = await supabase.from('rotasi_schedule').delete().eq('visit_date', date).eq('confirmed', true);
     if (!error) {
       setAllSchedule((prev) => prev.filter((s) => s.visit_date !== date));
       if (expandedDate === date) setExpandedDate(null);
     } else {
-      window.alert('Gagal menghapus: ' + error.message);
+      beriTahu('Gagal menghapus: ' + error.message);
     }
     setDeletingDate(null);
   };
@@ -157,7 +159,7 @@ const RotasiHistory = () => {
         <h1 style={{ fontSize: isPWA ? 18 : 22, fontWeight: 800, margin: 0 }}>Riwayat Jadwal</h1>
         {!isPWA && (
           <p style={{ color: '#64748b', margin: '4px 0 0' }}>
-            Jadwal yang sudah dikonfirmasi. Klik tanggal untuk melihat detail pembagian terapis.
+            Klik tanggal untuk melihat pembagian terapis.
           </p>
         )}
       </div>
@@ -210,8 +212,8 @@ const RotasiHistory = () => {
           </p>
           <p style={{ fontSize: 13, color: '#94a3b8', margin: 0 }}>
             {groupedByDate.length === 0
-              ? 'Buat jadwal di menu Jadwal Hari Ini, lalu konfirmasi agar masuk ke riwayat.'
-              : 'Coba kata kunci atau filter yang berbeda.'}
+              ? 'Konfirmasi jadwal agar masuk riwayat.'
+              : 'Coba kata kunci lain.'}
           </p>
         </div>
       ) : (
@@ -408,7 +410,7 @@ const RotasiHistory = () => {
                         background: '#fef3c7', border: '1px solid #fde68a',
                         fontSize: 12, color: '#92400e', fontWeight: 600,
                       }}>
-                        ⚠️ {violatedCount} pasien mendapat terapis yang sama dengan kunjungan sebelumnya karena tidak ada pilihan lain.
+                        {violatedCount} pasien mendapat terapis yang sama.
                       </div>
                     )}
                   </div>

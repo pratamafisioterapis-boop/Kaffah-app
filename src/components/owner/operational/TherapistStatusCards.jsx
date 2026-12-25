@@ -113,7 +113,7 @@ const TherapistStatusCards = ({
           {dateRange?.startDate && dateRange?.endDate && (
             <p
               className="text-xs text-slate-500 mt-0.5 whitespace-nowrap"
-              title="SOAP & data pasien mengikuti periode ini"
+              title="Mengikuti periode ini"
             >
               Periode {formatShortDate(dateRange.startDate)} – {formatShortDate(dateRange.endDate)}
             </p>
@@ -229,7 +229,7 @@ const TherapistStatusCards = ({
                           {isLoadingPatientMetrics ? '…' : uniquePatients}
                           <span className="font-medium text-slate-500">patient</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-violet-600">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-600">
                           <Repeat2 className="w-3.5 h-3.5" />
                           {isLoadingPatientMetrics ? '…' : returningPatients}
                           <span className="font-medium text-slate-500">returning</span>
@@ -316,7 +316,7 @@ const TherapistStatusCards = ({
                         {isLoadingPatientMetrics ? '…' : uniquePatients}
                         <span className="font-medium text-slate-500">patient</span>
                       </span>
-                      <span className="flex items-center gap-1 text-xs font-bold text-violet-600">
+                      <span className="flex items-center gap-1 text-xs font-bold text-indigo-600">
                         <Repeat2 className="w-2.5 h-2.5" />
                         {isLoadingPatientMetrics ? '…' : returningPatients}
                         <span className="font-medium text-slate-500">returning</span>

@@ -7,7 +7,7 @@ const AppointmentsPage = () => {
     <div className="space-y-6 animate-in fade-in duration-200 ease-out">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-appointment-hero.webp" title="Kelola" highlight="Appointment" description="Kelola jadwal booking kalender pasien." />
+      <PageHero image="/hero/clinara-appointment-hero.webp" title="Kelola" highlight="Appointment" />
 
       <div className="bg-white rounded-app border border-slate-200 shadow-sm overflow-hidden">
         <AdminAppointmentBooking />

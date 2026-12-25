@@ -55,7 +55,7 @@ const MedicalRecordsPage = () => {
     <div className="space-y-5 animate-in fade-in duration-200 ease-out">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-medrec-hero.webp" title="Rekam" highlight="Medis" description="Pusat data rekam medis pasien dan evaluasi SOAP." />
+      <PageHero image="/hero/clinara-medrec-hero.webp" title="Rekam" highlight="Medis" />
 
       {/* Tab Navigation */}
       <Tabs defaultValue={isPraxis ? 'evaluasi-harian' : 'records'} className="w-full space-y-5">

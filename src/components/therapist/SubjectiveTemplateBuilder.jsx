@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ClipboardCheck, Minus, Pencil, Plus, RotateCcw, Sparkles, Stethoscope, Wand2 } from 'lucide-react';
+import { Check, ChevronDown, ClipboardCheck, Minus, Pencil, Plus, RotateCcw, Sparkles, Stethoscope, Wand2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import FunctionalFormDialog from '@/components/therapist/FunctionalFormDialog';
 import { FUNCTIONAL_FORMS } from '@/data/functionalForms';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import {
   DURATION_UNITS,
   countProgress,
+  isFilled,
   mergeVitalSections,
   normalVitalValues,
   parseTemplate,
@@ -14,144 +15,80 @@ import {
   renderTemplate,
   splitVariants,
 } from '@/lib/subjectiveTemplate';
+import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
+import { romNormal, spineRegions } from '@/lib/romNormal';
+import './soapDaftar.css';
 
-// ───────────── Kontrol isian inline ─────────────
+// ───────────── Isian (tampilan Daftar) ─────────────
 
-const ChoiceChips = ({ tok, value, onChange }) => {
+const Pilihan = ({ tok, labels, value, onChange, name }) => {
   const selected = tok.flag ? (value ? [value] : []) : (Array.isArray(value) ? value : []);
-
   const toggle = (opt) => {
     if (tok.flag) return onChange(value === opt ? undefined : opt);
     if (tok.single) return onChange(selected.includes(opt) ? undefined : [opt]);
     onChange(selected.includes(opt) ? selected.filter((o) => o !== opt) : [...selected, opt]);
   };
-
-  const tone = (opt) => {
-    if (!tok.flag) return 'bg-app-accent border-app-accent text-white';
-    return ['ada', 'ya'].includes(opt.toLowerCase())
-      ? 'bg-emerald-600 border-emerald-600 text-white'
-      : 'bg-slate-600 border-slate-600 text-white';
-  };
-
+  const texts = tok.options.map((o) => labels?.[o] || o);
+  const longest = Math.max(...texts.map((t) => t.length));
+  const n = texts.length;
+  const seg = n === 2 && longest <= 18;
+  const cols = seg ? 2 : longest <= 3 ? Math.min(n, 6) : n % 3 === 0 && longest <= 11 ? 3 : n === 4 && longest <= 6 ? 4 : 2;
   return (
-    <span className="my-1.5 flex flex-wrap items-center gap-1.5 sm:contents">
-      {(tok.prefix || tok.hint) && <span className="text-xs text-slate-500 sm:mx-1">{tok.prefix || `${tok.hint}:`}</span>}
-      {tok.options.map((opt) => {
-        const active = selected.includes(opt);
-        return (
-          <button
-            key={opt}
-            type="button"
-            aria-pressed={active}
-            onClick={() => toggle(opt)}
-            className={cn(
-              'inline-flex min-h-[40px] items-center justify-center rounded-full border px-4 py-2 text-sm leading-none transition-[color,background-color,border-color,box-shadow,transform,opacity] active:scale-[0.97] max-sm:max-w-full max-sm:text-left max-sm:leading-snug sm:mx-0.5 sm:my-0.5 [@media(pointer:coarse)]:sm:min-h-[40px] sm:min-h-[32px] sm:whitespace-nowrap sm:px-3 sm:py-1 sm:align-middle sm:text-[13px]',
-              active
-                ? cn(tone(opt), 'font-medium shadow-sm')
-                : 'border-slate-200 bg-white text-slate-600 hover:border-app-accent/40 hover:bg-app-soft'
-            )}
-          >
-            {opt}
-          </button>
-        );
-      })}
-    </span>
+    <div role="group" aria-label={name} className={seg ? 'sd-seg' : 'sd-grid'} style={{ '--n': Math.min(cols, n) }}>
+      {tok.options.map((opt, i) => (
+        <button key={opt} type="button" data-noscale="" aria-pressed={selected.includes(opt)} onClick={() => toggle(opt)} className={cn('sd-opt', !seg && texts[i].length > 20 && 'sd-lebar')}>
+          {texts[i]}
+        </button>
+      ))}
+    </div>
   );
 };
 
-const DurationInput = ({ value, onChange }) => {
+const Lama = ({ value, onChange, name }) => {
   const n = value?.n ? Number(value.n) : 0;
   const unit = value?.unit || 'hari';
   const set = (patch) => {
     const next = { n, unit, ...patch };
     onChange(next.n > 0 ? next : undefined);
   };
-  // Pilihan cepat untuk durasi yang paling sering.
-  const quick = [1, 2, 3, 5, 7];
-
   return (
-    <span className="my-1.5 flex w-full flex-col gap-2 rounded-app-lg border border-app-accent/15 bg-app-soft/60 p-2 sm:mx-1 sm:my-0 sm:inline-flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5 sm:p-1 sm:align-middle">
-      <span className="flex items-center justify-between rounded-full border border-slate-200 bg-white sm:inline-flex sm:justify-start">
-        <button
-          type="button"
-          aria-label="Kurangi"
-          onClick={() => set({ n: Math.max(0, n - 1) })}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:scale-90 sm:h-8 sm:w-8 [@media(pointer:coarse)]:sm:h-10 [@media(pointer:coarse)]:sm:w-10"
-        >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
+    <div role="group" aria-label={name} className="sd-lama">
+      <div className="sd-step">
+        <button type="button" data-noscale="" aria-label="Kurangi" onClick={() => set({ n: Math.max(0, n - 1) })}><Minus className="h-4 w-4" /></button>
         <input
           type="number"
           inputMode="numeric"
           min={0}
           value={n || ''}
           placeholder="0"
+          aria-label={`${name}, jumlah`}
           onChange={(e) => set({ n: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-          className="h-11 min-w-0 flex-1 border-0 bg-transparent p-0 text-center text-base font-semibold sm:h-8 [@media(pointer:coarse)]:sm:h-10 sm:w-10 sm:flex-none sm:text-sm text-slate-800 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
-        <button
-          type="button"
-          aria-label="Tambah"
-          onClick={() => set({ n: n + 1 })}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:scale-90 sm:h-8 sm:w-8 [@media(pointer:coarse)]:sm:h-10 [@media(pointer:coarse)]:sm:w-10"
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </button>
-      </span>
-      <span className="grid grid-cols-4 gap-0.5 rounded-full bg-white p-0.5 ring-1 ring-slate-200 sm:inline-flex">
+        <button type="button" data-noscale="" aria-label="Tambah" onClick={() => set({ n: n + 1 })}><Plus className="h-4 w-4" /></button>
+      </div>
+      <div className="sd-seg" style={{ '--n': DURATION_UNITS.length }}>
         {DURATION_UNITS.map((u) => (
-          <button
-            key={u}
-            type="button"
-            aria-pressed={unit === u}
-            onClick={() => set({ unit: u, n: n || 1 })}
-            className={cn(
-              'rounded-full px-2.5 py-2.5 text-sm transition-colors sm:py-1 sm:text-[13px]',
-              unit === u && n > 0 ? 'bg-app-accent font-medium text-white' : 'text-slate-600 hover:bg-slate-100'
-            )}
-          >
-            {u}
-          </button>
+          <button key={u} type="button" data-noscale="" aria-pressed={unit === u && n > 0} onClick={() => set({ unit: u, n: n || 1 })} className="sd-opt">{u}</button>
         ))}
-      </span>
-      {n === 0 && (
-        <span className="flex flex-wrap gap-1.5 sm:inline-flex sm:gap-1">
-          {quick.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => set({ n: q })}
-              className="h-10 min-w-[44px] rounded-full border border-slate-200 bg-white px-3 text-sm sm:h-7 [@media(pointer:coarse)]:sm:h-9 sm:min-w-[28px] sm:px-2 sm:text-xs text-slate-500 hover:border-app-accent/40 hover:text-app-accent"
-            >
-              {q}
-            </button>
-          ))}
-        </span>
-      )}
-    </span>
+      </div>
+    </div>
   );
 };
 
-const FreeInput = ({ tok, value, onChange }) => {
-  const placeholder = tok.label || 'isi...';
-  const width = Math.min(Math.max(placeholder.length, (value || '').length, 6) + 3, 36);
-  return (
+const Isian = ({ tok, unit, value, onChange, name }) => (
+  <div className="sd-isi">
     <input
       type="text"
       inputMode={tok.numeric ? 'decimal' : 'text'}
       value={value || ''}
-      placeholder={placeholder}
+      placeholder={tok.numeric ? '0' : tok.label && tok.label !== name ? tok.label : 'isi...'}
+      aria-label={unit ? `${name} (${unit})` : name}
       onChange={(e) => onChange(e.target.value)}
-      style={{ '--w': `${width}ch` }}
-      className={cn(
-        'my-1.5 block h-11 w-full rounded-app-sm border bg-white px-3 text-base text-slate-800 sm:mx-1 sm:my-0 sm:inline-block sm:h-8 [@media(pointer:coarse)]:sm:h-10 sm:w-[var(--w)] sm:max-w-full sm:px-2 sm:align-middle sm:text-sm outline-none transition-colors placeholder:text-slate-500 focus:border-app-accent-bright focus:ring-2 focus:ring-app-accent/15',
-        value?.trim() ? 'border-app-accent/40 bg-app-soft/40' : 'border-dashed border-slate-300'
-      )}
+      className="sd-input"
     />
-  );
-};
-
-const hasValue = (v) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0);
+    {unit && <span className="sd-unit">{unit}</span>}
+  </div>
+);
 
 const todayIso = () => {
   const d = new Date();
@@ -159,121 +96,131 @@ const todayIso = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-const DateInput = ({ value, onChange }) => (
-  <span className="my-1.5 flex flex-wrap items-center gap-2 sm:mx-1 sm:my-0 sm:inline-flex sm:gap-1 sm:align-middle">
-    <input
-      type="date"
-      value={value || ''}
-      max="2100-12-31"
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(
-        'h-11 min-w-0 flex-1 rounded-app-sm border bg-white px-3 text-base text-slate-800 outline-none focus:border-app-accent-bright sm:h-8 [@media(pointer:coarse)]:sm:h-10 sm:flex-none sm:px-2 sm:text-sm focus:ring-2 focus:ring-app-accent/15',
-        value ? 'border-app-accent/40 bg-app-soft/40' : 'border-dashed border-slate-300'
-      )}
-    />
-    {!value && (
-      <button
-        type="button"
-        onClick={() => onChange(todayIso())}
-        className="h-10 rounded-full border border-slate-200 bg-white px-3 text-sm text-slate-500 hover:border-app-accent/40 hover:text-app-accent sm:h-7 [@media(pointer:coarse)]:sm:h-9 sm:px-2.5 sm:text-xs"
-      >
-        Hari ini
-      </button>
-    )}
-  </span>
+const Tanggal = ({ value, onChange, name }) => (
+  <div className="sd-isi">
+    <input type="date" value={value || ''} max="2100-12-31" aria-label={name} onChange={(e) => onChange(e.target.value)} className="sd-input" />
+    {!value && <button type="button" onClick={() => onChange(todayIso())} className="sd-opt shrink-0">Hari ini</button>}
+  </div>
 );
 
-const ToggleSentence = ({ tok, value, onChange }) => (
-  <button
-    type="button"
-    aria-pressed={!!value}
-    onClick={() => onChange(value ? undefined : true)}
-    className={cn(
-      'my-1 flex w-full items-start gap-2 rounded-app border px-3 py-2.5 text-left text-sm leading-snug sm:mr-1 sm:my-0.5 sm:inline-flex sm:w-auto sm:max-w-full sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-[13px] transition-[color,background-color,border-color,box-shadow,transform,opacity] active:scale-[0.99]',
-      value
-        ? 'border-app-accent bg-app-accent font-medium text-white shadow-sm'
-        : 'border-dashed border-slate-300 bg-white text-slate-500 hover:border-app-accent/40 hover:bg-app-soft'
-    )}
-  >
-    <span
-      className={cn(
-        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border',
-        value ? 'border-white bg-white text-app-accent' : 'border-slate-300'
-      )}
-    >
-      {value && <Check className="h-3 w-3" />}
-    </span>
-    <span>{tok.text}</span>
+const Centang = ({ tok, value, onChange }) => (
+  <button type="button" data-noscale="" aria-pressed={!!value} onClick={() => onChange(value ? undefined : true)} className="sd-centang">
+    <span aria-hidden="true">{value && <Check className="h-3.5 w-3.5" />}</span>
+    {tok.text}
   </button>
 );
 
-const ScaleChips = ({ tok, value, onChange }) => {
+const Skala = ({ tok, value, onChange, name }) => {
   const nums = Array.from({ length: tok.max - tok.min + 1 }, (_, i) => String(tok.min + i));
-  const tone = (n) => {
-    if (tok.max !== 10) return 'bg-app-accent border-app-accent text-white';
-    return n <= 3 ? 'bg-emerald-500 border-emerald-500 text-white' : n <= 6 ? 'bg-amber-500 border-amber-500 text-white' : 'bg-rose-500 border-rose-500 text-white';
-  };
   return (
-    <span className="my-1.5 flex flex-wrap items-center gap-1.5 sm:contents">
-      {tok.label && <span className="w-full text-xs text-slate-500 sm:mx-1 sm:w-auto">{tok.label}:</span>}
+    <div role="group" aria-label={name} className="sd-grid sd-angka" style={{ '--n': nums.length <= 6 ? nums.length : 6 }}>
       {nums.map((n) => (
-        <button
-          key={n}
-          type="button"
-          aria-pressed={value === n}
-          onClick={() => onChange(value === n ? undefined : n)}
-          className={cn(
-            'inline-flex h-10 min-w-[40px] items-center justify-center rounded-full border px-2 text-sm sm:mx-0.5 sm:my-0.5 sm:h-8 [@media(pointer:coarse)]:sm:h-10 sm:min-w-[32px] [@media(pointer:coarse)]:sm:min-w-[40px] sm:align-middle sm:text-[13px] leading-none transition-[color,background-color,border-color,box-shadow,transform,opacity] active:scale-[0.97]',
-            value === n ? cn(tone(Number(n)), 'font-semibold shadow-sm') : 'border-slate-200 bg-white text-slate-600 hover:border-app-accent/40 hover:bg-app-soft'
-          )}
-        >
-          {n}
-        </button>
+        <button key={n} type="button" data-noscale="" aria-pressed={value === n} onClick={() => onChange(value === n ? undefined : n)} className="sd-opt">{n}</button>
       ))}
-    </span>
+    </div>
   );
 };
 
-const FormButtons = ({ tok, value, onOpen, onClear }) => (
-  <span className="my-1.5 flex flex-wrap items-center gap-1.5 sm:mx-1 sm:my-0 sm:inline-flex sm:align-middle">
+const Formulir = ({ tok, value, onOpen, onClear }) => (
+  <div className="flex flex-wrap items-center gap-2">
     {value?.text ? (
-      <span className="inline-flex items-center gap-1.5 rounded-app border border-app-accent/40 bg-app-soft py-1 pl-3 pr-1.5 text-[13px] font-medium text-app-accent-hover">
+      <span className="inline-flex items-center gap-1 rounded-app border border-app-accent/40 bg-app-soft pl-3 pr-1 text-sm font-medium text-app-accent-hover">
         {value.text}
-        <button type="button" aria-label="Ubah" onClick={() => onOpen(value.form)} className="rounded-app-sm p-1 text-app-accent hover:bg-app-accent/15"><Pencil className="h-3.5 w-3.5" /></button>
-        <button type="button" aria-label="Hapus" onClick={onClear} className="rounded-app-sm px-1.5 py-1 text-xs text-slate-500 hover:bg-rose-50 hover:text-rose-600">✕</button>
+        <button type="button" aria-label="Ubah" onClick={() => onOpen(value.form)} className="flex h-10 w-10 items-center justify-center"><Pencil className="h-4 w-4" /></button>
+        <button type="button" aria-label="Hapus" onClick={onClear} className="flex h-10 w-10 items-center justify-center text-slate-500"><X className="h-4 w-4" /></button>
       </span>
     ) : (
       tok.forms.map((f) => (
-        <button
-          key={f}
-          type="button"
-          onClick={() => onOpen(f)}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-app border border-dashed border-blue-400 bg-blue-50/60 px-3 py-1 text-[13px] font-medium text-blue-700 hover:bg-blue-100 active:scale-[0.97]"
-        >
-          <ClipboardCheck className="h-4 w-4" /> Isi {FUNCTIONAL_FORMS[f]?.name || f}
+        <button key={f} type="button" onClick={() => onOpen(f)} className="sd-opt gap-1.5">
+          <ClipboardCheck className="h-4 w-4 shrink-0" /> Isi {FUNCTIONAL_FORMS[f]?.name || f}
         </button>
       ))
     )}
-  </span>
+  </div>
 );
 
-const renderToken = (tok, key, values, setValue, openForm) => {
-  if (tok.t === 'gopen' || tok.t === 'gclose') return null;
-  // Tanda baca yang berdiri sendiri (".", ",", ")") hanya berguna di teks yang mengalir;
-  // di HP kontrol tampil satu per baris, jadi tanda baca itu cuma menjadi baris kosong.
-  if (tok.t === 'text' && /^[\s.,;:()]+$/.test(tok.v)) return <span key={key} className="max-sm:hidden">{tok.v}</span>;
-  if (tok.t === 'text') return <span key={key}>{tok.v}</span>;
-  const value = values[tok.id];
-  const onChange = (v) => setValue(tok.id, v);
+const Kontrol = ({ item, name, store, setter, openForm }) => {
+  const { tok, unit, labels } = item;
+  const props = { tok, name, value: store[tok.id], onChange: (v) => setter(tok.id, v) };
   switch (tok.t) {
-    case 'choice': return <ChoiceChips key={key} tok={tok} value={value} onChange={onChange} />;
-    case 'duration': return <DurationInput key={key} value={value} onChange={onChange} />;
-    case 'date': return <DateInput key={key} value={value} onChange={onChange} />;
-    case 'toggle': return <ToggleSentence key={key} tok={tok} value={value} onChange={onChange} />;
-    case 'scale': return <ScaleChips key={key} tok={tok} value={value} onChange={onChange} />;
-    case 'form': return <FormButtons key={key} tok={tok} value={value} onOpen={(f) => openForm(tok.id, f)} onClear={() => onChange(undefined)} />;
-    default: return <FreeInput key={key} tok={tok} value={value} onChange={onChange} />;
+    case 'choice': return <Pilihan {...props} labels={labels} />;
+    case 'duration': return <Lama {...props} />;
+    case 'date': return <Tanggal {...props} />;
+    case 'toggle': return <Centang {...props} />;
+    case 'scale': return <Skala {...props} />;
+    case 'form': return <Formulir tok={tok} value={props.value} onOpen={(f) => openForm(tok.id, f)} onClear={() => props.onChange(undefined)} />;
+    default: return <Isian {...props} unit={unit} />;
   }
+};
+
+// Label di kiri dan jawaban di kanan bila muat; selain itu jawaban di bawah label.
+const susunan = (row) => {
+  if (row.pain) return 'nyeri';
+  const [first] = row.items;
+  if (row.items.length > 1 || !row.label || row.label.length + (row.hint || '').length > 58) return 'tumpuk';
+  if (first.tok.t === 'free') return 'sebaris';
+  const texts = first.tok.t === 'choice' && first.tok.options.length === 2 ? first.tok.options.map((o) => first.labels?.[o] || o) : null;
+  return texts && Math.max(...texts.map((t) => t.length)) <= 10 ? 'sebaris' : 'tumpuk';
+};
+
+const Baris = ({ row, head, normal, store, setter, openForm }) => {
+  const name = [head, row.label].filter(Boolean).join(', ') || row.items.find((it) => it.tok)?.tok.text;
+  return (
+    <div className="sd-row" data-susun={susunan(row)}>
+      {(row.label || normal) && (
+        <div className="sd-label">
+          {row.label && <span>{row.label}</span>}
+          {row.hint && <small>{row.hint}</small>}
+          {normal && <small>{normal}</small>}
+        </div>
+      )}
+      {row.items.some((it) => it.tok) && (
+        <div className="sd-jawab">
+          {row.items.map((item, i) => (item.tok
+            ? <Kontrol key={item.tok.id} item={item} name={i > 0 && row.pain ? `${name}, nyeri` : name} store={store} setter={setter} openForm={openForm} />
+            : <span key={`t${i}`} className="sd-teks">{item.text}</span>))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Satu bagian template: judul, jumlah terisi, lalu baris label dan jawaban. */
+const Bagian = ({ title, note, action, sentences, store, setter, openForm }) => {
+  const list = useMemo(() => sentences.map(sentenceRows), [sentences]);
+  const shown = list.map((s) => ({ ...s, rows: s.rows.filter((r) => isRowVisible(r, store, isFilled)) }));
+  const regions = useMemo(() => spineRegions(list.flatMap((s) => s.rows.map((r) => r.label))), [list]);
+  const rows = shown.flatMap((s) => s.rows);
+  const done = rows.filter((r) => r.items.some((it) => it.tok && isFilled(it.tok, store[it.tok.id]))).length;
+  // Jawaban lanjutan ("menjalar ke ...") ikut dikosongkan bila jawaban utamanya diganti.
+  const set = (id, v) => {
+    setter(id, v);
+    list.forEach((s) => s.rows.forEach((r) => {
+      if (r.when?.id !== id) return;
+      if (v === r.when.value || (Array.isArray(v) && v.includes(r.when.value))) return;
+      r.items.forEach((it) => it.tok && setter(it.tok.id, undefined));
+    }));
+  };
+  return (
+    <section className="soap-daftar">
+      {title && (
+        <div className="sd-judul">
+          <h4>{title}{note && <small>{note}</small>}</h4>
+          {action}
+          {rows.length > 0 && <span className="tabular-nums">{done} dari {rows.length}</span>}
+        </div>
+      )}
+      {shown.map((s, i) => (
+        <React.Fragment key={i}>
+          {s.note && <p className="sd-catatan">{s.note}</p>}
+          {s.head && <p className="sd-head">{s.head}</p>}
+          {s.rows.map((row, ri) => (
+            <Baris key={row.items.find((it) => it.tok)?.tok.id || ri} row={row} head={s.head} normal={romNormal(row.label, s.head, regions)} store={store} setter={set} openForm={openForm} />
+          ))}
+        </React.Fragment>
+      ))}
+    </section>
+  );
 };
 
 // ───────────── Komponen utama ─────────────
@@ -295,7 +242,7 @@ const tokenSignature = (sentence) => JSON.stringify([sentence.kind, sentence.tok
  *                    sedang diedit, atau hasil template sebelumnya); teks di belakangnya tetap dipertahankan
  * @param onApply     (text, { replace }) => void
  */
-const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, variantSel, onVariantSel }) => {
+const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel }) => {
   const [activeKey, setActiveKey] = useState(rawTemplates[0]?.key);
   const [valuesByKey, setValuesByKey] = useState({});
   // Diagnosa dengan beberapa varian template: terapis memilih varian, template yang dipakai = varian itu.
@@ -413,6 +360,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
   };
 
   const parsed = useMemo(() => stripShared(fullParsed), [fullParsed, sharedVital, sharedTitles]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ownSections = useMemo(() => groupSections(parsed?.sections || []), [parsed]);
   const vitalParsed = useMemo(() => (sharedVital ? { sections: [sharedVital] } : null), [sharedVital]);
 
   const setValue = (id, v) =>
@@ -492,9 +440,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-slate-800">Isi {noun} Cepat</span>
-            <span className="block break-words sm:truncate text-xs text-slate-500">
-              {open ? 'Klik pilihan & isi titik-titik, bagian kosong tidak ikut tampil' : `Template ${active.label}`}
-            </span>
+            {!open && <span className="block break-words sm:truncate text-xs text-slate-500">Template {active.label}</span>}
           </span>
         </span>
         <ChevronDown className={cn('h-5 w-5 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')} />
@@ -504,14 +450,14 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
       {(open || embedded) && (
         <div className={cn('space-y-4 pb-4', embedded ? '' : compact ? 'px-4' : 'px-6')}>
           {templates.length > 1 && (
-            <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            <div className="-mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-1 pr-8">
               {templates.map((t) => (
                 <button
                   key={t.key}
                   type="button"
                   onClick={() => setActiveKey(t.key)}
                   className={cn(
-                    'shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:px-3 sm:py-1.5 sm:text-xs',
+                    'shrink-0 snap-start rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors sm:px-3 sm:text-xs',
                     t.key === active.key
                       ? 'border-app-accent bg-app-accent text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-app-accent/40'
@@ -554,94 +500,26 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
             {[
               ...(vitalParsed ? [{ section: sharedVital, shared: 'vital' }] : []),
               ...sharedSections.map((section) => ({ section, shared: 'common' })),
-              ...(parsed?.sections || []).map((section) => ({ section, shared: false })),
+              ...ownSections.map((section) => ({ section, shared: false })),
             ].map(({ section, shared }, sIdx) => (
-              <div key={`${sIdx}-${section.title}`}>
-                {(section.title || shared) && <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-app-accent-hover">
-                  <span>
-                    {section.title}
-                    {shared && templates.length > 1 && <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-500">(berlaku untuk semua diagnosa)</span>}
-                  </span>
-                  {shared === 'vital' && (
-                    <button
-                      type="button"
-                      onClick={() => setVitalValues((prev) => ({ ...prev, ...normalVitalValues(sharedVital) }))}
-                      className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold normal-case tracking-normal text-emerald-700 hover:bg-emerald-100"
-                    >
-                      Normal
-                    </button>
-                  )}
-                </div>}
-                {(() => {
-                  const store = shared === 'vital' ? vitalValues : shared === 'common' ? sharedValues : values;
-                  const setter = shared === 'vital' ? setVitalValue : shared === 'common' ? setSharedValue : setValue;
-                  const openForm = (id, f) => setFormDialog({ id, form: f, shared });
-                  if (section.layout !== 'lines') {
-                    return (
-                      <div className="space-y-2">
-                        {section.sentences.map((sentence, si) => {
-                          const inputs = sentence.tokens.filter((tok) => tok.id);
-                          // Kalimat tanpa isian hanya teks penjelas.
-                          if (inputs.length === 0) {
-                            return (
-                              <p key={si} className="px-1 text-sm leading-6 text-slate-600">
-                                {sentence.tokens.map((tok, ti) => renderToken(tok, `${si}-${ti}`, store, setter, openForm))}
-                              </p>
-                            );
-                          }
-                          const done = inputs.some((tok) => hasValue(store[tok.id]));
-                          return (
-                            <div
-                              key={si}
-                              className={cn(
-                                'flex gap-2.5 rounded-app border px-3 py-2 transition-colors sm:gap-3 sm:py-2.5',
-                                done ? 'border-app-accent/30 bg-app-soft/40' : 'border-slate-200 bg-white'
-                              )}
-                            >
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  'mt-1.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:mt-2',
-                                  done ? 'border-app-accent bg-app-accent text-white' : 'border-slate-300 bg-white'
-                                )}
-                              >
-                                {done && <Check className="h-3 w-3" />}
-                              </span>
-                              <div className="min-w-0 flex-1 text-[15px] leading-7 text-slate-700 sm:text-sm sm:leading-9">
-                                {sentence.tokens.map((tok, ti) => renderToken(tok, `${si}-${ti}`, store, setter, openForm))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  }
-                  // Format daftar: satu baris per pemeriksaan, label di kiri, pilihan/isian di kanan.
-                  return (
-                    <div className="divide-y divide-slate-100 overflow-hidden rounded-app border border-slate-100">
-                      {section.sentences.map((sentence, si) => {
-                        const sepIdx = sentence.kind === 'kv' ? sentence.tokens.findIndex((t) => t.t === 'text' && t.v === ' : ') : -1;
-                        const labelToks = sepIdx > 0 ? sentence.tokens.slice(0, sepIdx) : [];
-                        const bodyToks = sepIdx > 0 ? sentence.tokens.slice(sepIdx + 1) : sentence.tokens;
-                        return (
-                          <div key={si} className="flex flex-col gap-0.5 px-3 py-1.5 sm:flex-row sm:items-start sm:gap-3">
-                            {sepIdx > 0 ? (
-                              <div className="shrink-0 pt-0.5 text-[13px] font-medium leading-9 text-slate-600 sm:w-44">
-                                {labelToks.map((tok, ti) => renderToken(tok, `l${si}-${ti}`, store, setter, openForm))}
-                              </div>
-                            ) : (
-                              <span className="hidden pt-0.5 text-slate-300 sm:block sm:leading-9">•</span>
-                            )}
-                            <div className="min-w-0 flex-1 text-[15px] leading-7 text-slate-700 sm:text-sm sm:leading-9">
-                              {bodyToks.map((tok, ti) => renderToken(tok, `b${si}-${ti}`, store, setter, openForm))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-              </div>
+              <Bagian
+                key={`${sIdx}-${section.title}`}
+                title={section.title}
+                note={shared && templates.length > 1 ? 'untuk semua diagnosa' : ''}
+                action={shared === 'vital' && (
+                  <button
+                    type="button"
+                    onClick={() => setVitalValues((prev) => ({ ...prev, ...normalVitalValues(sharedVital) }))}
+                    className="tap-target rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    Normal
+                  </button>
+                )}
+                sentences={section.sentences}
+                store={shared === 'vital' ? vitalValues : shared === 'common' ? sharedValues : values}
+                setter={shared === 'vital' ? setVitalValue : shared === 'common' ? setSharedValue : setValue}
+                openForm={(id, f) => setFormDialog({ id, form: f, shared })}
+              />
             ))}
           </div>
 
@@ -664,7 +542,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
           </div>
           </div>
 
-          <div className="soap-actions sticky bottom-0 z-10 -mx-1 flex items-center gap-2 border-t border-slate-200 bg-white px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2.5 sm:gap-3 sm:pt-3">
+          <div className={cn('soap-actions z-10 -mx-1 flex items-center gap-2 border-t border-slate-200 bg-white px-1 pt-2.5 sm:gap-3 sm:pt-3', stickyActions ? 'sticky bottom-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]' : 'pb-1')}>
             <div className="min-w-0 flex-1">
               <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <div

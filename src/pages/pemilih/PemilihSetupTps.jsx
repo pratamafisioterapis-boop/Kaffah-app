@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { fetchAllRows } from '@/lib/supabasePaginate';
@@ -54,7 +55,7 @@ const PemilihSetupTps = () => {
     } else {
       const toRemove = existing.slice(target);
       const confirmMsg = `Mengurangi jumlah TPS akan menghapus ${toRemove.length} TPS terakhir beserta data jumlah pemilih 2024 yang sudah diisi untuk TPS tersebut. Lanjutkan?`;
-      if (!window.confirm(confirmMsg)) {
+      if (!(await confirmAction(confirmMsg))) {
         setInputMap((prev) => ({ ...prev, [kelurahanId]: String(existing.length) }));
         setSavingId(null);
         return;
@@ -75,13 +76,13 @@ const PemilihSetupTps = () => {
     <div>
       <h1 className="p-page-title">Setup Jumlah TPS</h1>
       <p className="p-page-subtitle">
-        Atur jumlah TPS untuk setiap kelurahan/desa. Jumlah TPS di tiap kelurahan bisa berbeda-beda. TPS yang dibuat di sini akan muncul di menu <strong>Data DPT</strong> untuk diisi jumlah pemilihnya per tahun.
+        Muncul di <strong>Data DPT</strong> untuk diisi pemilihnya.
       </p>
 
       <div className="p-card" style={{ padding: 20 }}>
         {kelurahanList.length === 0 ? (
           <p style={{ color: '#94a3b8', fontSize: 13 }}>
-            Belum ada data kelurahan. Tambahkan kelurahan di tab Wilayah terlebih dahulu.
+            Tambahkan kelurahan di tab Wilayah dulu.
           </p>
         ) : (
           <div className="p-table-wrap">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { id as idLoc } from 'date-fns/locale';
 import { getMedicalRecords } from '@/lib/api';
 import { getTherapistVisits, isSoapOpenForVisit } from '@/lib/therapistDataUtils';
 import { Card } from '@/components/ui/card';
@@ -15,6 +16,8 @@ import { format, subMonths } from 'date-fns';
 import { downloadCSV, isValidUUID, cn, getTherapistPeriodRange, formatTherapistPeriodLabel } from '@/lib/utils';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { validatePatientId } from '@/lib/validationHelpers';
+import { todayWita } from '@/lib/soapFirst';
+import { fmtClock } from '@/lib/soapReminder';
 
 const formatLocalDate = (date) => {
   const y = date.getFullYear();
@@ -105,9 +108,11 @@ useEffect(() => {
       const visitsByPatient = {};
       
       const now = new Date();
+      const hariIni = todayWita();
       visits.forEach(visit => {
-        // SOAP belum terbuka sebelum jam appointment dimulai
-        if (!isSoapOpenForVisit(visit.appointment_start, now)) return;
+        // Sesi yang jamnya belum tiba disembunyikan, kecuali sesi hari ini di akun terapis:
+        // daftar ini harus sama dengan angka SOAP di beranda.
+        if (!isSoapOpenForVisit(visit.appointment_start, now) && (isOwnerView || visit.recap_date !== hariIni)) return;
         if (visit.patient && visit.patient.id) {
           if (!uniquePatientsMap.has(visit.patient.id)) { uniquePatientsMap.set(visit.patient.id, visit.patient); }
           if (!visitsByPatient[visit.patient.id]) { visitsByPatient[visit.patient.id] = []; }
@@ -237,6 +242,12 @@ setPatients(patientList);
 
   const processedList = patients.map(p => { const { status, missingCount } = getPatientStatus(p.id); return { ...p, missingCount, status }; });
   
+  // Sesi hari ini yang jamnya belum tiba: tampilkan jamnya, bukan "kunjungan terakhir".
+  const jamBelumMulai = (visits) => {
+    const v = visits.find((x) => !isSoapOpenForVisit(x.appointment_start));
+    return v ? fmtClock(v.appointment_start) : null;
+  };
+
   const filteredList = processedList.filter(item => { 
       if (!item) return false; 
       const searchLower = searchTerm.toLowerCase(); 
@@ -270,7 +281,8 @@ setPatients(patientList);
            const dateB = getLastVisit(b.id);
            if (!dateA && dateB) return 1;
            if (dateA && !dateB) return -1;
-           comparison = dateA.localeCompare(dateB);
+           const getStart = (pid) => (patientVisits[pid] || []).find((v) => v.recap_date === dateA)?.appointment_start || '';
+           comparison = dateA.localeCompare(dateB) || (dateA === dateB ? getStart(a.id).localeCompare(getStart(b.id)) : 0);
       }
 
       return sortConfig.sortOrder === 'asc' ? comparison : -comparison;
@@ -301,8 +313,8 @@ const paginatedList = sortedList.slice(
       <div className={cn("flex flex-col md:flex-row md:items-center gap-2 bg-white rounded-app border border-slate-200 shadow-sm text-xs text-slate-500", isOwnerView ? "p-2" : "p-3")}>
         <span className={isOwnerView ? "hidden sm:inline" : undefined}>
           {isSearchMode
-            ? 'Mode pencarian: menampilkan hasil dari semua periode.'
-            : `Menampilkan kunjungan ${periodRange ? `${format(periodRange.startDate, 'dd MMM yyyy')} - ${format(periodRange.endDate, 'dd MMM yyyy')}` : '...'}.`}
+            ? 'Hasil dari semua periode.'
+            : `Kunjungan ${periodRange ? `${format(periodRange.startDate, 'dd MMM yyyy')} - ${format(periodRange.endDate, 'dd MMM yyyy')}` : '...'}.`}
         </span>
         {loading && <Loader2 className="w-4 h-4 animate-spin text-slate-500 md:ml-auto" />}
         <div className={cn("flex items-center gap-1 shrink-0 flex-wrap", !loading && "md:ml-auto")}>
@@ -325,6 +337,7 @@ const paginatedList = sortedList.slice(
               Reset Tanggal
             </Button>
           )}
+          <div data-kstep className="inline-flex shrink-0 items-center gap-1">
           <Button
             variant="outline"
             size="icon"
@@ -348,12 +361,13 @@ const paginatedList = sortedList.slice(
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </Button>
+          </div>
         </div>
       </div>
 
       <div className={cn("bg-white rounded-app-sm border shadow-sm flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-end", isOwnerView ? "p-2" : "p-4")}>
          <div className="w-full sm:w-48 space-y-1"><label className="text-xs font-semibold text-slate-500">Status Kelengkapan</label><Select value={statusFilter} onValueChange={handleFilterChange}><SelectTrigger><SelectValue placeholder="Filter Status" /></SelectTrigger><SelectContent><SelectItem value="all">Semua Pasien</SelectItem><SelectItem value="unfilled">Belum Diisi + Belum Lengkap</SelectItem><SelectItem value="empty">Belum Diisi</SelectItem><SelectItem value="incomplete">Belum Lengkap</SelectItem><SelectItem value="complete">Sudah Lengkap</SelectItem></SelectContent></Select></div>
-         <div className="flex-1 w-full space-y-1"><label className="text-xs font-semibold text-slate-500">Cari Pasien</label><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" /><Input placeholder="Ketik nama pasien untuk cari di semua periode..." className="pl-10" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div></div>
+         <div className="flex-1 w-full space-y-1"><label className="text-xs font-semibold text-slate-500">Cari Pasien</label><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" /><Input placeholder="Cari di semua periode" className="pl-10" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div></div>
       </div>
 
       {/* ── Tampilan Mobile (narrow) ── */}
@@ -405,7 +419,9 @@ const paginatedList = sortedList.slice(
                   <p className="text-xs text-slate-500">{item.medical_record_number || '-'}</p>
                   {latestVisit && (
                     <p className="text-xs text-slate-500 mt-1">
-                      Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy')}</span>
+                      {jamBelumMulai(visits)
+                        ? <>Hari ini <span className="font-medium">{jamBelumMulai(visits)}</span>, belum mulai</>
+                        : <>Kunjungan terakhir: <span className="font-medium">{format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc })}</span></>}
                     </p>
                   )}
                 </div>
@@ -446,7 +462,7 @@ const paginatedList = sortedList.slice(
                 {loading ? (
                   <TableRow><TableCell colSpan={4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
                 ) : sortedList.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-12 text-slate-500">{patients.length === 0 ? "Belum ada riwayat kunjungan (Daily Recaps)." : "Tidak ada pasien yang cocok."}</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={4} className="text-center py-12 text-slate-500">{patients.length === 0 ? 'Belum ada riwayat kunjungan.' : 'Tidak ada pasien yang cocok.'}</TableCell></TableRow>
                 ) : paginatedList.map((item) => {
                   const visits = patientVisits[item.id] || [];
                   const latestVisit = visits.length > 0 ? visits.reduce((latest, current) => current.recap_date > latest ? current.recap_date : latest, '') : '-';
@@ -458,7 +474,7 @@ const paginatedList = sortedList.slice(
                           <span className="text-xs text-slate-500">{item.medical_record_number || '-'}</span>
                         </div>
                       </TableCell>
-                      <TableCell><span className="text-slate-600 font-medium text-sm">{latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy') : '-'}</span></TableCell>
+                      <TableCell><span className="text-slate-600 font-medium text-sm">{jamBelumMulai(visits) ? `Hari ini ${jamBelumMulai(visits)}, belum mulai` : latestVisit !== '-' ? format(new Date(latestVisit), 'dd MMM yyyy', { locale: idLoc }) : '-'}</span></TableCell>
                       <TableCell>
                         {item.status === 'complete' && (<div className="flex items-center gap-2"><Badge className="bg-emerald-100 text-emerald-700 border-emerald-200 hover:bg-emerald-100 font-medium shadow-none"><CheckCircle2 className="w-3 h-3 mr-1" /> Lengkap</Badge><span className="text-xs text-slate-500">Semua kunjungan tercatat</span></div>)}
                         {item.status === 'incomplete' && (<div className="flex items-center gap-2"><Badge variant="secondary" className="bg-amber-100 text-amber-700 border-amber-200 hover:bg-amber-100 font-medium shadow-none"><AlertCircle className="w-3 h-3 mr-1" /> Belum Lengkap</Badge><span className="text-xs font-medium text-amber-600">{item.missingCount} kunjungan belum di-SOAP</span></div>)}
@@ -481,7 +497,7 @@ const paginatedList = sortedList.slice(
       disabled={currentPage === 1}
       onClick={() => setCurrentPage(prev => prev - 1)}
     >
-      Previous
+      Sebelumnya
     </Button>
 
     <div className="text-sm text-slate-600 px-2">
@@ -494,7 +510,7 @@ const paginatedList = sortedList.slice(
       disabled={currentPage === totalPages}
       onClick={() => setCurrentPage(prev => prev + 1)}
     >
-      Next
+      Berikutnya
     </Button>
 
   </div>

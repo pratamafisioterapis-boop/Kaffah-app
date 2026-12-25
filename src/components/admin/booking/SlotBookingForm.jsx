@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { Loader2, User, Phone, FileText, Clock, CalendarDays, AlertCircle, Search, ChevronDown, CheckCircle, XCircle } from 'lucide-react';
@@ -52,6 +53,7 @@ const SlotBookingForm = ({ slot, therapist, date, onClose, onSuccess, leaveStatu
     patient_id: '',
     guest_name: '',
     guest_phone: '',
+    booker_phone: '',
     notes: '',
     duration: slot?.duration_minutes || 60,
     isRecurring: false,
@@ -69,7 +71,7 @@ const SlotBookingForm = ({ slot, therapist, date, onClose, onSuccess, leaveStatu
   const [showConflictModal, setShowConflictModal] = useState(false);
   const [resultData, setResultData] = useState(null);
   const [showResultModal, setShowResultModal] = useState(false);
-  const [isBablastEnabled, setIsBablastEnabled] = useState(false);
+  const [isWatzapEnabled, setIsWatzapEnabled] = useState(false);
 
   const isLeave = ['cuti', 'sakit', 'non_active', 'terkunci'].includes(leaveStatus);
   const isSoapLocked = leaveStatus === 'terkunci';
@@ -90,7 +92,7 @@ useEffect(() => {
       .single();
 
     if (data) {
-      setIsBablastEnabled(data.enabled);
+      setIsWatzapEnabled(data.enabled);
     }
   };
 
@@ -175,7 +177,7 @@ setPackageInfo(pkg);
   const handleSubmit = async () => {
     if (loading) return;
     if (!therapist?.id || !slot?.slot_start_time || !date || !isValid(date)) {
-        toast({ variant: "destructive", title: "Error", description: "Data tidak valid." });
+        toast({ variant: "destructive", title: "Gagal", description: "Data tidak valid." });
         return;
     }
 
@@ -205,7 +207,7 @@ setPackageInfo(pkg);
     }
 
     if (soapFirstSettings && formData.is_homecare && hcShift && formData.homecare_time_type !== homecareExpected(hcShift)
-        && !window.confirm('Pilihan waktu homecare tidak sesuai jadwal aktif terapis. Ini memengaruhi tarif & insentif. Tetap lanjutkan?')) {
+        && !(await confirmAction('Pilihan waktu homecare berbeda dari jadwal terapis dan memengaruhi tarif serta insentif. Lanjutkan?'))) {
       return;
     }
 
@@ -244,14 +246,16 @@ setPackageInfo(pkg);
   p_notes: formData.notes,
   p_patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
   p_guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
-  p_guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,
+  // Pasien terdaftar: guest_phone = No. WA pemesan (opsional). Bila pasiennya anak atau nomornya milik orang lain,
+  // template booking dikirim ke nomor pemesan ini (lihat booking_confirmation_phone di DB).
+  p_guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : (formData.booker_phone?.trim() || null),
   p_service_id: null,
   p_is_homecare: formData.is_homecare,
   p_is_manual: false,
 action_by: user?.id,
   action_by_name: userDetails?.full_name,
   action_by_role: userDetails?.role,
-  p_disable_whatsapp: !isBablastEnabled
+  p_disable_whatsapp: !isWatzapEnabled
 });
 
       if (!result || result.error) throw result?.error || new Error("Gagal menyimpan jadwal");
@@ -299,7 +303,7 @@ action_by: user?.id,
               duration_minutes: formData.duration,
               patient_id: formData.patient_type === 'registered' ? formData.patient_id : null,
               guest_name: formData.patient_type === 'guest' ? formData.guest_name : null,
-              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : null,
+              guest_phone: formData.patient_type === 'guest' ? formData.guest_phone : (formData.booker_phone?.trim() || null),
               notes: formData.notes,
               status: 'confirmed'
           });
@@ -362,12 +366,12 @@ action_by: user?.id,
   return (
     <div className="space-y-5">
       <div className={cn("p-5 rounded-app-lg border flex flex-col gap-3 shadow-sm", isLeave ? "bg-red-50 border-red-100" : "bg-gradient-to-br from-app-ink/[0.03] to-white border-app-ink/10")}>
-         <div className="flex items-center justify-between">
+         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex items-center gap-2 text-slate-700">
                <CalendarDays className={cn("w-4 h-4", isLeave ? "text-red-500" : "text-app-ink")} />
                <span className="text-sm font-medium">{date && isValid(date) ? format(date, 'EEEE, dd MMMM yyyy', { locale: idLocale }) : 'Tanggal Invalid'}</span>
             </div>
-            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">{therapist.name}</div>
+            <div className="text-[13px] font-semibold text-slate-600">{therapist.name}</div>
          </div>
          <div className="flex items-center gap-2">
             <Clock className={cn("w-4 h-4", isLeave ? "text-red-500" : "text-app-ink")} />
@@ -426,6 +430,18 @@ action_by: user?.id,
               )) : <div className="p-3 text-xs text-slate-500">Pasien tidak ditemukan.</div>}
             </div>
           )}
+          <div className="space-y-1 mt-3">
+            <Label>No. WA pemesan (opsional)</Label>
+            <Input
+              value={formData.booker_phone}
+              onChange={e => setFormData(prev => ({ ...prev, booker_phone: e.target.value }))}
+              placeholder="Isi bila yang memesan bukan pasien, mis. orang tua"
+              inputMode="tel"
+              disabled={isLeave || loading}
+              className="rounded-app h-11 focus-visible:ring-2 focus-visible:ring-app-ink/40"
+            />
+            <p className="text-xs text-slate-500">Untuk pasien tanpa HP. Konfirmasi dikirim ke nomor ini.</p>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
@@ -489,7 +505,7 @@ action_by: user?.id,
 
       <DialogFooter className="pt-2">
         <Button variant="outline" onClick={onClose} disabled={loading} className="rounded-full">Batal</Button>
-        <Button onClick={handleSubmit} disabled={loading || isLeave} className="bg-gradient-to-r from-app-ink to-app-ink hover:from-[#0b1830] hover:to-[#172554] text-white px-8 rounded-full font-bold shadow-lg shadow-app-ink/20">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Konfirmasi"}</Button>
+        <Button onClick={handleSubmit} disabled={loading || isLeave} className="bg-app-accent hover:bg-app-accent-hover text-white px-8 rounded-full font-bold shadow-lg shadow-app-ink/20">{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Konfirmasi"}</Button>
       </DialogFooter>
 
       {showExtendModal && (
@@ -527,7 +543,7 @@ action_by: user?.id,
                   const selected = startOfDay(new Date(extendDate));
                   const diffDays = Math.ceil((selected - today) / (1000 * 60 * 60 * 24));
                   await extendPackage(packageInfo.id, diffDays);
-                  toast({ title: "Berhasil", description: "Paket diperpanjang" });
+                  toast({ title: 'Paket diperpanjang' });
                   const { data } = await getPatientLatestPackage(formData.patient_id);
 setPackageInfo(data);
                   setIsJustActivated(true);

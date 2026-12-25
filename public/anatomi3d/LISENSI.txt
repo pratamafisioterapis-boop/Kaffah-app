@@ -1,0 +1,13 @@
+Berkas .glb, tulang-masuk.bin, dan tulang-masuk.webp di folder ini berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Sumber:
+- "Z-Anatomy - The libre 3D atlas of anatomy", CC BY-SA 4.0, https://github.com/Z-Anatomy/Models-of-human-anatomy
+- berdasarkan "BodyParts3D, (c) The Database Center for Life Science", CC Attribution 4.0 International
+- dikemas oleh Svitylo 3D Anatomy Atlas (@authorod/svitylo-3d-anatomy-data 1.2.0), CC BY-SA 4.0
+
+Perubahan: struktur dipilih dan dipotong per regio tubuh, titik berimpit disatukan, sebagian permukaan dihaluskan,
+satuan diubah ke sentimeter, dikompresi ulang.
+
+tulang-masuk.bin (layar masuk portal pasien): ruas T10 sampai sakrum beserta bantalannya, bayangan dihitung di muka,
+disusun ulang ke format biner sendiri lalu dimampatkan (gzip). tulang-masuk.webp adalah gambar diamnya.

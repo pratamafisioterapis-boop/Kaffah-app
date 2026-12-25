@@ -46,7 +46,7 @@ const InventoryPendingOrders = ({ onChanged }) => {
   };
 
   const handleCancel = async (order) => {
-    if (!await confirmAction(`Batalkan pesanan "${order.inventory_items?.item_name}"? Stok tidak akan bertambah.`)) return;
+    if (!await confirmAction(`Batalkan pesanan "${order.inventory_items?.item_name}"?`)) return;
     setBusyId(order.id);
     try {
       const { error } = await cancelPendingInventoryOrder(order.id);
@@ -67,7 +67,6 @@ const InventoryPendingOrders = ({ onChanged }) => {
       <div className="flex flex-col items-center py-12 text-center">
         <div className="bg-slate-100 p-4 rounded-full mb-3"><Truck className="w-8 h-8 text-slate-500" /></div>
         <h3 className="text-sm font-medium text-slate-900">Tidak ada pesanan yang sedang dikirim</h3>
-        <p className="text-xs text-slate-500 mt-1">Centang "Pembelian online" saat Tambah Stok untuk mencatat pesanan yang belum datang.</p>
       </div>
     );
   }

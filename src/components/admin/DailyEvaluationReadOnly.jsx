@@ -51,7 +51,7 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
       // Filter via inner join ke patients.clinic_id di database. Sebelumnya memakai
       // getPatients() yang dibatasi 50 pasien aktif teratas, sehingga evaluasi harian
       // untuk klinik dengan banyak pasien (mis. >50) hanya menampilkan sebagian kecil data.
-      const { data, error } = await supabase.from('medical_records').select(`*, patient:patients!inner(id, full_name, medical_record_number, clinic_id), therapist:users!created_by(full_name)`).eq('patient.clinic_id', userRow.clinic_id).order('created_at', { ascending: false });
+      const { data, error } = await supabase.from('medical_records').select(`*, patient:patients!inner(id, full_name, medical_record_number, birth_date, gender, phone, clinic_id), recap:daily_recaps!daily_recap_id(recap_date, admission_number, status), therapist:users!created_by(full_name)`).eq('patient.clinic_id', userRow.clinic_id).order('created_at', { ascending: false });
       if (error) throw error;
       const grouped = {};
       (await fillTherapistNames(supabase, data)).forEach(record => {
@@ -82,7 +82,7 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
       if (error) throw error;
       if (!data || data.length === 0) { toast({ title: "Tidak ada data", description: "Belum ada data evaluasi harian untuk diekspor." }); return; }
       exportDailyRecapsToCSV(await fillTherapistNames(supabase, data));
-      toast({ title: "Export Berhasil", description: "File CSV evaluasi harian telah diunduh." });
+      toast({ title: "Export Berhasil" });
     } catch (err) { console.error(err); toast({ variant: "destructive", title: "Gagal Export", description: err.message }); } finally { setIsExporting(false); }
   };
 
@@ -99,9 +99,6 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
             <Stethoscope className="w-4 h-4 sm:w-5 sm:h-5 text-app-accent" />
             <h2 className="text-base sm:text-lg font-bold text-slate-900">SOAP Saya</h2>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mb-2 sm:mb-4">
-            Input SOAP untuk pasien yang Anda tangani sendiri sebagai terapis. Klik pasien lalu pilih kunjungan yang mau diisi.
-          </p>
           <TherapistMedicalRecords therapist={therapistProfile} isOwnerView={true} basePath={basePath} />
         </div>
       )}
@@ -111,13 +108,12 @@ const DailyEvaluationReadOnly = ({ therapistProfile = null, basePath = '/therapi
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-2 sm:gap-4">
           <div className="flex-1">
             {!isPWA && <h2 className="text-base sm:text-xl font-bold text-slate-900 flex items-center gap-2"><ClipboardList className="w-5 h-5 sm:w-6 sm:h-6 text-app-accent" />{title || (therapistProfile ? 'Evaluasi Harian Semua Pasien (Lihat Saja)' : 'Daftar Evaluasi Harian (SOAP)')}</h2>}
-            {!isPWA && <p className="hidden sm:block text-sm text-slate-500 mt-1">Pantau perkembangan pasien melalui catatan SOAP dari terapis.</p>}
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-2 w-full lg:w-auto">
             {!isPWA && (
               <Button onClick={handleExport} disabled={isExporting} size="sm" className="bg-green-600 hover:bg-green-700 w-full sm:w-auto text-white"><Download className="w-4 h-4 mr-2" />{isExporting ? 'Exporting...' : 'Export CSV'}</Button>
             )}
-            <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" /><Input placeholder="Cari nama pasien atau No RM..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 bg-white border-slate-200 focus:border-app-accent-bright focus:ring-app-accent-bright h-9" /></div>
+            <div className="relative w-full sm:w-64"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" /><Input placeholder="Nama atau No. RM" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9 bg-white border-slate-200 focus:border-app-accent-bright focus:ring-app-accent-bright h-9" /></div>
           </div>
         </div>
 

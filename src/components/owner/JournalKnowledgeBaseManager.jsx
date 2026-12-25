@@ -80,7 +80,7 @@ const JournalKnowledgeBaseManager = () => {
     setSaving(false);
 
     if (success) {
-      toast({ title: 'Tersimpan', description: `"${data?.title}" langsung siap dipakai fitur Saran Klinis AI.` });
+      toast({ title: `"${data?.title}" siap dipakai Saran Klinis AI` });
       setForm(emptyForm);
       languageManuallySet.current = false;
       setLanguageAutoDetected(false);
@@ -97,14 +97,14 @@ const JournalKnowledgeBaseManager = () => {
     setUpdatingScopeId(null);
     if (success) {
       setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, document_scope: newScope } : d));
-      toast({ title: 'Peruntukan Diperbarui', description: `"${doc.title}" sekarang: ${SCOPE_LABELS[newScope]?.label}.` });
+      toast({ title: 'Peruntukan Diperbarui' });
     } else {
       toast({ variant: 'destructive', title: 'Gagal Memperbarui', description: error?.message });
     }
   };
 
   const handleDelete = async (doc) => {
-    if (!await confirmAction(`Hapus "${doc.title}" dari basis pengetahuan? Saran AI tidak akan lagi memakai referensi ini.`)) return;
+    if (!await confirmAction(`Hapus "${doc.title}"? Saran AI tidak lagi memakainya.`)) return;
     const { success, error } = await deleteJournalDocument(doc.id);
     if (success) {
       toast({ title: 'Dokumen Dihapus' });
@@ -123,9 +123,7 @@ const JournalKnowledgeBaseManager = () => {
             Tambah Jurnal / Ebook Fisioterapi
           </CardTitle>
           <p className="text-sm text-slate-500">
-            Copy-paste isi jurnal/ebook di bawah — jadi sumber referensi fitur "Saran Klinis AI" (tindakan) dan/atau "Saran Assessment AI"
-            (diagnosa & pemeriksaan) di form SOAP terapis, tergantung peruntukan yang dipilih. Boleh berbahasa Indonesia atau Inggris, saran
-            ke terapis akan tetap ditampilkan dalam Bahasa Indonesia. Tidak perlu upload file.
+            Tempel isi jurnal. Dipakai sebagai rujukan Saran AI di SOAP.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -157,7 +155,7 @@ const JournalKnowledgeBaseManager = () => {
                   <SelectItem value="en">English</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-500">Otomatis terdeteksi dari isi jurnal yang ditempel — bisa diubah manual kalau salah.</p>
+              <p className="text-xs text-slate-500">Terdeteksi otomatis, bisa diubah.</p>
             </div>
             <div className="space-y-2 md:col-span-2">
               <Label>Peruntukan</Label>
@@ -169,7 +167,6 @@ const JournalKnowledgeBaseManager = () => {
                   <SelectItem value="both">Keduanya</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-slate-500">Menentukan fitur AI mana yang boleh memakai dokumen ini sebagai referensi.</p>
             </div>
             <div className="space-y-2">
               <Label>Penulis</Label>
@@ -209,7 +206,7 @@ const JournalKnowledgeBaseManager = () => {
           {loading ? (
             <div className="flex justify-center py-8"><Loader2 className="animate-spin text-app-accent" /></div>
           ) : documents.length === 0 ? (
-            <p className="text-sm text-slate-500 text-center py-8">Belum ada dokumen. Tambahkan jurnal/ebook pertama di atas.</p>
+            <p className="text-sm text-slate-500 text-center py-8">Belum ada dokumen.</p>
           ) : (
             <div className="space-y-3">
               {documents.map((doc) => (

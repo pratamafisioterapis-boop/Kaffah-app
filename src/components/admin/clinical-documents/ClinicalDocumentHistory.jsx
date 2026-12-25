@@ -39,7 +39,7 @@ const ClinicalDocumentHistory = ({ documentType, TemplateComponent, previewTitle
       toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
       return;
     }
-    toast({ title: 'Dihapus', description: 'Dokumen berhasil dihapus.' });
+    toast({ title: 'Dokumen berhasil dihapus.' });
     setRows((prev) => prev.filter((r) => r.id !== row.id));
   };
 

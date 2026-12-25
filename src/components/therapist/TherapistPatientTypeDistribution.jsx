@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import { getTherapistRecaps, getTherapistFilledRecapIds } from '@/lib/api';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { getTherapistPeriodRange } from '@/lib/utils';
@@ -56,11 +56,11 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
   const total = Object.values(patientTypeStats).reduce((s, v) => s + v, 0);
   const colors = [
     { bar: 'bg-app-accent-bright', light: 'bg-app-soft', text: 'text-app-accent' },
-    { bar: 'bg-violet-500', light: 'bg-violet-50', text: 'text-violet-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
     { bar: 'bg-app-accent-bright',   light: 'bg-app-soft',   text: 'text-app-accent'   },
-    { bar: 'bg-cyan-500',   light: 'bg-cyan-50',   text: 'text-cyan-600'   },
-    { bar: 'bg-teal-500',   light: 'bg-teal-50',   text: 'text-teal-600'   },
-    { bar: 'bg-emerald-500',light: 'bg-emerald-50',text: 'text-emerald-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
+    { bar: 'bg-blue-500', light: 'bg-blue-50', text: 'text-blue-600' },
   ];
 
   const sortedTypes = Object.entries(patientTypeStats).sort((a, b) => b[1] - a[1]);
@@ -136,15 +136,12 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
                 </button>
               );
             })}
-          <p className="text-xs text-slate-500 pt-1">
-            Ketuk tipe pasien untuk lihat detail kunjungan
-          </p>
         </div>
       )}
 
       {/* Detail modal */}
       <Dialog open={!!selectedType} onOpenChange={(open) => !open && setSelectedType(null)}>
-        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+        <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[85vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 capitalize">
               <Users className="w-5 h-5 text-app-accent-bright" />
@@ -153,9 +150,6 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
                 ({selectedRecaps.length} kunjungan)
               </span>
             </DialogTitle>
-            <DialogDescription>
-              Daftar kunjungan periode ini untuk tipe pasien ini.
-            </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto pr-1 mt-2 space-y-2.5">

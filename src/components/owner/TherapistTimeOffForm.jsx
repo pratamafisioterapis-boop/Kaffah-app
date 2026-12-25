@@ -102,8 +102,7 @@ const TherapistTimeOffForm = ({ therapist, onSuccess, onCancel }) => {
       }
 
       toast({ 
-          title: "Berhasil", 
-          description: "Data cuti/izin berhasil disimpan.",
+          title: 'Data cuti/izin berhasil disimpan.', 
           className: "bg-green-50 text-green-800 border-green-200" 
       });
       

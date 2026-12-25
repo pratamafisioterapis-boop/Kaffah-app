@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -292,7 +294,7 @@ const RotasiPatients = () => {
         .select('id, name, is_active, birth_date, medical_record_number, bpjs_number, therapy_start_date, diagnosis, insurance_type_id, rotasi_insurance_types(name)')
         .single();
       if (!error) { setPatients((prev) => [...prev, data].sort((a, b) => a.name.localeCompare(b.name))); closeModal(); }
-      else window.alert('Gagal menyimpan: ' + error.message);
+      else beriTahu('Gagal menyimpan: ' + error.message);
     } else {
       const { data, error } = await supabase
         .from('rotasi_patients')
@@ -303,16 +305,16 @@ const RotasiPatients = () => {
       if (!error) {
         setPatients((prev) => prev.map((p) => (p.id === editId ? data : p)));
         closeModal();
-      } else window.alert('Gagal menyimpan: ' + error.message);
+      } else beriTahu('Gagal menyimpan: ' + error.message);
     }
     setSaving(false);
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus pasien ini? Tindakan ini tidak bisa dibatalkan.')) return;
+    if (!(await confirmAction('Hapus pasien ini? Tindakan ini tidak bisa dibatalkan.'))) return;
     const { error } = await supabase.from('rotasi_patients').delete().eq('id', id);
     if (!error) setPatients((prev) => prev.filter((p) => p.id !== id));
-    else window.alert('Gagal menghapus: ' + error.message);
+    else beriTahu('Gagal menghapus: ' + error.message);
   };
 
   // ─── render ─────────────────────────────────────────────────────────────────
@@ -322,9 +324,6 @@ const RotasiPatients = () => {
       <div className="rotasi-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Data Pasien</h1>
-          <p style={{ color: '#64748b', margin: '4px 0 0' }}>
-            Semua pasien yang pernah/akan ikut rotasi. Pasien baru bisa ditambahkan kapan saja.
-          </p>
         </div>
         <button onClick={openAdd} style={S.btnPrimary}>+ Tambah Pasien</button>
       </div>

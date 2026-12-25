@@ -35,7 +35,7 @@ const HomecareTimeAudit = ({ startDate, endDate }) => {
         {rows.length} homecare perlu dicek sebelum hitung gaji
       </div>
       <p className="text-xs text-amber-700">
-        Waktu homecare menentukan tipe pasien dan insentif. Perbaiki di appointment / rekap harian, lalu hitung ulang.
+        Waktu homecare menentukan insentif. Perbaiki, lalu hitung ulang.
       </p>
       <ul className="text-xs text-amber-900 space-y-1 max-h-48 overflow-y-auto">
         {rows.map((r) => (

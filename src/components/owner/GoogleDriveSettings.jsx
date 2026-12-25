@@ -39,7 +39,7 @@ const GoogleDriveSettings = () => {
     if (!status) return;
 
     if (status === 'success') {
-      toast({ title: 'Berhasil', description: 'Google Drive berhasil terhubung.' });
+      toast({ title: 'Google Drive berhasil terhubung.' });
     } else if (status === 'error') {
       toast({ variant: 'destructive', title: 'Gagal Menghubungkan', description: params.get('drive_message') || 'Terjadi kesalahan.' });
     }
@@ -92,7 +92,7 @@ const GoogleDriveSettings = () => {
     if (error) {
       toast({ variant: 'destructive', title: 'Gagal Menyimpan', description: error.message });
     } else {
-      toast({ title: 'Tersimpan', description: 'Folder tujuan upload Google Drive berhasil diatur.' });
+      toast({ title: 'Folder tujuan upload Google Drive berhasil diatur.' });
     }
     setSaving(false);
   };
@@ -105,7 +105,7 @@ const GoogleDriveSettings = () => {
           Upload Google Drive Terapis
         </h2>
         <p className="text-slate-500 mt-1">
-          Hubungkan akun Google Drive Anda agar terapis dapat mengunggah dokumen (foto, PDF, dll) langsung dari dashboard mereka ke folder Drive Anda.
+          Tempat menyimpan unggahan terapis.
         </p>
       </div>
 
@@ -113,7 +113,6 @@ const GoogleDriveSettings = () => {
         <div className="flex items-center justify-between mb-4">
           <div>
             <Label className="text-base">Status Koneksi Google Drive</Label>
-            <p className="text-xs text-slate-500">Akun Google yang akan menampung file upload terapis.</p>
           </div>
           {!loading && (
             connected ? (
@@ -141,9 +140,6 @@ const GoogleDriveSettings = () => {
               </div>
             ) : (
               <div className="bg-slate-50 border border-slate-200 rounded-app-sm p-4 space-y-3">
-                <p className="text-sm text-slate-600">
-                  Klik tombol di bawah untuk login dengan akun Google Anda dan mengizinkan aplikasi menyimpan file ke Drive Anda.
-                </p>
                 <Button onClick={handleConnect} disabled={connecting} className="bg-app-accent hover:bg-app-accent-hover">
                   {connecting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <LogIn className="w-4 h-4 mr-2" />}
                   Hubungkan Google Drive
@@ -159,7 +155,7 @@ const GoogleDriveSettings = () => {
                   onChange={(e) => setFolderInput(e.target.value)}
                   placeholder="https://drive.google.com/drive/folders/xxxxxxxx"
                 />
-                <p className="text-xs text-slate-500">Folder ini harus ada di akun Google yang sama dengan yang Anda hubungkan di atas.</p>
+                <p className="text-xs text-slate-500">Folder harus ada di akun Google yang terhubung.</p>
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs text-slate-600">Nama Folder (opsional, untuk label)</Label>

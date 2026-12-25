@@ -60,7 +60,7 @@ const TherapistTargetManagement = () => {
             
         } catch (error) {
             console.error("Error loading data:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
         } finally {
             setLoading(false);
         }

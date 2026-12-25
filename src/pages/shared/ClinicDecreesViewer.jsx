@@ -75,7 +75,7 @@ const ClinicDecreesViewer = () => {
       <div className="space-y-5">
         <div>
           <h1 className="text-xl font-bold text-app-ink">SK Pimpinan</h1>
-          <p className="text-sm text-app-muted">Surat Keputusan resmi klinik yang berlaku untuk seluruh tim.</p>
+          <p className="text-sm text-app-muted">Berlaku untuk seluruh tim.</p>
         </div>
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="animate-spin w-6 h-6 text-app-accent" /></div>

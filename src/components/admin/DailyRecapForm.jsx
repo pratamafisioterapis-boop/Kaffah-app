@@ -711,7 +711,7 @@ onSuccess();
 }
 } catch (error) {
 console.error("Submit error:", error);
-toast({ variant: "destructive", title: "Error", description: error.message || "Gagal menyimpan data." });
+toast({ variant: "destructive", title: "Gagal", description: error.message || "Gagal menyimpan data." });
 } finally {
 setIsSubmitting(false);
 }
@@ -896,7 +896,7 @@ allowCreate={true}
 </div>
 </div>
 
-<div className="grid grid-cols-2 items-end gap-3 md:gap-4">
+<div className="grid grid-cols-2 items-start gap-3 md:gap-4">
 <div className="space-y-2 min-w-0">
 <Label className="block whitespace-nowrap">Nominal (Rp)</Label>
 <Input

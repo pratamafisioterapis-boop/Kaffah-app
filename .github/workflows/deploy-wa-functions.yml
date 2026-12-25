@@ -1,0 +1,47 @@
+# Deploy manual fungsi WhatsApp AI ke Supabase (tombol "Run workflow" di tab Actions, bisa dari HP).
+# PILIH BRANCH main (setelah PR di-merge). Deploy dari branch lain menimpa perubahan yang sudah aktif; lihat CLAUDE.md.
+# Butuh secret repo SUPABASE_ACCESS_TOKEN (token pribadi Supabase).
+# Otomatis: setiap push ke main yang mengubah wa-ai-reply, telegram-webhook, atau _shared akan men-deploy
+# kedua fungsi itu langsung dari kode repo (tanpa disalin ulang, jadi isinya pasti sama).
+name: Deploy WA functions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/wa-ai-reply/**"
+      - "supabase/functions/telegram-webhook/**"
+      - "supabase/functions/_shared/**"
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: "Fungsi yang di-deploy (pisahkan spasi)"
+        required: true
+        default: "wa-ai-reply wa-watzap-webhook wa-inbox-send"
+
+concurrency:
+  group: deploy-wa-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCTIONS: ${{ inputs.functions || 'wa-ai-reply telegram-webhook' }}
+        run: |
+          set -euo pipefail
+          for fn in $FUNCTIONS; do
+            case "$fn" in
+              wa-ai-reply|wa-watzap-webhook|wa-inbox-send|wa-watzap-pull|wa-ai-revision-notify|telegram-webhook|send-telegram|follow-up-feedback-analyze|ig-webhook|ig-data-deletion|ig-publish|ig-publish-admin|soap-clinical-advice|soap-assessment-advice|social-post-approval|threads-engagement) jwt="--no-verify-jwt" ;;
+              portal-exercise-video|exercise-media-kecil) jwt="" ;; # tetap memeriksa JWT (lihat supabase/functions/README.md)
+              *) echo "Fungsi tidak diizinkan: $fn"; exit 1 ;;
+            esac
+            supabase functions deploy "$fn" $jwt --use-api --yes --project-ref dqkejdamagvlhqvxaqej
+          done

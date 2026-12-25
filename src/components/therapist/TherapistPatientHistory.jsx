@@ -1,3 +1,6 @@
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useNavigate } from 'react-router-dom';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import React, { useState, useEffect, useMemo } from 'react';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -19,7 +22,7 @@ import DatePicker from '@/components/DatePicker';
 import {
   Search, Loader2, Users, CalendarRange, Stethoscope,
   ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight,
-  RefreshCcw, History
+  RefreshCcw, History, Dumbbell
 } from 'lucide-react';
 
 const QUICK_FILTERS = [
@@ -31,12 +34,7 @@ const QUICK_FILTERS = [
 ];
 
 const TYPE_COLOR_PALETTE = [
-  'bg-app-soft text-app-accent-hover border-app-accent/25',
-  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  'bg-amber-50 text-amber-700 border-amber-200',
-  'bg-rose-50 text-rose-700 border-rose-200',
-  'bg-sky-50 text-sky-700 border-sky-200',
-  'bg-violet-50 text-violet-700 border-violet-200',
+  'bg-slate-50 text-slate-700 border-slate-200',
 ];
 
 const colorForLabel = (label) => {
@@ -100,6 +98,13 @@ const buildQuickRange = (key, therapist) => {
 
 const TherapistPatientHistory = ({ therapist }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const portalEnabled = usePortalEnabled();
+  const homeProgramButton = (r, className = '') => {
+    const pid = r.actual_patient_id || r.patient_id;
+    if (!portalEnabled || !pid) return null;
+    return <Button variant="outline" className={cn('h-10', className)} onClick={() => navigate(`/therapist/home-program/${pid}`)}><Dumbbell className="mr-1.5 h-4 w-4" />Home program</Button>;
+  };
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -114,6 +119,7 @@ const TherapistPatientHistory = ({ therapist }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
+  const isMobile = useIsMobile();
   const isPWA = (() => {
     try {
       return window.matchMedia('(display-mode: standalone)').matches ||
@@ -243,14 +249,14 @@ const TherapistPatientHistory = ({ therapist }) => {
     <div className="space-y-6">
 {/* Filter Toolbar */}
       <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap gap-2">
+        <div data-kchips="rata" className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
           {QUICK_FILTERS.map((f) => (
             <Button
               key={f.key}
               size="sm"
               variant={activeQuickFilter === f.key ? 'default' : 'outline'}
               className={activeQuickFilter === f.key ? 'bg-app-accent hover:bg-app-accent-hover text-white' : ''}
-              onClick={() => handleQuickFilter(f.key)}
+              onClick={() => handleQuickFilter(f.key)} aria-pressed={activeQuickFilter === f.key}
             >
               {f.label}
             </Button>
@@ -259,7 +265,7 @@ const TherapistPatientHistory = ({ therapist }) => {
             variant="outline"
             size="sm"
             onClick={() => fetchHistory(dateRange)}
-            className="gap-1.5 w-full sm:w-auto sm:ml-auto"
+            className="gap-1.5 sm:ml-auto"
           >
             <RefreshCcw className="w-3.5 h-3.5" /> Segarkan
           </Button>
@@ -316,7 +322,7 @@ const TherapistPatientHistory = ({ therapist }) => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
               <Input
-                placeholder="Nama pasien, No. RM, atau diagnosa..."
+                placeholder="Nama atau RM"
                 className="pl-10"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -340,7 +346,7 @@ const TherapistPatientHistory = ({ therapist }) => {
       </Card>
 
       {/* Content */}
-      {isPWA ? (
+      {isPWA || isMobile ? (
         <div className="space-y-2">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="animate-spin w-6 h-6 text-app-accent" /></div>
@@ -376,6 +382,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                     </span>
                   ))}
                 </div>
+                {homeProgramButton(r, 'mt-3 w-full')}
               </div>
             );
           })}
@@ -396,15 +403,16 @@ const TherapistPatientHistory = ({ therapist }) => {
                     <div className="flex items-center gap-1">Tipe Pasien {renderSortIcon('patient_type')}</div>
                   </TableHead>
                   <TableHead>Diagnosa</TableHead>
+                  {portalEnabled && <TableHead className="w-[170px]"><span className="sr-only">Home program</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={portalEnabled ? 5 : 4} className="text-center py-12"><Loader2 className="animate-spin w-6 h-6 mx-auto text-app-accent" /></TableCell></TableRow>
                 ) : sortedList.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center py-12 text-slate-500">
-                      {records.length === 0 ? 'Belum ada riwayat terapi pada periode ini.' : 'Tidak ada data yang cocok dengan filter.'}
+                    <TableCell colSpan={portalEnabled ? 5 : 4} className="text-center py-12 text-slate-500">
+                      {records.length === 0 ? 'Belum ada riwayat terapi pada periode ini.' : 'Tidak ada yang cocok.'}
                     </TableCell>
                   </TableRow>
                 ) : paginatedList.map((r) => {
@@ -442,6 +450,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                           </div>
                         )}
                       </TableCell>
+                      {portalEnabled && <TableCell>{homeProgramButton(r)}</TableCell>}
                     </TableRow>
                   );
                 })}

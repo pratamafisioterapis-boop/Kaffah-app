@@ -256,7 +256,7 @@ const BulletChartTargetVsRealization = ({ dateRange, className }) => {
             <div className="grid gap-1">
               {data.map((item, i) => {
                 const pct = item.target > 0 ? Math.min(Math.round((item.realization / item.target) * 100), 100) : 0;
-                const barColor = pct >= 100 ? '#10b981' : pct >= 60 ? '#6366f1' : '#f59e0b';
+                const barColor = pct >= 100 ? '#28a95a' : pct >= 60 ? '#0a84ff' : '#f59a00';
                 const barBg = pct >= 100 ? '#d1fae5' : pct >= 60 ? '#e0e7ff' : '#fef3c7';
                 const open = picked === i;
                 return (

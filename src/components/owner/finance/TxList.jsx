@@ -58,7 +58,7 @@ const TxList = ({ items, kind = 'neutral', onEdit, onDelete, loading, emptyText 
           )}>
             <span className="text-xs text-slate-500 tabular-nums">{fmtDate(item.date)}</span>
             <span className="grid gap-0.5 min-w-0 justify-items-start">
-              {item.cat ? <Pill tone={toneFor(item.cat)}>{item.cat}</Pill> : null}
+              {item.cat ? <Pill tone={toneFor(item.cat)} className="max-w-full !whitespace-normal text-left">{item.cat}</Pill> : null}
               {item.sub ? <small className="text-[11.5px] text-slate-500 break-words">{item.sub}</small> : null}
             </span>
             <span className="min-w-0 break-words text-sm text-slate-700">
@@ -78,10 +78,10 @@ const TxList = ({ items, kind = 'neutral', onEdit, onDelete, loading, emptyText 
               <span className={cn('text-[13px] leading-snug shrink-0', amountCls)}>{fmtRp(item.amt)}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-x-1.5 min-w-0 text-[11px] text-slate-500">
-                {item.cat ? <Pill tone={toneFor(item.cat)} className="block shrink-0 max-w-[50%] truncate px-1.5 py-0 text-[10.5px]">{item.cat}</Pill> : null}
-                {item.sub ? <span className="truncate min-w-0">{item.sub}</span> : null}
-                {item.badge ? <Pill tone="sky" className="block shrink-0 max-w-[40%] truncate px-1.5 py-0 text-[10.5px]">{item.badge}</Pill> : null}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 text-[11.5px] text-slate-500">
+                {item.cat ? <Pill tone={toneFor(item.cat)} className="max-w-full !whitespace-normal text-left px-2 py-0.5 text-[11px]">{item.cat}</Pill> : null}
+                {item.sub ? <span className="min-w-0 break-words">{item.sub}</span> : null}
+                {item.badge ? <Pill tone="sky" className="max-w-full !whitespace-normal text-left px-2 py-0.5 text-[11px]">{item.badge}</Pill> : null}
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{item.sub || item.cat || item.badge ? '· ' : ''}{fmtDate(item.date)}{item.bank ? ` · ${item.bank}` : ''}</span>
               </div>
               {hasActions && <Actions item={item} />}
