@@ -19,6 +19,7 @@ import {
   Clock
 } from 'lucide-react';
 import { getMedicalRecords } from '@/lib/api';
+import HasilSetelah from './HasilSetelah';
 import { cn, isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -206,6 +207,12 @@ const formatDateOnly = (dateString) => {
                           <span className="font-bold text-app-accent block mb-1">Objective (O)</span>
                           <p className="text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 whitespace-pre-wrap">{record.objective || '-'}</p>
                         </div>
+                        {[record.setelah].flat()[0] && (
+                          <div>
+                            <span className="font-bold text-app-accent block mb-1">Setelah terapi</span>
+                            <HasilSetelah record={record} className="bg-slate-50 p-2 rounded border border-slate-100" />
+                          </div>
+                        )}
                         <div>
                           <span className="font-bold text-app-accent block mb-1">Assessment (A)</span>
                           <p className="text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 whitespace-pre-wrap">{record.assessment || '-'}</p>

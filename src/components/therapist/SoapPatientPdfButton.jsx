@@ -93,13 +93,16 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
 
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, { riwayat, kunjungan }, { generateSoapPatientPDF, aset }] = await Promise.all([
+      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, { riwayat, kunjungan }, { data: setelah }, { data: vital }, { generateSoapPatientPDF, aset }] = await Promise.all([
         getEducationForDiagnoses(labelPencarian(diagnoses, rec.diagnosis_region)),
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
         import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus([...diagnoses, ...labelPencarian(diagnoses, rec.diagnosis_region)])).catch(() => ({})),
         muatRiwayat(rec, visitDate, diagnoses),
+        supabase.from('soap_setelah_terapi').select('nyeri, sistolik, diastolik, temuan').eq('medical_record_id', rec.id).maybeSingle(),
+        rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
+          ? supabase.from('recap_vital_signs').select('systolic, diastolic').eq('recap_id', rec.daily_recap_id).maybeSingle() : { data: null },
         import('@/lib/soapPatientPdf').then(async (m) => ({ ...m, aset: await m.muatAsetLaporan() })),
       ]);
 
@@ -123,6 +126,8 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         illustrations: gambar,
         riwayat,
         kunjungan,
+        setelah,
+        vital,
         aset,
       });
 

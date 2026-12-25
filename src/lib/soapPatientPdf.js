@@ -598,6 +598,7 @@ const drawKontak = (doc, L) => {
  *   patient: { full_name }, visitDate: 'yyyy-MM-dd', therapistName, diagnoses: [label],
  *   record: { subjective, objective, plan, plan_data, education },
  *   riwayat, kunjungan: lihat susunLaporan (src/lib/laporanTerapi/isi.js),
+ *   setelah: baris soap_setelah_terapi atau null, vital: baris recap_vital_signs (tensi sebelum terapi) atau null,
  *   exercises: { [id]: { n, h, d, p, c } }, exerciseImages: { [id]: [dataURL JPEG] },
  *   education: { [kunci diagnosa]: { name, do, avoid, red } },
  *   caseExplanation: { [kunci diagnosa]: { overview, mechanism, causes, risks, refs } },  // hanya yang sudah direview
@@ -605,7 +606,7 @@ const drawKontak = (doc, L) => {
  * }
  */
 export const generateSoapPatientPDF = (data) => {
-  const { aset: { sampul, huruf }, patient, visitDate, diagnoses = [], record = {}, riwayat = [], kunjungan = null, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, illustrations = {} } = data;
+  const { aset: { sampul, huruf }, patient, visitDate, diagnoses = [], record = {}, riwayat = [], kunjungan = null, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, illustrations = {}, setelah = null, vital = null } = data;
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   Object.entries(huruf).forEach(([gaya, isi]) => {
     doc.addFileToVFS(`Hanken-${gaya}.ttf`, isi);
@@ -614,7 +615,7 @@ export const generateSoapPatientPDF = (data) => {
   doc.setProperties({ title: 'Laporan Terapi', author: BUSINESS.name });
   const L = new Layout(doc);
   const planData = record.plan_data || null;
-  const isi = susunLaporan({ riwayat: riwayat.length ? riwayat : [{ ...record, tanggal: visitDate, ini: true }], kunjungan, goals: planData?.goals || [] });
+  const isi = susunLaporan({ riwayat: riwayat.length ? riwayat : [{ ...record, tanggal: visitDate, ini: true }], kunjungan, goals: planData?.goals || [], setelah, vital });
   const pertama = isi.ke === 1 && !!isi.label;
   const patientName = clean(patient?.full_name || 'Pasien');
   const kepala = { patientName, visitDate: formatVisitDate(visitDate), therapistName: clean(data.therapistName || '-'), label: isi.label };
@@ -637,6 +638,10 @@ export const generateSoapPatientPDF = (data) => {
   });
 
   if (isi.nyeri) drawNyeri(doc, L, isi.nyeri, pertama);
+  if (isi.setelah.length) {
+    L.h2('Sebelum dan setelah terapi hari ini', { ruang: 18 });
+    L.tabel(['', 'Sebelum', 'Setelah'], [84, 47, 47], isi.setelah.map((b) => [b.label, { t: b.awal || '-', color: MUTED }, { t: b.kini, w: 'tebal' }]));
+  }
 
   const { kabar, isi: keluhan, sejak } = isi.keluhan;
   const teksKeluhan = [kabar, ...keluhan, sejak && `Dirasakan sejak ${sejak} yang lalu.`].filter(Boolean);

@@ -251,12 +251,14 @@ const bacaNarasi = (objective, subjective) => {
 /**
  * Keadaan terakhir pasien selama diagnosa ini, dari catatan terbaru ke terlama. Nilai yang tidak diperiksa di
  * sesi terakhir diambil dari sesi sebelumnya lagi (`usang: true`, tanggalnya ikut).
- * @param records SOAP satu rangkaian diagnosa, terbaru dulu: [{ objective, subjective, created_at }]
+ * Hasil setelah terapi (`setelah.temuan`) lebih baru dari Objective hari itu, jadi dipakai duluan (`sesudah: true`).
+ * @param records SOAP satu rangkaian diagnosa, terbaru dulu: [{ objective, subjective, created_at, setelah }]
  */
 export const keadaanLalu = (records) => {
   const temuan = new Map(), kualitatif = {};
   (records || []).forEach((r, i) => {
-    bacaTemuan(r.objective).forEach(({ baris, tunggal, ...t }) => {
+    const sesudah = (Array.isArray(r.setelah) ? r.setelah[0] : r.setelah)?.temuan;
+    [...bacaTemuan(sesudah).map((t) => ({ ...t, sesudah: true })), ...bacaTemuan(r.objective)].forEach(({ baris, tunggal, ...t }) => {
       if (!temuan.has(t.key)) temuan.set(t.key, { ...t, tanggal: r.created_at, usang: i > 0 });
     });
     const upd = (UPDATE.exec(r.objective || '')?.[1] || '').toLowerCase();

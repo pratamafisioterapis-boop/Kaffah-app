@@ -1,0 +1,55 @@
+// Hasil setelah terapi (tabel soap_setelah_terapi): satu per SOAP, bisa diisi setelah invoice terbit tanpa revisi.
+// Nyeri wajib, tensi dan pemeriksaan lain opsional. Nyeri SEBELUM terapi tetap di Objective (nyeriSoap.js);
+// yang di sini tidak pernah ditulis ke Objective, supaya grafik nyeri dan aturan NPRS tidak tertukar.
+import { bacaTemuan, barisTemuan, nilaiPerubahan, ringkasTemuan } from './temuanSoap.js';
+import { soapDurationMin } from './soapDurasi.js';
+
+export const MULAI_SETELAH = '2026-12-26'; // sesi sebelum tanggal ini tidak ditagih
+export const MENIT_SEBELUM_AKHIR = 20;
+
+/** Kapan kartunya mulai menagih: 20 menit sebelum sesi berakhir, atau begitu sesi diakhiri. */
+export const waktuSetelah = (s) => {
+  if (s.endedAt) return new Date(s.endedAt).getTime();
+  const mulai = new Date(s.recapRef?.appointment?.appointment_date || s.startedAt || NaN).getTime();
+  return Number.isNaN(mulai) ? 0 : mulai + (soapDurationMin(s.recapRef?.appointment?.duration_minutes) - MENIT_SEBELUM_AKHIR) * 60000;
+};
+/** 'isi' = sudah waktunya dan kosong, 'nanti' = sesi masih jauh dari selesai, 'sudah', atau null (SOAP belum ditulis). */
+export const statusSetelah = (s, now) => (!s.soapWritten || !s.recordId ? null : s.setelah ? 'sudah' : now >= waktuSetelah(s) ? 'isi' : 'nanti');
+
+export const tensi = (x) => (x?.sistolik && x?.diastolik ? `${x.sistolik}/${x.diastolik}` : '');
+
+/** Pesan salah untuk isian, atau null. */
+export const periksaSetelah = ({ nyeri, sistolik, diastolik }) => {
+  if (nyeri === null || nyeri === undefined) return 'Nyeri setelah terapi belum diisi';
+  const ada = [sistolik, diastolik].map((v) => String(v ?? '').trim() !== '');
+  if (ada[0] !== ada[1]) return 'Tensi harus diisi atas dan bawah';
+  if (!ada[0]) return null;
+  const [s, d] = [Number(sistolik), Number(diastolik)];
+  if (!Number.isInteger(s) || s < 30 || s > 300) return 'Tensi atas harus antara 30 dan 300';
+  if (!Number.isInteger(d) || d < 20 || d > 200) return 'Tensi bawah harus antara 20 dan 200';
+  return s <= d ? 'Tensi atas harus lebih besar dari tensi bawah' : null;
+};
+
+/** Teks temuan untuk disimpan: [{ kini, awal }] -> baris "- Label : nilai (sebelumnya ...)". */
+export const tulisSetelah = (pasangan) => pasangan.map(({ kini, awal }) => barisTemuan(kini, awal)).filter(Boolean).join('\n');
+
+/**
+ * Baris sebelum dan sesudah untuk layar, portal, dan PDF: [{ label, awal, kini, arah }].
+ * setelah: baris tabel; soap: { nyeri, objective, sistolik, diastolik } nilai sebelum terapi.
+ */
+export const susunSetelah = (setelah, soap = {}) => {
+  if (!setelah) return [];
+  const dulu = Object.fromEntries(bacaTemuan(soap.objective).map((t) => [t.key, t]));
+  const n = setelah.nyeri, a = soap.nyeri ?? null;
+  const td = tensi(setelah);
+  return [
+    { label: 'Nyeri', awal: a === null ? '' : `${a}/10`, kini: `${n}/10`, arah: a === null ? '' : n < a ? 'baik' : n > a ? 'buruk' : 'tetap' },
+    ...(td ? [{ label: 'Tekanan darah', awal: tensi(soap), kini: `${td} mmHg`, arah: '' }] : []),
+    ...bacaTemuan(setelah.temuan).map((t) => ({ label: t.label, awal: dulu[t.key] ? ringkasTemuan(dulu[t.key]) : sebelumnya(setelah.temuan, t.baris), kini: ringkasTemuan(t), arah: nilaiPerubahan(t, dulu[t.key])?.arah || '' })),
+  ];
+};
+// Portal hanya menerima barisnya, tanpa Objective: nilai awalnya dibaca dari "(sebelumnya ...)".
+const sebelumnya = (teks, baris) => {
+  const m = /^(.*?)\s*:\s.*\(sebelumnya ([^()]*)\)\s*$/.exec(String(teks || '').split('\n')[baris] || '');
+  return m ? ringkasTemuan(bacaTemuan(`${m[1]} : ${m[2]}`)[0]) || m[2] : '';
+};

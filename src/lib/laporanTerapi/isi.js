@@ -2,6 +2,7 @@
 // Hanya membaca SOAP; yang tidak tercatat tidak ditampilkan dan tidak ditebak. Uji: node scripts/test-laporan-terapi.mjs
 import { bacaKeluhan, seriSekarang, susunPemeriksaan } from '../ringkasanPasien.js';
 import { findGlossaryEntry } from '../soapGlossary.js';
+import { susunSetelah } from '../setelahTerapi.js';
 
 const besar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const KATA = new Set(['tenderness', 'spasm', 'swelling', 'neuro']);
@@ -62,7 +63,7 @@ export const susunHasil = (seri) => {
  *   [{ subjective, objective, soap_continuation, created_at, tanggal: 'yyyy-mm-dd', diagnosis: [label], nyeri }]
  * kunjungan: ['yyyy-mm-dd'] semua tanggal kunjungan pasien; null = riwayat gagal dimuat, urutan kunjungan tidak disebut.
  */
-export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [] }) => {
+export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah = null, vital = null }) => {
   const semua = riwayat.map((r) => ({ ...r, nyeri: r.nyeri ?? null, dibuat: r.created_at, created_at: r.tanggal ? `${r.tanggal}T12:00:00` : r.created_at }))
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || !!b.ini - !!a.ini || new Date(b.dibuat) - new Date(a.dibuat));
   const mulai = Math.max(semua.findIndex((r) => r.ini), 0);
@@ -92,6 +93,7 @@ export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [] }) => {
   return {
     ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, nyeri, hasil, membaik,
     adaAwal: hasil.some((h) => h.awal),
+    setelah: susunSetelah(setelah, { nyeri: kini, objective: ini.objective, sistolik: vital?.systolic, diastolik: vital?.diastolic }),
     target: goals.map((g) => String(g?.text || '').trim()).filter(Boolean).slice(0, 5),
   };
 };

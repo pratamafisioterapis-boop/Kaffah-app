@@ -23,6 +23,8 @@ import {
   markIncentiveFlags,
 } from '@/lib/soapFirst';
 import { clinicShifted } from '@/lib/clinicTime';
+import { MULAI_SETELAH } from '@/lib/setelahTerapi';
+import HasilSetelah from '@/components/therapist/HasilSetelah';
 
 const fmtDateTime = (v) => {
   try { return format(new Date(v), 'dd MMM yyyy HH:mm', { locale: idLocale }); } catch { return v || '-'; }
@@ -202,6 +204,7 @@ const SoapAudit = () => {
   const [start, setStart] = useState(weekAgo);
   const [end, setEnd] = useState(today);
   const [onlyZero, setOnlyZero] = useState(false);
+  const [tanpaSetelah, setTanpaSetelah] = useState(false);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(null);
@@ -215,7 +218,7 @@ const SoapAudit = () => {
     try {
       const { data, error } = await supabase
         .from('daily_recaps')
-        .select('id, recap_date, full_name, guest_name, therapist_name, patient_type, amount, soap_completed_at, invoice_created_at, incentive_zero_manual, incentive_zero_manual_reason, soap_first_applied')
+        .select('id, recap_date, full_name, guest_name, therapist_name, patient_type, amount, soap_completed_at, invoice_created_at, incentive_zero_manual, incentive_zero_manual_reason, soap_first_applied, special_type, setelah:medical_records(id, setelah:soap_setelah_terapi(nyeri))')
         .gte('recap_date', start)
         .lte('recap_date', end)
         .eq('soap_first_applied', true)
@@ -223,13 +226,18 @@ const SoapAudit = () => {
         .limit(500);
       if (error) throw error;
       const flagged = await markIncentiveFlags(data || [], { strict: false });
-      setRows(flagged);
+      // Hasil setelah terapi ditagih untuk hari yang sudah lewat: terapis masih bisa mengisi sampai 23.59.
+      setRows(flagged.map((r) => ({
+        ...r,
+        setelahKosong: r.recap_date >= MULAI_SETELAH && r.recap_date < today && !!r.soap_completed_at && r.special_type !== 'konsultasi'
+          && !(r.setelah || []).some((m) => [m.setelah].flat()[0]),
+      })));
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal memuat', description: err.message });
     } finally {
       setLoading(false);
     }
-  }, [start, end, toast]);
+  }, [start, end, today, toast]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -237,7 +245,7 @@ const SoapAudit = () => {
     if (open === r.id) { setOpen(null); return; }
     setOpen(r.id);
     if (!soap[r.id]) {
-      const { data } = await supabase.from('medical_records').select('id, subjective, objective, assessment, plan, created_at').eq('daily_recap_id', r.id).order('created_at', { ascending: true });
+      const { data } = await supabase.from('medical_records').select('id, subjective, objective, assessment, plan, created_at, setelah:soap_setelah_terapi(nyeri, sistolik, diastolik, temuan)').eq('daily_recap_id', r.id).order('created_at', { ascending: true });
       setSoap((prev) => ({ ...prev, [r.id]: data || [] }));
     }
   };
@@ -258,7 +266,7 @@ const SoapAudit = () => {
     }
   };
 
-  const shown = onlyZero ? rows.filter((r) => r._incentiveZeroed) : rows;
+  const shown = rows.filter((r) => (!onlyZero || r._incentiveZeroed) && (!tanpaSetelah || r.setelahKosong));
 
   return (
     <div className="space-y-3">
@@ -266,6 +274,7 @@ const SoapAudit = () => {
         <div className="space-y-1"><Label className="text-xs">Dari</Label><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="h-9" /></div>
         <div className="space-y-1"><Label className="text-xs">Sampai</Label><Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="h-9" /></div>
         <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={onlyZero} onChange={(e) => setOnlyZero(e.target.checked)} /> Hanya insentif nol</label>
+        <label className="flex items-center gap-2 text-sm pb-2"><input type="checkbox" checked={tanpaSetelah} onChange={(e) => setTanpaSetelah(e.target.checked)} /> Hanya tanpa hasil setelah terapi</label>
       </div>
       <p className="text-xs text-slate-500">Tandai bila SOAP asal-asalan; jasa sesinya jadi nol.</p>
       {loading ? (
@@ -278,7 +287,8 @@ const SoapAudit = () => {
               <button type="button" onClick={() => toggleOpen(r)} className="w-full flex flex-wrap items-center gap-2 p-3 text-left">
                 <span className="text-sm font-semibold text-slate-900">{recapName(r)}</span>
                 <span className="text-xs text-slate-500">{fmtDate(r.recap_date)} · {r.therapist_name || '-'} · {r.patient_type || '-'} · {formatCurrency(r.amount || 0)}</span>
-                <span className="ml-auto flex items-center gap-2">
+                <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  {r.setelahKosong && <span className="rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[11px] font-medium">Setelah terapi kosong</span>}
                   {r._incentiveZeroed
                     ? <span className="rounded-full bg-red-100 text-red-700 px-2 py-0.5 text-[11px] font-medium">Insentif nol · {INCENTIVE_REASON_LABELS[r._incentiveReason] || r._incentiveReason}</span>
                     : <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[11px] font-medium">Insentif utuh</span>}
@@ -300,6 +310,12 @@ const SoapAudit = () => {
                           <div className="whitespace-pre-wrap text-slate-800">{m[k] || '-'}</div>
                         </div>
                       ))}
+                      {[m.setelah].flat()[0] && (
+                        <div className="rounded-app-sm bg-slate-50 p-2 sm:col-span-2">
+                          <div className="font-semibold uppercase text-slate-500">Setelah terapi</div>
+                          <HasilSetelah record={m} className="text-xs" />
+                        </div>
+                      )}
                     </div>
                   ))}
                   <div className="flex gap-2">

@@ -50,6 +50,15 @@ const Pilihan = ({ label, daftar, nilai, onPilih, disabled, kolom = 3 }) => (
   </div>
 );
 
+/** Skala nyeri 0-10; ketuk lagi untuk mengosongkan. */
+export const TombolNyeri = ({ label, nilai, onPilih, disabled }) => (
+  <div role="group" aria-label={`${label}, 0 sampai 10`} className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
+    {Array.from({ length: 11 }, (_, n) => (
+      <button key={n} type="button" disabled={disabled} aria-pressed={nilai === n} aria-label={`Nyeri ${n}`} onClick={() => onPilih(nilai === n ? null : n)} className={cn(TOMBOL, 'px-0 tabular-nums', nilai === n ? nadaNyeri(n) : DIAM)}>{n}</button>
+    ))}
+  </div>
+);
+
 const baca = (s) => { const t = String(s).trim().replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
 const IsianAngka = ({ nilai, onUbah, className, min = 0, maks = 250, ...props }) => {
   const { toast } = useToast();
@@ -71,7 +80,7 @@ const Verdik = ({ v }) => (v ? <span className={cn('text-sm font-semibold', WARN
 const YA_TIDAK_NYERI = [{ key: false, label: 'Tidak nyeri', nada: HIJAU }, { key: true, label: 'Nyeri', nada: MERAH }];
 
 /** Satu temuan dari sesi lalu: angka, pilihan dua keadaan, atau nyeri saat gerak. */
-const BarisTemuan = ({ lalu, kini, onUbah, disabled }) => {
+export const BarisTemuan = ({ lalu, kini, onUbah, disabled, kata = 'Lalu' }) => {
   const dasar = { ...lalu, nyeri: null, banding: null, derajat: null, ket: '', nilai: null };
   const isi = kini || dasar;
   const ubah = (p) => {
@@ -91,7 +100,7 @@ const BarisTemuan = ({ lalu, kini, onUbah, disabled }) => {
       <div className={cn('grid items-center gap-x-3 gap-y-2', lalu.jenis === 'angka' ? 'grid-cols-[minmax(0,1fr)_152px]' : 'grid-cols-1')}>
         <div className="min-w-0">
           <div className="break-words font-semibold leading-snug text-slate-900">{lalu.label}</div>
-          <div className="text-sm text-slate-600">Lalu {ringkasTemuan(lalu)}{lalu.usang ? ` · ${tanggal(lalu.tanggal)}` : ''}</div>
+          <div className="text-sm text-slate-600">{kata} {ringkasTemuan(lalu)}{lalu.sesudah ? ' (setelah terapi)' : ''}{lalu.usang ? ` · ${tanggal(lalu.tanggal)}` : ''}</div>
         </div>
         {lalu.jenis === 'angka' && (
           <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] overflow-hidden rounded-xl border border-slate-300">
@@ -211,7 +220,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
  * lalu: keadaanLalu() dari SOAP satu rangkaian. isi: jawaban yang tidak ada di Objective (ISI_KOSONG).
  */
 const SesiLanjutan = ({
-  objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
+  objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
   badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
@@ -269,7 +278,7 @@ const SesiLanjutan = ({
         </div>
       </div>
 
-      <Bagian id="lanjutan-nyeri" judul="Nyeri sekarang" kanan={nyeriLalu !== null ? `Sesi lalu ${nyeriLalu}/10` : nyeriWajib ? null : 'Opsional'}>
+      <Bagian id="lanjutan-nyeri" judul="Nyeri sekarang" kanan={nyeriLalu !== null ? `Sesi lalu ${nyeriLalu}/10${nyeriSesudah !== null ? `, setelah terapi ${nyeriSesudah}/10` : ''}` : nyeriWajib ? null : 'Opsional'}>
         {jalan.deret.length > 1 && (
           <div className="text-sm text-slate-700">
             <h4 className="font-semibold text-slate-900">Nyeri sebelumnya</h4>
@@ -280,11 +289,7 @@ const SesiLanjutan = ({
             </ol>
           </div>
         )}
-        <div role="group" aria-label="Nyeri sekarang, 0 sampai 10" className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
-          {Array.from({ length: 11 }, (_, n) => (
-            <button key={n} type="button" disabled={disabled} aria-pressed={nyeri === n} aria-label={`Nyeri ${n}`} onClick={() => tulisUpdate({ nyeri: nyeri === n ? null : n })} className={cn(TOMBOL, 'px-0 tabular-nums', nyeri === n ? nadaNyeri(n) : DIAM)}>{n}</button>
-          ))}
-        </div>
+        <TombolNyeri label="Nyeri sekarang" nilai={nyeri} disabled={disabled} onPilih={(n) => tulisUpdate({ nyeri: n })} />
         {jalan.banding && <p className="text-sm font-semibold text-slate-700">{jalan.banding}</p>}
         {jalan.macet && (
           <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-slate-800">

@@ -19,6 +19,7 @@ import TherapistPerformanceWidget from './TherapistPerformanceWidget';
 import MonthlyReportWidget from './MonthlyReportWidget';
 import PreviousPeriodTipsWidget from './PreviousPeriodTipsWidget';
 import TherapistTodayPatientHistory from './TherapistTodayPatientHistory';
+import KartuSetelahTerapi from './SetelahTerapi';
 import TherapistPatientTypeDistribution from './TherapistPatientTypeDistribution';
 import { Loader2, RefreshCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -117,6 +118,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   if (simpleMode) {
     return (
       <>
+        <KartuSetelahTerapi today={today} className="mx-auto mb-4 w-full max-w-2xl lg:max-w-6xl" />
         <SimpleHome therapist={therapistProfile} today={today} overview={overview} todayStr={todayWita()} />
         {portalEnabled && (
           <div className="mx-auto mt-2 w-full max-w-2xl lg:max-w-6xl"><PortalInboxCard therapistId={therapistProfile.id} /></div>
@@ -127,6 +129,7 @@ const TherapistDashboardWidget = ({ initialProfile = null, today = null }) => {
   return (
     <div className="space-y-4 animate-in fade-in duration-200 ease-out">
       <TherapistHero therapist={therapistProfile} therapistName={therapistProfile.name} today={today} />
+      <KartuSetelahTerapi today={today} />
       <SoapPendingBanner therapistId={therapistProfile.id} role="therapist" />
       <SoapViolationCard therapistId={therapistProfile.id} />
       <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12 lg:gap-4">
