@@ -3,7 +3,7 @@ import { AlertTriangle, Check, ChevronDown, Mic, Plus, RefreshCw, Square, Trash2
 import { InfoTip } from '@/components/ui/info-tip';
 import { Textarea } from '@/components/ui/textarea';
 import { useSpeechTranscript } from '@/hooks/useSpeechTranscript';
-import { buildAnamnesisStory } from '@/lib/anamnesisStory';
+import { buildAnamnesisStory, buildFollowUpStory } from '@/lib/anamnesisStory';
 import { clearSoapDraft, loadSoapDraft, saveSoapDraft } from '@/lib/soapDraft';
 
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -13,7 +13,8 @@ const BTN_PRIMARY = `${BTN} bg-app-accent text-white hover:bg-app-accent-hover`;
 const BTN_PLAIN = `${BTN} border border-slate-200 bg-white text-slate-600 hover:border-app-accent/40 hover:bg-app-soft`;
 
 // Kalimat tambahan masuk ke paragraf Riwayat Sekarang bila ada.
-const addSentence = (story, sentence) => {
+const addSentence = (story, sentence, lanjutan) => {
+  if (lanjutan) return [story.trim(), sentence].filter(Boolean).join(' ');
   const re = /^\*\*Riwayat Sekarang:\*\*.*$/m;
   if (re.test(story)) return story.replace(re, (line) => `${line} ${sentence}`);
   return [story.trim(), `**Riwayat Sekarang:** ${sentence}`].filter(Boolean).join('\n');
@@ -23,8 +24,11 @@ const addSentence = (story, sentence) => {
  * Rekam percakapan anamnesis, lalu susun menjadi cerita Subjective. Pengenalan suara memakai
  * bawaan browser dan penyusunan berjalan di perangkat, jadi tidak memakai kredit API.
  * Hasil selalu lewat tinjauan terapis sebelum masuk ke Subjective.
+ * lanjutan: sesi lanjutan, ceritanya hanya berisi perubahan sejak sesi lalu.
+ * onApply(teks, hasil): hasil = keluaran penyusun cerita (angka nyeri, kondisi, dll).
  */
-const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => {
+const AnamnesisRecorder = ({ disabled = false, storageKey = null, lanjutan = false, onApply }) => {
+  const tujuan = lanjutan ? 'catatan' : 'Subjective';
   const [transcript, setTranscript] = useState(() => loadSoapDraft(storageKey)?.transcript || '');
   const [result, setResult] = useState(null);
   const [story, setStory] = useState('');
@@ -42,7 +46,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
 
   const compose = () => {
     if (!textRef.current.trim()) { setResult(null); setStory(''); return; }
-    const r = buildAnamnesisStory(textRef.current);
+    const r = (lanjutan ? buildFollowUpStory : buildAnamnesisStory)(textRef.current);
     setResult(r);
     setStory(r.text);
     setShowTranscript(!r.text);
@@ -61,7 +65,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
   const start = () => { setError(''); setApplied(false); setResult(null); speech.start(); };
   const discard = () => { update(''); setResult(null); setStory(''); setError(''); };
   const apply = () => {
-    onApply(story.trim());
+    onApply(story.trim(), result);
     discard();
     setApplied(true);
   };
@@ -105,7 +109,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
             <button type="button" onClick={compose} disabled={disabled} className={BTN_PRIMARY}>Susun cerita</button>
             <button type="button" onClick={discard} className={BTN_PLAIN}><Trash2 className="h-4 w-4" /> Hapus</button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">Ada rekaman yang belum dimasukkan ke Subjective.</p>
+          <p className="mt-2 text-xs text-slate-500">Ada rekaman yang belum dimasukkan ke {tujuan}.</p>
         </>
       )}
 
@@ -145,9 +149,9 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
               id="anamnesis-story"
               value={story}
               onChange={(e) => setStory(e.target.value)}
-              rows={12}
+              rows={lanjutan ? 5 : 12}
               placeholder="Belum ada yang bisa disusun. Periksa teks rekaman di bawah."
-              className="min-h-[280px] rounded-lg border-slate-200 bg-slate-50/80 text-base leading-relaxed focus:bg-white md:text-sm"
+              className={`${lanjutan ? 'min-h-[132px]' : 'min-h-[280px]'} rounded-lg border-slate-200 bg-slate-50/80 text-base leading-relaxed focus:bg-white md:text-sm`}
             />
           </div>
 
@@ -167,7 +171,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
                     key={l}
                     type="button"
                     onClick={() => {
-                      setStory((s) => addSentence(s, l));
+                      setStory((s) => addSentence(s, l, lanjutan));
                       setResult((r) => ({ ...r, leftovers: r.leftovers.filter((x) => x !== l) }));
                     }}
                     className="inline-flex min-h-[40px] items-start gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-[13px] leading-snug text-slate-700 hover:border-app-accent/40 hover:bg-app-soft"
@@ -206,8 +210,8 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={apply} disabled={disabled || !story.trim()} className={BTN_PRIMARY}>
-              <Check className="h-4 w-4" /> Masukkan ke Subjective
+            <button type="button" onClick={apply} disabled={disabled || !(story.trim() || (lanjutan && (result.nrs !== null || result.home)))} className={BTN_PRIMARY}>
+              <Check className="h-4 w-4" /> Masukkan ke {tujuan}
             </button>
             {speech.supported && (
               <button type="button" onClick={start} disabled={disabled} className={BTN_PLAIN}><Mic className="h-4 w-4" /> Lanjut merekam</button>
@@ -218,7 +222,7 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
       )}
 
       {applied && !listening && !result && (
-        <p className="mt-2 text-xs text-emerald-700" role="status">Cerita sudah masuk ke Subjective. Baca ulang sebelum menyimpan.</p>
+        <p className="mt-2 text-xs text-emerald-700" role="status">Cerita sudah masuk ke {tujuan}. Baca ulang sebelum menyimpan.</p>
       )}
     </section>
   );
