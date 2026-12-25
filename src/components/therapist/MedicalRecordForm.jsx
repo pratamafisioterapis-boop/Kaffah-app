@@ -1216,7 +1216,7 @@ if (isCreate) {
         const [a, b] = await Promise.all([getPlanForDiagnoses(labelsCari), getPlanExercisesByIds([...new Set([...exerciseIdsOf(semula), ...saranPlan.tambah.map((x) => x.id)])])]);
         if (a.error || b.error) throw a.error || b.error;
         const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
-        const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]) });
+        const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]).map((x) => ({ ...x, jadwal: lib[x.id].fr })) });
         setFormData((prev) => ({ ...prev, plan_data: hasil, plan: buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib) }));
         setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
         judul = `${saranPlan.tambah.length + saranPlan.lepas.length} saran masuk ke Plan`;

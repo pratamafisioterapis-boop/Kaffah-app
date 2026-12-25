@@ -13,3 +13,4 @@ Yang **terakhir diatur** terapis: home program (`patient_home_programs`) atau SO
 - `days` diisi: hanya dijadwalkan pada hari itu. Hanya `week`: pasien bebas memilih hari, sampai jumlahnya tercapai minggu itu (Senin-Minggu).
 - `day` (kali sehari) hanya petunjuk; centang tetap satu per latihan per hari.
 - Tanpa `exFreq` = setiap hari, sama seperti sebelumnya.
+- Latihan yang baru dipilih mendapat jadwal bawaan `plan_exercises.default_freq` lewat `denganJadwal` (kosong = setiap hari 1x). "Pakai program terakhir" dan resep lama tidak diubah.
