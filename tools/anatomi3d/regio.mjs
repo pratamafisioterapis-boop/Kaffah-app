@@ -12,6 +12,35 @@ const OTOT_PUNGGUNG_ATAS = s(`ascending_part_of_trapezius_muscle transverse_part
   rhomboid_major_muscle rhomboid_minor_muscle latissimus_dorsi_muscle infraspinatus_muscle teres_minor_muscle teres_major_muscle long_head_of_triceps_brachii lateral_head_of_triceps_brachii
   scapular_spinal_part_of_deltoid_muscle acromial_part_of_deltoid_muscle scapula clavicle humerus parietal_bone temporal_bone`);
 
+const OTOT_WAJAH = s(`frontalis_muscle orbital_part_of_orbicularis_oculi palpebral_part_of_orbicularis_oculi orbicularis_oris_muscle zygomaticus_major_muscle zygomaticus_minor_muscle
+  levator_labii_superioris risorius_muscle bucinator depressor_anguli_oris depressor_labii_inferioris mentalis_muscle nasalis_muscle`);
+const OTOT_KEPALA = s(`temporalis_muscle superficial_part_of_masseter deep_part_of_masseter occipitalis_muscle ascending_part_of_trapezius_muscle splenius_capitis_muscle sternocleidomastoid_muscle`);
+const TENGKORAK = s('maxilla parietal_bone temporal_bone zygomatic_bone nasal_bone');
+// bagian otak: girus dan sulkus digabung per lobus; arteri = arteri serebri media beserta cabangnya
+const OTAK = {
+  lobus_frontal: s(`inferior_frontal_sulcus orbital_part_of_inferior_frontal_gyrus lat_fis_ant_horizont lat_fis_ant_vertical middle_frontal_gyrus olfactory_sulcus opercular_part_of_inferior_frontal_gyrus orbital_gyri
+    orbital_gyri_frontomarginal_gyrus_and_sulcus orbital_sulci_h_shaped_orbital_sulci orbital_sulci_lateral_orbital_sulcus straight_gyrus_gyrus_rectus superior_frontal_gyrus superior_frontal_sulcus
+    transverse_frontopolar_gyrus_and_sulcus triangular_part_of_inferior_frontal_gyrus precentral_sulcus_inferior_part precentral_sulcus_superior_part insula_subcentral_gyrus_and_ant_and_post_sulci
+    cingulate_gyrus_and_sulcus_middle_anterior_part cingulate_gyrus_and_sulcus_middle_posterior_part circular_sulcus_of_insula`),
+  korteks_motorik: s('precentral_gyrus central_sulcus paracentral_gyrus_and_sulcus paracentral_sulcus'),
+  korteks_sensorik: s('postcentral_gyrus postcentral_sulcus'),
+  lobus_parietal: s(`angular_gyrus intraparietal_sulcus precuneus superior_parietal_lobule supramarginal_gyrus sulcus_interm_prim_jensen subparietal_sulcus parieto_occipital_sulcus lat_fis_post
+    cingulate_gyrus_posteroventral_part cingulate_gyrus_and_sulcus_posterior_dorsal_part cingulate_sulcus_marginal_part`),
+  lobus_temporal: s(`inferior_temporal_gyrus inferior_temporal_sulcus lateral_occipitotemporal_gyrus medial_occipitotemporal_gyrus_parahippocampal middle_temporal_gyrus occipitotemporal_sulcus_lateral_part
+    superior_temporal_gyrus_lateral_part superior_temporal_sulcus temporal_plane temporal_pole transverse_temporal_gyri collateral_sulcus`),
+  lobus_oksipital: s(`anterior_occipital_sulcus posterior_transverse_collateral_sulcus calcarine_sulcus cuneus inferior_occipital_gyrus_and_sulcus lateral_occipital_gyrus_middle_occipital_gyrus lingual_gyrus lunate_sulcus
+    occipital_pole superior_occipital_gyri transverse_occipital_sulcus`),
+  serebelum: s(`anterior_quadrangular_lobule biventral_lobule central_lobule culmen declive flocculus folium_of_vermis gracile_lobule inferior_semilunar_lobule posterior_quadrangular_lobule pyramis_of_vermis
+    superior_semilunar_lobule tonsil_of_cerebellum tuber_of_vermis uvula_of_vermis wing_of_central_lobule`),
+  batang_otak: s('midbrain pons medulla_oblongata olive pyramid_of_medulla_oblongata base_of_peduncle'),
+  arteri_serebri_media: s(`middle_cerebral_artery_m1_segment insular_branches_of_middle_cerebral_artery_m2 anterior_temporal_branch artery_of_precentral_sulcus middle_cerebral_artery_m3_segment artery_of_central_sulcus
+    parietal_branches_of_middle_cerebral_artery postcentral_arterial_branch posterior_parietal_artery posterior_temporal_branch temporal_branches_of_middle_cerebral_artery temporo_occipital_branch branch_to_angular_gyrus
+    prefrontal_artery lateral_frontobasal_artery`),
+  arteri_karotis_interna: s('internal_carotid_artery'),
+};
+const JARI_KAKI = ['first', 'second', 'third', 'fourth', 'fifth'].map((n) => `${n}_metatarsal_bone proximal_phalanx_of_${n}_finger_of_foot distal_phalanx_of_${n}_finger_of_foot ${n === 'first' ? '' : `middle_phalanx_of_${n}_finger_of_foot`}`).join(' ');
+const TULANG_KAKI = `talus calcaneus navicular_bone cuboid_bone medial_cuneiform_bone intermediate_cuneiform_bone lateral_cuneiform_bone ${JARI_KAKI}`;
+
 export const REGIO = {
   lumbal: {
     pusat: [0, 100.5, 2.5], radius: 11,
@@ -52,7 +81,8 @@ export const REGIO = {
       humeral_head_of_extensor_carpi_ulnaris ulnar_head_of_extensor_carpi_ulnaris anconeus_muscle supinator
       superficial_head_of_pronator_teres deep_head_of_pronator_teres flexor_carpi_radialis palmaris_longus_muscle humero_ulnar_head_of_flexor_digitorum_superficialis
       humeral_head_of_flexor_carpi_ulnaris ulnar_head_of_flexor_carpi_ulnaris
-      ulnar_nerve median_nerve radial_nerve deep_branch_of_radial_nerve superficial_branch_of_radial_nerve`),
+      ulnar_nerve median_nerve radial_nerve deep_branch_of_radial_nerve superficial_branch_of_radial_nerve
+      brachioradialis_muscle`),
     halus: { extensor_carpi_radialis_brevis: 1, superficial_head_of_pronator_teres: 1, flexor_carpi_radialis: 1 },
   },
   tangan: {
@@ -69,8 +99,9 @@ export const REGIO = {
       abductor_pollicis_brevis opponens_pollicis_muscle superficial_head_of_flexor_pollicis_brevis
       superficial_branch_of_radial_nerve
       articular_disc_of_distal_radio_ulnar_joint palmar_radio_ulnar_ligament dorsal_radio_ulnar_ligament
-      ulnar_collateral_ligament_of_wrist_joint tendon_sheath_of_extensor_carpi_ulnaris synovial_sheaths_of_digits_of_hand`),
-    halus: { articular_disc_of_distal_radio_ulnar_joint: 3, flexor_retinaculum_of_wrist: 1, tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 1 },
+      ulnar_collateral_ligament_of_wrist_joint tendon_sheath_of_extensor_carpi_ulnaris synovial_sheaths_of_digits_of_hand
+      scapholunate_interosseous_ligament dorsal_radiocarpal_ligament radial_collateral_ligament_of_wrist_joint`),
+    halus: { articular_disc_of_distal_radio_ulnar_joint: 3, dorsal_radiocarpal_ligament: 1, flexor_retinaculum_of_wrist: 1, tendon_sheath_abd_pollicis_longus_ext_pollicis_brevis: 1 },
   },
   panggul: {
     pusat: [-8, 87.5, 1.5], radius: 15,
@@ -155,5 +186,59 @@ export const REGIO = {
       medial_head_of_gastrocnemius lateral_head_of_gastrocnemius soleus_muscle calcaneal_tendon tibialis_anterior_muscle extensor_digitorum_longus extensor_hallucis_longus
       fibularis_longus_muscle fibularis_brevis_muscle flexor_digitorum_longus`),
     halus: { patella: 1 },
+  },
+  // tengkorak, otot kepala, otot wajah, N. fasialis, dan sendi rahang (dibelah agar perubahan mulus)
+  kepala: {
+    pusat: [0, 156, 4], radius: 19,
+    struktur: s(`frontal_bone occipital_bone sphenoid_bone mandible ${TENGKORAK.join(' ')} ${OTOT_WAJAH.join(' ')} ${OTOT_KEPALA.join(' ')}
+      superior_head_of_lateral_pterygoid_muscle inferior_head_of_lateral_pterygoid_muscle atlas_c1 axis_c2 vertebra_c3 vertebra_c4 vertebra_c5 vertebra_c6 vertebra_c7
+      articular_disc_of_temporomandibular_joint articular_capsule_of_temporomandibular_joint facial_nerve_vii`),
+    cermin: [...TENGKORAK, ...OTOT_WAJAH, ...OTOT_KEPALA],
+    halus: { articular_disc_of_temporomandibular_joint: 2 },
+  },
+  otak: { pusat: [0, 161, 3], radius: 16, gabung: OTAK, struktur: Object.keys(OTAK), cermin: Object.keys(OTAK) },
+  // celah antara otot skalenus, iga I, dan klavikula (thoracic outlet)
+  leherdepan: {
+    pusat: [-6, 142.5, 4], radius: 13,
+    gabung: {
+      pleksus_brakialis: s(`superior_trunk_of_brachial_plexus middle_trunk_of_brachial_plexus inferior_trunk_of_brachial_plexus anterior_division_of_superior_trunk_of_brachial_plexus posterior_division_of_superior_trunk_of_brachial_plexus
+        anterior_division_of_middle_trunk_of_brachial_plexus posterior_division_of_middle_trunk_of_brachial_plexus anterior_division_of_inferior_trunk_of_brachial_plexus posterior_division_of_inferior_trunk_of_brachial_plexus
+        posterior_cord_of_brachial_plexus`),
+      arteri_subklavia: s('right_subclavian_artery axillary_artery'), vena_subklavia: s('right_subclavian_vein axillary_vein'),
+    },
+    struktur: s(`vertebra_c3 vertebra_c4 vertebra_c5 vertebra_c6 vertebra_c7 vertebra_t1 vertebra_t2 intervertebral_disc_c3_c4 intervertebral_disc_c4_c5 intervertebral_disc_c5_c6 intervertebral_disc_c6_c7 intervertebral_disc_c7_t1
+      first_rib second_rib third_rib costal_cartilage_of_first_rib manubrium_of_sternum clavicle scapula scalenus_anterior_muscle scalenus_medius_muscle scalenus_posterior_muscle pectoralis_minor_muscle
+      roots_of_brachial_plexus pleksus_brakialis arteri_subklavia vena_subklavia`),
+  },
+  // punggung atas lengkap dengan tulang belakang dan iga (berkas punggungatas milik portal pasien tidak memuatnya)
+  belikat: {
+    pusat: [0, 136, -2], radius: 25,
+    struktur: s(`vertebra_c3 vertebra_c4 vertebra_c5 vertebra_c6 vertebra_c7 ${RUAS_T.slice(0, 10).map((n) => `vertebra_t${n}`).join(' ')} ${IGA.slice(0, 10).map((n) => `${n}_rib`).join(' ')}
+      occipital_bone parietal_bone temporal_bone scapula clavicle humerus serratus_anterior_muscle ascending_part_of_trapezius_muscle transverse_part_of_trapezius_muscle descending_part_of_trapezius_muscle
+      splenius_capitis_muscle levator_scapulae rhomboid_major_muscle rhomboid_minor_muscle latissimus_dorsi_muscle infraspinatus_muscle teres_minor_muscle teres_major_muscle`),
+    cermin: s(`${IGA.slice(0, 10).map((n) => `${n}_rib`).join(' ')} parietal_bone temporal_bone scapula clavicle humerus ascending_part_of_trapezius_muscle transverse_part_of_trapezius_muscle descending_part_of_trapezius_muscle
+      splenius_capitis_muscle levator_scapulae rhomboid_major_muscle rhomboid_minor_muscle latissimus_dorsi_muscle infraspinatus_muscle teres_minor_muscle teres_major_muscle`),
+  },
+  ekor: {
+    pusat: [0, 88, -1], radius: 13,
+    struktur: s('sacrum coccyx hip_bone sacrotuberous_ligament sacrospinous_ligament gluteus_maximus_muscle'),
+    cermin: s('hip_bone sacrotuberous_ligament sacrospinous_ligament gluteus_maximus_muscle'),
+  },
+  // lutut sampai kaki
+  betis: {
+    pusat: [-8.5, 25, 3], radius: 30,
+    struktur: s(`femur tibia fibula patella ${TULANG_KAKI} medial_head_of_gastrocnemius lateral_head_of_gastrocnemius soleus_muscle calcaneal_tendon popliteus_muscle
+      tibialis_anterior_muscle extensor_digitorum_longus extensor_hallucis_longus fibularis_longus_muscle common_fibular_nerve deep_fibular_nerve superficial_fibular_nerve tibial_nerve`),
+    halus: { popliteus_muscle: 1, tibialis_anterior_muscle: 1 },
+  },
+  sarafkaki: {
+    pusat: [-9, 10, 6], radius: 22,
+    gabung: {
+      saraf_plantaris: s(`lateral_plantar_nerve common_plantar_digital_branches_of_lateral_plantar_nerve proper_plantar_digital_branches_of_lateral_plantar_nerve
+        medial_plantar_nerve common_plantar_digital_branches_of_medial_plantar_nerve proper_plantar_digital_branches_of_medial_plantar_nerve`),
+      saraf_peroneus_profundus: s('deep_fibular_nerve dorsal_digital_branches_of_deep_fibular_nerve'),
+      saraf_peroneus_superfisialis: s('superficial_fibular_nerve dorsal_digital_branches_of_superficial_fibular_nerve'),
+    },
+    struktur: s(`tibia fibula ${TULANG_KAKI} tibial_nerve sural_nerve saphenous_nerve saraf_plantaris saraf_peroneus_profundus saraf_peroneus_superfisialis`),
   },
 };

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade } from '@/lib/anatomi3d/kasus';
+import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade, tombolRegio } from '@/lib/anatomi3d/kasus';
 import { STRUKTUR } from '@/lib/anatomi3d/struktur';
 import './anatomy3dCases.css';
 
@@ -56,9 +56,9 @@ const MiniSpine = ({ upper, lower }) => {
   );
 };
 
-const TITIK_TUBUH = { bahu: [29, 66], siku: [22, 100], tangan: [17, 132], panggul: [38, 126], paha: [40, 146], lutut: [40, 170], kaki: [40, 222] };
+const TITIK_TUBUH = { kepala: [50, 24], leherdepan: [43, 49], belikat: [42, 60], pinggang: [46, 106], ekor: [50, 128], betis: [40, 192], tungkai: [40, 158], bahu: [29, 66], siku: [22, 100], tangan: [17, 132], panggul: [38, 126], paha: [40, 146], lutut: [40, 170], kaki: [40, 222] };
 const MiniTubuh = ({ regio }) => {
-  const [x, y] = TITIK_TUBUH[regio];
+  const [x, y] = TITIK_TUBUH[regio] ?? TITIK_TUBUH[REGIO[regio].di];
   return (
     <svg viewBox="0 0 100 250" aria-hidden="true">
       <g fill="rgba(110,160,230,.2)" stroke="rgba(150,195,255,.45)" strokeLinejoin="round">
@@ -81,6 +81,9 @@ const layarPenuhAsli = () => document.fullscreenEnabled && !(navigator.maxTouchP
 
 const lapisAwal = (k) => Object.fromEntries(Object.keys(LAPISAN).map((l) => [l, k.lapis.includes(l)]));
 
+const TOMBOL = Object.entries(REGIO).filter(([, r]) => !r.di);
+const AWAL = KASUS.find((k) => k.id === 'hnp-l4_l5');
+
 const Anatomy3DExplorer = () => {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -89,11 +92,11 @@ const Anatomy3DExplorer = () => {
   const viewerRef = useRef(null);
   const regioRef = useRef(null);
 
-  const [kasus, setKasus] = useState(KASUS[0]);
-  const [grade, setGrade] = useState(KASUS[0].grade?.awal ?? 0);
+  const [kasus, setKasus] = useState(AWAL);
+  const [grade, setGrade] = useState(AWAL.grade?.awal ?? 0);
   const [sakit, setSakit] = useState(true);
-  const [lapis, setLapis] = useState(() => lapisAwal(KASUS[0]));
-  const [ada, setAda] = useState(KASUS[0].lapis); // lapisan yang tersedia pada kasus ini
+  const [lapis, setLapis] = useState(() => lapisAwal(AWAL));
+  const [ada, setAda] = useState(AWAL.lapis); // lapisan yang tersedia pada kasus ini
   const [tembus, setTembus] = useState(false);
   const [auto, setAuto] = useState(false);
   const [catatan, setCatatan] = useState(true); // label nama struktur di sekitar model
@@ -104,6 +107,7 @@ const Anatomy3DExplorer = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | gagal | tidakDidukung
   const [ulang, setUlang] = useState(0);
 
+  const tombol = tombolRegio(kasus);
   const pilihKasus = useCallback((k) => { setKasus(k); setGrade(k.grade?.awal ?? 0); setLapis(lapisAwal(k)); setSakit(true); setPilihan(null); }, []);
 
   const pilihGrade = (i) => { setGrade(i); setSakit(true); };
@@ -147,7 +151,7 @@ const Anatomy3DExplorer = () => {
   useEffect(() => {
     const baris = regioRef.current, b = baris?.querySelector('[aria-pressed="true"]');
     if (b) baris.scrollTo({ left: b.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2 });
-  }, [kasus.regio]);
+  }, [tombol]);
 
   // Layar penuh: panggung menutupi seluruh aplikasi (berlaku juga di iPhone), ditambah layar penuh peramban bila ada.
   const gantiPenuh = () => {
@@ -183,17 +187,17 @@ const Anatomy3DExplorer = () => {
 
           <header className="h3d-top">
             <div ref={regioRef} className="h3d-seg h3d-regio" role="group" aria-label="Regio tubuh">
-              {Object.entries(REGIO).map(([rk, r]) => (
-                <button key={rk} type="button" aria-pressed={kasus.regio === rk}
-                  onClick={() => { if (kasus.regio !== rk) pilihKasus(KASUS.find((k) => k.regio === rk)); }}>{r.label}</button>
+              {TOMBOL.map(([rk, r]) => (
+                <button key={rk} type="button" aria-pressed={tombol === rk}
+                  onClick={() => { if (tombol !== rk) pilihKasus(KASUS.find((k) => tombolRegio(k) === rk)); }}>{r.label}</button>
               ))}
             </div>
             <label className="h3d-select">
               <span className="h3d-sr">Pilih kasus</span>
               <select value={kasus.id} onChange={(e) => pilihKasus(KASUS.find((k) => k.id === e.target.value))}>
-                {Object.entries(REGIO).map(([rk, r]) => (
+                {TOMBOL.map(([rk, r]) => (
                   <optgroup key={rk} label={r.label}>
-                    {KASUS.filter((k) => k.regio === rk).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+                    {KASUS.filter((k) => tombolRegio(k) === rk).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
                   </optgroup>
                 ))}
               </select>

@@ -10,6 +10,9 @@ node bangun.mjs node_modules/@authorod/svitylo-3d-anatomy-data/releases/1.2.0 <r
 # satu bagian saja: tambahkan namanya di akhir, mis. "tungkai" (kaki utuh) "pinggang", "punggungatas", "dadasamping" (otot), untuk portal pasien
 ```
 
+Di `regio.mjs`, `gabung` menyatukan beberapa struktur atlas menjadi satu nama (dipakai `otak`). Regio kasus didaftarkan di `REGIO` (`kasus.js`);
+`di` menaruh kasusnya di tombol regio lain, mis. `otak` di tombol Kepala.
+
 Menambah kasus: `src/lib/anatomi3d/kasus/*.js` (penjelasan efek dan grade ada di awal `../kasus.js`). Grade hanya untuk diagnosis yang punya sistem baku. Nama dan warna struktur: `struktur.js`.
 Struktur baru harus ada di `regio.mjs` **dan** `struktur.js` (juga di `EKSTRA` bila hanya untuk kasus tertentu).
 
