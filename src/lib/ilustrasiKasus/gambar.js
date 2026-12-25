@@ -340,6 +340,9 @@ export const GAMBAR_DIAGNOSA = {
   'doms paha-dalam': ['otot-paha-dalam', 'otot paha dalam yang nyeri setelah latihan berat'],
   'doms betis': ['otot-betis', 'otot betis yang nyeri setelah latihan berat'],
   'doms telapak-kaki': ['otot-telapak-kaki', 'otot telapak kaki yang nyeri setelah latihan berat'],
+  'osgood-schlatter disease': ['osgood-schlatter', 'tonjolan tulang kering di bawah tempurung lutut yang meradang'],
+  'mcl/lcl sprain': ['ligamen-samping-lutut', 'ligamen sisi dalam dan sisi luar lutut, tempat cedera bisa terjadi'],
+  'post op atfl repair': ['operasi-atfl', 'ligamen sisi luar pergelangan kaki yang diperbaiki'],
 };
 
 // Penulisan lain untuk diagnosa yang sama.
