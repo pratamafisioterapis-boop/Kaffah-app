@@ -1,6 +1,8 @@
 import { format, isSameDay } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { calculateDayNameIndonesia } from './whatsappService';
+import { KAFFAH_CLINIC_ID } from './clinicIds';
+import { teksJadwalRingkas } from './jadwalRingkas';
 
 // Semua jam kosong ditampilkan apa adanya. Hanya kalau jumlahnya sangat banyak
 // (lebih dari batas ini), kita tampilkan sebagian yang disebar (pagi/siang/sore)
@@ -61,7 +63,7 @@ export const getTherapistSlotSummary = (allSlots = [], maxShown = MAX_SHOWN_SLOT
   };
 };
 
-export const generateBookingAvailabilityMessage = ({ clinicName, date, therapistSummaries }) => {
+export const generateBookingAvailabilityMessage = ({ clinicId, clinicName, date, therapistSummaries }) => {
   const hari = calculateDayNameIndonesia(date);
   const tanggal = format(new Date(date), 'dd MMMM yyyy', { locale: idLocale });
 
@@ -71,6 +73,13 @@ export const generateBookingAvailabilityMessage = ({ clinicName, date, therapist
 
   if (activeSummaries.length === 0) {
     return `Mohon maaf, untuk hari ${hari}, ${tanggal} jadwal kami sudah penuh 🙏\nBoleh infokan tanggal lain, nanti kami carikan jadwal terbaik untuk Anda.`;
+  }
+
+  if (clinicId === KAFFAH_CLINIC_ID) {
+    return teksJadwalRingkas({
+      date,
+      daftar: activeSummaries.map(t => ({ nama: t.name, jam: t.summary.shownSlots.map(s => s.slot_start_time) })),
+    });
   }
 
   let body = `Berikut jadwal yang tersedia untuk hari ${hari}, ${tanggal}:\n\n`;
@@ -112,12 +121,16 @@ export const getGlobalSlotSummary = (allSlotLists = [], maxShown = MAX_SHOWN_SLO
   };
 };
 
-export const generateGlobalAvailabilityMessage = ({ clinicName, date, globalSummary }) => {
+export const generateGlobalAvailabilityMessage = ({ clinicId, clinicName, date, globalSummary }) => {
   const hari = calculateDayNameIndonesia(date);
   const tanggal = format(new Date(date), 'dd MMMM yyyy', { locale: idLocale });
 
   if (!globalSummary) {
     return `Mohon maaf, untuk hari ${hari}, ${tanggal} jadwal kami sudah penuh 🙏\nBoleh infokan tanggal lain, nanti kami carikan jadwal terbaik untuk Anda.`;
+  }
+
+  if (clinicId === KAFFAH_CLINIC_ID) {
+    return teksJadwalRingkas({ date, jam: globalSummary.shownSlots.map(s => s.slot_start_time) });
   }
 
   let body = `Berikut jadwal yang tersedia untuk hari ${hari}, ${tanggal}:\n\n`;
