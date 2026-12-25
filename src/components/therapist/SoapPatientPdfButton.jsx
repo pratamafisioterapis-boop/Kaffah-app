@@ -7,7 +7,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { getOperationalOptionsByCategory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { getExerciseImages } from '@/lib/exerciseImages';
 import { generateSoapPatientPDF } from '@/lib/soapPatientPdf';
-import { labelDenganSendi, labelPencarian, sendiDari } from '@/lib/sendiKaku';
+import { labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -81,10 +81,9 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         therapistName = data?.name || '';
       }
 
-      const sendi = sendiDari(rec.diagnosis_region);
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
       const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, logo] = await Promise.all([
-        getEducationForDiagnoses(labelPencarian(diagnoses, sendi)),
+        getEducationForDiagnoses(labelPencarian(diagnoses, rec.diagnosis_region)),
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
@@ -96,13 +95,13 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         patient: patientRow || { full_name: 'Pasien' },
         visitDate,
         therapistName,
-        diagnoses: diagnoses.map((d) => labelDenganSendi(d, sendi)),
+        diagnoses: diagnoses.map((d) => labelDenganBagian(d, rec.diagnosis_region)),
         record: rec,
         exercises: exercises || {},
         exerciseImages,
         education: education || {},
-        // Penjelasannya umum untuk semua sendi; kuncinya mengikuti nama diagnosa yang menyebut sendi.
-        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganSendi(k, sendi), v])),
+        // Penjelasannya umum untuk semua bagian tubuh; kuncinya mengikuti nama diagnosa yang menyebut bagiannya.
+        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganBagian(k, rec.diagnosis_region), v])),
         illustrations,
         logo,
       });

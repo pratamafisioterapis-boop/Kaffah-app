@@ -14,7 +14,7 @@ import { todayWita } from '@/lib/soapFirst';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { cleanFreq, DEFAULT_FREQ, sameFreq } from '@/lib/exerciseFreq';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, saveHomeProgram } from '@/lib/homeProgram';
-import { isKaku, labelPencarian, sendiDari } from '@/lib/sendiKaku';
+import { infoBagian, labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -42,6 +42,7 @@ const HomeProgramEditor = ({ therapist }) => {
   const today = todayWita();
   const [patient, setPatient] = useState(null);
   const [labels, setLabels] = useState([]);
+  const [namaDiagnosa, setNamaDiagnosa] = useState([]);
   const [current, setCurrent] = useState(null);
   const [planData, setPlanData] = useState(null);
   const [base, setBase] = useState(DEFAULT_FREQ);
@@ -67,14 +68,15 @@ const HomeProgramEditor = ({ therapist }) => {
     if (error) toast({ variant: 'destructive', title: 'Home program gagal dimuat', description: error.message });
     setPatient(p.data || null);
     const terakhir = (d.data || []).map((r) => (Array.isArray(r.diagnosis_labels) ? r.diagnosis_labels : []).filter((x) => typeof x === 'string' && x.trim())).find((l) => l.length) || [];
-    // "Joint stiffness": saran latihan mengikuti sendi yang dipilih di SOAP terakhir.
-    let sendi = [];
-    if (terakhir.some(isKaku)) {
+    // Diagnosa umum: saran latihan mengikuti bagian tubuh yang dipilih di SOAP terakhir.
+    let region = null;
+    if (terakhir.some(infoBagian)) {
       const { data: soap } = await supabase.from('medical_records').select('diagnosis_region').eq('patient_id', patientId)
         .not('diagnosis_region', 'is', null).order('created_at', { ascending: false }).limit(1);
-      sendi = sendiDari(soap?.[0]?.diagnosis_region);
+      region = soap?.[0]?.diagnosis_region;
     }
-    setLabels(labelPencarian(terakhir, sendi));
+    setLabels(labelPencarian(terakhir, region));
+    setNamaDiagnosa(terakhir.map((l) => labelDenganBagian(l, region)));
     const cur = c.data;
     setCurrent(cur);
     const pd = Object.fromEntries(['exercises', 'exDose', 'exTimer', 'exType', 'exFreq'].map((k) => [k, cur?.plan_data?.[k] || {}]));
@@ -140,7 +142,7 @@ const HomeProgramEditor = ({ therapist }) => {
       <section className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="break-words text-lg font-semibold text-slate-900">{patient.full_name}</h2>
         <p className="text-sm text-slate-500">{[patient.medical_record_number, status].filter(Boolean).join(' · ')}</p>
-        {labels.length > 0 && <p className="mt-1 text-xs text-slate-500">{labels.join(', ')}</p>}
+        {namaDiagnosa.length > 0 && <p className="mt-1 text-xs text-slate-500">{namaDiagnosa.join(', ')}</p>}
       </section>
 
       <PlanChecklist
