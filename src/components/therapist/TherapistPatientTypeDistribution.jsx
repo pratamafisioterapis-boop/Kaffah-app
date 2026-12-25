@@ -76,12 +76,12 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
       {/* Header */}
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-app-sm bg-app-soft flex items-center justify-center">
-            <Users className="w-3.5 h-3.5 text-app-accent-bright" />
+          <div className="w-9 h-9 rounded-app-sm bg-app-soft flex items-center justify-center">
+            <Users className="w-[18px] h-[18px] text-app-accent-bright" />
           </div>
-          <h3 className="text-sm font-bold text-slate-700">Distribusi Tipe Pasien</h3>
+          <h3 className="text-[17px] font-bold text-slate-700">Distribusi Tipe Pasien</h3>
         </div>
-        <span className="text-xs text-slate-500 font-medium">{total} total</span>
+        <span className="shrink-0 text-[13px] text-slate-500 font-medium">{total} total</span>
       </div>
 
       {/* Divider */}
@@ -115,20 +115,20 @@ const TherapistPatientTypeDistribution = ({ therapist }) => {
                   className="w-full flex items-center gap-3 group text-left rounded-app-sm -mx-1 px-1 py-0.5 hover:bg-slate-50 transition-colors"
                 >
                   {/* Color dot */}
-                  <div className={`w-2 h-2 rounded-full shrink-0 ${color.bar}`} />
+                  <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${color.bar}`} />
                   {/* Label */}
-                  <span className="text-xs font-medium text-slate-600 w-24 break-words sm:truncate capitalize">
+                  <span className="text-sm font-medium text-slate-600 w-24 break-words capitalize">
                     {type.toLowerCase()}
                   </span>
                   {/* Bar */}
-                  <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 ${color.bar}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                   {/* Count badge */}
-                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${color.light} ${color.text} min-w-[2rem] text-center`}>
+                  <span className={`text-sm font-bold px-2.5 py-0.5 rounded-full ${color.light} ${color.text} min-w-[2.25rem] text-center`}>
                     {count}
                   </span>
                   {/* Click affordance */}

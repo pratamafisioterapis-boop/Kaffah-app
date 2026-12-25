@@ -317,12 +317,12 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
   const live = phase !== 'intro';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5 lg:space-y-0">
       <div className="relative overflow-hidden rounded-[24px] border border-app-border bg-slate-900">
         <video ref={videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
         <canvas ref={canvasRef} className={`block max-h-[72vh] w-full object-contain ${live ? '' : 'hidden'}`} />
         {!live && (
-          <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-6 text-center text-white">
+          <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 p-6 text-center text-white lg:min-h-[56vh]">
             <Camera className="h-10 w-10 text-app-accent-soft" />
             <p className="text-lg font-extrabold">Kamera langsung</p>
             <p className="max-w-xs text-sm text-slate-300">Taruh HP di penyangga setinggi pinggul.</p>
@@ -349,32 +349,34 @@ const LiveCapture = ({ kind, view, exercise, side, targetReps, patient, onDone, 
         )}
       </div>
 
-      {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+      <div className="space-y-3">
+        {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
 
-      {(phase === 'live' || phase === 'countdown') && checks.length > 0 && (
-        <ul className="grid grid-cols-1 gap-1 rounded-[24px] border border-app-border bg-white p-3 sm:grid-cols-2">
-          {checks.map((c) => (
-            <li key={c.key} className={`flex items-center gap-2 text-sm font-semibold ${c.ok ? 'text-emerald-700' : 'text-app-muted'}`}>
-              {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Circle className="h-4 w-4 shrink-0" />}{c.label}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="grid grid-cols-2 gap-2">
-        {phase === 'recording' ? (
-          <Button className="col-span-2 h-14 rounded-2xl bg-red-600 text-base font-extrabold hover:bg-red-700" onClick={finishGait}><Square className="mr-2 h-5 w-5" />Selesai · {clock(hud.elapsed)}</Button>
-        ) : (
-          <>
-            <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={() => { stopCamera(); onCancel(); }}><X className="mr-2 h-4 w-4" />Batal</Button>
-            {kind === 'posture' ? (
-              <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={() => { const st = stateRef.current; st.holdStart = performance.now(); st.t0 = st.holdStart; framesRef.current = []; setPh('holding'); }}>Ambil sekarang</Button>
-            ) : (
-              <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={beginCountdown}>{allOk ? 'Mulai rekam' : 'Rekam (belum ideal)'}</Button>
-            )}
-            {live && <Button variant="ghost" className="col-span-2 h-10 rounded-2xl font-bold text-app-muted" onClick={flip} disabled={phase === 'processing'}><RefreshCcw className="mr-2 h-4 w-4" />{facing === 'environment' ? 'Pakai kamera depan' : 'Pakai kamera belakang'}</Button>}
-          </>
+        {(phase === 'live' || phase === 'countdown') && checks.length > 0 && (
+          <ul className="grid grid-cols-1 gap-1 rounded-[24px] border border-app-border bg-white p-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-2 lg:p-4">
+            {checks.map((c) => (
+              <li key={c.key} className={`flex items-center gap-2 text-sm font-semibold ${c.ok ? 'text-emerald-700' : 'text-app-muted'}`}>
+                {c.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Circle className="h-4 w-4 shrink-0" />}{c.label}
+              </li>
+            ))}
+          </ul>
         )}
+
+        <div className="grid grid-cols-2 gap-2">
+          {phase === 'recording' ? (
+            <Button className="col-span-2 h-14 rounded-2xl bg-red-600 text-base font-extrabold hover:bg-red-700" onClick={finishGait}><Square className="mr-2 h-5 w-5" />Selesai · {clock(hud.elapsed)}</Button>
+          ) : (
+            <>
+              <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={() => { stopCamera(); onCancel(); }}><X className="mr-2 h-4 w-4" />Batal</Button>
+              {kind === 'posture' ? (
+                <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={() => { const st = stateRef.current; st.holdStart = performance.now(); st.t0 = st.holdStart; framesRef.current = []; setPh('holding'); }}>Ambil sekarang</Button>
+              ) : (
+                <Button className="h-12 rounded-2xl font-extrabold" disabled={phase !== 'live' || !stateRef.current.lm} onClick={beginCountdown}>{allOk ? 'Mulai rekam' : 'Rekam (belum ideal)'}</Button>
+              )}
+              {live && <Button variant="ghost" className="col-span-2 h-10 rounded-2xl font-bold text-app-muted" onClick={flip} disabled={phase === 'processing'}><RefreshCcw className="mr-2 h-4 w-4" />{facing === 'environment' ? 'Pakai kamera depan' : 'Pakai kamera belakang'}</Button>}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
