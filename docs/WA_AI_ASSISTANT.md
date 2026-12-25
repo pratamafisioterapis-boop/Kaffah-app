@@ -4,7 +4,7 @@ Status: sudah ditulis, BELUM di-deploy, AI MATI secara default.
 Knowledge klinik Kaffah: `docs/AI_KNOWLEDGE_KAFFAH.md` (salinan di database). Klinik lain mengisi knowledge-nya di aplikasi (lihat "Profil per klinik" di bawah).
 
 ## Profil per klinik (multi-klinik)
-- **Model per klinik:** klinik Kaffah memakai `WA_AI_MODEL` / `WA_AI_FAST_MODEL` seperti biasa. Klinik lain selalu memakai `OTHER_CLINIC_MODEL` (`claude-haiku-5-5`), bisa diganti lewat secret `WA_AI_OTHER_CLINIC_MODEL`. Diterapkan di `modelFor()` pada `runAgent` dan pada panggilan ringan (balasan singkat, klasifikasi review, cek giliran belum selesai). Relay terapis dan parser perintah Telegram tetap memakai model bawaan, karena keduanya bukan milik klinik tertentu.
+- **Model:** semua panggilan AI Kaffah memakai Haiku (arahan owner 26 Des 2026). Sumber tunggalnya `_shared/ai_model.ts`: `hanyaHaiku()` mengabaikan secret yang berisi model lain (`WA_AI_MODEL`, `WA_AI_FAST_MODEL`, `WA_AI_OTHER_CLINIC_MODEL`, dst.), jadi tidak ada cadangan Sonnet yang jalan diam-diam. Klinik lain memakai `OTHER_CLINIC_MODEL` lewat `modelFor()`, juga hanya Haiku.
 Diatur owner di Pengaturan → WhatsApp → tab **Asisten AI**:
 - **Nama klinik** (`wa_ai_settings.clinic_name`): dipakai dalam prompt ("Kamu adalah asisten virtual admin WhatsApp {nama}"). Kosong = "klinik".
 - **Gaya jawaban** (`ai_style`): sapaan, nada, panjang, emoji, dan penutup. Disisipkan sebagai "GAYA JAWABAN KLINIK INI" sebelum knowledge dan menang atas gaya bawaan bila bertentangan.
@@ -194,15 +194,13 @@ Transkrip boleh memakai `{{D+1}}`, `{{TGL+1}}`, `{{HARI+1}}` (relatif terhadap h
   (handoff/silent dinilai pasti, reply/booking dinilai Claude), lalu mengirim laporan ke Telegram: skor, perbandingan dengan jalan sebelumnya, soal yang MEMBURUK/MEMBAIK dan yang masih salah.
 - Hasil: `wa_ai_eval_runs` dan `wa_ai_eval_results` (draf, tindakan, verdict). Selisih kecil bisa karena variasi jawaban AI.
 
-### Membandingkan model (mis. Sonnet vs Haiku) sebelum mengganti `WA_AI_MODEL`
-`scripts/compare-wa-models.mjs` menjalankan soal uji (default hanya jenis `booking`) pada dua model sekaligus lewat aksi `model_compare` di `wa-ai-reply`
-(simulasi murni: tidak menulis booking, tidak mengirim WA, tidak menyimpan hasil). Tindakan inti (jenis, terapis, jam, pasien/nama tamu) model pembanding harus
-identik dengan model patokan (model pertama). Perbedaan teks keluhan/catatan tidak dihitung.
-```
-SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
-  node scripts/compare-wa-models.mjs --models claude-sonnet-5-5,claude-haiku-5-5 --kinds booking --out laporan.md
-```
-Kode keluar 1 bila ada soal yang beda/error. Ganti `WA_AI_MODEL` ke Haiku hanya bila semua soal booking SAMA. Aksi ini butuh `wa-ai-reply` ter-deploy ulang.
+### Membandingkan dua model
+`scripts/compare-wa-models.mjs --models <haiku A>,<haiku B>` menjalankan soal uji pada dua model lewat aksi `model_compare` (simulasi murni). Hanya model
+Haiku yang diterima; jangan menjalankan uji dengan model lain (biaya API).
+
+### Uji ulang chat lama (`uji_ulang`)
+Aksi `{ uji_ulang: true, log_ids: [maks 4] }` dengan header `x-cron-token` menjawab ulang chat nyata dari `wa_ai_logs` sesuai waktu aslinya. Simulasi murni:
+tidak menulis booking, tidak mengirim WA atau Telegram. Hasil: balasan, serah-terima dan alasannya, tindakan, token, dan hasil yang dulu.
 
 ### Uji ulang booking nyata (replay log)
 `scripts/replay-wa-booking-logs.mjs` mengambil N booking AI terakhir dari `wa_ai_logs` (mode live, outcome replied, ada `create_booking`), menyusun ulang
@@ -215,17 +213,23 @@ SUPABASE_URL=https://<proyek>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<kunci> \
 ```
 - Jadwal kosong masa lalu sudah tidak ada, jadi pada replay tiap terapis dianggap kosong 08:00-20:00 (+ slot yang dulu dipilih). Yang diuji hanya PEMAHAMAN
   model; pengaman slot/pasien di kode produksi tidak berubah.
-- Hemat biaya: Haiku diuji pada SEMUA kasus; Sonnet sebagai kontrol hanya pada `--control-n` kasus pertama (default 15; `--control-model none` = tanpa kontrol).
-  Bila Sonnet pun sering beda dari log lama, bedanya berasal dari metode replay, bukan dari Haiku.
+- Hanya model Haiku; tidak ada model kontrol kecuali `--control-model` diisi model Haiku lain.
 - "Hanya terapis beda" dihitung terpisah (pasien yang tidak menyebut terapis memang boleh dipilihkan siapa saja). Kode keluar 1 bila ada beda di hal penting.
 - Replay menyembunyikan data yang baru ada SESUDAH pesan asli: booking yang dibuat setelahnya dan pasien yang didaftarkan setelahnya (dulu masih tamu).
-- Hasil 67 booking (5 Des 2026): Haiku 0 salah jam/tanggal, tetapi ~22% tidak menyelesaikan booking (diam, bertanya ulang, atau handoff). Karena itu `WA_AI_MODEL` tetap Sonnet.
+- Hasil 67 booking (5 Des 2026, sebelum pengaman): Haiku 0 salah jam/tanggal, tetapi ~22% tidak menyelesaikan booking (diam, bertanya ulang, atau handoff).
 
-### Haiku dulu, Sonnet mengambil alih bila Haiku diam (`WA_AI_BOOKING_FIRST_MODEL`)
-Secret opsional (kosong = perilaku lama, `WA_AI_MODEL` dari awal). Bila diisi (mis. `claude-haiku-5-5`), percakapan jadwal/booking dijawab model itu dulu.
-HANYA bila ia diam (balasan kosong, tanpa booking, tanpa handoff) untuk pesan yang butuh tanggapan (`needsResponse`), `WA_AI_MODEL` (Sonnet) mengulang sekali
-dengan arahan tegas (mekanisme `retry_balasan_kosong`, tercatat di `planned_actions` dengan `from_model`/`to_model`). Booking atau handoff yang sudah diputuskan model
-pertama tidak diulang, dan pengaman booking di kode tidak berubah. Haiku yang menjawab tanpa booking (bertanya ulang, menyarankan dokter) TIDAK diambil alih.
+### Pengaman untuk Haiku (`_shared/wa_pengaman.ts`, 26 Des 2026)
+Semua berupa pemeriksaan kode, bukan tambahan prompt. Uji: `node --experimental-strip-types scripts/test-wa-pengaman.ts`.
+1. **Serah-terima ditahan sekali** (`tahanSerahTerima`): bila AI memanggil `handoff_to_admin` untuk urusan jadwal/tarif/info klinik dengan alasan "belum jelas",
+   "belum terdaftar", dan sejenisnya, alat menolak satu kali dan meminta AI menjawab atau bertanya satu hal. Bila tetap diserahkan, serah-terima jalan.
+   Komplain, medis, home care, terlambat, bukti bayar, dan bagian admin lain langsung diserahkan seperti biasa.
+2. **Tidak boleh diam** (`perluDijawab`): balasan kosong untuk pesan yang perlu dijawab diulang di giliran yang sama. Penutup ("ok makasih") tetap boleh diam.
+3. **Balasan diperiksa sebelum dikirim** (`periksaBalasan`): mengaku sudah booking/batal/pindah tanpa alatnya, jam atau harga yang tidak ada di data, menanyakan nama yang
+   sudah ada, "saya cekkan dulu" tanpa kelanjutan, dan balasan yang berulang. AI diminta memperbaiki sekali; bila klaim/jam/harga masih salah, diserahkan ke admin.
+4. **Ulang dari awal** (`jawabAgen`): hasil kosong diulang di Haiku dengan usaha berpikir `high`. Masih gagal = diserahkan ke admin beserta alasannya, tidak pernah hilang diam-diam.
+5. **Gangguan API** (`denganUlang`): 429, 5xx, dan timeout dicoba lagi dengan jeda.
+
+Aturan prompt "ragu = diam" (22 Nov) diganti: satu hal yang belum jelas ditanyakan satu kali dengan kalimat pendek; diam/serah-terima hanya untuk bagian admin.
 
 ### Peringatan Telegram "booking mungkin belum selesai" (`WA_AI_BOOKING_ALERT=1`)
 Pelengkap untuk model murah: bagi owner tahu percakapan jadwal yang tidak berujung booking. Aktif hanya bila secret `WA_AI_BOOKING_ALERT` = `1` atau `2` dan mode `live`. Pengiriman ke Telegram sendiri gratis (bukan kredit Claude).
@@ -390,6 +394,10 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Jawaban setuju pasien hanya dibaca bila pendek dan seluruhnya berisi kata setuju ("ya", "iya kak boleh", "berkenan", "silakan dijadwalkan"). Jawaban lain ("mau tanya dulu", usulan jam lain "bisa jam 3?") diserahkan ke admin, karena salah membaca berarti booking salah.
 - Terapis menolak ("tidak bisa"): permintaan kembali ke tahap pilih terapis (stage `approved`, data terapis/jam/tipe waktu dikosongkan). Telegram mengirim pesan baru dengan tombol terapis lain (terapis yang menolak tidak ditampilkan), dan `telegram_message_id` dipindah ke pesan itu. Bila tidak ada terapis lain yang aktif, admin diberi tahu.
 - Balasan terapis dibaca sebagai tiga hasil: `bisa` (dengan tanggal), `tidak`, atau `belum_jelas`.
+
+- **Menanyakan jadwal (26 Des 2026):** pasien home care lama yang menanyakan jadwal, termasuk dari nomor yang belum terdaftar atau obrolan home care lebih dari 2 hari lalu,
+  dijawab "kami bantu cekkan dulu jadwalnya ke terapisnya" (`balasanHomecareLama`) dan chat ditandai untuk admin; jam tidak pernah ditawarkan langsung. Bila sebelumnya hanya
+  bertanya soal home care, AI menanyakan dulu: di klinik atau di rumah (`tempatBelumJelas`).
 
 ## Home care: setelah owner Setuju (21 Des 2026)
 Migrasi `20261221100000_homecare_patient_schedule.sql` (stage `schedule_requested`, kolom `patient_pref_text/day/time`).

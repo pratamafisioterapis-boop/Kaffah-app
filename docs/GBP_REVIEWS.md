@@ -68,7 +68,7 @@ backoff bila kena 429 atau 5xx.
      `https://dqkejdamagvlhqvxaqej.supabase.co/functions/v1/gbp-oauth`
    - Akun Google yang menjadi Owner/Manager lokasi harus menyetujui scope `business.manage`.
 2. **Secrets Supabase** (Edge Functions): `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`,
-   `ANTHROPIC_API_KEY` (sudah ada), `TELEGRAM_*` (sudah ada). Opsional `GBP_REPLY_MODEL` (default `claude-sonnet-5-5`).
+   `ANTHROPIC_API_KEY` (sudah ada), `TELEGRAM_*` (sudah ada). Opsional `GBP_REPLY_MODEL` (hanya model Haiku yang dipakai; selain itu diabaikan).
    `GBP_CLINIC_ID` tidak wajib: sinkron dari antarmuka memakai klinik dari profil owner.
 3. **Migrasi**: `supabase db push` atau apply `20261219130000_google_business_reviews.sql`.
 4. **Deploy** (setelah disetujui), semua dengan `verify_jwt` false karena memeriksa autentikasinya sendiri:
