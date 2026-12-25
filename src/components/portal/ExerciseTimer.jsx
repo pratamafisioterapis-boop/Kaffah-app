@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Play, Pause, SkipForward, SkipBack, Minus, Plus, Check, Volume2, VolumeX, Vibrate } from 'lucide-react';
 import { parseDose, buildSteps, totalSeconds, fmtClock, sanitizeTimerCfg } from '@/lib/exerciseTimer';
+import { geser, useTahanUlang } from '@/hooks/useTahanUlang';
 import './exerciseTimer.css';
 
+// Angka terakhir = langkah saat tombol ditahan lama; sekali ketuk selalu 1.
 const FIELDS = [
   ['prepare', 'Prepare', 's', 0, 60, 5, '#F4B63F'],
   ['work', 'Work', 's', 1, 600, 5, '#34D399'],
@@ -164,7 +166,7 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
     else { endAt.current = Date.now() + pausedMs.current; setRunning(true); }
   };
   const step = (d) => { pausedMs.current = 0; setRunning(true); goto(idx + d); };
-  const patch = (k, v, lo, hi) => setCfg((c) => ({ ...c, [k]: Math.min(hi, Math.max(lo, v)), ...(k === 'work' ? { reps: 0 } : {}) }));
+  const tombol = useTahanUlang((d, k, lo, hi) => setCfg((c) => ({ ...c, [k]: geser(c[k], d, lo, hi), ...(k === 'work' ? { reps: 0 } : {}) })));
   const fmtVal = (k, unit) => (unit === 's' ? fmtClock(cfg[k]) : cfg[k]);
 
   const cur = steps[idx] || steps[0];
@@ -230,9 +232,9 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
               <div className="tmc-row" key={k}>
                 <i style={{ background: dot }} />
                 <span>{label}</span>
-                <button aria-label={`Kurangi ${label}`} onClick={() => patch(k, cfg[k] - inc, lo, hi)}><Minus size={18} /></button>
+                <button aria-label={`Kurangi ${label}`} {...tombol(-1, inc, k, lo, hi)}><Minus size={18} /></button>
                 <b className="num">{fmtVal(k, unit)}</b>
-                <button aria-label={`Tambah ${label}`} onClick={() => patch(k, cfg[k] + inc, lo, hi)}><Plus size={18} /></button>
+                <button aria-label={`Tambah ${label}`} {...tombol(1, inc, k, lo, hi)}><Plus size={18} /></button>
               </div>
             ))}
           </div>

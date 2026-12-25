@@ -207,8 +207,8 @@ export const VideoScreen = ({ c }) => {
 
 // ---------------------------------------------------------------- Timer (logika langkah memakai lib/exerciseTimer yang sama dengan produksi)
 const FIELDS = [
-  ['prepare', 'Persiapan', 's', 0, 60, 5], ['work', 'Kerja', 's', 1, 600, 5], ['rest', 'Istirahat', 's', 0, 300, 5],
-  ['cycles', 'Siklus', '×', 1, 99, 1], ['sets', 'Set', '×', 1, 20, 1], ['setRest', 'Istirahat antar set', 's', 0, 300, 5], ['cooldown', 'Pendinginan', 's', 0, 300, 5],
+  ['prepare', 'Persiapan', 's', 0, 60, 1], ['work', 'Kerja', 's', 1, 600, 1], ['rest', 'Istirahat', 's', 0, 300, 1],
+  ['cycles', 'Siklus', '×', 1, 99, 1], ['sets', 'Set', '×', 1, 20, 1], ['setRest', 'Istirahat antar set', 's', 0, 300, 1], ['cooldown', 'Pendinginan', 's', 0, 300, 1],
 ];
 const PHASE_COLOR = { prepare: '#E8A23B', work: '#69C7B5', rest: '#8BD5F2', setrest: '#F3E5D0', cooldown: '#B9C7D6' };
 const PHASE_LABEL = { prepare: 'Bersiap', work: 'Kerja', rest: 'Istirahat', setrest: 'Istirahat set', cooldown: 'Pendinginan' };

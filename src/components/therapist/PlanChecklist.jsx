@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
-import { DEFAULT_FREQ, freqLabel } from '@/lib/exerciseFreq';
+import { DEFAULT_FREQ, denganJadwal, freqLabel } from '@/lib/exerciseFreq';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
@@ -387,8 +387,10 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const t = map?.[id] || type || (previousProgram || []).find((p) => p.id === id)?.type;
     return t ? { ...map, [id]: t } : (map || {});
   };
+  const jadwalLalu = (id) => (previousProgram || []).find((p) => p.id === id)?.freq;
   const addExercise = (id) => {
     const next = { ...data, exercises: { ...data.exercises, [id]: true }, exType: withType(data.exType, id) };
+    if (!ingat.current[id]) next.exFreq = denganJadwal(data.exFreq, id, jadwalLalu(id) || catalog.exercises[id]?.fr);
     Object.entries(ingat.current[id] || {}).forEach(([k, v]) => { if (v !== undefined) next[k] = { ...(next[k] || {}), [id]: v }; });
     emit(next);
   };
@@ -397,6 +399,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     exercises: { ...data.exercises, [it.id]: true },
     exDose: it.dose && !data.exDose[it.id] ? { ...data.exDose, [it.id]: it.dose } : data.exDose,
     exType: withType(data.exType, it.id, it.type),
+    exFreq: denganJadwal(data.exFreq, it.id, it.freq || jadwalLalu(it.id) || catalog.exercises[it.id]?.fr),
   });
 
   // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
@@ -463,7 +466,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const exercises = { ...data.exercises };
     const exDose = { ...data.exDose };
     let exType = data.exType || {};
-    const exFreq = { ...(data.exFreq || {}) };
+    let exFreq = data.exFreq || {};
     let added = 0;
     list.forEach((it) => {
       if (!catalog.exercises[it.id] && !loaded[it.id]) return; // latihan sudah tidak ada di katalog
@@ -471,7 +474,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       exercises[it.id] = true;
       if (it.dose && (overwriteDose || !exDose[it.id])) exDose[it.id] = it.dose;
       exType = withType(exType, it.id, it.type);
-      if (it.freq && !exFreq[it.id]) exFreq[it.id] = it.freq;
+      // Program terakhir dipakai apa adanya: tanpa jadwal berarti memang setiap hari.
+      exFreq = denganJadwal(exFreq, it.id, it.freq || (items !== previousProgram && !data.exercises[it.id] ? (catalog.exercises[it.id] || loaded[it.id]).fr : null));
     });
     emit({ ...data, exercises, exDose, exType, exFreq }, loaded);
     setProgramBusy(false);

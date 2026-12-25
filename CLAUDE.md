@@ -190,6 +190,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 ## Home program (latihan di rumah)
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
+- Jangan mengganti isi (nama, gerakan, video) sebuah kode latihan: kodenya dipakai `diagnosis_exercise_plans` dan resep pasien. Gerakan lain = kode baru. Nama, cara melakukan, gambar, dan video satu kode harus gerakan yang sama.
+- Kode latihan yang pernah berganti isi, jangan dipakai lagi untuk arti lamanya di rencana diagnosa baru: chin tuck `RO01` (bukan `CX01`), eksorotasi band `BA01` (bukan `SH08`), endorotasi band `RT01` (bukan `SH09`), step-down `SX18` (bukan `KN06`), abduksi hip band `CW01` (bukan `HP11`).
 
 ## PDF Laporan Terapi untuk pasien (Kaffah)
 

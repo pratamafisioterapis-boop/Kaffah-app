@@ -1,6 +1,8 @@
 // Saran latihan untuk sesi hari ini (tab Saran di beranda terapis). Fungsi murni, tanpa database.
 // Isinya hanya memilih dari rencana latihan yang sudah disetujui pemilik klinik (atau protokol pasca operasi);
 // tidak ada latihan yang dikarang di sini, dan tidak ada yang terpilih sendiri.
+import { denganJadwal } from './exerciseFreq.js';
+
 export const NAMA_FASE = ['awal', 'menengah', 'lanjut'];
 const BATAS_BARU = 6;
 
@@ -80,13 +82,14 @@ export const susunSaran = ({ ringkas, rencana, lib, td = null, postop = null }) 
   };
 };
 
-/** Pilihan terapis dimasukkan ke Plan hari ini. pilihan: { tambah: [{ id, dosis }], lepas: [id] }. Dosis yang sudah diisi tidak ditimpa. */
+/** Pilihan terapis dimasukkan ke Plan hari ini. pilihan: { tambah: [{ id, dosis, jadwal }], lepas: [id] }. Dosis yang sudah diisi tidak ditimpa. */
 export const terapkanSaran = (planData, pilihan) => {
   const pd = { ...(planData || {}), exercises: { ...(planData?.exercises || {}) } };
   const dosis = { ...(pd.exDose || {}) };
   pilihan.tambah.forEach((x) => {
     pd.exercises[x.id] = true;
     if (x.dosis && !dosis[x.id]) dosis[x.id] = x.dosis;
+    if (!planData?.exercises?.[x.id]) pd.exFreq = denganJadwal(pd.exFreq, x.id, x.jadwal);
   });
   pd.exDose = dosis;
   pilihan.lepas.forEach((id) => {

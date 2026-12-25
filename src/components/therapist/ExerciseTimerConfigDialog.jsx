@@ -3,7 +3,9 @@ import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { parseDose, sanitizeTimerCfg, totalSeconds, fmtClock } from '@/lib/exerciseTimer';
+import { geser, useTahanUlang } from '@/hooks/useTahanUlang';
 
+// Angka terakhir = langkah saat tombol ditahan lama; sekali ketuk selalu 1.
 const FIELDS = [
   ['prepare', 'Prepare (persiapan)', 's', 0, 60, 5],
   ['work', 'Work (kerja)', 's', 1, 600, 5],
@@ -21,8 +23,8 @@ const ExerciseTimerConfigDialog = ({ exercise, dose, value, onSave, onClose }) =
   useEffect(() => {
     if (exercise) setCfg(sanitizeTimerCfg(value) || parseDose(dose));
   }, [exercise, value, dose]);
+  const tombol = useTahanUlang((d, k, lo, hi) => setCfg((c) => ({ ...c, [k]: geser(c[k], d, lo, hi), ...(k === 'work' ? { reps: 0 } : {}) })));
   if (!exercise || !cfg) return null;
-  const patch = (k, d, lo, hi, inc) => setCfg((c) => ({ ...c, [k]: Math.min(hi, Math.max(lo, c[k] + d * inc)), ...(k === 'work' ? { reps: 0 } : {}) }));
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-md">
@@ -35,9 +37,9 @@ const ExerciseTimerConfigDialog = ({ exercise, dose, value, onSave, onClose }) =
             <div key={k} className="flex items-center justify-between rounded-app border bg-slate-50 px-3 py-1.5">
               <span className="text-sm text-slate-700">{label}</span>
               <div className="flex items-center gap-1">
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={`Kurangi ${label}`} onClick={() => patch(k, -1, lo, hi, inc)}><Minus className="h-4 w-4" /></Button>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={`Kurangi ${label}`} {...tombol(-1, inc, k, lo, hi)}><Minus className="h-4 w-4" /></Button>
                 <b className="w-16 text-center tabular-nums">{unit === 's' ? fmtClock(cfg[k]) : cfg[k]}</b>
-                <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={`Tambah ${label}`} onClick={() => patch(k, 1, lo, hi, inc)}><Plus className="h-4 w-4" /></Button>
+                <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={`Tambah ${label}`} {...tombol(1, inc, k, lo, hi)}><Plus className="h-4 w-4" /></Button>
               </div>
             </div>
           ))}
