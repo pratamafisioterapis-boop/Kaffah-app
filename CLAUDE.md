@@ -179,6 +179,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Diagnosa per tulang yang lama (`DIAGNOSA_DIGANTI`) hanya disembunyikan dari pilihan rekap dan SOAP (`rankDiagnosisAktif`). Jangan dinonaktifkan di database: namanya hilang dari catatan dan PDF lama.
 - Fitur yang mencari latihan atau edukasi dari nama diagnosa memakai `labelPencarian`; yang menampilkan nama diagnosa SOAP memakai `labelDenganBagian`.
 
+## Nama lain diagnosa di pencarian
+
+- Diagnosa baru jangan langsung ditambah: cek dulu apakah istilahnya cukup menjadi nama lain dari diagnosa yang ada. Kamusnya `src/lib/namaLainDiagnosa.js` (isinya diperiksa pemilik), mesin pencarinya `src/lib/diagnosisSearch.js`.
+- `sama` = hanya beda nama, cukup diarahkan. `rinci` = lebih spesifik ("supraspinatus tear"), ikut tercatat bila diketik lengkap. Bahasa awam ("saraf kejepit") selalu `sama`.
+- Istilah yang tercatat disimpan di `medical_records.diagnosis_region.istilah` dan tampil lewat `labelDenganBagian`. Baca dan ubah hanya lewat `istilahDari`, `pasangIstilah`, `regionDisimpan` (`bagianDiagnosa.js`).
+- Diagnosa dobel disembunyikan lewat `DIAGNOSA_DIGANTI`, sama seperti diagnosa per tulang.
+- Uji: `node scripts/test-cari-diagnosa.mjs`; daftar diagnosa di dalamnya diperbarui bila diagnosa ditambah.
+
 ## Home program (latihan di rumah)
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
