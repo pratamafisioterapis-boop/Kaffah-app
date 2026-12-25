@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Minus, Pause, Play, Plus, SkipBack, SkipForward, Vibrate, Volume2, VolumeX, X } from 'lucide-react';
 import { fmtClock } from '@/lib/exerciseTimer';
+import { geser, useTahanUlang } from '@/hooks/useTahanUlang';
 import { buatAir } from './air';
 import { ukur, useLatar } from './latar';
 import { NAMA_TAHAP, useTimer } from './useTimer';
@@ -8,6 +9,7 @@ import { NAMA_TAHAP, useTimer } from './useTimer';
 // Timer latihan: air naik selama gerakan dan surut saat istirahat, jadi sisa waktu terlihat dari jauh.
 export const WARNA = { prepare: '#ffd08a', work: '#ff9a8c', rest: '#a9e3c4', setrest: '#a9e3c4', cooldown: '#cdd6e4' };
 export const TINTA = { prepare: '#5a3200', work: '#6b0f0a', rest: '#0f4a2c', setrest: '#0f4a2c', cooldown: '#26313f' };
+// Angka kelima = langkah saat tombol ditahan lama; sekali ketuk selalu 1.
 const ISIAN = [['work', 'Lama gerakan', 1, 3600, 5, true], ['rest', 'Istirahat', 0, 300, 5, true], ['cycles', 'Ulangan', 1, 99, 1], ['sets', 'Set', 1, 20, 1], ['setRest', 'Istirahat antarset', 0, 300, 5, true], ['prepare', 'Bersiap', 0, 60, 5, true], ['cooldown', 'Pendinginan', 0, 300, 5, true]];
 const CEPAT = [['3×30 detik', { work: 30, rest: 15, cycles: 3, sets: 1, reps: 0 }], ['10× tahan 5 detik', { work: 5, rest: 3, cycles: 10, sets: 1, reps: 0 }], ['3 set × 10', { work: 30, rest: 0, cycles: 1, sets: 3, setRest: 45, reps: 10 }], ['10 menit', { work: 600, rest: 0, cycles: 1, sets: 1, setRest: 0, reps: 0 }]];
 const lama = (d) => { const m = Math.floor(d / 60), s = Math.round(d % 60); return [m && `${m} menit`, (s || !m) && `${s} detik`].filter(Boolean).join(' '); };
@@ -43,7 +45,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
   }, []);
   useEffect(() => { if (layar === 'selesai') selesai.current(T.detikAktif()); }, [layar]); // sekali saat timer habis
 
-  const ubah = (k, d, lo, hi) => setCfg((c) => ({ ...c, [k]: Math.max(lo, Math.min(hi, (k === 'work' && c.work <= 10 && Math.abs(d) === 5 ? c.work + Math.sign(d) : c[k] + d))), ...(k === 'work' ? { reps: 0 } : {}) }));
+  const tombol = useTahanUlang((d, k, lo, hi) => setCfg((c) => ({ ...c, [k]: geser(c[k], d, lo, hi), ...(k === 'work' ? { reps: 0 } : {}) })));
   const nama = kini?.kind === 'work' && cfg.reps ? `${cfg.reps} repetisi` : kini?.kind === 'work' && /tahan/i.test(latihan.dose || '') ? 'Tahan' : NAMA_TAHAP[kini?.kind];
   const suara = <button type="button" className="tm-ik" onClick={() => T.ubahPilihan('bunyi')} aria-label={T.pilihan.bunyi ? 'Matikan suara' : 'Nyalakan suara'}>{T.pilihan.bunyi ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>;
   const sesuai = JSON.stringify(cfg) === JSON.stringify(T.awal);
@@ -64,7 +66,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
             <div className="tm-cepat">{(latihan.dose || latihan.timer) && <button type="button" aria-pressed={sesuai} onClick={() => setCfg(T.awal)}>Sesuai terapis</button>}{CEPAT.map(([l, c]) => <button type="button" key={l} aria-pressed={!sesuai && Object.entries(c).every(([k, v]) => cfg[k] === v)} onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}</div>
             <div className="k tm-baris">
               {ISIAN.slice(0, lain ? 7 : 4).map(([k, l, lo, hi, d, detik]) => (
-                <div key={k}><span>{l}</span><button type="button" aria-label={`Kurangi ${l}`} onClick={() => ubah(k, -d, lo, hi)}><Minus size={17} strokeWidth={2.6} /></button><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b><button type="button" aria-label={`Tambah ${l}`} onClick={() => ubah(k, d, lo, hi)}><Plus size={17} strokeWidth={2.6} /></button></div>
+                <div key={k}><span>{l}</span><button type="button" aria-label={`Kurangi ${l}`} {...tombol(-1, d, k, lo, hi)}><Minus size={17} strokeWidth={2.6} /></button><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b><button type="button" aria-label={`Tambah ${l}`} {...tombol(1, d, k, lo, hi)}><Plus size={17} strokeWidth={2.6} /></button></div>
               ))}
               {!lain && <button type="button" className="tm-lain" onClick={() => setLain(true)}>Pengaturan lain</button>}
             </div>

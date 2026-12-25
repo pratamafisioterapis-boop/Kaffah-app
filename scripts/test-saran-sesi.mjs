@@ -67,5 +67,10 @@ t('masuk ke Plan: dosis terapis tidak ditimpa, yang dihentikan hilang bersih', (
   assert.equal(asal.exercises.AA01, true);
   assert.deepEqual(terapkanSaran(null, { tambah: [{ id: 'AA01', dosis: '' }], lepas: [] }).exercises, { AA01: true });
 });
+t('jadwal bawaan hanya untuk latihan yang baru dipilih', () => {
+  const j = { week: 3, day: 1 };
+  const h = terapkanSaran({ exercises: { AA01: true }, exFreq: { BB02: { week: 5, day: 1 } } }, { tambah: ['AA01', 'BB01', 'BB02', 'CC01'].map((id) => ({ id, dosis: '', jadwal: id === 'CC01' ? null : j })), lepas: [] });
+  assert.deepEqual(h.exFreq, { BB01: j, BB02: { week: 5, day: 1 } });
+});
 t('kode latihan di teks perhatian diganti nama', () => assert.equal(teksPerhatian('AA01 hanya bila ringan; XX99 tidak dikenal.', lib), 'Latihan AA01 hanya bila ringan; XX99 tidak dikenal.'));
 console.log(`${n} uji lolos`);

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { artiHasil, gerakNormal, pilahSaran, susunLaporan } from '../src/lib/laporanTerapi/isi.js';
 import { GAMBAR_DIAGNOSA, gambarDiagnosa } from '../src/lib/ilustrasiKasus/gambar.js';
+import { infoBagian } from '../src/lib/bagianDiagnosa.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
@@ -61,6 +62,11 @@ t('setiap gambar diagnosa ada, dan diagnosa umum tidak punya gambar', () => {
   const dipakai = new Set(Object.values(GAMBAR_DIAGNOSA).map(([g, merah]) => { assert.ok(merah, g); return `${g}.jpg`; }));
   dipakai.forEach((f) => assert.ok(existsSync(new URL(f, folder)), f));
   assert.deepEqual(readdirSync(folder).filter((f) => !dipakai.has(f)), []);
-  ['strain', 'contusion', 'myalgia', 'doms', 'myofascial pain syndrome', 'post op fracture'].forEach((k) => assert.equal(gambarDiagnosa(k), null, k));
+  ['strain', 'contusion', 'myalgia', 'doms', 'myofascial pain syndrome', 'post op fracture', 'avulsion fracture', 'post op debridement'].forEach((k) => assert.equal(gambarDiagnosa(k), null, k));
+});
+t('diagnosa umum: setiap bagian tubuh yang bisa dipilih punya gambar', () => {
+  const kurang = ['joint stiffness', 'myofascial pain syndrome', 'myalgia', 'doms', 'strain', 'contusion', 'fracture', 'post op fracture', 'avulsion fracture', 'post op debridement']
+    .flatMap((k) => infoBagian(k).daftar.filter((b) => !b.umum).map((b) => `${k} ${b.id}`)).filter((k) => !gambarDiagnosa(k));
+  assert.deepEqual(kurang, []);
 });
 console.log(`${n} uji lolos`);

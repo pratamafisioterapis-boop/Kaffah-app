@@ -33,10 +33,11 @@ import { applyProgressNote } from '@/components/therapist/SoapContinuation';
 import QuickFollowUp from '@/components/therapist/QuickFollowUp';
 import SesiLanjutan, { KartuLingkar, TombolSoapLengkap } from '@/components/therapist/SesiLanjutan';
 import { JenisKunjungan, AcuanLama } from '@/components/therapist/JenisKunjungan';
-import { useSaranPlan } from '@/components/therapist/SaranPlan';
+import { useSaranPlan } from '@/hooks/useSaranPlan';
 import { terapkanSaran } from '@/lib/saranSesi';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
+import { buangTargetKosong, kurangPlan } from '@/lib/planSoap';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
 import { keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan } from '@/lib/temuanSoap';
@@ -72,7 +73,6 @@ import { fetchNprsRequiredDiagnosisIds, checkNprs } from '@/lib/nprsRule';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
-import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { id } from 'date-fns/locale';
 
 // daily_recaps.diagnosis bisa berupa array, string JSON, atau string tunggal.
@@ -165,7 +165,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [jenis, setJenis] = useState(null);
   const [riwayatDx, setRiwayatDx] = useState([]);
   const [planLama, setPlanLama] = useState({}); // recordId yang Plan-nya sudah dipakai
-  const [saranBuka, setSaranBuka] = useState(false);
+  const [ubahTindakanBuka, setUbahTindakanBuka] = useState(false); // editor Plan di layar sesi lanjutan
+  const [tandaiPlan, setTandaiPlan] = useState(false); // menyala setelah simpan ditolak
   const [dikteBuka, setDikteBuka] = useState(false);
   const salinanRef = useRef(false); // form sedang memuat salinan kunjungan lalu
   // Layar sesi lanjutan: SOAP satu rangkaian diagnosa, jawaban yang tidak ada di Objective, dan Plan sesi lalu.
@@ -395,7 +396,6 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri(isiBagian(d, templateCache[d].objective))) } : null))
     .filter((t) => t?.template);
 
-  const portalEnabled = usePortalEnabled();
   const latestGoals = latestRecord?.plan_data?.goals || null;
   // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
   const latestProgram = useMemo(() => {
@@ -458,12 +458,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   };
   const goalSuggestions = useMemo(
     // Sesi lanjutan: S dan O hanya berisi perubahan, jadi temuan kunjungan lalu ikut dibaca untuk saran target.
-    () => (portalEnabled ? suggestGoals({
+    () => suggestGoals({
       subjective: [formData.subjective, continuation === 'same' ? latestRecord?.subjective : ''].filter(Boolean).join('\n'),
       objective: [formData.objective, continuation === 'same' ? latestRecord?.objective : ''].filter(Boolean).join('\n'),
       diagnoses: labelsBagian,
-    }) : []),
-    [portalEnabled, formData.subjective, formData.objective, labelsBagian, continuation, latestRecord],
+    }),
+    [formData.subjective, formData.objective, labelsBagian, continuation, latestRecord],
   );
 
   // Judul resmi kode ICF dimuat dari database sesuai kode yang terdeteksi.
@@ -596,7 +596,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       record_type: data.record_type || 'SOAP'
     });
 
-    baselineRef.current = { subjective: data.subjective || '', objective: data.objective || '', assessment: data.assessment || '', plan: data.plan || '', education: data.education || '' };
+    baselineRef.current = { subjective: data.subjective || '', objective: data.objective || '', assessment: data.assessment || '', plan: data.plan || '', plan_data: data.plan_data || null, education: data.education || '' };
 
     // Pastikan dropdown memiliki data pasien yang sedang diedit
     if (data.patient) {
@@ -792,6 +792,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
 
     if (kurangRingkas.length > 0) {
+      setTandaiPlan(true);
       toast({ variant: "destructive", title: "SOAP belum lengkap", description: `Kurang: ${kurangRingkas.map((k) => k.teks).join(', ')}.` });
       document.getElementById(kurangRingkas[0].id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -819,7 +820,20 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
 
     if (!formData.plan.trim()) {
-      toast({ variant: "destructive", title: "Plan belum diisi", description: "Centang minimal satu tindakan atau tulis catatan Plan." });
+      toast({ variant: "destructive", title: "Plan belum diisi", description: "Pilih minimal satu tindakan atau tulis catatan Plan." });
+      return;
+    }
+
+    if (sisaPlan.length > 0) {
+      setTandaiPlan(true);
+      setSoapLengkap(true);
+      setOpenSec((prev) => ({ ...prev, plan: true }));
+      toast({ variant: "destructive", title: "Plan belum lengkap", description: `Kurang: ${sisaPlan.map((k) => k.teks).join(', ')}.` });
+      // Yang belum diisi sudah bertanda merah; gulir ke tanda pertama.
+      setTimeout(() => {
+        const plan = document.getElementById('soap-sec-plan');
+        (plan?.querySelector('.soap-daftar [role=alert]') || plan)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
       return;
     }
 
@@ -896,7 +910,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     try {
        // Bagian tubuh milik diagnosa yang sudah dilepas tidak ikut disimpan.
        const bagian = Object.fromEntries(labelsUmum.map((l) => [kunciDiagnosa(l), bagianDari(region, l)]).filter(([, v]) => v.length));
-       const cleanData = { ...formData, diagnosis_region: !diagnosisLabels.length ? region : Object.keys(bagian).length ? bagian : null };
+       const cleanData = { ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: !diagnosisLabels.length ? region : Object.keys(bagian).length ? bagian : null };
 
        const payload = {
   ...cleanData,
@@ -1121,6 +1135,8 @@ if (isCreate) {
     setIsiLanjutan(ISI_KOSONG);
     setTitikDiubah(!!todayMap?.titik?.length);
     setSoapLengkap(false);
+    setUbahTindakanBuka(false);
+    setTandaiPlan(false);
     setFormData(prev => ({
       ...prev,
       // Layar sesi lanjutan mulai dari kosong: S dan O hanya berisi keadaan hari ini.
@@ -1213,7 +1229,7 @@ if (isCreate) {
         const [a, b] = await Promise.all([getPlanForDiagnoses(labelsCari), getPlanExercisesByIds([...new Set([...exerciseIdsOf(semula), ...saranPlan.tambah.map((x) => x.id)])])]);
         if (a.error || b.error) throw a.error || b.error;
         const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
-        const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]) });
+        const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]).map((x) => ({ ...x, jadwal: lib[x.id].fr })) });
         setFormData((prev) => ({ ...prev, plan_data: hasil, plan: buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib) }));
         setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
         judul = `${saranPlan.tambah.length + saranPlan.lepas.length} saran masuk ke Plan`;
@@ -1223,7 +1239,9 @@ if (isCreate) {
     })().catch(() => { saranRef.current = null; toast({ variant: 'destructive', title: 'Saran gagal dimasukkan ke Plan', description: 'Tambahkan latihannya di bagian Plan.' }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saranSiap]);
-  const saranGrup = useSaranPlan(diagnosis.map((d) => ({ id: d, label: labelDx(d) })).filter((d) => d.label), region, userDetails?.clinic_id || therapist?.clinic_id, saranBuka);
+  // Layar sesi lanjutan menyembunyikan SOAP lengkap, jadi Plan (dan sarannya) baru dimuat saat dibuka.
+  const sembunyiPlan = continuation === 'same' && !postopSelected && !recordId && !soapLengkap && !tambahan;
+  const saranGrup = useSaranPlan(diagnosis.map((d) => ({ id: d, label: labelDx(d) })).filter((d) => d.label), region, userDetails?.clinic_id || therapist?.clinic_id, !postopSelected && (!sembunyiPlan || ubahTindakanBuka));
   const isContinuing = continuation === 'same';
   // Layar "Sesi lanjutan". Pasca operasi tetap memakai kartu Lanjutan kilat.
   const ringkas = isContinuing && !postopSelected && !recordId;
@@ -1281,11 +1299,29 @@ if (isCreate) {
     setFormData((prev) => ({ ...prev, plan_data, plan: buildPlanText(plan_data, katalogPlan.phases, katalogPlan.lib) }));
     setHomeExercises(exerciseIdsOf(plan_data).map((x) => katalogPlan.lib[x]?.n).filter(Boolean));
   };
-  const bukaPlan = () => {
-    setSoapLengkap(true);
-    setOpenSec((prev) => ({ ...prev, plan: true }));
-    setTimeout(() => document.getElementById('soap-sec-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-  };
+  // Target tidak ikut teks Plan, jadi konfirmasi tindakan tidak perlu diulang.
+  const ubahTarget = (goals) => setFormData((prev) => ({ ...prev, plan_data: { ...(prev.plan_data || {}), goals } }));
+  // Durasi dan target. Saat mengedit, yang memang kosong di SOAP tersimpan tidak ditagih.
+  const sisaPlan = recordId ? kurangPlan(formData.plan_data, baselineRef.current?.plan_data ?? null) : kurangPlan(formData.plan_data);
+  const isianPlan = (lain = {}) => (
+    <PlanChecklist
+      diagnosisLabels={labelsCari}
+      value={formData.plan_data}
+      goalsEnabled
+      patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
+      showVideo
+      previousGoals={latestGoals}
+      previousProgram={latestProgram}
+      goalSuggestions={goalSuggestions}
+      saran={!postopSelected && diagnosis.length > 0 ? saranGrup : undefined}
+      tandai={tandaiPlan}
+      onChange={(plan_data, plan, names) => {
+        setFormData((prev) => ({ ...prev, plan_data, plan }));
+        setHomeExercises(names || []);
+      }}
+      {...lain}
+    />
+  );
   // Hasil rekam anamnesis: ceritanya ke catatan; jawaban yang belum diisi terapis ikut terisi, yang sudah dipilih tidak ditimpa.
   const pakaiCerita = (text, hasil) => {
     const kondisi = !isiLanjutan.kondisi && hasil?.status ? hasil.status : '';
@@ -1303,7 +1339,7 @@ if (isCreate) {
     return lama ? `${baris.replace(/\.$/, '')}, ${lama.charAt(0).toLowerCase()}${lama.slice(1)}` : baris;
   };
   const kurangRingkas = ringkas ? kurangLanjutan({
-    isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan,
+    isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data,
   }) : [];
   if (ringkas && tambahan) {
     if (dxTemplate.length === 0) kurangRingkas.unshift({ id: 'soap-diagnosa', teks: 'diagnosa keluhan baru' });
@@ -1622,7 +1658,11 @@ if (isCreate) {
                 lib={katalogPlan.lib}
                 planSiap={katalogPlan.siap}
                 onPlan={ubahPlan}
-                onBukaPlan={bukaPlan}
+                editorPlan={ubahTindakanBuka ? isianPlan({ goalsEnabled: false }) : null}
+                onEditorPlan={setUbahTindakanBuka}
+                saranTarget={goalSuggestions}
+                onTarget={ubahTarget}
+                tandaiPlan={tandaiPlan}
                 onCerita={pakaiCerita}
                 onRekaman={(ada) => { rekamanRef.current.utama = ada; }}
                 storageKey={rekamKey}
@@ -1768,7 +1808,7 @@ if (isCreate) {
 
             {/* SOAP Fields */}
             {(() => {
-              const done = soapFields.filter((f) => terisi(formData, f.key)).length;
+              const done = soapFields.filter((f) => terisi(formData, f.key) && !(f.key === 'plan' && sisaPlan.length)).length;
               return (
                 <div className={`${isPWA ? 'px-4' : 'px-6'} border-t border-[#D5E1E2] bg-white py-3 ${tertutup ? 'hidden' : ''}`}>
                   <div className="mb-1.5 flex justify-between text-xs font-bold"><span>Kelengkapan</span><span className="font-mono tabular-nums">{done}/4</span></div>
@@ -1802,7 +1842,9 @@ if (isCreate) {
                             : SEC_HINT[field.key]}
                         </span>
                       </span>
-                      {terisi(formData, field.key)
+                      {field.key === 'plan' && terisi(formData, 'plan') && sisaPlan.length > 0
+                        ? <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-[3px] text-[11px] font-bold text-amber-900">Belum lengkap</span>
+                        : terisi(formData, field.key)
                         ? <span className="shrink-0 rounded-full bg-[#E2F5EA] px-2.5 py-[3px] text-[11px] font-bold text-[#1B7F52]">Lengkap</span>
                         : <span className="shrink-0 rounded-full bg-[#FBE6E3] px-2.5 py-[3px] text-[11px] font-bold text-[#B03226]">Kosong</span>}
                       <ChevronDown className={`h-4 w-4 shrink-0 text-[#546A72] transition-transform md:hidden ${openSec[field.key] ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -1846,14 +1888,13 @@ if (isCreate) {
                         <Mic className="h-5 w-5" aria-hidden="true" />
                       </button>
                     )}
-                    {((field.key === 'plan' && !postopSelected && diagnosis.length > 0) || (!(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0)) && (() => {
-                      const plan = field.key === 'plan';
-                      const buka = plan ? saranBuka : !!reopenTemplate[field.key];
-                      const nama = plan ? 'Saran tindakan' : `Template ${field.label}`;
+                    {!(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0 && (() => {
+                      const buka = !!reopenTemplate[field.key];
+                      const nama = `Template ${field.label}`;
                       return (
                         <button
                           type="button"
-                          onClick={() => (plan ? setSaranBuka((v) => !v) : setReopenTemplate((prev) => ({ ...prev, [field.key]: !buka })))}
+                          onClick={() => setReopenTemplate((prev) => ({ ...prev, [field.key]: !buka }))}
                           aria-expanded={buka}
                           aria-label={nama}
                           title={nama}
@@ -1878,21 +1919,7 @@ if (isCreate) {
                         {homeProgram ? 'Disalin dari kunjungan lalu, latihan dari home program. Sesuaikan.' : 'Disalin dari kunjungan lalu. Sesuaikan.'}
                       </p>
                     )}
-                    <PlanChecklist
-                      diagnosisLabels={labelsCari}
-                      value={formData.plan_data}
-                      goalsEnabled={portalEnabled}
-                      patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
-                      showVideo
-                      previousGoals={latestGoals}
-                      previousProgram={latestProgram}
-                      goalSuggestions={goalSuggestions}
-                      saran={saranBuka && !postopSelected ? saranGrup : undefined}
-                      onChange={(plan_data, plan, names) => {
-                        setFormData((prev) => ({ ...prev, plan_data, plan }));
-                        setHomeExercises(names || []);
-                      }}
-                    />
+                    {!tertutup && isianPlan({ goalsEnabled: !ringkas })}
                     </>
                   ) : (
                   <>
@@ -2078,6 +2105,7 @@ if (isCreate) {
                   if (ringkas) kurang.splice(0, kurang.length, ...kurang.filter((k) => !['Subjective', 'Objective', 'Plan'].includes(k)), ...kurangRingkas.map((k) => k.teks));
                   else if (nrsMissing) kurang.unshift('NRS hari ini');
                   else if (nprsRule.missing) kurang.push('Nyeri hari ini');
+                  if (!ringkas && terisi(formData, 'plan')) kurang.push(...sisaPlan.map((k) => k.teks));
                   if (!kurang.length) return 'Semua lengkap';
                   const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', 'Area otot yang nyeri': 'Area', 'Tulang yang patah': 'Tulang', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
                   return (
