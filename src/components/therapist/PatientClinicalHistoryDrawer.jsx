@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -16,6 +16,8 @@ import { id as idLocale } from 'date-fns/locale';
 import { colorForLabel } from './TherapistTodayPatientHistory';
 import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import { formatOnsetDuration, classifyOnsetPhase } from '@/lib/onsetHelpers';
+import { ambilTekananDarah, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
+import RingkasanPasien from './RingkasanPasien';
 
 const SOAP_FIELDS = [
   { key: 'subjective', short: 'S', label: 'Subjective', color: 'text-app-accent-hover', bg: 'bg-app-soft border-app-accent/15' },
@@ -40,8 +42,19 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState(null);
   const [onsetInfo, setOnsetInfo] = useState(null);
+  const [gagal, setGagal] = useState(false);
+  const [ringkas, setRingkas] = useState(null);
+  const [td, setTd] = useState(null);
+  const [tab, setTab] = useState('ringkasan');
+  const diRingkasan = tab === 'ringkasan';
+  const pasienRef = useRef(null);
 
   useEffect(() => {
+    pasienRef.current = isOpen ? patient?.id : null;
+    setRingkas(null);
+    setTd(null);
+    setGagal(false);
+    setTab('ringkasan');
     if (isOpen && patient?.id) {
       fetchHistory();
       getPatientOnsetInfo(patient.id).then(({ data }) => setOnsetInfo(data || null));
@@ -54,7 +67,10 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
   }, [isOpen, patient?.id]);
 
   const fetchHistory = async () => {
+    const id = patient.id;
+    const lama = () => pasienRef.current !== id; // sudah pindah ke pasien lain
     setLoading(true);
+    setGagal(false);
     try {
       const [{ data: clinicalHistory, error: historyError }, { data: soapRecords, error: soapError }] = await Promise.all([
         getPatientClinicalHistory(patient.id),
@@ -63,6 +79,7 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
 
       if (historyError) throw historyError;
       if (soapError) throw soapError;
+      if (lama()) return;
 
       const soapByRecapId = new Map();
       (soapRecords || []).forEach((r) => {
@@ -75,14 +92,18 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
       }));
 
       setVisits(merged);
+      setRingkas(ringkasDariKunjungan(soapRecords, clinicalHistory, todayISO));
+      ambilTekananDarah(clinicalHistory).then((x) => { if (!lama()) setTd(x); }).catch(() => {});
       // Auto-expand today's visit so the therapist sees the freshest context first.
       const todayVisit = merged.find((v) => v.recap_date === todayISO);
       setExpandedId(todayVisit ? todayVisit.id : null);
     } catch (err) {
       console.error('Error fetching patient clinical history', err);
+      if (lama()) return;
       setVisits([]);
+      setGagal(true);
     } finally {
-      setLoading(false);
+      if (!lama()) setLoading(false);
     }
   };
 
@@ -106,11 +127,14 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
     navigate(`${basePath}/new/${patient.id}?date=${visit.recap_date}&dailyRecapId=${visit.id}`);
   };
 
+  const diagnosaTerakhir = visits.map(getDiagnosisList).find((d) => d.length)?.join(', ');
+  const kunjunganHariIni = visits.find((v) => v.recap_date === todayISO && !v.soap);
+
   if (!patient) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[88vh] flex flex-col p-0 gap-0 rounded-app-lg overflow-hidden">
+      <DialogContent aria-describedby={undefined} className="max-w-3xl max-h-[88vh] flex flex-col p-0 gap-0 rounded-app-lg overflow-hidden">
 
         {/* Header */}
         <div className="p-5 border-b bg-white shrink-0">
@@ -118,16 +142,23 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
             <DialogTitle>Riwayat Klinis {patient.name}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex items-center gap-3 mb-4">
+          <div className={cn('flex items-center gap-3', diRingkasan ? 'mb-3' : 'mb-4')}>
             <div className="w-11 h-11 rounded-app bg-app-accent/15 flex items-center justify-center text-app-accent-hover font-bold text-lg shrink-0">
               {patient.name?.charAt(0).toUpperCase() || '?'}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 pr-8">
               <h2 className="font-bold text-slate-900 text-base leading-tight break-words sm:truncate">{patient.name}</h2>
-              <p className="text-slate-500 text-xs">{patient.rm}</p>
+              <p className="text-slate-500 text-xs">{diRingkasan && diagnosaTerakhir ? diagnosaTerakhir : patient.rm}</p>
             </div>
           </div>
 
+          <div data-kseg="full" role="group" aria-label="Bagian" className={cn('flex rounded-app bg-slate-100 p-1', !diRingkasan && 'mb-3')}>
+            {[['ringkasan', 'Ringkasan'], ['riwayat', 'Riwayat']].map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className="min-h-[40px] flex-1 rounded-app-sm text-sm font-semibold text-slate-700">{l}</button>
+            ))}
+          </div>
+
+          {!diRingkasan && (<>
           <div className="grid grid-cols-3 gap-2 mb-3">
             <div className="bg-slate-50 border border-slate-100 rounded-app px-3 py-2.5 text-center">
               <p className="text-lg font-bold text-slate-800">{visits.length}</p>
@@ -186,14 +217,22 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
               ))}
             </div>
           )}
+          </>)}
         </div>
 
         {/* Timeline */}
         <div className="flex-1 min-h-0 overflow-y-auto bg-slate-50">
           <div className="px-4 py-3 space-y-2">
-            {isOpen && <FollowUpProgressCard patientId={patient.id} compact />}
+            {isOpen && !diRingkasan && <FollowUpProgressCard patientId={patient.id} compact />}
             {loading ? (
               <div className="flex justify-center py-12"><Loader2 className="animate-spin w-6 h-6 text-app-accent" /></div>
+            ) : gagal ? (
+              <div className="space-y-3 py-12 text-center text-sm text-slate-600">
+                <p>Riwayat pasien gagal dimuat.</p>
+                <Button variant="outline" onClick={fetchHistory} className="rounded-app">Coba lagi</Button>
+              </div>
+            ) : diRingkasan ? (
+              <RingkasanPasien data={ringkas} td={td} />
             ) : visits.length === 0 ? (
               <div className="text-center py-12 text-slate-500 text-sm">
                 <History className="w-8 h-8 mx-auto mb-2 text-slate-300" />
@@ -303,8 +342,9 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t bg-white flex justify-end shrink-0">
+        <div className="p-4 border-t bg-white flex justify-end gap-2 shrink-0">
           <Button variant="outline" onClick={onClose} className="rounded-app">Tutup</Button>
+          {diRingkasan && kunjunganHariIni && <Button onClick={() => handleCreateSoap(kunjunganHariIni)} className="rounded-app">Isi SOAP hari ini</Button>}
         </div>
 
       </DialogContent>

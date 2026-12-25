@@ -176,6 +176,8 @@ export const tulisTemuan = (objective, key, t, lalu) => {
 /** Penilaian perubahan: { arah: 'baik' | 'buruk' | 'tetap' | 'netral', teks } atau null. */
 export const nilaiPerubahan = (t, lalu) => {
   if (!t || !lalu) return null;
+  // Dulu angka, sekarang kata (atau sebaliknya): tidak bisa dibandingkan.
+  if ((t.jenis === 'angka') !== (lalu.jenis === 'angka')) return null;
   if (t.jenis !== 'angka') {
     // Refleks: hilang lebih buruk dari menurun; ke atau dari "meningkat" tidak punya arah.
     if (t.pasangan === REFLEKS && t.nilai !== lalu.nilai && [t.nilai, lalu.nilai].includes('meningkat') && ![t.nilai, lalu.nilai].includes('normal')) return { arah: 'netral', teks: 'Berubah' };

@@ -4,9 +4,12 @@ import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setD
 import { formatTime } from '@/lib/dateFormatHelpers';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell } from 'lucide-react';
+import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell, ClipboardList } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
 import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
+import { Tanda } from './RingkasanPasien';
+import { ambilSoapPasien, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
+import { tandaSingkat } from '@/lib/ringkasanPasien';
 
 const TYPE_COLOR_PALETTE = [
   'bg-slate-50 text-slate-700 border-slate-200',
@@ -76,7 +79,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [exercisePatient, setExercisePatient] = useState(null);
-  // patientId -> { lastVisitDate, fallbackDiagnosis }
+  // patientId -> { lastVisitDate, fallbackDiagnosis, ringkas }
   const [enrichment, setEnrichment] = useState({});
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [filter, setFilter] = useState('all'); // all | wait | done
@@ -168,6 +171,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
     }
     let cancelled = false;
     (async () => {
+      const soap = ambilSoapPasien(ids).catch(() => new Map());
       const results = await Promise.all(ids.map(async (id) => {
         const { data } = await getPatientClinicalHistory(id);
         const priorVisits = (data || []).filter((v) => v.recap_date !== todayISO);
@@ -176,6 +180,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
         return [id, {
           lastVisitDate: lastPriorVisit?.recap_date || null,
           fallbackDiagnosis: lastDiagnosedVisit ? getDiagnosisList(lastDiagnosedVisit) : [],
+          ringkas: ringkasDariKunjungan((await soap).get(id), data, todayISO),
         }];
       }));
       if (!cancelled) setEnrichment(Object.fromEntries(results));
@@ -224,6 +229,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
             const usingFallback = todaysDiagnosis.length === 0 && (patientEnrichment?.fallbackDiagnosis?.length > 0);
             const diagnosisList = usingFallback ? patientEnrichment.fallbackDiagnosis : todaysDiagnosis;
             const sessionRecap = activeSessionOf(p);
+            const ringkas = patientEnrichment?.ringkas;
             const gapLabel = formatLastVisitGap(patientEnrichment?.lastVisitDate, todayISO);
 
             const stripe = sessionRecap?.end_time ? 'bg-[#1E8A5F]' : sessionRecap?.start_time ? 'bg-[#F2A93B]' : 'bg-[#DCE7EE]';
@@ -280,6 +286,12 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                   <span className="text-xs text-slate-500 shrink-0">Pasien Baru</span>
                 )}
               </div>
+              {ringkas && (
+                <div className="space-y-2 px-2 pb-3">
+                  {ringkas.keluhan && <p className="line-clamp-3 break-words text-sm leading-snug text-slate-800">{ringkas.keluhan.utama}</p>}
+                  <div className="flex flex-wrap gap-1.5 empty:hidden [&>span]:shrink">{tandaSingkat(ringkas).map((t) => <Tanda key={t.teks} arah={t.arah}>{t.teks}</Tanda>)}</div>
+                </div>
+              )}
               {sessionRecap && (
                 <div className="px-2 pb-2">
                   {!sessionRecap.start_time ? (
@@ -287,7 +299,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                       type="button"
                       onClick={(e) => handleSession(e, sessionRecap.id, 'start')}
                       disabled={actionLoadingId === sessionRecap.id}
-                      className="h-8 w-full text-xs font-medium text-white bg-app-accent hover:bg-app-accent-hover rounded-app-sm inline-flex items-center justify-center disabled:opacity-60"
+                      className="h-10 w-full text-xs font-medium text-white bg-app-accent hover:bg-app-accent-hover rounded-app-sm inline-flex items-center justify-center disabled:opacity-60"
                     >
                       {actionLoadingId === sessionRecap.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Play className="w-3 h-3 mr-1.5" />Mulai Sesi</>}
                     </button>
@@ -298,7 +310,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                         type="button"
                         onClick={(e) => handleSession(e, sessionRecap.id, 'end')}
                         disabled={actionLoadingId === sessionRecap.id}
-                        className="h-8 flex-1 text-xs font-medium text-white bg-green-600 hover:bg-green-700 rounded-app-sm inline-flex items-center justify-center disabled:opacity-60"
+                        className="h-10 flex-1 text-xs font-medium text-white bg-green-600 hover:bg-green-700 rounded-app-sm inline-flex items-center justify-center disabled:opacity-60"
                       >
                         {actionLoadingId === sessionRecap.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Square className="w-3 h-3 mr-1.5" />Akhiri Sesi</>}
                       </button>
@@ -314,11 +326,20 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                 </div>
               )}
               {p.patientId && (
-                <div className="px-2 pb-2">
+                <div className="flex gap-2 px-2 pb-2">
+                  {ringkas && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPatient({ id: p.patientId, name: p.name, rm: p.rm })}
+                      className="h-10 flex-1 text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                    >
+                      <ClipboardList className="w-3 h-3 mr-1.5" />Ringkasan
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setExercisePatient({ id: p.patientId, name: p.name })}
-                    className="h-8 w-full text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                    className="h-10 flex-1 text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
                   >
                     <Dumbbell className="w-3 h-3 mr-1.5" />Latihan
                   </button>
