@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { bacaDosis, perluDicek, tandaResep, ubahDosis } from '../src/lib/cekResep.js';
+const lama = { exercises: { A: true, B: true, C: true }, exDose: { A: '3 x 10' }, exFreq: { B: { week: 3, day: 1 } } };
+assert.deepEqual(perluDicek(lama, lama), []);
+assert.deepEqual(perluDicek(lama, null), ['A', 'B', 'C']);
+assert.deepEqual(perluDicek({ exercises: { A: true, B: true, C: false, D: true }, exDose: { A: '3 x 12' }, exFreq: { B: { week: 3, day: 1 } } }, lama), ['A', 'D']);
+assert.deepEqual(perluDicek({ ...lama, exFreq: {} }, lama), ['B']);
+assert.deepEqual(perluDicek(null, lama), []);
+assert.notEqual(tandaResep(lama), tandaResep({ ...lama, exDose: {} }));
+assert.deepEqual(bacaDosis('3 set x 10 repetisi'), { set: 3, isi: 10, label: 'Ulangan' });
+assert.equal(bacaDosis('2 x 30 detik per sisi').label, 'Detik');
+assert.equal(bacaDosis('10 kali x tahan 5 detik'), null);
+assert.equal(ubahDosis('3 set x tahan 20 detik per sisi', { isi: 25 }), '3 set x tahan 25 detik per sisi');
+assert.equal(ubahDosis('1 x 10', { set: 0 }), '1 x 10');
+console.log('uji cek resep lolos');
