@@ -1,7 +1,6 @@
 // Ringkasan pasien di beranda terapis: dibaca dari SOAP yang sudah ada, tidak menyimpan apa pun.
 // Kalimat ditampilkan apa adanya; yang tidak dikenali tidak ditebak.
 import { bacaTemuan, keadaanLalu, masihBermasalah, nilaiPerubahan, rangkaianBerjalan, ringkasTemuan } from './temuanSoap.js';
-import { perjalananNyeri } from './perjalananNyeri.js';
 
 const JEDA_MAKS = 60 * 86400000;
 const KOSONG = /\.{4,}|…/;
@@ -133,7 +132,8 @@ export const ringkasPasien = (records, hariIni) => {
 
   const riwayat = seri.map((r) => ({ nyeri: r.nyeri ?? null, tanggal: r.created_at }));
   const ada = riwayat.filter((r) => r.nyeri !== null);
-  const macet = ada.length > 1 ? perjalananNyeri(ada.slice(1), ada[0].nyeri).macet : null;
+  // Belum membaik: tiga sesi terakhir tanpa penurunan. Sama dengan pengingat di form SOAP, yang menghitung hari ini sebagai sesi berikutnya.
+  const macet = ada[2] && ada[0].nyeri > 0 && ada[0].nyeri >= ada[2].nyeri ? { sejak: ada[2].tanggal, angka: ada.slice(0, 3).map((r) => r.nyeri).reverse() } : null;
   const nyeri = ada.length ? { deret: [...ada].reverse(), awal: ada[ada.length - 1].nyeri, kini: ada[0].nyeri, macet } : null;
 
   const catatan = semua.find((r) => bacaPerhatian(r.subjective).length);
@@ -144,7 +144,7 @@ export const ringkasPasien = (records, hariIni) => {
   ];
   const sebelum = seri.find((r) => r.tanggal !== hariIni && String(r.plan || '').trim());
   return {
-    terakhir: akhir.created_at, keluhan, kabar, nyeri, perhatian,
+    seri, redFlag: flag && !/^tidak/i.test(flag) ? flag.trim() : '', terakhir: akhir.created_at, keluhan, kabar, nyeri, perhatian,
     pemeriksaan: susunPemeriksaan(seri),
     lalu: sebelum ? { tanggal: sebelum.created_at, terapis: sebelum.terapis || '', ...bacaTindakan(sebelum.plan) } : null,
   };

@@ -51,8 +51,9 @@ t('tanda vital dan sisa singkatan bukan pemeriksaan', () => {
   assert.deepEqual(tandaSingkat(r), []);
 });
 t('nyeri yang tidak turun ditandai', () => {
-  const r = ringkasPasien([soap('2026-12-22', 6, 100), soap('2026-12-18', 6, 100), soap('2026-12-15', 6, 100), soap('2026-12-12', 6, 100)], '2026-12-25');
+  const r = ringkasPasien([soap('2026-12-22', 6, 100), soap('2026-12-18', 6, 100), soap('2026-12-15', 6, 100)], '2026-12-25');
   assert.ok(r.nyeri.macet);
+  assert.equal(ringkasPasien([soap('2026-12-22', 5, 100), soap('2026-12-18', 5, 100), soap('2026-12-15', 7, 100)], '2026-12-25').nyeri.macet, null);
   assert.equal(tandaSingkat(r)[0].teks, 'Nyeri belum turun, 6/10');
 });
 t('episode lama tidak ikut, kecuali terapis menjawab diagnosa sama', () => {

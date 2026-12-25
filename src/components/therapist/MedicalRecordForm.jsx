@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,7 @@ import QuickFollowUp from '@/components/therapist/QuickFollowUp';
 import SesiLanjutan, { KartuLingkar, TombolSoapLengkap } from '@/components/therapist/SesiLanjutan';
 import { JenisKunjungan, AcuanLama } from '@/components/therapist/JenisKunjungan';
 import { useSaranPlan } from '@/components/therapist/SaranPlan';
+import { terapkanSaran } from '@/lib/saranSesi';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
@@ -102,6 +103,7 @@ const terisi = (data, key) => !!String((key === 'objective' ? pisahNyeri(data[ke
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const dailyRecapId = searchParams.get('dailyRecapId');
   const recordId = searchParams.get('recordId');
   const dateParam = searchParams.get('date'); 
@@ -1184,6 +1186,30 @@ if (isCreate) {
     setPlanLama((prev) => ({ ...prev, [rec.id]: true }));
     setOpenSec((prev) => ({ ...prev, plan: true }));
   };
+  // Pilihan dari tab Saran di beranda. Masuk sekali, setelah Plan sesi lalu tersalin; keluhan yang berbeda tidak memakainya.
+  const saranPlan = !recordId ? location.state?.saranPlan : null;
+  const saranRef = useRef(null);
+  const saranSiap = !!saranPlan && (continuation === 'different' || (continuation === 'same' && !!planDasar));
+  useEffect(() => {
+    if (!saranSiap || saranRef.current === saranPlan) return;
+    saranRef.current = saranPlan;
+    (async () => {
+      let judul = 'Saran tidak dipakai karena diagnosanya berbeda';
+      if (continuation === 'same') {
+        const semula = draftRef.current?.formData?.plan_data;
+        const [a, b] = await Promise.all([getPlanForDiagnoses(labelsCari), getPlanExercisesByIds([...new Set([...exerciseIdsOf(semula), ...saranPlan.tambah.map((x) => x.id)])])]);
+        if (a.error || b.error) throw a.error || b.error;
+        const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
+        const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]) });
+        setFormData((prev) => ({ ...prev, plan_data: hasil, plan: buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib) }));
+        setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
+        judul = `${saranPlan.tambah.length + saranPlan.lepas.length} saran masuk ke Plan`;
+      }
+      toast({ title: judul });
+      navigate({ search: location.search }, { replace: true, state: null });
+    })().catch(() => { saranRef.current = null; toast({ variant: 'destructive', title: 'Saran gagal dimasukkan ke Plan', description: 'Tambahkan latihannya di bagian Plan.' }); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saranSiap]);
   const saranGrup = useSaranPlan(diagnosis.map((d) => ({ id: d, label: labelDx(d) })).filter((d) => d.label), region, userDetails?.clinic_id || therapist?.clinic_id, saranBuka);
   const isContinuing = continuation === 'same';
   // Layar "Sesi lanjutan". Pasca operasi tetap memakai kartu Lanjutan kilat.

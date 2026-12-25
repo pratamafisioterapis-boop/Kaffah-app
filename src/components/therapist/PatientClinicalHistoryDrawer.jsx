@@ -17,7 +17,9 @@ import { colorForLabel } from './TherapistTodayPatientHistory';
 import FollowUpProgressCard from '@/components/followup/FollowUpProgressCard';
 import { formatOnsetDuration, classifyOnsetPhase } from '@/lib/onsetHelpers';
 import { ambilTekananDarah, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
+import { ambilSaranSesi } from '@/lib/saranSesiApi';
 import RingkasanPasien from './RingkasanPasien';
+import SaranSesi from './SaranSesi';
 
 const SOAP_FIELDS = [
   { key: 'subjective', short: 'S', label: 'Subjective', color: 'text-app-accent-hover', bg: 'bg-app-soft border-app-accent/15' },
@@ -46,13 +48,17 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
   const [ringkas, setRingkas] = useState(null);
   const [td, setTd] = useState(null);
   const [tab, setTab] = useState('ringkasan');
-  const diRingkasan = tab === 'ringkasan';
+  const [saran, setSaran] = useState(null);
+  const [pilih, setPilih] = useState(() => new Set());
+  const diRingkasan = tab !== 'riwayat';
   const pasienRef = useRef(null);
 
   useEffect(() => {
     pasienRef.current = isOpen ? patient?.id : null;
     setRingkas(null);
     setTd(null);
+    setSaran(null);
+    setPilih(new Set());
     setGagal(false);
     setTab('ringkasan');
     if (isOpen && patient?.id) {
@@ -92,8 +98,17 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
       }));
 
       setVisits(merged);
-      setRingkas(ringkasDariKunjungan(soapRecords, clinicalHistory, todayISO));
-      ambilTekananDarah(clinicalHistory).then((x) => { if (!lama()) setTd(x); }).catch(() => {});
+      const hasil = ringkasDariKunjungan(soapRecords, clinicalHistory, todayISO);
+      setRingkas(hasil);
+      // Saran hanya tambahan: bila gagal dimuat, tabnya tidak muncul dan ringkasan tetap terbaca.
+      (async () => {
+        const tensi = await ambilTekananDarah(clinicalHistory).catch(() => null);
+        if (lama()) return;
+        setTd(tensi);
+        const kini = merged.find((v) => v.recap_date === todayISO && !v.soap);
+        const x = await ambilSaranSesi({ clinicId: currentTherapist?.clinic_id, patientId: id, ringkas: hasil, td: tensi, hariIni: todayISO, diagnosaHariIni: kini ? getDiagnosisList(kini) : [] });
+        if (!lama()) setSaran(x);
+      })().catch((e) => console.error('Saran latihan', e));
       // Auto-expand today's visit so the therapist sees the freshest context first.
       const todayVisit = merged.find((v) => v.recap_date === todayISO);
       setExpandedId(todayVisit ? todayVisit.id : null);
@@ -122,13 +137,17 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
 
   const toggleExpand = (id) => setExpandedId((prev) => (prev === id ? null : id));
 
-  const handleCreateSoap = (visit) => {
+  const handleCreateSoap = (visit, saranPlan) => {
     onClose();
-    navigate(`${basePath}/new/${patient.id}?date=${visit.recap_date}&dailyRecapId=${visit.id}`);
+    navigate(`${basePath}/new/${patient.id}?date=${visit.recap_date}&dailyRecapId=${visit.id}`, saranPlan ? { state: { saranPlan } } : undefined);
   };
 
   const diagnosaTerakhir = visits.map(getDiagnosisList).find((d) => d.length)?.join(', ');
   const kunjunganHariIni = visits.find((v) => v.recap_date === todayISO && !v.soap);
+  const ubahPilih = (x) => setPilih((p) => { const n = new Set(p); if (!n.delete(x)) n.add(x); return n; });
+  const isiSoap = () => handleCreateSoap(kunjunganHariIni, pilih.size ? {
+    tambah: saran.baru.filter((x) => pilih.has(x.id)).map(({ id, dosis }) => ({ id, dosis })), lepas: saran.lama.filter((x) => pilih.has(x.id)).map((x) => x.id),
+  } : undefined);
 
   if (!patient) return null;
 
@@ -153,7 +172,7 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
           </div>
 
           <div data-kseg="full" role="group" aria-label="Bagian" className={cn('flex rounded-app bg-slate-100 p-1', !diRingkasan && 'mb-3')}>
-            {[['ringkasan', 'Ringkasan'], ['riwayat', 'Riwayat']].map(([k, l]) => (
+            {[['ringkasan', 'Ringkasan'], ...(saran ? [['saran', 'Saran']] : []), ['riwayat', 'Riwayat']].map(([k, l]) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className="min-h-[40px] flex-1 rounded-app-sm text-sm font-semibold text-slate-700">{l}</button>
             ))}
           </div>
@@ -232,7 +251,7 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
                 <Button variant="outline" onClick={fetchHistory} className="rounded-app">Coba lagi</Button>
               </div>
             ) : diRingkasan ? (
-              <RingkasanPasien data={ringkas} td={td} />
+              tab === 'saran' && saran ? <SaranSesi saran={saran} pilih={pilih} onPilih={ubahPilih} bisaPilih={!!kunjunganHariIni} /> : <RingkasanPasien data={ringkas} td={td} />
             ) : visits.length === 0 ? (
               <div className="text-center py-12 text-slate-500 text-sm">
                 <History className="w-8 h-8 mx-auto mb-2 text-slate-300" />
@@ -344,7 +363,7 @@ const PatientClinicalHistoryDrawer = ({ isOpen, onClose, patient, currentTherapi
         {/* Footer */}
         <div className="p-4 border-t bg-white flex justify-end gap-2 shrink-0">
           <Button variant="outline" onClick={onClose} className="rounded-app">Tutup</Button>
-          {diRingkasan && kunjunganHariIni && <Button onClick={() => handleCreateSoap(kunjunganHariIni)} className="rounded-app">Isi SOAP hari ini</Button>}
+          {diRingkasan && kunjunganHariIni && <Button onClick={isiSoap} className="rounded-app">{pilih.size ? `Masukkan ${pilih.size} ke Plan SOAP` : 'Isi SOAP hari ini'}</Button>}
         </div>
 
       </DialogContent>
