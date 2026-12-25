@@ -242,7 +242,7 @@ const tokenSignature = (sentence) => JSON.stringify([sentence.kind, sentence.tok
  *                    sedang diedit, atau hasil template sebelumnya); teks di belakangnya tetap dipertahankan
  * @param onApply     (text, { replace }) => void
  */
-const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel }) => {
+const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel, rapikan }) => {
   const [activeKey, setActiveKey] = useState(rawTemplates[0]?.key);
   const [valuesByKey, setValuesByKey] = useState({});
   // Diagnosa dengan beberapa varian template: terapis memilih varian, template yang dipakai = varian itu.
@@ -397,8 +397,9 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
     const vital = vitalParsed && (willReplace || !VITAL_LINE_RE.test(existing))
       ? renderTemplate(vitalParsed, vitalValues, { inline: true })
       : '';
-    return [vital, body].filter(Boolean).join('\n');
-  }, [parsed, values, merged, parsedAll, valuesByKey, isObjective, vitalParsed, vitalValues, willReplace, existing, sharedParsed, sharedValues]);
+    const teks = [vital, body].filter(Boolean).join('\n');
+    return rapikan ? rapikan(teks) : teks;
+  }, [rapikan, parsed, values, merged, parsedAll, valuesByKey, isObjective, vitalParsed, vitalValues, willReplace, existing, sharedParsed, sharedValues]);
   // Hasil bisa diedit bebas (free text); perubahan pilihan/isian membangun ulang teks dari template.
   const [edited, setEdited] = useState(null);
   useEffect(() => { setEdited(null); }, [output]);

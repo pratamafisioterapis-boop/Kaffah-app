@@ -122,6 +122,15 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan.
 - Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
 
+## Pengecekan isi SOAP sebelum disimpan
+
+- Hanya klinik Kaffah, di `src/lib/cekSoap.js`, dipanggil `handleSubmit` di `MedicalRecordForm.jsx`. `tolak` = pasti salah, tidak bisa disimpan. `cek` = janggal tapi bisa benar, terapis menulis alasan yang masuk sebagai baris `Catatan terapis:`.
+- Aturan baru diuji dulu ke SOAP lama: hitung yang tertangkap dan baca yang salah tangkap. Yang bisa benar secara klinis tidak boleh `tolak`. Pesan tidak pernah mengusulkan nilai klinis.
+- Teks buatan aplikasi tidak boleh membuat terapis tertolak: hasil template dan salinan SOAP lama lewat `rapikanLubang`, pilihan "L...." lewat `isiSegmen`.
+- Saat mengedit, temuan yang memang sudah ada di SOAP tersimpan tidak ditagih lagi.
+- Daftar SOAP belum terisi di Laporan Bulanan membuka form SOAP yang sama, supaya tidak ada pintu tanpa pengecekan.
+- Uji: `node scripts/test-cek-soap.mjs`.
+
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
 
 - Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`. Hanya klinik Kaffah.
