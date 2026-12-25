@@ -84,8 +84,9 @@ const templateGoals = (subjective, objective) => {
   const where = painRegion(subjective);
   const nyeri = where ? `Nyeri ${where}` : 'Nyeri';
 
-  // Nyeri: NPRS di Pengukuran
-  const nprs = (sec.pengukuran || []).map((l) => l.match(/^(?:NPRS|NRS|VAS)[^:]*:\s*(\d{1,2})\s*\/\s*10/i)).find(Boolean);
+  // Nyeri: baris "Skala nyeri (NPRS)" dari tombol angka, atau NPRS di Pengukuran (SOAP lama)
+  const nprs = (sec.pengukuran || []).map((l) => l.match(/^(?:NPRS|NRS|VAS)[^:]*:\s*(\d{1,2})\s*\/\s*10/i)).find(Boolean)
+    || String(objective || '').match(/\*\*Skala nyeri \(NPRS\):\*\*\s*(\d{1,2})\/10/i);
   // Sesi lanjutan: nilai terkini dari baris "Update Kondisi" lebih tepat sebagai titik awal target.
   const now = String(objective || '').match(/Update Kondisi:[^\n]*?nyeri sekarang\s*(\d{1,2})\s*\/\s*10/i);
   if (nprs) {

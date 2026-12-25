@@ -4,6 +4,7 @@
 // jadi aturan ini diam (tidak memblokir apa pun).
 import { supabase } from '@/lib/customSupabaseClient';
 import { currentProgressVas } from '@/components/therapist/ObjectiveProgressUpdate';
+import { nrsFromSubjective } from '@/lib/soapDictation';
 
 // Membaca angka NPRS yang benar-benar diisi di Objective, mis. "NPRS : 6/10" atau "NPRS: (4)/10".
 // Placeholder template "NPRS : (.....)/10" TIDAK dihitung.
@@ -27,11 +28,11 @@ export async function fetchNprsRequiredDiagnosisIds() {
 
 /**
  * Menentukan apakah SOAP ini wajib NPRS dan apakah sudah terisi.
- * - Sesi pertama / diagnosa baru (continuation bukan 'same'): angka NPRS di Objective.
+ * - Sesi pertama / diagnosa baru (continuation bukan 'same'): angka NPRS di Objective (atau di Subjective pada SOAP lama).
  * - Sesi lanjutan diagnosa sama: NPRS hari ini (baris "Update Kondisi: nyeri sekarang X/10").
  * - Diagnosa pasca operasi: pengukuran NPRS di daftar pengukuran.
  */
-export function checkNprs({ enabled, requiredIds, diagnosis, continuation, objective, postopSelected, postopRows }) {
+export function checkNprs({ enabled, requiredIds, diagnosis, continuation, subjective, objective, postopSelected, postopRows }) {
   const none = { required: false, missing: false, where: null };
   if (!enabled || !requiredIds?.size || !diagnosis?.length) return none;
   const needs = diagnosis.some((d) => requiredIds.has(d));
@@ -43,5 +44,5 @@ export function checkNprs({ enabled, requiredIds, diagnosis, continuation, objec
   if (continuation === 'same') {
     return { required: true, missing: currentProgressVas(objective) === null, where: 'lanjutan' };
   }
-  return { required: true, missing: objectiveNprs(objective) === null, where: 'awal' };
+  return { required: true, missing: (objectiveNprs(objective) ?? currentProgressVas(objective) ?? nrsFromSubjective(subjective)) === null, where: 'awal' };
 }
