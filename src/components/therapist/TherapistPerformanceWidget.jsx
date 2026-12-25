@@ -150,12 +150,12 @@ const TherapistPerformanceWidget = ({ therapist, userId }) => {
       {/* Header */}
       <div className="px-5 pt-5 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-app-sm bg-app-soft flex items-center justify-center shrink-0">
-            <TrendingUp className="w-3.5 h-3.5 text-app-accent-bright" />
+          <div className="w-9 h-9 rounded-app-sm bg-app-soft flex items-center justify-center shrink-0">
+            <TrendingUp className="w-[18px] h-[18px] text-app-accent-bright" />
           </div>
-          <h3 className="text-sm font-bold text-slate-700 break-words sm:truncate">Performa Bulan Ini</h3>
+          <h3 className="text-[17px] font-bold text-slate-700 break-words">Performa Bulan Ini</h3>
         </div>
-        <span className="text-xs text-slate-500 shrink-0 whitespace-nowrap">
+        <span className="text-[13px] text-slate-500 shrink-0 whitespace-nowrap">
           {format(startPeriod, 'dd MMM', { locale: idLocale })} – {format(endPeriod, 'dd MMM yyyy', { locale: idLocale })}
         </span>
       </div>
@@ -195,16 +195,16 @@ const TherapistPerformanceWidget = ({ therapist, userId }) => {
           {/* Stats kanan ring */}
           <div className="flex-1 space-y-2.5">
             <div className="flex justify-between items-center">
-              <span className="text-xs text-slate-500">Kunjungan</span>
+              <span className="text-sm text-slate-500">Kunjungan</span>
               <span className="text-sm font-bold text-slate-800">{actualVisits} <span className="text-slate-500 font-normal">/ {targetVisits}</span></span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-xs text-slate-500">Rata-rata/hari</span>
+              <span className="text-sm text-slate-500">Rata-rata/hari</span>
               <span className="text-sm font-bold text-slate-800">{avgPerDay}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-xs text-slate-500">vs Bulan Lalu</span>
-              <span className={cn("text-xs font-bold flex items-center gap-0.5",
+              <span className="text-sm text-slate-500">vs Bulan Lalu</span>
+              <span className={cn("text-sm font-bold flex items-center gap-0.5",
                 diffPct > 0 ? 'text-emerald-600' : diffPct < 0 ? 'text-rose-500' : 'text-slate-500'
               )}>
                 {diffPct > 0 ? <ChevronUp className="w-3 h-3" /> : diffPct < 0 ? <ChevronDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
@@ -212,8 +212,8 @@ const TherapistPerformanceWidget = ({ therapist, userId }) => {
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-xs text-slate-500 flex items-center gap-1">
-                <Flame className="w-3 h-3 text-orange-400" /> Streak aktif
+              <span className="text-sm text-slate-500 flex items-center gap-1">
+                <Flame className="w-4 h-4 text-orange-400" /> Streak aktif
               </span>
               <span className={cn("text-sm font-bold", streak >= 5 ? 'text-orange-500' : streak >= 3 ? 'text-amber-500' : 'text-slate-800')}>
                 {streak} hari
