@@ -2843,17 +2843,19 @@ async function isReturningHomecareAsk(ctx: Ctx, body: string): Promise<boolean> 
  */
 async function homecareLamaMintaJadwal(ctx: Ctx, transcript: string, body: string): Promise<string | null> {
   if (ctx.mode !== "live" || ctx.review || ctx.clinicId !== KAFFAH_CLINIC_ID || !mintaJadwalBaru(body)) return null;
-  const terdaftar = await isReturningHomecareAsk(ctx, body);
-  if (!terdaftar && !pasienHomecareLama(transcript, body)) return null;
-  if (homecareFullOnDay(transcript, witaIsoDay())) return null;
   const admin = ctx.admin;
+  // Permintaan yang masih berjalan tidak dibuat dua kali. Yang masih "collecting" dan sudah ditandai pasien lama (mis. disiapkan
+  // admin dari data pasien) dilanjutkan: tinggal menunggu pasien menyebut jadwalnya.
+  const { data: jalan } = await admin.from("wa_homecare_requests").select("*").eq("conversation_id", ctx.conv.id)
+    .in("stage", ["collecting", "waiting_approval", "schedule_requested", "approved", "therapist_asked", "schedule_asked", "confirmed"])
+    .gte("created_at", new Date(Date.now() - 14 * 86400_000).toISOString()).order("created_at", { ascending: false }).limit(1);
+  const siap = jalan?.[0]?.stage === "collecting" && await pernahHomecare(admin, jalan[0]) ? jalan[0] : null;
+  if (jalan?.length && !siap) return null;
+  const terdaftar = await isReturningHomecareAsk(ctx, body);
+  if (!terdaftar && !siap && !pasienHomecareLama(transcript, body)) return null;
+  if (homecareFullOnDay(transcript, witaIsoDay())) return null;
   const { data: st } = await admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
   if (!st?.homecare_intake_enabled) return null;
-  // Permintaan yang masih berjalan tidak dibuat dua kali.
-  const { data: jalan } = await admin.from("wa_homecare_requests").select("id, stage").eq("conversation_id", ctx.conv.id)
-    .in("stage", ["collecting", "waiting_approval", "schedule_requested", "approved", "therapist_asked", "schedule_asked", "confirmed"])
-    .gte("created_at", new Date(Date.now() - 14 * 86400_000).toISOString()).limit(1);
-  if (jalan?.length) return null;
   const registered = await homecareRegisteredPatients(admin, ctx.clinicId, ctx.conv.wa_id);
   if (registered.length) {
     const { data: depan } = await admin.from("appointments").select("id").in("patient_id", registered.map((p: any) => p.id))
@@ -2890,13 +2892,21 @@ async function homecareLamaMintaJadwal(ctx: Ctx, transcript: string, body: strin
     alamat ||= String(p?.address || "").slice(0, 200);
     namaLama = String(p?.full_name || "");
   }
-  const { data: row, error } = await admin.from("wa_homecare_requests").insert({
+  const baru: Record<string, unknown> = {
     clinic_id: ctx.clinicId, conversation_id: ctx.conv.id, patient_wa_id: ctx.conv.wa_id,
     requester_name: isi("nama_pemesan") || null, relation: isi("hubungan") || null,
     patient_name: namaLama || nama || String(ctx.conv.contact_name || "").trim().slice(0, 200) || null,
     complaint: isi("keluhan") || "Lanjutan terapi home care sebelumnya", address: alamat || "Sama seperti kunjungan sebelumnya",
     ...info, patient_pref_text: body.trim().slice(0, 200), stage: "waiting_approval",
-  }).select("*").single();
+  };
+  if (siap) {
+    // Data yang sudah disiapkan (pasien, keluhan, alamat, terapis sebelumnya) menang atas hasil bacaan chat.
+    for (const k of ["requester_name", "relation", "patient_name", "complaint", "address", "patient_id", "prev_therapist_id", "prev_info"]) if (siap[k]) baru[k] = siap[k];
+    baru.updated_at = new Date().toISOString();
+  }
+  const { data: row, error } = siap
+    ? await admin.from("wa_homecare_requests").update(baru).eq("id", siap.id).select("*").single()
+    : await admin.from("wa_homecare_requests").insert(baru).select("*").single();
   if (error || !row) { console.error("[wa-ai-reply] catat home care lama gagal", error); return null; }
   try {
     const mid = await tgSendKb(homecareSummary(row, "Pasien home care lama minta jadwal lagi dan sudah dibalas \"kami cekkan dulu ke terapisnya\". Menunggu persetujuan."), await homecareChat(admin), [[
