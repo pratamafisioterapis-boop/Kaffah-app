@@ -43,12 +43,20 @@
 .sd-step input { flex: 1; width: 20px; min-width: 0; border: 0; background: none; padding: 0; text-align: center; font-size: 16px; font-weight: 600; outline: none; appearance: textfield; }
 .sd-step input::-webkit-inner-spin-button, .sd-step input::-webkit-outer-spin-button { appearance: none; }
 .sd-centang { display: flex; align-items: flex-start; gap: 10px; min-height: 42px; padding: 10px 12px; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; text-align: left; font-size: 14.5px; }
-.sd-centang > span { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid #8ba0b5; border-radius: 6px; }
+.sd-centang > span:first-child { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid #8ba0b5; border-radius: 6px; }
 .sd-centang[aria-pressed='true'] { border-color: var(--sd-accent); background: rgb(var(--app-accent-soft-rgb)); font-weight: 600; }
-.sd-centang[aria-pressed='true'] > span { border-color: var(--sd-accent); background: var(--sd-accent); color: #fff; }
+.sd-centang[aria-pressed='true'] > span:first-child { border-color: var(--sd-accent); background: var(--sd-accent); color: #fff; }
 .soap-daftar :is(.sd-opt, .sd-centang, .sd-step button):focus-visible { outline: 2px solid var(--sd-accent); outline-offset: -3px; }
 .soap-daftar .sd-opt[aria-pressed='true']:focus-visible { outline-color: #fff; }
 .soap-daftar :is(.sd-input:focus, .sd-step:focus-within) { border-color: var(--sd-accent); box-shadow: 0 0 0 3px rgb(var(--app-accent-rgb) / .18); }
+
+/* Plan: pilihan tindakan, durasi, latihan, dan target. */
+.sd-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 8px; }
+.sd-lain { grid-column: 1 / -1; gap: 6px; border-style: dashed; color: rgb(var(--app-accent-hover-rgb)); font-weight: 600; }
+.sd-latihan + .sd-latihan { margin-top: 8px; }
+.sd-latihan small { display: block; margin-top: 1px; font-size: 13px; font-weight: 400; color: #53687f; }
+.sd-atur { margin-top: 8px; padding: 12px; border-radius: 11px; background: #f3f7fb; }
+.sd-target { padding-bottom: 4px; border-bottom: 1px solid #e3eaf1; }
 
 /* Layar lebar: label dan jawaban selalu bersebelahan. */
 @container soap (min-width: 560px) {
