@@ -224,10 +224,6 @@ html[data-kaca='on'] [data-ksheet] :is(button, a) { animation: k-tab .28s cubic-
 html[data-kaca='on'][data-hemat] { --k-blur: blur(9px) saturate(150%); }
 html[data-kaca='on'][data-hemat] .k-glow { display: none; }
 
-@media (min-width:1024px) {
-  html[data-kaca='on'] #root aside:is(.w-\[280px\], .w-\[260px\]) { padding-bottom: 70px; }
-}
-
 /* kiri dan kanan dalam satu baris selalu berjarak; aturan jarak bawaan halaman tetap menang */
 :where(html[data-kaca='on'] #root main .flex.justify-between) { column-gap: 12px; }
 html[data-kaca='on'] #root main button.bg-white[class*='border'] { border-color: rgb(28 84 145/.16); }

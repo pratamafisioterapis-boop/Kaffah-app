@@ -35,6 +35,12 @@ Gambar sampul ada di `public/hero/`. Sampul bersifat hiasan, jadi jangan menaruh
 - Kartu di dalam kartu paling banyak satu tingkat; kaca otomatis dibuat rata supaya tidak bertumpuk.
 - Urutan isi kartu daftar: nama + status, angka penting, keterangan kecil, lalu aksi.
 
+## Isian template S dan O (Daftar)
+
+`SubjectiveTemplateBuilder.jsx` menampilkan template sebagai baris label dan jawaban, bukan kalimat dengan tombol di tengahnya.
+`src/lib/soapDaftar.js` memecah kalimat menjadi baris (label dirapikan lewat `NICE`), gayanya di `soapDaftar.css`.
+Teks hasil tetap dibuat dari kalimat asli oleh `subjectiveTemplate.js`, jadi mengubah label tidak mengubah isi SOAP.
+
 ## Tabel di desktop, kartu di HP
 
 ```jsx
