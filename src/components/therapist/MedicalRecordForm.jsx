@@ -17,6 +17,8 @@ import { buildEducationText } from '@/lib/educationMerge';
 import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, refreshOnsetInSubjective } from '@/lib/onsetHelpers';
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
+import PilihSendiKaku from '@/components/therapist/PilihSendiKaku';
+import { isKaku, KUNCI_KAKU, labelDenganSendi, labelPencarian, sendiBeda, sendiDari, sendiLengkap, templateDenganSendi } from '@/lib/sendiKaku';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
@@ -166,6 +168,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     plan: '',
     plan_data: null,
     pain_map: null,
+    diagnosis_region: null,
     lab_radiology_data: null,
     education: '',
     record_type: 'DAILY_EVALUATION'
@@ -337,15 +340,19 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   }, [diagnosis, templateCache]);
 
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
+  const sendiKaku = useMemo(() => sendiDari(formData.diagnosis_region), [formData.diagnosis_region]);
+  const isiSendi = (d, template) => (isKaffahClinic && isKaku(templateCache[d]?.label) ? templateDenganSendi(template, sendiKaku) : template);
+  // Kunci ikut sendi: isian template dikosongkan bila sendinya diganti, supaya angka tidak pindah ke gerakan lain.
+  const kunciTemplate = (d) => (isKaffahClinic && isKaku(templateCache[d]?.label) ? `${d}:${JSON.stringify(sendiKaku)}` : d);
   const subjectiveTemplates = diagnosis
-    .map((d) => (templateCache[d]?.template ? { key: d, label: templateCache[d].label, template: templateCache[d].template } : null))
+    .map((d) => (templateCache[d]?.template ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSendi(d, templateCache[d].template) } : null))
     .filter(Boolean);
   const assessmentTemplateText = diagnosis
     .map((d) => templateCache[d]?.assessment)
     .filter(Boolean)
     .join('\n\n');
   const objectiveTemplates = diagnosis
-    .map((d) => (templateCache[d]?.objective ? { key: d, label: templateCache[d].label, template: isKaffahClinic ? templateTanpaNyeri(templateCache[d].objective) : templateCache[d].objective } : null))
+    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isKaffahClinic ? templateTanpaNyeri(isiSendi(d, templateCache[d].objective)) : templateCache[d].objective } : null))
     .filter((t) => t?.template);
 
   const portalEnabled = usePortalEnabled();
@@ -392,6 +399,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return isValidUUID(d) ? null : d;
     })
     .filter(Boolean), [diagnosis, diagnosisOptions]);
+  // "Joint stiffness" wajib menyebut sendinya: namanya ikut di Assessment, latihan dan edukasi mengikuti sendi itu.
+  const kakuSelected = isKaffahClinic && diagnosisLabels.some(isKaku);
+  const labelsSendi = useMemo(() => (kakuSelected ? diagnosisLabels.map((l) => labelDenganSendi(l, sendiKaku, { klinis: true })) : diagnosisLabels), [kakuSelected, diagnosisLabels, sendiKaku]);
+  const labelsCari = useMemo(() => (kakuSelected ? labelPencarian(diagnosisLabels, sendiKaku) : diagnosisLabels), [kakuSelected, diagnosisLabels, sendiKaku]);
+  const sendiKurang = kakuSelected && !sfLocked && !sendiLengkap(sendiKaku);
   // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
   const postopSelected = diagnosisLabels.some(isPostopLabel);
   const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !pisahTetap(formData[key]).sisa.trim();
@@ -400,8 +412,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
   };
   const goalSuggestions = useMemo(
-    () => (portalEnabled ? suggestGoals({ subjective: formData.subjective, objective: formData.objective, diagnoses: diagnosisLabels }) : []),
-    [portalEnabled, formData.subjective, formData.objective, diagnosisLabels],
+    () => (portalEnabled ? suggestGoals({ subjective: formData.subjective, objective: formData.objective, diagnoses: labelsSendi }) : []),
+    [portalEnabled, formData.subjective, formData.objective, labelsSendi],
   );
 
   // Judul resmi kode ICF dimuat dari database sesuai kode yang terdeteksi.
@@ -416,12 +428,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
     if (isDiagnosisMode) {
       // Satu diagnosa ditulis langsung; lebih dari satu dipisah per baris tanpa nomor.
-      const text = diagnosisLabels.join('\n');
+      const text = labelsSendi.join('\n');
       setFormData((prev) => (prev.assessment === text ? prev : { ...prev, assessment: text }));
       return undefined;
     }
     const timer = setTimeout(() => {
-      const input = { subjective: formData.subjective, objective: formData.objective, diagnoses: diagnosisLabels };
+      const input = { subjective: formData.subjective, objective: formData.objective, diagnoses: labelsSendi };
       const missing = icfCodesOf(analyzeIcf(input)).filter((c) => !(c in icfTitles));
       if (missing.length) {
         getIcfTitles(missing).then(({ data }) => setIcfTitles((prev) => ({ ...prev, ...Object.fromEntries(missing.map((c) => [c, null])), ...data })));
@@ -430,23 +442,23 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       setFormData((prev) => (prev.assessment === text ? prev : { ...prev, assessment: text }));
     }, 500);
     return () => clearTimeout(timer);
-  }, [assessmentAuto, assessmentTemplateText, isDiagnosisMode, formData.subjective, formData.objective, diagnosisLabels, icfTitles]);
+  }, [assessmentAuto, assessmentTemplateText, isDiagnosisMode, formData.subjective, formData.objective, labelsSendi, icfTitles]);
 
   useEffect(() => {
-    const keys = diagnosisLabels.map((l) => String(l).trim().toLowerCase());
+    const keys = labelsCari.map((l) => String(l).trim().toLowerCase());
     const missing = [...new Set(keys.filter((k) => !(k in eduEntries)))];
     if (missing.length === 0) return;
     getEducationForDiagnoses(missing).then(({ data }) => {
       setEduEntries((prev) => ({ ...prev, ...Object.fromEntries(missing.map((k) => [k, null])), ...data }));
     });
-  }, [diagnosisLabels, eduEntries]);
+  }, [labelsCari, eduEntries]);
 
   useEffect(() => {
     if (!educationAuto) return;
-    const entries = diagnosisLabels.map((l) => eduEntries[String(l).trim().toLowerCase()]).filter(Boolean);
+    const entries = labelsCari.map((l) => eduEntries[String(l).trim().toLowerCase()]).filter(Boolean);
     const text = buildEducationText(entries, homeExercises);
     setFormData((prev) => (prev.education === text ? prev : { ...prev, education: text }));
-  }, [educationAuto, diagnosisLabels, eduEntries, homeExercises]);
+  }, [educationAuto, labelsCari, eduEntries, homeExercises]);
 
   const canAutoAssess = assessmentTemplateText ? true : isDiagnosisMode ? diagnosisLabels.length > 0 : !!(formData.subjective.trim() && formData.objective.trim());
 
@@ -528,6 +540,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       // Record lama (teks saja) tampil sebagai catatan tambahan di checklist.
       plan_data: data.plan_data || (data.plan ? { notes: data.plan } : null),
       pain_map: data.pain_map || null,
+      diagnosis_region: data.diagnosis_region || null,
       education: data.education || '',
       lab_radiology_data: data.lab_radiology_data || null,
       record_type: data.record_type || 'SOAP'
@@ -666,6 +679,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    // Kalimatnya sengaja tanpa "wajib/pilih": pesan seperti itu ditempel otomatis di kolom template yang mirip (pesanError.js).
+    if (sendiKurang) {
+      toast({ variant: "destructive", title: sendiKaku.length ? "Sisi sendi masih kosong" : "Sendi yang kaku masih kosong", description: "Tandai di bawah Diagnosa." });
+      document.getElementById('soap-sendi-kaku')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
     if (postopSelected) {
       if (postopEp.loading) {
         toast({ variant: "destructive", title: "Data operasi masih dimuat", description: "Tunggu sebentar lalu simpan lagi." });
@@ -762,7 +782,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     setLoading(true);
     try {
-       const cleanData = { ...formData };
+       const cleanData = { ...formData, diagnosis_region: kakuSelected || !diagnosisLabels.length ? formData.diagnosis_region : null };
 
        const payload = {
   ...cleanData,
@@ -970,6 +990,7 @@ if (isCreate) {
       plan: home ? buildPlanText(copiedPlan, [], home.lib) : (record.plan || ''),
       plan_data: copiedPlan,
       pain_map: painMap,
+      diagnosis_region: prev.diagnosis_region || record.diagnosis_region || null,
     }));
     toast({
       title: continuing ? 'Lanjutan terapi siap. Isi perubahannya.' : 'SOAP disalin, durasi onset disesuaikan.',
@@ -994,7 +1015,7 @@ if (isCreate) {
     if (continuation === 'same') {
       setDiagnosis([]);
       setAssessmentAuto(true);
-      setFormData((prev) => ({ ...prev, subjective: '', objective: '', assessment: '', plan: '', plan_data: null, pain_map: null }));
+      setFormData((prev) => ({ ...prev, subjective: '', objective: '', assessment: '', plan: '', plan_data: null, pain_map: null, diagnosis_region: null }));
       setTemplateBase({});
     }
     setContinuation('different');
@@ -1341,6 +1362,16 @@ if (isCreate) {
               </p>
             </div>
 
+            {kakuSelected && (
+              <PilihSendiKaku
+                className={isPWA ? 'px-4 py-4' : 'px-6 py-5'}
+                value={sendiKaku}
+                disabled={sfLocked}
+                beda={sendiKaku.length ? sendiBeda(`${formData.subjective}\n${formData.objective}`, sendiKaku) : []}
+                onChange={(v) => setFormData((prev) => ({ ...prev, diagnosis_region: v.length ? { [KUNCI_KAKU]: v } : null }))}
+              />
+            )}
+
             {postopSelected && isValidUUID(formData.patient_id) && (
               <PostopEpisodeCard patientId={formData.patient_id} disabled={sfLocked} onChange={setPostopEp} />
             )}
@@ -1483,7 +1514,7 @@ if (isCreate) {
                       </p>
                     )}
                     <PlanChecklist
-                      diagnosisLabels={diagnosisLabels}
+                      diagnosisLabels={labelsCari}
                       value={formData.plan_data}
                       goalsEnabled={portalEnabled}
                       patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
@@ -1684,9 +1715,10 @@ if (isCreate) {
                 {(() => {
                   const kurang = soapFields.filter((f) => !terisi(formData, f.key)).map((f) => f.label);
                   if (linkedRecapId && isValidUUID(linkedRecapId) && diagnosis.length === 0) kurang.unshift('Diagnosa');
+                  if (sendiKurang) kurang.unshift('Sendi yang kaku');
                   if (nrsMissing) kurang.unshift('NRS hari ini');
                   if (!kurang.length) return 'Semua lengkap';
-                  const short = { Diagnosa: 'Dx', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
+                  const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
                   return (
                     <>
                       <span className="sm:hidden">Kurang: {kurang.map((k) => short[k] || k).join(', ')}</span>

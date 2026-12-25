@@ -20,7 +20,7 @@ export const mergePlanPhases = (diagnosisLabels, byDiagnosis) => {
     const entry = byDiagnosis[String(label).trim().toLowerCase()];
     if (!entry) { unknown.push(label); return; }
     entry.f.forEach((ids, i) => (ids || []).forEach((id) => { if (!phases[i].includes(id)) phases[i].push(id); }));
-    if (entry.c && !cautions.some((c) => c.text === entry.c)) cautions.push({ label, text: entry.c });
+    if (entry.c && !cautions.some((c) => c.text === entry.c)) cautions.push({ label: entry.n || label, text: entry.c });
   });
   return { phases, cautions, unknown };
 };

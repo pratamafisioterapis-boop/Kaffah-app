@@ -7,6 +7,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { getOperationalOptionsByCategory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { getExerciseImages } from '@/lib/exerciseImages';
 import { generateSoapPatientPDF } from '@/lib/soapPatientPdf';
+import { labelDenganSendi, labelPencarian, sendiDari } from '@/lib/sendiKaku';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -80,9 +81,10 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         therapistName = data?.name || '';
       }
 
+      const sendi = sendiDari(rec.diagnosis_region);
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
       const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, logo] = await Promise.all([
-        getEducationForDiagnoses(diagnoses),
+        getEducationForDiagnoses(labelPencarian(diagnoses, sendi)),
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
@@ -94,12 +96,13 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         patient: patientRow || { full_name: 'Pasien' },
         visitDate,
         therapistName,
-        diagnoses,
+        diagnoses: diagnoses.map((d) => labelDenganSendi(d, sendi)),
         record: rec,
         exercises: exercises || {},
         exerciseImages,
         education: education || {},
-        caseExplanation: caseExplanation || {},
+        // Penjelasannya umum untuk semua sendi; kuncinya mengikuti nama diagnosa yang menyebut sendi.
+        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganSendi(k, sendi), v])),
         illustrations,
         logo,
       });

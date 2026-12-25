@@ -104,6 +104,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Satu tempat isi: tombol 0-10 di Subjective, kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
 - Satu tempat simpan: Objective, lewat `tulisNyeri` / `bacaNyeri` (`src/lib/nyeriSoap.js`). Portal pasien (`portal_extract_nprs`), goal, dan aturan wajib NPRS membacanya dari sana. Fitur yang menimpa Objective memakai `pisahTetap` di `MedicalRecordForm.jsx`.
 
+## Sendi pada diagnosa "Joint stiffness"
+
+- Diagnosanya umum, jadi terapis wajib memilih sendi dan sisi di SOAP (`PilihSendiKaku.jsx`, `src/lib/sendiKaku.js`), tersimpan di `medical_records.diagnosis_region`. Hanya klinik Kaffah.
+- Nama sendi mengisi template S/O, Assessment, dan PDF pasien. Latihan dan saran diambil dari kunci `joint stiffness <sendi>` di `diagnosis_exercise_plans` dan `diagnosis_education`; sendi baru wajib punya baris di keduanya.
+- Fitur yang mencari latihan atau edukasi dari nama diagnosa memakai `labelPencarian`; yang menampilkan nama diagnosa SOAP memakai `labelDenganSendi`.
+
 ## Home program (latihan di rumah)
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.

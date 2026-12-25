@@ -14,6 +14,7 @@ import { todayWita } from '@/lib/soapFirst';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { cleanFreq, DEFAULT_FREQ, sameFreq } from '@/lib/exerciseFreq';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, saveHomeProgram } from '@/lib/homeProgram';
+import { isKaku, labelPencarian, sendiDari } from '@/lib/sendiKaku';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -65,7 +66,15 @@ const HomeProgramEditor = ({ therapist }) => {
     setFailed(!!error || !p.data);
     if (error) toast({ variant: 'destructive', title: 'Home program gagal dimuat', description: error.message });
     setPatient(p.data || null);
-    setLabels((d.data || []).map((r) => (Array.isArray(r.diagnosis_labels) ? r.diagnosis_labels : []).filter((x) => typeof x === 'string' && x.trim())).find((l) => l.length) || []);
+    const terakhir = (d.data || []).map((r) => (Array.isArray(r.diagnosis_labels) ? r.diagnosis_labels : []).filter((x) => typeof x === 'string' && x.trim())).find((l) => l.length) || [];
+    // "Joint stiffness": saran latihan mengikuti sendi yang dipilih di SOAP terakhir.
+    let sendi = [];
+    if (terakhir.some(isKaku)) {
+      const { data: soap } = await supabase.from('medical_records').select('diagnosis_region').eq('patient_id', patientId)
+        .not('diagnosis_region', 'is', null).order('created_at', { ascending: false }).limit(1);
+      sendi = sendiDari(soap?.[0]?.diagnosis_region);
+    }
+    setLabels(labelPencarian(terakhir, sendi));
     const cur = c.data;
     setCurrent(cur);
     const pd = Object.fromEntries(['exercises', 'exDose', 'exTimer', 'exType', 'exFreq'].map((k) => [k, cur?.plan_data?.[k] || {}]));
