@@ -56,3 +56,45 @@ export const pisahDermatom = (objective) => {
   const teks = String(objective || ''), baris = (SEBARIS.exec(teks)?.[0] || '').trim();
   return { baris, sisa: baris ? teks.replace(SEBARIS, '').replace(/\n{3,}/g, '\n\n').trim() : teks };
 };
+
+// Gangguan motorik yang mungkin muncul bila akar saraf itu terganggu: [gerak yang bisa melemah, refleks yang bisa menurun].
+// Hanya pengingat di layar untuk diuji; tidak pernah ditulis ke SOAP. V1 dan V2 murni sensorik.
+const MOTORIK = {
+  V3: ['Mengunyah dan mengatupkan rahang'],
+  C2: ['Menundukkan kepala'], C3: ['Memiringkan kepala, napas dalam (diafragma)'], C4: ['Mengangkat bahu, napas dalam (diafragma)'],
+  C5: ['Mengangkat lengan ke samping, menekuk siku', 'biceps'], C6: ['Mengangkat pergelangan tangan, menekuk siku', 'brachioradialis'],
+  C7: ['Meluruskan siku, menekuk pergelangan tangan, meluruskan jari', 'triceps'], C8: ['Menekuk jari, menggenggam'], T1: ['Merenggangkan jari, gerak halus tangan'],
+  ...Object.fromEntries(['T2', 'T3', 'T4', 'T5', 'T6'].map((k) => [k, ['Otot sela iga: napas dalam dan batuk']])),
+  ...Object.fromEntries(['T7', 'T8', 'T9', 'T10', 'T11', 'T12'].map((k) => [k, ['Otot perut: bangun dari tidur, menahan batang tubuh']])),
+  L1: ['Menekuk panggul'], L2: ['Menekuk panggul, merapatkan paha'], L3: ['Meluruskan lutut, naik tangga', 'patella'],
+  L4: ['Mengangkat pergelangan kaki, meluruskan lutut', 'patella'], L5: ['Mengangkat jempol kaki, berjalan dengan tumit, menahan panggul saat berdiri satu kaki'],
+  S1: ['Jinjit, memutar telapak kaki ke luar, meluruskan panggul', 'Achilles'], S2: ['Menekuk lutut, menekuk jari kaki'],
+  S3: ['Otot dasar panggul: menahan BAK dan BAB'], 'S4-5': ['Otot dasar panggul: menahan BAK dan BAB'],
+};
+/** { lemah, refleks, rujuk } atau null bila akar itu tidak punya otot. rujuk: area pelana, bisa tanda cauda equina. */
+export const motorikDari = (kode) => (MOTORIK[kode] ? { lemah: MOTORIK[kode][0], refleks: MOTORIK[kode][1] || '', rujuk: /^S[34]/.test(kode) } : null);
+
+const terganggu = (h) => !!h && h !== 'normal';
+/** Akar yang rasa rabanya terganggu dan punya otot: [{ kode, sisi: ['kanan'], lemah, refleks, rujuk }]. */
+export const motorikUji = (uji) => AKAR.map(({ kode }) => ({ kode, sisi: SISI.filter((s) => terganggu(uji[`${kode} ${s}`])), ...motorikDari(kode) }))
+  .filter((m) => m.sisi.length > 0 && m.lemah);
+
+/**
+ * Rasa raba yang masih terganggu di pemeriksaan terakhirnya selama diagnosa ini: [{ nama: 'L5 kanan', kode, sisi, hasil, tanggal, usang }].
+ * records: SOAP satu rangkaian, terbaru dulu. usang = tidak diperiksa lagi di sesi terakhir.
+ */
+export const rabaLalu = (records) => {
+  const akhir = {};
+  (records || []).forEach((r, i) => Object.entries(bacaDermatom(r.objective)).forEach(([nama, hasil]) => { if (!akhir[nama]) akhir[nama] = { hasil, tanggal: r.created_at, usang: i > 0 }; }));
+  return AKAR.flatMap(({ kode }) => SISI.map((sisi) => ({ nama: `${kode} ${sisi}`, kode, sisi, ...akhir[`${kode} ${sisi}`] }))).filter((x) => terganggu(x.hasil));
+};
+
+/** Perubahan rasa raba dari sesi lalu: { arah, teks } atau null bila tidak bisa dibandingkan (menjadi atau dari meningkat). */
+export const nilaiRaba = (kini, lalu) => {
+  if (!kini || !lalu) return null;
+  if (kini === lalu) return { arah: 'tetap', teks: 'Tetap' };
+  if (kini === 'normal') return { arah: 'baik', teks: 'Membaik' };
+  if (lalu === 'normal') return { arah: 'buruk', teks: 'Memburuk' };
+  const urut = ['menurun', 'hilang'], a = urut.indexOf(kini), b = urut.indexOf(lalu);
+  return a < 0 || b < 0 ? { arah: 'netral', teks: 'Berubah' } : a < b ? { arah: 'baik', teks: 'Membaik' } : { arah: 'buruk', teks: 'Memburuk' };
+};

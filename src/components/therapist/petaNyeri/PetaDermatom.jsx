@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { AKAR, HASIL, SISI } from '@/lib/petaTubuh/dermatom';
+import { AKAR, HASIL, motorikDari, SISI } from '@/lib/petaTubuh/dermatom';
 import { DERMATOM } from '@/lib/petaTubuh/petaDermatom';
 import { dariBidang, keBidang, LETAK, lengkung, ruasJalur } from './Tubuh';
+import { PilihRaba } from './KartuDermatom';
 import Panggung from './Panggung';
 import usePanggung from './usePanggung';
 
@@ -22,7 +23,7 @@ const tampakUji = (kode) => (/^(C2|C6|C7|C8|S)/.test(kode) ? 'belakang' : 'depan
 
 const kanvas = () => document.createElement('canvas').getContext('2d');
 
-const PetaDermatom = ({ badan = 'pria', awal = {}, nyeri = [], onSelesai, onBatal, aset }) => {
+const PetaDermatom = ({ badan = 'pria', awal = {}, nyeri = [], lalu = [], onSelesai, onBatal, aset }) => {
   const zona = DERMATOM[badan];
   const [uji, setUji] = useState(awal);
   const [aktif, setAktif] = useState(null); // { kode, pandang, x, y }
@@ -51,7 +52,7 @@ const PetaDermatom = ({ badan = 'pria', awal = {}, nyeri = [], onSelesai, onBata
     const { v, X, Y } = p.diBidang(px, py), [x, y] = dariBidang(v, X, Y), kode = cariKode(v, x, y);
     if (kode) pilih({ kode, pandang: v, x, y }); else setLuput(true);
   };
-  const isi = (sisi, h) => setUji((d) => { const n = `${aktif.kode} ${sisi}`, { [n]: lama, ...sisa } = d; return lama === h ? sisa : { ...sisa, [n]: h }; });
+  const isi = (sisi, h) => setUji((d) => { const n = `${aktif.kode} ${sisi}`, { [n]: lama, ...sisa } = d; return !h || lama === h ? sisa : { ...sisa, [n]: h }; });
 
   const lapisan = (v) => {
     const [a, b] = keBidang(v, 0, 0), k = LETAK[v].k / 10;
@@ -77,6 +78,7 @@ const PetaDermatom = ({ badan = 'pria', awal = {}, nyeri = [], onSelesai, onBata
   };
 
   const akar = aktif && AKAR.find((a) => a.kode === aktif.kode), no = AKAR.indexOf(akar), terisi = AKAR.filter(({ kode }) => SISI.some((s) => uji[`${kode} ${s}`]));
+  const motorik = akar && motorikDari(akar.kode);
   const berubah = JSON.stringify(uji) !== JSON.stringify(awal);
   return (
     <div className="flex h-full flex-col bg-white text-slate-800">
@@ -106,16 +108,14 @@ const PetaDermatom = ({ badan = 'pria', awal = {}, nyeri = [], onSelesai, onBata
               <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt className="text-slate-600">Titik uji</dt><dd className="font-medium">{akar.titik}</dd>
                 {akar.gerak && <><dt className="text-slate-600">Gerak uji</dt><dd className="font-medium">{akar.gerak}</dd></>}
+                {motorik && <><dt className="text-slate-600">Bisa lemah</dt><dd className="font-medium">{motorik.lemah}</dd></>}
+                {motorik?.refleks && <><dt className="text-slate-600">Refleks</dt><dd className="font-medium">{motorik.refleks.charAt(0).toUpperCase() + motorik.refleks.slice(1)} bisa menurun</dd></>}
               </dl>
+              {motorik?.rujuk && <p className="mt-2 text-sm font-semibold text-rose-700">Tanyakan BAK dan BAB. Bila terganggu, rujuk segera.</p>}
               {SISI.map((sisi) => (
                 <div key={sisi} className="mt-4">
-                  <div className="mb-2 text-sm font-semibold capitalize text-slate-700">{sisi}</div>
-                  <div className="grid grid-cols-4 gap-2" role="group" aria-label={`Rasa raba ${akar.kode} ${sisi}`}>
-                    {HASIL.map((h) => { const on = uji[`${akar.kode} ${sisi}`] === h.kode; return (
-                      <button key={h.kode} type="button" aria-pressed={on} onClick={() => isi(sisi, h.kode)} style={on ? { background: h.warna } : undefined}
-                        className={cn('min-h-[44px] rounded-lg border px-0.5 text-[13px] font-semibold transition-colors', !on && 'border-slate-200 bg-white text-slate-700', on && (h.kode === 'menurun' ? 'border-transparent text-slate-900' : 'border-transparent text-white'))}>{h.label}</button>
-                    ); })}
-                  </div>
+                  <div className="mb-2 text-sm font-semibold text-slate-700"><span className="capitalize">{sisi}</span>{lalu.filter((x) => x.nama === `${akar.kode} ${sisi}`).map((x) => <span key={x.nama} className="font-normal text-slate-600"> · lalu {x.hasil}</span>)}</div>
+                  <PilihRaba label={`Rasa raba ${akar.kode} ${sisi}`} nilai={uji[`${akar.kode} ${sisi}`]} onPilih={(h) => isi(sisi, h)} />
                 </div>
               ))}
               <Button type="button" className="mt-4 h-12 w-full" onClick={() => setAktif(null)}>Lanjut</Button>

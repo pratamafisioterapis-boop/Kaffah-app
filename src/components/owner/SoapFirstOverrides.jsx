@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
+import LamaPengisianSoap from '@/components/owner/LamaPengisianSoap';
 import UnpaidSessionsCard from '@/components/shared/UnpaidSessionsCard';
 import { supabase } from '@/lib/customSupabaseClient';
 import { formatCurrency } from '@/lib/utils';
@@ -417,15 +418,17 @@ const SoapFirstOverrides = () => (
       <h1 className="text-xl font-bold text-slate-900">Pengajuan & Audit SOAP</h1>
     </div>
     <UnpaidSessionsCard />
-    <Tabs defaultValue={['queue', 'audit', 'revisions'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'queue'}>
+    <Tabs defaultValue={['queue', 'audit', 'revisions', 'lama'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'queue'}>
       <TabsList>
         <TabsTrigger value="queue">Pengajuan</TabsTrigger>
-        <TabsTrigger value="audit">Audit SOAP</TabsTrigger>
-        <TabsTrigger value="revisions">Revisi SOAP</TabsTrigger>
+        <TabsTrigger value="audit">Audit</TabsTrigger>
+        <TabsTrigger value="revisions">Revisi</TabsTrigger>
+        <TabsTrigger value="lama">Lama isi</TabsTrigger>
       </TabsList>
       <TabsContent value="queue" className="mt-4"><OverrideQueue /></TabsContent>
       <TabsContent value="audit" className="mt-4"><SoapAudit /></TabsContent>
       <TabsContent value="revisions" className="mt-4"><SoapRevisions /></TabsContent>
+      <TabsContent value="lama" className="mt-4"><LamaPengisianSoap /></TabsContent>
     </Tabs>
   </div>
 );

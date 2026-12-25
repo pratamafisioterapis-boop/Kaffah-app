@@ -97,7 +97,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Gambar mengikuti jenis kelamin pasien. Koordinat tanda mengikuti `badan` yang tersimpan, jadi jangan menukar gambarnya.
 - Salin dari kunjungan lalu membawa tempatnya saja, tanpa angka nyeri.
 - Membuat ulang gambar: `tools/peta-tubuh/README.md`.
-- Dermatom (`PetaDermatom.jsx`, `src/lib/petaTubuh/dermatom.js`): hasil rasa raba hanya tersimpan sebagai satu baris `**Rasa raba (dermatom):**` di Objective, tanpa kolom database. Fitur yang menimpa atau menambah teks Objective memakai `pisahDermatom` agar baris itu tetap utuh.
+- Dermatom (`PetaDermatom.jsx`, `src/lib/petaTubuh/dermatom.js`): hasil rasa raba hanya tersimpan sebagai satu baris `**Rasa raba (dermatom):**` di Objective, tanpa kolom database. Area yang terganggu menampilkan kemungkinan gangguan motorik (`MOTORIK`); itu hanya pengingat untuk diuji, jangan pernah ditulis ke SOAP. Fitur yang menimpa atau menambah teks Objective memakai `pisahDermatom` agar baris itu tetap utuh.
 
 ## Nyeri hari ini di SOAP (NPRS/NRS)
 
@@ -109,6 +109,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Klinik Kaffah, bukan pasca operasi: terapis mengisi `SesiLanjutan.jsx`; form S/O/A/P lama ada di balik "Lihat SOAP lengkap". Klinik lain dan pasca operasi tetap memakai kartu Lanjutan kilat.
 - S dan O mulai kosong dan hanya berisi keadaan hari ini. Nilai sesi lalu hanya pembanding, dibaca dari SOAP satu rangkaian diagnosa (`keadaanLalu`, `src/lib/temuanSoap.js`). Jangan menyalin Objective lama ke sini.
 - Temuan satu baris `- Label : nilai (sebelumnya ...)`, bentuk yang sama dengan hasil template. Selalu lewat `bacaTemuan` / `tulisTemuan` supaya terbaca lagi di sesi berikutnya.
+- Rasa raba yang terganggu di pemeriksaan terakhirnya (`rabaLalu`) ditawarkan lagi di sesi berikutnya. Refleks tendon punya empat hasil; hanya "normal" yang dianggap baik.
+- Riwayat nyeri dan pengingat "Nyeri belum turun" (`src/lib/perjalananNyeri.js`): muncul bila nyeri hari ini tidak lebih rendah dari tiga catatan sebelumnya. Hanya mengingatkan, tidak menahan simpan.
 - Ukuran lingkar wajib punya tujuan ukur (bengkak atau atrofi); tujuan itu yang menentukan naik atau turun berarti membaik. Beda di bawah 1 cm dianggap tetap.
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
@@ -119,7 +121,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Diagnosa yang pernah ditangani menampilkan data episode terakhirnya (`AcuanLama`) hanya sebagai pembanding. S dan O lama tidak disalin; Plan lama masuk hanya bila terapis menekan "Pakai Plan ini".
 - Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
 - Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
-- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan.
+- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan. Ringkasannya hanya untuk owner: tab "Lama isi" di Pengajuan & Audit SOAP (`LamaPengisianSoap.jsx`, `src/lib/analisaLamaSoap.js`), memakai nilai tengah. Uji: `node scripts/test-lama-soap.mjs`.
 - Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
 
 ## Pengecekan isi SOAP sebelum disimpan

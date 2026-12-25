@@ -1,7 +1,9 @@
 // Uji temuan Objective sesi lanjutan (src/lib/temuanSoap.js). Data karangan.
 // Jalankan: node scripts/test-temuan-soap.mjs
 import assert from 'node:assert/strict';
-import { atrofiBelumDiukur, bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, tulisTemuan } from '../src/lib/temuanSoap.js';
+import { atrofiBelumDiukur, bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, ringkasTemuan, tulisTemuan } from '../src/lib/temuanSoap.js';
+import { motorikUji, nilaiRaba, rabaLalu, tulisDermatom } from '../src/lib/petaTubuh/dermatom.js';
+import { perjalananNyeri } from '../src/lib/perjalananNyeri.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
@@ -115,5 +117,44 @@ t('atrofi yang belum diukur ditawarkan dengan lokasinya', () => {
   assert.deepEqual(atrofiBelumDiukur('Atrofi otot : Ada'), { lokasi: '' });
   assert.equal(atrofiBelumDiukur('- Tidak ditemukan atrofi otot quadriceps.\nAtrofi otot : Tidak ada'), null);
   assert.equal(atrofiBelumDiukur('- Ditemukan atrofi otot quadriceps.\n- Lingkar paha kiri : 42 cm, tujuan ukur atrofi'), null);
+});
+t('refleks terbaca, dibandingkan, dan ditulis lagi', () => {
+  const lalu = cari('- Refleks Achilles kanan : menurun', 'Refleks Achilles kanan');
+  assert.equal(lalu.nilai, 'menurun'); assert.ok(masihBermasalah(lalu));
+  const kini = { ...lalu, nilai: 'normal' };
+  assert.equal(barisTemuan(kini, lalu), '- Refleks Achilles kanan : normal (sebelumnya menurun)');
+  assert.equal(nilaiPerubahan(kini, lalu).arah, 'baik'); assert.ok(!masihBermasalah(kini));
+  assert.equal(nilaiPerubahan({ ...lalu, nilai: 'hilang' }, lalu).arah, 'buruk');
+  assert.equal(nilaiPerubahan({ ...lalu, nilai: 'meningkat' }, lalu).arah, 'netral');
+  assert.equal(cari('- Refleks patologis (Babinski) : Ada', 'Refleks patologis (Babinski)').pasangan.length, 2);
+});
+t('sensasi dengan lokasinya tetap terbaca', () => {
+  const lalu = cari('- Sensasi raba : menurun pada area wrist', 'Sensasi raba');
+  assert.equal(ringkasTemuan(lalu), 'menurun pada area wrist');
+  assert.equal(barisTemuan({ ...lalu, nilai: 'normal', area: undefined }, lalu), '- Sensasi raba : normal (sebelumnya menurun pada area wrist)');
+});
+t('dermatom sesi lalu: hanya yang masih terganggu, dari pemeriksaan terakhirnya', () => {
+  const d = (uji) => tulisDermatom('', uji);
+  const r = rabaLalu([
+    { objective: d({ 'S1 kiri': 'normal' }), created_at: '2026-12-20' },
+    { objective: d({ 'L5 kanan': 'menurun', 'S1 kiri': 'hilang', 'L4 kanan': 'normal' }), created_at: '2026-12-10' },
+  ]);
+  assert.deepEqual(r.map((x) => [x.nama, x.hasil, x.usang]), [['L5 kanan', 'menurun', true]]);
+  assert.equal(nilaiRaba('normal', 'menurun').arah, 'baik'); assert.equal(nilaiRaba('hilang', 'menurun').arah, 'buruk'); assert.equal(nilaiRaba(undefined, 'menurun'), null);
+});
+t('kemungkinan gangguan motorik hanya untuk akar yang terganggu', () => {
+  const m = motorikUji({ 'L5 kanan': 'menurun', 'L5 kiri': 'normal', 'L4 kiri': 'normal', V1: 'hilang', 'V1 kiri': 'hilang', 'S3 kiri': 'menurun' });
+  assert.deepEqual(m.map((x) => [x.kode, x.sisi, x.rujuk]), [['L5', ['kanan'], false], ['S3', ['kiri'], true]]);
+});
+t('nyeri tidak turun dibanding tiga catatan lalu', () => {
+  const R = (...a) => a.map((nyeri, i) => ({ nyeri, tanggal: `2026-12-${20 - i}T02:00:00Z` })); // terbaru dulu
+  assert.deepEqual(perjalananNyeri(R(6, 5, 6, 8), 6).macet, { sejak: '18 Des', angka: [6, 5, 6, 6] });
+  assert.equal(perjalananNyeri(R(6, 5, 6, 8), 5).macet, null);
+  assert.equal(perjalananNyeri(R(6, 5, 6, 8), null).macet, null);
+  assert.equal(perjalananNyeri(R(0, 0, 0), 0).macet, null);
+  assert.equal(perjalananNyeri(R(6, 6), 6).macet, null);
+  assert.equal(perjalananNyeri(R(6, null, 5, 8), 9).macet.angka.length, 4);
+  assert.equal(perjalananNyeri(R(6, 5, 6, 8), 6).banding, 'Turun 2 dari awal (17 Des)');
+  assert.deepEqual(perjalananNyeri(R(3, 4, 5, 6, 7), 3).deret.map((x) => x.nyeri), [7, 5, 4, 3]);
 });
 console.log(`${n} uji lulus`);

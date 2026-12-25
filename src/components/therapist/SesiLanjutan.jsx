@@ -12,6 +12,7 @@ import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
 import { adalahLingkar, atrofiBelumDiukur, bacaTemuan, kunciTemuan, masihBermasalah, nilaiPerubahan, ringkasTemuan, tulisAngka, tulisTemuan, TUJUAN } from '@/lib/temuanSoap';
 import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLanjutan';
+import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
 const TOMBOL = 'min-h-[44px] rounded-xl border px-2 text-sm font-semibold leading-tight transition-colors active:scale-[0.98] disabled:opacity-60';
 const DIAM = 'border-slate-300 bg-white text-slate-800 hover:border-app-accent/50 hover:bg-app-soft';
@@ -105,7 +106,7 @@ const BarisTemuan = ({ lalu, kini, onUbah, disabled }) => {
       {lalu.jenis === 'pilih' && (
         <Pilihan label={`${lalu.label} hari ini`} kolom={2} disabled={disabled} nilai={isi.nilai}
           daftar={lalu.pasangan.map((p, i) => ({ key: p, label: p.charAt(0).toUpperCase() + p.slice(1), nada: i ? MERAH : HIJAU }))}
-          onPilih={(v) => ubah({ nilai: v, derajat: null, ...(v === null ? { nyeri: null } : {}) })} />
+          onPilih={(v) => ubah({ nilai: v, derajat: null, area: v === lalu.nilai ? lalu.area : undefined, ...(v === null ? { nyeri: null } : {}) })} />
       )}
       {lalu.jenis === 'pilih' && lalu.derajat != null && isi.nilai === buruk && (
         <label className="flex items-center gap-2 text-sm text-slate-700">Pada derajat ke
@@ -207,13 +208,14 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
  * lalu: keadaanLalu() dari SOAP satu rangkaian. isi: jawaban yang tidak ada di Objective (ISI_KOSONG).
  */
 const SesiLanjutan = ({
-  objective, onObjective, isi, onIsi, lalu, nyeriLalu = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
+  objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
   badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planData, lib, planSiap, onPlan, onBukaPlan, onCerita, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
   const nyeri = currentProgressVas(objective);
+  const jalan = useMemo(() => perjalananNyeri(riwayatNyeri, nyeri, !!sesiKe), [riwayatNyeri, nyeri, sesiKe]);
   const kualitatif = useMemo(() => bacaKualitatif(objective), [objective]);
   const kini = useMemo(() => Object.fromEntries(bacaTemuan(objective).map((t) => [t.key, t])), [objective]);
   const dulu = useMemo(() => Object.fromEntries(lalu.temuan.map((t) => [t.key, t])), [lalu]);
@@ -254,11 +256,28 @@ const SesiLanjutan = ({
       </div>
 
       <Bagian id="lanjutan-nyeri" judul="Nyeri sekarang" kanan={nyeriLalu !== null ? `Sesi lalu ${nyeriLalu}/10` : nyeriWajib ? null : 'Opsional'}>
+        {jalan.deret.length > 1 && (
+          <div className="text-sm text-slate-700">
+            <h4 className="font-semibold text-slate-900">Nyeri sebelumnya</h4>
+            <ol className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              {jalan.deret.map((d, i) => (
+                <li key={`${d.tgl}${i}`} className="whitespace-nowrap"><span className="text-slate-600">{i === 0 && sesiKe ? `Awal, ${d.tgl}` : `${jalan.lompat && i === 1 ? '… ' : ''}${d.tgl}`}</span> <strong className="font-bold tabular-nums">{d.nyeri}/10</strong></li>
+              ))}
+            </ol>
+          </div>
+        )}
         <div role="group" aria-label="Nyeri sekarang, 0 sampai 10" className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
           {Array.from({ length: 11 }, (_, n) => (
             <button key={n} type="button" disabled={disabled} aria-pressed={nyeri === n} aria-label={`Nyeri ${n}`} onClick={() => tulisUpdate({ nyeri: nyeri === n ? null : n })} className={cn(TOMBOL, 'px-0 tabular-nums', nyeri === n ? nadaNyeri(n) : DIAM)}>{n}</button>
           ))}
         </div>
+        {jalan.banding && <p className="text-sm font-semibold text-slate-700">{jalan.banding}</p>}
+        {jalan.macet && (
+          <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-slate-800">
+            <p><strong className="font-semibold">Nyeri belum turun sejak {jalan.macet.sejak}</strong> ({jalan.macet.angka.join(' → ')}). Tinjau tindakannya.</p>
+            <button type="button" onClick={() => document.getElementById('lanjutan-tindakan')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={cn(TOMBOL, 'mt-2 w-full', DIAM, 'text-app-accent-hover')}>Lihat tindakan hari ini</button>
+          </div>
+        )}
         <div className="pt-1 [&>div]:mb-0">
           <KartuLokasiNyeri badan={badan} titik={titik} disabled={titikTerkunci} onChange={onTitik} keterangan={titikDiubah ? 'Diubah hari ini' : 'Dari sesi lalu, tanpa angka nyeri'} />
         </div>
@@ -300,7 +319,7 @@ const SesiLanjutan = ({
           ? <UkurLingkar disabled={disabled} onBatal={() => setUkur(false)} onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t, dulu[t.key])); setUkur(false); }} />
           : <button type="button" disabled={disabled} onClick={() => setUkur(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}><Ruler className="h-4 w-4" /> Ukur lingkar (bengkak atau atrofi)</button>}
         <p className="text-sm text-slate-600">Yang tidak diperiksa tidak ditulis di SOAP.</p>
-        <div className="[&>div]:mb-0"><KartuDermatom badan={badan} objective={objective} nyeri={titik} disabled={disabled} onChange={(o) => onObjective(() => o)} /></div>
+        <div className="[&>div]:mb-0"><KartuDermatom badan={badan} objective={objective} nyeri={titik} lalu={raba} disabled={disabled} onChange={(o) => onObjective(() => o)} /></div>
       </Bagian>
 
       <Bagian id="lanjutan-home" judul="Home program">
