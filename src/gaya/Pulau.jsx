@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, PlaneTakeoff, Activity } from 'lucide-react';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, PlaneTakeoff, Activity, Dumbbell, Bone } from 'lucide-react';
 import { reminderLevel } from '@/lib/soapReminder';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { getAvailableSlots } from '@/lib/api';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { IsiTtv, KelengkapanHariIni, alamatSoap, labelSoap } from '@/gaya/Kelengkapan';
@@ -109,7 +110,9 @@ const Kalender = ({ now, therapist }) => {
 // Beranda: sapaan lalu widget. Daftar pasien, target, dan grafik tetap memakai kartu aslinya di bawah.
 export const PulauBeranda = ({ therapist, sapa, nama, motivasi, now, rows, done, soapActive, soapLoaded, soapPending, ttvActive, hari }) => {
   const nav = useNavigate(); const [rinci, setRinci] = useState(false); const terisi = rows.filter((s) => s.hasTtv).length; const n = rows.length || 1; const pakai = soapActive && soapLoaded;
-  const tombol = [['Kalender booking', CalendarDays, '/therapist/booking', 'biru', 0, 'Jadwal'], ['Evaluasi SOAP', ClipboardCheck, '/therapist/records', pakai && !soapPending ? 'hijau' : '', pakai ? soapPending : 0, 'SOAP'], ['Ajukan izin', PlaneTakeoff, '/therapist/leave', '', 0, 'Izin'], ['Analisis gerak', Activity, '/therapist/analisis-gerak', '', 0, 'Gerak']];
+  // Home Program butuh portal pasien, jadi klinik selain Kaffah tetap memakai Izin dan Gerak.
+  const cepat = therapist?.clinic_id === KAFFAH_CLINIC_ID ? [['Home program', Dumbbell, '/therapist/home-program', '', 0, 'Home Program'], ['Anatomi 3D', Bone, '/therapist/anatomi-3d', '', 0, '3D Anatomi']] : [['Ajukan izin', PlaneTakeoff, '/therapist/leave', '', 0, 'Izin'], ['Analisis gerak', Activity, '/therapist/analisis-gerak', '', 0, 'Gerak']];
+  const tombol = [['Kalender booking', CalendarDays, '/therapist/booking', 'biru', 0, 'Jadwal'], ['Evaluasi SOAP', ClipboardCheck, '/therapist/records', pakai && !soapPending ? 'hijau' : '', pakai ? soapPending : 0, 'SOAP'], ...cepat];
   const cincin = [['Sesi', done, 'var(--mk1)'], ...(pakai ? [['SOAP', rows.length - soapPending, 'var(--mk2)']] : []), ...(pakai && ttvActive ? [['TTV', terisi, 'var(--mk3)']] : [])];
   return (
     <section className="ph" aria-label="Ringkasan hari ini">
