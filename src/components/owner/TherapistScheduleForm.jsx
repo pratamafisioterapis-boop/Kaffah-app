@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { 
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue 
 } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -152,8 +152,7 @@ const TherapistScheduleForm = ({ therapist, onSuccess, onCancel, existingSchedul
     setShifts(generated);
     setMode('manual');
     toast({
-      title: `${generated.length} slot dibuat`,
-      description: "Periksa daftar slot di bawah, lalu klik Simpan Jadwal.",
+      title: `${generated.length} slot dibuat. Klik Simpan Jadwal.`,
       className: "bg-app-soft border-app-accent/25"
     });
   };
@@ -325,8 +324,7 @@ if (results.length === 0) {
       }
 
       toast({
-        title: "Berhasil",
-        description: `${results.length} shift berhasil ditambahkan.`,
+        title: `${results.length} shift ditambahkan`,
         className: "bg-green-50 border-green-200 text-green-800"
       });
       
@@ -357,7 +355,7 @@ if (results.length === 0) {
   const handleCopyError = () => {
     if (errorState.fullObject) {
         navigator.clipboard.writeText(errorState.fullObject);
-        toast({ title: "Copied", description: "Error details copied to clipboard." });
+        toast({ title: 'Detail error disalin.' });
     }
   };
 
@@ -372,7 +370,6 @@ if (results.length === 0) {
                     <Clock className="w-5 h-5 text-slate-500" />
                     Atur Jadwal Baru
                 </CardTitle>
-                <CardDescription>Tambahkan jam praktek untuk {therapist?.name}</CardDescription>
 
                 {/* Dev Only: Debug Toggle */}
                 {isDevelopment && (
@@ -390,12 +387,7 @@ if (results.length === 0) {
                 <div className="flex gap-2.5 p-3 bg-blue-50 border border-blue-100 rounded-app-sm text-blue-800 text-xs leading-relaxed">
                     <Info className="w-4 h-4 shrink-0 mt-0.5" />
                     <p>
-                        <strong>1 slot = 1 pasien</strong> secara default. Jam praktek harus dibagi menjadi beberapa slot
-                        agar bisa diisi lebih dari satu pasien dalam sehari. Gunakan mode <strong>Otomatis</strong> di
-                        bawah untuk membagi jam buka-tutup menjadi slot per pasien secara langsung, atau
-                        pakai mode <strong>Manual</strong> jika jam prakteknya tidak beraturan. Jika klinik bisa menangani
-                        beberapa pasien sekaligus di jam yang sama (mis. terapi kelompok, beberapa bed), naikkan
-                        <strong> Kapasitas per Slot</strong> di bawah.
+                        Satu slot untuk satu pasien. Pakai <strong>Otomatis</strong> untuk membagi jam buka.
                     </p>
                 </div>
 
@@ -513,7 +505,7 @@ if (results.length === 0) {
                                 </div>
                             ) : (
                                 <p className="text-xs text-slate-500 italic">
-                                    Atur jam buka, jam tutup, dan durasi yang valid untuk melihat pratinjau slot.
+                                    Isi jam buka, jam tutup, dan durasi.
                                 </p>
                             )}
                         </div>

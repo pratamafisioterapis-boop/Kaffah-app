@@ -104,7 +104,7 @@ const Section = ({ label, clinicId, value, onChange }) => {
 };
 
 const LabRadiologyUpload = ({ clinicId, value, onChange }) => (
-  <div className="grid gap-5 md:grid-cols-2">
+  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
     {SECTIONS.map((s) => (
       <Section
         key={s.key}

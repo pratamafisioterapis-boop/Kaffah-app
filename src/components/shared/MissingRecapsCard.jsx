@@ -47,7 +47,7 @@ const MissingRecapsCard = ({
 
       toast({ 
         variant: "destructive", 
-        title: "Error fetching missing recaps", 
+        title: "Gagal memuat rekap", 
         description: err.message 
       });
     } finally {

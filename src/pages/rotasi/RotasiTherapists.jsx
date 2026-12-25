@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import RotasiPwaStyles from './RotasiPwaStyles';
@@ -108,7 +110,7 @@ const RotasiTherapists = () => {
         .select()
         .single();
       if (!error) { setTherapists((prev) => [...prev, data]); closeModal(); }
-      else window.alert('Gagal menyimpan: ' + error.message);
+      else beriTahu('Gagal menyimpan: ' + error.message);
     } else {
       const { data, error } = await supabase
         .from('rotasi_therapists')
@@ -119,7 +121,7 @@ const RotasiTherapists = () => {
       if (!error) {
         setTherapists((prev) => prev.map((th) => (th.id === editId ? data : th)));
         closeModal();
-      } else window.alert('Gagal menyimpan: ' + error.message);
+      } else beriTahu('Gagal menyimpan: ' + error.message);
     }
     setSaving(false);
   };
@@ -135,10 +137,10 @@ const RotasiTherapists = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Hapus terapis ini?')) return;
+    if (!(await confirmAction('Hapus terapis ini?'))) return;
     const { error } = await supabase.from('rotasi_therapists').delete().eq('id', id);
     if (!error) setTherapists((prev) => prev.filter((t) => t.id !== id));
-    else window.alert('Gagal menghapus: ' + error.message);
+    else beriTahu('Gagal menghapus: ' + error.message);
   };
 
   return (
@@ -148,9 +150,6 @@ const RotasiTherapists = () => {
       <div className="rotasi-page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>Data Terapis</h1>
-          <p style={{ color: '#64748b', margin: '4px 0 0' }}>
-            Kelola terapis yang ikut dalam rotasi jadwal. Nonaktifkan terapis yang sedang cuti/libur.
-          </p>
         </div>
         <button onClick={openAdd} style={S.btnPrimary}>+ Tambah Terapis</button>
       </div>
@@ -166,7 +165,7 @@ const RotasiTherapists = () => {
       {loading ? (
         <p style={{ color: '#94a3b8' }}>Memuat...</p>
       ) : therapists.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>Belum ada terapis. Tambahkan minimal 2 terapis untuk mulai membuat jadwal.</p>
+        <p style={{ color: '#94a3b8' }}>Tambahkan minimal 2 terapis.</p>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {therapists.map((t) => (

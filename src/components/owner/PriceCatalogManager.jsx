@@ -53,7 +53,7 @@ const PriceCatalogManager = () => {
       .eq('clinic_id', clinicId)
       .order('name', { ascending: true });
     if (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Gagal memuat katalog harga.' });
+      toast({ variant: 'destructive', title: 'Gagal', description: 'Gagal memuat katalog harga.' });
     } else {
       setItems(data || []);
     }
@@ -135,7 +135,7 @@ const PriceCatalogManager = () => {
 
   const handleDelete = async (item) => {
     if (!await confirmAction(item.inventory_item_id
-      ? `Hapus "${item.name}" dari katalog? Barang ini tertaut ke Stok Barang; stok tidak lagi berkurang otomatis dan toggle "dijual" di Stok Barang dimatikan.`
+      ? `Hapus "${item.name}" dari katalog? Stoknya tidak lagi berkurang otomatis.`
       : `Hapus "${item.name}"?`)) return;
     if (item.inventory_item_id) {
       await supabase.from('inventory_items').update({ is_sellable: false }).eq('id', item.inventory_item_id);
@@ -166,8 +166,7 @@ const PriceCatalogManager = () => {
       <div>
         <h3 className="text-lg font-semibold text-slate-900">Katalog Harga</h3>
         <p className="text-sm text-slate-500">
-          Daftar Procedure, Consumable, Drug, Consultation, dan Administration beserta harga, margin, dan porsi.
-          Item bertanda "Stok" berasal dari Stok Barang (toggle "dijual") dan mengurangi stok gudang otomatis saat terjual.
+          Item "Stok" mengurangi stok gudang saat terjual.
         </p>
       </div>
 
@@ -203,7 +202,7 @@ const PriceCatalogManager = () => {
             setForm(next);
           }} />
         </div>
-        <div>
+        <div className="col-span-2 md:col-span-1">
           <label className="text-xs text-slate-500">Harga Jual (Rp)</label>
           <Input type="number" min="0" value={form.selling_price} onChange={(e) => {
             const selling_price = e.target.value;
@@ -221,28 +220,74 @@ const PriceCatalogManager = () => {
           <label className="text-xs text-slate-500">Porsi Dokter (%)</label>
           <Input type="number" min="0" value={form.doctor_portion_pct} onChange={(e) => setForm({ ...form, doctor_portion_pct: e.target.value })} />
         </div>
-        <Button type="submit" disabled={saving} className="col-span-2 md:col-span-7 md:w-fit">
+        <Button type="submit" disabled={saving} className="col-span-2 mt-2 md:col-span-7 md:w-fit">
           {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
           Tambah ke {CATEGORIES.find((c) => c.value === category)?.label}
         </Button>
       </form>
 
-      <div className="relative max-w-xs">
-        <Search className="absolute left-2 top-2.5 h-4 w-4 text-slate-500" />
-        <Input className="pl-8" placeholder="Cari..." value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="relative sm:max-w-xs">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+        <Input className="pl-9" aria-label="Cari item" placeholder="Nama item" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <div className="overflow-x-auto rounded-app-sm border border-slate-200">
+      {/* HP: kartu, tanpa geser ke samping */}
+      <div className="space-y-2 md:hidden">
+        {loading ? (
+          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></div>
+        ) : visible.length === 0 ? (
+          <p className="rounded-app-sm border border-dashed border-slate-200 bg-white py-8 text-center text-sm text-slate-500">Belum ada data.</p>
+        ) : visible.map((item) => (
+          <div key={item.id} className="space-y-3 rounded-app-sm border border-slate-200 bg-white p-3">
+            <div className="flex items-end gap-2">
+              <label className="min-w-0 flex-1 text-xs text-slate-500">
+                Nama
+                <input
+                  className={cell}
+                  value={item.name}
+                  onChange={(e) => patchLocal(item.id, { name: e.target.value })}
+                  onBlur={() => item.name.trim() && persist(item.id, { name: item.name.trim() })}
+                />
+              </label>
+              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={`Hapus ${item.name}`} onClick={() => handleDelete(item)}>
+                <Trash2 className="h-4 w-4 text-red-500" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs text-slate-500">
+              <label>Harga Dasar (Rp){numInput(item, 'base_price', { onBlur: () => handleMarginOrBaseBlur(item) })}</label>
+              <label>Margin (%){numInput(item, 'margin_pct', { onBlur: () => handleMarginOrBaseBlur(item) })}</label>
+              <label className="col-span-2">Harga Jual (Rp){numInput(item, 'selling_price', { onBlur: () => handleSellingBlur(item) })}</label>
+              <label>Porsi Klinik (%){numInput(item, 'company_portion_pct')}</label>
+              <label>Porsi Dokter (%){numInput(item, 'doctor_portion_pct')}</label>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!item.editable}
+                  onChange={(e) => { patchLocal(item.id, { editable: e.target.checked }); persist(item.id, { editable: e.target.checked }); }}
+                />
+                Bisa diubah
+              </label>
+              {item.inventory_item_id && (
+                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Stok gudang</span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-app-sm border border-slate-200 md:block">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="p-2 min-w-[180px]">Name</th>
-              <th className="p-2 min-w-[110px]">Base Price (Rp)</th>
+              <th className="p-2 min-w-[180px]">Nama</th>
+              <th className="p-2 min-w-[110px]">Harga Dasar (Rp)</th>
               <th className="p-2 min-w-[90px]">Margin (%)</th>
-              <th className="p-2 min-w-[110px]">Selling Price (Rp)</th>
-              <th className="p-2 min-w-[100px]">Company Portion (%)</th>
-              <th className="p-2 min-w-[100px]">Doctor Portion (%)</th>
-              <th className="p-2">Editable</th>
+              <th className="p-2 min-w-[110px]">Harga Jual (Rp)</th>
+              <th className="p-2 min-w-[100px]">Porsi Klinik (%)</th>
+              <th className="p-2 min-w-[100px]">Porsi Dokter (%)</th>
+              <th className="p-2">Bisa Diubah</th>
               <th className="p-2" />
             </tr>
           </thead>

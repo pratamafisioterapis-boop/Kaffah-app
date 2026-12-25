@@ -201,7 +201,7 @@ const handleOpenSoapModal = () => {
       plan: record.plan || '',
     });
     setShowPrevious(false);
-    toast({ title: 'SOAP Disalin', description: 'Isi SOAP sebelumnya telah disalin ke form. Silakan sesuaikan bila perlu.' });
+    toast({ title: 'SOAP Disalin' });
   };
 
   const handleSaveSOAP = async () => {
@@ -233,7 +233,7 @@ const handleOpenSoapModal = () => {
       const { error } = await createMedicalRecord(payload);
       if (error) throw new Error(error.message);
 
-      toast({ title: 'SOAP Tersimpan!', description: `SOAP untuk ${selectedRecap.patient_name} berhasil disimpan.` });
+      toast({ title: 'SOAP Tersimpan!' });
 
       // SOAP ini yang membuat jumlah SOAP belum diisi turun di bawah ambang
       // batas -> jadwal baru saja terbuka kembali. Beri tahu terapis
@@ -242,8 +242,7 @@ const handleOpenSoapModal = () => {
         const { data: lockStatusAfter } = await getTherapistSoapLockStatus(therapistId);
         if (!lockStatusAfter?.locked) {
           toast({
-            title: '🔓 Jadwal Anda Telah Dibuka!',
-            description: 'Kerja bagus! SOAP ini melengkapi kekurangan Anda dan jadwal booking Anda kini terbuka kembali. Yuk langsung lengkapi SOAP lain yang masih tersisa, jangan ditunda-tunda.',
+            title: 'Jadwal terbuka lagi. SOAP Anda sudah lengkap.',
             className: 'bg-green-50 border-green-200 text-green-800',
             duration: 8000,
           });

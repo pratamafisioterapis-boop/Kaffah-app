@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 
 const PemilihRelawanProtectedRoute = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
@@ -33,9 +34,7 @@ const PemilihRelawanProtectedRoute = ({ children }) => {
 
   if (status === 'checking') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin text-app-accent" />
-      </div>
+      <LayarMuat />
     );
   }
 
@@ -52,7 +51,7 @@ const PemilihRelawanProtectedRoute = ({ children }) => {
           </div>
           <h2 className="text-2xl font-bold text-slate-800 mb-2">Akses Ditolak</h2>
           <p className="text-slate-600 mb-6">
-            Akun ini tidak terdaftar sebagai relawan aktif, atau sudah dinonaktifkan.
+            Akun relawan ini tidak terdaftar atau sudah nonaktif.
           </p>
           <a href="/" className="inline-block px-6 py-2.5 bg-app-accent text-white font-medium rounded-app hover:bg-app-accent-hover transition-colors w-full">
             Kembali ke Beranda

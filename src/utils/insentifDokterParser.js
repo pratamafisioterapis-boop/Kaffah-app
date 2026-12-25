@@ -35,7 +35,7 @@ async function ensurePdfJs() {
 }
 
 // â”€â”€ Ambil semua kata + posisi (x, y) per halaman â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-async function extractPagesWords(file) {
+export async function extractPagesWords(file) {
   const pdfjsLib = await ensurePdfJs();
   const arrayBuffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -57,7 +57,7 @@ async function extractPagesWords(file) {
 }
 
 // â”€â”€ Kelompokkan kata jadi baris berdasarkan y (toleransi kecil) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-function clusterLines(words, yTol = 3) {
+export function clusterLines(words, yTol = 3) {
   // pdf.js: y makin besar = makin ke atas halaman â†’ urutkan descending
   const sorted = [...words].sort((a, b) => b.y - a.y || a.x - b.x);
   const lines = [];
@@ -132,7 +132,7 @@ function detectFormat(firstPageWords) {
 // langsung dari teks halaman pertama (bukan dari baris hasil clusterLines,
 // karena pdf.js kadang memecah "Periode : 01/06/2026 S.D 15/06/2026" jadi
 // beberapa token yang urutannya tetap terjaga saat digabung jadi 1 string).
-function extractPeriodeRange(firstPageWords) {
+export function extractPeriodeRange(firstPageWords) {
   const text = firstPageWords.map((w) => w.text).join(' ');
   const m = text.match(/(\d{2}\/\d{2}\/\d{4})\s*S\.?\s*D\.?\s*(\d{2}\/\d{2}\/\d{4})/i);
   if (m) return { awal: m[1], akhir: m[2] };

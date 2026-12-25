@@ -19,8 +19,7 @@ const AdminIncomeDeleteConfirmationModal = ({ isOpen, onClose, income, onSuccess
       if (error) throw error;
       
       toast({ 
-        title: "Berhasil", 
-        description: "Pemasukan berhasil dihapus.",
+        title: 'Pemasukan berhasil dihapus.', 
         className: "bg-red-50 border-red-200 text-red-900"
       });
       if (onSuccess) onSuccess();
@@ -44,7 +43,7 @@ const AdminIncomeDeleteConfirmationModal = ({ isOpen, onClose, income, onSuccess
           </div>
           <DialogTitle className="text-center text-xl font-bold text-slate-900">Hapus Pemasukan?</DialogTitle>
           <DialogDescription className="text-center">
-            Apakah Anda yakin ingin menghapus data pemasukan ini? Tindakan ini tidak dapat dibatalkan.
+            Pemasukan ini dihapus permanen dan tidak bisa dibatalkan.
           </DialogDescription>
         </DialogHeader>
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, Wallet, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,9 +9,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
+import { clinicShifted } from '@/lib/clinicTime';
+import { isNoExpiryPackage } from '@/lib/packageValidity';
 
 const idr = (v) => `Rp ${Math.round(Number(v) || 0).toLocaleString('id-ID')}`;
-const wita = (value) => new Date(new Date(value).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+// Kunjungan reguler 1x (bukan paket): tersimpan sebagai 'REGULER' di tipe_paket.
+const isRegularVisit = (p) => (p?.label || '').trim().toUpperCase() === 'REGULER';
+const displayLabel = (p) => (isRegularVisit(p) ? 'Reguler' : p.label);
+// Tanggal bayar pembayaran di muka boleh mundur paling lama 7 hari (lihat set_prepay_paid_date).
+const PAID_DATE_MAX_BACK_DAYS = 7;
+const shiftYmd = (ymd, days) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+};
+const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 const fmtDate = (ymd) => {
   if (!ymd) return '-';
   const d = new Date(`${ymd}T00:00:00`);
@@ -33,6 +46,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
   const [payOpen, setPayOpen] = useState(false);
   const [packageLabel, setPackageLabel] = useState('');
   const [method, setMethod] = useState('');
+  const [payDate, setPayDate] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [refundOpen, setRefundOpen] = useState(false);
@@ -61,7 +75,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           supabase.from('operational_options')
             .select('id, label, session_count, validity_days, price, is_homecare')
             .eq('clinic_id', clinicId).eq('category', 'tipe_paket').eq('is_active', true)
-            .gt('session_count', 1).order('session_count'),
+            .gte('session_count', 1).order('session_count'),
           supabase.from('operational_options')
             .select('id, label')
             .eq('clinic_id', clinicId).eq('category', 'payment_method').eq('is_active', true),
@@ -78,9 +92,10 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
 
   const eligible = useMemo(() => packages.filter((p) => {
     if (p.price == null) return false;
+    if (isRegularVisit(p)) return true;
     if (p.is_homecare) return !!appointment?.is_homecare;
     return /\sRU$/i.test(p.label || '');
-  }), [packages, appointment?.is_homecare]);
+  }).sort((a, b) => Number(isRegularVisit(a)) - Number(isRegularVisit(b))), [packages, appointment?.is_homecare]);
 
   const selected = eligible.find((p) => p.label === packageLabel) || null;
 
@@ -96,13 +111,28 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
     if (!selected || !method) return;
     setSaving(true);
     try {
-      const { error } = await supabase.rpc('prepay_package', {
-        p_appointment_id: appointment.id,
-        p_package_label: selected.label,
-        p_payment_method: method,
-      });
+      const regular = isRegularVisit(selected);
+      const { data, error } = regular
+        ? await supabase.rpc('prepay_regular_visit', {
+          p_appointment_id: appointment.id,
+          p_payment_method: method,
+        })
+        : await supabase.rpc('prepay_package', {
+          p_appointment_id: appointment.id,
+          p_package_label: selected.label,
+          p_payment_method: method,
+        });
       if (error) throw error;
-      toast({ title: 'Pembayaran di muka tercatat', description: `${selected.label} · ${idr(selected.price)}. Invoice terbit hari ini; sesi terhitung pada hari terapi.` });
+      if (payDate && payDate !== today && data?.recap_id) {
+        const { error: dateErr } = await supabase.rpc('set_prepay_paid_date', {
+          p_recap_id: data.recap_id,
+          p_paid_date: payDate,
+        });
+        if (dateErr) {
+          toast({ variant: 'destructive', title: 'Pembayaran tercatat, tanggal bayar belum diubah', description: dateErr.message });
+        }
+      }
+      toast({ title: 'Pembayaran di muka tercatat', description: `${displayLabel(selected)} · ${idr(selected.price)}. Invoice terbit hari ini; ${regular ? 'nominal dikunci' : 'sesi terhitung pada hari terapi'}.` });
       setPayOpen(false);
       setPackageLabel('');
       setMethod('');
@@ -128,7 +158,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
         p_cancel_appointment: true,
       });
       if (error) throw error;
-      toast({ title: 'Refund dicatat', description: `${idr(recap.amount)} dikembalikan penuh. Paket dibatalkan dan appointment dibatalkan.` });
+      toast({ title: 'Refund dicatat' });
       setRefundOpen(false);
       setReason('');
       await load();
@@ -150,11 +180,12 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
       {prepaid ? (
         <>
           <p className="text-sm text-emerald-900">
-            {recap.package_type} · <strong>{idr(recap.amount)}</strong> ({recap.payment_method}) · dibayar {fmtDate(wita(recap.invoice_created_at || recap.prepaid_at))}
+            {isRegularVisit(recap) ? 'Reguler (1 sesi)' : recap.package_type} · <strong>{idr(recap.amount)}</strong> ({recap.payment_method}) · dibayar {fmtDate(wita(recap.invoice_created_at || recap.prepaid_at))}
             {recap.receipt_number ? ` · ${recap.receipt_number}` : ''}
           </p>
           <p className="text-xs text-emerald-800">
-            Sesi terhitung terpakai pada hari terapi ({fmtDate(recap.recap_date)}). Masa berlaku paket dihitung dari sesi pertama.
+            Terapi {fmtDate(recap.recap_date)}{' '}
+            <InfoTip>{isRegularVisit(recap) ? 'Kunjungan reguler, bukan paket.' : 'Terhitung pada hari terapi. Masa berlaku mulai sesi pertama.'}</InfoTip>
           </p>
           {isOwner && !started && (
             <Button type="button" variant="outline" size="sm" onClick={() => setRefundOpen(true)}>
@@ -162,15 +193,15 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
             </Button>
           )}
           {!isOwner && !started && (
-            <p className="text-xs text-emerald-800">Pembatalan/refund hanya dapat dilakukan owner.</p>
+            <p className="text-xs text-emerald-800">Refund hanya oleh owner.</p>
           )}
         </>
       ) : (
         <>
           <p className="text-xs text-emerald-800">
-            Pasien membayar paket sebelum terapi. Invoice terbit hari ini; kuota sesi baru terpotong pada hari terapi.
+            Invoice terbit hari ini. Kuota sesi terpotong pada hari terapi.
           </p>
-          <Button type="button" size="sm" onClick={() => setPayOpen(true)}>
+          <Button type="button" size="sm" onClick={() => { setPayDate(today); setPayOpen(true); }}>
             Bayar di muka
           </Button>
         </>
@@ -191,7 +222,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
                 <SelectTrigger><SelectValue placeholder="Pilih paket" /></SelectTrigger>
                 <SelectContent>
                   {eligible.map((p) => (
-                    <SelectItem key={p.id} value={p.label}>{p.label} ({p.session_count} sesi) · {idr(p.price)}</SelectItem>
+                    <SelectItem key={p.id} value={p.label}>{displayLabel(p)} ({p.session_count} sesi) · {idr(p.price)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -207,9 +238,23 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1">
+              <Label>Tgl pembayaran</Label>
+              <input
+                type="date"
+                value={payDate}
+                min={shiftYmd(today, -PAID_DATE_MAX_BACK_DAYS)}
+                max={today}
+                onChange={(e) => setPayDate(e.target.value)}
+                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              />
+              <p className="text-xs text-slate-500">Paling lama {PAID_DATE_MAX_BACK_DAYS} hari sebelum hari ini.</p>
+            </div>
             {selected && (
               <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-700">
-                Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · berlaku {selected.validity_days} hari sejak sesi pertama. Paket tidak bisa diberi diskon.
+                {isRegularVisit(selected)
+                  ? <>Total <strong>{idr(selected.price)}</strong> · kunjungan reguler 1x. Nominal tetap, tidak ikut diagnosa saat terapi.</>
+                  : <>Total <strong>{idr(selected.price)}</strong> · {selected.session_count} sesi · {isNoExpiryPackage(selected.label) ? 'tanpa masa berlaku' : `berlaku ${selected.validity_days} hari sejak sesi pertama`}. Paket tidak bisa diberi diskon.</>}
               </p>
             )}
           </div>
@@ -228,7 +273,7 @@ const PrepayPackagePanel = ({ appointment, onChanged }) => {
           <DialogHeader>
             <DialogTitle>Refund penuh</DialogTitle>
             <DialogDescription>
-              {recap ? `${idr(recap.amount)} dikembalikan penuh. Paket dan appointment ini dibatalkan, recap berbayar dihapus, dan tercatat di log refund.` : ''}
+              {recap ? `${idr(recap.amount)} dikembalikan penuh. Paket, appointment, dan recap berbayar dibatalkan.` : ''}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1">

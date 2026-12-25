@@ -1,3 +1,5 @@
+import { confirmAction } from '@/lib/confirmAction';
+import { beriTahu } from '@/lib/beriTahu';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { generateSchedule } from '@/lib/rotasiScheduler';
@@ -193,7 +195,7 @@ const RotasiDailySchedule = () => {
         setHistoryModal({ patientId, patientName: patient?.name || '', existingHistoryIds: recentHistory.map((r) => r.id) });
       }
     } else {
-      window.alert('Gagal menambah pasien: ' + error.message);
+      beriTahu('Gagal menambah pasien: ' + error.message);
     }
   };
 
@@ -291,7 +293,7 @@ const RotasiDailySchedule = () => {
 
   const handleCancelPatient = async () => {
     if (!cancelModal) return;
-    if (!window.confirm(`Batalkan kunjungan ${cancelModal.patientName} dari jadwal ini? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (!(await confirmAction(`Batalkan kunjungan ${cancelModal.patientName} dari jadwal ini? Tindakan ini tidak bisa dibatalkan.`))) return;
     setCancelSaving(true);
     try {
       const cancelledSlotId = dailySlotMap[cancelModal.patientId] || null;
@@ -380,7 +382,7 @@ const RotasiDailySchedule = () => {
         });
       }
     } catch (err) {
-      window.alert('Gagal membatalkan: ' + err.message);
+      beriTahu('Gagal membatalkan: ' + err.message);
     }
     setCancelSaving(false);
   };
@@ -390,7 +392,7 @@ const RotasiDailySchedule = () => {
   const handleRebalanceSlot = async (rowsInSlot, emptyTherapistId) => {
     const candidates = rowsInSlot.filter((r) => r.therapist_id !== emptyTherapistId);
     if (candidates.length === 0) {
-      window.alert('Tidak ada pasien lain di slot ini yang bisa dipindahkan.');
+      beriTahu('Tidak ada pasien lain di slot ini yang bisa dipindahkan.');
       return;
     }
 
@@ -429,10 +431,10 @@ const RotasiDailySchedule = () => {
     const toName = therapistMap2[emptyTherapistId]?.name || '-';
     const patientName = patientMap[chosen.patient_id]?.name || '-';
 
-    if (!window.confirm(
+    if (!(await confirmAction(
       `Pindahkan ${patientName} dari ${fromName} ke ${toName} di slot ini?` +
-      (violatesRule1 ? '\n\n⚠️ Semua kandidat di slot ini pernah ditangani terapis tujuan pada kunjungan terakhirnya — tetap lanjutkan?' : '')
-    )) return;
+      (violatesRule1 ? '\n\nTerapis tujuan menangani pasien ini pada kunjungan terakhir.' : '')
+    ))) return;
 
     const { error } = await supabase
       .from('rotasi_schedule')
@@ -442,7 +444,7 @@ const RotasiDailySchedule = () => {
       setSchedule((prev) => prev.map((s) => (s.id === chosen.id ? { ...s, therapist_id: emptyTherapistId, constraint_violated: violatesRule1 } : s)));
       setMessage({ type: 'success', text: `${patientName} berhasil dipindahkan dari ${fromName} ke ${toName}.` });
     } else {
-      window.alert('Gagal memindahkan: ' + error.message);
+      beriTahu('Gagal memindahkan: ' + error.message);
     }
   };
 
@@ -455,7 +457,7 @@ const RotasiDailySchedule = () => {
     if (!error) {
       setDailySlotMap((prev) => ({ ...prev, [patientId]: newSlotId || null }));
     } else {
-      window.alert('Gagal memindahkan slot: ' + error.message);
+      beriTahu('Gagal memindahkan slot: ' + error.message);
     }
   };
 
@@ -500,7 +502,7 @@ const RotasiDailySchedule = () => {
       } : null).filter(Boolean);
       if (filled.length > 0) {
         const { error } = await supabase.from('rotasi_schedule').insert(filled);
-        if (error) window.alert('Gagal menyimpan riwayat: ' + error.message);
+        if (error) beriTahu('Gagal menyimpan riwayat: ' + error.message);
       }
     }
 
@@ -679,7 +681,7 @@ const RotasiDailySchedule = () => {
       setConfirmed(true);
       setMessage({ type: 'success', text: 'Jadwal berhasil dikonfirmasi dan masuk ke Riwayat.' });
     } else {
-      window.alert('Gagal konfirmasi: ' + error.message);
+      beriTahu('Gagal konfirmasi: ' + error.message);
     }
     setConfirming(false);
   };
@@ -715,7 +717,7 @@ const RotasiDailySchedule = () => {
       <RotasiPwaStyles />
       <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Jadwal Harian</h1>
       <p style={{ color: '#64748b', marginTop: 0, marginBottom: 24 }}>
-        Input pasien yang datang hari ini, lalu sistem otomatis membagi ke terapis.
+        Pasien dibagi ke terapis otomatis.
       </p>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
@@ -746,9 +748,6 @@ const RotasiDailySchedule = () => {
             {dailyListIds.length} pasien terdaftar
           </span>
         </div>
-        <p style={{ color: '#94a3b8', fontSize: 12.5, marginTop: 2, marginBottom: 20 }}>
-          Pilih slot dan pasien, sistem otomatis menempatkannya ke kartu slot yang sesuai.
-        </p>
 
         <div
           style={{
@@ -762,8 +761,8 @@ const RotasiDailySchedule = () => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
             <span style={{ fontSize: 12.5, fontWeight: 700, color: selectedSlotId ? '#1d4ed8' : '#94a3b8' }}>
               {selectedSlotId
-                ? `Menambahkan pasien ke: ${globalSlots.find((s) => s.id === selectedSlotId)?.label || ''}`
-                : '↑ Klik salah satu kartu slot di bawah untuk mulai menambahkan pasien'}
+                ? `Menambahkan ke: ${globalSlots.find((s) => s.id === selectedSlotId)?.label || ''}`
+                : 'Pilih kartu slot dulu'}
             </span>
             {selectedSlotId && (
               <button
@@ -787,7 +786,7 @@ const RotasiDailySchedule = () => {
                 }}
                 onFocus={() => setShowPatientSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowPatientSuggestions(false), 150)}
-                placeholder={selectedSlotId ? 'Ketik nama pasien, klik untuk langsung menambahkan...' : 'Ketik nama pasien untuk mencari...'}
+                placeholder={selectedSlotId ? 'Cari nama, lalu klik' : 'Cari nama pasien'}
                 style={{
                   width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10,
                   border: '1px solid #dbe2ee', fontSize: 13.5, background: '#fff',
@@ -840,7 +839,7 @@ const RotasiDailySchedule = () => {
 
         {globalSlots.length === 0 ? (
           <p style={{ color: '#94a3b8', fontSize: 13 }}>
-            Belum ada slot global untuk tanggal ini. Tambahkan di menu Setup &gt; Slot Global.
+            Belum ada slot. Tambahkan di Setup &gt; Slot Global.
           </p>
         ) : (
           <div
@@ -998,7 +997,7 @@ const RotasiDailySchedule = () => {
       {loading ? (
         <p>Memuat...</p>
       ) : schedule.length === 0 ? (
-        <p style={{ color: '#94a3b8' }}>Belum ada jadwal untuk tanggal ini. Klik "Generate Jadwal Otomatis" di atas.</p>
+        <p style={{ color: '#94a3b8' }}>Belum ada jadwal.</p>
       ) : (
         <div>
           {/* Banner konfirmasi */}
@@ -1024,7 +1023,7 @@ const RotasiDailySchedule = () => {
                 <span style={{ fontSize: 20 }}>⏳</span>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 13, color: '#92400e' }}>Jadwal belum dikonfirmasi</div>
-                  <div style={{ fontSize: 12, color: '#b45309' }}>Pastikan pembagian terapis sudah benar, lalu klik Konfirmasi untuk menyimpan ke Riwayat.</div>
+                  <div style={{ fontSize: 12, color: '#b45309' }}>Periksa pembagian, lalu Konfirmasi.</div>
                 </div>
               </div>
               <button
@@ -1043,7 +1042,7 @@ const RotasiDailySchedule = () => {
 
           {violatedCount > 0 && (
             <div style={{ background: '#fef3c7', border: '1px solid #fde68a', color: '#92400e', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 13 }}>
-              ⚠️ {violatedCount} pasien terpaksa mendapat terapis yang sama dengan kunjungan sebelumnya (tidak ada opsi lain yang memungkinkan pada hari ini).
+              {violatedCount} pasien terpaksa mendapat terapis yang sama.
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1072,7 +1071,7 @@ const RotasiDailySchedule = () => {
                             <div
                               onClick={() => openHistoryView(row.patient_id, patientMap[row.patient_id]?.name || '-')}
                               style={{ fontSize: 14, fontWeight: 600, cursor: 'pointer', textDecoration: 'underline dotted', textUnderlineOffset: 3 }}
-                              title="Klik untuk lihat riwayat 3 sesi terakhir"
+                              title="Lihat 3 sesi terakhir"
                             >
                               {patientMap[row.patient_id]?.name || '-'}
                               {row.constraint_violated && <span style={{ marginLeft: 6 }}>⚠️</span>}
@@ -1095,7 +1094,7 @@ const RotasiDailySchedule = () => {
                         ) : confirmed && rows.length > 0 ? (
                           <button
                             onClick={() => handleRebalanceSlot(rows, th.id)}
-                            title="Pindahkan salah satu pasien dari terapis lain di slot ini ke sini"
+                            title="Pindahkan pasien ke sini"
                             style={{
                               fontSize: 11, border: 'none', background: 'none', color: '#2563eb',
                               cursor: 'pointer', fontWeight: 700, padding: 0, textAlign: 'left',
@@ -1198,7 +1197,7 @@ const RotasiDailySchedule = () => {
               Konfirmasi Jadwal {new Date(date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}?
             </h2>
             <p style={{ fontSize: 13.5, color: '#64748b', margin: '0 0 24px', lineHeight: 1.6 }}>
-              Setelah dikonfirmasi, jadwal ini akan masuk ke <strong>Riwayat</strong> dan tidak bisa digenerate ulang.
+              Setelah dikonfirmasi, jadwal tidak bisa dibuat ulang.
             </p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button
@@ -1241,7 +1240,7 @@ const RotasiDailySchedule = () => {
           }}>
             <h2 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 6px' }}>Riwayat Terapis Sebelumnya</h2>
             <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 20px' }}>
-              <strong>{historyModal.patientName}</strong> belum punya riwayat. Isi terapis yang pernah menangani sebelumnya (opsional, maks 3 sesi terakhir).
+              <strong>{historyModal.patientName}</strong> belum punya riwayat. Isi terapis sebelumnya (opsional).
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
               {[0, 1, 2].map((i) => (

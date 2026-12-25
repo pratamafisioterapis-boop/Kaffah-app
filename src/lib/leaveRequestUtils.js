@@ -20,7 +20,7 @@ export const STATUS_META = {
 };
 
 // Jenis izin yang jadwal penggantinya tidak wajib (ditentukan peninjau).
-export const isReplacementOptionalType = (value) => value === 'organization' || value === 'event';
+export const isReplacementOptionalType = (value) => value === 'organization' || value === 'event' || value === 'annual';
 
 // Aturan hari Minggu: izin seharian di hari Minggu (apa pun alasannya) atau Minggu yang
 // bertepatan dengan libur nasional membatalkan jatah libur mingguan (Senin / Selasa) setelahnya.

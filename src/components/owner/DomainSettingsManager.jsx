@@ -9,7 +9,7 @@ import { Loader2, Globe, CheckCircle2, AlertCircle, Clock, Trash2, RefreshCw } f
 const APP_DOMAIN = 'clinara.id';
 
 const SUBDOMAIN_RE = /^[a-z0-9]([a-z0-9-]{1,61}[a-z0-9])?$/;
-const RESERVED = ['www', 'app', 'api', 'admin', 'super-admin', 'mail', 'ftp', 'clinara', 'kaffahphysio', 'staging', 'preview', 'dev', 'localhost', 'assets', 'cdn'];
+const RESERVED = ['www', 'app', 'api', 'admin', 'super-admin', 'mail', 'ftp', 'clinara', 'kaffahphysio', 'staging', 'preview', 'dev', 'localhost', 'assets', 'cdn', 'inbox'];
 
 const STATUS_BADGE = {
   none: { label: 'Belum terhubung', icon: Globe, className: 'text-slate-500 bg-slate-100' },
@@ -95,7 +95,7 @@ const DomainSettingsManager = () => {
     }
     setVerification(result.verification);
     setDomainInput('');
-    toast({ title: 'Domain ditambahkan', description: 'Ikuti instruksi DNS di bawah, lalu klik "Cek Status".' });
+    toast({ title: 'Domain ditambahkan. Ikuti langkah DNS di bawah.' });
     fetchClinic();
   };
 
@@ -108,8 +108,7 @@ const DomainSettingsManager = () => {
       return;
     }
     toast({
-      title: result.status === 'verified' ? 'Domain terverifikasi!' : 'Masih menunggu',
-      description: result.status === 'verified' ? 'Domain kustom Anda sudah aktif.' : 'DNS belum terdeteksi benar. Cek kembali beberapa menit lagi.',
+      title: result.status === 'verified' ? 'Domain aktif' : 'DNS belum terdeteksi. Cek lagi nanti.',
     });
     fetchClinic();
   };
@@ -140,11 +139,11 @@ const DomainSettingsManager = () => {
       <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden">
         <div className="p-6 border-b border-slate-100 bg-slate-50/50">
           <h2 className="text-lg font-semibold text-slate-800">Subdomain Klinik</h2>
-          <p className="text-sm text-slate-500">Alamat website gratis untuk klinik Anda di bawah {APP_DOMAIN}.</p>
+          <p className="text-sm text-slate-500">Alamat gratis di bawah {APP_DOMAIN}.</p>
         </div>
         <div className="p-6 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
           <div className="flex items-center flex-1 w-full border border-slate-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-app-accent-bright">
-            <Input
+            <Input aria-label="Subdomain"
               value={subdomain}
               onChange={(e) => setSubdomain(e.target.value.toLowerCase())}
               placeholder="nama-klinik-anda"
@@ -164,7 +163,7 @@ const DomainSettingsManager = () => {
         <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between flex-wrap gap-2">
           <div>
             <h2 className="text-lg font-semibold text-slate-800">Domain Sendiri (Custom Domain)</h2>
-            <p className="text-sm text-slate-500">Hubungkan domain milik klinik Anda sendiri, misal kliniksehat.com.</p>
+            <p className="text-sm text-slate-500">Mis. kliniksehat.com</p>
           </div>
           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${badge.className}`}>
             <BadgeIcon className="w-3.5 h-3.5" /> {badge.label}
@@ -174,7 +173,7 @@ const DomainSettingsManager = () => {
         <div className="p-6 space-y-4">
           {!clinic.custom_domain ? (
             <div className="flex flex-col sm:flex-row gap-3">
-              <Input
+              <Input aria-label="Domain"
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 placeholder="kliniksehat.com"
@@ -203,8 +202,8 @@ const DomainSettingsManager = () => {
 
               {clinic.custom_domain_status !== 'verified' && (
                 <div className="text-sm text-amber-900 bg-amber-50 border border-amber-100 rounded-app-sm p-4 space-y-2">
-                  <p className="font-medium text-amber-800">Selesaikan setup DNS di penyedia domain Anda:</p>
-                  <p>Tambahkan record berikut, lalu klik "Cek Status" (proses propagasi DNS bisa memakan waktu beberapa menit hingga beberapa jam):</p>
+                  <p className="font-medium text-amber-800">Atur DNS di penyedia domain Anda:</p>
+                  <p>Tambahkan record ini, lalu klik "Cek Status". Bisa butuh beberapa jam.</p>
                   {verification && verification.length > 0 ? (
                     <ul className="list-disc list-inside space-y-1 font-mono text-xs">
                       {verification.map((v, i) => (
@@ -214,7 +213,7 @@ const DomainSettingsManager = () => {
                   ) : (
                     <ul className="list-disc list-inside space-y-1 font-mono text-xs">
                       <li>Domain root (contoh.com): A → 76.76.21.21</li>
-                      <li>Subdomain (www.contoh.com): CNAME → cname.vercel-dns.com</li>
+                      <li>Subdomain: CNAME → cname.vercel-dns.com</li>
                     </ul>
                   )}
                 </div>

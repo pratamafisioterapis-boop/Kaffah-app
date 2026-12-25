@@ -1,11 +1,13 @@
 import { format, isSameDay } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { calculateDayNameIndonesia } from './whatsappService';
+import { KAFFAH_CLINIC_ID } from './clinicIds';
+import { barisJam, blokTerapis } from './jadwalRingkas';
 
-// Batas maksimal jam yang ditampilkan ke pasien.
-// Kalau jam kosong sebenarnya lebih banyak dari ini, kita cuma tampilkan
-// sebagian yang disebar (pagi/siang/sore) supaya tidak kelihatan sepi.
-const MAX_SHOWN_SLOTS = 4;
+// Semua jam kosong ditampilkan apa adanya. Hanya kalau jumlahnya sangat banyak
+// (lebih dari batas ini), kita tampilkan sebagian yang disebar (pagi/siang/sore)
+// supaya pesan tidak terlalu panjang.
+const MAX_SHOWN_SLOTS = 8;
 
 // Jangan tawarkan jam kosong yang sudah/hampir lewat — hanya berlaku kalau
 // `date` yang diminta adalah hari ini.
@@ -61,7 +63,7 @@ export const getTherapistSlotSummary = (allSlots = [], maxShown = MAX_SHOWN_SLOT
   };
 };
 
-export const generateBookingAvailabilityMessage = ({ clinicName, date, therapistSummaries }) => {
+export const generateBookingAvailabilityMessage = ({ clinicId, clinicName, date, therapistSummaries }) => {
   const hari = calculateDayNameIndonesia(date);
   const tanggal = format(new Date(date), 'dd MMMM yyyy', { locale: idLocale });
 
@@ -76,6 +78,10 @@ export const generateBookingAvailabilityMessage = ({ clinicName, date, therapist
   let body = `Berikut jadwal yang tersedia untuk hari ${hari}, ${tanggal}:\n\n`;
 
   activeSummaries.forEach(({ name, summary }) => {
+    if (clinicId === KAFFAH_CLINIC_ID) {
+      body += `${blokTerapis(name, summary.shownSlots.map(s => s.slot_start_time))}\n\n`;
+      return;
+    }
     body += `*${name}*\n`;
     body += summary.shownSlots
       .map(s => `🕒 ${s.slot_start_time.slice(0, 5)}`)
@@ -112,7 +118,7 @@ export const getGlobalSlotSummary = (allSlotLists = [], maxShown = MAX_SHOWN_SLO
   };
 };
 
-export const generateGlobalAvailabilityMessage = ({ clinicName, date, globalSummary }) => {
+export const generateGlobalAvailabilityMessage = ({ clinicId, clinicName, date, globalSummary }) => {
   const hari = calculateDayNameIndonesia(date);
   const tanggal = format(new Date(date), 'dd MMMM yyyy', { locale: idLocale });
 
@@ -122,9 +128,11 @@ export const generateGlobalAvailabilityMessage = ({ clinicName, date, globalSumm
 
   let body = `Berikut jadwal yang tersedia untuk hari ${hari}, ${tanggal}:\n\n`;
 
-  body += globalSummary.shownSlots
-    .map(s => `🕒 ${s.slot_start_time.slice(0, 5)}`)
-    .join('\n');
+  body += clinicId === KAFFAH_CLINIC_ID
+    ? barisJam(globalSummary.shownSlots.map(s => s.slot_start_time))
+    : globalSummary.shownSlots
+      .map(s => `🕒 ${s.slot_start_time.slice(0, 5)}`)
+      .join('\n');
 
   body += `\n\n${clinicName || ''}`;
 

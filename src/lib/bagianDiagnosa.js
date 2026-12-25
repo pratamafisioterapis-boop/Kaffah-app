@@ -1,0 +1,179 @@
+// Diagnosa umum yang tidak menyebut bagian tubuhnya: terapis memilih sendi, area otot, atau tulang dan sisinya di SOAP.
+// Tersimpan di medical_records.diagnosis_region: { '<kunci diagnosa>': [{ bagian, sisi }] }.
+// Latihan dan saran per bagian: baris '<kunci diagnosa> <id bagian>' di diagnosis_exercise_plans dan diagnosis_education.
+
+// nama: untuk pasien; klinis: istilah di SOAP bila berbeda; gerak: baris ukur ROM; tengah: tanpa sisi; umum: memakai baris diagnosanya sendiri.
+const SENDI = [
+  { id: 'leher', nama: 'leher', tengah: true, gerak: ['Fleksi servikal', 'Ekstensi servikal', 'Lateral fleksi servikal kanan', 'Lateral fleksi servikal kiri', 'Rotasi servikal kanan', 'Rotasi servikal kiri'] },
+  { id: 'bahu', nama: 'bahu', gerak: ['Fleksi bahu', 'Abduksi bahu', 'Eksorotasi bahu', 'Endorotasi bahu'] },
+  { id: 'siku', nama: 'siku', gerak: ['Fleksi siku', 'Ekstensi siku', 'Pronasi siku', 'Supinasi siku'] },
+  { id: 'pergelangan-tangan', nama: 'pergelangan tangan', gerak: ['Fleksi pergelangan tangan', 'Ekstensi pergelangan tangan'] },
+  { id: 'jari-tangan', nama: 'jari tangan', gerak: ['Fleksi jari tangan', 'Ekstensi jari tangan'] },
+  { id: 'punggung-atas', nama: 'punggung atas', tengah: true, gerak: ['Ekstensi torakal', 'Rotasi torakal kanan', 'Rotasi torakal kiri'] },
+  { id: 'pinggang', nama: 'pinggang', tengah: true, gerak: ['Fleksi lumbal', 'Ekstensi lumbal', 'Lateral fleksi lumbal kanan', 'Lateral fleksi lumbal kiri'] },
+  { id: 'panggul', nama: 'panggul', klinis: 'hip', gerak: ['Fleksi hip', 'Ekstensi hip', 'Abduksi hip', 'Endorotasi hip'] },
+  { id: 'lutut', nama: 'lutut', gerak: ['Fleksi lutut', 'Ekstensi lutut'] },
+  { id: 'pergelangan-kaki', nama: 'pergelangan kaki', gerak: ['Dorsofleksi pergelangan kaki', 'Plantarfleksi pergelangan kaki'] },
+  { id: 'jari-kaki', nama: 'jari kaki', gerak: ['Fleksi jari kaki', 'Ekstensi jari kaki'] },
+];
+
+// gerakTengah: gerakan tulang belakang, tidak diulang per sisi.
+const OTOT = [
+  { id: 'leher-pundak', nama: 'leher/pundak', gerakTengah: ['Fleksi servikal', 'Lateral fleksi servikal kanan', 'Lateral fleksi servikal kiri', 'Rotasi servikal kanan', 'Rotasi servikal kiri'] },
+  { id: 'bahu', nama: 'bahu', gerak: ['Fleksi bahu', 'Abduksi bahu', 'Eksorotasi bahu', 'Endorotasi bahu'] },
+  { id: 'lengan-atas', nama: 'lengan atas', gerak: ['Fleksi siku', 'Ekstensi siku'] },
+  { id: 'lengan-bawah', nama: 'lengan bawah', gerak: ['Fleksi pergelangan tangan', 'Ekstensi pergelangan tangan'] },
+  { id: 'dada', nama: 'dada', gerak: ['Abduksi bahu', 'Eksorotasi bahu'] },
+  { id: 'punggung-atas', nama: 'punggung atas', gerakTengah: ['Ekstensi torakal', 'Rotasi torakal kanan', 'Rotasi torakal kiri'] },
+  { id: 'punggung-bawah', nama: 'punggung bawah', gerakTengah: ['Fleksi lumbal', 'Ekstensi lumbal', 'Lateral fleksi lumbal kanan', 'Lateral fleksi lumbal kiri'] },
+  { id: 'bokong', nama: 'bokong', gerak: ['Fleksi hip', 'Endorotasi hip'] },
+  { id: 'paha-depan', nama: 'paha depan', gerak: ['Fleksi lutut', 'Ekstensi hip'] },
+  { id: 'paha-belakang', nama: 'paha belakang', gerak: ['Ekstensi lutut', 'Fleksi hip'] },
+  { id: 'paha-dalam', nama: 'paha dalam', gerak: ['Abduksi hip'] },
+  { id: 'betis', nama: 'betis', gerak: ['Dorsofleksi pergelangan kaki'] },
+  { id: 'telapak-kaki', nama: 'telapak kaki', gerak: ['Dorsofleksi pergelangan kaki', 'Ekstensi jari kaki'] },
+];
+// otot: kelompok otot yang diukur kekuatannya. Tombolnya memakai istilah klinis, PDF pasien memakai `nama`.
+const BAHU = ['Fleksi bahu', 'Abduksi bahu', 'Eksorotasi bahu'];
+const TANGAN = ['Fleksi pergelangan tangan', 'Ekstensi pergelangan tangan'];
+const LENGAN = ['Fleksi siku', 'Ekstensi siku', 'Pronasi siku', 'Supinasi siku', ...TANGAN];
+const PANGGUL = ['Fleksi hip', 'Ekstensi hip', 'Abduksi hip'];
+const LUTUT = ['Fleksi lutut', 'Ekstensi lutut'];
+const ANKLE = ['Dorsofleksi pergelangan kaki', 'Plantarfleksi pergelangan kaki'];
+const TULANG = [
+  { id: 'klavikula', nama: 'tulang selangka', klinis: 'klavikula', gerak: BAHU, otot: ['bahu'] },
+  { id: 'skapula', nama: 'tulang belikat', klinis: 'skapula', gerak: BAHU, otot: ['bahu'] },
+  { id: 'humerus', nama: 'tulang lengan atas', klinis: 'humerus', gerak: [...BAHU, 'Fleksi siku', 'Ekstensi siku'], otot: ['bahu', 'lengan atas'] },
+  { id: 'radius', nama: 'tulang pengumpil', klinis: 'radius', gerak: LENGAN, otot: ['lengan bawah', 'genggam'] },
+  { id: 'ulna', nama: 'tulang hasta', klinis: 'ulna', gerak: LENGAN, otot: ['lengan bawah', 'genggam'] },
+  { id: 'radius-distal', nama: 'pergelangan tangan', klinis: 'radius distal', gerak: ['Pronasi siku', 'Supinasi siku', ...TANGAN], otot: ['lengan bawah', 'genggam'] },
+  { id: 'karpal', nama: 'tulang pergelangan tangan', klinis: 'karpal', gerak: TANGAN, otot: ['lengan bawah', 'genggam'] },
+  { id: 'jari-tangan', nama: 'tulang tangan', klinis: 'metakarpal/jari tangan', gerak: ['Fleksi jari tangan', 'Ekstensi jari tangan', ...TANGAN], otot: ['genggam'] },
+  { id: 'iga', nama: 'tulang rusuk', klinis: 'iga', gerakTengah: ['Rotasi torakal kanan', 'Rotasi torakal kiri'] },
+  { id: 'vertebra-torakal', nama: 'tulang punggung', klinis: 'vertebra torakal', tengah: true, gerak: ['Ekstensi torakal'] },
+  { id: 'vertebra-lumbal', nama: 'tulang pinggang', klinis: 'vertebra lumbal', tengah: true, gerak: ['Ekstensi lumbal'], otot: ['tungkai'] },
+  { id: 'pelvis', nama: 'tulang panggul', klinis: 'pelvis', gerak: PANGGUL, otot: ['panggul', 'paha depan'] },
+  { id: 'kolum-femur', nama: 'leher tulang paha', klinis: 'kolum femur', gerak: PANGGUL, otot: ['panggul', 'paha depan'] },
+  { id: 'femur', nama: 'tulang paha', klinis: 'femur', gerak: [...PANGGUL, ...LUTUT], otot: ['panggul', 'paha depan'] },
+  { id: 'patella', nama: 'tempurung lutut', klinis: 'patella', gerak: LUTUT, otot: ['paha depan'] },
+  { id: 'tibia-fibula', nama: 'tulang tungkai bawah', klinis: 'tibia/fibula', gerak: [...LUTUT, ...ANKLE], otot: ['paha depan', 'betis'] },
+  { id: 'pergelangan-kaki', nama: 'pergelangan kaki', gerak: ANKLE, otot: ['betis'] },
+  { id: 'kalkaneus', nama: 'tulang tumit', klinis: 'kalkaneus', gerak: ANKLE, otot: ['betis'] },
+  { id: 'metatarsal', nama: 'tulang telapak kaki', klinis: 'metatarsal/jari kaki', gerak: [...ANKLE, 'Fleksi jari kaki', 'Ekstensi jari kaki'], otot: ['betis'] },
+  // lain: tempatnya diketik terapis di template; nama diagnosanya tetap umum.
+  { id: 'lainnya', nama: 'lainnya', tengah: true, umum: true, lain: true },
+];
+const SELURUH = { id: 'seluruh-tubuh', nama: 'seluruh tubuh', tengah: true, umum: true };
+
+const DIAGNOSA = {
+  'joint stiffness': { judul: 'Sendi yang kaku', jenis: 'sendi', daftar: SENDI },
+  'myofascial pain syndrome': { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: OTOT },
+  myalgia: { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: [...OTOT, SELURUH] },
+  doms: { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: [...OTOT, SELURUH] },
+  fracture: { judul: 'Tulang yang patah', jenis: 'tulang', daftar: TULANG },
+  // sisiOperasi: sisinya dari Data operasi, tidak ditanyakan dua kali.
+  'post op fracture': { judul: 'Tulang yang patah', jenis: 'tulang', daftar: TULANG, sisiOperasi: true },
+};
+
+/** Diagnosa per tulang yang digantikan pilihan tulang: tetap terbaca di catatan lama, tidak ditawarkan lagi di Kaffah. */
+export const DIAGNOSA_DIGANTI = {
+  'post op fracture ulna': 'post op fracture', 'post op fracture femur': 'post op fracture', 'post op fracture humerus': 'post op fracture',
+  'fracture radius collest': 'fracture', 'fracture wrist': 'fracture', 'fraktur ulna': 'fracture', 'fracture of neck of femur': 'fracture',
+  'fracture patella': 'fracture', 'fracture metatarsal': 'fracture', 'lumbar fracture': 'fracture',
+};
+
+export const SISI = [['kanan', 'Kanan'], ['kiri', 'Kiri'], ['keduanya', 'Keduanya']];
+
+export const kunciDiagnosa = (label) => String(label || '').trim().toLowerCase();
+/** { judul, jenis, daftar } bila diagnosanya perlu pilihan bagian tubuh, selain itu undefined. */
+export const infoBagian = (label) => DIAGNOSA[kunciDiagnosa(label)];
+export const namaTombol = (jenis, s) => (jenis === 'tulang' && s.klinis) || s.nama;
+
+const info = (kunci, id) => DIAGNOSA[kunci]?.daftar.find((s) => s.id === id);
+
+/** Bagian yang dipilih untuk satu diagnosa. Baris lama menyimpan id-nya sebagai `sendi`. */
+export const bagianDari = (region, label) => {
+  const kunci = kunciDiagnosa(label);
+  const list = DIAGNOSA[kunci] && region?.[kunci];
+  return Array.isArray(list) ? list.map((x) => ({ bagian: x?.bagian || x?.sendi, sisi: x?.sisi || null })).filter((x) => info(kunci, x.bagian)) : [];
+};
+
+const SISI_OPERASI = { right: 'kanan', left: 'kiri', bilateral: 'keduanya' };
+/** Sisi diagnosa pasca operasi mengikuti Data operasi (postop_episodes.laterality). */
+export const denganSisiOperasi = (region, laterality) => {
+  if (!region || !laterality) return region;
+  return Object.fromEntries(Object.entries(region).map(([kunci, list]) => [kunci, DIAGNOSA[kunci]?.sisiOperasi && Array.isArray(list)
+    ? list.map((x) => ({ ...x, sisi: info(kunci, x.bagian)?.tengah ? null : SISI_OPERASI[laterality] || null })) : list]));
+};
+
+/** null bila lengkap, 'bagian' atau 'sisi' bila masih ada yang kosong. */
+export const bagianKurang = (region, label) => {
+  if (!infoBagian(label)) return null;
+  const pilihan = bagianDari(region, label);
+  if (!pilihan.length) return 'bagian';
+  if (infoBagian(label).sisiOperasi) return null;
+  return pilihan.every((x) => info(kunciDiagnosa(label), x.bagian).tengah || x.sisi) ? null : 'sisi';
+};
+
+const sisiTeks = (sisi) => (sisi === 'keduanya' ? ' kanan dan kiri' : sisi ? ` ${sisi}` : '');
+const frasa = (s, sisi, klinis) => `${(klinis && s.klinis) || s.nama}${sisiTeks(sisi)}`;
+
+/** "Myalgia" -> "Myalgia (betis kanan)". Diagnosa lain tidak berubah. */
+export const labelDenganBagian = (label, region, { klinis = false, sisi = true } = {}) => {
+  const pilihan = bagianDari(region, label).filter((x) => !info(kunciDiagnosa(label), x.bagian).lain);
+  return pilihan.length ? `${label} (${pilihan.map((x) => frasa(info(kunciDiagnosa(label), x.bagian), sisi && x.sisi, klinis)).join(', ')})` : label;
+};
+
+/** Diagnosa untuk mencari latihan dan saran: diagnosa umum diganti baris per bagiannya. */
+export const labelPencarian = (labels, region) => [...new Set(labels.flatMap((l) => {
+  const pilihan = bagianDari(region, l);
+  const kunci = kunciDiagnosa(l);
+  return pilihan.length ? pilihan.map((x) => (info(kunci, x.bagian).umum ? l : `${kunci} ${x.bagian}`)) : [l];
+}))];
+
+const gabung = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} dan ${list[list.length - 1]}`);
+
+/** Titik-titik nama sendi atau otot di template Subjective/Objective diisi bagian yang dipilih. */
+export const templateDenganBagian = (template, region, label) => {
+  const pilihan = bagianDari(region, label).map((x) => ({ ...x, info: info(kunciDiagnosa(label), x.bagian) }));
+  if (!template || !pilihan.some((x) => !x.info.lain)) return template;
+  const tulang = infoBagian(label).jenis === 'tulang';
+  const lain = pilihan.some((x) => x.info.lain);
+  const daftarTulang = () => gabung(pilihan.map((x) => (x.info.lain ? '(.....)' : frasa(x.info, x.sisi, true))));
+  const sebut = (kata) => gabung(pilihan.map((x) => `${kata} ${frasa(x.info, x.sisi, true)}`));
+  const gerakan = [...new Set(pilihan.flatMap((x) => {
+    const sisi = x.info.tengah ? [''] : x.sisi === 'keduanya' ? [' kanan', ' kiri'] : [sisiTeks(x.sisi)];
+    return [...(x.info.gerakTengah || []), ...sisi.flatMap((sd) => (x.info.gerak || []).map((g) => `${g}${sd}`))];
+  }))];
+  const ukur = (jenis, akhir) => gerakan.map((g) => {
+    const [, gerak, bagian] = g.match(/^(Lateral fleksi|\S+) (.+)$/);
+    return `${gerak}${jenis ? ` ${jenis.toLowerCase()}` : ''} ${bagian}${akhir}`;
+  }).join('\n');
+  return template
+    .replace(/^Gerak (?:(aktif|pasif) )?sendi \(\.{3,}\)(.*)$/gim, (baris, jenis, akhir) => (gerakan.length ? ukur(jenis, akhir) + (lain ? `\n${baris}` : '') : baris))
+    .replace(/^Kekuatan otot \(\.{3,}\)(.*)$/gim, (baris, akhir) => [...new Set(pilihan.filter((x) => !x.info.umum).flatMap((x) => x.info.otot || (tulang ? [] : [x.info.nama])))].map((o) => `Kekuatan otot ${o}${akhir}`).concat(lain ? baris : []).join('\n') || baris)
+    .replace(/pada \(lokasi\.{3,}\) sisi \(kanan\/kiri\)/i, (asal) => (tulang ? `pada ${daftarTulang()}` : asal))
+    .replace(/fraktur pada \(\.{3,}\)/i, (asal) => (tulang ? `fraktur pada ${daftarTulang()}` : asal))
+    // Sudah menjadi baris per gerakan di atas.
+    .replace(/^ROM sendi proksimal dan distal dari fraktur : \(\.{3,}\)\n?/im, (asal) => (tulang && gerakan.length && !lain ? '' : asal))
+    .replace(/(?<!Kekuatan )\b(sendi|otot|area) \(\.{3,}\)(?: sisi)?(?: \(kanan\/kiri\))?/gi, (asal, kata) => (!tulang && (kata.toLowerCase() === 'sendi') === (infoBagian(label).jenis === 'sendi') ? sebut(kata) : asal));
+};
+
+/** Bagian yang masih disebut di teks SOAP tetapi tidak ada di pilihan (mis. pilihan diganti setelah template diisi). */
+export const bagianBeda = (teks, region, labels) => {
+  const pilihan = labels.flatMap((l) => bagianDari(region, l).map((x) => ({ ...x, info: info(kunciDiagnosa(l), x.bagian) })));
+  if (!pilihan.length) return [];
+  // "sendi lutut" tanpa sisi, atau satu sisi saat keduanya dipilih, bukan perbedaan.
+  const cocok = new Set(pilihan.flatMap((x) => [null, x.sisi, ...(x.sisi === 'keduanya' ? ['kanan', 'kiri'] : [])].map((sisi) => frasa(x.info, sisi, true))));
+  const jenis = new Set(labels.map((l) => infoBagian(l)?.jenis));
+  const cari = (kata, daftar, sisi) => {
+    const nama = daftar.map((s) => s.klinis || s.nama).sort((a, b) => b.length - a.length).join('|');
+    return [...String(teks || '').matchAll(new RegExp(`\\b(?:${kata}) ((?:${nama})${sisi})\\b`, 'gi'))].map((m) => m[1].toLowerCase());
+  };
+  return [...new Set([
+    ...(jenis.has('sendi') ? cari('sendi|aktif|pasif', SENDI, '(?: kanan dan kiri| kanan| kiri)?') : []),
+    // Otot tanpa sisi sering disebut di pemeriksaan biasa, jadi hanya yang menyebut sisi.
+    ...(jenis.has('otot') ? cari('otot|area', OTOT, '(?: kanan dan kiri| kanan| kiri)') : []),
+    ...(jenis.has('tulang') ? cari('fraktur pada|fungsi pada', TULANG, '(?: kanan dan kiri| kanan| kiri)?') : []),
+  ])].filter((f) => !cocok.has(f));
+};

@@ -98,7 +98,7 @@ const SuperAdminRegistrationLinks = () => {
     <>
       <PageHead
         title="Link Registrasi"
-        description="Pendaftaran terbuka di landing page dimatikan. Buat link di sini lalu kirim ke calon klinik. Setiap link hanya berlaku untuk satu kali registrasi."
+        description="Satu link untuk satu registrasi."
       />
 
       <Panel>

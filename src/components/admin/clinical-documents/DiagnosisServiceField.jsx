@@ -68,7 +68,7 @@ const DiagnosisServiceField = ({ diagnosaId, onChange, multiple = false }) => {
     } else {
       onChange({ diagnosaId: newOption.value, diagnosaLabel: newOption.label });
     }
-    toast({ title: 'Diagnosa ditambahkan', description: `"${newOption.label}" berhasil ditambahkan.` });
+    toast({ title: 'Diagnosa ditambahkan' });
     closeDialog();
   };
 
@@ -104,7 +104,7 @@ const DiagnosisServiceField = ({ diagnosaId, onChange, multiple = false }) => {
           <DialogHeader>
             <DialogTitle>Tambah Diagnosa Baru</DialogTitle>
             <DialogDescription>
-              Pilih layanan untuk diagnosa "{pendingLabel}" agar tersimpan di kategori yang tepat.
+              Pilih layanan untuk diagnosa "{pendingLabel}".
             </DialogDescription>
           </DialogHeader>
           <div className="py-2 space-y-1.5">

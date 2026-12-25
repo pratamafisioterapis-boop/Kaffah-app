@@ -61,14 +61,13 @@ const FollowUpManagementPage = () => {
 
     if (error) {
       toast({
-          title: "Error",
+          title: "Gagal",
           description: error.message,
           variant: "destructive"
       });
     } else {
       toast({
-          title: "Success",
-          description: "Data berhasil di-generate!",
+          title: 'Daftar follow-up dibuat',
       });
       fetchQueue();
     }
@@ -79,7 +78,7 @@ const FollowUpManagementPage = () => {
     const handleSendWA = (item) => {
         if (!item.phone_number) {
             toast({
-                title: "Error",
+                title: "Gagal",
                 description: "Nomor telepon tidak valid",
                 variant: "destructive"
             });
@@ -102,8 +101,7 @@ const FollowUpManagementPage = () => {
         const { success } = await markFollowUpAsCompleted(id);
         if (success) {
             toast({
-                title: "Berhasil",
-                description: "Follow up ditandai selesai",
+                title: 'Follow up ditandai selesai',
                 className: "bg-green-50 border-green-200 text-green-800"
             });
             setQueueItems(prev => prev.filter(i => i.id !== id));
@@ -117,13 +115,12 @@ const FollowUpManagementPage = () => {
     };
 
     const handleDelete = async (id) => {
-        if (!await confirmAction("Yakin ingin menghapus item ini?")) return;
+        if (!await confirmAction('Hapus item ini?')) return;
         
         const { success } = await deleteFollowUp(id);
         if (success) {
             toast({
-                title: "Terhapus",
-                description: "Item dihapus dari antrian",
+                title: 'Item dihapus dari antrian',
             });
             setQueueItems(prev => prev.filter(i => i.id !== id));
         } else {
@@ -156,7 +153,6 @@ const FollowUpManagementPage = () => {
                   <div>
                     <p className="text-xs font-bold tracking-widest text-amber-300/80 uppercase mb-1">{useAuth().clinicName || ''}</p>
                     <h2 className="text-lg sm:text-xl font-bold text-white leading-tight">Follow Up Management</h2>
-                    <p className="text-sm text-slate-500 mt-0.5">Kelola antrian pesan WhatsApp otomatis hari ini</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -186,9 +182,9 @@ const FollowUpManagementPage = () => {
                 <Info className="h-4 w-4 text-app-accent" />
                 <AlertTitle className="text-app-ink font-semibold">Automated Follow Up System</AlertTitle>
                 <AlertDescription className="text-xs mt-1 space-y-1">
-                    <p>• <strong>Auto-Triggers:</strong> Booking confirmations, daily recap follow-ups, and referral rewards (Tab Reward) are created automatically.</p>
-                    <p>• <strong>Scheduled Tasks:</strong> Therapy reminders (H-0), Package Expiry (H-7,3,1), and Birthdays are auto-generated daily at 00:00 via cron.</p>
-                    <p>• <strong>Manual Generation:</strong> Use the buttons below to manually trigger generation if auto-scheduler fails.</p>
+                    <p>Otomatis: konfirmasi booking, follow up rekap, dan reward.</p>
+                    <p>Dibuat setiap 00:00: reminder terapi, paket habis, dan ulang tahun.</p>
+                    <p>Pakai tombol di bawah bila jadwal otomatis gagal.</p>
                 </AlertDescription>
             </Alert>
 

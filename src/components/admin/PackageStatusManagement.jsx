@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
+import { Loader2, 
   Search, Filter, RefreshCw, MoreHorizontal, Edit, Trash2, 
   Eye, Download, CheckSquare, Square, AlertTriangle, 
   Calendar, CheckCircle, Clock
@@ -94,8 +94,8 @@ const PackageStatusManagement = () => {
       console.error("Error fetching package data:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "Failed to load package data."
+        title: "Gagal",
+        description: "Gagal memuat data paket."
       });
     } finally {
       setLoading(false);
@@ -180,7 +180,7 @@ const PackageStatusManagement = () => {
         if (error) throw error;
 
         toast({
-            title: "Success",
+            title: "Berhasil",
             description: `Deleted ${idsToDelete.length} package(s).`
         });
         fetchData();
@@ -188,7 +188,7 @@ const PackageStatusManagement = () => {
     } catch (error) {
         toast({
             variant: "destructive",
-            title: "Delete Failed",
+            title: "Gagal Menghapus",
             description: error.message
         });
     } finally {
@@ -209,7 +209,7 @@ const PackageStatusManagement = () => {
       if (error) throw error;
 
       toast({
-        title: "Success",
+        title: "Berhasil",
         description: `Updated status for ${selectedIds.length} package(s).`
       });
       fetchData();
@@ -218,7 +218,7 @@ const PackageStatusManagement = () => {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Update Failed",
+        title: "Gagal Memperbarui",
         description: error.message
       });
     } finally {
@@ -308,8 +308,8 @@ const PackageStatusManagement = () => {
       <div className="sm:hidden space-y-3">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-            <RefreshCw className="w-6 h-6 animate-spin mb-2" />
-            <p>Loading package data...</p>
+            <Loader2 className="w-8 h-8 animate-spin mb-2 text-app-accent" />
+            <p>Memuat data paket…</p>
           </div>
         ) : filteredPackages.length === 0 ? (
           <div className="py-16 text-center text-slate-500 italic bg-white rounded-md border">
@@ -425,8 +425,8 @@ const PackageStatusManagement = () => {
                 <TableRow>
                     <TableCell colSpan={7} className="h-32 text-center">
                         <div className="flex flex-col items-center justify-center text-slate-500">
-                            <RefreshCw className="w-6 h-6 animate-spin mb-2" />
-                            <p>Loading package data...</p>
+                            <Loader2 className="w-8 h-8 animate-spin mb-2 text-app-accent" />
+                            <p>Memuat data paket…</p>
                         </div>
                     </TableCell>
                 </TableRow>

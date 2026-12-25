@@ -72,9 +72,6 @@ const TherapistWarningLetterList = ({ therapist }) => {
           <AlertTriangle className="w-6 h-6 text-red-600" />
           Surat Peringatan
         </h2>
-        <p className="text-slate-500 mt-1">
-          Riwayat Surat Peringatan (SP) yang diterbitkan atas nama Anda.
-        </p>
       </div>
 
       <div className="bg-white p-4 rounded-app-sm border border-slate-200">

@@ -136,10 +136,10 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl md:text-2xl font-bold text-slate-900">Pesan dan Keluhan Pasien</h1>
-        <p className="text-sm text-slate-500 mt-1">Chat dan keluhan dari aplikasi pasien. Pasien menerima balasan di aplikasinya.</p>
+        <p className="text-sm text-slate-500 mt-1">Balasan Anda tampil di aplikasi pasien.</p>
       </div>
 
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="tablist">
+      <div data-kseg="" className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="tablist">
         {[['pesan', 'Pesan', MessageCircle, unreadTotal], ['keluhan', 'Keluhan', ClipboardList, newFeedback]].map(([k, label, Icon, n]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={cn('flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
@@ -154,7 +154,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
         <div className="grid gap-4 md:grid-cols-[320px_minmax(0,1fr)]">
           <div className={cn('rounded-2xl border border-slate-200 bg-white overflow-hidden', selected && 'hidden md:block')}>
             {threads.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500">Belum ada percakapan. Pesan dari pasien akan muncul di sini.</p>
+              <p className="p-6 text-sm text-slate-500">Belum ada percakapan.</p>
             ) : (
               <ul className="divide-y divide-slate-100 max-h-[560px] overflow-y-auto">
                 {threads.map((t) => (
@@ -196,7 +196,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
                 </form>
               </>
             ) : (
-              <p className="m-auto p-6 text-sm text-slate-500">Pilih percakapan di sebelah kiri.</p>
+              <p className="m-auto p-6 text-sm text-slate-500">Pilih percakapan di kiri.</p>
             )}
           </div>
         </div>

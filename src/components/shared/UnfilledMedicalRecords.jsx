@@ -143,8 +143,8 @@ const UnfilledMedicalRecords = () => {
                <Table>
                   <TableHeader>
                      <TableRow>
-                        <TableHead>Date & Time</TableHead>
-                        <TableHead>Patient Name</TableHead>
+                        <TableHead>Tanggal & Jam</TableHead>
+                        <TableHead>Nama Pasien</TableHead>
                         <TableHead>Status</TableHead>
                      </TableRow>
                   </TableHeader>

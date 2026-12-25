@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
-import { isSoapFirstActiveOn, todayWita } from '@/lib/soapFirst';
+import { isSoapFirstActiveOn, todayWita, ttvRequiredFor } from '@/lib/soapFirst';
 import { isApptOpen, slotOf } from '@/lib/soapReminder';
 import { visibleInterval } from '@/lib/visibleInterval';
 
@@ -23,7 +23,21 @@ const firstDiagnosis = (d, labels) => {
   return UUID_RE.test(first) ? '' : String(first);
 };
 
-const normalize = (r, labels, soapRecapIds) => {
+// Yang belum ada supaya SOAP tercatat selesai, disebut persis: SOAP (ditulis terapis), diagnosa, TTV (diisi admin atau terapis).
+const missingLabel = (parts) => (parts.length <= 1
+  ? (parts[0] || null)
+  : `${parts.slice(0, -1).join(', ')} dan ${parts[parts.length - 1]}`);
+
+export const missingParts = (s, settings) => {
+  if (s.soapDone) return [];
+  const parts = [];
+  if (!s.soapWritten) parts.push('SOAP');
+  if (!s.hasDiagnosis) parts.push('diagnosa');
+  if (!s.hasTtv && ttvRequiredFor(settings, s.recapRef)) parts.push('TTV');
+  return parts;
+};
+
+const normalize = (r, labels, soapRecapIds, ttvByRecap) => {
   const slot = slotOf(r.appointment);
   return {
     id: r.id,
@@ -33,10 +47,11 @@ const normalize = (r, labels, soapRecapIds) => {
     startedAt: r.start_time || null,
     endedAt: r.end_time || null,
     soapDone: !!r.soap_completed_at,
-    // SOAP sudah ditulis tapi belum tercatat selesai: sebutkan apa yang kurang (diagnosa / TTV).
-    soapMissing: r.soap_completed_at || !soapRecapIds.has(r.id)
-      ? null
-      : (diagnosisIds(r.diagnosis).length === 0 ? 'diagnosa' : 'TTV'),
+    soapWritten: soapRecapIds.has(r.id),
+    hasDiagnosis: diagnosisIds(r.diagnosis).length > 0,
+    hasTtv: ttvByRecap.has(r.id),
+    vitals: ttvByRecap.get(r.id) || null,
+    recapRef: { appointment: r.appointment, start_time: r.start_time },
     slot,
     apptOpen: isApptOpen(r.appointment?.status),
   };
@@ -57,6 +72,7 @@ export const useTherapistToday = (therapistId) => {
   const { settings, loaded: soapLoaded } = useSoapFirstSettings();
   const today = todayWita();
   const soapActive = isSoapFirstActiveOn(settings, today);
+  const ttvActive = soapActive && !!settings?.ttv_required;
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const now = useNow();
@@ -70,7 +86,7 @@ export const useTherapistToday = (therapistId) => {
         start_time, end_time, soap_completed_at,
         patients!patient_id(full_name),
         actual_patients:patients!actual_patient_id(full_name),
-        appointment:appointments!appointment_id(appointment_date, duration_minutes, status)
+        appointment:appointments!appointment_id(appointment_date, duration_minutes, status, is_homecare)
       `)
       .eq('recap_date', today)
       .eq('therapist_id', therapistId)
@@ -95,7 +111,14 @@ export const useTherapistToday = (therapistId) => {
           }
         });
       }
-      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds));
+      const ttvByRecap = new Map();
+      if (recapIds.length) {
+        const { data: vit } = await supabase.from('recap_vital_signs')
+          .select('recap_id, systolic, diastolic, pulse, spo2, respiration, temperature, weight, height, notes')
+          .in('recap_id', recapIds);
+        (vit || []).forEach((v) => ttvByRecap.set(v.recap_id, v));
+      }
+      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap));
       list.sort((a, b) => (a.slot?.start ?? Infinity) - (b.slot?.start ?? Infinity));
       setSessions(list);
     }
@@ -126,5 +149,11 @@ export const useTherapistToday = (therapistId) => {
     };
   }, [load]);
 
-  return { sessions, loading, soapActive, soapLoaded, now, today, reload: load };
+  // soapMissing: teks yang kurang, mis. "TTV", "SOAP", atau "SOAP dan TTV"; null bila tidak diketahui.
+  const withMissing = useMemo(() => sessions.map((s) => {
+    const parts = missingParts(s, settings);
+    return { ...s, soapMissingParts: parts, soapMissing: missingLabel(parts) };
+  }), [sessions, settings]);
+
+  return { sessions: withMissing, loading, soapActive, soapLoaded, ttvActive, now, today, reload: load };
 };

@@ -38,7 +38,7 @@ const ClinicTenantSitePage = () => {
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-center px-4">
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Domain belum terhubung</h1>
         <p className="text-slate-500 max-w-md">
-          Domain ini belum dihubungkan ke klinik manapun, atau proses verifikasinya belum selesai.
+          Domain ini belum terhubung ke klinik.
         </p>
       </div>
     );

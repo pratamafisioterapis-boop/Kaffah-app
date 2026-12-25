@@ -10,7 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { nextExerciseCode, summarizePrefixes, generatePrefix } from '@/lib/exerciseCodes';
 import { Panel, Pill, EmptyState } from '@/components/superadmin/ui';
 import { confirmAction } from '@/lib/confirmAction';
+import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { captureVideoFrame, posterPath } from '@/lib/videoPoster';
+import { TANPA_RINGAN, buatVideoRingan, jalurRingan } from '@/lib/videoRingan';
 
 // Super Admin menambah jenis latihan baru (kode dibuat otomatis) dan mengunggah satu video per kode latihan
 // Plan SOAP (plan_exercises). Berkas masuk ke bucket
@@ -40,7 +42,16 @@ const uploadPoster = async (id, src) => {
   if (error) throw error;
 };
 
-const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '' };
+// Versi ringan untuk portal pasien. null = tidak terbuat, pasien memakai video asli.
+const uploadRingan = async (id, berkas) => {
+  const kecil = await buatVideoRingan(berkas);
+  if (!kecil) return null;
+  const path = jalurRingan(id);
+  const { error } = await supabase.storage.from(BUCKET).upload(path, kecil, { contentType: 'video/mp4', cacheControl: '31536000' });
+  return error ? null : path;
+};
+
+const EMPTY_FORM = { mode: 'existing', prefix: '', name: '', grp: '', howTo: '', dose: '', progression: '', caution: '', exerciseType: 'isotonic' };
 const nz = (v) => (v && v.trim() ? v.trim() : null);
 const FIELD_LABEL = 'block text-sm font-medium text-slate-700 mb-1';
 
@@ -49,7 +60,7 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
   <>
     <div>
       <label htmlFor={`${idp}-name`} className={FIELD_LABEL}>Nama latihan</label>
-      <Input id={`${idp}-name`} value={form.name} onChange={onChange('name')} maxLength={120} placeholder="mis. Chin tuck (retraksi servikal)" required />
+      <Textarea rows={1} className="k-tumbuh" id={`${idp}-name`} value={form.name} onChange={onChange('name')} maxLength={120} placeholder="mis. Chin tuck (retraksi servikal)" required />
     </div>
     <div>
       <label htmlFor={`${idp}-grp`} className={FIELD_LABEL}>Kelompok</label>
@@ -60,19 +71,25 @@ const ExerciseFields = ({ form, onChange, groups, idp }) => (
       <label htmlFor={`${idp}-how`} className={FIELD_LABEL}>Cara melakukan <span className="font-normal text-slate-400">(tampil ke pasien)</span></label>
       <Textarea id={`${idp}-how`} value={form.howTo} onChange={onChange('howTo')} rows={4} placeholder="Langkah singkat dalam bahasa awam." />
     </div>
+    <div>
+      <label htmlFor={`${idp}-type`} className={FIELD_LABEL}>Tipe latihan <span className="font-normal text-slate-400">(isometrik memakai timer di aplikasi pasien)</span></label>
+      <select id={`${idp}-type`} value={form.exerciseType || 'isotonic'} onChange={onChange('exerciseType')} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm">
+        {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+      </select>
+    </div>
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
         <label htmlFor={`${idp}-dose`} className={FIELD_LABEL}>Dosis bawaan</label>
-        <Input id={`${idp}-dose`} value={form.dose} onChange={onChange('dose')} placeholder="mis. 10 kali x 3" />
+        <Textarea rows={1} className="k-tumbuh" id={`${idp}-dose`} value={form.dose} onChange={onChange('dose')} placeholder="mis. 10 kali x 3" />
       </div>
       <div>
         <label htmlFor={`${idp}-prog`} className={FIELD_LABEL}>Progresi</label>
-        <Input id={`${idp}-prog`} value={form.progression} onChange={onChange('progression')} placeholder="mis. Tambah tahan 5 detik" />
+        <Textarea rows={1} className="k-tumbuh" id={`${idp}-prog`} value={form.progression} onChange={onChange('progression')} placeholder="mis. Tambah tahan 5 detik" />
       </div>
     </div>
     <div>
       <label htmlFor={`${idp}-caution`} className={FIELD_LABEL}>Perhatian</label>
-      <Input id={`${idp}-caution`} value={form.caution} onChange={onChange('caution')} placeholder="mis. Tanpa nyeri tajam" />
+      <Textarea rows={1} className="k-tumbuh" id={`${idp}-caution`} value={form.caution} onChange={onChange('caution')} placeholder="mis. Tanpa nyeri tajam" />
     </div>
   </>
 );
@@ -103,7 +120,7 @@ const ExerciseVideoManager = () => {
     setLoading(true);
     const [ex, as] = await Promise.all([
       supabase.from('plan_exercises').select('id, name, grp').order('id'),
-      supabase.from('exercise_video_assets').select('exercise_id, storage_path, duration_seconds, size_bytes, created_at'),
+      supabase.from('exercise_video_assets').select('exercise_id, storage_path, small_path, duration_seconds, size_bytes, created_at'),
     ]);
     if (ex.error) toast({ variant: 'destructive', title: 'Gagal memuat daftar latihan', description: ex.error.message });
     if (as.error) toast({ variant: 'destructive', title: 'Gagal memuat data video', description: as.error.message });
@@ -114,7 +131,7 @@ const ExerciseVideoManager = () => {
 
   useEffect(() => { load(); }, [load]);
 
-  // Video lama yang belum punya sampul: buat di latar belakang, satu per satu, sekali per halaman dibuka.
+  // Video yang belum punya sampul atau versi ringan: buat di latar belakang, satu per satu, sekali per halaman dibuka.
   const backfilled = useRef(false);
   useEffect(() => {
     const ids = Object.keys(assets);
@@ -124,9 +141,20 @@ const ExerciseVideoManager = () => {
       const { data, error } = await supabase.storage.from(BUCKET).list('posters', { limit: 1000 });
       if (error) return;
       const have = new Set((data || []).map((f) => f.name));
-      for (const id of ids.filter((x) => !have.has(`${x}.jpg`))) {
-        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(assets[id].storage_path, 600);
-        if (signed?.signedUrl) await uploadPoster(id, signed.signedUrl).catch(() => {});
+      for (const id of ids.filter((x) => !have.has(`${x}.jpg`) || !assets[x].small_path)) {
+        const a = assets[id];
+        const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(a.storage_path, 600);
+        if (!signed?.signedUrl) continue;
+        if (!have.has(`${id}.jpg`)) await uploadPoster(id, signed.signedUrl).catch(() => {});
+        if (a.small_path) continue;
+        const asli = await fetch(signed.signedUrl).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+        const small = asli && await uploadRingan(id, asli);
+        if (!small) continue;
+        // Hanya bila videonya belum diganti sementara itu.
+        const { data: baris } = await supabase.from('exercise_video_assets').update({ small_path: small })
+          .eq('exercise_id', id).eq('storage_path', a.storage_path).eq('size_bytes', a.size_bytes).is('small_path', null).select('exercise_id');
+        if (baris?.length) setAssets((prev) => (prev[id] ? { ...prev, [id]: { ...prev[id], small_path: small } } : prev));
+        else await supabase.storage.from(BUCKET).remove([small]);
       }
     })();
   }, [assets]);
@@ -145,21 +173,22 @@ const ExerciseVideoManager = () => {
     try {
       const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `${id}.${ext}`;
-      const duration = await readDuration(file);
+      const [duration, small] = await Promise.all([readDuration(file), uploadRingan(id, file)]);
       const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: true, contentType: file.type });
       if (upErr) throw upErr;
       const local = URL.createObjectURL(file);
       await uploadPoster(id, local).catch(() => {});
       URL.revokeObjectURL(local);
       const { error: dbErr } = await supabase.from('exercise_video_assets').upsert(
-        { exercise_id: id, storage_path: path, duration_seconds: duration, size_bytes: file.size, uploaded_by: user?.id || null },
+        { exercise_id: id, storage_path: path, small_path: small, duration_seconds: duration, size_bytes: file.size, uploaded_by: user?.id || null },
         { onConflict: 'exercise_id' },
       );
       if (dbErr) throw dbErr;
       // Ganti video dengan ekstensi berbeda: hapus berkas lama supaya tidak menumpuk.
       const old = assets[id]?.storage_path;
-      if (old && old !== path) await supabase.storage.from(BUCKET).remove([old]);
-      toast({ title: `Video ${id} tersimpan` });
+      const usang = [old !== path && old, assets[id]?.small_path].filter(Boolean);
+      if (usang.length) await supabase.storage.from(BUCKET).remove(usang);
+      toast({ title: `Video ${id} tersimpan`, ...(!small && file.size > 5 * 1048576 ? { description: TANPA_RINGAN } : {}) });
       await load();
     } catch (err) {
       toast({ variant: 'destructive', title: 'Gagal mengunggah video', description: err.message });
@@ -175,7 +204,7 @@ const ExerciseVideoManager = () => {
       const path = assets[id]?.storage_path;
       const { error } = await supabase.from('exercise_video_assets').delete().eq('exercise_id', id);
       if (error) throw error;
-      if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id)]);
+      if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id), assets[id].small_path].filter(Boolean));
       toast({ title: `Video ${id} dihapus` });
       await load();
     } catch (err) {
@@ -200,14 +229,14 @@ const ExerciseVideoManager = () => {
     setEditLoading(true);
     setEditForm({ ...EMPTY_FORM, name: e.name || '', grp: e.grp || '' });
     const { data, error } = await supabase.from('plan_exercises')
-      .select('name, grp, how_to, dose, progression, caution').eq('id', e.id).maybeSingle();
+      .select('name, grp, how_to, dose, progression, caution, exercise_type').eq('id', e.id).maybeSingle();
     setEditLoading(false);
     if (error || !data) {
       toast({ variant: 'destructive', title: 'Gagal memuat latihan', description: error?.message });
       setEditId(null);
       return;
     }
-    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '' });
+    setEditForm({ ...EMPTY_FORM, name: data.name || '', grp: data.grp || '', howTo: data.how_to || '', dose: data.dose || '', progression: data.progression || '', caution: data.caution || '', exerciseType: data.exercise_type || 'isotonic' });
   };
 
   const closeEdit = () => {
@@ -228,7 +257,7 @@ const ExerciseVideoManager = () => {
     }
     setSavingEdit(true);
     const { error } = await supabase.from('plan_exercises').update({
-      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution),
+      name, grp, how_to: nz(editForm.howTo), dose: nz(editForm.dose), progression: nz(editForm.progression), caution: nz(editForm.caution), exercise_type: editForm.exerciseType,
     }).eq('id', editId);
     setSavingEdit(false);
     if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan perubahan', description: error.message }); return; }
@@ -246,7 +275,7 @@ const ExerciseVideoManager = () => {
       supabase.from('medical_records').select('id', { count: 'exact', head: true }).contains('plan_data', { exercises: { [id]: true } }),
       supabase.from('patient_exercise_logs').select('id', { count: 'exact', head: true }).eq('exercise_id', id),
       supabase.from('diagnosis_exercise_plans').select('diagnosis_key', { count: 'exact', head: true })
-        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`),
+        .or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`),
     ]);
     const err = soap.error || logs.error || plans.error;
     if (err) { toast({ variant: 'destructive', title: 'Gagal memeriksa pemakaian latihan', description: err.message }); setDel(null); return; }
@@ -271,17 +300,17 @@ const ExerciseVideoManager = () => {
     // Bersihkan kodenya dari rencana diagnosa supaya nomor ini tidak pernah menunjuk latihan lain kelak.
     let cleanupFailed = false;
     const { data: plans, error: pErr } = await supabase.from('diagnosis_exercise_plans')
-      .select('diagnosis_key, phase1, phase2, phase3').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}}`);
+      .select('diagnosis_key, phase1, phase2, phase3, phase4').or(`phase1.cs.{${id}},phase2.cs.{${id}},phase3.cs.{${id}},phase4.cs.{${id}}`);
     if (pErr) cleanupFailed = true;
     else {
       for (const pl of plans || []) {
         const { error: uErr } = await supabase.from('diagnosis_exercise_plans').update({
-          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id),
+          phase1: pl.phase1.filter((x) => x !== id), phase2: pl.phase2.filter((x) => x !== id), phase3: pl.phase3.filter((x) => x !== id), phase4: (pl.phase4 || []).filter((x) => x !== id),
         }).eq('diagnosis_key', pl.diagnosis_key);
         if (uErr) cleanupFailed = true;
       }
     }
-    if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id)]);
+    if (path) await supabase.storage.from(BUCKET).remove([path, posterPath(id), assets[id].small_path].filter(Boolean));
     setExercises((prev) => prev.filter((x) => x.id !== id));
     setAssets((prev) => { const next = { ...prev }; delete next[id]; return next; });
     toast(cleanupFailed
@@ -317,7 +346,7 @@ const ExerciseVideoManager = () => {
       for (let attempt = 0; attempt < 3 && !created; attempt += 1) {
         const id = nextExerciseCode(chosenPrefix, ids);
         const { error } = await supabase.from('plan_exercises').insert({
-          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution),
+          id, name, grp, how_to: nz(form.howTo), dose: nz(form.dose), progression: nz(form.progression), caution: nz(form.caution), exercise_type: form.exerciseType,
         });
         if (!error) { created = id; break; }
         if (error.code !== '23505') throw error;
@@ -325,7 +354,7 @@ const ExerciseVideoManager = () => {
         ids = (data || []).map((r) => r.id);
       }
       if (!created) throw new Error('Kode bentrok berulang kali. Coba lagi sebentar lagi.');
-      toast({ title: `Latihan ${created} dibuat`, description: 'Sudah bisa dipilih di Plan SOAP. Unggah videonya dari daftar ini.' });
+      toast({ title: `Latihan ${created} dibuat` });
       setAddOpen(false);
       setForm(EMPTY_FORM);
       setOnlyMissing(false);
@@ -349,10 +378,10 @@ const ExerciseVideoManager = () => {
 
   return (
     <Panel className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex flex-col min-[900px]:flex-row min-[900px]:items-center gap-3">
         <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input className="pl-9" placeholder="Cari kode, nama, atau kelompok latihan" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
+          <Input className="pl-9" placeholder="Cari latihan" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari latihan" />
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Hanya yang belum ada video
@@ -410,7 +439,7 @@ const ExerciseVideoManager = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tambah jenis latihan</DialogTitle>
-            <DialogDescription>Kode dibuat otomatis dari awalan + nomor berikutnya. Latihan baru langsung bisa dipilih terapis di Plan SOAP.</DialogDescription>
+            <DialogDescription>Kode dibuat otomatis.</DialogDescription>
           </DialogHeader>
           <form onSubmit={createExercise} className="space-y-4">
             <div>
@@ -424,7 +453,7 @@ const ExerciseVideoManager = () => {
               </select>
               {form.mode === 'new' && (
                 <p className="mt-2 text-xs text-slate-500">
-                  Awalan dibuat otomatis dari nama latihan (mis. Bridging → BR) dan dijamin belum dipakai. Gunakan ini hanya jika latihan tidak cocok dengan awalan yang ada.
+                  Isi hanya bila awalan otomatis tidak cocok.
                 </p>
               )}
               <p className="mt-2 text-sm text-slate-600">
@@ -433,9 +462,9 @@ const ExerciseVideoManager = () => {
               </p>
             </div>
             <ExerciseFields form={form} onChange={setField} groups={groups} idp="ex" />
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAddOpen(false)} disabled={creating}>Batal</Button>
-              <Button type="submit" disabled={creating || !prefixValid || form.name.trim().length < 3 || !form.grp.trim()}>
+            <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 flex-row items-center gap-2 border-t bg-white px-6 pb-4 pt-3 sm:space-x-0 sm:justify-end">
+              <Button type="button" variant="outline" className="h-11 shrink-0 rounded-[16px] font-bold" onClick={() => setAddOpen(false)} disabled={creating}>Batal</Button>
+              <Button type="submit" className="h-11 flex-1 rounded-[16px] font-extrabold sm:flex-none" disabled={creating || !prefixValid || form.name.trim().length < 3 || !form.grp.trim()}>
                 {creating ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />} Buat latihan
               </Button>
             </DialogFooter>
@@ -447,7 +476,7 @@ const ExerciseVideoManager = () => {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit latihan <span className="font-mono text-slate-500">{editId}</span></DialogTitle>
-            <DialogDescription>Kode tidak berubah. Perubahan langsung tampil di aplikasi pasien dan pencarian Plan SOAP. SOAP yang sudah tersimpan tidak ikut berubah.</DialogDescription>
+            <DialogDescription>Langsung tampil ke pasien. SOAP lama tidak berubah.</DialogDescription>
           </DialogHeader>
           {editLoading ? (
             <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>
@@ -477,18 +506,17 @@ const ExerciseVideoManager = () => {
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 space-y-2" role="alert">
                   <p className="font-semibold flex items-center gap-1.5"><AlertTriangle className="h-4 w-4" /> Latihan ini tidak bisa dihapus</p>
                   <p>
-                    {[del.soap > 0 && `Dipakai di ${del.soap} SOAP`, del.logs > 0 && `tercatat dikerjakan pasien ${del.logs} kali`].filter(Boolean).join(' dan ')}.
-                    Menghapusnya akan mengubah rekam medis dan riwayat pasien. Anda tetap bisa mengedit nama atau isinya.
+                    {[del.soap > 0 && `Dipakai di ${del.soap} SOAP`, del.logs > 0 && `tercatat dikerjakan pasien ${del.logs} kali`].filter(Boolean).join(' dan ')}. Menghapus akan mengubah rekam medis pasien.
                   </p>
                   <div className="flex justify-end"><Button type="button" variant="outline" size="sm" onClick={() => setDel(null)}>Mengerti</Button></div>
                 </div>
               )}
-              <DialogFooter className="sm:justify-between gap-2">
+              <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 flex-row flex-wrap items-center gap-2 border-t bg-white px-6 pb-4 pt-3 sm:space-x-0 sm:flex-nowrap sm:justify-between">
                 <Button type="button" variant="outline" className="text-red-700 border-red-200 hover:bg-red-50" onClick={startDelete}
                   disabled={savingEdit || Boolean(del)}><Trash2 className="h-4 w-4 mr-1" /> Hapus latihan</Button>
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" onClick={closeEdit} disabled={savingEdit}>Batal</Button>
-                  <Button type="submit" disabled={savingEdit || Boolean(del) || editForm.name.trim().length < 3 || !editForm.grp.trim()}>
+                <div className="flex flex-1 gap-2 sm:flex-none">
+                  <Button type="button" variant="outline" className="h-11 shrink-0 rounded-[16px] font-bold" onClick={closeEdit} disabled={savingEdit}>Batal</Button>
+                  <Button type="submit" className="h-11 flex-1 rounded-[16px] font-extrabold sm:flex-none" disabled={savingEdit || Boolean(del) || editForm.name.trim().length < 3 || !editForm.grp.trim()}>
                     {savingEdit && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Simpan perubahan
                   </Button>
                 </div>

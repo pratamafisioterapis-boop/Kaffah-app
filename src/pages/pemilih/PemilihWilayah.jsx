@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -53,7 +54,7 @@ const PemilihWilayah = () => {
   };
 
   const deleteKelurahan = async (id) => {
-    if (!window.confirm('Hapus kelurahan/desa ini? Data pemilih yang terkait wilayah ini bisa terpengaruh.')) return;
+    if (!(await confirmAction('Hapus kelurahan/desa ini? Data pemilih yang terkait wilayah ini bisa terpengaruh.'))) return;
     const { error } = await supabase.from('pemilih_kelurahan').delete().eq('id', id);
     if (error) toast({ title: 'Gagal menghapus', description: error.message, variant: 'destructive' });
     else fetchAll();
@@ -74,13 +75,10 @@ const PemilihWilayah = () => {
   return (
     <div>
       <h1 className="p-page-title">Setup Wilayah</h1>
-      <p className="p-page-subtitle">
-        Kelola master data Kelurahan/Desa untuk pengelompokan data pemilih ({DAPIL_KECAMATAN}).
-      </p>
 
       <div className="p-card" style={{ padding: 20 }}>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-          <input
+          <input aria-label="Nama kelurahan"
             className="p-input"
             style={{ flex: 1, minWidth: 180 }}
             placeholder="Nama kelurahan/desa baru..."

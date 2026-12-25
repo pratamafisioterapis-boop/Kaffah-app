@@ -89,7 +89,7 @@ const TherapistDriveUpload = () => {
       }
       setFile(pending.file);
       if (pending.label) setLabel(pending.label);
-      toast({ title: 'File Dipulihkan', description: `File "${pending.file.name}" yang sempat terputus berhasil dipulihkan.` });
+      toast({ title: 'File Dipulihkan' });
     })();
     return () => {
       cancelled = true;
@@ -148,7 +148,7 @@ const TherapistDriveUpload = () => {
         console.error('[TherapistDriveUpload] Upload failed:', error);
         toast({ variant: 'destructive', title: 'Gagal Upload', description: error.message || 'Terjadi kesalahan saat mengunggah file.' });
       } else {
-        toast({ title: 'Berhasil', description: `File "${file.name}" berhasil diunggah ke Google Drive.` });
+        toast({ title: `"${file.name}" diunggah ke Google Drive` });
         handleClearFile();
         setLabel('');
         fetchHistory();
@@ -169,7 +169,7 @@ const TherapistDriveUpload = () => {
           Upload Konten
         </h2>
         <p className="text-slate-500 mt-1">
-          Unggah foto atau video ke folder Google Drive klinik yang telah diatur Owner.
+          Disimpan ke Google Drive klinik.
         </p>
       </div>
 

@@ -82,7 +82,7 @@ const AccountingCategoryManager = () => {
     }
 
     if (!result.error) {
-      toast({ title: "Berhasil", description: selectedCat ? "Kategori diperbarui." : "Kategori ditambahkan." });
+      toast({ title: selectedCat ? "Kategori diperbarui" : "Kategori ditambahkan" });
       fetchData();
       setIsCatDialogOpen(false);
     } else {
@@ -95,7 +95,7 @@ const AccountingCategoryManager = () => {
     setIsProcessing(true);
     const result = await deleteAccountingCategory(selectedCat.id);
     if (!result.error) {
-      toast({ title: "Terhapus", description: "Kategori dan sub-kategori terkait telah dihapus." });
+      toast({ title: 'Kategori dan sub-kategori terkait telah dihapus.' });
       fetchData();
       setIsDeleteCatOpen(false);
     } else {
@@ -132,10 +132,9 @@ const AccountingCategoryManager = () => {
     if (!result.error) {
       const moved = selectedSubCat && selectedSubCat.category_id !== subCatForm.categoryId;
       toast({
-        title: "Berhasil",
-        description: moved
-          ? "Sub-kategori dipindahkan ke kategori baru beserta transaksinya."
-          : selectedSubCat ? "Sub-kategori diperbarui." : "Sub-kategori ditambahkan."
+        title: moved
+          ? "Sub-kategori dan transaksinya dipindahkan"
+          : selectedSubCat ? "Sub-kategori diperbarui" : "Sub-kategori ditambahkan"
       });
       fetchData();
       setIsSubCatDialogOpen(false);
@@ -151,7 +150,7 @@ const AccountingCategoryManager = () => {
     setIsProcessing(true);
     const result = await deleteAccountingSubcategory(selectedSubCat.id);
     if (!result.error) {
-      toast({ title: "Terhapus", description: "Sub-kategori telah dihapus." });
+      toast({ title: 'Sub-kategori telah dihapus.' });
       fetchData();
       setIsDeleteSubCatOpen(false);
     } else {
@@ -174,8 +173,7 @@ const AccountingCategoryManager = () => {
     if (!result.error) {
       const { owner_expenditures_updated = 0, admin_expenses_updated = 0, inventory_items_updated = 0 } = result.data || {};
       toast({
-        title: "Berhasil digabungkan",
-        description: `${selectedSubCat.subcategory_name} dipindahkan (${owner_expenditures_updated + admin_expenses_updated} transaksi, ${inventory_items_updated} barang) dan dihapus.`
+        title: "Berhasil digabungkan"
       });
       fetchData();
       setIsMergeSubCatOpen(false);
@@ -261,7 +259,6 @@ const AccountingCategoryManager = () => {
       <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">Manajemen Kategori Akuntansi</h2>
-          <p className="text-sm text-slate-500">Atur kategori pemasukan dan pengeluaran.</p>
         </div>
         <Button onClick={() => handleOpenAddCat('expense')} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" /> Kategori Baru
@@ -306,7 +303,7 @@ const AccountingCategoryManager = () => {
 
       {/* Category Dialog */}
       <Dialog open={isCatDialogOpen} onOpenChange={setIsCatDialogOpen}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[400px]">
           <DialogHeader><DialogTitle>{selectedCat ? 'Edit Kategori' : 'Tambah Kategori'}</DialogTitle></DialogHeader>
           <div className="py-4 space-y-4">
              <div>
@@ -342,7 +339,7 @@ const AccountingCategoryManager = () => {
 
       {/* Subcategory Dialog */}
       <Dialog open={isSubCatDialogOpen} onOpenChange={setIsSubCatDialogOpen}>
-        <DialogContent className="sm:max-w-[400px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[400px]">
           <DialogHeader><DialogTitle>{selectedSubCat ? 'Edit Sub-Kategori' : 'Tambah Sub-Kategori'}</DialogTitle></DialogHeader>
           <div className="py-4 space-y-4">
              <div>
@@ -360,7 +357,7 @@ const AccountingCategoryManager = () => {
                  notFoundText="Kategori tidak ditemukan."
                />
                {selectedSubCat && (
-                 <p className="text-xs text-slate-500 mt-1.5">Mengubah kategori induk akan memindahkan seluruh transaksi & barang yang memakai sub-kategori ini.</p>
+                 <p className="text-xs text-slate-500 mt-1.5">Semua transaksi dan barang di sub-kategori ini ikut pindah.</p>
                )}
              </div>
           </div>
@@ -377,7 +374,7 @@ const AccountingCategoryManager = () => {
           <DialogHeader>
             <DialogTitle>Hapus Kategori?</DialogTitle>
             <DialogDescription>
-              Tindakan ini juga akan menghapus semua sub-kategori di dalamnya. Data keuangan yang sudah tersimpan tidak akan hilang, tapi referensi kategorinya mungkin terputus.
+              Semua sub-kategorinya ikut terhapus. Transaksi tetap ada, tanpa kategori.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -392,7 +389,7 @@ const AccountingCategoryManager = () => {
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle>Hapus Sub-Kategori?</DialogTitle>
-            <DialogDescription>Anda yakin ingin menghapus sub-kategori ini?</DialogDescription>
+            <DialogDescription>Sub-kategori ini akan dihapus.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteSubCatOpen(false)}>Batal</Button>
@@ -407,7 +404,7 @@ const AccountingCategoryManager = () => {
           <DialogHeader>
             <DialogTitle>Gabungkan Sub-Kategori</DialogTitle>
             <DialogDescription>
-              Semua transaksi dan barang yang memakai <span className="font-semibold">{selectedSubCat?.subcategory_name}</span> akan dipindahkan ke sub-kategori tujuan, lalu <span className="font-semibold">{selectedSubCat?.subcategory_name}</span> akan otomatis terhapus.
+              Transaksi dan barang <span className="font-semibold">{selectedSubCat?.subcategory_name}</span> pindah ke sub-kategori tujuan, lalu <span className="font-semibold">{selectedSubCat?.subcategory_name}</span> dihapus.
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">

@@ -49,7 +49,7 @@ const FixedCostManager = () => {
       getAccountingSubcategories(),
     ]);
     if (posted?.length) {
-      toast({ title: 'Item diposting', description: `${posted.length} item bulan ini otomatis tercatat sebagai pengeluaran.` });
+      toast({ title: 'Item diposting' });
     }
     if (subsRes?.data) {
       setSubcategories(subsRes.data
@@ -200,7 +200,7 @@ const FixedCostManager = () => {
       {showInfo && (
         <p className="text-xs text-slate-500 flex items-start gap-1.5 mb-3">
           <RefreshCw className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          Item dengan Auto-Posting aktif otomatis tercatat sebagai pengeluaran tiap tanggal yang ditentukan. Item gaji tidak auto-posting di sini; terposting otomatis setelah payroll dibuat.
+          Diposting tiap tanggal yang diatur. Gaji diposting lewat payroll.
         </p>
       )}
 
@@ -226,7 +226,7 @@ const FixedCostManager = () => {
                     <div className="w-9 h-9 rounded-[11px] bg-amber-50 flex items-center justify-center shrink-0">
                       <Wallet className="w-4 h-4 text-amber-600" />
                     </div>
-                    <Input
+                    <Input aria-label="Nama item"
                       value={item.item_name}
                       onChange={(e) => handleUpdateItem(item.id, 'item_name', e.target.value)}
                       onBlur={() => handleSaveItem(item.id)}
@@ -298,7 +298,7 @@ const FixedCostManager = () => {
 
       {/* Add Modal */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader><DialogTitle>Tambah Item Pengeluaran Rutin</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="flex flex-col gap-2">
@@ -323,12 +323,12 @@ const FixedCostManager = () => {
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium text-slate-700">Tanggal Posting Tiap Bulan (1-31)</label>
               <Input type="number" min="1" max="31" value={newItemPostDay} onChange={(e) => setNewItemPostDay(e.target.value)} placeholder="Contoh: 1" />
-              <p className="text-xs text-slate-500">Jika bulan tidak punya tanggal itu (mis. 31 di Februari), akan diposting di hari terakhir bulan tersebut.</p>
+              <p className="text-xs text-slate-500">Tanggal 29–31: diposting di hari terakhir bulan pendek.</p>
             </div>
             <div className="flex items-center justify-between rounded-app-sm border border-slate-200 px-3 py-2.5">
               <div>
                 <p className="text-sm font-medium text-slate-700">Auto-Posting</p>
-                <p className="text-xs text-slate-500">Matikan untuk item gaji — akan terposting otomatis lewat payroll, bukan dari sini.</p>
+                <p className="text-xs text-slate-500">Matikan untuk gaji; gaji diposting lewat payroll.</p>
               </div>
               <Switch checked={newItemAutoPost} onCheckedChange={(v) => { setNewItemAutoPost(v); setAutoPostTouched(true); }} />
             </div>
@@ -351,7 +351,7 @@ const FixedCostManager = () => {
               <AlertCircle className="w-5 h-5" />
               Konfirmasi Hapus
             </DialogTitle>
-            <DialogDescription>Hapus item "{deletingItem?.item_name}"? Item ini tidak akan lagi auto-posting bulan depan.</DialogDescription>
+            <DialogDescription>Hapus "{deletingItem?.item_name}"? Tidak akan diposting otomatis lagi.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDeleteOpen(false)}>Batal</Button>

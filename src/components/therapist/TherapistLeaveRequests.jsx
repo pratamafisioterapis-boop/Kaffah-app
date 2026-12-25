@@ -326,8 +326,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
       return;
     }
     toast({
-      title: 'Pengajuan terkirim',
-      description: 'Owner / terapis kepala sudah diberi tahu dan akan menyetujui atau menolak.',
+      title: 'Pengajuan terkirim ke owner / terapis kepala.',
       className: 'bg-green-50 text-green-800 border-green-200',
     });
     setForm(emptyForm());
@@ -364,7 +363,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
           {form.leaveDate && form.leaveDate < todayStr && (
             <p className="text-xs rounded-app-sm bg-amber-50 text-amber-800 px-3 py-2 flex items-start gap-1.5">
               <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              <span>Izin ini sudah lewat. Tetap bisa dicatat, dan Anda wajib memilih tanggal pengganti (mulai hari ini) sebanyak jam izinnya.</span>
+              <span>Tanggal sudah lewat. Wajib memilih jadwal pengganti.</span>
             </p>
           )}
         </div>
@@ -392,7 +391,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
 
         {!form.partial && leaveDayHours.length > 0 && (
           <p className="text-xs rounded-app-sm bg-orange-50 text-orange-800 px-3 py-2">
-            Izin seharian = {workShift?.name ? `${workShift.name} ` : ''}jam kerja <b>{scheduleLabel(leaveDayHours)}</b> ({formatDuration(normalMinutes)}) — terisi otomatis.
+            Seharian = {workShift?.name ? `${workShift.name} ` : ''}jam kerja <b>{scheduleLabel(leaveDayHours)}</b> ({formatDuration(normalMinutes)})
           </p>
         )}
 
@@ -411,7 +410,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
 
         <div className="space-y-1.5">
           <Label>Alasan</Label>
-          <div className="flex flex-wrap gap-1.5">
+          <div data-kchips="" className="flex flex-wrap gap-1.5">
             {LEAVE_TYPES.map((t) => {
               const locked = t.value === 'annual' && firstYear;
               return (
@@ -419,7 +418,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
                   key={t.value}
                   type="button"
                   disabled={locked}
-                  onClick={() => setForm((f) => ({ ...f, leaveType: t.value }))}
+                  onClick={() => setForm((f) => ({ ...f, leaveType: t.value }))} aria-pressed={form.leaveType === t.value}
                   className={cn(
                     'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors',
                     form.leaveType === t.value ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300',
@@ -432,7 +431,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
             })}
           </div>
           {firstYear && (
-            <p className="text-xs text-amber-700">Cuti tahunan belum tersedia di tahun pertama bergabung.</p>
+            <p className="text-xs text-amber-700">Tersedia mulai tahun kedua.</p>
           )}
         </div>
 
@@ -440,7 +439,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
           <div className="rounded-app-sm border border-violet-200 bg-violet-50 p-3 space-y-1 text-xs text-violet-900">
             <p className="font-semibold flex items-center gap-1.5"><Info className="w-3.5 h-3.5" /> Ketentuan izin Event</p>
             <p>
-              Cantumkan nama event dan penyelenggaranya pada kolom catatan. Jadwal pengganti tidak wajib; owner / terapis kepala menentukan saat peninjauan. Bila jadwal pengganti diperlukan, pengajuan akan dikembalikan beserta catatan agar Anda mengajukannya kembali dengan jadwal pengganti.
+              Tulis nama event dan penyelenggaranya di catatan.
             </p>
           </div>
         )}
@@ -449,7 +448,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
           <div className="rounded-app-sm border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 flex items-start gap-2">
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             <p>
-              <b>Izin hari Minggu.</b> {SUNDAY_RULE_NOTE} Berlaku untuk semua alasan izin.
+              Izin Minggu: {SUNDAY_RULE_NOTE}
             </p>
           </div>
         )}
@@ -459,14 +458,14 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
             <p className="font-semibold flex items-center gap-1.5"><Info className="w-3.5 h-3.5" /> Ketentuan izin kegiatan organisasi</p>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <b>Tanpa jadwal pengganti:</b> berlaku untuk kegiatan organisasi yang ditugaskan atau disetujui secara resmi oleh klinik.
+                <b>Tanpa jadwal pengganti:</b> untuk penugasan resmi klinik.
               </li>
               <li>
-                <b>Wajib jadwal pengganti:</b> berlaku untuk kegiatan organisasi yang bersifat pribadi atau di luar penugasan klinik. Jam kerja yang ditinggalkan harus diganti pada hari lain.
+                <b>Wajib jadwal pengganti:</b> untuk kegiatan pribadi.
               </li>
             </ul>
             <p>
-              Mohon cantumkan nama kegiatan, penyelenggara, dan statusnya (penugasan klinik atau pribadi) pada kolom catatan. Keputusan akhir ditetapkan oleh owner / terapis kepala saat peninjauan. Apabila jadwal pengganti diperlukan, pengajuan akan dikembalikan beserta catatan dan Anda dapat mengajukannya kembali dengan jadwal pengganti.
+              Tulis nama kegiatan, penyelenggara, dan statusnya di catatan.
             </p>
           </div>
         )}
@@ -499,7 +498,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
               }}
             />
             <p className="text-xs text-slate-500">
-              {form.proofFile ? `Terpilih: ${form.proofFile.name}` : 'Wajib untuk izin sakit. Foto (JPG/PNG/WebP) atau PDF, maksimal 5 MB.'}
+              {form.proofFile ? `Terpilih: ${form.proofFile.name}` : 'Wajib. JPG/PNG/WebP/PDF, maks. 5 MB.'}
             </p>
           </div>
         )}
@@ -524,7 +523,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
             {replacementOptional ? 'Jadwal pengganti (opsional)' : 'Ganti jam kerjanya kapan?'}
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            {isOrg ? 'Dapat dikosongkan bila kegiatan merupakan penugasan klinik. Isi bila kegiatan bersifat pribadi. ' : isEvent ? 'Dapat dikosongkan; peninjau menentukan apakah event ini perlu jadwal pengganti. ' : 'Wajib diisi. '}Setelah disetujui, jam ini otomatis terbuka untuk booking pasien. Ketuk tanggal di bawah; bila jam bulan ini belum cukup, lanjut ke bulan berikutnya dengan tombol panah. Hari <b className="text-emerald-700">Libur</b> adalah libur mingguan Anda. Tanggal abu-abu sudah terisi cuti, sakit, atau izin lain.
+            {isOrg ? 'Kosongkan bila penugasan klinik. ' : isEvent ? 'Boleh dikosongkan. ' : form.leaveType === 'annual' ? 'Boleh dikosongkan. ' : 'Wajib. '}Jam ini terbuka untuk booking setelah disetujui. Ketuk tanggal di bawah; bila jam bulan ini belum cukup, lanjut ke bulan berikutnya dengan tombol panah. Hari <b className="text-emerald-700">Libur</b> adalah libur mingguan Anda. Tanggal abu-abu sudah terisi cuti, sakit, atau izin lain.
           </p>
         </div>
 
@@ -535,7 +534,7 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
         {sundayOnly && (
           <p className="text-xs rounded-app-sm bg-amber-50 text-amber-800 border border-amber-200 px-3 py-2 flex items-start gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            <span>{WEEKEND_REPLACEMENT_NOTE} Hanya tanggal hari Minggu yang bisa dipilih di kalender.</span>
+            <span>{WEEKEND_REPLACEMENT_NOTE} Hanya bisa hari Minggu.</span>
           </p>
         )}
 
@@ -613,9 +612,9 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
                       <p className="text-xs rounded-md bg-sky-50 text-sky-800 border border-sky-100 px-2 py-1.5 mb-2 flex items-start gap-1">
                         <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                         <span>
-                          Tanggal ini sudah punya jadwal pengganti ({taken.map((t) => `${minutesToTime(t.start)}–${minutesToTime(t.end)}`).join(', ')}).{' '}
-                          {free.length ? <>Jam yang masih bisa diisi: <b>{windowsLabel(free)}</b> (jam buka klinik {openLabelOn(shift.date)}).</> : 'Tidak ada jam kosong lagi.'}
-                          {!replacementOptional && debtLeft > 0 ? <> Sisa utang jam izin ini: <b>{formatDuration(debtLeft)}</b>.</> : null}
+                          Sudah ada jadwal pengganti ({taken.map((t) => `${minutesToTime(t.start)}–${minutesToTime(t.end)}`).join(', ')}).{' '}
+                          {free.length ? <>Masih bisa: <b>{windowsLabel(free)}</b>.</> : 'Pilih tanggal lain.'}
+                          {!replacementOptional && debtLeft > 0 ? <> Sisa: <b>{formatDuration(debtLeft)}</b>.</> : null}
                         </span>
                       </p>
                     );
@@ -634,10 +633,10 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
                       <p className="text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1.5 mt-2 flex items-start gap-1">
                         <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                         <span>
-                          Jam pengganti kurang {formatDuration(missedMinutes - replacedMinutes)} dari izin ({formatDuration(missedMinutes)}).
+                          Kurang {formatDuration(missedMinutes - replacedMinutes)} dari izin ({formatDuration(missedMinutes)}).
                           {suggestedEnd <= 24 * 60
                             ? <> Seharusnya sampai jam <b>{minutesToTime(suggestedEnd)}</b>.</>
-                            : ' Tambah hari pengganti lain untuk menutup kekurangannya.'}
+                            : ' Tambah hari pengganti.'}
                         </span>
                       </p>
                     );
@@ -648,9 +647,9 @@ const LeaveForm = ({ therapist, schedules, blockedDates, offDates, requests, onS
                     const leftover = total - count * slotMinutes;
                     return (
                       <p className={cn('text-xs mt-1.5', count === 0 || leftover ? 'text-amber-700' : 'text-app-accent-hover')}>
-                        Durasi {formatDuration(total)} → {count} slot booking @ {slotMinutes} menit
-                        {count === 0 && ' — terlalu pendek untuk satu slot'}
-                        {count > 0 && leftover > 0 && ` (sisa ${formatDuration(leftover)} tidak jadi slot)`}
+                        {formatDuration(total)} → {count} slot @ {slotMinutes} menit
+                        {count === 0 && ', terlalu pendek'}
+                        {count > 0 && leftover > 0 && ` (sisa ${formatDuration(leftover)} tidak terpakai)`}
                       </p>
                     );
                   })()}
@@ -807,7 +806,7 @@ const TherapistLeaveRequests = ({ therapist }) => {
   }
 
   const mine = (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-3">
         <LeaveForm therapist={therapist} schedules={schedules} blockedDates={blockedDates} offDates={offDates} requests={requests} onSubmitted={load} />
       </div>

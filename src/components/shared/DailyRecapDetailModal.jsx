@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, User, UserCircle, Activity, CreditCard, Clock, AlertCircle, Edit, Trash2, AlertTriangle, Loader2, FileText, ChevronDown } from 'lucide-react';
+import { Calendar, User, UserCircle, Activity, CreditCard, Clock, AlertCircle, Edit, Trash2, AlertTriangle, Loader2, FileText, ChevronDown, UserPlus } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { formatDateIndonesian, formatTime } from '@/lib/dateFormatHelpers';
-import { cn } from '@/lib/utils';
+import { cn, buildRecapOptionsMap, resolveRecapServiceLabel } from '@/lib/utils';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { fetchRecapVitals, fetchPendingVitalsEdit, formatVitalsLine } from '@/lib/recapVitals';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import RecapVitalsDialog from './RecapVitalsDialog';
+import PatientModal from './PatientModal';
 import RecapSoapPreviewDialog from './RecapSoapPreviewDialog';
 import SoapOverrideDialog from './SoapOverrideDialog';
 import { useSoapFirstSettings, useRecapQuote } from '@/hooks/useSoapFirst';
@@ -64,6 +65,26 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
     const [pendingVitalsEdit, setPendingVitalsEdit] = useState(null);
     const [vitalsDialogOpen, setVitalsDialogOpen] = useState(false);
     const [soapPreviewOpen, setSoapPreviewOpen] = useState(false);
+    const [patientModalOpen, setPatientModalOpen] = useState(false);
+    // Recap guest = belum tertaut ke database pasien. Tombol Database Pasien hanya untuk kasus ini.
+    const isGuestRecap = !!recap && !recap.is_virtual && !recap.patient_id && !!(recap.guest_name || '').trim();
+    const canRegisterPatient = isGuestRecap && ['owner', 'super_admin', 'admin'].includes(userDetails?.role);
+
+    // Setelah pasien dibuat: tautkan recap guest ini ke pasien baru lalu muat ulang daftar.
+    // Tidak boleh melempar error: pasien sudah tersimpan, jangan tampil "Gagal Menyimpan".
+    const handlePatientRegistered = async (created) => {
+        try {
+            if (!created?.id) throw new Error('Data pasien baru tidak diterima');
+            const { error } = await supabase.rpc('link_guest_recap_to_patient', { p_recap_id: recap.id, p_patient_id: created.id });
+            if (error) throw error;
+            toast({ title: 'Tertaut' });
+        } catch (err) {
+            console.error('link guest recap failed:', err);
+            toast({ variant: 'destructive', title: 'Pasien tersimpan, tautan recap gagal', description: err?.message || 'Buka Edit Data lalu pilih pasien secara manual.' });
+        }
+        if (onDelete) onDelete(); // memuat ulang daftar recap di halaman induk
+        onClose();
+    };
     const showSoapButton = userDetails?.clinic_id === KAFFAH_CLINIC_ID && !recap?.is_virtual;
 
     // Pengajuan perubahan ke owner (nominal, diskon, dst) untuk klinik SOAP-first.
@@ -157,12 +178,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
         setIsLoadingOptions(true);
         try {
             const { data, error } = await getAllRecapOptions();
-            const mapping = {};
-            if (data && !error) {
-                data.forEach(opt => {
-                    mapping[opt.id] = opt.label;
-                });
-            }
+            const mapping = (data && !error) ? buildRecapOptionsMap(data) : {};
 
             // Diagnosa yang sudah tersimpan bisa merujuk opsi nonaktif / di luar
             // daftar aktif, jadi ambil langsung berdasarkan ID-nya.
@@ -199,7 +215,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
         || (!!ownerName && ownerName === recap.actual_patients?.full_name);
 
     // Resolve labels from IDs using optionsMap
-    const serviceLabel = optionsMap[recap.service_type] || recap.service_type || '-';
+    const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
     const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
     const packageLabel = recap.package_type || '-';
 
@@ -227,8 +243,15 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
         try {
             const { error } = await supabase.from('daily_recaps').delete().eq('id', recap.id);
             if (error) throw error;
-            
-            toast({ title: "Berhasil", description: "Data recap berhasil dihapus." });
+
+            // Recap guest yang pasiennya didaftarkan lewat tombol Database Pasien: pasien itu ikut
+            // dihapus karena tidak jadi terapi (dilewati bila sudah punya data lain).
+            if (recap.patient_id) {
+                const { error: pErr } = await supabase.rpc('delete_patient_of_deleted_guest_recap', { p_recap_id: recap.id });
+                if (pErr) console.error('delete linked patient failed:', pErr);
+            }
+
+            toast({ title: 'Data recap berhasil dihapus.' });
             setShowDeleteConfirm(false);
             if (onDelete) onDelete(); 
             onClose();
@@ -237,7 +260,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
             if (String(err?.message || '').includes('sudah memiliki invoice')) {
                 // Kaffah: recap ber-invoice hanya bisa dihapus lewat pengecualian owner.
                 setShowDeleteConfirm(false);
-                setOverrideDialog({ recapId: recap.id, kind: 'recap_delete', isDelete: true, description: 'Recap ini sudah memiliki invoice sehingga tidak bisa dihapus langsung. Ajukan ke owner; bila disetujui, recap dan appointment terkait akan dihapus.' });
+                setOverrideDialog({ recapId: recap.id, kind: 'recap_delete', isDelete: true, description: 'Sudah ada invoice. Recap dan appointment dihapus setelah disetujui owner.' });
             } else {
                 toast({ variant: "destructive", title: "Gagal", description: "Gagal menghapus data." });
             }
@@ -248,12 +271,11 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-app-lg p-0 shadow-xl border border-slate-200/60">
+        <DialogContent aria-describedby={undefined} className="w-[calc(100vw-1rem)] max-w-3xl max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-app-lg p-0 shadow-xl border border-slate-200/60">
           <DialogHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-200/60 bg-white rounded-t-app-lg">
                     <div className="flex justify-between items-start">
                         <div>
                 <DialogTitle className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">Detail Recap Harian</DialogTitle>
-                <DialogDescription className="sr-only">Rincian data recap harian pasien.</DialogDescription>
                         </div>
                         {isVirtual && (
                             <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
@@ -312,7 +334,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                                     {recap.end_time ? (
                                         <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none">Selesai</Badge>
                                     ) : recap.start_time ? (
-                                        <Badge className="bg-app-accent/15 text-app-accent-hover hover:bg-app-accent/15 border-none">Berlangsung</Badge>
+                                        <Badge className="bg-amber-50 text-amber-700 hover:bg-amber-50 border-none">Berlangsung</Badge>
                                     ) : (
                                         <Badge className="bg-slate-100 text-slate-700 hover:bg-slate-100 border-none">Belum Mulai</Badge>
                                     )}
@@ -387,7 +409,9 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                             <p className="text-sm text-slate-500">Belum diisi.</p>
                         )}
                         {!vitalsRow && sfActive && ttvRequiredFor(sfSettings, recap) && (
-                            <p className="text-xs font-medium text-amber-700">TTV bagian dari SOAP: SOAP belum dianggap selesai dan pembayaran tetap terkunci sampai TTV diisi.</p>
+                            <p className="text-xs font-medium text-amber-700">{quote?.homecare
+                                ? 'SOAP belum selesai sampai TTV diisi.'
+                                : 'SOAP belum selesai dan pembayaran terkunci sampai TTV diisi.'}</p>
                         )}
                         {pendingVitalsEdit && (
                             <p className="text-xs font-medium text-amber-700">Pengajuan perubahan menunggu persetujuan owner{pendingVitalsEdit.requested_by_name ? ` (diajukan ${pendingVitalsEdit.requested_by_name})` : ''}.</p>
@@ -415,6 +439,31 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                                         : recap.payment_method
                                 }
                             />
+
+                            {Number(recap.goods_amount) > 0 && (
+                                <>
+                                    <DetailItem
+                                        label="Nominal Barang"
+                                        value={formatCurrency(recap.goods_amount)}
+                                        valueClassName="font-bold text-lg text-slate-900"
+                                    />
+                                    <DetailItem
+                                        label="Metode Bayar Barang"
+                                        value={
+                                            recap.goods_payment_method
+                                                ? (optionsMap[recap.goods_payment_method] || recap.goods_payment_method)
+                                                : (recap.payment_method || '-')
+                                        }
+                                    />
+                                </>
+                            )}
+
+                            {Number(recap.tips_amount) > 0 && (
+                                <DetailItem
+                                    label="Tips Terapis"
+                                    value={formatCurrency(recap.tips_amount)}
+                                />
+                            )}
 
                             {recap.discount_value > 0 && (
                                 <div className="flex flex-col space-y-1">
@@ -473,38 +522,43 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent side="top" align="start" className="w-[var(--radix-dropdown-menu-trigger-width)] sm:w-auto">
-                                    <DropdownMenuItem onSelect={() => openOverride({ kind: 'amount_adjust', withAmount: true, description: 'Ubah nominal tagihan di luar daftar harga. Berlaku setelah disetujui owner.' })}>
+                                    <DropdownMenuItem onSelect={() => openOverride({ kind: 'amount_adjust', withAmount: true, description: 'Berlaku setelah disetujui owner.' })}>
                                         Pengajuan perubahan nominal
                                     </DropdownMenuItem>
                                     {showDiscountRequest && (
                                         <DropdownMenuItem onSelect={() => openOverride(invoiceLocked
-                                            ? { kind: 'discount_adjust', withDiscount: true, description: 'Invoice sudah terbit sehingga diskon terkunci. Pilih diskon yang seharusnya berlaku; nominal dihitung ulang setelah disetujui owner.' }
-                                            : { kind: 'homecare_discount', description: 'Izinkan diskon untuk sesi homecare ini. Berlaku setelah disetujui owner.' })}>
+                                            ? { kind: 'discount_adjust', withDiscount: true, description: 'Invoice sudah terbit. Nominal dihitung ulang setelah disetujui owner.' }
+                                            : { kind: 'homecare_discount', description: 'Berlaku setelah disetujui owner.' })}>
                                             Pengajuan perubahan diskon
                                         </DropdownMenuItem>
                                     )}
                                     {showPackageChange && (
-                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'package_change', withPackage: true, description: 'Invoice sudah terbit. Pilih paket yang diambil pasien. Setelah disetujui owner, diskon/reward dilepas (paket tidak boleh diskon), nominal dihitung ulang dari harga paket, dan paket pasien dibuat. Invoice perlu diterbitkan ulang.' })}>
+                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'package_change', withPackage: true, description: 'Diskon dilepas dan nominal mengikuti harga paket. Invoice perlu diterbitkan ulang.' })}>
                                             Pengajuan ubah paket
                                         </DropdownMenuItem>
                                     )}
                                     {showPackageRelease && (
-                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'package_release', description: 'Sesi ini memakai kuota paket (Rp 0) sehingga nominal & metode pembayaran terkunci. Pakai ini bila pasien batal memakai paket (termasuk paket milik orang lain) dan akan bayar reguler. Setelah disetujui owner, sesi dilepas dari paket dan kuota paket kembali; lalu isi nominal & metode pembayaran lewat Edit Data.' })}>
+                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'package_release', description: 'Untuk pasien yang batal memakai paket. Kuota kembali setelah disetujui owner.' })}>
                                             Pengajuan lepas dari paket
                                         </DropdownMenuItem>
                                     )}
                                     {!quote?.soap_done && quote?.needs_soap && !invoiceLocked && (
-                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'payment_unlock', description: 'Buka kunci pembayaran tanpa menunggu SOAP (mis. terapis berhalangan). Berlaku setelah disetujui owner.' })}>
+                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'payment_unlock', description: 'Bayar tanpa menunggu SOAP, setelah disetujui owner.' })}>
                                             Pengajuan buka kunci pembayaran
                                         </DropdownMenuItem>
                                     )}
                                     {quote && !quote.homecare && !quote.xtratime && !invoiceLocked && (
-                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'xtratime', description: 'Tandai sesi ini sebagai Xtratime (pasien di luar jam kerja, bukan homecare). Berlaku setelah disetujui owner.' })}>
+                                        <DropdownMenuItem onSelect={() => openOverride({ kind: 'xtratime', description: 'Pasien di luar jam kerja, bukan homecare. Perlu persetujuan owner.' })}>
                                             Pengajuan Xtratime
                                         </DropdownMenuItem>
                                     )}
                                 </DropdownMenuContent>
                         </DropdownMenu>
+                    )}
+                    {canRegisterPatient && (
+                        <Button variant="outline" onClick={() => setPatientModalOpen(true)} className={cn(footerBtn, 'order-3 border-sky-300 bg-white text-sky-700 hover:bg-sky-50 sm:order-4')}>
+                            <UserPlus className="mr-2 h-4 w-4" /> Database Pasien
+                        </Button>
                     )}
                     {onEdit && (
                         <Button onClick={() => { onEdit(recap); onClose(); }} className={cn(footerBtn, 'order-3 bg-app-accent text-white hover:bg-app-accent-hover sm:order-5')}>
@@ -532,6 +586,15 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                 recapId={recap?.id}
                 patientName={recap?.actual_patients?.full_name || recap?.patients?.full_name || recap?.guest_name}
             />
+            {canRegisterPatient && (
+                <PatientModal
+                    isOpen={patientModalOpen}
+                    onClose={() => setPatientModalOpen(false)}
+                    mode="add"
+                    prefill={{ full_name: recap?.guest_name, phone: recap?.guest_phone }}
+                    onSuccess={handlePatientRegistered}
+                />
+            )}
             <RecapVitalsDialog
                 open={vitalsDialogOpen}
                 onOpenChange={setVitalsDialogOpen}

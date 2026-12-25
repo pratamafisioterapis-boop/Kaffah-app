@@ -8,6 +8,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { Loader2 } from 'lucide-react';
 import SearchableSelect from '@/components/ui/searchable-select';
 import { getCachedClinicId } from '@/lib/api';
+import { defaultValidityDays } from '@/lib/packageValidity';
 
 const AddPackageModal = ({ isOpen, onClose, onSuccess }) => {
     const [isLoading, setIsLoading] = useState(false);
@@ -90,7 +91,7 @@ const AddPackageModal = ({ isOpen, onClose, onSuccess }) => {
             setPaymentMethods(paymentMethodsData || []);
         } catch (error) {
             console.error("Error fetching data:", error);
-            toast({ variant: "destructive", title: "Error", description: "Gagal memuat data." });
+            toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat data." });
         } finally {
             setIsLoading(false);
         }
@@ -104,7 +105,7 @@ const AddPackageModal = ({ isOpen, onClose, onSuccess }) => {
                 package_type_id: typeId,
                 package_name: selectedType.label,
                 total_sessions: selectedType.session_count || 0,
-                validity_days: selectedType.validity_days || 30
+                validity_days: defaultValidityDays(selectedType.label, selectedType.validity_days)
             }));
         } else {
             setFormData(prev => ({ ...prev, package_type_id: '', package_name: '', total_sessions: 0 }));
@@ -249,7 +250,7 @@ const patientOptions = filteredPatients.map(p => ({
                                 options={paymentMethodOptions}
                                 value={formData.payment_method}
                                 onChange={(val) => setFormData({...formData, payment_method: val})}
-                                placeholder="Pilih metode pembayaran..."
+                                placeholder="Pilih metode…"
                             />
                         </div>
 

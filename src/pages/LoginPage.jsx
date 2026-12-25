@@ -1,9 +1,11 @@
+import { canActAsPostopTherapist } from '@/lib/postopTherapist';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { lastPortalToken, markStaffUse } from '@/lib/patientPortal';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { Loader2, AlertCircle, Mail, Lock, ArrowRight, CheckCircle2, Eye, EyeOff, ShieldCheck, BarChart3 } from 'lucide-react';
@@ -86,6 +88,17 @@ const LoginPage = () => {
         }
     }
   }, [location]);
+
+  // Aplikasi terpasang (start_url /login) di HP pasien yang pernah membuka portal dan tidak ada login staf:
+  // langsung ke portal pasien, bukan halaman login.
+  useEffect(() => {
+    if (authLoading) return;
+    if (user) { markStaffUse(); return; }
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!standalone) return;
+    const t = lastPortalToken();
+    if (t) window.location.replace(`/p/${t}?src=pwa`);
+  }, [authLoading, user]);
 
   // Redirect logic
   useEffect(() => {
@@ -303,6 +316,12 @@ const isPWA =
   window.navigator.standalone === true ||
   document.referrer.includes('android-app://');
 
+// Klinik sport medicine: owner/admin yang punya profil terapis langsung ke dashboard terapis.
+if (await canActAsPostopTherapist({ userId: user.id, clinicId: userProfile.clinic_id, role })) {
+  navigate('/therapist', { replace: true });
+  return;
+}
+
 // Standard role-based redirect
 switch (role) {
   case 'super_admin':
@@ -381,18 +400,13 @@ switch (role) {
     console.log("SESSION CHECK:", sessionData);
 
       // Redirect is handled by useEffect
-      toast({
-        title: "Login Successful",
-        description: "Redirecting to dashboard...",
-        className: "bg-emerald-600 text-white border-none"
-      });
     } catch (err) {
       console.error("[LoginPage] SignIn failed:", err);
-      setAuthError(err.message || "Authentication failed. Please check your credentials.");
+      setAuthError(err.message || "Login gagal. Periksa email dan password.");
       toast({
         variant: "destructive",
-        title: "Login Failed",
-        description: err.message || "An unexpected error occurred."
+        title: "Login gagal",
+        description: err.message || "Coba lagi."
       });
       setIsSubmitting(false);
     }
@@ -558,9 +572,6 @@ switch (role) {
             >
               <motion.div variants={cardItem} className="text-center mb-3 sm:mb-5 md:mb-6">
                 <h1 className="text-[#102F52] text-base sm:text-xl md:text-2xl font-bold">Welcome Back</h1>
-                <p className="text-[#5B6B7D] text-xs sm:text-sm md:text-base mt-1 md:mt-1.5">
-                  Sign in to access your Clinara dashboard
-                </p>
               </motion.div>
 
               {/* Error Message */}
@@ -583,7 +594,7 @@ switch (role) {
                 <div className="space-y-3 md:space-y-4">
                   <motion.div whileFocus={{ scale: 1.01 }} whileHover={{ scale: 1.01 }} className="group relative">
                     <Mail className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#8FA3B8] group-focus-within:text-[#2F8CFF] transition-colors" />
-                    <input
+                    <input aria-label="Email atau username"
                       type="text"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -597,7 +608,7 @@ switch (role) {
 
                   <motion.div whileFocus={{ scale: 1.01 }} whileHover={{ scale: 1.01 }} className="group relative">
                     <Lock className="absolute left-3.5 sm:left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] sm:w-5 sm:h-5 text-[#8FA3B8] group-focus-within:text-[#2F8CFF] transition-colors" />
-                    <input
+                    <input aria-label="Password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -810,9 +821,6 @@ switch (role) {
 
               <motion.div variants={cardItem} className="text-center mb-6">
                 <h1 className="text-[#102F52] text-2xl font-bold">Welcome Back</h1>
-                <p className="text-[#5B6B7D] text-sm mt-1.5">
-                  Sign in to access your Clinara dashboard
-                </p>
               </motion.div>
 
               {/* Error Message */}

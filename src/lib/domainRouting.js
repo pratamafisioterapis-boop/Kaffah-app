@@ -4,6 +4,10 @@
 // on the right one without touching anything outside dev/preview hosts.
 export const PUBLIC_DOMAIN = 'kaffahphysio.id';
 export const APP_DOMAIN = 'clinara.id';
+// Aplikasi PWA "Inbox Kaffah" memakai origin sendiri supaya scope-nya tidak bertabrakan dengan
+// aplikasi Clinara yang terpasang di clinara.id (Android menganggap URL di scope "/" milik aplikasi pertama).
+// Menyajikan deployment yang sama dengan APP_DOMAIN.
+export const INBOX_DOMAIN = 'inbox.clinara.id';
 
 const APP_ONLY_PREFIXES = [
   '/login',
@@ -20,6 +24,7 @@ const APP_ONLY_PREFIXES = [
   '/relawan',
   '/konversi-dokter',
   '/follow-up',
+  '/inbox',
 ];
 
 const matchesHost = (hostname, domain) =>
@@ -33,11 +38,22 @@ export const isAppOnlyPath = (pathname) =>
 // public domain's own "/" (the Kaffah clinic landing page) is untouched.
 const APP_DOMAIN_MARKETING_PATHS = ['/'];
 
-export const staysOnAppDomain = (pathname) =>
-  isAppOnlyPath(pathname) || APP_DOMAIN_MARKETING_PATHS.includes(pathname);
+// Link publik untuk pasien (feedback, portal) milik klinik non-Kaffah yang belum punya domain sendiri
+// dibuat di APP_DOMAIN; jangan dilempar ke domain publik Kaffah.
+const APP_DOMAIN_PATIENT_PREFIXES = ['/feedback/', '/p/', '/i/'];
 
+export const staysOnAppDomain = (pathname) =>
+  isAppOnlyPath(pathname) ||
+  APP_DOMAIN_MARKETING_PATHS.includes(pathname) ||
+  APP_DOMAIN_PATIENT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+export const isOnInboxDomain = (hostname = window.location.hostname) =>
+  hostname === INBOX_DOMAIN;
+
+// inbox.clinara.id ikut dihitung sebagai domain aplikasi: bukan situs klinik tenant, dan tidak
+// dialihkan ke clinara.id.
 export const isOnAppDomain = (hostname = window.location.hostname) =>
-  matchesHost(hostname, APP_DOMAIN);
+  matchesHost(hostname, APP_DOMAIN) || isOnInboxDomain(hostname);
 
 export const isOnPublicDomain = (hostname = window.location.hostname) =>
   matchesHost(hostname, PUBLIC_DOMAIN);

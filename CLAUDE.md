@@ -1,3 +1,147 @@
+# Kaffah App — catatan untuk Claude
+
+## WhatsApp (WAJIB baca sebelum menyentuh apa pun yang berhubungan dengan WA)
+
+Klinik memakai **dua nomor WhatsApp resmi (WABA)** dari dua provider berbeda:
+
+- **Watzap** — 0812-3333-9435 — jalur utama (pesan otomatis, inbox, AI). Kredensial di tabel `wa_settings`.
+- **Bablast** — 0852-4596-5745 ("nomor Kimmy") — jalur tambahan untuk chat masuk + balasan AI. API key di secret `BABLAST_WABA_API_KEY`.
+
+Peta lengkap (file mana untuk perubahan apa, jebakan penamaan, saklar per jalur) ada di
+**`docs/WA_PROVIDERS.md`**. Baca itu dulu, lalu `docs/WA_AI_ASSISTANT.md` bila menyangkut AI.
+
+Peringatan cepat:
+- Tombol / toast berlabel "Bablast" di kalender booking (label sengaja dipertahankan) sebenarnya saklar **Watzap** = `wa_settings.enabled`; saklar Bablast asli hanya di `AiChannelToggles.jsx`.
+- Pesan otomatis terjadwal (reminder, invoice, follow-up, feedback) hanya lewat Watzap; Bablast tidak punya template.
+- Jangan menulis API key/token ke repo.
+- Ubah nomor/provider/alur WA → perbarui `docs/WA_PROVIDERS.md` di commit yang sama.
+
+## Teks di UI (WAJIB dibaca sebelum menambah atau mengubah teks)
+
+**Jangan tambahkan teks penjelasan di UI kecuali tanpa teks itu user bisa salah mengisi atau salah bertindak.**
+
+- **Hapus** deskripsi yang hanya mengulang judul, label, atau tombol (halaman, kartu, dialog, toast).
+- **Ringkas** yang masih perlu: satu kalimat, sekitar 10 kata.
+- **Pindahkan** penjelasan yang jarang dibutuhkan ke ikon "i": `<InfoTip>…</InfoTip>` dari `@/components/ui/info-tip` (diketuk di HP).
+- **Pertahankan** peringatan yang tidak bisa dibatalkan, syarat isian, dan keterangan yang mencegah salah bayar, salah kirim, atau salah pasien.
+- Setiap isian punya label. Placeholder hanya contoh isi, bukan pengganti label. Jangan hapus `aria-label`.
+- Toast sukses cukup judul yang menyebut hasilnya ("Tarif disimpan"), tanpa "Berhasil" ditambah kalimat yang sama. Toast gagal menyebut apa yang gagal.
+- Bahasa Indonesia, istilah sama untuk hal yang sama. Jangan sebut detail teknis (nama tabel, cron, API) kepada user.
+- Dialog tanpa `DialogDescription`: beri `aria-describedby={undefined}` pada `DialogContent`.
+
+## UI/UX halaman staf: gaya "kaca" (WAJIB dibaca sebelum menambah atau mengubah tampilan)
+
+Contoh kode tiap pola ada di **`docs/UI_STYLE.md`**. Tujuannya satu: halaman baru terlihat seperti sudah ada sejak awal.
+Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengarang bentuk baru.
+
+**Cara kerjanya**
+- Semua gaya ada di `src/gaya/`. `Gaya.jsx` menyalakannya (`html[data-kaca='on']`) hanya di halaman staf; landing, booking pasien, login, dan portal pasien tidak ikut. Selektor baru di `kaca.css` wajib diawali `html[data-kaca='on']`.
+- Kaca, bayangan, sudut, dan gerak terpasang otomatis pada kelas biasa (`bg-white` + `rounded-app-lg` + `border`). Jadi tulis Tailwind biasa; jangan membuat efek kaca, `backdrop-blur`, atau gradien sendiri.
+- Rute staf baru di luar awalan yang sudah ada: tambahkan ke `STAF` di `src/gaya/kaca.js`.
+
+**Susunan halaman:** `PageHero` (sampul) → `BilahHalaman` (tab, cari, saring, menu lain, satu tombol utama) → isi. Satu halaman satu tombol utama; aksi lain masuk menu "…".
+
+**Warna punya arti tetap**, jangan dipakai sebagai hiasan:
+
+| Warna | Arti |
+|---|---|
+| Biru (`app-accent`) | aksi utama, yang sedang aktif, tautan |
+| Hijau | berhasil, lunas, slot tersedia |
+| Kuning / oranye | perlu perhatian, menunggu, slot penuh |
+| Merah | gagal, hapus, terlambat |
+| Ungu | paket |
+| Abu (`slate`) | netral, tidak aktif |
+
+- Jangan menulis hex baru. Pakai kelas Tailwind atau `app-accent`, `app-soft`, `app-ink`, `app-muted`, `app-border`. Palet dan jarak `5`/`7` adalah variabel di `tailwind.config.js`; halaman publik memakai nilai bawaan.
+- Status selalu disertai kata, tidak hanya warna.
+
+**Komponen: pakai yang ada**
+- Tombol `Button`, status `Badge`, dialog `Dialog`, saklar `Switch`, info `InfoTip`. Tab `Tabs` atau `data-kseg` (dengan `aria-pressed`). Pilihan cepat `data-kchips`.
+- Konfirmasi `confirmAction`; hasil dan kegagalan `toast` atau `beriTahu`. Jangan `window.alert` / `window.confirm`. Isian yang salah otomatis ditandai di kolomnya bila pesan toast menyebut nama labelnya.
+- Ikon hanya dari `lucide-react`, 16px di tombol. Tombol berisi ikon saja wajib punya `aria-label`.
+
+**HP dulu, lalu desktop**
+- Tabel di desktop menjadi kartu di HP (`sm:hidden` / `hidden sm:block`). Halaman tidak boleh melebar melebihi layar.
+- Nama, nominal, dan tanggal tidak boleh terpotong atau bertumpuk: turun baris, bukan `truncate`. Nominal memakai `tabular-nums`.
+- Target sentuh minimal 40px, tombol utama 48px, jarak antartombol 8px. Jarak memakai kelipatan 8 (`2`, `4`, `6`, `8`).
+- Dialog panjang: `max-h-[90vh] overflow-y-auto`, tombol simpan tetap terjangkau, satu tombol tutup saja.
+
+**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
+
+**Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
+
+**Halaman bersama:** appointment owner dan admin adalah komponen yang sama (`AdminAppointmentBooking.jsx`). Akun terapis memakai kerangka sendiri (`TherapistShell.jsx`, `Pulau.jsx`): tanpa kolom cari dan lonceng.
+
+**Sebelum selesai**, buka halaman di lebar 390, 768, dan 1280, termasuk dialog dan setelah tombol simpan, dengan nama panjang dan data kosong. Cek juga satu halaman publik bila menyentuh `kaca.css` atau `tailwind.config.js`.
+
+## Perintah suara (akun owner)
+
+- Semua di `src/suara/`; hanya dimuat di `/owner/...` untuk **owner Kaffah** (`KAFFAH_CLINIC_ID`), klinik lain tidak. Tanpa AI: maksud dikenali dari kata kunci (`lokal.js` pertanyaan dasar, `bank.js` dan `tanya.js` bank pertanyaan, `aksi.js` booking, `izin.js` izin pemilik, `ubah.js` jam kerja, libur terapis lain, panggilan, follow-up), suara memakai kemampuan browser.
+- Semua ucapan masuk lewat `tanggapi` di `obrol.js`: sambungan obrolan ("ulangi", "lebih singkat", "bukan, maksud saya") → perintah → pertanyaan.
+- Jawaban boleh membawa `rinci` (daftar yang tampil di layar, tidak dibacakan). Kalimat yang dibacakan tetap pendek.
+- Pertanyaan baru ditambahkan di `tanya.js` (`TANYA`, diperiksa lebih dulu) atau `bank.js` (`BANK`), contohnya di `DAFTAR` (`bank.js`) (tampil dan bisa diketuk di aplikasi). Semua contoh di `DAFTAR` wajib terjawab.
+- `data.js` satu-satunya tempat query: selalu saring `clinic_id`, pakai zona klinik (`clinicTime.js`), dan pakai fungsi yang sama dengan tab Finance. Aturan keuangan berubah di `api.js` ikut dengan sendirinya.
+- Booking lewat suara memakai fungsi yang sama dengan kalender, jadi pasien menerima WhatsApp yang sama. Aturan baru di `SlotBookingForm.jsx` / `confirmMove` harus ditiru di `aksi.js`.
+- Ragam ucapan (logat, "-nya", "batalin", salah dengar, angka) disamakan dulu di `bahasa.js`; kata baru ditambahkan di sana, bukan di tiap aturan. Kata pelengkap yang boleh diabaikan ada di `ISIAN` (`lokal.js`).
+- Izin owner sebagai terapis (`izin.js`) mengikuti aturan `/izin` Telegram (`tg_izin_apply`) dan hanya untuk dirinya sendiri; ubah salah satu, samakan yang lain. Libur terapis lain di `ubah.js` memakai `leave_type` `other`/`personal`/`sick`, tidak pernah `weekly_off` atau `annual`.
+- Setoran tunai tidak bisa dicatat lewat suara: hanya admin, wajib foto bukti. Jangan dibuatkan jalan pintas.
+- Setiap perubahan baru lewat suara memanggil `catatUbah` (`terakhir.js`) dengan kebalikannya, supaya "batalkan yang barusan" bekerja.
+- Kalimat yang dikenali didokumentasikan untuk pemilik di `docs/PERINTAH_SUARA.html` dan `.pdf` (dicetak dari HTML itu); perbarui keduanya bila daftar berubah.
+- Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
+- Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
+
+## Lokasi nyeri di SOAP (`medical_records.pain_map`)
+
+- Pasien menunjuk di gambar tubuh (`src/components/therapist/petaNyeri/`, nama area di `src/lib/petaTubuh/area.js`). Hanya klinik Kaffah.
+- Kalimatnya satu baris `**Lokasi nyeri:**` di Subjective, selalu lewat `tulisLokasi` (`titik.js`). Fitur yang menimpa Subjective wajib memasang baris itu lagi, seperti `handleApplyTemplate`.
+- Gambar mengikuti jenis kelamin pasien. Koordinat tanda mengikuti `badan` yang tersimpan, jadi jangan menukar gambarnya.
+- Salin dari kunjungan lalu membawa tempatnya saja, tanpa angka nyeri.
+- Membuat ulang gambar: `tools/peta-tubuh/README.md`.
+- Dermatom (`PetaDermatom.jsx`, `src/lib/petaTubuh/dermatom.js`): hasil rasa raba hanya tersimpan sebagai satu baris `**Rasa raba (dermatom):**` di Objective, tanpa kolom database. Fitur yang menimpa atau menambah teks Objective memakai `pisahDermatom` agar baris itu tetap utuh.
+
+## Nyeri hari ini di SOAP (NPRS/NRS)
+
+- Satu tempat isi: tombol 0-10 di Subjective, kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
+- Satu tempat simpan: Objective, lewat `tulisNyeri` / `bacaNyeri` (`src/lib/nyeriSoap.js`). Portal pasien (`portal_extract_nprs`), goal, dan aturan wajib NPRS membacanya dari sana. Fitur yang menimpa Objective memakai `pisahTetap` di `MedicalRecordForm.jsx`.
+
+## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
+
+- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`. Hanya klinik Kaffah.
+- Nama bagiannya mengisi template S/O, Assessment, dan PDF pasien. Latihan dan saran diambil dari kunci `<diagnosa> <id bagian>` di `diagnosis_exercise_plans` dan `diagnosis_education`; bagian baru wajib punya baris di keduanya untuk setiap diagnosa yang memakainya.
+- Diagnosa umum baru: tambahkan di `DIAGNOSA`, jangan membuat satu diagnosa per lokasi.
+- Sisi Post op fracture mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.
+- Diagnosa per tulang yang lama (`DIAGNOSA_DIGANTI`) hanya disembunyikan dari pilihan rekap dan SOAP (`rankDiagnosisAktif`). Jangan dinonaktifkan di database: namanya hilang dari catatan dan PDF lama.
+- Fitur yang mencari latihan atau edukasi dari nama diagnosa memakai `labelPencarian`; yang menampilkan nama diagnosa SOAP memakai `labelDenganBagian`.
+
+## Home program (latihan di rumah)
+
+- Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
+
+## Ilustrasi kasus di PDF pasien
+
+- Gambar "Normal | sakit" di bagian Penjelasan Kasus: teks dan daftar diagnosa di `src/lib/ilustrasiKasus/data.js`, gambar dan letak angka dibuat oleh `tools/ilustrasi-kasus` (jangan diubah dengan tangan). Rincian dan aturan di `docs/ILUSTRASI_KASUS.md`.
+- Diagnosa umum sengaja tanpa gambar. Baris lisensi di bawah gambar wajib tetap ada. Kasus 3D yang diubah di `src/lib/anatomi3d/kasus` tidak otomatis mengubah gambar PDF; buat ulang gambarnya.
+
+## Panggilan pasien (`patients.nickname`)
+
+- Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru
+  atau bila panggilan tersimpan memang hasil otomatis (`isCustomNickname` di `patientHelpers.js`).
+- Form edit hanya mengirim `nickname` bila nilainya diubah di form itu.
+- Setiap perubahan tercatat di tabel `patient_nickname_history` (nilai lama, baru, pengubah).
+
+## Deploy edge function (WAJIB: selalu dari `main`)
+
+Beberapa sesi Claude bekerja paralel di branch masing-masing. Deploy dari branch sesi **menimpa** perubahan sesi lain
+yang sudah aktif di server (pernah terjadi 20 Des 2026: fix wa-ai-reply hilang dua kali dalam satu jam).
+
+Alurnya:
+1. Commit di branch sesi → buat PR → merge ke `main` (minta izin pengguna untuk merge).
+2. Baru deploy, **dari `main`**: workflow "Deploy WA functions" dengan `ref=main`
+   (`gh api -X POST repos/pratamafisioterapis-boop/Kaffah-app/actions/workflows/deploy-wa-functions.yml/dispatches -f ref=main -f 'inputs[functions]=wa-ai-reply'`).
+3. Jangan deploy dari branch `claude/...`. Kalau perbaikan darurat harus aktif sebelum merge, gabungkan dulu `origin/main`
+   terbaru ke branch, deploy, lalu segera merge PR-nya dan deploy ulang dari `main`.
+4. Sebelum deploy, cek run terakhir workflow (`.../deploy-wa-functions.yml/runs?per_page=3`); laporkan bila ada deploy dari branch lain.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

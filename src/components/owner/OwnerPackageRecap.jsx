@@ -779,7 +779,7 @@ const OwnerPackageRecap = () => {
                   <ThSortable column="sessions_used" label="Terpakai" className="text-center py-4 font-semibold text-slate-900 sticky top-0 bg-slate-50 border-b-2 border-slate-200" />
                   <TableHead className="font-semibold text-slate-900 text-center py-4 sticky top-0 bg-slate-50 border-b-2 border-slate-200">Sisa Hari</TableHead>
                   <ThSortable column="status" label="Status" className="py-4 font-semibold text-slate-900 sticky top-0 bg-slate-50 border-b-2 border-slate-200" />
-                  <TableHead className="font-semibold text-slate-900 text-right pr-6 py-4 sticky top-0 bg-slate-50 border-b-2 border-slate-200">Action</TableHead>
+                  <TableHead className="font-semibold text-slate-900 text-right pr-6 py-4 sticky top-0 bg-slate-50 border-b-2 border-slate-200">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

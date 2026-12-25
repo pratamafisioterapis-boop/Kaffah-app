@@ -228,7 +228,7 @@ const LandingPageManager = () => {
   if (loadError || !clinic) {
     return (
       <div className="flex flex-col items-center gap-3 py-12 text-center">
-        <p className="text-sm text-slate-500">{loadError || 'Gagal memuat data landing page.'}</p>
+        <p className="text-sm text-slate-500">{loadError || 'Gagal memuat landing page.'}</p>
         <Button type="button" variant="outline" size="sm" onClick={loadAll}>Coba lagi</Button>
       </div>
     );
@@ -241,7 +241,6 @@ const LandingPageManager = () => {
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">Landing Page Klinik</h2>
-          <p className="text-sm text-slate-500">Atur tema, warna, isi, dan daftar harga untuk situs publik klinik Anda.</p>
         </div>
         {previewHost && (
           <a
@@ -288,7 +287,7 @@ const LandingPageManager = () => {
           <Palette className="w-4 h-4 text-indigo-600" />
           <h3 className="text-sm font-semibold text-slate-800">Warna (opsional)</h3>
         </div>
-        <p className="text-xs text-slate-500 mb-4">Kosongkan untuk memakai warna bawaan template di atas.</p>
+        <p className="text-xs text-slate-500 mb-4">Kosong: memakai warna template.</p>
         <div className="flex flex-wrap gap-6">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-slate-600">Warna Utama</label>
@@ -441,26 +440,25 @@ const LandingPageManager = () => {
       <div className="bg-white rounded-app shadow-sm border border-slate-200 p-6 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">Daftar Harga Layanan</h3>
-          <p className="text-xs text-slate-500">Ditampilkan pada bagian harga di landing page klinik Anda.</p>
         </div>
 
         <div className="space-y-3">
           {pricelist.map((row) => (
             <div key={row.id} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start border border-slate-200 rounded-app-sm p-3 bg-slate-50/50">
               <div className="sm:col-span-3">
-                <Input value={row.category || ''} onChange={(e) => updatePricelistRow(row.id, 'category', e.target.value)} placeholder="Kategori (mis. Fisioterapi)" className="text-sm" />
+                <Input aria-label="Kategori" value={row.category || ''} onChange={(e) => updatePricelistRow(row.id, 'category', e.target.value)} placeholder="Kategori (mis. Fisioterapi)" className="text-sm" />
               </div>
               <div className="sm:col-span-3">
-                <Input value={row.name || ''} onChange={(e) => updatePricelistRow(row.id, 'name', e.target.value)} placeholder="Nama layanan" className="text-sm" />
+                <Input aria-label="Nama layanan" value={row.name || ''} onChange={(e) => updatePricelistRow(row.id, 'name', e.target.value)} placeholder="Nama layanan" className="text-sm" />
               </div>
               <div className="sm:col-span-3">
-                <Input value={row.description || ''} onChange={(e) => updatePricelistRow(row.id, 'description', e.target.value)} placeholder="Deskripsi singkat" className="text-sm" />
+                <Input aria-label="Deskripsi" value={row.description || ''} onChange={(e) => updatePricelistRow(row.id, 'description', e.target.value)} placeholder="Deskripsi singkat" className="text-sm" />
               </div>
               <div className="sm:col-span-1">
-                <Input type="number" min="0" value={row.price ?? 0} onChange={(e) => updatePricelistRow(row.id, 'price', e.target.value)} placeholder="Harga" className="text-sm" />
+                <Input aria-label="Harga" type="number" min="0" value={row.price ?? 0} onChange={(e) => updatePricelistRow(row.id, 'price', e.target.value)} placeholder="Harga" className="text-sm" />
               </div>
               <div className="sm:col-span-1">
-                <Input value={row.price_unit || 'sesi'} onChange={(e) => updatePricelistRow(row.id, 'price_unit', e.target.value)} placeholder="/sesi" className="text-sm" />
+                <Input aria-label="Satuan" value={row.price_unit || 'sesi'} onChange={(e) => updatePricelistRow(row.id, 'price_unit', e.target.value)} placeholder="/sesi" className="text-sm" />
               </div>
               <div className="sm:col-span-1 flex justify-end">
                 <Button type="button" variant="ghost" size="sm" onClick={() => removePricelistRow(row)} className="text-red-600 hover:bg-red-50">

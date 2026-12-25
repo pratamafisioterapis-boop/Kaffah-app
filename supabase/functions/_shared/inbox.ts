@@ -2,6 +2,7 @@
 // dan wa-watzap-webhook (Watzap). Keduanya menerima bentuk data Meta yang sama:
 // { contacts: [...], messages: [...], statuses: [...] }.
 
+import { describeSharedContacts, parseSharedContacts } from "./wa_contact.ts";
 import {
   adminClient,
   ensureConversation,
@@ -58,7 +59,9 @@ export function describe(msg: any): { body: string; mediaId?: string; mime?: str
     case "reaction":
       return { body: `Reaksi ${msg.reaction?.emoji ?? ""}` };
     case "contacts":
-      return { body: "👤 Kontak dibagikan" };
+      // Nama + nomor ikut disimpan (bukan hanya "Kontak dibagikan"): pasien lama sering mendaftarkan orang baru
+      // dengan share kontak, dan agent WA membaca nomornya dari teks ini.
+      return { body: describeSharedContacts(parseSharedContacts(msg.contacts)) };
     default:
       return { body: `[pesan ${msg.type} tidak didukung]` };
   }
@@ -154,11 +157,21 @@ export async function handleMessage(
   contacts: any[],
   msg: any,
   externalMedia?: ExternalMedia,
+  channel: "waba" | "bablast" = "waba",
 ) {
   const waId = msg.from as string;
   const profile = (contacts || []).find((c) => c.wa_id === waId)?.profile?.name;
   const conv = await ensureConversation(admin, clinicId, waId, profile);
   if (!conv) return;
+
+  // Pasien mengedit pesan teksnya: WhatsApp mengirim event "edit" berisi teks baru. Perlakukan sebagai pesan teks
+  // baru (isi hasil edit) supaya terbaca di inbox dan DIJAWAB AI. Tanpa ini event edit tersimpan sebagai
+  // "[pesan edit tidak didukung]", terhitung sebagai pesan lebih baru sehingga pesan aslinya dilewati AI, dan
+  // event edit sendiri tidak pernah diproses: pasien tidak dibalas.
+  const editedText = msg.type === "edit" ? msg.edit?.message?.text?.body : undefined;
+  if (typeof editedText === "string" && editedText.trim()) {
+    msg = { ...msg, type: "text", text: { body: editedText } };
+  }
 
   const { body, mediaId, mime } = describe(msg);
   const ts = msg.timestamp
@@ -196,6 +209,8 @@ export async function handleMessage(
     media_path: mediaPath,
     media_mime: mediaMime,
     status: "received",
+    channel,
+    reply_to_wa_message_id: msg.context?.id ? String(msg.context.id) : null,
     created_at: ts,
   });
   if (error) {

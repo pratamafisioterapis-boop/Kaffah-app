@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { rapikanPesan } from "@/lib/pesanError"
 
 const TOAST_LIMIT = 1
 
@@ -34,8 +35,10 @@ const toastStore = {
   }
 }
 
-export const toast = ({ ...props }) => {
+export const toast = (asal) => {
   const id = generateId()
+  const props = rapikanPesan(asal)
+  if (!props) return { id, dismiss: () => {}, update: () => {} }
 
   const update = (props) =>
     toastStore.setState((state) => ({

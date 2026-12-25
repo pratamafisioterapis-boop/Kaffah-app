@@ -94,7 +94,7 @@ const RecapInvoiceItems = ({ clinicId, items, onChange, allowManual = false, def
       </div>
 
       {items.length === 0 && (
-        <p className="text-xs text-slate-500">{goodsOnly ? 'Belum ada barang dijual.' : 'Belum ada item. Pilih dari katalog harga; Nominal dihitung otomatis dari daftar ini.'}</p>
+        <p className="text-xs text-slate-500">{goodsOnly ? 'Belum ada barang dijual.' : 'Belum ada item. Nominal dihitung dari daftar ini.'}</p>
       )}
 
       {items.map((it, i) => (

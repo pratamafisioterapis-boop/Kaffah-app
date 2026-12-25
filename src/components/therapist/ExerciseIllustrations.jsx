@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Search, ImagePlus, Trash2, ImageOff, CheckCircle2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
-import { resizeImageToJpeg } from '@/lib/imageResize';
+import { buatFotoRingan, resizeImageToJpeg } from '@/lib/imageResize';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,15 @@ import { readExerciseIllustrationZip } from '@/lib/exerciseIllustrationZip';
 
 const BUCKET = 'exercise-illustrations';
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
+
+// Versi ringan untuk portal pasien. Gagal dibuat = null: foto asli yang dipakai, unggahan tetap jalan.
+const uploadRingan = async (id, blob) => {
+  const kecil = await buatFotoRingan(blob);
+  if (!kecil) return null;
+  const path = `kecil/${id}-${crypto.randomUUID().slice(0, 8)}.${kecil.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, kecil, { contentType: kecil.type, cacheControl: '31536000' });
+  return error ? null : path;
+};
 
 // Latihan yang belum punya video: terapis melengkapinya dengan foto ilustrasi gerakan.
 const ExerciseIllustrations = ({ therapist }) => {
@@ -96,8 +105,9 @@ const ExerciseIllustrations = ({ therapist }) => {
       const path = `${id}.jpg`;
       const up = await supabase.storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' });
       if (up.error) throw up.error;
+      const small = await uploadRingan(id, blob);
       const { error } = await supabase.from('exercise_illustrations').upsert({
-        exercise_id: id, storage_path: path, size_bytes: blob.size,
+        exercise_id: id, storage_path: path, small_path: small, size_bytes: blob.size,
         uploaded_by: therapist.user_id || null, uploader_name: therapist.name, updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -145,15 +155,16 @@ const ExerciseIllustrations = ({ therapist }) => {
           upsert: false, contentType: blob.type, cacheControl: '3600',
         });
         if (upload.error) throw upload.error;
+        const small = await uploadRingan(entry.id, blob);
         const save = await supabase.from('exercise_illustration_steps').upsert({
-          exercise_id: entry.id, step_number: entry.step, storage_path: path, size_bytes: blob.size,
+          exercise_id: entry.id, step_number: entry.step, storage_path: path, small_path: small, size_bytes: blob.size,
         }, { onConflict: 'exercise_id,step_number' });
         if (save.error) throw save.error;
         // Existing patient portal uses the legacy table, so the first image is
         // also registered as the primary illustration (without replacing any prior image).
         if (entry.step === 1 && !illus[entry.id]) {
           const legacy = await supabase.from('exercise_illustrations').upsert({
-            exercise_id: entry.id, storage_path: path, size_bytes: blob.size,
+            exercise_id: entry.id, storage_path: path, small_path: small, size_bytes: blob.size,
             uploaded_by: therapist?.user_id || null,
             uploader_name: therapist?.name || 'Import ZIP', updated_at: new Date().toISOString(),
           }, { onConflict: 'exercise_id' });
@@ -196,10 +207,7 @@ const ExerciseIllustrations = ({ therapist }) => {
         <div>
           <h3 className="font-semibold text-slate-900">Import Ilustrasi Massal (ZIP)</h3>
           <p className="text-sm text-slate-600 mt-1">
-            Masukkan beberapa gambar per latihan dengan struktur folder <code>RO01/step-01.jpg</code>,
-            <code className="ml-1">RO01/step-02.jpg</code>, dan seterusnya.
-            ID harus sesuai kode latihan tanpa video. File gambar JPG, PNG, WebP maksimal 5 MB,
-            maksimal 12 tahap per latihan, ZIP maksimal 200 MB. Berkas yang sudah terpasang tidak ditimpa.
+            ZIP maks. 200 MB, isi <code>RO01/step-01.jpg</code>. Gambar maks. 5 MB, 12 tahap.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -236,8 +244,7 @@ const ExerciseIllustrations = ({ therapist }) => {
       </section>
       <div className="rounded-app-lg border border-slate-200 bg-white p-4 space-y-3">
         <p className="text-sm text-slate-600">
-          Daftar ini berisi latihan yang belum punya video. Unggah foto ilustrasi gerakannya (dari kamera atau galeri) supaya pasien tetap bisa melihat contoh gerakan.
-          Mengunggah lagi akan mengganti foto lama.
+          Latihan tanpa video. Mengunggah lagi mengganti foto lama.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant={tab === 'todo' ? 'default' : 'outline'} onClick={() => setTab('todo')}>Belum ada ilustrasi ({todo.length})</Button>

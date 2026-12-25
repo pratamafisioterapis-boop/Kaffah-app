@@ -18,7 +18,7 @@ const AdminPhysiotherapistManagementPage = () => {
     <div className="space-y-6">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-physio-hero.webp" title="Kelola" highlight="Terapis" description="Kelola terapis, jadwal, dan cuti." />
+      <PageHero image="/hero/clinara-physio-hero.webp" title="Kelola" highlight="Terapis" />
 
       {/* Tabs */}
       <Tabs defaultValue="schedule" className="w-full space-y-6">

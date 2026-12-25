@@ -575,7 +575,7 @@ const PemilihSuaraPks = () => {
             Partai Keadilan Sejahtera{activeDapilName ? ` — ${activeDapilName}` : ''}
           </h1>
           <p style={{ margin: '6px 0 0', fontSize: 13, color: '#d4d4d8' }}>
-            Rekap suara caleg PKS per kelurahan, berdasarkan Formulir Model DAA1-DPRD yang diupload.
+            Dari Formulir Model DAA1-DPRD.
           </p>
         </div>
       </div>
@@ -661,13 +661,13 @@ const PemilihSuaraPks = () => {
           <div className="p-card" style={{ padding: 50, textAlign: 'center' }}>
             <MapPin size={32} color="#d4d4d8" style={{ marginBottom: 10 }} />
             <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-              Dapil ini belum punya kelurahan/desa. Buka tab "Setup Dapil & Caleg" untuk menambahkannya.
+              Belum ada kelurahan. Tambahkan di Setup Dapil & Caleg.
             </p>
           </div>
         ) : yearRows.length === 0 ? (
           <div className="p-card" style={{ padding: 50, textAlign: 'center' }}>
             <Vote size={32} color="#d4d4d8" style={{ marginBottom: 10 }} />
-            <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>Belum ada data suara PKS untuk dapil ini. Upload PDF Model DAA1-DPRD per kelurahan di tab "Upload PDF per Kelurahan".</p>
+            <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>Belum ada suara. Unggah di "Upload PDF per Kelurahan".</p>
           </div>
         ) : (
           <PksDashboard
@@ -798,7 +798,7 @@ const PksDashboard = ({
 
       <div className="p-grid-collapse" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 20, marginBottom: 24 }}>
         <div className="p-card" style={{ padding: 24 }}>
-          <CardHeader title="Perolehan Suara per Caleg" subtitle="Total suara sah tiap caleg PKS, diurutkan dari terbanyak" icon={BarChart3} iconColor="#ea580c" iconBg="#fff7ed" />
+          <CardHeader title="Perolehan Suara per Caleg" icon={BarChart3} iconColor="#ea580c" iconBg="#fff7ed" />
           <div style={{ height: Math.max(300, chartData.length * 34) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 34, left: 10, bottom: 5 }} barCategoryGap="28%">
@@ -865,7 +865,7 @@ const PksDashboard = ({
       </div>
 
       <div className="p-card" style={{ padding: 24, marginBottom: 24 }}>
-        <CardHeader title="Peringkat Caleg" subtitle="Daftar lengkap seluruh caleg PKS beserta rincian suara per kelurahan" icon={Trophy} iconColor="#d97706" iconBg="#fffbeb" />
+        <CardHeader title="Peringkat Caleg" icon={Trophy} iconColor="#d97706" iconBg="#fffbeb" />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {perCaleg.map((c, i) => {
             const rank = c.isPartyRow ? null : calegOnly.findIndex((x) => x.candidate_number === c.candidate_number);
@@ -918,7 +918,7 @@ const PksDashboard = ({
       </div>
 
       <div className="p-card" style={{ padding: 24 }}>
-        <CardHeader title="Total Suara PKS per Kelurahan" subtitle="Jumlah seluruh suara (partai + caleg) yang sudah terekam per kelurahan" icon={MapPin} iconColor="#dc2626" iconBg="#fef2f2" />
+        <CardHeader title="Total Suara PKS per Kelurahan" icon={MapPin} iconColor="#dc2626" iconBg="#fef2f2" />
         {perKelurahanTotal.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Belum ada data.</p>
         ) : (
@@ -1092,7 +1092,7 @@ const PksSlideshow = ({
 
             {slide.kind === 'bar' && (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                <SlideHeading title="Perolehan Suara per Caleg" subtitle="Diurutkan dari yang terbanyak" />
+                <SlideHeading title="Perolehan Suara per Caleg" />
                 <div style={{ flex: 1, minHeight: 0, marginTop: 14 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 50, left: 10, bottom: 5 }} barCategoryGap="26%">
@@ -1494,8 +1494,7 @@ const PksPartaiLain = ({
       <div className="p-card" style={{ padding: '14px 18px', display: 'flex', alignItems: 'flex-start', gap: 10, background: '#fff7ed', border: '1px solid #fed7aa', marginBottom: 20 }}>
         <Vote size={16} color="#ea580c" style={{ flexShrink: 0, marginTop: 1 }} />
         <p style={{ margin: 0, fontSize: 12.5, color: '#7c3212', lineHeight: 1.5 }}>
-          Data suara per TPS untuk partai selain PKS yang diinput akun DPC — dapil &amp; jumlah TPS-nya sama seperti data PKS,
-          hanya daftar calegnya yang berbeda per partai. Bisa dilihat/dikoreksi di sini juga.
+          Dapil dan TPS sama dengan PKS, hanya calegnya berbeda.
         </p>
       </div>
 
@@ -1526,7 +1525,7 @@ const PksPartaiLain = ({
           <input
             className="p-input"
             style={{ flex: 1, minWidth: 200, maxWidth: 320 }}
-            placeholder="Nama partai baru... (mis. Partai Golkar)"
+            placeholder="Nama partai baru"
             value={newPartyName}
             onChange={(e) => setNewPartyName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addPartyDraft()}
@@ -1541,7 +1540,7 @@ const PksPartaiLain = ({
         <div className="p-card" style={{ padding: 50, textAlign: 'center' }}>
           <MapPin size={32} color="#d4d4d8" style={{ marginBottom: 10 }} />
           <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-            Dapil ini belum punya kelurahan/desa. Buka tab "Setup Dapil &amp; Caleg" untuk menambahkannya.
+            Belum ada kelurahan. Tambahkan di Setup Dapil & Caleg.
           </p>
         </div>
       ) : (
@@ -1845,8 +1844,7 @@ const PksTpsDetail = ({ kelurahanList, kelurahanTercakup, candidateMasterList, s
         <div className="p-card" style={{ padding: 50, textAlign: 'center' }}>
           <ListFilter size={32} color="#d4d4d8" style={{ marginBottom: 10 }} />
           <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-            Rincian per TPS untuk <b>{selectedKelurahanName}</b> belum tersedia. Data ini hanya total per kelurahan (diinput manual).
-            Upload ulang PDF kelurahan ini lewat tab "Upload PDF per Kelurahan" untuk mengisi rincian per TPS.
+            <b>{selectedKelurahanName}</b> hanya ada total. Unggah ulang PDF untuk rincian TPS.
           </p>
         </div>
       ) : (
@@ -1881,7 +1879,7 @@ const PksTpsDetail = ({ kelurahanList, kelurahanTercakup, candidateMasterList, s
 
           <div className="p-card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-              <CardHeader title="Tabel Rincian per TPS" subtitle="Semua caleg langsung tampil sejajar — klik ikon pensil untuk koreksi angka" icon={Table2} iconColor="#2563eb" iconBg="#eff6ff" />
+              <CardHeader title="Tabel Rincian per TPS" subtitle="Klik pensil untuk koreksi." icon={Table2} iconColor="#2563eb" iconBg="#eff6ff" />
               <button className="p-btn-ghost" onClick={openAddTps} style={{ flexShrink: 0 }}>
                 <Plus size={14} /> Tambah TPS
               </button>
@@ -1953,7 +1951,7 @@ const PksTpsDetail = ({ kelurahanList, kelurahanTercakup, candidateMasterList, s
               </table>
             </div>
             <p style={{ margin: '10px 0 0', fontSize: 10.5, color: '#9ca3af' }}>
-              Kolom "Partai" menunjukkan suara partai tanpa calon; baris terakhir adalah total seluruh TPS.
+              "Partai" = suara tanpa calon.
             </p>
           </div>
         </>
@@ -2009,7 +2007,7 @@ const PksTpsDetail = ({ kelurahanList, kelurahanTercakup, candidateMasterList, s
           <div className="p-modal" style={{ padding: 22, width: 380, maxWidth: '90vw' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: '0 0 6px', fontWeight: 700, fontSize: 15 }}>Hapus TPS {String(deletingTps).padStart(2, '0')}?</h3>
             <p style={{ margin: '0 0 16px', color: '#64748b', fontSize: 13 }}>
-              Semua nilai suara caleg untuk TPS ini di {selectedKelurahanName} — Tahun {selectedYear} akan dihapus permanen.
+              Semua suara TPS ini di {selectedKelurahanName} tahun {selectedYear} dihapus permanen.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button className="p-btn-ghost" onClick={() => setDeletingTps(null)}>Batal</button>
@@ -2429,7 +2427,7 @@ const PksUpload = ({ kelurahanList, onSaved, toast, defaultYear }) => {
 
           {pksResult.items.length === 0 ? (
             <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>
-              Tidak ditemukan baris Partai Keadilan Sejahtera pada halaman yang diproses. Pastikan halaman yang diupload memuat tabel "DATA PEROLEHAN SUARA PARTAI POLITIK DAN CALON" untuk partai tersebut.
+              Tabel suara PKS tidak ditemukan di halaman ini.
             </p>
           ) : (
             <div className="p-table-wrap">
@@ -2452,7 +2450,7 @@ const PksUpload = ({ kelurahanList, onSaved, toast, defaultYear }) => {
                         <td style={{ textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>
                           {eff.value === null || eff.value === undefined ? '?' : eff.value.toLocaleString('id-ID')}
                           {eff.isFallback && eff.value !== null && (
-                            <span title="Dihitung dari jumlah semua TPS, bukan dari kolom total dokumen (nilainya tidak terbaca jelas)" style={{ marginLeft: 5, fontSize: 10, color: '#d97706', fontWeight: 600 }}>∑</span>
+                            <span title="Dihitung dari jumlah semua TPS" style={{ marginLeft: 5, fontSize: 10, color: '#d97706', fontWeight: 600 }}>∑</span>
                           )}
                         </td>
                         <td style={{ color: '#9ca3af', fontSize: 11.5 }}>Halaman {it.pageNumber}</td>
@@ -2482,7 +2480,7 @@ const PksUpload = ({ kelurahanList, onSaved, toast, defaultYear }) => {
                 </h4>
               </div>
               <p style={{ margin: '2px 0 12px', fontSize: 11.5, color: '#92400e' }}>
-                Angka berikut tidak terbaca jelas oleh OCR — cek dokumen aslinya lalu isi di sini. Sel lain yang sudah berhasil terbaca tidak perlu diubah.
+                Angka ini tidak terbaca jelas. Cek dokumen, lalu isi.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
                 {uncertainCells.map((c) => (
@@ -2506,7 +2504,7 @@ const PksUpload = ({ kelurahanList, onSaved, toast, defaultYear }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, padding: '10px 14px', borderRadius: 10, background: '#fff7ed', border: '1px solid #fed7aa' }}>
             <CheckCircle2 size={16} color="#ea580c" />
             <span style={{ fontSize: 12, color: '#9a3412' }}>
-              Klik "Simpan ke Database" untuk menyimpan/memperbarui total suara kelurahan ini. Mengunggah ulang PDF yang sama akan menimpa data sebelumnya.
+              Mengunggah PDF yang sama menimpa data sebelumnya.
             </span>
           </div>
         </div>
@@ -2516,7 +2514,7 @@ const PksUpload = ({ kelurahanList, onSaved, toast, defaultYear }) => {
         <div className="p-card" style={{ padding: 40, textAlign: 'center' }}>
           <RefreshCw size={26} color="#d4d4d8" style={{ marginBottom: 10 }} />
           <p style={{ color: '#9ca3af', fontSize: 13, margin: 0 }}>
-            Pilih kelurahan, upload PDF Model DAA1-DPRD kelurahan tersebut, lalu klik "Mulai Ekstrak".
+            Pilih kelurahan, unggah PDF, lalu "Mulai Ekstrak".
           </p>
         </div>
       )}

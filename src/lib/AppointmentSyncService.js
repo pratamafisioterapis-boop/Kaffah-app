@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/customSupabaseClient';
 import { debounce } from '@/lib/utils';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 /**
  * Service to handle synchronization between Appointments and Daily Recaps
@@ -53,7 +54,7 @@ const AppointmentSyncService = {
 
           // Tanggal "hari ini" versi WITA, dipakai untuk cek apakah tanggal baru sudah lewat/hari ini
           const todayWITA = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit'
+            timeZone: getClinicTimezone(), year: 'numeric', month: '2-digit', day: '2-digit'
           }).format(new Date());
 
           if (dateStr > todayWITA && !existingRecap.start_time) {

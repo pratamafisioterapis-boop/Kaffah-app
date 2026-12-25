@@ -5,6 +5,7 @@ import {
   MessageCircle, Landmark, Camera, Database, Users, FileText, CheckCircle2
 } from 'lucide-react';
 import { getTodayAdminChecklist, toggleAdminChecklistItem, updateAdminChecklistNote } from '@/lib/api';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const getItemVisual = (title = '') => {
   const t = title.toLowerCase();
@@ -33,7 +34,7 @@ const formatTime = (isoString) => {
   if (!isoString) return '-';
   try {
     return new Intl.DateTimeFormat('id-ID', {
-      timeZone: 'Asia/Makassar',
+      timeZone: getClinicTimezone(),
       hour: '2-digit',
       minute: '2-digit',
       hour12: false
@@ -69,7 +70,7 @@ const NoteField = ({ item, onSave }) => {
       className="overflow-hidden"
     >
       <div className="mt-2.5 relative">
-        <textarea
+        <textarea aria-label="Catatan"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onBlur={handleBlur}
@@ -154,17 +155,17 @@ const AdminDailyChecklistWidget = () => {
             </div>
             <div>
               <h3 className="text-slate-900 font-extrabold text-lg sm:text-xl tracking-tight">Checklist Admin Harian</h3>
-              <p className="text-slate-500 text-xs sm:text-sm">Tugas operasional yang wajib diselesaikan hari ini</p>
+              <p className="text-slate-500 text-xs sm:text-sm">Wajib selesai hari ini</p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <div className="min-w-[170px]">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-x-6">
+            <div className="min-w-[230px] shrink-0">
               <div className="flex items-center justify-between gap-4 mb-1.5">
                 <span className="text-xs sm:text-sm text-slate-500 font-semibold whitespace-nowrap">Progress Hari Ini</span>
                 <span className="text-xs sm:text-sm text-slate-500 font-medium whitespace-nowrap">{doneCount} / {total} selesai</span>
               </div>
-              <div className="h-2.5 w-full sm:w-48 bg-slate-100 rounded-full overflow-hidden">
+              <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${percent}%` }}
@@ -193,7 +194,6 @@ const AdminDailyChecklistWidget = () => {
               <PartyPopper className="w-7 h-7 text-emerald-500" />
             </div>
             <p className="text-slate-900 font-bold text-sm sm:text-base">Semua tugas hari ini selesai 🎉</p>
-            <p className="text-slate-500 text-xs sm:text-sm mt-1">Kerja bagus, pertahankan konsistensinya.</p>
           </div>
         ) : (
           <div className="space-y-3">

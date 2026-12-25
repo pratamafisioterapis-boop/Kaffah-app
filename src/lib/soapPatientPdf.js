@@ -1,3 +1,4 @@
+import { freqLabel } from '@/lib/exerciseFreq';
 import { jsPDF } from 'jspdf';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -183,6 +184,93 @@ class Layout {
     doc.setLineWidth(0.3);
     doc.line(MARGIN, this.y, PAGE_W - MARGIN, this.y);
     this.y += 4;
+  }
+
+  // Ukuran ilustrasi kasus: dihitung dulu supaya gambar, arti angka, dan penjelasannya tetap di satu halaman.
+  ukurIlustrasi(il) {
+    const { doc } = this;
+    const gap = 4;
+    const lebar = (CONTENT_W - gap) / 2;
+    const tinggiGambar = lebar * il.rasio;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    const arti = il.bagian.map((b) => doc.splitTextToSize(clean(b.arti), lebar - 8));
+    const baris = [];
+    for (let i = 0; i < arti.length; i += 2) {
+      baris.push(Math.max(...arti.slice(i, i + 2).map((l) => lineHeight(9) + l.length * lineHeight(8.5) + 2)));
+    }
+    doc.setFontSize(9);
+    const isi = doc.splitTextToSize(clean(il.ringkas), CONTENT_W - 12);
+    const tinggiIsi = isi.length * lineHeight(9) + 10;
+    const total = 8 + tinggiGambar + 4 + baris.reduce((a, b) => a + b, 0) + tinggiIsi + 12;
+    return { gap, lebar, tinggiGambar, arti, baris, isi, tinggiIsi, total };
+  }
+
+  // Ilustrasi kasus: panel Normal dan panel sakit dengan angka yang sama, arti tiap angka, lalu "Yang terjadi".
+  illustration(il) {
+    const { doc } = this;
+    const { gap, lebar, tinggiGambar, arti, baris, isi, tinggiIsi, total } = this.ukurIlustrasi(il);
+    const kepala = 8;
+    this.ensure(total);
+    const top = this.y;
+    [[il.normal, 'Normal', GREEN], [il.sakit, il.judul, RED]].forEach(([g, judul, warna], i) => {
+      const x = MARGIN + i * (lebar + gap);
+      doc.addImage(g.src, 'JPEG', x, top + kepala, lebar, tinggiGambar);
+      doc.setFillColor(...warna);
+      doc.rect(x, top, lebar, kepala, 'F');
+      doc.setDrawColor(...warna);
+      doc.setLineWidth(0.4);
+      doc.rect(x, top, lebar, kepala + tinggiGambar, 'S');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(255, 255, 255);
+      doc.text(clean(judul), x + lebar / 2, top + 5.4, { align: 'center' });
+      il.bagian.forEach((b, k) => {
+        const t = g.titik[k];
+        if (!t) return; // bagian sakit tidak ada pada panel Normal
+        const [px, py] = [x + t[0] * lebar, top + kepala + t[1] * tinggiGambar];
+        const [nx, ny] = [x + b.di[0] * lebar, top + kepala + b.di[1] * tinggiGambar];
+        const c = b.panas ? RED : NAVY;
+        doc.setDrawColor(...c);
+        doc.setFillColor(...c);
+        doc.setLineWidth(0.35);
+        doc.line(nx, ny, px, py);
+        doc.circle(px, py, 0.8, 'F');
+        doc.circle(nx, ny, 2.6, 'F');
+        doc.setFontSize(8.5);
+        doc.text(String(k + 1), nx, ny + 1.05, { align: 'center' });
+      });
+    });
+    this.y = top + kepala + tinggiGambar + 4;
+
+    il.bagian.forEach((b, k) => {
+      const y = this.y;
+      const x = MARGIN + (k % 2) * (lebar + gap);
+      const c = b.panas ? RED : NAVY;
+      doc.setFillColor(...c);
+      doc.circle(x + 2.6, y + 2.3, 2.3, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text(String(k + 1), x + 2.6, y + 3.3, { align: 'center' });
+      this.text(clean(b.nama), x + 7, 9, { bold: true, color: c });
+      this.y += lineHeight(9);
+      arti[k].forEach((l) => { this.text(l, x + 7, 8.5); this.y += lineHeight(8.5); });
+      this.y = k % 2 || k === il.bagian.length - 1 ? y + baris[Math.floor(k / 2)] : y;
+    });
+
+    const yIsi = this.y;
+    doc.setFillColor(...TEAL_SOFT);
+    doc.roundedRect(MARGIN, yIsi, CONTENT_W, tinggiIsi, 1.8, 1.8, 'F');
+    this.y += 2.2;
+    this.text('Yang terjadi', MARGIN + 6, 9.5, { bold: true, color: NAVY });
+    this.y += lineHeight(9.5);
+    isi.forEach((l) => { this.text(l, MARGIN + 6, 9); this.y += lineHeight(9); });
+    this.y = yIsi + tinggiIsi + 1.5;
+    this.text('Gambar contoh, bukan foto atau pindaian tubuh Anda. Sisi dan beratnya keluhan pada gambar dapat berbeda dari kondisi Anda.', MARGIN, 6.5, { color: MUTED });
+    this.y += lineHeight(6.5);
+    this.text('Model: Z-Anatomy dan BodyParts3D (c) DBCLS, diadaptasi, lisensi CC BY-SA 4.0.', MARGIN, 6.5, { color: MUTED });
+    this.y += 6;
   }
 
   subheading(title) {
@@ -467,12 +555,34 @@ const renderBlocks = (L, blocks, { explainTests = false } = {}) => {
   }
 };
 
-const planItemRow = (L, name, dose, lay) => {
+const IMG_COLS = 3;
+const IMG_GAP = 3;
+const IMG_MAX_H = 42;
+
+// Susun gambar langkah latihan berjajar (maksimal 3 per baris) dengan perbandingan ukuran aslinya.
+const layoutImages = (doc, images) => {
+  const rows = [];
+  for (let i = 0; i < images.length; i += IMG_COLS) {
+    const items = images.slice(i, i + IMG_COLS);
+    const maxW = (CONTENT_W - 12 - IMG_GAP * (items.length - 1)) / items.length;
+    const sized = items.map((src) => {
+      const { width, height } = doc.getImageProperties(src);
+      const scale = Math.min(maxW / width, IMG_MAX_H / height);
+      return { src, w: width * scale, h: height * scale };
+    });
+    rows.push({ items: sized, h: Math.max(...sized.map((x) => x.h)) });
+  }
+  return rows;
+};
+
+const planItemRow = (L, name, dose, lay, images = []) => {
   const { doc } = L;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   const layLines = lay ? doc.splitTextToSize(clean(lay), CONTENT_W - 14) : [];
-  const h = 7 + layLines.length * lineHeight(9.5) + (dose ? 0 : -1);
+  const imageRows = layoutImages(doc, images);
+  const imagesH = imageRows.reduce((sum, row) => sum + row.h + IMG_GAP, 0);
+  const h = 7 + layLines.length * lineHeight(9.5) + (dose ? 0 : -1) + imagesH;
   L.ensure(h + 3);
   doc.setFillColor(...TEAL_SOFT);
   doc.roundedRect(MARGIN, L.y, CONTENT_W, h + 1.5, 1.8, 1.8, 'F');
@@ -490,6 +600,15 @@ const planItemRow = (L, name, dose, lay) => {
     L.text(l, MARGIN + 6, 9.5, { color: INK });
     L.y += lineHeight(9.5);
   });
+  L.y += 1;
+  imageRows.forEach((row) => {
+    let x = MARGIN + 6;
+    row.items.forEach((img) => {
+      doc.addImage(img.src, 'JPEG', x, L.y, img.w, img.h);
+      x += img.w + IMG_GAP;
+    });
+    L.y += row.h + IMG_GAP;
+  });
   L.y = top + h + 1.5 + 2.5;
 };
 
@@ -501,12 +620,15 @@ const planItemRow = (L, name, dose, lay) => {
  *   diagnoses: [label],
  *   record: { subjective, objective, assessment, plan, plan_data, education },
  *   exercises: { [id]: { n, h, d, p, c } },   // dari plan_exercises
+ *   exerciseImages: { [id]: [dataURL JPEG] },  // gambar tiap langkah (opsional)
  *   education: { [kunci diagnosa]: { name, what, cause, recovery, do, avoid, red } },
+ *   caseExplanation: { [kunci diagnosa]: { overview, mechanism, causes, risks, refs } },  // hanya yang sudah direview
+ *   illustrations: { [kunci diagnosa]: ilustrasi },  // dari muatIlustrasiKasus (src/lib/ilustrasiKasus)
  *   logo: dataURL PNG (opsional)
  * }
  */
 export const generateSoapPatientPDF = (data) => {
-  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, education = {}, logo } = data;
+  const { patient, visitDate, therapistName, diagnoses = [], record = {}, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, illustrations = {}, logo } = data;
   const doc = new jsPDF('p', 'mm', 'a4');
   const patientName = clean(patient?.full_name || 'Pasien');
   const dateLabel = formatVisitDate(visitDate);
@@ -564,10 +686,10 @@ export const generateSoapPatientPDF = (data) => {
     L.y = top + h + 3;
   }
 
-  return finalizeDoc({ doc, L, record, exercises, eduList, diagnoses, logo, patientName, visitDate });
+  return finalizeDoc({ doc, L, record, exercises, exerciseImages, eduList, education, caseExplanation, illustrations, diagnoses, logo, patientName, visitDate });
 };
 
-const finalizeDoc = ({ doc, L, record, exercises, eduList, diagnoses, logo, patientName, visitDate }) => {
+const finalizeDoc = ({ doc, L, record, exercises, exerciseImages = {}, eduList, education = {}, caseExplanation = {}, illustrations = {}, diagnoses, logo, patientName, visitDate }) => {
   // ── Keluhan (Subjective) ──
   const subjective = parseClinicalText(record.subjective);
   if (subjective.length) {
@@ -580,6 +702,31 @@ const finalizeDoc = ({ doc, L, record, exercises, eduList, diagnoses, logo, pati
   if (objective.length) {
     L.section('Hasil Pemeriksaan', 'Objective - temuan terapis saat memeriksa Anda');
     renderBlocks(L, objective, { explainTests: true });
+  }
+
+  // ── Penjelasan kasus (definisi, penyebab, faktor risiko) ──
+  // Ilustrasi tampil untuk diagnosa yang cocok walau teks penjelasannya belum direview.
+  const caseKeys = [...new Set([...diagnoses.map((d) => String(d).trim().toLowerCase()), ...Object.keys(caseExplanation)])]
+    .filter((key) => caseExplanation[key]?.overview || illustrations[key]);
+  if (caseKeys.length) {
+    const adaTeks = caseKeys.some((key) => caseExplanation[key]?.overview);
+    const pertama = illustrations[caseKeys[0]];
+    if (pertama) L.ensure(35 + L.ukurIlustrasi(pertama).total);
+    L.section('Penjelasan Kasus Anda', adaTeks ? 'Apa yang terjadi, penyebab, dan faktor risikonya' : 'Apa yang terjadi pada bagian yang bermasalah');
+    caseKeys.forEach((key) => {
+      const c = caseExplanation[key] || {};
+      const il = illustrations[key];
+      if (il) L.ensure(12 + L.ukurIlustrasi(il).total);
+      L.subheading(education[key]?.name || diagnoses.find((d) => String(d).trim().toLowerCase() === key) || key);
+      if (il) L.illustration(il);
+      if (!c.overview) return;
+      L.para(c.overview);
+      if (c.mechanism) L.para(c.mechanism);
+      if ((c.causes || []).length) { L.subheading('Penyebab'); c.causes.forEach((t) => L.bullet(t)); }
+      if ((c.risks || []).length) { L.subheading('Faktor risiko'); c.risks.forEach((t) => L.bullet(t)); }
+      const pmids = (c.refs || []).map((r) => r.pmid).filter(Boolean);
+      if (pmids.length) L.para(`Rujukan ilmiah (PubMed): ${pmids.join(', ')}`);
+    });
   }
 
   // ── Tindakan (Plan) ──
@@ -602,9 +749,9 @@ const finalizeDoc = ({ doc, L, record, exercises, eduList, diagnoses, logo, pati
       L.subheading('Latihan yang diajarkan');
       exerciseIds.forEach((id) => {
         const ex = exercises[id];
-        const dose = (planData.exDose?.[id] || '').trim() || ex.d || '';
+        const dose = [(planData.exDose?.[id] || '').trim() || ex.d, freqLabel(planData.exFreq?.[id])].filter(Boolean).join(' · ');
         const lay = [ex.h && `Cara: ${ex.h}`, ex.c && `Perhatian: ${ex.c}`].filter(Boolean).join(' ');
-        planItemRow(L, ex.n, dose, lay);
+        planItemRow(L, ex.n, dose, lay, exerciseImages[id]);
         glossaryTexts.push(ex.n, ex.h);
       });
     }

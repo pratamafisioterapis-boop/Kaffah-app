@@ -55,7 +55,7 @@ const ClinicOperatingHoursSettings = () => {
       <div>
         <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Clock className="w-4 h-4" /> Jam Buka Klinik</h3>
         <p className="text-xs text-slate-500 mt-1">
-          Atur jam buka dan tutup untuk tiap hari. Dipakai pada pengajuan izin terapis: jam izin dan jam pengganti harus di dalam jam buka hari itu, dan hari yang ditandai tutup tidak bisa dipilih sebagai hari pengganti.
+          Jam izin dan jam pengganti terapis harus di dalam jam buka.
         </p>
       </div>
 
@@ -64,11 +64,11 @@ const ClinicOperatingHoursSettings = () => {
           const day = hours[d];
           const bad = day.enabled && timeToMinutes(day.end) <= timeToMinutes(day.start);
           return (
-            <div key={d} className={`flex items-center gap-3 rounded-app-sm border p-2.5 ${bad ? 'border-red-200 bg-red-50/50' : 'border-slate-200'}`}>
+            <div key={d} className={`flex flex-wrap items-center gap-3 rounded-app-sm border p-2.5 ${bad ? 'border-red-200 bg-red-50/50' : 'border-slate-200'}`}>
               <Switch checked={day.enabled} onCheckedChange={(v) => update(d, { enabled: v })} aria-label={`Buka hari ${OPERATING_DAY_NAMES[d]}`} />
               <span className="w-16 text-sm font-medium text-slate-800">{OPERATING_DAY_NAMES[d]}</span>
               {day.enabled ? (
-                <div className="flex items-center gap-2 flex-1">
+                <div className="flex items-center gap-2 flex-1 min-w-[220px]">
                   <Input type="time" aria-label={`Jam buka ${OPERATING_DAY_NAMES[d]}`} value={day.start} onChange={(e) => update(d, { start: e.target.value })} className="h-9" />
                   <span className="text-slate-500">–</span>
                   <Input type="time" aria-label={`Jam tutup ${OPERATING_DAY_NAMES[d]}`} value={day.end} onChange={(e) => update(d, { end: e.target.value })} className="h-9" />

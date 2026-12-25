@@ -59,7 +59,7 @@ const FunctionalFormDialog = ({ formId, open, initial, onClose, onApply }) => {
             {form.name}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Pilih jawaban tiap item. Skor dihitung otomatis dan masuk ke Objective.
+            Skor dihitung otomatis.
           </DialogDescription>
           <div className="mt-2 flex items-center gap-3">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -128,7 +128,7 @@ const FunctionalFormDialog = ({ formId, open, initial, onClose, onApply }) => {
                   <button type="button" onClick={() => setManual('')} className="shrink-0 text-xs text-slate-500 hover:text-rose-600">Hapus</button>
                 )}
               </div>
-              <p className="mt-1 text-xs text-slate-500">Jika diisi, skor ini dipakai menggantikan jawaban per item.</p>
+              <p className="mt-1 text-xs text-slate-500">Menggantikan jawaban per item.</p>
             </div>
           )}
         </div>

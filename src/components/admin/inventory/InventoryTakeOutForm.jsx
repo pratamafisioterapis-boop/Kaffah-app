@@ -34,7 +34,7 @@ const InventoryTakeOutForm = ({ items = [], onSuccess }) => {
     try {
       const { error } = await takeInventoryStock(form);
       if (error) throw error;
-      toast({ title: 'Barang berhasil diambil', description: 'Stok gudang berkurang dan pengeluaran tercatat otomatis.' });
+      toast({ title: 'Barang berhasil diambil' });
       setForm({ item_id: '', quantity: '', taken_date: format(new Date(), 'yyyy-MM-dd'), notes: '' });
       if (onSuccess) onSuccess();
     } catch (err) {
@@ -81,7 +81,7 @@ const InventoryTakeOutForm = ({ items = [], onSuccess }) => {
       )}
       <div className="space-y-2">
         <Label>Catatan (opsional)</Label>
-        <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Misal: isi ulang botol dispenser" />
+        <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Mis. isi ulang dispenser" />
       </div>
       {selectedItem && form.quantity && (
         <div className="text-sm bg-slate-50 border border-slate-200 rounded-app-sm px-3 py-2 text-slate-600">

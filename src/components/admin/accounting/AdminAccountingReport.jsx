@@ -10,16 +10,22 @@ import { toast } from '@/components/ui/use-toast';
 const AdminAccountingReport = ({ data, dateRange }) => {
   // Safety check for data
   if (!data) {
-    return <div className="p-4 text-center text-gray-500">No data available for report.</div>;
+    return <div className="p-4 text-center text-gray-500">Tidak ada data</div>;
   }
 
   const { 
     total_income = 0, 
     total_expenses = 0, 
     expenses_breakdown = [], 
-    income_breakdown = [] 
+    income_breakdown: manualIncomeBreakdown = [],
+    recap_income_breakdown = []
   } = data;
-  
+
+  // Pemasukan laporan = pemasukan manual admin + (Praxis) Daily Recap & pembayaran paket.
+  const income_breakdown = [
+    ...(Array.isArray(manualIncomeBreakdown) ? manualIncomeBreakdown : []),
+    ...(Array.isArray(recap_income_breakdown) ? recap_income_breakdown : [])
+  ];
 
   const exportPDF = () => {
     try {
@@ -68,17 +74,37 @@ const AdminAccountingReport = ({ data, dateRange }) => {
       // Income Table
       doc.text('Income Detail', 14, doc.lastAutoTable.finalY + 15);
       
-      const incomeRows = Array.isArray(income_breakdown) ? income_breakdown.map(i => [
-        i.date && isValid(new Date(i.date)) ? format(new Date(i.date), 'dd/MM/yyyy') : '-',
-        i.category || '-',
-        i.description || '-',
-        parseFloat(i.amount || 0).toLocaleString('id-ID')
-      ]) : [];
+      const rp = (n) => parseFloat(n || 0).toLocaleString('id-ID');
+      const sortedIncome = Array.isArray(income_breakdown)
+        ? [...income_breakdown].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+        : [];
+      // Kolom: Tanggal | Nama Pasien | Item (nama x qty - nominal) | Total.
+      // Pemasukan manual admin tidak punya pasien/item: pakai kategori & deskripsi.
+      const incomeRows = sortedIncome.map(i => {
+        const hasItems = Array.isArray(i.items) && i.items.length > 0;
+        const itemsText = hasItems
+          ? i.items.map(it => `${it.name}${it.qty > 1 ? ` x${it.qty}` : ''} - ${rp(it.amount)}`).join('\n')
+          : [i.category, i.description].filter(Boolean).join(': ') || '-';
+        const bankText = i.bank_label && i.bank_label !== '-'
+          ? i.bank_label
+          : (i.bank_accounts?.bank_name || '-');
+        return [
+          i.date && isValid(new Date(i.date)) ? format(new Date(i.date), 'dd/MM/yyyy') : '-',
+          i.patient_name || '-',
+          itemsText,
+          i.payment_label || i.payment_method || '-',
+          bankText,
+          rp(i.amount)
+        ];
+      });
 
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY + 20,
-        head: [['Date', 'Source', 'Description', 'Amount']],
-        body: incomeRows.length > 0 ? incomeRows : [['-', '-', 'No Data', '0']],
+        head: [['Tanggal', 'Nama Pasien', 'Item', 'Metode', 'Bank', 'Nominal (Rp)']],
+        body: incomeRows.length > 0 ? incomeRows : [['-', '-', 'No Data', '-', '-', '0']],
+        columnStyles: { 5: { halign: 'right' } },
+        styles: { fontSize: 8 },
+        foot: incomeRows.length > 0 ? [['', '', '', '', 'Total Income', rp(total_income)]] : undefined,
       });
 
       doc.save('admin-accounting-report.pdf');
@@ -110,7 +136,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
             <div className="text-2xl font-bold text-app-ink">
               Rp {parseFloat(total_income || 0).toLocaleString('id-ID')}
             </div>
-            <p className="text-xs text-app-accent-hover mt-1">Total operational income</p>
+            <p className="text-xs text-app-accent-hover mt-1">Total pemasukan operasional</p>
           </CardContent>
         </Card>
         
@@ -125,7 +151,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
             <div className="text-2xl font-bold text-red-900">
               Rp {parseFloat(total_expenses || 0).toLocaleString('id-ID')}
             </div>
-            <p className="text-xs text-red-700 mt-1">Total operational costs</p>
+            <p className="text-xs text-red-700 mt-1">Total biaya operasional</p>
           </CardContent>
         </Card>
 
@@ -134,7 +160,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
       {/* Visual Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
         <div className="bg-white p-6 rounded-app-sm border border-gray-200 shadow-sm">
-          <h4 className="font-semibold text-gray-800 mb-4">Expense Distribution</h4>
+          <h4 className="font-semibold text-gray-800 mb-4">Sebaran Pengeluaran</h4>
           {Array.isArray(expenses_breakdown) && expenses_breakdown.length > 0 ? (
             <div className="space-y-3">
               {Object.entries(
@@ -157,12 +183,12 @@ const AdminAccountingReport = ({ data, dateRange }) => {
               ))}
             </div>
           ) : (
-             <p className="text-gray-500 text-sm">No expenses recorded for this period.</p>
+             <p className="text-gray-500 text-sm">Belum ada pengeluaran pada periode ini.</p>
           )}
         </div>
 
         <div className="bg-white p-6 rounded-app-sm border border-gray-200 shadow-sm">
-           <h4 className="font-semibold text-gray-800 mb-4">Income Sources</h4>
+           <h4 className="font-semibold text-gray-800 mb-4">Sumber Pemasukan</h4>
            {Array.isArray(income_breakdown) && income_breakdown.length > 0 ? (
             <div className="space-y-3">
               {Object.entries(
@@ -185,7 +211,7 @@ const AdminAccountingReport = ({ data, dateRange }) => {
               ))}
             </div>
           ) : (
-             <p className="text-gray-500 text-sm">No income recorded for this period.</p>
+             <p className="text-gray-500 text-sm">Belum ada pemasukan pada periode ini.</p>
           )}
         </div>
       </div>

@@ -196,7 +196,7 @@ const AccountClinicManager = ({ hideOwnerIdentity = false }) => {
 
       <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
         <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Lock className="w-4 h-4" /> Ubah Password</h3>
-        <PasswordInput placeholder={`Password baru (${PASSWORD_HINT})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+        <PasswordInput aria-label="Password baru" placeholder={`Password baru (${PASSWORD_HINT})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
         <Button onClick={handleUpdatePassword} disabled={savingPassword} className="bg-app-accent">
           {savingPassword && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Simpan Password
         </Button>
@@ -204,7 +204,7 @@ const AccountClinicManager = ({ hideOwnerIdentity = false }) => {
 
       <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4">
         <h3 className="font-semibold text-slate-800 flex items-center gap-2"><UserCircle className="w-4 h-4" /> Foto Profil (Splash Screen)</h3>
-        <p className="text-sm text-slate-500">Foto ini hanya tampil di splash screen saat Anda membuka aplikasi. Jika tidak diganti, splash screen akan memakai logo klinik.</p>
+        <p className="text-sm text-slate-500">Tampil di splash screen. Kosong: memakai logo klinik.</p>
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border">
             {avatarUrl ? <img src={avatarUrl} alt="Foto Profil" className="w-full h-full object-cover" loading="lazy" decoding="async" /> : <UserCircle className="w-6 h-6 text-slate-500" />}

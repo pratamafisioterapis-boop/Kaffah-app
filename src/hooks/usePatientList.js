@@ -4,15 +4,13 @@ import { getCachedClinicId } from '@/lib/api';
 import { normalizePatient } from '@/lib/patientHelpers';
 import { getCachedData, setCachedData, clearCachedData } from '@/lib/dataCache';
 import { useToast } from '@/components/ui/use-toast';
+import { searchPatientsWith } from '@/lib/patientSearch';
 
 const ITEMS_PER_PAGE = 20;
 const CACHE_PREFIX = 'patients:';
 const DEFAULT_FILTERS = { search: '', completeness: 'all', status: 'all' };
 
 const buildKey = (page, filters) => `${CACHE_PREFIX}${page}:${ITEMS_PER_PAGE}:${JSON.stringify(filters)}`;
-
-// Strip characters that have meaning inside a PostgREST .or() filter string.
-const sanitizeSearch = (value) => value.trim().replace(/[,()%*\\]/g, ' ');
 
 /**
  * Shared data layer for the Database Pasien page (owner + admin).
@@ -63,23 +61,25 @@ export const usePatientList = () => {
                 const { data: sessionData } = await supabase.auth.getSession();
                 const clinicId = await getCachedClinicId(sessionData?.session?.user?.id);
 
-                let query = supabase
-                    .from('patients')
-                    .select('*, patient_info_options(label)', { count: 'exact' })
-                    .eq('clinic_id', clinicId);
+                // Nama, no. RM, atau no. HP dalam format apa pun
+                // (0857-4045-5222, +62 857..., 0857 4045 5222).
+                const { data, error, count } = await searchPatientsWith(filters.search, (orFilter) => {
+                    let query = supabase
+                        .from('patients')
+                        .select('*, patient_info_options(label)', { count: 'exact' })
+                        .eq('clinic_id', clinicId);
 
-                if (filters.status !== 'all') {
-                    query = query.eq('status', filters.status);
-                }
+                    if (filters.status !== 'all') {
+                        query = query.eq('status', filters.status);
+                    }
+                    if (orFilter) {
+                        query = query.or(orFilter);
+                    }
 
-                const term = sanitizeSearch(filters.search);
-                if (term) {
-                    query = query.or(`full_name.ilike.%${term}%,medical_record_number.ilike.%${term}%,phone.ilike.%${term}%`);
-                }
-
-                const { data, error, count } = await query
-                    .order('created_at', { ascending: false })
-                    .range(from, to);
+                    return query
+                        .order('created_at', { ascending: false })
+                        .range(from, to);
+                });
 
                 if (error) throw error;
                 if (!isCurrent()) return;

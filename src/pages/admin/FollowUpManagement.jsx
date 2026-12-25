@@ -14,12 +14,14 @@ import {
 import { 
   getFollowUpQueue, 
   sendFollowUpWhatsApp, 
+  sendTherapyReminderNow,
   markFollowUpAsCompleted,
   deleteFollowUpQueue,
   deleteFollowUpQueueBulk,
   generateFollowUpQueue,
 } from '@/lib/api';
 import { useToast } from '@/components/ui/use-toast';
+import { getTherapyReminderPreview, isTherapyReminder } from '@/lib/reminderTemplate';
 import { format, isBefore, startOfDay } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -27,10 +29,12 @@ import { confirmAction } from '@/lib/confirmAction';
 
 
 const FollowUpManagement = () => {
+  const { clinicName } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [queueData, setQueueData] = useState([]);
+  const [autoSent, setAutoSent] = useState([]);
   const [activeTab, setActiveTab] = useState('booking_confirmation');
   const [processingId, setProcessingId] = useState(null);
   
@@ -93,7 +97,42 @@ const FollowUpManagement = () => {
     });
   };
 
+  const isTodayWita = (v) => {
+    if (!v) return false;
+    const wita = (d) => new Date(new Date(d).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    return wita(v) === wita(new Date());
+  };
+
+  // Pengingat paket otomatis (template WA) tidak lewat follow_up_queue; ambil dari log hari ini.
+  const fetchAutoSent = async () => {
+    try {
+      const since = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+      const { data: logs } = await supabase.from('package_reminder_log')
+        .select('package_id, patient_id, created_at, reason')
+        .eq('decision', 'remind').eq('dry_run', false).not('reason', 'ilike', '%(manual)%')
+        .gte('created_at', since).order('created_at', { ascending: false });
+      const seen = new Set();
+      const today = (logs || []).filter(l => isTodayWita(l.created_at) && !seen.has(l.package_id) && seen.add(l.package_id));
+      if (!today.length) return setAutoSent([]);
+      const ids = [...new Set(today.map(l => l.patient_id))];
+      const { data: pts } = await supabase.from('patients').select('id, full_name, nickname, phone').in('id', ids);
+      const byId = Object.fromEntries((pts || []).map(p => [p.id, p]));
+      setAutoSent(today.map(l => ({
+        id: `auto-${l.package_id}`,
+        auto: true,
+        follow_up_type: 'package_expiry',
+        status: 'sent',
+        sent_at: l.created_at,
+        scheduled_date: l.created_at,
+        phone_number: byId[l.patient_id]?.phone || '',
+        patient: { full_name: byId[l.patient_id]?.full_name },
+        message_content: `Pengingat otomatis (template WhatsApp) — ${l.reason}`,
+      })));
+    } catch (e) { console.error('autoSent', e); }
+  };
+
   const fetchQueue = async () => {
+    fetchAutoSent();
     setLoading(true);
     try {
       const { data, error } = await getFollowUpQueue(); 
@@ -110,7 +149,7 @@ const FollowUpManagement = () => {
       console.error("❌ Error fetching queue:", error);
       toast({ 
         variant: "destructive", 
-        title: "Error fetching data", 
+        title: "Gagal memuat data", 
         description: error.message 
       });
     } finally {
@@ -173,17 +212,34 @@ const FollowUpManagement = () => {
         setGenerating(false);
     }
 };
-  const handleSend = async (id) => {
+  const handleSend = async (item) => {
+      const id = item.id;
       setProcessingId(id);
       try {
-          const { error } = await sendFollowUpWhatsApp(id);
+          // Reminder terapi dikirim lewat template WABA di server (dengan tombol balasan).
+          const { error } = isTherapyReminder(item)
+            ? await sendTherapyReminderNow(id)
+            : await sendFollowUpWhatsApp(id);
           if (error) throw error;
           toast({ title: "Sent", description: "Message sent via WhatsApp." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
+  };
+
+  // Pengingat paket RU: buka WhatsApp pasien dengan teks siap kirim, lalu tandai selesai.
+  const handleWaMi = async (item) => {
+      let phone = String(item.phone_number || '').replace(/\D/g, '');
+      if (!phone) {
+          toast({ variant: "destructive", title: "Gagal", description: "Nomor HP pasien tidak tersedia." });
+          return;
+      }
+      if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+      else if (!phone.startsWith('62')) phone = '62' + phone;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(item.message_content || '')}`, '_blank');
+      await handleMarkSent(item.id);
   };
 
   const handleMarkSent = async (id) => {
@@ -191,9 +247,9 @@ const FollowUpManagement = () => {
       try {
           const { error } = await markFollowUpAsCompleted(id);
           if (error) throw error;
-          toast({ title: "Marked Sent", description: "Status updated manually." });
+          toast({ title: "Marked Sent", description: "Status diperbarui." });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -209,7 +265,7 @@ const FollowUpManagement = () => {
           toast({ title: "Cancelled", description: "Queue item cancelled." });
           fetchQueue();
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -225,7 +281,7 @@ const FollowUpManagement = () => {
           toast({ title: "Retrying", description: "Item reset to pending." });
           fetchQueue();
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -246,7 +302,7 @@ const FollowUpManagement = () => {
               return newSet;
           });
       } catch (error) {
-          toast({ variant: "destructive", title: "Failed", description: error.message });
+          toast({ variant: "destructive", title: "Gagal", description: error.message });
       } finally {
           setProcessingId(null);
       }
@@ -362,8 +418,19 @@ const postTreatmentQueue = queueData
   .filter(q => q.follow_up_type === 'follow_up')
   .sort(byStatus);
 
+// Antrean pengingat paket lama dimatikan (digantikan pengingat paket pintar, lihat
+// docs/WA_PROVIDERS.md). Entri lama yang sudah dibatalkan/terkirim disembunyikan;
+// yang pending/gagal tetap tampil supaya bisa ditangani.
+// 'package_manual' = pengingat paket RU yang dikirim terapis lewat tautan WA ("WA Mi").
+const autoSentToday = autoSent;
 const expiryQueue = queueData
-  .filter(q => q.follow_up_type === 'package_expiry')
+  .filter(q => {
+    if (!['package_expiry', 'package_manual'].includes(q.follow_up_type)) return false;
+    if (q.status === 'cancelled') return false;
+    if (['sent', 'completed'].includes(q.status)) return isTodayWita(q.sent_at || q.scheduled_date);
+    return true;
+  })
+  .concat(autoSentToday)
   .sort(byStatus);
 
 const reminderQueue = queueData
@@ -404,7 +471,7 @@ console.log({
                   'bg-yellow-500'
               }`} />
 
-              <div className="absolute top-3 left-3 z-10">
+              <div className={`absolute top-3 left-3 z-10 ${item.auto ? "hidden" : ""}`}>
                   <Checkbox 
                       checked={isSelected}
                       onCheckedChange={() => toggleSelect(item.id)}
@@ -428,7 +495,7 @@ console.log({
               </div>
               
               <div className="bg-slate-50/50 p-3 rounded-app-sm text-sm text-slate-600 mb-4 border border-slate-100 font-normal leading-relaxed flex-grow">
-                  {item.message_content}
+                  {isTherapyReminder(item) ? getTherapyReminderPreview(item, clinicName) : item.message_content}
               </div>
               
               <div className="flex items-center gap-4 text-xs text-slate-500 mb-4 pl-2 border-t border-slate-50 pt-3">
@@ -452,10 +519,17 @@ console.log({
               <div className="flex gap-2 pl-2 mt-auto">
                   {item.status === 'pending' ? (
                       <>
-                          <Button size="sm" className="h-9 text-xs flex-1 bg-green-600 hover:bg-green-700 shadow-sm" onClick={() => handleSend(item.id)} disabled={processingId === item.id}>
-                              {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />} 
+                          {item.follow_up_type === 'package_manual' ? (
+                              <Button size="sm" className="h-9 text-xs flex-1 bg-green-600 hover:bg-green-700 shadow-sm" onClick={() => handleWaMi(item)} disabled={processingId === item.id}>
+                                  {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
+                                  WA Mi
+                              </Button>
+                          ) : (
+                          <Button size="sm" className="h-9 text-xs flex-1 bg-green-600 hover:bg-green-700 shadow-sm" onClick={() => handleSend(item)} disabled={processingId === item.id}>
+                              {processingId === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
                               Kirim
                           </Button>
+                          )}
                           <Button size="sm" variant="outline" className="h-9 text-xs px-3 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleCancel(item.id)} disabled={processingId === item.id}>
                               <XCircle className="w-3.5 h-3.5 mr-1.5" /> 
                               Batalkan
@@ -476,7 +550,7 @@ console.log({
                       </div>
                   )}
                   
-                  <div className="flex gap-1">
+                  {!item.auto && <div className="flex gap-1">
   <Button
     size="sm"
     variant="outline"
@@ -501,7 +575,7 @@ console.log({
   >
     <Trash2 className="w-4 h-4" />
   </Button>
-</div>
+</div>}
               </div>
           </div>
       );

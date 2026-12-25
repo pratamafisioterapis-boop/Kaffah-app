@@ -153,7 +153,7 @@ const PemilihUploadKTP = () => {
       if (!matchedKelurahan) {
         toast({
           title: 'Kecamatan sesuai dapil ✓',
-          description: `Kelurahan "${r.kelurahan || '-'}" tidak otomatis cocok, silakan pilih manual di dropdown.`,
+          description: `Kelurahan "${r.kelurahan || '-'}" belum cocok. Pilih manual.`,
         });
       } else {
         toast({ title: 'Berhasil membaca KTP', description: 'Silakan periksa & lengkapi data sebelum disimpan.' });
@@ -246,7 +246,7 @@ const PemilihUploadKTP = () => {
     <div>
       <h1 className="p-page-title">Scan / Upload KTP</h1>
       <p className="p-page-subtitle" style={{ marginBottom: 12 }}>
-        Upload foto KTP, sistem akan otomatis membaca NIK, nama, dan alamat.
+        NIK, nama, dan alamat dibaca otomatis.
       </p>
       <div style={{
         display: 'inline-flex', alignItems: 'center', gap: 7, padding: '6px 14px', borderRadius: 999,

@@ -35,12 +35,12 @@ const DateRangeFilter = ({ startDate, endDate, onDateChange, className }) => {
 
   return (
     <div className={cn("flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 bg-white rounded-app border border-slate-200 shadow-sm", className)}>
-      <span className="text-sm font-semibold text-slate-700 whitespace-nowrap">Filter by Date Range:</span>
+      <span className="text-sm font-semibold text-slate-700 whitespace-nowrap">Rentang tanggal:</span>
       
       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
         {/* Start Date Picker */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-slate-500 ml-1">Start Date</label>
+          <label className="text-xs font-medium text-slate-500 ml-1">Tanggal Mulai</label>
           <Popover>
             <PopoverTrigger asChild>
               <Button
@@ -71,7 +71,7 @@ const DateRangeFilter = ({ startDate, endDate, onDateChange, className }) => {
 
         {/* End Date Picker */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-slate-500 ml-1">End Date</label>
+          <label className="text-xs font-medium text-slate-500 ml-1">Tanggal Selesai</label>
           <Popover>
             <PopoverTrigger asChild>
               <Button

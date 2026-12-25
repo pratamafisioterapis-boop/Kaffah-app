@@ -276,19 +276,19 @@ const PemilihManualInputByParty = ({
           </div>
         </div>
         <p style={{ margin: '14px 0 0', fontSize: 11.5, color: '#9ca3af' }}>
-          Tentukan jumlah TPS di kelurahan ini, lalu isi jumlah suara tiap caleg per TPS di tabel bawah. Data ini langsung tersimpan sebagai rincian per TPS — tidak perlu upload PDF.
+          Isi jumlah TPS, lalu suara tiap caleg.
         </p>
       </div>
 
       <div className="p-card" style={{ padding: 24, marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <CardHeader title={`Daftar Caleg — ${activeParty}`} subtitle="Nomor urut & nama caleg yang suaranya akan diinput" icon={Users} iconColor="#2563eb" iconBg="#eff6ff" />
+          <CardHeader title={`Daftar Caleg — ${activeParty}`} icon={Users} iconColor="#2563eb" iconBg="#eff6ff" />
           <button className="p-btn-ghost" onClick={addCandidate} style={{ flexShrink: 0 }}>
             <Plus size={14} /> Tambah Caleg
           </button>
         </div>
         {candidates.length === 0 ? (
-          <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '16px 0' }}>Belum ada caleg. Klik "Tambah Caleg" untuk mulai.</p>
+          <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '16px 0' }}>Belum ada caleg.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {candidates.map((c) => (
@@ -379,7 +379,7 @@ const PemilihManualInputByParty = ({
           </div>
         )}
         <p style={{ margin: '10px 0 0', fontSize: 10.5, color: '#9ca3af' }}>
-          Kolom "Partai" adalah suara partai tanpa calon. Kosongkan sel kalau tidak ada suara — akan tersimpan sebagai 0.
+          "Partai" = suara tanpa calon. Sel kosong = 0.
         </p>
       </div>
     </div>

@@ -106,6 +106,9 @@ const fetchWhatsAppQueues = async () => {
 
   if (appointment?.patient_id) {
     query = query.eq('patient_id', appointment.patient_id);
+  } else if (appointment?.guest_phone && appointment?.guest_phone_is_booker) {
+    // Nomor pemesan dipakai banyak pasien: cocokkan lewat appointment-nya, bukan nomor.
+    query = query.eq('source_id', appointment.id);
   } else if (appointment?.guest_phone) {
     query = query.eq('phone_number', appointment.guest_phone);
   } else {
@@ -211,12 +214,12 @@ useEffect(() => {
   }
 
   if (!formData.patient_id && !appointment?.guest_name && !appointment?.id) {
-    toast({ variant: "destructive", title: "Missing Information", description: "Please select a patient." });
+    toast({ variant: "destructive", title: "Data belum lengkap", description: "Pilih pasien dulu." });
     return;
   }
     
     if (!formData.appointment_time) {
-        toast({ variant: "destructive", title: "Time Required", description: "Please select an appointment time." });
+        toast({ variant: "destructive", title: "Jam wajib diisi", description: "Pilih jam janji temu." });
         return;
     }
     
@@ -238,16 +241,16 @@ useEffect(() => {
 
       if (appointment?.id) {
         await updateAppointment(appointment.id, payload);
-        toast({ title: "Success", description: "Appointment updated successfully." });
+        toast({ title: "Berhasil", description: "Janji temu diperbarui." });
       } else {
         await createAppointment(payload, true);
-        toast({ title: "Success", description: "Appointment created successfully." });
+        toast({ title: "Berhasil", description: "Janji temu dibuat." });
       }
 
       if (onSuccess) onSuccess();
       onClose();
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to save appointment." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal menyimpan janji temu." });
     } finally {
       setLoading(false);
     }
@@ -279,7 +282,7 @@ const handleConfirmReschedule = async () => {
     if (onSuccess) onSuccess();
     onClose();
   } catch (error) {
-    toast({ variant: "destructive", title: "Error", description: "Gagal reschedule." });
+    toast({ variant: "destructive", title: "Gagal", description: "Gagal reschedule." });
   } finally {
     setLoading(false);
   }
@@ -289,11 +292,11 @@ const handleConfirmReschedule = async () => {
     setLoading(true);
     try {
       await deleteAppointment(appointment.id, true);
-      toast({ title: "Deleted", description: "Appointment removed." });
+      toast({ title: "Deleted", description: "Janji temu dihapus." });
       if (onSuccess) onSuccess();
       onClose();
     } catch (error) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal menghapus." });
     } finally {
       setLoading(false);
       setShowDeleteConfirm(false);
@@ -339,7 +342,10 @@ const handleConfirmReschedule = async () => {
                     <div className="flex items-center gap-2 font-semibold text-amber-800 mb-1"><User className="w-4 h-4" /> Guest (Online Booking)</div>
                     <div className="grid grid-cols-2 gap-2 text-amber-700">
                         <div><span className="text-amber-600 text-xs">Name:</span> {appointment.guest_name}</div>
-                        <div><span className="text-amber-600 text-xs">Phone:</span> {appointment.guest_phone || '-'}</div>
+                        <div><span className="text-amber-600 text-xs">Phone:</span> {appointment.guest_phone || '-'}{appointment.guest_phone_is_booker && appointment.guest_phone ? ' (nomor pemesan)' : ''}</div>
+                        {appointment.booker_phone && appointment.booker_phone !== appointment.guest_phone && (
+                          <div className="col-span-2"><span className="text-amber-600 text-xs">Dipesan oleh:</span> {appointment.booker_phone}</div>
+                        )}
                     </div>
                 </div>
             )}
@@ -445,7 +451,7 @@ disabled={(!canEditDateTime && !isRescheduleMode) || isCompleted || !formData.ap
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Notes</label>
+              <label className="text-sm font-medium">Catatan</label>
               <Textarea value={formData.notes} onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))} placeholder="Notes..." className="resize-none" disabled={isTherapistRole} autoFocus={false} />
             </div>
 
@@ -464,7 +470,7 @@ disabled={(!canEditDateTime && !isRescheduleMode) || isCompleted || !formData.ap
         disabled={loading} 
         type="button"
       >
-        <Trash2 className="w-4 h-4 mr-2" /> Delete
+        <Trash2 className="w-4 h-4 mr-2" /> Hapus
       </Button>
     )}
 
@@ -523,17 +529,17 @@ disabled={(!canEditDateTime && !isRescheduleMode) || isCompleted || !formData.ap
 
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader><DialogTitle>Confirm Deletion</DialogTitle><DialogDescription>Are you sure?</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Konfirmasi Hapus</DialogTitle><DialogDescription>Yakin ingin menghapus?</DialogDescription></DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
-            <Button variant="destructive" onClick={handleConfirmDelete}>Delete</Button>
+            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Batal</Button>
+            <Button variant="destructive" onClick={handleConfirmDelete}>Hapus</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={showRescheduleConfirm} onOpenChange={setShowRescheduleConfirm}>
   <DialogContent className="sm:max-w-[425px]">
     <DialogHeader>
-      <DialogTitle>Confirm Reschedule</DialogTitle>
+      <DialogTitle>Konfirmasi Reschedule</DialogTitle>
       <DialogDescription>
         Yakin ingin merubah jadwal ini?
       </DialogDescription>

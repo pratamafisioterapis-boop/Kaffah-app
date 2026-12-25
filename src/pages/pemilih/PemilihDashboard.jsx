@@ -200,7 +200,6 @@ const PemilihDashboard = () => {
         <div className="p-card" style={{ padding: 24 }}>
           <CardHeader
             title="Sebaran Data Pemilih per Kelurahan"
-            subtitle="Distribusi jumlah data tercatat di tiap kelurahan"
             icon={BarChart3} iconColor="#2563eb" iconBg="#eff6ff"
           />
           <div style={{ height: 300 }}>
@@ -248,7 +247,6 @@ const PemilihDashboard = () => {
         <div className="p-card" style={{ padding: 24 }}>
           <CardHeader
             title="Komposisi Dukungan"
-            subtitle="Proporsi kategori seluruh data"
             icon={PieChartIcon} iconColor="#dc2626" iconBg="#fef2f2"
           />
           <div style={{ height: 300, position: 'relative' }}>
@@ -291,7 +289,7 @@ const PemilihDashboard = () => {
           <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: '#1a1d29' }}>Total Pemilih per Kelurahan</h3>
         </div>
         <p style={{ margin: '4px 0 18px 38px', fontSize: 11.5, color: '#9ca3af' }}>
-          Jumlah total data pemilih tercatat di tiap kelurahan, diurutkan dari terbanyak.
+          Diurutkan dari terbanyak.
         </p>
         {perKelurahan.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Belum ada data kelurahan.</p>
@@ -344,7 +342,7 @@ const PemilihDashboard = () => {
           </Link>
         </div>
         <p style={{ margin: '4px 0 18px 38px', fontSize: 11.5, color: '#9ca3af' }}>
-          Jumlah data pemilih yang sudah diinput tiap relawan, diurutkan dari terbanyak.
+          Diurutkan dari terbanyak.
         </p>
         {relawanStats.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Belum ada akun relawan.</p>
@@ -392,7 +390,7 @@ const PemilihDashboard = () => {
           </Link>
         </div>
         <p style={{ margin: '4px 0 18px 38px', fontSize: 11.5, color: '#9ca3af' }}>
-          Jumlah pemilih tetap (DPT) {dptLatestYear || ''} hasil rekap seluruh TPS, diurutkan dari terbanyak.
+          Diurutkan dari terbanyak.
         </p>
         {dptLatestPerKelurahan.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Belum ada data kelurahan.</p>
@@ -438,7 +436,7 @@ const PemilihDashboard = () => {
           <h3 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: '#1a1d29' }}>Peringkat Kelurahan Perlu Digarap</h3>
         </div>
         <p style={{ margin: '4px 0 18px 38px', fontSize: 11.5, color: '#9ca3af' }}>
-          Diurutkan dari rasio dukungan paling rendah (minimal 3 data tercatat) — prioritaskan kunjungan/kegiatan di kelurahan teratas.
+          Dukungan terendah dulu (minimal 3 data).
         </p>
         {kelurahanPrioritas.length === 0 ? (
           <p style={{ color: '#9ca3af', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>Belum cukup data untuk analisis per kelurahan.</p>

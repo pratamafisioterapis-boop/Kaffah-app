@@ -4,16 +4,15 @@ import { motion } from 'framer-motion';
 import {
   Plus, Trash2, Save, Loader2, Edit2, AlertCircle,
   Package, MessageCircle, Clock, Gift, CalendarCheck, UserCog,
-  Check, ClipboardPaste, BookOpen, Image as ImageIcon,
+  Check, ClipboardPaste, BookOpen,
   FileText, Upload, X, Tag, FolderTree, Building, HardDrive, FileSpreadsheet,
-  ChevronRight, Globe, LayoutTemplate, Bell, MapPin, Wand2
+  ChevronRight, Mail, Globe, LayoutTemplate, MapPin, Wand2, ClipboardList
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Switch } from "@/components/ui/switch";
 import { getPatientInfoOptions, createPatientInfoOption, updatePatientInfoOption, deletePatientInfoOption, getOperationalOptions, createOperationalOption, updateOperationalOption, deleteOperationalOption, getCachedClinicId, getBankAccountsWithBalance } from '@/lib/api';
-import { Palette, Wallet } from 'lucide-react';
-import DesignStyleManager from '@/components/owner/DesignStyleManager';
+import { Wallet, CreditCard, Share2, Users as UsersIcon, Package as PackageIcon, ChevronLeft as BackIcon, Search as SearchIcon } from 'lucide-react';
 import ServiceRateManager from '@/components/owner/ServiceRateManager';
 import SoapFirstSettingsPanel from '@/components/owner/SoapFirstSettingsPanel';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
@@ -33,20 +32,24 @@ import {
 
 // Import Managers
 import AccountingCategoryManager from '@/components/owner/AccountingCategoryManager';
-import MediaAssetManager from '@/components/owner/MediaAssetManager';
-import MediaAssetGallery from '@/components/owner/MediaAssetGallery';
 import WhatsAppSettings from '@/components/owner/WhatsAppSettings';
 import DiagnosisServiceManager from '@/components/owner/DiagnosisServiceManager';
+import CaseExplanationReviewManager from '@/components/owner/CaseExplanationReviewManager';
 import SubjectiveTemplateManager from '@/components/owner/SubjectiveTemplateManager';
 import AccountClinicManager from '@/components/owner/AccountClinicManager';
 import DomainSettingsManager from '@/components/owner/DomainSettingsManager';
 import ClinicOperatingHoursSettings from '@/components/owner/ClinicOperatingHoursSettings';
+import ClinicTimezoneSettings from '@/components/owner/ClinicTimezoneSettings';
 import LandingPageManager from '@/components/owner/LandingPageManager';
 import OwnerBankAccountManager from '@/components/owner/OwnerBankAccountManager';
+import TherapistEmailNotifSettings from '@/components/owner/TherapistEmailNotifSettings';
 import GoogleDriveSettings from '@/components/owner/GoogleDriveSettings';
-import NotificationPreferencesCard, { NOTIFICATION_CATALOG } from '@/components/shared/NotificationPreferencesCard';
+import GoogleContactsSettings from '@/components/owner/GoogleContactsSettings';
 import GoogleSheetsSettings from '@/components/owner/GoogleSheetsSettings';
 import GoogleReviewSettings from '@/components/owner/GoogleReviewSettings';
+import GoogleBusinessSettings from '@/components/owner/GoogleBusinessSettings';
+import FeedbackQuestionnaireSettings from '@/components/owner/FeedbackQuestionnaireSettings';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import TherapistDriveUploadsManager from '@/components/owner/TherapistDriveUploadsManager';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useTherapistLeaveRequestEnabled } from '@/hooks/useTherapistLeaveRequests';
@@ -64,6 +67,7 @@ const DiscountTypeManager = () => {
   const [loading, setLoading] = useState(true);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
 
   // Fetch on mount
   useEffect(() => {
@@ -79,7 +83,7 @@ const DiscountTypeManager = () => {
 
       const { data, error } = await supabase
         .from('operational_options')
-        .select('id, category, label, is_active, created_at, discount_value_type, discount_value')
+        .select('id, category, label, is_active, created_at, discount_value_type, discount_value, is_referral_reward')
         .eq('category', 'discount_type')
         .eq('clinic_id', userRow?.clinic_id)
         .order('created_at', { ascending: true });
@@ -89,7 +93,7 @@ const DiscountTypeManager = () => {
       setDiscountTypes(data || []);
     } catch (error) {
       console.error("❌ Error fetching discount types:", error);
-      toast({ variant: "destructive", title: "Error", description: "Gagal memuat jenis diskon." });
+      toast({ variant: "destructive", title: "Gagal", description: "Gagal memuat jenis diskon." });
     } finally {
       setLoading(false);
     }
@@ -117,7 +121,6 @@ const DiscountTypeManager = () => {
     const payload = {
       category: 'discount_type',
       label: labelTrimmed,
-      is_active: true,
       discount_value_type: discountTypeForm.discount_value_type,
       discount_value: valueNumber
     };
@@ -135,7 +138,7 @@ const DiscountTypeManager = () => {
 
         if (error) throw error;
         
-        toast({ title: "Berhasil", description: "Jenis diskon diperbarui." });
+        toast({ title: 'Jenis diskon diperbarui.' });
         setDiscountTypes(prev => prev.map(item => item.id === editingDiscountType.id ? data : item));
       } else {
         // INSERT
@@ -146,13 +149,13 @@ const DiscountTypeManager = () => {
 
         const { data, error } = await supabase
           .from('operational_options')
-          .insert({ ...payload, clinic_id: userRow?.clinic_id })
+          .insert({ ...payload, is_active: true, clinic_id: userRow?.clinic_id })
           .select()
           .single();
 
         if (error) throw error;
 
-        toast({ title: "Berhasil", description: "Jenis diskon ditambahkan." });
+        toast({ title: 'Jenis diskon ditambahkan.' });
         setDiscountTypes(prev => [...prev, data]);
       }
       setShowDiscountTypeModal(false);
@@ -163,6 +166,27 @@ const DiscountTypeManager = () => {
       toast({ variant: "destructive", title: "Gagal Menyimpan", description: error.message });
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  // Nonaktif = tidak bisa dipilih lagi di rekap harian; rekap lama tidak berubah.
+  const handleToggleActive = async (item, isActive) => {
+    setTogglingId(item.id);
+    try {
+      const { data, error } = await supabase
+        .from('operational_options')
+        .update({ is_active: isActive })
+        .eq('id', item.id)
+        .select()
+        .single();
+      if (error) throw error;
+      setDiscountTypes(prev => prev.map(d => d.id === item.id ? data : d));
+      toast({ title: `${item.label} ${isActive ? 'diaktifkan' : 'dinonaktifkan'}` });
+    } catch (error) {
+      console.error('Gagal mengubah status jenis diskon:', error);
+      toast({ variant: "destructive", title: `Status ${item.label} gagal diubah`, description: error.message });
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -179,7 +203,7 @@ const DiscountTypeManager = () => {
 
       if (error) throw error;
 
-      toast({ title: "Terhapus", description: "Jenis diskon dihapus." });
+      toast({ title: 'Jenis diskon dihapus.' });
       setDiscountTypes(prev => prev.filter(item => item.id !== editingDiscountType.id));
       setIsDeleteOpen(false);
       setEditingDiscountType(null);
@@ -217,7 +241,7 @@ const DiscountTypeManager = () => {
       <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">Jenis Diskon</h2>
-          <p className="text-sm text-slate-500">Kelola label diskon beserta nominal atau persentase potongannya (Misal: Promo Merdeka, Diskon Teman).</p>
+          <p className="text-sm text-slate-500">Mis. Promo Merdeka, Diskon Teman.</p>
         </div>
         <Button onClick={openAdd} className="bg-app-accent hover:bg-app-accent-hover">
           <Plus className="w-4 h-4 mr-2" />
@@ -235,40 +259,57 @@ const DiscountTypeManager = () => {
               <Button variant="link" onClick={openAdd} className="text-app-accent mt-2">Tambahkan opsi pertama</Button>
             </div>
           ) : (
-            discountTypes.map((opt) => (
+            discountTypes.map((opt) => {
+              const aktif = opt.is_active !== false;
+              return (
               <motion.div
                 key={opt.id}
                 initial={{ opacity: 0, y: 5 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="group flex items-center justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
+                className="group flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
               >
                 <div className="flex flex-col">
-                  <span className="font-medium text-slate-700 ml-2">{opt.label}</span>
+                  <span className={`font-medium ml-2 ${aktif ? 'text-slate-700' : 'text-slate-500'}`}>{opt.label}</span>
                   {opt.discount_value != null && (
-                    <span className="text-xs text-app-accent ml-2">
+                    <span className={`text-xs ml-2 tabular-nums ${aktif ? 'text-app-accent' : 'text-slate-500'}`}>
                       {opt.discount_value_type === 'percentage'
                         ? `${opt.discount_value}%`
                         : `Rp${new Intl.NumberFormat('id-ID').format(opt.discount_value)}`}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(opt)} className="h-8 w-8 text-slate-500 hover:text-app-accent hover:bg-app-soft">
+                <div className="flex items-center justify-between gap-4 pl-2 sm:pl-0">
+                  {/* Reward referral dibuat otomatis oleh sistem, jadi tidak punya saklar. */}
+                  {opt.is_referral_reward ? <span /> : (
+                    <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-slate-600">
+                      <Switch
+                        checked={aktif}
+                        disabled={togglingId === opt.id}
+                        onCheckedChange={(v) => handleToggleActive(opt, v)}
+                        aria-label={`Aktifkan ${opt.label}`}
+                      />
+                      <span className="w-16">{aktif ? 'Aktif' : 'Nonaktif'}</span>
+                    </label>
+                  )}
+                <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" aria-label={`Edit ${opt.label}`} onClick={() => openEdit(opt)} className="h-8 w-8 text-slate-500 hover:text-app-accent hover:bg-app-soft">
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openDelete(opt)} className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50">
+                  <Button variant="ghost" size="icon" aria-label={`Hapus ${opt.label}`} onClick={() => openDelete(opt)} className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50">
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
+                </div>
               </motion.div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
 
       {/* Add/Edit Modal */}
       <Dialog open={showDiscountTypeModal} onOpenChange={setShowDiscountTypeModal}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
           <DialogHeader><DialogTitle>{editingDiscountType ? 'Edit' : 'Tambah'} Jenis Diskon</DialogTitle></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="flex flex-col gap-2">
@@ -422,7 +463,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
     if (result.data) {
       setOptions(result.data);
     } else {
-      toast({ variant: "destructive", title: "Error Fetching Data", description: result.error?.message });
+      toast({ variant: "destructive", title: "Gagal memuat data", description: result.error?.message });
     }
     setLoading(false);
   };
@@ -434,7 +475,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
   } else {
     toast({
       variant: "destructive",
-      title: "Error",
+      title: "Gagal",
       description: "Gagal memuat daftar Service."
     });
   }
@@ -516,7 +557,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
       if (result.error) throw result.error;
 
-      toast({ title: isEdit ? "Berhasil Diperbarui" : "Berhasil Ditambahkan", description: `Opsi "${formData.label}" telah disimpan.` });
+      toast({ title: isEdit ? "Berhasil Diperbarui" : "Berhasil Ditambahkan" });
 
       if (isEdit) {
         setOptions(options.map(opt => opt.id === selectedOption.id ? result.data : opt));
@@ -547,7 +588,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
       if (result.error) throw result.error;
 
-      toast({ title: "Terhapus", description: "Opsi telah dihapus dari sistem." });
+      toast({ title: 'Opsi telah dihapus dari sistem.' });
       setOptions(options.filter(opt => opt.id !== selectedOption.id));
       setIsDeleteOpen(false);
     } catch (error) {
@@ -559,7 +600,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
   const handleBulkPaste = async () => {
     if (!pasteContent.trim()) {
-      toast({ variant: "destructive", title: "Error", description: "Konten paste kosong." });
+      toast({ variant: "destructive", title: "Gagal", description: "Konten paste kosong." });
       return;
     }
 
@@ -571,7 +612,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       const newItems = uniqueLines.filter(l => !existingLabels.includes(l.toLowerCase()));
 
       if (newItems.length === 0) {
-        toast({ title: "Info", description: "Semua item sudah ada atau duplikat." });
+        toast({ title: 'Semua item sudah ada atau duplikat.' });
         setIsProcessing(false);
         return;
       }
@@ -584,7 +625,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       await Promise.all(promises);
       await fetchOptions();
       
-      toast({ title: "Berhasil", description: `${newItems.length} item berhasil ditambahkan.` });
+      toast({ title: `${newItems.length} item ditambahkan` });
       setPasteContent("");
       setIsPasteOpen(false);
 
@@ -598,27 +639,27 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
   return (
     <div className="bg-white rounded-app shadow-sm border border-slate-200 overflow-hidden mt-6">
-      <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between md:items-center gap-3">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
           <p className="text-sm text-slate-500">{description}</p>
         </div>
-        <div className="flex gap-2">
+        <div className={isPackageType ? "flex gap-2" : "grid grid-cols-2 gap-2 sm:flex"}>
           {!isPackageType && (
-            <Button variant="outline" onClick={() => setIsPasteOpen(true)} className="text-slate-600 hover:text-app-accent">
+            <Button variant="outline" onClick={() => setIsPasteOpen(true)} className="px-3 text-slate-600 hover:text-app-accent">
               <ClipboardPaste className="w-4 h-4 mr-2" />
               Paste Banyak
             </Button>
           )}
-          <Button onClick={openAddDialog} className="bg-app-accent hover:bg-app-accent-hover">
+          <Button onClick={openAddDialog} className="px-3 bg-app-accent hover:bg-app-accent-hover">
             <Plus className="w-4 h-4 mr-2" />
             Tambah Baru
           </Button>
         </div>
       </div>
 
-      <div className="p-6">
-        <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+      <div className="p-4 sm:p-6">
+        <div className="space-y-2 max-h-[500px] overflow-y-auto overflow-x-hidden pr-1">
           {loading ? (
             <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-slate-300" /></div>
           ) : options.length === 0 ? (
@@ -663,11 +704,11 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center justify-between p-3 bg-white hover:bg-slate-50"
               >
-                <span className="text-slate-700 ml-4">
+                <span className="min-w-0 text-sm text-slate-700 ml-2 [overflow-wrap:anywhere]">
                   {opt.label}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -701,18 +742,18 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       key={opt.id}
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group flex items-center justify-between p-4 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
+      className="group flex items-center justify-between gap-2 py-2 pl-4 pr-2 rounded-app-sm border border-slate-100 bg-white hover:border-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-sm transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200"
     >
-      <div className="flex flex-col">
-        <span className="font-medium text-slate-700 ml-2">{opt.label}</span>
+      <div className="flex min-w-0 flex-col">
+        <span className="text-sm font-medium text-slate-700 [overflow-wrap:anywhere]">{opt.label}</span>
         {isPackageType && opt.session_count && (
-          <span className="text-xs text-slate-500 ml-2 mt-1 flex items-center gap-2">
+          <span className="text-xs text-slate-500 mt-1 flex items-center gap-2">
             <Package className="w-3 h-3" />
             {opt.session_count} Sesi &bull; {opt.validity_days} Hari Aktif{opt.is_homecare && <> &bull; Homecare</>}
           </span>
         )}
         {isPaymentMethodType && (
-          <span className="text-xs text-slate-500 ml-2 mt-1 flex items-center gap-2">
+          <span className="text-xs text-slate-500 mt-1 flex items-center gap-2">
             <Building className="w-3 h-3" />
             {(() => {
               const acc = bankAccounts.find((b) => b.id === opt.bank_account_id);
@@ -721,7 +762,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="flex shrink-0 items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
         <Button
           variant="ghost"
           size="icon"
@@ -748,7 +789,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
       
      {/* Add Dialog */}
 <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-  <DialogContent className="sm:max-w-[425px]">
+  <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
     <DialogHeader>
       <DialogTitle>Tambah {title}</DialogTitle>
     </DialogHeader>
@@ -812,7 +853,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
               </option>
             ))}
           </select>
-          <p className="text-xs text-slate-500">Pembayaran dengan metode ini akan tercatat masuk ke akun bank yang dipilih.</p>
+          <p className="text-xs text-slate-500">Pembayaran masuk ke akun bank ini.</p>
         </div>
       )}
 
@@ -863,7 +904,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
             />
             <span>
               Paket homecare
-              <span className="block text-xs text-slate-500">Harga flat dari harga paket (sama untuk dalam/luar jam kerja), hanya untuk appointment homecare.</span>
+              <span className="block text-xs text-slate-500">(digabung dengan baris di atas)</span>
             </span>
           </label>
         </div>
@@ -887,7 +928,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
 
      {/* Edit Dialog */}
 <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-  <DialogContent className="sm:max-w-[425px]">
+  <DialogContent aria-describedby={undefined} className="sm:max-w-[425px]">
     <DialogHeader>
       <DialogTitle>Edit {title}</DialogTitle>
     </DialogHeader>
@@ -950,7 +991,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
               </option>
             ))}
           </select>
-          <p className="text-xs text-slate-500">Pembayaran dengan metode ini akan tercatat masuk ke akun bank yang dipilih.</p>
+          <p className="text-xs text-slate-500">Pembayaran masuk ke akun bank ini.</p>
         </div>
       )}
 
@@ -1001,7 +1042,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
             />
             <span>
               Paket homecare
-              <span className="block text-xs text-slate-500">Harga flat dari harga paket (sama untuk dalam/luar jam kerja), hanya untuk appointment homecare.</span>
+              <span className="block text-xs text-slate-500">(digabung dengan baris di atas)</span>
             </span>
           </label>
         </div>
@@ -1048,7 +1089,7 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
           <DialogHeader>
             <DialogTitle>Paste Banyak Item</DialogTitle>
             <DialogDescription>
-              Paste daftar item (satu per baris). Sistem akan otomatis melewati duplikat.
+              Satu item per baris. Duplikat dilewati.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -1059,9 +1100,6 @@ const OptionManager = ({ title, category, description, isLegacy = false }) => {
                placeholder={`Contoh:\nDiagnosa A\nDiagnosa B\nDiagnosa C`}
                className="font-mono text-sm"
              />
-             <p className="text-xs text-slate-500">
-               *Item yang sudah ada di database tidak akan ditambahkan lagi.
-             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsPasteOpen(false)}>Batal</Button>
@@ -1081,10 +1119,10 @@ const SETTINGS_TAB_GROUPS = [
     label: 'Akun & Tim',
     items: [
       { value: 'account_clinic', icon: UserCog, label: 'Akun & Klinik' },
-      { value: 'operating_hours', icon: Clock, label: 'Jam Buka Klinik' },
+      { value: 'operating_hours', icon: Clock, label: 'Jam & Zona Waktu' },
       { value: 'domain', icon: Globe, label: 'Domain Klinik' },
       { value: 'landing_page', icon: LayoutTemplate, label: 'Landing Page' },
-      { value: 'notifications', icon: Bell, label: 'Notifikasi' },
+      { value: 'therapist_email', icon: Mail, label: 'Email Terapis' },
     ],
   },
   {
@@ -1094,7 +1132,7 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'accounting_cats', icon: BookOpen, label: 'Akunting' },
       { value: 'service_rates', icon: Wallet, label: 'Tarif Jasa' },
       { value: 'price_catalog', icon: Tag, label: 'Katalog Harga' },
-      { value: 'payment', icon: null, label: 'Pembayaran' },
+      { value: 'payment', icon: CreditCard, label: 'Pembayaran' },
       { value: 'discount', icon: Tag, label: 'Jenis Diskon' },
       { value: 'soap_first', icon: Wallet, label: 'SOAP & Harga' },
     ],
@@ -1106,31 +1144,35 @@ const SETTINGS_TAB_GROUPS = [
       { value: 'google_drive', icon: HardDrive, label: 'Google Drive' },
       { value: 'google_sheets', icon: FileSpreadsheet, label: 'Backup Google Sheets' },
       { value: 'google_review', icon: MapPin, label: 'Google Review' },
+      { value: 'google_business', icon: MapPin, label: 'Google Business Profile' },
+      { value: 'feedback_questionnaire', icon: ClipboardList, label: 'Kuesioner Feedback' },
     ],
   },
   {
     label: 'Data Master',
     items: [
       { value: 'diagnosis_service', icon: FolderTree, label: 'Diagnosa & Layanan' },
+      { value: 'case_explanation_review', icon: ClipboardList, label: 'Review Penjelasan Kasus' },
       { value: 'subjective_template', icon: Wand2, label: 'Template SOAP' },
-      { value: 'source', icon: null, label: 'Referensi' },
-      { value: 'type', icon: null, label: 'Tipe Pasien' },
-      { value: 'package', icon: null, label: 'Tipe Paket' },
-    ],
-  },
-  {
-    label: 'Tampilan & Media',
-    items: [
-      { value: 'design_style', icon: Palette, label: 'Tampilan' },
-      { value: 'media_assets', icon: ImageIcon, label: 'Media' },
+      { value: 'source', icon: Share2, label: 'Referensi' },
+      { value: 'type', icon: UsersIcon, label: 'Tipe Pasien' },
+      { value: 'package', icon: PackageIcon, label: 'Tipe Paket' },
     ],
   },
 ];
 
+const GROUP_TINT = ['#1677d2', '#12946a', '#0e8fa8', '#d07a12'];
+const kacaOn = () => document.documentElement.dataset.kaca === 'on';
+const watchKaca = (cb) => { const o = new MutationObserver(cb); o.observe(document.documentElement, { attributes: true, attributeFilter: ['data-kaca'] }); return () => o.disconnect(); };
+
 const SettingsPage = () => {
-  const { userDetails, user } = useAuth();
+  const kaca = React.useSyncExternalStore(watchKaca, kacaOn);
+  const [picked, setPicked] = useState(null);
+  const [showDetail, setShowDetail] = useState(() => !!new URLSearchParams(window.location.search).get('tab'));
+  const [menuQuery, setMenuQuery] = useState('');
+  const topRef = React.useRef(null);
+  const { userDetails } = useAuth();
   const routerLocation = useLocation();
-  const [reloadGallery, setReloadGallery] = useState(0);
   const [disabledFeatures, setDisabledFeatures] = useState([]);
   const [openGroups, setOpenGroups] = useState(() => {
     const requestedTab = new URLSearchParams(window.location.search).get('tab');
@@ -1162,14 +1204,18 @@ const SettingsPage = () => {
     return () => { active = false; };
   }, [userDetails?.clinic_id]);
 
-  // Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu.
+  // Kartu Jam Buka Klinik hanya dipakai form izin terapis, jadi disembunyikan untuk klinik tanpa fitur itu
+  // (tab Jam & Zona Waktu tetap tampil karena memuat pengaturan zona waktu).
   const { enabled: leaveEnabled, loaded: leaveLoaded } = useTherapistLeaveRequestEnabled();
   const { settings: soapFirstSettings, loaded: soapFirstLoaded } = useSoapFirstSettings();
+  const isKaffahClinic = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
   const hiddenTabs = useMemo(() => {
-    const base = leaveLoaded && !leaveEnabled ? [...disabledFeatures, 'operating_hours'] : disabledFeatures;
+    const base0 = disabledFeatures;
+    // Tab Kuesioner Feedback terpisah hanya untuk Kaffah (klinik lain: tergabung di tab Google Review).
+    const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
     // Tab SOAP & Harga hanya untuk klinik yang memakai alur SOAP sebelum pembayaran.
     return soapFirstLoaded && !soapFirstSettings ? [...base, 'soap_first'] : (soapFirstLoaded ? base : [...base, 'soap_first']);
-  }, [disabledFeatures, leaveLoaded, leaveEnabled, soapFirstLoaded, soapFirstSettings]);
+  }, [disabledFeatures, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
 
   const visibleTabGroups = useMemo(() => (
     SETTINGS_TAB_GROUPS
@@ -1186,17 +1232,46 @@ const SettingsPage = () => {
     ? requestedTab
     : firstVisibleTab;
 
-  const handleUploadSuccess = () => {
-    setReloadGallery(prev => prev + 1);
+  useEffect(() => { setPicked(null); }, [routerLocation.search]);
+  const currentTab = picked && !hiddenTabs.includes(picked) ? picked : initialTab;
+  const currentLabel = SETTINGS_TAB_GROUPS.flatMap((g) => g.items).find((i) => i.value === currentTab)?.label;
+  const needle = menuQuery.trim().toLowerCase();
+  const menuGroups = visibleTabGroups
+    .map((g) => ({ ...g, tint: GROUP_TINT[SETTINGS_TAB_GROUPS.findIndex((x) => x.label === g.label)], items: g.items.filter((i) => !needle || `${i.label} ${g.label}`.toLowerCase().includes(needle)) }))
+    .filter((g) => g.items.length);
+  const go = (detail) => {
+    setShowDetail(detail);
+    // Setelah berpindah, mulai dari atas menu, bukan dari posisi gulir sebelumnya.
+    requestAnimationFrame(() => { const t = topRef.current; if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start' }); });
   };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200 ease-out">
 
       {/* Hero Banner */}
-      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Sistem" description="Kelola konfigurasi, opsi dropdown, dan preferensi aplikasi." />
+      <PageHero image="/hero/clinara-setup-hero.webp" title="Pengaturan" highlight="Sistem" />
 
-      <Tabs key={routerLocation.search} defaultValue={initialTab} className="w-full">
+      <Tabs ref={topRef} value={currentTab} onValueChange={setPicked} orientation={kaca ? "vertical" : "horizontal"} className={kaca ? "kset" : "w-full"} data-detail={showDetail}>
+        {kaca ? (
+        <TabsList className="kset-menu" aria-label="Menu pengaturan">
+          <label className="kset-cari"><SearchIcon aria-hidden="true" /><input value={menuQuery} onChange={(e) => setMenuQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder="Cari pengaturan" aria-label="Cari pengaturan" /></label>
+          <div className="kset-groups">
+            {menuGroups.map((group) => (
+              <section key={group.label} style={{ '--t': group.tint }}>
+                <h3>{group.label}</h3>
+                <div className="kset-card">
+                  {group.items.map(({ value, icon: Icon, label }) => (
+                    <TabsTrigger key={value} value={value} className="kset-row" onClick={() => go(true)}>
+                      <i aria-hidden="true">{Icon && <Icon />}</i><span>{label}</span><ChevronRight aria-hidden="true" />
+                    </TabsTrigger>
+                  ))}
+                </div>
+              </section>
+            ))}
+            {!menuGroups.length && <p className="kset-kosong">Tidak ada pengaturan bernama "{menuQuery}".</p>}
+          </div>
+        </TabsList>
+        ) : (
         <TabsList className="flex flex-col h-auto gap-3 bg-transparent p-0 border-none items-stretch w-full">
           {visibleTabGroups.map((group) => {
             const isOpen = openGroups.has(group.label);
@@ -1232,13 +1307,18 @@ const SettingsPage = () => {
             );
           })}
         </TabsList>
+        )}
 
-        <div className="mt-6">
+        <div className={kaca ? "kset-isi" : "mt-6"}>
+          {kaca && <div className="kset-judul"><button type="button" onClick={() => go(false)}><BackIcon aria-hidden="true" />Pengaturan</button><h2>{currentLabel}</h2></div>}
           <TabsContent value="account_clinic">
             <AccountClinicManager hideOwnerIdentity={disabledFeatures.includes('owner_identity')} />
           </TabsContent>
           <TabsContent value="operating_hours">
-            <ClinicOperatingHoursSettings />
+            <div className="space-y-6">
+              <ClinicTimezoneSettings />
+              {(!leaveLoaded || leaveEnabled) && <ClinicOperatingHoursSettings />}
+            </div>
           </TabsContent>
           <TabsContent value="domain">
             <DomainSettingsManager />
@@ -1246,12 +1326,8 @@ const SettingsPage = () => {
           <TabsContent value="landing_page">
             <LandingPageManager />
           </TabsContent>
-          <TabsContent value="notifications">
-            <div className="bg-white p-6 rounded-app border border-slate-200 space-y-4 max-w-xl">
-              <h3 className="font-semibold text-slate-800 flex items-center gap-2"><Bell className="w-4 h-4" /> Notifikasi Push</h3>
-              <p className="text-sm text-slate-500">Pilih jenis notifikasi push yang ingin Anda terima sebagai owner.</p>
-              <NotificationPreferencesCard userId={user?.id} items={NOTIFICATION_CATALOG.owner} />
-            </div>
+          <TabsContent value="therapist_email">
+            <TherapistEmailNotifSettings />
           </TabsContent>
           <TabsContent value="bank_accounts">
             <OwnerBankAccountManager />
@@ -1261,47 +1337,52 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="google_drive" className="space-y-6">
             <GoogleDriveSettings />
+            {isKaffahClinic && <GoogleContactsSettings />}
             <TherapistDriveUploadsManager />
           </TabsContent>
           <TabsContent value="google_sheets" className="space-y-6">
             <GoogleSheetsSettings />
           </TabsContent>
-          <TabsContent value="google_review">
+          <TabsContent value="google_business" className="space-y-6">
+            {['owner', 'super_admin'].includes(userDetails?.role) && <GoogleBusinessSettings />}
+          </TabsContent>
+          <TabsContent value="google_review" className="space-y-6">
             <GoogleReviewSettings />
+            {!isKaffahClinic && <FeedbackQuestionnaireSettings />}
+          </TabsContent>
+          <TabsContent value="feedback_questionnaire" className="space-y-6">
+            <FeedbackQuestionnaireSettings />
+            <FeedbackQuestionnaireSettings homecare />
           </TabsContent>
           <TabsContent value="accounting_cats">
             <AccountingCategoryManager />
           </TabsContent>
-          <TabsContent value="media_assets" className="space-y-6">
-            <MediaAssetManager onUploadSuccess={handleUploadSuccess} />
-            <MediaAssetGallery key={reloadGallery} />
-          </TabsContent>
           <TabsContent value="diagnosis_service">
             <DiagnosisServiceManager />
+          </TabsContent>
+          <TabsContent value="case_explanation_review">
+            <CaseExplanationReviewManager />
           </TabsContent>
           <TabsContent value="subjective_template">
             <SubjectiveTemplateManager />
           </TabsContent>
           <TabsContent value="source">
-            <OptionManager title="Referensi Pasien" description="Opsi Informasi Tambahan" isLegacy={true} />
+            <OptionManager title="Referensi Pasien" isLegacy={true} />
           </TabsContent>
           <TabsContent value="type">
-            <OptionManager title="Kategori Tipe Pasien" description="Kategori pasien (Normal, Homecare, dll)." category="patient_type" />
+            <OptionManager title="Kategori Tipe Pasien" category="patient_type" />
           </TabsContent>
           <TabsContent value="package">
-            <OptionManager title="Tipe Paket" description="Jenis paket perawatan." category="tipe_paket" />
+            <OptionManager title="Tipe Paket" category="tipe_paket" />
           </TabsContent>
           <TabsContent value="payment">
-            <OptionManager title="Metode Pembayaran" description="Opsi pembayaran." category="payment_method" />
+            <OptionManager title="Metode Pembayaran" category="payment_method" />
           </TabsContent>
           <TabsContent value="discount">
             <DiscountTypeManager />
           </TabsContent>
           <TabsContent value="soap_first">
             <SoapFirstSettingsPanel />
-          </TabsContent>
-          <TabsContent value="design_style">
-            <DesignStyleManager />
           </TabsContent>
           <TabsContent value="service_rates">
             <ServiceRateManager />

@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 const LABEL = 'block text-sm font-medium text-slate-700 mb-1';
 const BUCKET = 'exercise-videos';
@@ -119,8 +119,7 @@ const ExerciseReview = ({ therapist }) => {
     <div className="space-y-4">
       <div className="rounded-app-lg border border-slate-200 bg-white p-4 space-y-3">
         <p className="text-sm text-slate-600">
-          Tonton video, lalu periksa nama, jenis, cara melakukan, dan dosisnya. Antrean tiap terapis dimulai dari bagian yang berbeda,
-          dan latihan yang sudah direview terapis mana pun tidak perlu direview lagi. Latihan yang sudah direview tetap bisa diedit bila ada yang salah. Kode latihan tidak bisa diubah.
+          Periksa nama, cara, dan dosis tiap video.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setGuideOpen(true)}><Info className="w-4 h-4 mr-1" /> Panduan</Button>
@@ -161,10 +160,9 @@ const ExerciseReview = ({ therapist }) => {
       )}
 
       <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent aria-describedby={undefined} className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Cara mereview video latihan</DialogTitle>
-            <DialogDescription>Ikuti langkah berikut untuk setiap latihan.</DialogDescription>
           </DialogHeader>
           <ol className="space-y-3">
             {GUIDE_STEPS.map(([title, text], i) => (
@@ -186,7 +184,7 @@ const ExerciseReview = ({ therapist }) => {
           <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 sm:p-6 space-y-4">
             <div>
               <h2 className="text-lg font-semibold text-slate-900">{activeReview ? 'Edit review' : 'Review latihan'} <span className="font-mono text-slate-500">{active.id}</span></h2>
-              {activeReview && <p className="text-sm text-emerald-700">Sudah direview oleh {activeReview.reviewer_name}. Jika ada yang salah, perbaiki lalu simpan ulang.</p>}
+              {activeReview && <p className="text-sm text-emerald-700">Direview oleh {activeReview.reviewer_name}. Bisa diperbaiki.</p>}
             </div>
             {videoUrl
               ? <video src={videoUrl} controls playsInline className="w-full rounded-lg bg-black" />
@@ -208,11 +206,11 @@ const ExerciseReview = ({ therapist }) => {
                 <label htmlFor="rv-dose" className={LABEL}>Dosis</label>
                 <Input id="rv-dose" value={form.dose} onChange={setField('dose')} />
               </div>
-              <div className="flex justify-end gap-2 pt-1">
-                <Button type="button" variant="outline" onClick={() => { setActiveId(null); setVideoUrl(null); }} disabled={saving}>
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex items-center gap-2 border-t border-app-border bg-white px-4 pb-[calc(10px+env(safe-area-inset-bottom,0px))] pt-2.5 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-4">
+                <Button type="button" variant="outline" className="h-12 shrink-0 rounded-[16px] px-4 font-bold" onClick={() => { setActiveId(null); setVideoUrl(null); }} disabled={saving}>
                   Batal
                 </Button>
-                <Button type="submit" disabled={saving || form.name.trim().length < 3 || !form.grp.trim()}>
+                <Button type="submit" className="h-12 flex-1 rounded-[16px] text-[15px] font-extrabold" disabled={saving || form.name.trim().length < 3 || !form.grp.trim()}>
                   {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Save className="w-4 h-4 mr-1" />} {activeReview ? 'Simpan perubahan' : 'Simpan & tandai direview'}
                 </Button>
               </div>

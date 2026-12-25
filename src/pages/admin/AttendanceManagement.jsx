@@ -161,7 +161,7 @@ const AttendanceManagement = () => {
       toast({ variant: 'destructive', title: 'Gagal menghitung ulang', description: error.message });
       return;
     }
-    toast({ title: 'Selesai', description: `${data?.updated || 0} data absensi dihitung ulang sesuai jadwal terbaru.` });
+    toast({ title: `${data?.updated || 0} data absensi dihitung ulang` });
     loadRecords();
   };
 
@@ -238,9 +238,8 @@ const AttendanceManagement = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Absensi Karyawan</h1>
-          <p className="text-slate-500 text-sm">Pantau kedisiplinan jam masuk &amp; pulang karyawan dari data mesin absensi.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setSettingsOpen((v) => !v)} className="gap-2">
             <Settings className="w-4 h-4" /> Jam Kerja
           </Button>
@@ -263,7 +262,7 @@ const AttendanceManagement = () => {
       )}
 
       <Card>
-        <CardContent className="pt-6 grid grid-cols-2 sm:grid-cols-6 gap-3">
+        <CardContent className="pt-6 grid grid-cols-1 min-[560px]:grid-cols-2 min-[1240px]:grid-cols-[1.25fr_1fr_1fr_1fr_1fr_1fr] gap-3">
           <div className="flex items-end">
             <Button
               type="button"
@@ -276,7 +275,7 @@ const AttendanceManagement = () => {
               <ChevronLeft className="w-4 h-4" /> Periode Sebelumnya
             </Button>
           </div>
-          <div className="col-span-2">
+          <div className="min-[1240px]:col-span-2">
             <Label className="text-xs">Rentang Tanggal</Label>
             <DateRangePicker
               variant="field"
@@ -488,9 +487,7 @@ const ShiftSettingsPanel = ({ shiftSettings, departments, onChanged }) => {
       <CardContent className="space-y-4">
         <p className="text-xs text-slate-500 flex items-start gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
-          Untuk fisioterapis, jam masuk yang diharapkan otomatis mengikuti jadwal praktik pada hari itu di kalender booking (atur di menu Physiotherapist Management).
-          Pengaturan di bawah ini hanya dipakai sebagai cadangan — untuk karyawan non-fisioterapis, atau saat fisioterapis tidak punya jadwal pada hari tersebut.
-          Departemen tanpa pengaturan memakai default 08:00 (toleransi 15 menit).
+          Cadangan bila terapis tidak punya jadwal di hari itu.
         </p>
         <div className="flex flex-wrap items-end gap-3">
           <div>

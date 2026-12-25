@@ -116,18 +116,15 @@ const AlkesInvoiceModal = ({ isOpen, onClose, sale }) => {
       <DialogContent className="max-w-[1000px] w-full max-h-[90vh] overflow-hidden flex flex-col p-0 gap-0 bg-slate-100">
         <div className="flex items-center justify-between gap-2 p-3 sm:p-4 border-b bg-white z-10 shrink-0">
           <h2 className="text-base sm:text-lg font-semibold text-slate-900 shrink-0">Invoice Alkes</h2>
-          <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
+          <div data-kaksi="" className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
             <Button variant="outline" size="sm" onClick={handlePrint} disabled={isPrinting || loading}>
               {isPrinting ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Printer className="w-4 h-4 sm:mr-2" />}
-              <span className="hidden sm:inline">Cetak</span>
+              <span>Cetak</span>
             </Button>
             <Button size="sm" onClick={handleDownload} disabled={isGenerating || loading} className="bg-app-accent hover:bg-app-accent-hover">
               {isGenerating ? <Loader2 className="w-4 h-4 sm:mr-2 animate-spin" /> : <Download className="w-4 h-4 sm:mr-2" />}
-              <span className="hidden sm:inline">Download PDF</span>
+              <span>Download PDF</span>
             </Button>
-            <DialogClose asChild>
-              <Button aria-label="Tutup" variant="ghost" size="icon"><X className="w-4 h-4" /></Button>
-            </DialogClose>
           </div>
         </div>
 

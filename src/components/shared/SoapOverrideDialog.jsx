@@ -71,7 +71,6 @@ const SoapOverrideDialog = ({ open, onOpenChange, kind, recapId = null, packageI
       await requestOverride({ kind, recapId, packageId, reason: reason.trim(), payload: extra });
       toast({
         title: isOwner ? 'Pengecualian diterapkan' : 'Pengajuan terkirim',
-        description: isOwner ? 'Pengajuan disetujui otomatis karena diajukan oleh owner.' : 'Menunggu persetujuan owner. Owner mendapat notifikasi.',
       });
       onOpenChange(false);
       if (onDone) onDone();
@@ -87,7 +86,7 @@ const SoapOverrideDialog = ({ open, onOpenChange, kind, recapId = null, packageI
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{OVERRIDE_KIND_LABELS[kind] || 'Ajukan pengecualian'}</DialogTitle>
-          <DialogDescription>{description || 'Pengecualian hanya berlaku setelah disetujui owner dan tercatat beserta alasannya.'}</DialogDescription>
+          <DialogDescription>{description || 'Berlaku setelah disetujui owner.'}</DialogDescription>
         </DialogHeader>
         {withAmount && (
           <div className="space-y-2">

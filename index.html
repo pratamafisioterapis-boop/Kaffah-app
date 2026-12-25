@@ -17,8 +17,8 @@
        by non-default clinic themes (Nunito, Manrope) are loaded on demand by ThemeContext. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
 
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a5f" />
@@ -131,7 +131,53 @@
     </script>
   </head>
   <body>
+    <script>
+      // Portal pasien (/p/<token>): manifest per tautan supaya aplikasi terpasang dibuka di tautan itu,
+      // dan simpan event pemasangan sebelum aplikasi React siap.
+      (function () {
+        var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
+        if (!m) return;
+        var link = document.querySelector('link[rel="manifest"]');
+        if (link) link.href = '/api/portal-manifest?t=' + m[1];
+        window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__clinaraBip = e; });
+      })();
+    </script>
+    <script>
+      // Inbox WhatsApp (/inbox, /admin/inbox, /owner/inbox): manifest, ikon, dan nama sendiri supaya
+      // bisa dipasang sebagai aplikasi terpisah dari aplikasi Kaffah (id manifest berbeda).
+      // Logika yang sama juga dijalankan saat halaman inbox dibuka lewat navigasi di dalam aplikasi
+      // (src/lib/inboxPwa.js).
+      (function () {
+        // Di inbox.clinara.id (origin sendiri) identitas inbox berlaku untuk SEMUA halaman, termasuk login.
+        var onInboxHost = location.hostname === 'inbox.clinara.id';
+        if (!onInboxHost && !/^\/(admin\/|owner\/)?inbox\/?$/.test(location.pathname)) return;
+        var set = function (sel, prop, v) { var el = document.querySelector(sel); if (el) el[prop] = v; };
+        if (onInboxHost) {
+          document.title = 'Inbox Kaffah';
+          var icons = document.querySelectorAll('link[rel="icon"]');
+          for (var i = 0; i < icons.length; i++) icons[i].href = '/inbox-icon-192.png';
+        }
+        set('link[rel="manifest"]', 'href', '/manifest-inbox.json');
+        set('link[rel="apple-touch-icon"]', 'href', '/inbox-apple-touch-180.png');
+        set('meta[name="apple-mobile-web-app-title"]', 'content', 'Inbox Kaffah');
+        set('meta[name="theme-color"]', 'content', '#0b63e5');
+      })();
+    </script>
     <div id="root"></div>
+    <script>
+      // Akun staf dan portal pasien: gambar pembuka tampil sebelum aplikasi selesai diunduh, lalu dilanjutkan React
+      // (src/gaya/merkuri). Daftar alamat sama dengan src/gaya/staf.js.
+      (function () {
+        var staf = /^\/(owner|admin|therapist|super-admin|rotasi|pemilih|pemilih-dpc|konversi-dokter|relawan|inbox|follow-up)(\/|$)/.test(location.pathname);
+        var sesi = false;
+        try { sesi = !!localStorage.getItem('kaffah-auth-token'); } catch (e) { /* tanpa penyimpanan */ }
+        var portal = /^\/p\//.test(location.pathname);
+        if (!portal && (!sesi || !(staf || /^\/(login)?$/.test(location.pathname)))) return;
+        // Gambarnya baru muncul bila sudah menunggu 1 detik (sama dengan JEDA di src/gaya/merkuri/tunggu.js).
+        window.__muat = performance.now();
+        document.getElementById('root').innerHTML = '<style>@keyframes mrk-awal{from{opacity:0}}</style><div role="status" aria-label="Memuat" style="position:fixed;inset:0;display:grid;place-items:center;background:#f5f5f7"><img src="/merkuri.webp" alt="" width="280" height="280" style="animation:mrk-awal .45s ease 1s both"></div>';
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
     
     <!-- Fallback if JS fails completely -->

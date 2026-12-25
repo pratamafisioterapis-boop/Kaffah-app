@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/confirmAction';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { fetchAllRows } from '@/lib/supabasePaginate';
@@ -81,7 +82,7 @@ const PemilihSuaraPksSetup = ({
               options={yearOptions.map((y) => ({ value: String(y), label: String(y) }))}
               title="Pilih Tahun Pemilu"
             />
-            <p style={{ margin: '8px 0 0', fontSize: 11, color: '#9ca3af' }}>Daftar caleg dan jumlah TPS di bawah ini berlaku untuk tahun ini.</p>
+            <p style={{ margin: '8px 0 0', fontSize: 11, color: '#9ca3af' }}>Berlaku untuk tahun ini.</p>
           </div>
 
           <CalegSection
@@ -202,7 +203,7 @@ const DapilSection = ({ dapilList, selectedDapil, onSelectDapil, allKelurahanLis
   };
 
   const deleteDapil = async (d) => {
-    if (!window.confirm(`Hapus dapil "${d.nama}"? Ini hanya bisa dilakukan kalau dapil belum punya kelurahan/desa.`)) return;
+    if (!(await confirmAction(`Hapus dapil "${d.nama}"? Ini hanya bisa dilakukan kalau dapil belum punya kelurahan/desa.`))) return;
     const { error } = await supabase.from('pemilih_kecamatan').delete().eq('id', d.id);
     if (error) {
       toast({
@@ -217,7 +218,7 @@ const DapilSection = ({ dapilList, selectedDapil, onSelectDapil, allKelurahanLis
 
   return (
     <div className="p-card" style={{ padding: 20 }}>
-      <SectionHeader icon={MapPin} title="Dapil / Kecamatan" subtitle="Tambahkan sebanyak yang dibutuhkan — tidak lagi terbatas satu dapil" />
+      <SectionHeader icon={MapPin} title="Dapil / Kecamatan" />
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         {dapilList.map((d) => {
@@ -262,7 +263,7 @@ const DapilSection = ({ dapilList, selectedDapil, onSelectDapil, allKelurahanLis
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-        <input
+        <input aria-label="Nama dapil"
           className="p-input"
           style={{ flex: 1, minWidth: 200 }}
           placeholder="Nama dapil/kecamatan baru... (mis. Balikpapan Selatan)"
@@ -277,7 +278,7 @@ const DapilSection = ({ dapilList, selectedDapil, onSelectDapil, allKelurahanLis
 
       <div style={{ paddingTop: 14, borderTop: '1px dashed var(--p-border)' }}>
         <p style={{ margin: '0 0 10px', fontSize: 11.5, color: '#9ca3af' }}>
-          Atau pilih salah satu dari 6 kecamatan resmi Kota Balikpapan — otomatis membuat dapilnya (kalau belum ada) sekaligus mengisi daftar kelurahannya. Nama kelurahan bisa diedit/dihapus lagi kalau perlu.
+          Atau pilih kecamatan; dapil dan kelurahannya terisi otomatis.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {kecamatanDefaultStatus.map((def) => {
@@ -470,7 +471,7 @@ const KelurahanTpsSection = ({ selectedDapil, kelurahanList, year, toast, onChan
   };
 
   const deleteKelurahan = async (k) => {
-    if (!window.confirm(`Hapus kelurahan "${k.nama}"? Jumlah TPS dan data suara di kelurahan ini juga akan ikut terhapus/terputus.`)) return;
+    if (!(await confirmAction(`Hapus kelurahan "${k.nama}"? TPS dan data suaranya ikut terhapus.`))) return;
     const { error } = await supabase.from('pemilih_kelurahan').delete().eq('id', k.id);
     if (error) toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
     else { await onChanged(); await fetchCounts(); }
@@ -478,7 +479,7 @@ const KelurahanTpsSection = ({ selectedDapil, kelurahanList, year, toast, onChan
 
   return (
     <div className="p-card" style={{ padding: 20 }}>
-      <SectionHeader icon={ListChecks} title={`Kelurahan/Desa & Jumlah TPS — Tahun ${year}`} subtitle="Untuk dapil yang sedang aktif — nama kelurahan berlaku semua tahun, jumlah TPS bisa berbeda tiap tahun pemilu" />
+      <SectionHeader icon={ListChecks} title={`Kelurahan/Desa & Jumlah TPS — Tahun ${year}`} subtitle="Jumlah TPS bisa berbeda tiap tahun." />
 
       {loading || seeding ? (
         <div style={{ padding: 30, textAlign: 'center' }}>
@@ -541,12 +542,12 @@ const KelurahanTpsSection = ({ selectedDapil, kelurahanList, year, toast, onChan
       )}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4, borderTop: kelurahanList.length ? '1px dashed var(--p-border)' : 'none' }}>
-        <input
+        <input aria-label="Nama kelurahan"
           className="p-input" style={{ flex: 2, minWidth: 180 }}
           placeholder="Nama kelurahan/desa baru..."
           value={newNama} onChange={(e) => setNewNama(e.target.value)}
         />
-        <input
+        <input aria-label="Jumlah TPS"
           type="number" min="0" className="p-input" style={{ flex: 1, minWidth: 110 }}
           placeholder={`Jumlah TPS (${year})`}
           value={newTps} onChange={(e) => setNewTps(e.target.value)}
@@ -703,7 +704,7 @@ const CalegSection = ({
   };
 
   const deleteCaleg = async (c) => {
-    if (!window.confirm(`Hapus "${c.candidate_name}" dari roster caleg ${year}? Data suara yang sudah terlanjur diinput tetap tersimpan (tidak ikut terhapus).`)) return;
+    if (!(await confirmAction(`Hapus "${c.candidate_name}" dari caleg ${year}? Data suaranya tetap ada.`))) return;
     const { error } = await supabase.from('pemilih_caleg_master').delete().eq('id', c.id);
     if (error) toast({ variant: 'destructive', title: 'Gagal menghapus', description: error.message });
     else await onChanged();
@@ -714,14 +715,14 @@ const CalegSection = ({
       <SectionHeader
         icon={Users}
         title={multiPartyEnabled ? `Daftar Caleg — ${activeParty} — Tahun ${year}` : `Daftar Caleg — Tahun ${year}`}
-        subtitle="Nomor urut & nama caleg untuk dapil ini — bisa diisi sebelum ada data suara sama sekali"
+        subtitle="Bisa diisi sebelum ada data suara."
       />
 
       {multiPartyEnabled && (
         <div style={{ marginBottom: 18 }}>
           <label className="p-label">Partai</label>
           <p style={{ margin: '2px 0 10px', fontSize: 11.5, color: '#9ca3af' }}>
-            Bisa lebih dari satu partai untuk dapil &amp; TPS yang sama — hanya nama calegnya yang berbeda.
+            Bisa lebih dari satu partai.
           </p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             {effectivePartyList.map((p) => {
@@ -748,7 +749,7 @@ const CalegSection = ({
             <input
               className="p-input"
               style={{ flex: 1, minWidth: 200 }}
-              placeholder="Nama partai baru... (mis. Partai Golkar)"
+              placeholder="Nama partai baru"
               value={newPartyName}
               onChange={(e) => setNewPartyName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addPartyDraft()}
@@ -762,7 +763,7 @@ const CalegSection = ({
 
       {kelurahanCount === 0 && (
         <p style={{ fontSize: 12, color: '#d97706', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '8px 12px', marginBottom: 16 }}>
-          Tips: setelah caleg didaftarkan, tambahkan juga minimal satu kelurahan di bawah supaya data suaranya bisa langsung diisi.
+          Tambahkan kelurahan agar suaranya bisa diisi.
         </p>
       )}
 
@@ -814,7 +815,7 @@ const CalegSection = ({
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4, borderTop: rowsForYear.length ? '1px dashed var(--p-border)' : 'none' }}>
         <input
           type="number" min="1" className="p-input" style={{ width: 100 }}
-          placeholder="No. urut"
+          placeholder="No." aria-label="No. urut"
           value={newNumber} onChange={(e) => setNewNumber(e.target.value)}
         />
         <input

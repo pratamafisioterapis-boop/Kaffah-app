@@ -5,9 +5,10 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, todayWita } from '@/lib/soapFirst';
 import { visibleInterval } from '@/lib/visibleInterval';
+import { getClinicTimezone } from '@/lib/clinicTime';
 
 const fmtClock = (v) => {
-  try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }); } catch { return '-'; }
+  try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() }); } catch { return '-'; }
 };
 
 /**
@@ -50,8 +51,8 @@ const SoapPendingBanner = ({ therapistId = null, role = 'therapist' }) => {
       <div className="flex items-center gap-2.5 text-sm font-bold text-[#10242F]">
         <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#F2A93B] text-[#3A2504]"><AlertTriangle className="h-[18px] w-[18px]" /></span>
         {role === 'admin'
-          ? `${items.length} sesi hari ini belum ada SOAP — pembayaran terkunci. Mohon ingatkan terapis.`
-          : `${items.length} SOAP menunggu diisi — isi sebelum pasien membayar.`}
+          ? `${items.length} sesi belum ada SOAP, pembayaran terkunci.`
+          : `${items.length} SOAP belum diisi. Isi sebelum pasien membayar.`}
       </div>
       <div className="space-y-1">
         {items.map((r) => {

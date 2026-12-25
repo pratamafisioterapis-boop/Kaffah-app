@@ -111,7 +111,7 @@ const PemilihDataDpt = () => {
     if (error) {
       toast({ title: 'Gagal menyimpan', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Tersimpan', description: `Data pemilih ${activeYear} berhasil diperbarui.` });
+      toast({ title: `Data pemilih ${activeYear} diperbarui` });
       fetchAll();
     }
     setSavingKelurahan(null);
@@ -125,7 +125,7 @@ const PemilihDataDpt = () => {
     <div>
       <h1 className="p-page-title">Data Pemilih Sebelumnya (DPT)</h1>
       <p className="p-page-subtitle">
-        Input dan kelola jumlah pemilih (DPT) per periode/tahun pemilu, per TPS di setiap kelurahan/desa.
+        Per TPS dan tahun pemilu.
       </p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -147,7 +147,7 @@ const PemilihDataDpt = () => {
 
         {addingYear ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input
+            <input aria-label="Tahun"
               type="number"
               autoFocus
               className="p-input"

@@ -11,11 +11,12 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getRenewalTerms } from '@/lib/packageRenewalTerms';
 import InvoiceTemplateKwitansi from './InvoiceTemplateKwitansi';
+import { clinicShifted } from '@/lib/clinicTime';
 
 const BASE_WIDTH = 794;
 const BASE_HEIGHT = Math.round((794 * 297) / 210);
 
-const wita = (value) => new Date(new Date(value).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+const wita = (value) => clinicShifted(value).toISOString().slice(0, 10);
 
 // Kwitansi pembayaran perpanjangan paket: memakai template kwitansi klinik, tetapi datanya
 // dari package_payments (bukan rekap kunjungan).
@@ -220,7 +221,7 @@ const PackagePaymentReceiptModal = ({ isOpen, onClose, paymentId, clinicId, onCh
               <div className="space-y-2 rounded-md border border-red-200 bg-red-50 p-3">
                 <Label>Alasan pembatalan (wajib)</Label>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="Mis. salah input nominal" />
-                <p className="text-xs text-red-800">Hanya bisa selama paket baru belum dipakai pada kunjungan. Paket baru akan dihapus.</p>
+                <p className="text-xs text-red-800">Hanya bila paket baru belum dipakai. Paket baru akan dihapus.</p>
                 <Button type="button" variant="destructive" size="sm" onClick={handleVoid} disabled={busy}>Batalkan pembayaran</Button>
               </div>
             )}
