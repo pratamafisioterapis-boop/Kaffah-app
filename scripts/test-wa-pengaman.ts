@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { hanyaHaiku, MODEL_HAIKU } from "../supabase/functions/_shared/ai_model.ts";
 import {
-  balasanHomecareLama, barisChat, needsResponse, pasienHomecareLama, periksaBalasan, perluDijawab, pesanPenutup, pilihRumah,
+  balasanHomecareLama, barisChat, hariTanggalSalah, kutipanTakDikenal, masihBertanya, mintaJadwalBaru, needsResponse, pasienHomecareLama, periksaBalasan, perluDijawab, pesanPenutup, pilihRumah,
   tahanSerahTerima, tempatBelumJelas,
 } from "../supabase/functions/_shared/wa_pengaman.ts";
 
@@ -99,6 +99,35 @@ t("nama tidak ditanya ulang, janji tidak menggantung", () => {
   assert.equal(cek("Boleh dibantu nama lengkapnya kak?"), null);
   assert.equal(cek("Baik kak, kami cek dulu ya"), "janji_tanpa_tindak_lanjut");
   assert.equal(cek("Baik kak, kami tanyakan dulu ke Fisio ya", { aksi: ["notify_therapist"] }), null);
+});
+
+t("hari harus cocok dengan tanggalnya", () => {
+  const kini = new Date("2026-12-24T12:35:00Z");
+  assert.equal(hariTanggalSalah("Untuk besok, Kamis 25 Desember, kami libur", kini)?.benar, "Jumat, 25 Desember");
+  assert.equal(hariTanggalSalah("Jumat, 25 Desember 2026 dan Jumat, 1 Januari 2027, buka Sabtu 2 Januari", kini), null);
+  assert.equal(hariTanggalSalah("Sabtu 26 Des jam 10.00", kini), null);
+  assert.equal(cek("Untuk besok, Kamis 25 Desember, kami libur kak", { kini }), "hari_tanggal_salah");
+});
+
+t("bertanya belum berarti setuju", () => {
+  const f = (x: string) => masihBertanya(chat(["K", "Untuk hari ini yang kosong jam 14.30 dan 19.00"], ["P", x]), x);
+  assert.equal(f("Jam 19.00 mbak bisanya aku, bisakah?"), true);
+  assert.equal(f("jam 10 masih ada kak?"), true);
+  assert.equal(f("besok pagi ada yang kosong?"), true);
+  for (const x of ["boleh kak jam 10", "jam 19.00 aja ya kak", "ok jam 15 kak", "Budi Santoso", "tolong jadwalkan jam 9 bisa?", "saya ambil yang jam 10, bisa?"]) assert.equal(f(x), false, x);
+});
+
+t("balasan atas pesan yang tidak terlihat tidak ditebak", () => {
+  const x = "Apa bisa dipakai kak untuk anak";
+  const k = chat(["P", `(membalas sebuah pesan klinik sebelumnya) ${x}`]);
+  assert.equal(kutipanTakDikenal(k, x), true);
+  assert.equal(tahanSerahTerima({ reason: "maksud belum jelas", lastBody: x, transcript: k }), null);
+  assert.equal(kutipanTakDikenal(chat(["K", "Ada promo"], ["P", x]), x), false);
+});
+
+t("home care lama: hanya permintaan jadwal baru", () => {
+  for (const x of ["Apakah ada jadwal pagi dalam waktu dekat?", "kapan bisa lanjut terapi kak", "besok bisa kak?", "mau terapi lagi"]) assert.equal(mintaJadwalBaru(x), true, x);
+  for (const x of ["besok jadi jam berapa kak", "jadwalnya bisa diundur?", "terima kasih", "saya tidak bisa besok"]) assert.equal(mintaJadwalBaru(x), false, x);
 });
 
 t("transkrip berbaris dibaca utuh", () => {

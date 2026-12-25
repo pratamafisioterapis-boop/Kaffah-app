@@ -224,8 +224,9 @@ Semua berupa pemeriksaan kode, bukan tambahan prompt. Uji: `node --experimental-
    "belum terdaftar", dan sejenisnya, alat menolak satu kali dan meminta AI menjawab atau bertanya satu hal. Bila tetap diserahkan, serah-terima jalan.
    Komplain, medis, home care, terlambat, bukti bayar, dan bagian admin lain langsung diserahkan seperti biasa.
 2. **Tidak boleh diam** (`perluDijawab`): balasan kosong untuk pesan yang perlu dijawab diulang di giliran yang sama. Penutup ("ok makasih") tetap boleh diam.
-3. **Balasan diperiksa sebelum dikirim** (`periksaBalasan`): mengaku sudah booking/batal/pindah tanpa alatnya, jam atau harga yang tidak ada di data, menanyakan nama yang
+3. **Balasan diperiksa sebelum dikirim** (`periksaBalasan`): mengaku sudah booking/batal/pindah tanpa alatnya, jam atau harga yang tidak ada di data, hari yang tidak cocok dengan tanggalnya, menanyakan nama yang
    sudah ada, "saya cekkan dulu" tanpa kelanjutan, dan balasan yang berulang. AI diminta memperbaiki sekali; bila klaim/jam/harga masih salah, diserahkan ke admin.
+   Booking juga ditahan sekali bila pasien baru bertanya "jam 19 bisakah?" (`masihBertanya`): dijawab "masih ada, berkenan kami jadwalkan?" dulu.
 4. **Ulang dari awal** (`jawabAgen`): hasil kosong diulang di Haiku dengan usaha berpikir `high`. Masih gagal = diserahkan ke admin beserta alasannya, tidak pernah hilang diam-diam.
 5. **Gangguan API** (`denganUlang`): 429, 5xx, dan timeout dicoba lagi dengan jeda.
 
@@ -395,9 +396,11 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Terapis menolak ("tidak bisa"): permintaan kembali ke tahap pilih terapis (stage `approved`, data terapis/jam/tipe waktu dikosongkan). Telegram mengirim pesan baru dengan tombol terapis lain (terapis yang menolak tidak ditampilkan), dan `telegram_message_id` dipindah ke pesan itu. Bila tidak ada terapis lain yang aktif, admin diberi tahu.
 - Balasan terapis dibaca sebagai tiga hasil: `bisa` (dengan tanggal), `tidak`, atau `belum_jelas`.
 
-- **Menanyakan jadwal (26 Des 2026):** pasien home care lama yang menanyakan jadwal, termasuk dari nomor yang belum terdaftar atau obrolan home care lebih dari 2 hari lalu,
-  dijawab "kami bantu cekkan dulu jadwalnya ke terapisnya" (`balasanHomecareLama`) dan chat ditandai untuk admin; jam tidak pernah ditawarkan langsung. Bila sebelumnya hanya
-  bertanya soal home care, AI menanyakan dulu: di klinik atau di rumah (`tempatBelumJelas`).
+- **Menanyakan jadwal (26 Des 2026, `homecareLamaMintaJadwal`):** pasien home care lama yang meminta jadwal lagi dibalas "kami bantu cekkan dulu jadwalnya ke terapisnya", tanpa jam,
+  dan permintaannya langsung masuk jalur Telegram di tahap pilih terapis (stage `approved`): owner memilih terapis dan jam, terapis ditanya lewat WA, lalu pasien dikonfirmasi.
+  Keluhan dan alamat diambil dari chat atau data pasien, tidak ditanyakan ulang. Dikenali dari nomor terdaftar (kunjungan terakhir home care, 90 hari) atau, bila nomornya
+  belum terdaftar, dari isi chat (`pasienHomecareLama`); nama yang cocok hanya ditulis sebagai petunjuk untuk owner, tidak ditautkan. Bila pencatatan atau Telegram gagal, pasien
+  tetap dibalas dan chat ditandai untuk admin. Bila chat sebelumnya hanya bertanya soal home care, AI menanyakan dulu: di klinik atau di rumah (`tempatBelumJelas`).
 
 ## Home care: setelah owner Setuju (21 Des 2026)
 Migrasi `20261221100000_homecare_patient_schedule.sql` (stage `schedule_requested`, kolom `patient_pref_text/day/time`).

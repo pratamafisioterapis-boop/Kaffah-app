@@ -84,6 +84,7 @@ export function tahanSerahTerima(i: { reason: string; priority?: string; transcr
   // Aturan owner: nama profil tidak cocok dan pasien tidak menyebut nama = diam, admin yang mengurus.
   if (i.identitasDiam && /nama|siapa|identitas|pasien mana/i.test(alasan)) return null;
   if (TOPIK_ADMIN_RE.test(pesan)) return null;
+  if (kutipanTakDikenal(i.transcript, i.lastBody)) return null;
   const jadwal = JADWAL_RE.test(pesan);
   if (!jadwal && (TOPIK_ADMIN_RE.test(alasan) || !(BELUM_JELAS_RE.test(alasan) || alasan.length < 15))) return null;
   return "BELUM diserahkan. Bila diserahkan, pasien tidak dibalas sama sekali, jadi periksa sekali lagi. " +
@@ -142,6 +143,12 @@ export function balasanHomecareLama(transcript: string, lastBody: string): strin
   return `Baik ${sapaan}, kami bantu cekkan dulu jadwal${waktu ? ` ${waktu}` : ""}nya ke terapisnya ya. Nanti kami kabari lagi 🙏`;
 }
 
+/** Pasien home care lama meminta jadwal BARU (bukan menanyakan, memindah, atau membatalkan jadwal yang sudah ada). */
+export function mintaJadwalBaru(body: string): boolean {
+  if (/jam berapa ya|jadi jam|undur|majukan|reschedule|pindah|ganti|cancel|batal|tidak bisa|ga(k)? bisa|sudah (dekat|sampai)|otw/i.test(body)) return false;
+  return /jadwal|\blanjut|terapi lagi|kapan bisa|booking|\bbisa\b[\s\S]*(besok|bsk|lusa|hari|jam|minggu|senin|selasa|rabu|kamis|jumat|sabtu)|(besok|bsk|lusa|minggu|senin|selasa|rabu|kamis|jumat|sabtu)[\s\S]*\bbisa\b/i.test(body);
+}
+
 /** Pasien menjawab "rumah" atas pertanyaan tempat di atas: lanjut sebagai percakapan home care. */
 export function pilihRumah(transcript: string, lastBody: string): boolean {
   return TANYA_TEMPAT_RE.test(klinikTerakhir(transcript)) && /\brumah(nya)?\b|\brmh\b/i.test(lastBody) && !KLINIK_RE.test(lastBody);
@@ -160,6 +167,44 @@ const rupiahDari = (t: string) => {
   return out;
 };
 
+const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const BULAN = ["januari", "februari", "maret", "april", "mei", "juni", "juli", "agustus", "september", "oktober", "november", "desember"];
+/** Nama hari yang tidak cocok dengan tanggalnya, mis. "Kamis 25 Desember" padahal Jumat. Null bila semua cocok. */
+export function hariTanggalSalah(teks: string, kini: Date): { tertulis: string; benar: string } | null {
+  const w = new Date(kini.getTime() + 8 * 3600_000);
+  const re = /\b(minggu|senin|selasa|rabu|kamis|jum['’]?at|sabtu)\b[*,]?\s+(?:tanggal\s+)?(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|jan|feb|mar|apr|jun|jul|agu|sep|okt|nov|des)\b\.?(?:\s+(\d{4}))?/gi;
+  for (const m of String(teks).matchAll(re)) {
+    const bln = BULAN.findIndex((b) => b.startsWith(m[3].toLowerCase()));
+    // Tanpa tahun: tahun yang paling dekat dengan hari ini.
+    const calon = (m[4] ? [+m[4]] : [-1, 0, 1].map((d) => w.getUTCFullYear() + d)).map((y) => new Date(Date.UTC(y, bln, +m[2])));
+    const t = calon.sort((a, b) => Math.abs(+a - +w) - Math.abs(+b - +w))[0];
+    if (t.getUTCMonth() !== bln) continue;
+    const benar = HARI[t.getUTCDay()];
+    if (benar.toLowerCase() !== m[1].toLowerCase().replace(/['’]/g, "")) return { tertulis: m[0], benar: `${benar}, ${m[2]} ${m[3]}` };
+  }
+  return null;
+}
+
+/**
+ * Pasien masih BERTANYA ketersediaan ("jam 19.00 bisakah?"), belum setuju. Arahan owner 16 Des 2026: jawab "bisa, berkenan
+ * kami jadwalkan?" dan booking baru dibuat setelah pasien setuju. Pesan yang juga memuat persetujuan tidak dihitung.
+ */
+export function masihBertanya(transcript: string, lastBody: string): boolean {
+  const t = String(pesanBelumDibalas(transcript) || lastBody).toLowerCase();
+  if (/\b(boleh|mau|iya|iyaa*|ya|yaa+|ok|oke+|okey|setuju|deal|fix|jadi|booking|book|daftar|jadwalkan|reservasi|tolong|ambil|pilih|aja|saja|ajaa*|berkenan)\b/.test(t)) return false;
+  return /\bbisa\s?kah\b|\bbisa(\s+(gak|ga|nggak|ngga|tidak|kak|ka|mba|mbak|min|pak|bu))*\s*\?|\b(masih|ada)\b[^?]*\?|\bkosong\b[^?]*\?/.test(t);
+}
+
+/** Pesan pasien membalas pesan klinik yang isinya tidak tercatat, dan riwayatnya kosong: maksudnya tidak bisa ditebak. */
+export function kutipanTakDikenal(transcript: string, lastBody: string): boolean {
+  const b = barisChat(transcript);
+  return b.some((x) => x.siapa === "pasien" && x.teks.startsWith("(membalas sebuah pesan klinik sebelumnya)")) && !b.some((x) => x.siapa === "klinik")
+    && !/jadwal|jam|daftar|booking|alamat|lokasi/i.test(lastBody);
+}
+export const PETUNJUK_KUTIPAN =
+  "PESAN YANG DIBALAS TIDAK TERLIHAT: pasien membalas pesan klinik (mis. voucher, promo, atau info lain) yang isinya tidak ada di riwayat. " +
+  "JANGAN menebak \"ini\"/\"itu\"-nya dan jangan mengiyakan. Bila jawabannya bergantung pada isi pesan itu, panggil handoff_to_admin.";
+
 export type Temuan = { jenis: string; keras: boolean; catatan: string };
 
 /**
@@ -168,7 +213,7 @@ export type Temuan = { jenis: string; keras: boolean; catatan: string };
  */
 export function periksaBalasan(i: {
   reply: string; transcript: string; lastBody: string; sumber: string; pengetahuan: string;
-  aksi: string[]; namaDiketahui?: boolean;
+  aksi: string[]; namaDiketahui?: boolean; kini?: Date;
 }): Temuan | null {
   const r = String(i.reply || "");
   if (!r.trim()) return null;
@@ -194,6 +239,12 @@ export function periksaBalasan(i: {
     if (asing.length) {
       return { jenis: "jam_tidak_ada_di_data", keras: true, catatan: `Jam ${asing.map((x) => x.replace(":", ".")).join(", ")} di balasanmu tidak ada di jadwal yang sudah kamu lihat. Panggil get_available_slots untuk tanggal yang dibahas, lalu tulis ulang hanya dengan jam dari hasilnya.` };
     }
+  }
+
+  // 2b. Nama hari tidak cocok dengan tanggalnya: pasien bisa datang di hari yang salah.
+  const hariSalah = i.kini ? hariTanggalSalah(r, i.kini) : null;
+  if (hariSalah) {
+    return { jenis: "hari_tanggal_salah", keras: true, catatan: `"${hariSalah.tertulis}" keliru: tanggal itu jatuh pada ${hariSalah.benar}. Periksa hari atau tanggal mana yang dimaksud, lalu tulis ulang balasan yang sama dengan hari dan tanggal yang cocok.` };
   }
 
   // 3. Harga yang tidak ada di knowledge atau hasil alat.
