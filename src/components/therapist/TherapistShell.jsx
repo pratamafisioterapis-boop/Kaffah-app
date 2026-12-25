@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut, Menu, X, MoreHorizontal } from 'lucide-react';
 import { JudulPulau } from '@/gaya/Pulau';
-import { Dock, MenuBar, warna } from '@/gaya/Dock';
+import { Dock, MenuBar, nada, warna } from '@/gaya/Dock';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import { cn } from '@/lib/utils';
 import { loadFontStylesheet } from '@/lib/loadFont';
@@ -147,6 +147,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: 0.05 + idx * 0.03 }}
                           onClick={() => go(item)}
+                          data-nada={nada(item.path)}
                           className={cn('flex items-center gap-2.5 rounded-app border p-2.5 text-left text-[13.5px] font-semibold leading-tight active:scale-95', active ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-[#F5F9FC] text-app-ink')}
                         >
                           <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-app-sm', active ? 'bg-app-accent text-white' : 'bg-app-soft text-app-accent')} style={warna(navItems.indexOf(item))}><Icon className="h-[19px] w-[19px]" /></span>
