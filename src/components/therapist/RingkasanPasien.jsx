@@ -16,7 +16,7 @@ export const Tanda = ({ arah = 'tetap', children }) => (
   <span className={cn('inline-block shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold', NADA[arah] || NADA.tetap)}>{children}</span>
 );
 
-const Kartu = ({ judul, kanan, children }) => (
+export const Kartu = ({ judul, kanan, children }) => (
   <section aria-label={judul} className="rounded-app-lg border border-slate-100 bg-white p-4 shadow-sm">
     <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <h3 className="text-[15px] font-bold text-slate-900">{judul}</h3>

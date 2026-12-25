@@ -130,6 +130,17 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Riwayat kesehatan dan pantangan ditampilkan sesuai kalimat di SOAP, tidak diterjemahkan menjadi label penyakit. Yang disangkal, milik keluarga, atau belum diisi tidak ikut.
 - Pola teks SOAP baru: sesuaikan di sini dan uji ke SOAP lama. Uji: `node scripts/test-ringkasan-pasien.mjs`.
 
+## Saran latihan di beranda terapis (tab Saran)
+
+- Hitungan murni di `src/lib/saranSesi.js`, data di `saranSesiApi.js`, tampilan `SaranSesi.jsx`. Tidak memakai AI dan tidak ada yang terpilih sendiri.
+- Fase menurut nyeri terakhir: 7-10 fase 1, 4-6 fase 2, 0-3 fase 3. Pasca operasi memakai fase protokolnya (`postop_episodes`), bukan nyeri.
+- "Belum membaik" = nyeri tidak turun dalam 3 sesi (`macet` di `ringkasPasien`): fase tidak dinaikkan, yang ditawarkan latihan yang belum dicoba.
+- Red flag di SOAP terakhir atau nyeri belum tercatat: latihan tidak ditampilkan.
+- Terapis hanya melihat diagnosa yang disetujui pemilik kliniknya (Pengaturan > Saran Latihan, tabel `saran_latihan_disetujui`). Yang tersimpan adalah salinan; mengubah `diagnosis_exercise_plans` tidak mengubah yang sudah disetujui.
+- Fase menurut nyeri hanya untuk diagnosa otot, sendi, dan cedera olahraga (`bisaFaseNyeri`). Patah tulang, tumor, saraf, dan paru menunggu dokter atau ukuran lain, jangan dimasukkan.
+- Pilihan terapis dibawa ke form lewat `location.state.saranPlan`, masuk ke Plan setelah jenis kunjungan "sama" dipilih, dan tetap harus dikonfirmasi di Tindakan hari ini.
+- Uji: `node scripts/test-saran-sesi.mjs`.
+
 ## Jenis kunjungan dan saran Plan di SOAP
 
 - SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'.

@@ -34,6 +34,7 @@ import {
 import AccountingCategoryManager from '@/components/owner/AccountingCategoryManager';
 import WhatsAppSettings from '@/components/owner/WhatsAppSettings';
 import DiagnosisServiceManager from '@/components/owner/DiagnosisServiceManager';
+import SaranLatihanManager from '@/components/owner/SaranLatihanManager';
 import CaseExplanationReviewManager from '@/components/owner/CaseExplanationReviewManager';
 import SubjectiveTemplateManager from '@/components/owner/SubjectiveTemplateManager';
 import AccountClinicManager from '@/components/owner/AccountClinicManager';
@@ -1153,6 +1154,7 @@ const SETTINGS_TAB_GROUPS = [
     items: [
       { value: 'diagnosis_service', icon: FolderTree, label: 'Diagnosa & Layanan' },
       { value: 'case_explanation_review', icon: ClipboardList, label: 'Review Penjelasan Kasus' },
+      { value: 'saran_latihan', icon: ClipboardList, label: 'Saran Latihan' },
       { value: 'subjective_template', icon: Wand2, label: 'Template SOAP' },
       { value: 'source', icon: Share2, label: 'Referensi' },
       { value: 'type', icon: UsersIcon, label: 'Tipe Pasien' },
@@ -1212,10 +1214,12 @@ const SettingsPage = () => {
   const hiddenTabs = useMemo(() => {
     const base0 = disabledFeatures;
     // Tab Kuesioner Feedback terpisah hanya untuk Kaffah (klinik lain: tergabung di tab Google Review).
-    const base = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
+    const base1 = isKaffahClinic ? base0 : [...base0, 'feedback_questionnaire', 'therapist_email'];
+    // Persetujuan saran latihan keputusan klinis pemilik; admin tidak bisa menyimpannya.
+    const base = ['owner', 'super_admin'].includes(userDetails?.role) ? base1 : [...base1, 'saran_latihan'];
     // Tab SOAP & Harga hanya untuk klinik yang memakai alur SOAP sebelum pembayaran.
     return soapFirstLoaded && !soapFirstSettings ? [...base, 'soap_first'] : (soapFirstLoaded ? base : [...base, 'soap_first']);
-  }, [disabledFeatures, soapFirstLoaded, soapFirstSettings, isKaffahClinic]);
+  }, [disabledFeatures, soapFirstLoaded, soapFirstSettings, isKaffahClinic, userDetails?.role]);
 
   const visibleTabGroups = useMemo(() => (
     SETTINGS_TAB_GROUPS
@@ -1362,6 +1366,9 @@ const SettingsPage = () => {
           </TabsContent>
           <TabsContent value="case_explanation_review">
             <CaseExplanationReviewManager />
+          </TabsContent>
+          <TabsContent value="saran_latihan">
+            <SaranLatihanManager />
           </TabsContent>
           <TabsContent value="subjective_template">
             <SubjectiveTemplateManager />
