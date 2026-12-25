@@ -8,10 +8,12 @@ import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/customSupabaseClient';
 import { cn } from '@/lib/utils';
 import { bacaNyeri } from '@/lib/nyeriSoap';
+import { GERAK_WAJAH, kunciUkuran, namaUkuran, nilaiSoap, terisiUkuran, ukuranDari } from '@/lib/ukuranUtama';
 import { bacaTemuan, masihBermasalah } from '@/lib/temuanSoap';
 import { fmtClock } from '@/lib/soapReminder';
-import { periksaSetelah, statusSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
+import { periksaSetelah, statusSetelah, susunSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
 import { BarisTemuan, TombolNyeri } from './SesiLanjutan';
+import IsianUkuran, { teksAwal } from './IsianUkuran';
 import { Wajib } from './PlanDaftar';
 
 /** Isi hasil setelah terapi satu sesi. sesi: { recordId, name, patientId, vitals, setelah } (useTherapistToday). */
@@ -19,6 +21,7 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
   const { toast } = useToast();
   const [soap, setSoap] = useState(null); // null = memuat
   const [nyeri, setNyeri] = useState(null);
+  const [utama, setUtama] = useState({}); // ukuran utama selain nyeri: { [kunciUkuran]: nilai }
   const [td, setTd] = useState({ sistolik: '', diastolik: '' });
   const [kini, setKini] = useState({});
   const [semua, setSemua] = useState(false);
@@ -30,9 +33,10 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
     setSoap(null); setSemua(false);
     const ada = sesi.setelah;
     setNyeri(ada?.nyeri ?? null);
+    setUtama(Object.fromEntries((Array.isArray(ada?.utama) ? ada.utama : []).map((x) => [kunciUkuran({ ...x, jenis: x.kunci }), x.nilai])));
     setTd({ sistolik: ada?.sistolik ?? '', diastolik: ada?.diastolik ?? '' });
     setKini(Object.fromEntries(bacaTemuan(ada?.temuan).map((t) => [t.key, t])));
-    supabase.from('medical_records').select('subjective, objective').eq('id', sesi.recordId).maybeSingle().then(({ data, error }) => {
+    supabase.from('medical_records').select('subjective, objective, plan_data').eq('id', sesi.recordId).maybeSingle().then(({ data, error }) => {
       if (batal) return;
       if (error || !data) { toast({ variant: 'destructive', title: 'SOAP gagal dimuat', description: error?.message }); onTutup(); return; }
       setSoap(data);
@@ -42,20 +46,24 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
 
   const awal = useMemo(() => bacaTemuan(soap?.objective), [soap]);
   const dulu = useMemo(() => Object.fromEntries(awal.map((t) => [t.key, t])), [awal]);
+  const ukuran = useMemo(() => ukuranDari(sesi?.diagnosa), [sesi?.diagnosa]), lain = ukuran.filter((u) => u.kunci !== 'nyeri'), nyeriWajib = lain.length < ukuran.length;
+  const utamaAwal = useMemo(() => Object.fromEntries(nilaiSoap(ukuran, { ukur: soap?.objective, aktivitas: soap?.plan_data?.aktivitas }).map((x) => [kunciUkuran({ ...x, jenis: x.kunci }), x.nilai])), [ukuran, soap]);
   const nyeriAwal = soap ? bacaNyeri(soap) : null;
   const tdAwal = sesi?.vitals?.systolic && sesi?.vitals?.diastolic ? `${sesi.vitals.systolic}/${sesi.vitals.diastolic}` : '';
-  const utama = awal.filter(masihBermasalah).slice(0, 4).map((t) => t.key);
-  const tampil = awal.filter((t) => semua || utama.includes(t.key) || kini[t.key]);
+  const adaWajah = ukuran.some((u) => u.jenis === 'wajah');
+  const periksa = awal.filter((t) => !(adaWajah && GERAK_WAJAH.some((g) => g.re.test(t.label)))); // gerak wajah sudah ditanya di atas
+  const dulu4 = periksa.filter(masihBermasalah).slice(0, 4).map((t) => t.key);
+  const tampil = periksa.filter((t) => semua || dulu4.includes(t.key) || kini[t.key]);
   // Hasil lama untuk temuan yang sudah tidak ada di SOAP (SOAP direvisi) tetap disimpan.
   const lepas = Object.values(kini).filter((t) => t && !dulu[t.key]);
 
   const kirim = async () => {
-    const salah = periksaSetelah({ nyeri, ...td });
+    const salah = periksaSetelah({ ukuran, nilai: utama, nyeri, ...td });
     if (salah) { toast({ variant: 'destructive', title: salah }); return; }
     setSimpan(true);
     const temuan = tulisSetelah([...awal.filter((t) => kini[t.key]).map((t) => ({ kini: kini[t.key], awal: t })), ...lepas.map((t) => ({ kini: t }))]);
     const { error } = await supabase.rpc('simpan_setelah_terapi', {
-      p_record_id: sesi.recordId, p_nyeri: nyeri, p_temuan: temuan || null,
+      p_record_id: sesi.recordId, p_nyeri: nyeri, p_utama: lain.map((u) => ({ kunci: u.kunci, dx: u.dx, nilai: utama[kunciUkuran(u)] })).filter((x, i) => terisiUkuran(lain[i], x.nilai)), p_temuan: temuan || null,
       p_sistolik: td.sistolik === '' ? null : Number(td.sistolik), p_diastolik: td.diastolik === '' ? null : Number(td.diastolik),
     });
     setSimpan(false);
@@ -71,9 +79,22 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
         <DialogHeader><DialogTitle>Setelah terapi: {sesi?.name}</DialogTitle></DialogHeader>
         {!soap ? <div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-app-accent" /></div> : (
           <div className="space-y-5">
+            {lain.map((u) => {
+              const k = kunciUkuran(u), mula = utamaAwal[k] ?? null;
+              return (
+                <section key={k} aria-label={`${namaUkuran(u)} setelah terapi`} className="space-y-2.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-base font-bold text-slate-900">{u.jenis === 'aktivitas' ? utama[k]?.teks || mula?.teks || u.aktivitas : `${namaUkuran(u)} setelah terapi`} <Wajib /></h3>
+                    <span className="shrink-0 text-sm text-slate-600">{teksAwal(u, mula)}</span>
+                  </div>
+                  <IsianUkuran u={u} nilai={utama[k]} awal={mula} disabled={simpan} onUbah={(n) => setUtama((p) => ({ ...p, [k]: n }))} />
+                </section>
+              );
+            })}
+
             <section aria-label="Nyeri setelah terapi" className="space-y-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-base font-bold text-slate-900">Nyeri setelah terapi <Wajib /></h3>
+                <h3 className="text-base font-bold text-slate-900">Nyeri setelah terapi {nyeriWajib ? <Wajib /> : '(opsional)'}</h3>
                 {nyeriAwal !== null && <span className="shrink-0 text-sm text-slate-600">Awal {nyeriAwal}/10</span>}
               </div>
               <TombolNyeri label="Nyeri setelah terapi" nilai={nyeri} disabled={simpan} onPilih={setNyeri} />
@@ -96,16 +117,16 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
               </div>
             </section>
 
-            {awal.length > 0 && (
+            {periksa.length > 0 && (
               <section aria-label="Pemeriksaan lain" className="space-y-3">
                 <h3 className="text-base font-bold text-slate-900">Pemeriksaan lain (opsional)</h3>
                 {tampil.map((t) => (
                   <BarisTemuan key={t.key} lalu={t} kini={kini[t.key]} kata="Awal" disabled={simpan}
                     onUbah={(baru) => setKini((p) => { const n = { ...p }; if (baru) n[t.key] = baru; else delete n[t.key]; return n; })} />
                 ))}
-                {(semua || awal.length > tampil.length) && (
+                {(semua || periksa.length > tampil.length) && (
                   <Button type="button" variant="outline" className="h-11 w-full" aria-expanded={semua} onClick={() => setSemua((v) => !v)}>
-                    {semua ? 'Ringkas lagi' : `Pemeriksaan lainnya (${awal.length - tampil.length})`}
+                    {semua ? 'Ringkas lagi' : `Pemeriksaan lainnya (${periksa.length - tampil.length})`}
                     <ChevronDown className={cn('ml-1.5 h-4 w-4 transition-transform', semua && 'rotate-180')} aria-hidden="true" />
                   </Button>
                 )}
@@ -144,8 +165,8 @@ const KartuSetelahTerapi = ({ today, className }) => {
             <div className="min-w-0 flex-1">
               <p className="break-words text-sm font-semibold text-slate-900">{s.name}</p>
               <p className="text-sm text-slate-600">
-                {s.st === 'sudah' ? [`Nyeri ${s.setelah.nyeri}/10`, tensi(s.setelah) && `${tensi(s.setelah)} mmHg`].filter(Boolean).join(', ')
-                  : s.st === 'isi' ? 'Nyeri setelah terapi belum diisi' : `Diisi menjelang pukul ${fmtClock(waktuSetelah(s) + 20 * 60000)}`}
+                {s.st === 'sudah' ? [...susunSetelah(s.setelah).filter((b) => b.label !== 'Tekanan darah').slice(0, 1).map((b) => `${b.label} ${b.kini.toLowerCase()}`), tensi(s.setelah) && `${tensi(s.setelah)} mmHg`].filter(Boolean).join(', ')
+                  : s.st === 'isi' ? 'Hasil setelah terapi belum diisi' : `Diisi menjelang pukul ${fmtClock(waktuSetelah(s) + 20 * 60000)}`}
               </p>
             </div>
             <Button type="button" variant={s.st === 'isi' ? 'default' : 'outline'} className="h-11 shrink-0" aria-label={`${s.st === 'sudah' ? 'Ubah' : 'Isi'} hasil ${s.name}`} onClick={() => setBuka(s)}>{s.st === 'sudah' ? 'Ubah' : 'Isi hasil'}</Button>

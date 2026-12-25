@@ -49,7 +49,7 @@ export const Pulau = ({ today }) => {
               </button>
               <div className="pl-garis"><span>{s.slot ? jam(s.slot.start) : '--.--'}</span><u><motion.i initial={false} animate={{ width: `${Math.round(maju * 100)}%` }} transition={pegas} style={{ background: warna }} /></u><span>{s.slot ? jam(s.slot.end) : '--.--'}</span></div>
               {today.soapActive && !s.soapDone && kurang && <p>{kurang} belum diisi</p>}
-              {statusSetelah(s, now) === 'isi' && <p>Nyeri setelah terapi belum diisi</p>}
+              {statusSetelah(s, now) === 'isi' && <p>Hasil setelah terapi belum diisi</p>}
               {s.vitals && <p className="pl-ttv">{formatVitalsLine(s.vitals)}</p>}
               <div className="pl-aksi">
                 <button type="button" onClick={() => setPilih(Math.max(0, i - 1))} disabled={i === 0} aria-label="Sesi sebelumnya"><ChevronLeft /></button>

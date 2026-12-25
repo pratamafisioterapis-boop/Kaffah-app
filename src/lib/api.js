@@ -5187,7 +5187,7 @@ export const getMedicalRecords = async ({
     id,
     recap_date
   ),
-  setelah:soap_setelah_terapi (nyeri, sistolik, diastolik, temuan)
+  setelah:soap_setelah_terapi (nyeri, utama, sistolik, diastolik, temuan)
 `, { count: 'exact' });
 
     // 🔥 FILTER PASIEN

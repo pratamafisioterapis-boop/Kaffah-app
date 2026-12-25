@@ -245,7 +245,7 @@ const SoapAudit = () => {
     if (open === r.id) { setOpen(null); return; }
     setOpen(r.id);
     if (!soap[r.id]) {
-      const { data } = await supabase.from('medical_records').select('id, subjective, objective, assessment, plan, created_at, setelah:soap_setelah_terapi(nyeri, sistolik, diastolik, temuan)').eq('daily_recap_id', r.id).order('created_at', { ascending: true });
+      const { data } = await supabase.from('medical_records').select('id, subjective, objective, assessment, plan, created_at, setelah:soap_setelah_terapi(nyeri, utama, sistolik, diastolik, temuan)').eq('daily_recap_id', r.id).order('created_at', { ascending: true });
       setSoap((prev) => ({ ...prev, [r.id]: data || [] }));
     }
   };

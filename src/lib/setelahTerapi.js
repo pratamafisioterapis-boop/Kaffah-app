@@ -1,7 +1,9 @@
 // Hasil setelah terapi (tabel soap_setelah_terapi): satu per SOAP, bisa diisi setelah invoice terbit tanpa revisi.
-// Nyeri wajib, tensi dan pemeriksaan lain opsional. Nyeri SEBELUM terapi tetap di Objective (nyeriSoap.js);
+// Ukuran utama diagnosanya wajib (ukuranUtama.js), selain itu opsional. Ukuran selain nyeri di kolom utama:
+// [{ kunci, dx, nilai }]. Nyeri SEBELUM terapi tetap di Objective (nyeriSoap.js);
 // yang di sini tidak pernah ditulis ke Objective, supaya grafik nyeri dan aturan NPRS tidak tertukar.
 import { bacaTemuan, barisTemuan, nilaiPerubahan, ringkasTemuan } from './temuanSoap.js';
+import { kunciUkuran, namaUkuran, susunUkuran, terisiUkuran, ukuranDari } from './ukuranUtama.js';
 import { soapDurationMin } from './soapDurasi.js';
 
 export const MULAI_SETELAH = '2026-12-26'; // sesi sebelum tanggal ini tidak ditagih
@@ -19,8 +21,9 @@ export const statusSetelah = (s, now) => (!s.soapWritten || !s.recordId ? null :
 export const tensi = (x) => (x?.sistolik && x?.diastolik ? `${x.sistolik}/${x.diastolik}` : '');
 
 /** Pesan salah untuk isian, atau null. */
-export const periksaSetelah = ({ nyeri, sistolik, diastolik }) => {
-  if (nyeri === null || nyeri === undefined) return 'Nyeri setelah terapi belum diisi';
+export const periksaSetelah = ({ ukuran = ukuranDari([]), nilai = {}, nyeri, sistolik, diastolik }) => {
+  const kosong = ukuran.find((u) => (u.kunci === 'nyeri' ? nyeri == null : !terisiUkuran(u, nilai[kunciUkuran(u)])));
+  if (kosong) return `${namaUkuran(kosong)} setelah terapi belum ${kosong.jenis === 'wajah' ? 'lengkap' : 'diisi'}`;
   const ada = [sistolik, diastolik].map((v) => String(v ?? '').trim() !== '');
   if (ada[0] !== ada[1]) return 'Tensi harus diisi atas dan bawah';
   if (!ada[0]) return null;
@@ -35,7 +38,8 @@ export const tulisSetelah = (pasangan) => pasangan.map(({ kini, awal }) => baris
 
 /**
  * Baris sebelum dan sesudah untuk layar, portal, dan PDF: [{ label, awal, kini, arah }].
- * setelah: baris tabel; soap: { nyeri, objective, sistolik, diastolik } nilai sebelum terapi.
+ * setelah: baris tabel; soap: { nyeri, objective, sistolik, diastolik } nilai sebelum terapi,
+ * ditambah utama (bentuk yang sama dengan kolomnya) untuk ukuran utama selain nyeri.
  */
 export const susunSetelah = (setelah, soap = {}) => {
   if (!setelah) return [];
@@ -43,7 +47,8 @@ export const susunSetelah = (setelah, soap = {}) => {
   const n = setelah.nyeri, a = soap.nyeri ?? null;
   const td = tensi(setelah);
   return [
-    { label: 'Nyeri', awal: a === null ? '' : `${a}/10`, kini: `${n}/10`, arah: a === null ? '' : n < a ? 'baik' : n > a ? 'buruk' : 'tetap' },
+    ...(Array.isArray(setelah.utama) ? setelah.utama : []).flatMap((x) => susunUkuran(x, (soap.utama || []).find((y) => y.kunci === x.kunci && y.dx === x.dx))),
+    ...(n == null ? [] : [{ label: 'Nyeri', awal: a === null ? '' : `${a}/10`, kini: `${n}/10`, arah: a === null ? '' : n < a ? 'baik' : n > a ? 'buruk' : 'tetap' }]),
     ...(td ? [{ label: 'Tekanan darah', awal: tensi(soap), kini: `${td} mmHg`, arah: '' }] : []),
     ...bacaTemuan(setelah.temuan).map((t) => ({ label: t.label, awal: dulu[t.key] ? ringkasTemuan(dulu[t.key]) : sebelumnya(setelah.temuan, t.baris), kini: ringkasTemuan(t), arah: nilaiPerubahan(t, dulu[t.key])?.arah || '' })),
   ];
