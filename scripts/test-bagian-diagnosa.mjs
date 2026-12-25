@@ -1,8 +1,9 @@
-// Uji pilihan bagian tubuh diagnosa umum (src/lib/bagianDiagnosa.js) dan kelengkapan baris latihan/sarannya untuk Strain dan Contusion.
+// Uji pilihan bagian tubuh diagnosa umum (src/lib/bagianDiagnosa.js) dan kelengkapan baris latihan/sarannya untuk Strain, Contusion, Avulsion fracture, dan Post op debridement.
 // Jalankan: node scripts/test-bagian-diagnosa.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { bagianBeda, bagianKurang, infoBagian, labelDenganBagian, labelPencarian, templateDenganBagian } from '../src/lib/bagianDiagnosa.js';
+import { bagianBeda, bagianKurang, denganSisiOperasi, infoBagian, labelDenganBagian, labelPencarian, templateDenganBagian } from '../src/lib/bagianDiagnosa.js';
+import { guessRegion } from '../src/lib/postopSoap.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
@@ -49,5 +50,36 @@ t('teks yang masih menyebut bagian lama ditandai', () => {
 t('setiap bagian Strain dan Contusion punya baris latihan dan saran', () => {
   const sql = readFileSync(new URL('../supabase/migrations/20261225210000_strain_contusion_pilih_area.sql', import.meta.url), 'utf8');
   ['strain', 'contusion'].forEach((k) => infoBagian(k).daftar.filter((b) => !b.umum).forEach((b) => assert.match(sql, new RegExp(`\\('[a-z ]*\\b${k}\\b[a-z ]*', '${b.id}', '${b.nama}'`), `${k} ${b.id}`)));
+});
+const S_AVULSI = 'Pasien datang dengan keluhan nyeri dan keterbatasan fungsi pada (lokasi.....) sisi (kanan/kiri) pasca fraktur. Dokter menyarankan (.....).';
+const S_LUKA = 'Pasien datang untuk menjalani rehabilitasi pasca debridement pada (.....) sisi (kanan/kiri). Tindakan pada tanggal (.....).';
+t('avulsion fracture: tulang, sisi, dan template', () => {
+  const r = { 'avulsion fracture': [{ bagian: 'tuberositas-tibia', sisi: 'kanan' }] };
+  assert.equal(bagianKurang({}, 'Avulsion Fracture'), 'bagian');
+  assert.equal(bagianKurang(r, 'Avulsion Fracture'), null);
+  assert.equal(labelDenganBagian('Avulsion Fracture', r), 'Avulsion Fracture (tonjolan tulang kering kanan)');
+  assert.deepEqual(labelPencarian(['Avulsion Fracture'], r), ['avulsion fracture tuberositas-tibia']);
+  assert.equal(templateDenganBagian(S_AVULSI, r, 'Avulsion Fracture'), 'Pasien datang dengan keluhan nyeri dan keterbatasan fungsi pada tuberositas tibia kanan pasca fraktur. Dokter menyarankan (.....).');
+  assert.match(templateDenganBagian(O, r, 'Avulsion Fracture'), /Fleksi lutut kanan : .*\nEkstensi lutut kanan : .*\nKekuatan otot paha depan /);
+  const sias = { 'avulsion fracture': [{ bagian: 'panggul-depan', sisi: 'kiri' }] };
+  const teks = templateDenganBagian(S_AVULSI, sias, 'Avulsion Fracture');
+  assert.ok(teks.includes('pada SIAS/SIAI kiri pasca'), teks);
+  assert.deepEqual(bagianBeda(teks, sias, ['Avulsion Fracture']), []);
+  assert.deepEqual(bagianBeda(teks, r, ['Avulsion Fracture']), ['sias/siai kiri']);
+});
+t('post op debridement: sisi dari Data operasi, regio pengukuran ikut tempatnya', () => {
+  const r = denganSisiOperasi({ 'post op debridement': [{ bagian: 'tumit', sisi: null }] }, 'left');
+  assert.equal(bagianKurang({}, 'Post op debridement'), 'bagian');
+  assert.equal(bagianKurang(r, 'Post op debridement'), null);
+  const teks = templateDenganBagian(S_LUKA, r, 'Post op debridement');
+  assert.ok(teks.includes('pasca debridement pada tumit kiri. Tindakan'), teks);
+  assert.deepEqual(bagianBeda(teks, r, ['Post op debridement']), []);
+  const regio = (b) => guessRegion([labelDenganBagian('Post op debridement', { 'post op debridement': [{ bagian: b }] }, { klinis: true, sisi: false })]);
+  infoBagian('Post op debridement').daftar.filter((b) => !b.umum).forEach((b) => assert.notEqual(regio(b.id), 'other', b.id));
+  assert.deepEqual(['lengan-atas', 'lengan-bawah', 'paha', 'lutut', 'tumit', 'tulang-ekor'].map(regio), ['shoulder', 'elbow_hand', 'hip', 'knee', 'ankle_foot', 'spine']);
+});
+t('setiap tempat avulsi dan debridement punya baris latihan dan saran', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261226010000_avulsi_debridement_pilih_area.sql', import.meta.url), 'utf8');
+  ['avulsion fracture', 'post op debridement'].forEach((k) => infoBagian(k).daftar.filter((b) => !b.umum).forEach((b) => assert.ok(sql.includes(`('${k}', '${b.id}', '${b.nama}', `), `${k} ${b.id}`)));
 });
 console.log(`${n} uji lolos`);

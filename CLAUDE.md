@@ -160,13 +160,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Kolom isian angka baru wajib punya batas: `batasAngka` / `pesanAngka` (template), `min` dan `maks` di `IsianAngka` (sesi lanjutan), `ukurSalah` (pengukuran pasca operasi).
 - Uji: `node scripts/test-cek-soap.mjs`.
 
-## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Strain, Contusion, Fracture, Post op fracture)
+## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Strain, Contusion, Fracture, Post op fracture, Avulsion fracture, Post op debridement)
 
-- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.
+- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, tulang, atau tempat luka dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.
 - Nama bagiannya mengisi template S/O, Assessment, dan PDF pasien. Latihan dan saran diambil dari kunci `<diagnosa> <id bagian>` di `diagnosis_exercise_plans` dan `diagnosis_education`; bagian baru wajib punya baris di keduanya untuk setiap diagnosa yang memakainya.
-- Contusion juga menawarkan sendi dan tulang kering (`MEMAR`), karena memar tidak hanya di otot. Uji: `node scripts/test-bagian-diagnosa.mjs`.
+- Contusion juga menawarkan sendi dan tulang kering (`MEMAR`), karena memar tidak hanya di otot. Avulsion fracture memakai tempat menempelnya otot (`AVULSI`), bukan daftar tulang utuh. Uji: `node scripts/test-bagian-diagnosa.mjs`.
 - Diagnosa umum baru: tambahkan di `DIAGNOSA`, jangan membuat satu diagnosa per lokasi.
-- Sisi Post op fracture mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.
+- Sisi Post op fracture dan Post op debridement mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.
 - Diagnosa per tulang yang lama (`DIAGNOSA_DIGANTI`) hanya disembunyikan dari pilihan rekap dan SOAP (`rankDiagnosisAktif`). Jangan dinonaktifkan di database: namanya hilang dari catatan dan PDF lama.
 - Fitur yang mencari latihan atau edukasi dari nama diagnosa memakai `labelPencarian`; yang menampilkan nama diagnosa SOAP memakai `labelDenganBagian`.
 
