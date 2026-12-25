@@ -37,6 +37,9 @@ const json = (body: unknown, status = 200) =>
 const VERCEL_API_TOKEN = Deno.env.get("VERCEL_API_TOKEN");
 const VERCEL_PROJECT_ID = Deno.env.get("VERCEL_PROJECT_ID");
 const VERCEL_TEAM_ID = Deno.env.get("VERCEL_TEAM_ID") || "";
+// HOSTING=cloudflare dipasang saat situs sudah pindah (docs/PINDAH_CLOUDFLARE.md): semua <nama>.clinara.id langsung aktif
+// lewat satu rute *.clinara.id, jadi tidak ada yang perlu didaftarkan.
+const DI_CLOUDFLARE = Deno.env.get("HOSTING") === "cloudflare";
 
 const vercelUrl = (path: string) => {
   const url = new URL(`https://api.vercel.com${path}`);
@@ -123,7 +126,7 @@ Deno.serve(async (req: Request) => {
       // (token not configured yet, rate limit, ...) shouldn't block saving.
       let vercelRegistered = false;
       let vercelWarning = null;
-      if (clean) {
+      if (clean && !DI_CLOUDFLARE) {
         if (!vercelConfigured()) {
           vercelWarning = "Subdomain tersimpan, tapi integrasi Vercel belum dikonfigurasi (VERCEL_API_TOKEN/VERCEL_PROJECT_ID) sehingga domainnya belum otomatis aktif di Vercel.";
         } else {
@@ -144,6 +147,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "request") {
+      if (DI_CLOUDFLARE) return json({ success: false, error: "Domain sendiri belum tersedia. Pakai alamat clinara.id dulu." }, 400);
       if (!vercelConfigured()) {
         return json({ success: false, error: "Integrasi Vercel belum dikonfigurasi (VERCEL_API_TOKEN/VERCEL_PROJECT_ID)." }, 500);
       }

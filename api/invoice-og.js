@@ -71,7 +71,7 @@ const setTag = (html, pattern, tag) => (pattern.test(html) ? html.replace(patter
 // Hanya host milik aplikasi yang boleh dipakai untuk mengambil index.html dasar (cegah host sembarang
 // lewat header x-forwarded-host): domain utama, <subdomain>.clinara.id, preview Vercel, localhost, atau
 // domain khusus yang terdaftar persis di kolom clinics.custom_domain.
-const ALLOWED_HOST = /^((www\.)?kaffahphysio\.id|([a-z0-9-]+\.)?clinara\.id|[a-z0-9-]+\.vercel\.app|localhost(:\d+)?)$/i;
+const ALLOWED_HOST = /^((www\.)?kaffahphysio\.id|([a-z0-9-]+\.)?clinara\.id|[a-z0-9-]+\.vercel\.app|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev|localhost(:\d+)?)$/i;
 
 const isAllowedHost = async (host) => {
   if (ALLOWED_HOST.test(host)) return true;
@@ -101,7 +101,9 @@ export default async function handler(req, res) {
   const id = String(req.query?.id || '');
   const isClinara = /(^|\.)clinara\.id$/i.test(host);
 
-  const baseRes = await fetch(`https://${host}/${isClinara ? 'index-clinara.html' : 'index-kaffah.html'}`);
+  const halaman = `/${isClinara ? 'index-clinara.html' : 'index-kaffah.html'}`;
+  // Di Cloudflare halaman diambil langsung dari berkas build (cloudflare/worker.js).
+  const baseRes = await (req.ambilHalaman ? req.ambilHalaman(halaman) : fetch(`https://${host}${halaman}`));
   if (!baseRes.ok) {
     res.status(502).send('Pratinjau tidak tersedia');
     return;

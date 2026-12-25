@@ -83,7 +83,7 @@
         var h = window.location.hostname;
         var isKaffahHost = h === 'kaffahphysio.id' || h === 'www.kaffahphysio.id';
         var isLocalOrPreview = h === 'localhost' || h === '127.0.0.1' ||
-          /\.local$/.test(h) || /\.vercel\.app$/.test(h);
+          /\.local$/.test(h) || /\.(vercel\.app|workers\.dev)$/.test(h);
         if (isKaffahHost || isLocalOrPreview) return;
 
         // Everything else - the Clinara product domain itself, and every

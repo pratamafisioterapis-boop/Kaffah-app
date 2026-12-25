@@ -22,7 +22,7 @@ import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 // domain sendiri memakai domain aplikasi (clinara.id), tidak pernah kaffahphysio.id. Di dev/preview memakai origin.
 export const portalBaseUrl = (clinic) => {
   const { hostname, origin } = window.location;
-  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.vercel.app')) return origin;
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.endsWith('.vercel.app') || hostname.endsWith('.workers.dev')) return origin;
   if (clinic?.custom_domain && clinic.custom_domain_status === 'verified') return `https://${clinic.custom_domain}`;
   if (clinic?.subdomain) return `https://${clinic.subdomain}.${APP_DOMAIN}`;
   if (clinic?.id === KAFFAH_CLINIC_ID) return `https://${PUBLIC_DOMAIN}`;

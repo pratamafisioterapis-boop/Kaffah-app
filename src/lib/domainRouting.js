@@ -66,7 +66,8 @@ const isLocalOrPreviewHost = (hostname) =>
   hostname === 'localhost' ||
   hostname === '127.0.0.1' ||
   hostname.endsWith('.local') ||
-  hostname.endsWith('.vercel.app');
+  hostname.endsWith('.vercel.app') ||
+  hostname.endsWith('.workers.dev');
 
 // True when `hostname` is neither the SaaS app domain nor the reference
 // clinic's own marketing domain nor a dev/preview host - i.e. it can only be

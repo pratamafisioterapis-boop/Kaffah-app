@@ -1,0 +1,16 @@
+// Cloudflare Workers (calon pengganti Vercel). Panduan: docs/PINDAH_CLOUDFLARE.md
+{
+  "name": "kaffah-app",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // File yang ada dilayani langsung (gratis, tanpa kuota); sisanya masuk ke worker, sama seperti rewrite Vercel.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": true }
+}
