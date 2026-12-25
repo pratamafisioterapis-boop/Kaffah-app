@@ -40,6 +40,7 @@ Gambar sampul ada di `public/hero/`. Sampul bersifat hiasan, jadi jangan menaruh
 `SubjectiveTemplateBuilder.jsx` menampilkan template sebagai baris label dan jawaban, bukan kalimat dengan tombol di tengahnya.
 `src/lib/soapDaftar.js` memecah kalimat menjadi baris (label dirapikan lewat `NICE`), gayanya di `soapDaftar.css`.
 Teks hasil tetap dibuat dari kalimat asli oleh `subjectiveTemplate.js`, jadi mengubah label tidak mengubah isi SOAP.
+Nilai normal ROM (AAOS) di samping nama gerakan ada di `src/lib/romNormal.js`; hanya tampil di layar.
 
 ## Tabel di desktop, kartu di HP
 
