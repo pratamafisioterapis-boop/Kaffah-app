@@ -126,16 +126,12 @@ export const flagRecapIncentive = async (recapId, zero, reason = null) => {
   if (error) throw error;
 };
 
-export const reviseLockedSoap = async ({ recordId, subjective, objective, assessment, plan, reason }) => {
-  const { error } = await supabase.rpc('soap_first_revise_soap', {
-    p_record_id: recordId,
-    p_subjective: subjective,
-    p_objective: objective,
-    p_assessment: assessment,
-    p_plan: plan,
-    p_reason: reason,
-  });
+// isi: semua kolom SOAP yang tampil di form (teks, plan_data, education, pain_map, diagnosis_region,
+// lab_radiology_data) + diagnosis dan service_type untuk rekap. Hasil: { billing_note } bila tagihan perlu dicek admin.
+export const reviseLockedSoap = async ({ recordId, isi, reason }) => {
+  const { data, error } = await supabase.rpc('soap_first_revise_soap_lengkap', { p_record_id: recordId, p_isi: isi, p_reason: reason });
   if (error) throw error;
+  return data || {};
 };
 
 /**

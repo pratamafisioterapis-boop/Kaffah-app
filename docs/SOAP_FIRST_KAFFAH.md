@@ -9,7 +9,7 @@ Berlaku untuk klinik yang punya baris di `soap_first_settings` dengan `enabled =
 - Tipe pasien dihitung server (prioritas: Free > Konsultasi > Homecare > Xtratime > DOMS > jumlah diagnosa). Diagnosa maksimal 2.
 - Nominal dari daftar harga (`clinic_service_prices`, harga paket di `operational_options.price`), diskon hanya dari daftar owner (jenis diskon tanpa nilai, mis. "Keluarga", diisi manual oleh admin dan wajib disetujui owner). Paket tidak bisa diskon; diskon homecare butuh persetujuan owner. Tambahan paket 2 keluhan = Rp25.000 × jumlah sesi, dibayar di awal. Paket RU (label berakhiran " RU") boleh untuk diagnosa apa pun dan tanpa tambahan.
 - Insentif terapis nol bila SOAP selesai lewat batas (non-paket: akhir slot + 20 menit; paket 2+/homecare: 23.59 WITA) atau ditandai owner. Terapis hanya melihat label netral.
-- SOAP terkunci setelah invoice terbit; revisi lewat `soap_first_revise_soap` (tercatat di `soap_revisions`).
+- SOAP terkunci setelah invoice terbit; revisi lewat `soap_first_revise_soap_lengkap`. Semua isian ikut tersimpan (teks, `plan_data`, edukasi, lokasi nyeri, bagian tubuh, lab, diagnosa rekap) dan tercatat di `soap_revisions`, jadi portal, PDF, dan sesi berikutnya memakai isi baru. Invoice tidak pernah berubah; bila tipe layanan atau nebulizer berubah, `billing_note` terisi dan admin serta owner diberi tahu. Kolom SOAP baru wajib ditambahkan juga ke fungsi ini dan ke `submitRevision`.
 - Pengecualian (buka kunci bayar, Xtratime, diskon homecare, ubah nominal, pulihkan insentif, perpanjang paket) diajukan admin, diputuskan owner (`soap_overrides`).
 - Pengingat SOAP: menit ke-40 sejak slot mulai (terapis + admin) dan saat slot berakhir (terapis), lewat cron `soap-first-reminders`.
 
