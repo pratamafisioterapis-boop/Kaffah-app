@@ -1,5 +1,5 @@
 // Diagnosa umum yang tidak menyebut bagian tubuhnya: terapis memilih sendi, area otot, tulang, atau tempat luka dan sisinya di SOAP.
-// Tersimpan di medical_records.diagnosis_region: { '<kunci diagnosa>': [{ bagian, sisi }] }.
+// Tersimpan di medical_records.diagnosis_region: { '<kunci diagnosa>': [{ bagian, sisi }], istilah: { '<kunci diagnosa>': teks } }.
 // Latihan dan saran per bagian: baris '<kunci diagnosa> <id bagian>' di diagnosis_exercise_plans dan diagnosis_education.
 
 // nama: untuk pasien; klinis: istilah di SOAP bila berbeda; gerak: baris ukur ROM; tengah: tanpa sisi; umum: memakai baris diagnosanya sendiri.
@@ -127,11 +127,17 @@ const DIAGNOSA = {
   'post op debridement': { judul: 'Area yang dibersihkan', jenis: 'luka', daftar: LUKA, sisiOperasi: true },
 };
 
-/** Diagnosa per tulang yang digantikan pilihan tulang: tetap terbaca di catatan lama, tidak ditawarkan lagi. */
+export const TANPA_PENGGANTI = '-';
+/** Diagnosa yang digantikan diagnosa lain: tetap terbaca di catatan lama, tidak ditawarkan lagi. */
 export const DIAGNOSA_DIGANTI = {
   'post op fracture ulna': 'post op fracture', 'post op fracture femur': 'post op fracture', 'post op fracture humerus': 'post op fracture',
   'fracture radius collest': 'fracture', 'fracture wrist': 'fracture', 'fraktur ulna': 'fracture', 'fracture of neck of femur': 'fracture',
   'fracture patella': 'fracture', 'fracture metatarsal': 'fracture', 'lumbar fracture': 'fracture',
+  // Dobel, disetujui pemilik: ICD dan latihannya sama, atau tercakup pilihan sendi.
+  'patellar tendinitis': "jumper's knee", bunion: 'hallux valgus', 'tendinitis fibula longus': 'peroneal tendinitis', 'adductor strain': 'groin strain',
+  'stiffness ankle': 'joint stiffness', 'stiffness elbow': 'joint stiffness', 'stiffness lumbal': 'joint stiffness',
+  // Namanya mencampur dua diagnosa: disembunyikan tanpa pengganti.
+  'sprain ligament genu dextra pfps': TANPA_PENGGANTI,
 };
 
 export const SISI = [['kanan', 'Kanan'], ['kiri', 'Kiri'], ['keduanya', 'Keduanya']];
@@ -170,10 +176,36 @@ export const bagianKurang = (region, label) => {
 const sisiTeks = (sisi) => (sisi === 'keduanya' ? ' kanan dan kiri' : sisi ? ` ${sisi}` : '');
 const frasa = (s, sisi, klinis) => `${(klinis && s.klinis) || s.nama}${sisiTeks(sisi)}`;
 
-/** "Myalgia" -> "Myalgia (betis kanan)". Diagnosa lain tidak berubah. */
+/**
+ * Istilah yang lebih spesifik dari nama diagnosanya, mis. "supraspinatus tear" untuk Rotator cuff syndrome.
+ * Tersimpan di diagnosis_region.istilah: { '<kunci diagnosa>': '<istilah>' }; sumbernya `rinci` di namaLainDiagnosa.js.
+ */
+export const istilahDari = (region, label) => {
+  const v = region?.istilah?.[kunciDiagnosa(label)];
+  return typeof v === 'string' ? v.trim() : '';
+};
+/** Isi atau hapus (istilah kosong) istilah satu diagnosa tanpa mengubah pilihan bagian tubuhnya. */
+export const pasangIstilah = (region, label, istilah) => {
+  const semua = { ...region?.istilah };
+  if (istilah) semua[kunciDiagnosa(label)] = istilah;
+  else delete semua[kunciDiagnosa(label)];
+  const hasil = { ...region, istilah: semua };
+  if (!Object.keys(semua).length) delete hasil.istilah;
+  return hasil;
+};
+/** Yang disimpan ke medical_records.diagnosis_region: hanya milik diagnosa yang masih dipilih, null bila kosong. */
+export const regionDisimpan = (region, labels) => {
+  const milik = (ambil) => Object.fromEntries(labels.map((l) => [kunciDiagnosa(l), ambil(region, l)]).filter(([, v]) => v.length));
+  const hasil = milik(bagianDari), istilah = milik(istilahDari);
+  if (Object.keys(istilah).length) hasil.istilah = istilah;
+  return Object.keys(hasil).length ? hasil : null;
+};
+
+/** "Myalgia" -> "Myalgia (betis kanan)", "Rotator cuff syndrome" -> "Rotator cuff syndrome (supraspinatus tear)". */
 export const labelDenganBagian = (label, region, { klinis = false, sisi = true } = {}) => {
   const pilihan = bagianDari(region, label).filter((x) => !info(kunciDiagnosa(label), x.bagian).lain);
-  return pilihan.length ? `${String(label).trim()} (${pilihan.map((x) => frasa(info(kunciDiagnosa(label), x.bagian), sisi && x.sisi, klinis)).join(', ')})` : label;
+  const isi = [istilahDari(region, label), ...pilihan.map((x) => frasa(info(kunciDiagnosa(label), x.bagian), sisi && x.sisi, klinis))].filter(Boolean);
+  return isi.length ? `${String(label).trim()} (${isi.join(', ')})` : label;
 };
 
 /** Diagnosa untuk mencari latihan dan saran: diagnosa umum diganti baris per bagiannya. */

@@ -20,8 +20,11 @@ const SearchableSelect = ({
   notFoundText = "Tidak ditemukan.",
   isLoading = false,
   multiple = false,
-  // Opsional: (options, term) => options yang sudah diurutkan/disaring (mis. pencarian fuzzy)
-  rankOptions
+  // Opsional: (options, term) => options yang sudah diurutkan/disaring (mis. pencarian fuzzy).
+  // Opsi yang membawa `cocok: { istilah, rinci }` ketemu lewat nama lain; istilahnya tampil di bawah namanya.
+  rankOptions,
+  // Opsional: dipanggil dengan opsi yang diketuk (saat dipilih, bukan saat dilepas)
+  onPick
 }) => {
   const [open, setOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -185,7 +188,8 @@ const SearchableSelect = ({
     });
   }, [safeOptions, searchTerm, selectedLabels, multiple, rankOptions]);
 
-  const handleSelect = (optionValue) => {
+  const handleSelect = (optionValue, option) => {
+    if (option && !(multiple && selectedValues.includes(optionValue))) onPick?.(option);
     if (multiple) {
       const isSelected = selectedValues.includes(optionValue);
       let newValues;
@@ -345,7 +349,7 @@ const SearchableSelect = ({
                  return (
                    <div
                      key={option.value}
-                     onClick={() => handleSelect(option.value)}
+                     onClick={() => handleSelect(option.value, option)}
                      className={cn(
                        "px-3 py-2 text-sm rounded cursor-pointer flex items-center justify-between transition-colors",
                        isSelected 
@@ -353,7 +357,14 @@ const SearchableSelect = ({
                          : "hover:bg-slate-100 text-slate-900"
                      )}
                    >
-                     <span>{option.label}</span>
+                     <span>
+                       {option.label}
+                       {option.cocok && (
+                         <span className="block text-xs font-normal text-slate-500">
+                           {option.cocok.rinci ? 'termasuk' : 'nama lain:'} {option.cocok.istilah}
+                         </span>
+                       )}
+                     </span>
                      {isSelected && <Check className="w-4 h-4 text-app-accent" />}
                    </div>
                  );
