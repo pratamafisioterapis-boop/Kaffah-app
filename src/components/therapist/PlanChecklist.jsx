@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarClock, Check, ChevronDown, Film, Timer, Upload, Info, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarClock, Check, ChevronDown, Film, Timer, Upload, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,7 +17,8 @@ import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
-import SaranPlan from '@/components/therapist/SaranPlan';
+import { BarisDurasi, BarisLatihan, Judul, Pilihan, TombolLain, Wajib } from '@/components/therapist/PlanDaftar';
+import { durasiSah, saranTampil } from '@/lib/planSoap';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
@@ -54,7 +55,7 @@ const PickerSheet = ({ open, onClose, title, count, children }) => (
             <X className="h-5 w-5" />
           </DialogPrimitive.Close>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
+        <div className="soap-daftar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
         <div className="border-t border-slate-100 bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
           <Button type="button" className="h-12 w-full rounded-[16px] text-[15px] font-extrabold" onClick={onClose}>
             Selesai{count > 0 ? ` · ${count} dipilih` : ''}
@@ -65,42 +66,23 @@ const PickerSheet = ({ open, onClose, title, count, children }) => (
   </DialogPrimitive.Root>
 );
 
-const PlanCard = ({ title, count, open, onToggleOpen, addLabel = 'Tambah', children, picker, sheetTitle }) => {
+// Daftar lengkap di balik "... lain": lembar penuh di HP, terbuka di tempat di layar lebar.
+const Lainnya = ({ label, judul, jumlah, open, onToggle, children }) => {
   const isMobile = useIsMobile();
-  const asSheet = isMobile && !!sheetTitle;
   return (
-  <section className="rounded-app-lg border border-slate-200 bg-white">
-    <header className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 sm:py-3">
-      <div className="flex items-center gap-2">
-        <h4 className="text-sm font-semibold text-slate-800">{title}</h4>
-        {count > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-600">{count}</span>}
-      </div>
-      <button
-        type="button"
-        onClick={onToggleOpen}
-        className={cn(
-          'flex min-h-[40px] items-center gap-1 rounded-full border px-4 py-2 text-sm font-medium transition-colors sm:min-h-0 sm:px-3 sm:py-1 sm:text-xs',
-          open ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100'
-        )}
-      >
-        {open ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-        {open ? 'Tutup' : addLabel}
-      </button>
-    </header>
-    <div className="space-y-2 px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>
-    {open && !asSheet && <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">{picker}</div>}
-    {asSheet && <PickerSheet open={open} onClose={onToggleOpen} title={sheetTitle} count={count}>{picker}</PickerSheet>}
-  </section>
+    <>
+      <TombolLain buka={open && !isMobile} onClick={onToggle}>{label}</TombolLain>
+      {open && !isMobile && <div className="col-span-full rounded-[11px] bg-[#f3f7fb] p-3">{children}</div>}
+      {isMobile && <PickerSheet open={open} onClose={onToggle} title={judul} count={jumlah}>{children}</PickerSheet>}
+    </>
   );
 };
 
-const EmptyHint = ({ children }) => <p className="rounded-app border border-dashed border-slate-200 px-3 py-3 text-center text-xs text-slate-500">{children}</p>;
-
 const dmyShort = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
 
-// Status centang pasien di portal (sama seperti bulatan centang di Clinara): hari ini / terakhir kali / belum.
+// Status centang pasien di portal: hari ini / terakhir kali. Yang belum dikerjakan tidak ditandai.
 const DoneTag = ({ log, today }) => {
-  if (!log) return <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">Belum dikerjakan pasien</span>;
+  if (!log) return null;
   const isToday = log.last === today;
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium', isToday ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-700')}>
@@ -115,88 +97,31 @@ const DoneTag = ({ log, today }) => {
 
 // Tipe latihan di resep menentukan timer di portal pasien: isotonik = tanpa timer, isometrik = dengan timer.
 const TypePicker = ({ name, value, onChange }) => (
-  <div data-kseg="" role="group" aria-label={`Tipe latihan ${name}`} className="inline-flex rounded-app bg-slate-100 p-1">
+  <div role="group" aria-label={`Tipe latihan ${name}`} className="sd-seg" style={{ '--n': 2 }}>
     {[['isotonic', 'Isotonik'], ['isometric', 'Isometrik (timer)']].map(([v, label]) => (
-      <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-        className={cn('min-h-[40px] rounded-app-sm px-3 text-xs font-medium sm:min-h-[28px]', value === v ? 'bg-white text-app-accent shadow-sm' : 'text-slate-600')}>
-        {label}
-      </button>
+      <button key={v} type="button" data-noscale="" aria-pressed={value === v} onClick={() => onChange(v)} className="sd-opt">{label}</button>
     ))}
   </div>
 );
 
-const DoseRow = ({ name, dose, placeholder, onDose, onRemove, onInfo, infoOpen, detail, videoTag, doneTag, onPreview, onClinicVideo, clinicVideoLabel, onTimer, timerSet, typePicker, freqText, freqOpen, onFreq, extra }) => (
-  <div className="rounded-app border border-slate-100 bg-slate-50/60 px-3 py-2">
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="min-w-0 flex-1 basis-40">
-        <p className="text-sm font-medium text-slate-800">{name}</p>
-        <div className="flex flex-wrap gap-1">{videoTag}{doneTag}</div>
-      </div>
-      <Input
-        value={dose || ''}
-        onChange={(e) => onDose(e.target.value)}
-        placeholder={placeholder}
-        aria-label={`Dosis ${name}`}
-        className="h-8 w-full rounded-app-sm border-slate-200 bg-white text-xs sm:w-56"
-      />
-      {typePicker}
-      {onFreq && (
-        <button type="button" onClick={onFreq} aria-expanded={freqOpen} aria-label={`Jadwal ${name}: ${freqText}`} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-          <CalendarClock className="h-3.5 w-3.5 shrink-0" /> {freqText}
-        </button>
-      )}
-      {onPreview && (
-        <button type="button" onClick={onPreview} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100">
-          <Film className="h-3.5 w-3.5" /> Preview
-        </button>
-      )}
-      {onTimer && (
-        <button type="button" onClick={onTimer} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-          <Timer className="h-3.5 w-3.5" /> {timerSet ? 'Timer diatur' : 'Timer'}
-        </button>
-      )}
-      {onClinicVideo && (
-        <button type="button" onClick={onClinicVideo} className="tap-target inline-flex items-center gap-1 rounded-app-sm border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100">
-          <Upload className="h-3.5 w-3.5" /> {clinicVideoLabel}
-        </button>
-      )}
-      {onInfo && (
-        <button type="button" onClick={onInfo} aria-label="Detail latihan" className="tap-target rounded-app-sm p-1 text-slate-500 hover:bg-white">
-          <Info className="h-4 w-4" />
-        </button>
-      )}
-      <button type="button" onClick={onRemove} aria-label={`Hapus ${name}`} className="tap-target rounded-app-sm p-1 text-slate-500 hover:bg-white hover:text-rose-500">
-        <X className="h-4 w-4" />
-      </button>
-    </div>
-    {infoOpen && detail}
-    {extra}
-  </div>
-);
-
+const CARI = 'h-11 rounded-[11px] border-[#b7c6d6] bg-white pl-9 text-base';
 const OptionPicker = ({ options, selected, onAdd }) => {
   const [q, setQ] = useState('');
   const list = options.filter((o) => !selected.includes(o) && o.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari..." className="h-11 rounded-app-sm bg-white pl-8 text-base sm:h-8 sm:text-xs" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+        <Input aria-label="Cari" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari..." className={CARI} />
       </div>
-      <div className="flex flex-wrap sm:max-h-44 gap-1.5 overflow-y-auto">
-        {list.map((o) => (
-          <button key={o} type="button" onClick={() => onAdd(o)} className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-600 hover:border-rose-300 sm:px-3 sm:py-1 sm:text-xs hover:bg-rose-50">
-            + {o}
-          </button>
-        ))}
-        {list.length === 0 && <p className="text-xs text-slate-500">Tidak ada pilihan lain.</p>}
-      </div>
+      <Pilihan label="Pilihan lain" daftar={list} dipilih={[]} onUbah={(o) => onAdd(o)} />
+      {list.length === 0 && <p className="text-sm text-slate-600">Tidak ada pilihan lain.</p>}
     </div>
   );
 };
 
 const ExerciseDetail = ({ ex }) => (
-  <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-600">
+  <div className="space-y-1 text-sm leading-snug text-slate-700">
     {ex.h && <p><span className="font-semibold">Cara:</span> {ex.h}</p>}
     {ex.p && <p><span className="font-semibold">Progresi:</span> {ex.p}</p>}
     {ex.c && <p><span className="font-semibold">Perhatian:</span> {ex.c}</p>}
@@ -204,20 +129,24 @@ const ExerciseDetail = ({ ex }) => (
 );
 
 /**
- * Plan SOAP berbentuk kartu: modalitas elektrofisis, manual therapy, dan exercise.
- * Item yang dipilih masuk ke kartunya masing-masing dan dosisnya bisa diatur.
- * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, notes } | null
+ * Isian Plan SOAP: modalitas, manual therapy, latihan, target, catatan. Bentuknya sama dengan isian S dan O.
+ * value: { epa, manual, dose, exercises: {id: true}, exDose: {id: teks}, goals, notes } | null
+ * saran: tindakan tersering per diagnosa, langsung tampil sebagai pilihan (null = sedang dimuat, undefined = tanpa saran).
+ *   Tidak ada yang terpilih sendiri; daftar lengkap ada di balik "... lain".
+ * tandai: durasi dan target yang belum diisi diberi tanda merah (menyala setelah simpan ditolak).
  * defaultFreq: jadwal utama (halaman Home Program); latihan tanpa jadwal sendiri mengikutinya.
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState({ epa: [], manual: [] });
   const [openPicker, setOpenPicker] = useState(null);
   const [openPhase, setOpenPhase] = useState(0);
-  const [openInfo, setOpenInfo] = useState(null);
+  const [aturId, setAturId] = useState(null); // latihan yang dosis dan jadwalnya sedang dibuka
+  const [durasiManual, setDurasiManual] = useState(false);
+  const [bukaCatatan, setBukaCatatan] = useState(false);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const { userDetails } = useAuth();
@@ -243,6 +172,15 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
   const [ownVideoIds, setOwnVideoIds] = useState(new Set());
   const data = { ...EMPTY, ...(value || {}) };
+  // Pilihan yang dilepas tetap terlihat di tempatnya, dan isian dosisnya kembali bila diketuk lagi.
+  const pernah = useRef({ epa: [], manual: [], exercises: [] });
+  const ingat = useRef({});
+  if (!value) { pernah.current = { epa: [], manual: [], exercises: [] }; ingat.current = {}; }
+  const daftarTampil = (key, dipilih) => {
+    const awal = saranTampil(saran, key), lama = pernah.current[key];
+    dipilih.forEach((x) => { if (!lama.includes(x)) lama.push(x); });
+    return [...awal, ...lama.filter((x) => !awal.includes(x))];
+  };
 
   useEffect(() => {
     if (!showVideo) return undefined;
@@ -424,11 +362,19 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const names = Object.keys(next.exercises || {})
       .filter((id) => next.exercises[id] && all[id])
       .map((id) => all[id].n);
+    tulisUlang.current = loading || Object.keys(next.exercises || {}).some((id) => next.exercises[id] && !all[id]);
     onChange(next, buildPlanText(next, merged.phases, all), names);
   };
-  const addItem = (key) => (opt) => emit({ ...data, [key]: [...data[key], opt] });
+  // Pilihan yang diketuk sebelum daftar latihan selesai dimuat: teks Plan ditulis ulang begitu nama latihannya ada.
+  const tulisUlang = useRef(false);
+  useEffect(() => {
+    if (value && tulisUlang.current && !loading && !unknownIds) emit(data);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, loading, unknownIds]);
+  const addItem = (key) => (opt) => emit({ ...data, [key]: [...data[key], opt], dose: ingat.current[opt] ? { ...data.dose, [opt]: ingat.current[opt] } : data.dose });
   const removeItem = (key) => (opt) => {
     const dose = { ...data.dose };
+    ingat.current[opt] = dose[opt];
     delete dose[opt];
     const next = { ...data, [key]: data[key].filter((x) => x !== opt), dose };
     if (opt === NEBULIZER_OPTION) next.nebulizer = {};
@@ -441,7 +387,11 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     const t = map?.[id] || type || (previousProgram || []).find((p) => p.id === id)?.type;
     return t ? { ...map, [id]: t } : (map || {});
   };
-  const addExercise = (id) => emit({ ...data, exercises: { ...data.exercises, [id]: true }, exType: withType(data.exType, id) });
+  const addExercise = (id) => {
+    const next = { ...data, exercises: { ...data.exercises, [id]: true }, exType: withType(data.exType, id) };
+    Object.entries(ingat.current[id] || {}).forEach(([k, v]) => { if (v !== undefined) next[k] = { ...(next[k] || {}), [id]: v }; });
+    emit(next);
+  };
   const addPhaseExercise = (it) => emit({
     ...data,
     exercises: { ...data.exercises, [it.id]: true },
@@ -454,7 +404,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const openCustom = (name = '') => { setCustomForm({ n: name, h: '', d: '', mp: [], t: 'isotonic' }); setShowCustom(true); };
   const saveCustom = async () => {
     const n = customForm.n.trim();
-    if (!n) { toast({ variant: 'destructive', title: 'Nama exercise wajib diisi' }); return; }
+    if (!n) { toast({ variant: 'destructive', title: 'Nama latihan wajib diisi' }); return; }
     if (!userDetails?.clinic_id) { toast({ variant: 'destructive', title: 'Klinik tidak dikenali' }); return; }
     setSavingCustom(true);
     const id = `x-${crypto.randomUUID()}`;
@@ -462,15 +412,16 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     if (customForm.mp.length) row.muscles_primary = customForm.mp; // hanya dikirim bila diisi (kolom baru)
     const { error } = await supabase.from('plan_exercises').insert(row);
     setSavingCustom(false);
-    if (error) { toast({ variant: 'destructive', title: 'Gagal menyimpan exercise', description: error.message }); return; }
+    if (error) { toast({ variant: 'destructive', title: 'Latihan gagal disimpan', description: error.message }); return; }
     const ex = { n, g: row.grp, h: row.how_to, d: row.dose, p: null, c: null, t: row.exercise_type, mp: customForm.mp, ms: [] };
     setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, [id]: ex } }));
     emit({ ...data, exercises: { ...data.exercises, [id]: true } }, { [id]: ex });
     setShowCustom(false);
     setQuery('');
-    toast({ title: 'Exercise ditambahkan', description: n });
+    toast({ title: 'Latihan ditambahkan', description: n });
   };
   const removeExercise = (id) => {
+    ingat.current[id] = Object.fromEntries(['exDose', 'exTimer', 'exType', 'exFreq'].map((k) => [k, data[k]?.[id]]));
     const exercises = { ...data.exercises };
     const exDose = { ...data.exDose };
     delete exercises[id];
@@ -552,279 +503,290 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const searchIds = Object.keys(results).filter((id) => !data.exercises[id] && !(activeMuscle && muscleCache[activeMuscle]?.data?.[id]));
   const searchMode = query.trim().length >= 2;
 
-  const modalityCard = (key, title, list) => (
-    <PlanCard
-      title={title}
-      count={data[key].length}
-      open={openPicker === key}
-      onToggleOpen={() => togglePicker(key)}
-      addLabel="Tambah"
-      sheetTitle={`Tambah ${title.toLowerCase()}`}
-      picker={<OptionPicker options={list} selected={data[key]} onAdd={addItem(key)} />}
-    >
-      {data[key].length === 0 && <EmptyHint>Belum ada {title.toLowerCase()} dipilih.</EmptyHint>}
-      {data[key].map((name) => (
-        <DoseRow aria-label="Dosis"
-          key={name}
-          name={name}
-          dose={data.dose[name]}
-          placeholder="Dosis, mis. 10 menit / 3x seminggu"
-          onDose={(t) => setDose(name, t)}
-          onRemove={() => removeItem(key)(name)}
-          extra={key === 'epa' && name === NEBULIZER_OPTION ? (
-            <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
-              <p className="text-xs font-medium text-slate-600">Perlengkapan nebulizer (dari klinik)</p>
-              {[['mask', 'Masker'], ['drug', 'Obat nebulizer']].map(([field, label]) => (
-                <label key={field} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-rose-500"
-                    checked={!!data.nebulizer?.[field]}
-                    onChange={(e) => setNebulizer(field, e.target.checked)}
-                  />
-                  {label} dari klinik
-                </label>
-              ))}
-              <p className="text-[11px] text-slate-500">Biaya masuk rekap. Jangan centang bila milik pasien.</p>
+  const latihanLain = (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <Input value={query} onChange={(e) => { setQuery(e.target.value); setPickedMuscle(''); setMuscleType('Semua'); }} placeholder="Cari nama latihan atau otot..." aria-label="Cari nama latihan atau otot" className={CARI} />
+      </div>
+      {showCustom ? (
+        <div className="space-y-2 rounded-app border border-app-accent/40 bg-white p-3">
+          <p className="text-xs font-semibold text-slate-700">Latihan baru (hanya untuk klinik ini)</p>
+          <Input aria-label="Nama latihan" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama latihan" className="h-11 rounded-app-sm text-base" autoFocus />
+          <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base" />
+          <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base" />
+          <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base">
+            {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
+            <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+              {ALL_MUSCLES.map((m) => {
+                const on = customForm.mp.includes(m);
+                return (
+                  <button key={m} type="button" aria-pressed={on}
+                    onClick={() => setCustomForm({ ...customForm, mp: on ? customForm.mp.filter((x) => x !== m) : [...customForm.mp, m] })}
+                    className={cn('min-h-[40px] rounded-full border px-3 text-sm', on ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 text-slate-600')}>{m}</button>
+                );
+              })}
             </div>
-          ) : undefined}
-        />
-      ))}
-    </PlanCard>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="min-h-[44px] rounded-app-sm border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50">Batal</button>
+            <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-app-sm bg-app-accent min-h-[44px] px-4 text-sm font-semibold text-white hover:bg-app-accent-hover disabled:opacity-60">
+              {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex min-h-[40px] items-center gap-1.5 text-left text-sm font-semibold text-app-accent-hover hover:underline">
+          <Plus className="h-3.5 w-3.5" /> Tidak ada di daftar? Tambah latihan sendiri
+        </button>
+      )}
+      <MuscleExerciseFinder
+        searchMode={searchMode}
+        matched={matchedMuscles}
+        active={activeMuscle}
+        onPick={setPickedMuscle}
+        region={muscleRegion}
+        onRegion={(r) => { setMuscleRegion(r); setPickedMuscle(''); setMuscleType('Semua'); }}
+        type={muscleType}
+        onType={setMuscleType}
+        items={muscleItems}
+        counts={muscleCounts}
+        loading={muscleLoading}
+        error={activeCached?.error}
+        selected={data.exercises}
+        onAdd={addExercise}
+        videoTag={videoTag}
+      />
+      {searchMode ? (
+        <div className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto">
+          {activeMuscle && searchIds.length > 0 && <p className="text-xs font-semibold text-slate-700">Cocok dengan nama latihan</p>}
+          {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}
+          {!searching && searchIds.length === 0 && !activeMuscle && <p className="text-xs text-slate-500">Tidak ada latihan yang cocok.</p>}
+          {searchIds.map((id) => (
+            <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-slate-800">{results[id].n}</span>
+                <span className="block text-xs text-slate-500">{[results[id].g, results[id].d].filter(Boolean).join(' · ')}</span>
+                {videoTag(id)}
+              </span>
+              <Plus className="h-4 w-4 shrink-0 text-app-accent" />
+            </button>
+          ))}
+        </div>
+      ) : activeMuscle ? null : (
+        <div className="space-y-2">
+          {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
+          {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa atau cari latihan.</p>}
+          {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran untuk diagnosa ini.</p>}
+          {phaseExtra.length > 0 && (() => {
+            const avail = phaseExtra.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
+            return (
+              <div className="rounded-app border border-sky-200 bg-white">
+                <p className="px-3 py-2 text-sm font-semibold text-slate-700">
+                  Template {phaseProgram.label}
+                  <span className="ml-2 text-xs font-normal text-slate-500">{phaseExtra.length - avail.length}/{phaseExtra.length}</span>
+                </p>
+                <ul className="space-y-1.5 px-2 pb-2">
+                  {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
+                  {avail.map((it) => (
+                    <li key={it.id}>
+                      <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
+                          <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
+                          {videoTag(it.id)}
+                        </span>
+                        <Plus className="h-4 w-4 shrink-0 text-app-accent" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
+          {merged.phases.map((ids, i) => {
+            const avail = ids.filter((id) => catalog.exercises[id] && !data.exercises[id]);
+            if (!ids.length) return null;
+            return (
+              <div key={PHASE_TITLES[i]} className="rounded-app border border-slate-200 bg-white">
+                <button type="button" onClick={() => setOpenPhase(openPhase === i ? -1 : i)} className="flex w-full items-center justify-between px-3 py-2 text-left">
+                  <span className="text-sm font-semibold text-slate-700">{PHASE_TITLES[i]}</span>
+                  <span className="flex items-center gap-2 text-xs text-slate-500">
+                    {ids.length - avail.length}/{ids.length}
+                    <ChevronDown className={cn('h-4 w-4 transition-transform', openPhase === i && 'rotate-180')} />
+                  </span>
+                </button>
+                {openPhase === i && (
+                  <ul className="space-y-1.5 px-2 pb-2">
+                    {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan fase ini sudah dipilih.</li>}
+                    {avail.map((id) => (
+                      <li key={id}>
+                        <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium text-slate-800">{catalog.exercises[id].n}</span>
+                            <span className="block text-xs text-slate-500">{catalog.exercises[id].d}</span>
+                            {videoTag(id)}
+                          </span>
+                          <Plus className="h-4 w-4 shrink-0 text-app-accent" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 
-  return (
-    <div className="space-y-3">
-      {saran !== undefined && (
-        <SaranPlan
-          grup={saran}
-          data={data}
-          namaLatihan={(id) => catalog.exercises[id]?.n}
-          onEpa={(x, on) => (on ? removeItem : addItem)('epa')(x)}
-          onManual={(x, on) => (on ? removeItem : addItem)('manual')(x)}
-          onLatihan={(x, on) => (on ? removeExercise : addExercise)(x)}
-        />
-      )}
-      {showModalities && modalityCard('epa', 'Modalitas elektrofisis', options.epa)}
-      {showModalities && modalityCard('manual', 'Manual therapy', options.manual)}
+  const adaSaran = (saran || []).filter((g) => g.epa.length + g.manual.length + g.exercises.length > 0);
+  // "… lain" hanya masuk akal bila sudah ada pilihan yang tampil.
+  const namaLain = (nama, tampil) => (tampil ? `${nama} lain` : `Pilih ${nama.toLowerCase()}`);
+  const latihanLainLabel = namaLain('Latihan', daftarTampil('exercises', selectedIds).length > 0);
+  const tindakan = (key, title, list) => {
+    const lain = namaLain(title, daftarTampil(key, data[key]).length > 0);
+    return (
+    <section aria-label={title}>
+      <Judul jumlah={data[key].length}>{title}</Judul>
+      <Pilihan label={title} daftar={daftarTampil(key, data[key])} dipilih={data[key]} onUbah={(x, on) => (on ? removeItem : addItem)(key)(x)}>
+        <Lainnya label={lain} judul={lain} jumlah={data[key].length} open={openPicker === key} onToggle={() => togglePicker(key)}>
+          <OptionPicker options={list} selected={data[key]} onAdd={addItem(key)} />
+        </Lainnya>
+      </Pilihan>
+    </section>
+    );
+  };
+  const pakaiDurasiManual = durasiManual || data.manual.some((x) => durasiSah(data.dose[x]));
 
-      <PlanCard
-        title="Exercise"
-        sheetTitle="Tambah exercise"
-        count={selectedIds.length}
-        open={openPicker === 'exercise'}
-        onToggleOpen={() => togglePicker('exercise')}
-        picker={(
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
-              <Input value={query} onChange={(e) => { setQuery(e.target.value); setPickedMuscle(''); setMuscleType('Semua'); }} placeholder="Cari nama latihan atau otot (mis. fleksor hip, paha belakang)..." className="h-11 rounded-app-sm bg-white pl-8 text-base sm:h-8 sm:text-xs" />
+  return (
+    <div className="soap-root">
+    <div className="soap-daftar space-y-5">
+      {saran === null && <p className="flex min-h-[40px] items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Memuat saran</p>}
+      {adaSaran.length > 0 && <p className="sd-catatan !py-0">Pilihan awal: paling sering untuk {adaSaran.map((g) => g.label).join(' dan ')}.</p>}
+
+      {showModalities && (
+        <div>
+          {tindakan('epa', 'Modalitas', options.epa)}
+          {data.epa.length > 0 && (
+            <div className="mt-2">
+              <p className="sd-head">Durasi (menit) <Wajib /></p>
+              {data.epa.map((x) => <BarisDurasi key={x} nama={x} nilai={data.dose[x]} onUbah={(t) => setDose(x, t)} tandai={tandai} />)}
             </div>
-            {showCustom ? (
-              <div className="space-y-2 rounded-app border border-rose-200 bg-white p-3">
-                <p className="text-xs font-semibold text-slate-700">Exercise baru (hanya untuk klinik ini)</p>
-                <Input aria-label="Nama exercise" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama exercise" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" autoFocus />
-                <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base sm:text-xs" />
-                <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base sm:h-8 sm:text-xs" />
-                <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base sm:h-8 sm:text-xs">
-                  {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
-                  <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
-                    {ALL_MUSCLES.map((m) => {
-                      const on = customForm.mp.includes(m);
-                      return (
-                        <button key={m} type="button" aria-pressed={on}
-                          onClick={() => setCustomForm({ ...customForm, mp: on ? customForm.mp.filter((x) => x !== m) : [...customForm.mp, m] })}
-                          className={cn('rounded-full border px-2 py-0.5 text-[11px]', on ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-slate-200 text-slate-600')}>{m}</button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 sm:px-3 sm:py-1 sm:text-xs">Batal</button>
-                  <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-4 py-2 text-sm font-medium sm:px-3 sm:py-1 sm:text-xs text-white hover:bg-rose-700 disabled:opacity-60">
-                    {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex items-center gap-1 py-1.5 text-sm font-medium text-rose-600 hover:underline sm:py-0 sm:text-xs">
-                <Plus className="h-3.5 w-3.5" /> Tidak ada di daftar? Tambah exercise sendiri
-              </button>
-            )}
-            <MuscleExerciseFinder
-              searchMode={searchMode}
-              matched={matchedMuscles}
-              active={activeMuscle}
-              onPick={setPickedMuscle}
-              region={muscleRegion}
-              onRegion={(r) => { setMuscleRegion(r); setPickedMuscle(''); setMuscleType('Semua'); }}
-              type={muscleType}
-              onType={setMuscleType}
-              items={muscleItems}
-              counts={muscleCounts}
-              loading={muscleLoading}
-              error={activeCached?.error}
-              selected={data.exercises}
-              onAdd={addExercise}
-              videoTag={videoTag}
-            />
-            {searchMode ? (
-              <div className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto">
-                {activeMuscle && searchIds.length > 0 && <p className="text-xs font-semibold text-slate-700">Cocok dengan nama latihan</p>}
-                {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}
-                {!searching && searchIds.length === 0 && !activeMuscle && <p className="text-xs text-slate-500">Tidak ada exercise yang cocok.</p>}
-                {searchIds.map((id) => (
-                  <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium text-slate-800">{results[id].n}</span>
-                      <span className="block text-xs text-slate-500">{[results[id].g, results[id].d].filter(Boolean).join(' · ')}</span>
-                      {videoTag(id)}
-                    </span>
-                    <Plus className="h-4 w-4 shrink-0 text-rose-500" />
-                  </button>
-                ))}
-              </div>
-            ) : activeMuscle ? null : (
-              <div className="space-y-2">
-                {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
-                {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa atau cari latihan.</p>}
-                {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran untuk diagnosa ini.</p>}
-                {phaseExtra.length > 0 && (() => {
-                  const avail = phaseExtra.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
+          )}
+          {data.epa.includes(NEBULIZER_OPTION) && (
+            <div className="mt-2">
+              <p className="sd-head">Perlengkapan nebulizer</p>
+              <p className="sd-catatan !pt-0">Biaya masuk rekap. Jangan pilih bila milik pasien.</p>
+              <div className="sd-grid">
+                {[['mask', 'Masker dari klinik'], ['drug', 'Obat dari klinik']].map(([field, label]) => {
+                  const on = !!data.nebulizer?.[field];
                   return (
-                    <div className="rounded-app border border-sky-200 bg-white">
-                      <p className="px-3 py-2 text-sm font-semibold text-slate-700">
-                        Template {phaseProgram.label}
-                        <span className="ml-2 text-xs font-normal text-slate-500">{phaseExtra.length - avail.length}/{phaseExtra.length}</span>
-                      </p>
-                      <ul className="space-y-1.5 px-2 pb-2">
-                        {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
-                        {avail.map((it) => (
-                          <li key={it.id}>
-                            <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
-                              <span className="min-w-0">
-                                <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
-                                <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
-                                {videoTag(it.id)}
-                              </span>
-                              <Plus className="h-4 w-4 shrink-0 text-rose-500" />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })()}
-                {merged.phases.map((ids, i) => {
-                  const avail = ids.filter((id) => catalog.exercises[id] && !data.exercises[id]);
-                  if (!ids.length) return null;
-                  return (
-                    <div key={PHASE_TITLES[i]} className="rounded-app border border-slate-200 bg-white">
-                      <button type="button" onClick={() => setOpenPhase(openPhase === i ? -1 : i)} className="flex w-full items-center justify-between px-3 py-2 text-left">
-                        <span className="text-sm font-semibold text-slate-700">{PHASE_TITLES[i]}</span>
-                        <span className="flex items-center gap-2 text-xs text-slate-500">
-                          {ids.length - avail.length}/{ids.length}
-                          <ChevronDown className={cn('h-4 w-4 transition-transform', openPhase === i && 'rotate-180')} />
-                        </span>
-                      </button>
-                      {openPhase === i && (
-                        <ul className="space-y-1.5 px-2 pb-2">
-                          {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan fase ini sudah dipilih.</li>}
-                          {avail.map((id) => (
-                            <li key={id}>
-                              <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-rose-300 hover:bg-rose-50 sm:py-2">
-                                <span className="min-w-0">
-                                  <span className="block text-sm font-medium text-slate-800">{catalog.exercises[id].n}</span>
-                                  <span className="block text-xs text-slate-500">{catalog.exercises[id].d}</span>
-                                  {videoTag(id)}
-                                </span>
-                                <Plus className="h-4 w-4 shrink-0 text-rose-500" />
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+                    <button key={field} type="button" data-noscale="" aria-pressed={on} onClick={() => setNebulizer(field, !on)} className="sd-centang">
+                      <span aria-hidden="true">{on && <Check className="h-3.5 w-3.5" />}</span>{label}
+                    </button>
                   );
                 })}
               </div>
-            )}
-          </div>
-        )}
-      >
-        {autoProgram && (
-          <AutoProgramPanel
-            phaseLabel={autoProgram.phaseLabel}
-            items={autoProgram.items}
-            records={autoProgram.records}
-            clinicalRows={autoProgram.clinicalRows}
-            busy={programBusy}
-            onApply={(items) => applyProgram(items, true)}
-          />
-        )}
-        {simpleMode && (
-          <ExerciseProgramBar
-            programs={programs}
-            previousProgram={previousProgram}
-            phaseProgram={phaseProgram}
-            selectedIds={selectedIds}
-            onApply={applyProgram}
-            onSave={saveProgram}
-            onDelete={deleteProgram}
-            busy={programBusy}
-          />
-        )}
-        {selectedIds.length === 0 && <EmptyHint>Belum ada exercise dipilih.</EmptyHint>}
-        {selectedIds.map((id) => {
-          const ex = catalog.exercises[id];
-          if (!ex) return <div key={id} className="flex items-center gap-2 px-1 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat latihan...</div>;
-          return (
-            <DoseRow aria-label="Dosis"
-              key={id}
-              name={ex.n}
-              dose={data.exDose[id]}
-              placeholder={ex.d || 'Dosis'}
-              onDose={(t) => setExDose(id, t)}
-              onRemove={() => removeExercise(id)}
-              onInfo={() => setOpenInfo(openInfo === id ? null : id)}
-              infoOpen={openInfo === id}
-              detail={<ExerciseDetail ex={ex} />}
-              videoTag={videoTag(id)}
-              doneTag={patientId ? <DoneTag log={doneLogs[id]} today={todayIso} /> : null}
-              freqText={freqLabel(data.exFreq?.[id] || defaultFreq || DEFAULT_FREQ)}
-              freqOpen={freqFor === id}
-              onFreq={() => setFreqFor(freqFor === id ? null : id)}
-              extra={(
-                <>
-                  {simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
-                  {freqFor === id && (
-                    <div className="mt-2 max-w-md space-y-3 border-t border-slate-100 pt-3">
-                      <ExerciseFreqPicker name={ex.n} value={data.exFreq?.[id] || defaultFreq || DEFAULT_FREQ} onChange={(f) => setExFreq(id, f)} />
-                      {defaultFreq && data.exFreq?.[id] && (
-                        <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => setExFreq(id, null)}>Ikuti jadwal utama</Button>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-              onPreview={showVideo && videoIds.has(id) ? () => openPreview(id, ex.n) : undefined}
-              typePicker={<TypePicker name={ex.n} value={typeOf(id)} onChange={(t) => setExType(id, t)} />}
-              onTimer={typeOf(id) === 'isometric' ? () => setTimerFor({ id, name: ex.n }) : undefined}
-              timerSet={!!data.exTimer?.[id]}
-              onClinicVideo={ownClinicId ? () => setClinicVideo({ id, name: ex.n }) : undefined}
-              clinicVideoLabel={ownVideoIds.has(id) ? 'Video klinik' : 'Video'}
+            </div>
+          )}
+        </div>
+      )}
+
+      {showModalities && (
+        <div>
+          {tindakan('manual', 'Manual therapy', options.manual)}
+          {data.manual.length > 0 && (pakaiDurasiManual
+            ? <div className="mt-2"><p className="sd-head">Durasi (menit), opsional</p>{data.manual.map((x) => <BarisDurasi key={x} nama={x} nilai={data.dose[x]} onUbah={(t) => setDose(x, t)} />)}</div>
+            : <button type="button" onClick={() => setDurasiManual(true)} className="mt-1 min-h-[40px] text-sm font-semibold text-app-accent-hover hover:underline">Isi durasi (opsional)</button>)}
+        </div>
+      )}
+
+      <section aria-label="Latihan">
+        <Judul jumlah={selectedIds.length}>Latihan</Judul>
+        <div className="space-y-2">
+          {autoProgram && (
+            <AutoProgramPanel
+              phaseLabel={autoProgram.phaseLabel}
+              items={autoProgram.items}
+              records={autoProgram.records}
+              clinicalRows={autoProgram.clinicalRows}
+              busy={programBusy}
+              onApply={(items) => applyProgram(items, true)}
             />
-          );
-        })}
-        {merged.cautions.map((c) => (
-          <p key={c.label} className="rounded-app-sm bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            <span className="font-semibold">Perhatian{merged.cautions.length > 1 ? ` (${c.label})` : ''}:</span> {c.text}
-          </p>
-        ))}
-      </PlanCard>
+          )}
+          {simpleMode && (
+            <ExerciseProgramBar
+              programs={programs}
+              previousProgram={previousProgram}
+              phaseProgram={phaseProgram}
+              selectedIds={selectedIds}
+              onApply={applyProgram}
+              onSave={saveProgram}
+              onDelete={deleteProgram}
+              busy={programBusy}
+            />
+          )}
+          <ul className="m-0 list-none p-0">
+            {daftarTampil('exercises', selectedIds).map((id) => {
+              const ex = catalog.exercises[id];
+              const on = !!data.exercises[id];
+              if (!ex) return on ? <li key={id} className="flex min-h-[44px] items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Memuat latihan</li> : null;
+              const freq = data.exFreq?.[id] || defaultFreq || DEFAULT_FREQ;
+              return (
+                <BarisLatihan
+                  key={id}
+                  nama={ex.n}
+                  ket={[(on && data.exDose[id]) || ex.d, on && (data.exFreq?.[id] || defaultFreq) && freqLabel(freq)].filter(Boolean).join(' · ')}
+                  tanda={on && doneLogs[id] ? <span className="mt-1 block"><DoneTag log={doneLogs[id]} today={todayIso} /></span> : null}
+                  aktif={on}
+                  onKetuk={() => (on ? removeExercise(id) : addExercise(id))}
+                  buka={aturId === id}
+                  onBuka={() => { setAturId(aturId === id ? null : id); setFreqFor(null); }}
+                >
+                  <div className="space-y-3">
+                    <label className="block text-sm font-medium">Dosis
+                      <input type="text" value={data.exDose[id] || ''} onChange={(e) => setExDose(id, e.target.value)} placeholder={ex.d || 'Mis. 3 x 10'} aria-label={`Dosis ${ex.n}`} className="sd-input mt-1 font-normal" />
+                    </label>
+                    {simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
+                    <TypePicker name={ex.n} value={typeOf(id)} onChange={(t) => setExType(id, t)} />
+                    <div className="sd-plan-grid">
+                      <button type="button" data-noscale="" onClick={() => setFreqFor(freqFor === id ? null : id)} aria-expanded={freqFor === id} aria-label={`Jadwal ${ex.n}: ${freqLabel(freq)}`} className="sd-opt gap-1.5"><CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />{freqLabel(freq)}</button>
+                      {typeOf(id) === 'isometric' && <button type="button" data-noscale="" onClick={() => setTimerFor({ id, name: ex.n })} className="sd-opt gap-1.5"><Timer className="h-4 w-4 shrink-0" aria-hidden="true" />{data.exTimer?.[id] ? 'Timer diatur' : 'Atur timer'}</button>}
+                      {showVideo && videoIds.has(id) && <button type="button" data-noscale="" onClick={() => openPreview(id, ex.n)} className="sd-opt gap-1.5"><Film className="h-4 w-4 shrink-0" aria-hidden="true" />Lihat video</button>}
+                      {ownClinicId && <button type="button" data-noscale="" onClick={() => setClinicVideo({ id, name: ex.n })} className="sd-opt gap-1.5"><Upload className="h-4 w-4 shrink-0" aria-hidden="true" />{ownVideoIds.has(id) ? 'Video klinik' : 'Unggah video'}</button>}
+                    </div>
+                    {freqFor === id && (
+                      <div className="max-w-md space-y-3">
+                        <ExerciseFreqPicker name={ex.n} value={freq} onChange={(f) => setExFreq(id, f)} />
+                        {defaultFreq && data.exFreq?.[id] && (
+                          <Button type="button" variant="outline" size="sm" className="h-10" onClick={() => setExFreq(id, null)}>Ikuti jadwal utama</Button>
+                        )}
+                      </div>
+                    )}
+                    <ExerciseDetail ex={ex} />
+                  </div>
+                </BarisLatihan>
+              );
+            })}
+            {loading && selectedIds.every((id) => catalog.exercises[id]) && adaSaran.length > 0 && !daftarTampil('exercises', selectedIds).some((id) => catalog.exercises[id]) && (
+              <li className="flex min-h-[44px] items-center gap-2 text-sm text-slate-600"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Memuat latihan</li>
+            )}
+          </ul>
+          <div className="grid gap-2">
+            <Lainnya label={latihanLainLabel} judul={latihanLainLabel} jumlah={selectedIds.length} open={openPicker === 'exercise'} onToggle={() => togglePicker('exercise')}>{latihanLain}</Lainnya>
+          </div>
+          {merged.cautions.map((c) => (
+            <p key={c.label} className="rounded-app-sm bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <span className="font-semibold">Perhatian{merged.cautions.length > 1 ? ` (${c.label})` : ''}:</span> {c.text}
+            </p>
+          ))}
+        </div>
+      </section>
 
       <ExerciseTimerConfigDialog exercise={timerFor} dose={timerFor ? data.exDose[timerFor.id] : ''} value={timerFor ? data.exTimer?.[timerFor.id] : null}
         onSave={(cfg) => { setExTimer(timerFor.id, cfg); setTimerFor(null); }} onClose={() => setTimerFor(null)} />
@@ -841,18 +803,20 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       </Dialog>
 
       {goalsEnabled && (
-        <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} onChange={(goals) => emit({ ...data, goals })} />
+        <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} tandai={tandai} onChange={(goals) => emit({ ...data, goals })} />
       )}
 
-      {showNotes && <section className="rounded-app-lg border border-slate-200 bg-white px-4 py-3">
-        <h4 className="mb-2 text-sm font-semibold text-slate-800">Catatan tambahan</h4>
-        <Textarea aria-label="Edukasi dan rencana"
-          placeholder="Edukasi, home program, target, frekuensi kunjungan..."
-          className="min-h-[80px] resize-none rounded-app border-slate-200 bg-slate-50/80 focus:bg-white"
-          value={data.notes}
-          onChange={(e) => emit({ ...data, notes: e.target.value })}
-        />
-      </section>}
+      {showNotes && (data.notes || bukaCatatan ? (
+        <section aria-label="Catatan">
+          <Judul>Catatan</Judul>
+          <Textarea aria-label="Catatan Plan" autoFocus={bukaCatatan && !data.notes} placeholder="Mis. edukasi, frekuensi kunjungan"
+            className="min-h-[80px] resize-none rounded-[11px] border-[#b7c6d6] bg-white text-base"
+            value={data.notes}
+            onChange={(e) => { setBukaCatatan(true); emit({ ...data, notes: e.target.value }); }}
+          />
+        </section>
+      ) : <TombolLain className="w-full" onClick={() => setBukaCatatan(true)}>Catatan</TombolLain>)}
+    </div>
     </div>
   );
 };

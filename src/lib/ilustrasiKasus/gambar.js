@@ -1,7 +1,7 @@
 // Ilustrasi diagnosa di PDF pasien: satu gambar per diagnosa, bagian yang bermasalah berwarna merah.
 // Gambar di public/ilustrasi-diagnosa/<nama>.jpg (dibuat dengan AI). Rincian: docs/LAPORAN_TERAPI.md.
 // 'nama diagnosa (huruf kecil)' atau '<diagnosa> <id bagian>': [nama gambar, bagian yang berwarna merah].
-// Diagnosa umum tanpa bagian tubuh (strain, contusion, myalgia, ...) sengaja tidak ada, supaya pasien tidak melihat bagian yang salah.
+// Diagnosa umum tanpa bagian tubuh (strain, contusion, myalgia, ... tanpa pilihan bagian) sengaja tidak ada, supaya pasien tidak melihat bagian yang salah.
 export const GAMBAR_DIAGNOSA = {
   'knee osteoarthritis': ['knee-osteoarthritis', 'tulang rawan sendi lutut yang menipis'],
   'stroke with hemiparesis': ['stroke-with-hemiparesis', 'area otak yang terganggu'],
@@ -343,6 +343,37 @@ export const GAMBAR_DIAGNOSA = {
   'osgood-schlatter disease': ['osgood-schlatter', 'tonjolan tulang kering di bawah tempurung lutut yang meradang'],
   'mcl/lcl sprain': ['ligamen-samping-lutut', 'ligamen sisi dalam dan sisi luar lutut, tempat cedera bisa terjadi'],
   'post op atfl repair': ['operasi-atfl', 'ligamen sisi luar pergelangan kaki yang diperbaiki'],
+  'strain leher-pundak': ['strain-trapezius', 'otot leher dan pundak yang cedera'],
+  'strain bahu': ['otot-bahu', 'otot bahu yang cedera'],
+  'strain lengan-atas': ['strain-biceps', 'otot lengan atas yang cedera'],
+  'strain lengan-bawah': ['strain-brachioradialis', 'otot lengan bawah yang cedera'],
+  'strain dada': ['otot-dada', 'otot dada yang cedera'],
+  'strain punggung-atas': ['rhomboid-strain', 'otot punggung atas yang cedera'],
+  'strain punggung-bawah': ['lumbosacral-strain', 'otot punggung bawah yang cedera'],
+  'strain bokong': ['otot-bokong', 'otot bokong yang cedera'],
+  'strain paha-depan': ['quadriceps-strain', 'otot paha depan yang cedera'],
+  'strain paha-belakang': ['hamstring-strain', 'otot paha belakang yang cedera'],
+  'strain paha-dalam': ['groin-strain', 'otot paha dalam yang cedera'],
+  'strain betis': ['strain-gastroc', 'otot betis yang cedera'],
+  'strain telapak-kaki': ['otot-telapak-kaki', 'otot telapak kaki yang cedera'],
+  'contusion leher-pundak': ['strain-trapezius', 'otot leher dan pundak yang memar'],
+  'contusion bahu': ['otot-bahu', 'otot bahu yang memar'],
+  'contusion lengan-atas': ['otot-lengan-atas', 'otot lengan atas yang memar'],
+  'contusion lengan-bawah': ['otot-lengan-bawah', 'otot lengan bawah yang memar'],
+  'contusion dada': ['otot-dada', 'otot dada yang memar'],
+  'contusion punggung-atas': ['rhomboid-strain', 'otot punggung atas yang memar'],
+  'contusion punggung-bawah': ['otot-punggung-bawah', 'otot punggung bawah yang memar'],
+  'contusion bokong': ['otot-bokong', 'otot bokong yang memar'],
+  'contusion paha-depan': ['doms', 'otot paha depan yang memar'],
+  'contusion paha-belakang': ['otot-paha-belakang', 'otot paha belakang yang memar'],
+  'contusion paha-dalam': ['otot-paha-dalam', 'otot paha dalam yang memar'],
+  'contusion betis': ['otot-betis', 'otot betis yang memar'],
+  'contusion telapak-kaki': ['otot-telapak-kaki', 'otot telapak kaki yang memar'],
+  'contusion siku': ['kaku-siku', 'area siku yang memar'],
+  'contusion pergelangan-tangan': ['wrist-pain', 'area pergelangan tangan yang memar'],
+  'contusion lutut': ['knee-pain', 'area lutut yang memar'],
+  'contusion tulang-kering': ['shin-splint', 'area tulang kering yang memar'],
+  'contusion pergelangan-kaki': ['kaku-pergelangan-kaki', 'area pergelangan kaki yang memar'],
 };
 
 // Penulisan lain untuk diagnosa yang sama.
