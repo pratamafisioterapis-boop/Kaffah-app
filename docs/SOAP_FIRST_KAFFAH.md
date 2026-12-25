@@ -22,3 +22,7 @@ Tabel: `soap_first_settings`, `clinic_service_prices`, `soap_overrides`, `soap_r
 Kolom baru: `daily_recaps` (soap_completed_at, invoice_created_at, special_type, free_reason, xtratime, incentive_zero_manual*, soap_reminder*_at, soap_first_applied), `appointments.homecare_time_type`, `operational_options.price`.
 Trigger: `ab_soap_first_prepare`, `bz_soap_first_final` (urutan penting: sebelum trigger fee bank), `trg_soap_first_free_notify` (daily_recaps); `aa_soap_first_mr_guard`, `trg_soap_first_mr_touch` (medical_records); `aa_soap_first_package_guard` (package_tracking).
 Migrasi tidak memakai DROP.
+
+## Resume medis dari SOAP
+
+Tombol "Ambil dari SOAP" di Dokumen Klinis mengisi anamnesa, pemeriksaan fisik, diagnosa, dan program terapi dari SOAP keluhan yang sedang berjalan sampai tanggal resume (`src/lib/resumeDariSoap.js`). Hasilnya bisa diedit, isian yang sudah ada tidak ditimpa tanpa konfirmasi, dan cara manual tetap ada. Rekomendasi jumlah kunjungan tidak diisi karena tidak tercatat di SOAP. Uji: `node scripts/test-resume-soap.mjs`.
