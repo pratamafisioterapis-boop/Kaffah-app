@@ -24,7 +24,8 @@ import { id as idLocale } from 'date-fns/locale';
 import { safeQuery } from '@/lib/supabaseErrorHandler';
 import { markIncentiveFlags } from '@/lib/soapFirst';
 import { formatPatientNameForClinic } from '@/utils/patientName';
-import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
+import { DIAGNOSA_DIGANTI, kunciDiagnosa } from '@/lib/bagianDiagnosa';
 import { clinicShifted, clinicWallToDate, getClinicTimezone } from '@/lib/clinicTime';
 
 // Supabase/PostgREST caps unbounded selects at a server-side max row count
@@ -1320,6 +1321,7 @@ export const getDiagnosisOptions = async () => {
     ...result,
     data: result.data.map(o => ({
       ...o,
+      ...(usage.clinicId === KAFFAH_CLINIC_ID && { diganti: DIAGNOSA_DIGANTI[kunciDiagnosa(o.label)] }),
       usage: (usage.ids[o.id] || 0) + (usage.labels[String(o.label || '').trim().toLowerCase()] || 0),
     })),
   };

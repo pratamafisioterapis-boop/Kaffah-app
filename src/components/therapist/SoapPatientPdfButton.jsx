@@ -87,9 +87,15 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
-        import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus(diagnoses)).catch(() => ({})),
+        import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus([...diagnoses, ...labelPencarian(diagnoses, rec.diagnosis_region)])).catch(() => ({})),
         loadLogo(),
       ]);
+
+      // Kunci gambar mengikuti nama diagnosa di PDF, yang bisa menyebut bagian tubuh.
+      const gambar = Object.fromEntries(diagnoses.map((d) => [
+        labelDenganBagian(d, rec.diagnosis_region).trim().toLowerCase(),
+        [...labelPencarian([d], rec.diagnosis_region), d].map((k) => illustrations[k.trim().toLowerCase()]).find(Boolean),
+      ]));
 
       const { blob, fileName } = generateSoapPatientPDF({
         patient: patientRow || { full_name: 'Pasien' },
@@ -102,7 +108,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         education: education || {},
         // Penjelasannya umum untuk semua bagian tubuh; kuncinya mengikuti nama diagnosa yang menyebut bagiannya.
         caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganBagian(k, rec.diagnosis_region), v])),
-        illustrations,
+        illustrations: gambar,
         logo,
       });
 

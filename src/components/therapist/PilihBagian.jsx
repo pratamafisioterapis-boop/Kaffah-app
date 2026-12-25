@@ -1,17 +1,17 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SISI } from '@/lib/bagianDiagnosa';
+import { namaTombol, SISI } from '@/lib/bagianDiagnosa';
 
 const besar = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Sendi atau area otot untuk diagnosa yang tidak menyebutnya. info: dari infoBagian; value: [{ bagian, sisi }]. */
+/** Sendi, area otot, atau tulang untuk diagnosa yang tidak menyebutnya. info: dari infoBagian; value: [{ bagian, sisi }]. */
 const PilihBagian = ({ id, info, value, onChange, disabled = false, beda = [], className = '' }) => {
   const toggle = (id) => onChange(value.some((x) => x.bagian === id)
     ? value.filter((x) => x.bagian !== id)
     : info.daftar.filter((s) => s.id === id || value.some((x) => x.bagian === s.id)).map((s) => value.find((x) => x.bagian === s.id) || { bagian: s.id, sisi: null }));
   const setSisi = (id, sisi) => onChange(value.map((x) => (x.bagian === id ? { ...x, sisi } : x)));
-  const berSisi = value.map((x) => ({ ...x, ket: info.daftar.find((s) => s.id === x.bagian) })).filter((x) => !x.ket.tengah);
+  const berSisi = value.map((x) => ({ ...x, ket: info.daftar.find((s) => s.id === x.bagian) })).filter((x) => !info.sisiOperasi && !x.ket.tengah).map((x) => ({ ...x, tombol: namaTombol(info.jenis, x.ket) }));
 
   return (
     <div id={id} className={cn('scroll-mt-16 border-b bg-white', className)}>
@@ -30,7 +30,7 @@ const PilihBagian = ({ id, info, value, onChange, disabled = false, beda = [], c
               onClick={() => toggle(s.id)}
               className={cn('min-h-[40px] rounded-full border px-4 text-sm font-semibold disabled:opacity-60', on ? 'border-app-accent bg-app-soft text-app-accent' : 'border-[#D5E1E2] bg-white text-slate-700')}
             >
-              {besar(s.nama)}
+              {besar(namaTombol(info.jenis, s))}
             </button>
           );
         })}
@@ -39,8 +39,8 @@ const PilihBagian = ({ id, info, value, onChange, disabled = false, beda = [], c
         <div className="mt-4 space-y-2">
           {berSisi.map((x) => (
             <div key={x.bagian} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="w-full text-sm font-semibold text-slate-700 sm:w-40">Sisi {x.ket.nama}</span>
-              <div role="group" aria-label={`Sisi ${x.ket.nama}`} className="flex w-full max-w-sm overflow-hidden rounded-[10px] border border-[#D5E1E2] sm:w-auto sm:flex-1">
+              <span className="w-full text-sm font-semibold text-slate-700 sm:w-40">Sisi {x.tombol}</span>
+              <div role="group" aria-label={`Sisi ${x.tombol}`} className="flex w-full max-w-sm overflow-hidden rounded-[10px] border border-[#D5E1E2] sm:w-auto sm:flex-1">
                 {SISI.map(([key, label], i) => (
                   <button
                     key={key}
