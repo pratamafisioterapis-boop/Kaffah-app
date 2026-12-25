@@ -14,6 +14,12 @@ export const cleanFreq = (f) => {
 
 export const sameFreq = (a, b) => JSON.stringify(cleanFreq(a)) === JSON.stringify(cleanFreq(b));
 
+// Jadwal bawaan perpustakaan (plan_exercises.default_freq) untuk latihan yang BARU dipilih; jadwal yang sudah diatur tidak ditimpa.
+export const denganJadwal = (exFreq, id, bawaan) => {
+  const f = !exFreq?.[id] && cleanFreq(bawaan);
+  return f ? { ...(exFreq || {}), [id]: f } : (exFreq || {});
+};
+
 // "3× seminggu", "Sen, Rab, Jum · 2× sehari", "Setiap hari". Kosong bila belum diatur.
 export const freqLabel = (f) => {
   const c = cleanFreq(f);
