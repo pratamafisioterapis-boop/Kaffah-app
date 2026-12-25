@@ -93,30 +93,7 @@ export function timeOfDayOf(hhmm: string): TimeOfDay {
   return "malam";
 }
 
-/**
- * Pesan jadwal kosong dengan format yang sama dengan tombol salin di aplikasi:
- * terapis diurutkan berdasarkan jam kosong paling awal (seri: urutan terapis di aplikasi), nama terapis tebal (*...*), tiap jam
- * diawali 🕒, ditutup tanda tangan klinik.
- */
-export function formatScheduleMessage(
-  date: string,
-  blocks: { name: string; times: string[]; rank?: number }[],
-  period?: TimeOfDay,
-): string {
-  const [y, m, d] = date.split("-").map(Number);
-  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const head = `Berikut jadwal yang tersedia untuk hari ${HARI[dow]}, ${d} ${BULAN[m - 1]} ${y}${period ? ` (${period})` : ""}:`;
-  const body = [...blocks]
-    .map((b) => ({ ...b, times: [...b.times].sort() }))
-    .filter((b) => b.times.length)
-    // Jam kosong paling awal dulu; bila sama, ikuti urutan terapis di aplikasi (rank).
-    .sort((a, b) => a.times[0].localeCompare(b.times[0]) || (a.rank ?? 0) - (b.rank ?? 0))
-    .map((b) => `*${b.name}*\n${b.times.map((t) => `🕒 ${t}`).join("\n")}`)
-    .join("\n\n");
-  return `${head}\n\n${body}\n\n\nKaffah Physiotherapy`;
-}
-
-/** Nama pendek terapis ("Fisio Prasetyo") dari nama lengkap bergelar; null bila tidak dikenali. */
+/** Nama pendek terapis Kaffah ("Prasetyo") dari nama lengkap bergelar; null bila tidak dikenali. */
 function shortTherapistName(full: string): string | null {
   const n = (full || "").toLowerCase();
   if (n.includes("nurfadilah") || /\bdila\b/.test(n)) return "Dila";
@@ -127,44 +104,65 @@ function shortTherapistName(full: string): string | null {
   return null;
 }
 
+/** Nama terapis di daftar jadwal: "Fisio Prasetyo"; terapis klinik lain = namanya tanpa gelar. */
+function scheduleTherapistName(full: string): string {
+  const short = shortTherapistName(full);
+  return short ? `Fisio ${short}` : String(full || "").split(",")[0].trim();
+}
+
+type ScheduleBlock = { name: string; times: string[]; rank?: number };
+
+/** Terapis dengan jam kosong paling awal dulu; bila sama, ikuti urutan terapis di aplikasi (rank). */
+function sortedBlocks(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  return blocks
+    .map((b) => ({ ...b, times: [...b.times].sort() }))
+    .filter((b) => b.times.length)
+    .sort((a, b) => a.times[0].localeCompare(b.times[0]) || (a.rank ?? 0) - (b.rank ?? 0));
+}
+
+/** ["09:00", "10:30"] -> "09.00  |  10.30" */
+const timesLine = (times: string[]) => times.map((t) => t.replace(":", ".")).join("  |  ");
+
 /**
- * Pesan jadwal kosong untuk BEBERAPA hari sekaligus (satu pesan, bukan tempelan pesan per hari):
- * judul dan tanda tangan sekali, tanggal tebal urut kronologis, jam satu baris dipisah " · ".
- * Satu terapis di semua hari -> namanya masuk judul ("Fisio Prasetyo") dan tidak diulang per hari.
- * Satu hari saja -> sama persis dengan formatScheduleMessage.
+ * Daftar jadwal kosong SATU hari untuk balasan WhatsApp (pilihan owner 25 Des 2026):
+ * nama pendek terapis tebal, jamnya satu baris dipisah "|", satu baris kosong antar terapis.
+ * Hanya daftarnya: kalimat pembuka (termasuk hari/tanggal), penutup, dan sapaan ditulis AI sesuai isi chat.
+ * Tombol salin jadwal di aplikasi memakai format sendiri (src/lib/scheduleTemplateService.js).
  */
-export function formatMultiDayScheduleMessage(
-  days: { date: string; blocks: { name: string; times: string[]; rank?: number }[] }[],
-  period?: TimeOfDay,
-): string {
-  const ds = [...days]
-    .map((d) => ({
-      date: d.date,
-      blocks: d.blocks
-        .map((b) => ({ ...b, times: [...b.times].sort() }))
-        .filter((b) => b.times.length)
-        .sort((a, b) => a.times[0].localeCompare(b.times[0]) || (a.rank ?? 0) - (b.rank ?? 0)),
-    }))
+export function formatScheduleList(blocks: ScheduleBlock[]): string {
+  return sortedBlocks(blocks)
+    .map((b) => `*${scheduleTherapistName(b.name)}*\n${timesLine(b.times)}`)
+    .join("\n\n");
+}
+
+/**
+ * Daftar jadwal kosong BEBERAPA hari (satu pesan): tanggal di atas tiap kelompok, urut kronologis.
+ * Tanggal huruf besar supaya beda dari nama terapis. Satu terapis di semua hari -> namanya tidak diulang (disebut AI di pembuka).
+ * Satu hari saja -> sama dengan formatScheduleList.
+ */
+export function formatMultiDayScheduleList(days: { date: string; blocks: ScheduleBlock[] }[]): string {
+  const ds = days
+    .map((d) => ({ date: d.date, blocks: sortedBlocks(d.blocks) }))
     .filter((d) => d.blocks.length)
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (ds.length === 1) return formatScheduleMessage(ds[0].date, ds[0].blocks, period);
-
-  const names = new Set(ds.flatMap((d) => d.blocks.map((b) => b.name)));
-  const solo = names.size === 1 ? shortTherapistName([...names][0]) : null;
-  const head = `Berikut jadwal${solo ? ` Fisio ${solo}` : ""} yang tersedia${period ? ` (${period})` : ""}:`;
-  const body = ds
+  if (ds.length === 1) return formatScheduleList(ds[0].blocks);
+  const solo = new Set(ds.flatMap((d) => d.blocks.map((b) => b.name))).size === 1;
+  return ds
     .map((d) => {
       const [y, m, dd] = d.date.split("-").map(Number);
       const dow = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
-      const title = `*${HARI[dow]}, ${dd} ${BULAN[m - 1]} ${y}*`;
-      const lines = d.blocks.map((b) => {
-        const times = `🕒 ${b.times.join(" · ")}`;
-        return solo ? times : `${b.name}\n${times}`;
-      });
-      return `${title}\n${lines.join("\n")}`;
+      const title = `*${`${HARI[dow]}, ${dd} ${BULAN[m - 1]}`.toUpperCase()}*`;
+      return solo ? `${title}\n${timesLine(d.blocks[0].times)}` : `${title}\n\n${formatScheduleList(d.blocks)}`;
     })
     .join("\n\n");
-  return `${head}\n\n${body}\n\n\nKaffah Physiotherapy`;
+}
+
+/**
+ * Model kadang menulis panggilan alat sebagai TEKS ("<invoke name=...>") alih-alih memanggil alatnya. Teks itu tidak
+ * boleh sampai ke pasien dan bukan balasan; agen diminta mengulang (kasus uji 25 Des 2026: pasien tidak dibalas).
+ */
+export function isToolCallText(text: string | null | undefined): boolean {
+  return /<\/?(?:[a-z]+:)?(?:invoke|function_calls|tool_use)\b/i.test(String(text || ""));
 }
 
 /** 62812… → varian penulisan yang mungkin tersimpan di tabel pasien. */

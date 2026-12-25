@@ -71,11 +71,20 @@ const OFFER_STRONG_RE = /\bslot\b|\btersedia\b|\bmasih\s+kosong\b|\byang\s+masih
 // Satu jam saja baru tawaran bila ditanyakan: "Jam 12.00 bisa kak?", "cocok jam 12?", "pilih yang mana".
 const OFFER_ASK_RE = /\bbisa\s+(kak|ka|bu|pak|ibu|bapak|mba|mas|ya)?\s*\?|\bberkenan\b|\bcocok\b|\bpilih\w*|\bmau\s+(yang|jam)\b/i;
 
+/** Pesan klinik memuat daftar jadwal kosong: baris berisi jam saja di bawah judul tebal ("*Fisio Adi*\n10.30  |  15.00"),
+ *  atau format lama dengan 🕒 (masih ada di chat yang berjalan). */
+export function hasScheduleList(body: string | null | undefined): boolean {
+  return /🕒|^\s*\*[^*\n]+\*\s*\n\s*\d{1,2}[.:]\d{2}(?:\s*\|\s*\d{1,2}[.:]\d{2})*\s*$/mu.test(String(body || ""));
+}
+
 /** Apakah isi pesan klinik ini berupa tawaran jadwal (bukan konfirmasi jadwal yang sudah dibuat)?
  *  Tawaran = daftar dua jam atau lebih, atau kata slot/tersedia/masih kosong, atau satu jam yang ditanyakan. */
 export function isScheduleOffer(body: string | null | undefined): boolean {
   const s = String(body || "").trim();
-  if (!s || !SCHEDULE_RE.test(s) || CONFIRM_RE.test(s) || NOT_OFFER_RE.test(s)) return false;
+  if (!s || !SCHEDULE_RE.test(s) || CONFIRM_RE.test(s)) return false;
+  // Daftar jadwal tetap tawaran walau pembukanya menyebut jam tutup ("31 Desember kami tutup jam 19.00, yang kosong ...").
+  if (hasScheduleList(s)) return true;
+  if (NOT_OFFER_RE.test(s)) return false;
   const times = s.match(/\b\d{1,2}[.:]\d{2}\b/g)?.length ?? 0;
   if (OFFER_STRONG_RE.test(s)) return true;
   if (times >= 2) return true;
