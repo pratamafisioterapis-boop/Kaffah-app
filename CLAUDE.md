@@ -101,8 +101,17 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Nyeri hari ini di SOAP (NPRS/NRS)
 
-- Satu tempat isi: tombol 0-10 di Subjective, kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
+- Satu tempat isi: tombol 0-10 di Subjective, layar Sesi lanjutan atau kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
 - Satu tempat simpan: Objective, lewat `tulisNyeri` / `bacaNyeri` (`src/lib/nyeriSoap.js`). Portal pasien (`portal_extract_nprs`), goal, dan aturan wajib NPRS membacanya dari sana. Fitur yang menimpa Objective memakai `pisahTetap` di `MedicalRecordForm.jsx`.
+
+## Sesi lanjutan di SOAP (diagnosa sama)
+
+- Klinik Kaffah, bukan pasca operasi: terapis mengisi `SesiLanjutan.jsx`; form S/O/A/P lama ada di balik "Lihat SOAP lengkap". Klinik lain dan pasca operasi tetap memakai kartu Lanjutan kilat.
+- S dan O mulai kosong dan hanya berisi keadaan hari ini. Nilai sesi lalu hanya pembanding, dibaca dari SOAP satu rangkaian diagnosa (`keadaanLalu`, `src/lib/temuanSoap.js`). Jangan menyalin Objective lama ke sini.
+- Temuan satu baris `- Label : nilai (sebelumnya ...)`, bentuk yang sama dengan hasil template. Selalu lewat `bacaTemuan` / `tulisTemuan` supaya terbaca lagi di sesi berikutnya.
+- Ukuran lingkar wajib punya tujuan ukur (bengkak atau atrofi); tujuan itu yang menentukan naik atau turun berarti membaik. Beda di bawah 1 cm dianggap tetap.
+- Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
+- Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
 
