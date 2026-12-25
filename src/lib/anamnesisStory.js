@@ -23,6 +23,16 @@ const MONTHS = 'januari|februari|maret|april|mei|juni|juli|agustus|september|okt
 const REDUP = 'pegal|ngilu|linu|kaku|kram|sakit|nyeri|kebas|lemas|kesemutan|bengkak';
 
 const REPLACEMENTS = [
+  // Ralat langsung: "kanan eh kiri", "dua eh tiga minggu". Yang terakhir disebut yang berlaku.
+  [/\b(?:kanan|kiri) (?:e+h+|eh salah|salah)(?: maaf| bukan| maksud(?:nya|ku)?| yang)* (kanan|kiri)\b/g, '$1'],
+  [new RegExp(`\\b(?:${NUM_ALT}|\\d{1,3}) (?:e+h+)(?: maaf| bukan| maksudnya)* (?=(?:${NUM_ALT}|\\d{1,3})\\b)`, 'g'), ''],
+  // "lima belas", "dua puluh lima"
+  [new RegExp(`\\b(${NUM_ALT}) belas\\b`, 'g'), (_, a) => String(10 + NUM_WORDS[a])],
+  [new RegExp(`\\b(${NUM_ALT}) puluh(?: (${NUM_ALT}))?\\b`, 'g'), (_, a, b) => String(NUM_WORDS[a] * 10 + (b ? NUM_WORDS[b] : 0))],
+  [/\b(?:be)?gitu[- ](?:be)?gitu (?:aja|saja)\b/g, 'sama saja'],
+  [/\bbisa (?:tapi|tetapi|cuma) (?:masih )?(?=(?:sakit|nyeri|susah)\b)/g, ''], [/\b(sudah|sudah mulai) berani\b/g, '$1 bisa'],
+  [/\blawas\b/g, 'lama'], [/\bulun\b/g, 'saya'], [/\b(?:pian|sampeyan|sampean|panjenengan)\b/g, 'pak'], [/\s+kah\b/g, '?'],
+  [/\b(?:aduh|waduh|wah|oalah|duh)\b/g, ' '], [/\bmakasih\b/g, 'terima kasih'], [/\bmasih (?=(?:nyut|cenut|cekot|senut))/g, 'masih sakit '], [/\btidak ada semua(?:nya)?(?= \S)/g, 'tidak ada\n'], [/\btidak ada semua(?:nya)?\b/g, 'tidak ada'], [/\b(?:muka|wajah)(nya)?\b/g, 'wajah$1'],
   [/\b(?:e+h+|em+|hm+|anu|apa ya namanya|apa namanya|gitu(?: ya| lho| loh)?|sih|deh|dong|lho|loh|nih|tuh|kok|nah|oke|ok|gini)\b/g, ' '],
   [/\b(?:ngg?ak|engg?ak|kagak|gak|ga|ndak|mboten|tak)\b/g, 'tidak'],
   [/\b(?:kada|tdk)\b/g, 'tidak'],
@@ -43,7 +53,7 @@ const REPLACEMENTS = [
   [/\bkemana\b/g, 'ke mana'],
   [/\b(?:banget|bgt)\b/g, 'sekali'],
   [/\b(?:pengen|kepengen|kepingin|pingin|pengin)\b/g, 'ingin'],
-  [/\bcuman\b/g, 'cuma'],
+  [/\bcuman\b/g, 'cuma'], [/\bdikit\b/g, 'sedikit'], [/\b(di\w{3,})in(nya)?\b/g, (m, a, b) => (/^(?:diapa|dikerja|dilaku|dipakai|digerak|dilurus)$/.test(a) ? `${a === 'dilaku' ? 'dilakukan' : `${a}kan`}${b || ''}` : m)],
   [/\btrus\b/g, 'terus'],
   [/\babis\b/g, 'habis'],
   [/\b(?:sampe|nyampe)\b/g, 'sampai'],
@@ -63,10 +73,11 @@ const REPLACEMENTS = [
   [/\b(?:gringgingen|gringgingan|semutan|kesemuten)\b/g, 'kesemutan'],
   [/\b(?:njarem|kemeng|kemang)\b/g, 'pegal'],
   [/\bjari jari\b/g, 'jari-jari'],
+  [/\b(?:semingguan|sebulanan|setahunan)\b/g, (m) => m.replace(/an$/, '')],
   [/\bseminggu\b(?!\s+(?:sekali|(?:\d+|satu|dua|tiga|empat|lima|enam|tujuh) ?(?:kali|x)))/g, (m, off, str) => (/(?:kali|x)\s*$/.test(str.slice(0, off)) ? m : '1 minggu')],
   [/\bsebulan\b(?!\s+(?:sekali|(?:\d+|satu|dua|tiga|empat|lima|enam|tujuh) ?(?:kali|x)))/g, (m, off, str) => (/(?:kali|x)\s*$/.test(str.slice(0, off)) ? m : '1 bulan')],
   [/\bsetahun\b(?!\s+(?:sekali|(?:\d+|satu|dua|tiga|empat|lima|enam|tujuh) ?(?:kali|x)))/g, (m, off, str) => (/(?:kali|x)\s*$/.test(str.slice(0, off)) ? m : '1 tahun')],
-  [/\bsetengah tahun\b/g, '6 bulan'],
+  [/\bsetengah tahun(?:an)?\b/g, '6 bulan'],
   [new RegExp(`\\b(${NUM_ALT})(?=\\s+(?:sampai\\s+\\S+\\s+)?(?:${UNIT})(?:an)?\\b)`, 'g'), (_, w) => String(NUM_WORDS[w])],
   [new RegExp(`\\b(\\d{1,3})\\s*(?:sampai|-)\\s*(${NUM_ALT})(?=\\s+(?:${UNIT}))`, 'g'), (_, a, w) => `${a} sampai ${NUM_WORDS[w]}`],
   [new RegExp(`\\b(\\d{1,3})\\s*-\\s*(\\d{1,3})(?=\\s+(?:${UNIT}))`, 'g'), '$1 sampai $2'],
@@ -74,6 +85,9 @@ const REPLACEMENTS = [
   [/\b(?:beberapa|berapa) (hari|minggu|bulan|tahun)an\b/g, 'beberapa $1'],
   // "nyerinya cuma 3": pembatas angka, bukan awal kalimat baru.
   [new RegExp(`\\b(?:cuma|hanya|tinggal|paling)\\s+(?=(?:\\d|(?:${NUM_ALT})\\b))`, 'g'), ''],
+  // "pegal terus" di ujung ucapan berarti menetap, bukan kata sambung.
+  [/\b(sakit|nyeri|pegal|ngilu|linu|kaku|kesemutan|pusing|kebas|kram|bengkak|bunyi)(nya)? terus(?= (?:sama|dan|di|kalau)\b|$)/g, '$1$2 terus-menerus'],
+  [/\b(berdiri|duduk|jalan) terus(?=$| (?:di|kalau)\b)/g, '$1'],
   [/\s+/g, ' '],
 ];
 
@@ -104,8 +118,8 @@ const PARTS = [
   'punggung bawah', 'punggung atas', 'punggung tengah', 'pinggang bawah', 'pinggang', 'tulang ekor', 'tulang belikat', 'belikat',
   'leher belakang', 'leher', 'tengkuk', 'lengan atas', 'lengan bawah', 'lengan', 'siku', 'pergelangan tangan',
   'telapak tangan', 'punggung tangan', 'jari-jari tangan', 'jari tangan', 'ibu jari', 'jempol tangan', 'jari-jari kaki', 'jari kaki', 'jempol kaki', 'jempol', 'jari-jari', 'jari telunjuk', 'jari tengah', 'jari manis', 'jari kelingking', 'kelingking', 'telunjuk', 'jari',
-  'pinggul', 'panggul', 'bokong', 'selangkangan', 'paha', 'lutut', 'betis', 'tulang kering', 'tempurung lutut', 'pergelangan kaki',
-  'tumit', 'ketiak', 'tulang rusuk', 'rusuk', 'tungkai', 'punggung kaki', 'telapak kaki', 'kaki', 'tangan', 'bahu', 'rahang', 'kepala', 'dada', 'punggung',
+  'pinggul', 'panggul', 'bokong', 'selangkangan', 'paha belakang', 'paha depan', 'paha dalam', 'paha luar', 'paha', 'lutut', 'betis', 'tulang kering', 'tempurung lutut', 'pergelangan kaki',
+  'tumit', 'ketiak', 'tulang rusuk', 'rusuk', 'tungkai', 'punggung kaki', 'telapak kaki', 'kaki', 'tangan', 'bahu', 'rahang', 'wajah', 'kepala', 'dada', 'punggung',
 ];
 
 // Aktivitas: [pola, bentuk baku]. Dipakai untuk pemberat, peringan, keterbatasan, dan pencetus.
@@ -123,22 +137,22 @@ const ACTIVITIES = [
   ['jongkok|nongkrong', 'jongkok'], ['sujud', 'sujud'], ['rukuk|ruku', 'rukuk'], ['(?:sholat|salat|shalat)', 'salat'],
   ['membungkuk|mbungkuk|nunduk|menunduk|bungkuk', 'membungkuk'], ['menoleh|noleh|nengok|menengok', 'menoleh'],
   ['(?:angkat|ngangkat|mengangkat|angkat-angkat)(?: (?:barang|beban|yang))? (?:berat|berat-berat)|angkat beban|angkat-angkat', 'mengangkat beban berat'],
-  ['(?:angkat|ngangkat|mengangkat) (galon|barang|anak|cucu|karung|kardus|lemari|kasur|ember|gelas|panci|koper|tas|belanjaan|motor|jemuran|tangan|lengan|kaki)', (m) => `mengangkat ${m}`],
+  ['(?:angkat|ngangkat|mengangkat) (galon|semen|beras|batu|kayu|air|meja|kursi|pasien|barang|anak|cucu|karung|kardus|lemari|kasur|ember|gelas|panci|koper|tas|belanjaan|motor|jemuran|tangan|lengan|kaki)(?: ke atas)?', (m) => `mengangkat ${m}`],
   ['(?:gendong|menggendong|nggendong)(?: (?:anak|cucu|bayi))?', 'menggendong anak'],
   ['(?:tidur )?miring (?:ke )?(kanan|kiri)', (m) => `berbaring miring ke ${m}`], ['tidur miring|miring', 'berbaring miring'],
   ['tidur telentang|tidur terlentang|telentang|terlentang', 'berbaring telentang'], ['tidur tengkurap|tengkurap', 'berbaring tengkurap'],
   ['rebahan|berbaring|baring|tiduran|baringan', 'berbaring'], ['tidur', 'tidur'],
   ['batuk', 'batuk'], ['bersin', 'bersin'], ['mengejan|ngeden', 'mengejan'],
-  ['lari|berlari|jogging|joging', 'berlari'], ['olahraga|olah raga', 'berolahraga'], ['(?:main |bermain )?futsal', 'bermain futsal'], ['(?:main |bermain )?(?:badminton|bulu ?tangkis)', 'bermain badminton'],
+  ['lari|berlari|jogging|joging|sprint', 'berlari'], ['smash', 'melakukan smash'], ['bicara|ngomong|berbicara', 'berbicara'], ['olahraga|olah raga', 'berolahraga'], ['(?:main |bermain )?futsal', 'bermain futsal'], ['(?:main |bermain )?(?:badminton|bulu ?tangkis)', 'bermain badminton'],
   ['sepak bola|main bola|bermain bola', 'bermain sepak bola'], ['nge-?gym|gym', 'latihan di gym'],
   ['nyetir|menyetir|mengemudi', 'menyetir'], ['(?:naik|bawa|mengendarai) motor|motoran', 'mengendarai motor'],
   ['bersepeda|sepedaan|(?:naik|main) sepeda', 'bersepeda'], ['(?:main |bermain )?padel', 'bermain padel'], ['(?:main |bermain )?tenn?is(?! meja)', 'bermain tenis'], ['(?:main |bermain )?basket', 'bermain basket'],
   ['(?:main |bermain )?vol[il]y?', 'bermain voli'], ['berenang|renang', 'berenang'], ['(?:latihan )?silat', 'silat'], ['(yoga|pilates)', (m) => m], ['squat', 'squat'], ['melompat|lompat|loncat', 'melompat'],
   ['(?:tidur )?(?:menindih|nindih|ketindihan|tertindih|ketindih)', 'berbaring menindih sisi yang sakit'],
   ['menjangkau|meraih|ngambil barang|mengambil barang', 'menjangkau atau mengambil barang'], ['berlutut', 'berlutut'], ['menengadah|mendongak|ndangak', 'menengadah'],
-  ['(?:pertama )?(?:kali )?(?:menapak|napak|menumpu|nginjak|menginjak)(?: lantai| tanah)?', 'menapak'], ['pindah posisi|ganti posisi|berpindah posisi|mengganti posisi', 'berganti posisi'],
+  ['(?:pertama )?(?:kali )?(?:menapak|napak|menumpu|nginjak|menginjak|diinjak|dipijak|napakin)(?: lantai| tanah)?', 'menapak'], ['pindah posisi|ganti posisi|berpindah posisi|mengganti posisi', 'berganti posisi'],
   ['diangkat|ngangkat(?=nya)', 'diangkat'], ['diputar|memutar|berputar|muter', 'diputar'], ['(?:pakai|memakai) (?:sepatu|sandal)', 'memakai sepatu'],
-  ['(?:membuka|buka|mbuka) (?:botol|toples|pintu)', 'membuka tutup botol atau pintu'], ['memeras|meras', 'memeras'], ['keramas', 'keramas'], ['setrika|menyetrika|nyetrika', 'menyetrika'],
+  ['cangkul|mencangkul|nyangkul|macul', 'mencangkul'], ['(?:balik|membalik|membalikkan|berbalik|muter) badan(?: di (?:kasur|ranjang|tempat tidur))?', 'berbalik badan di tempat tidur'], ['(?:membuka|buka|mbuka) (?:tutup )?(?:botol|toples|pintu)', 'membuka tutup botol atau pintu'], ['memeras|meras', 'memeras'], ['keramas', 'keramas'], ['setrika|menyetrika|nyetrika', 'menyetrika'],
   ['menguap', 'menguap'], ['mengunyah|ngunyah', 'mengunyah'], ['(?:bawa|membawa|nenteng) (?:tas|barang|beban)(?: berat)?', 'membawa beban'], ['perjalanan jauh', 'perjalanan jauh'],
   ['ditekuk|menekuk|nekuk', 'ditekuk'], ['diluruskan|dilurusin|meluruskan', 'diluruskan'], ['digerakkan|digerakin|digerakan|gerak|bergerak', 'digerakkan'],
   ['ditekan|dipencet', 'ditekan'], ['kecapekan|kecapean|kelelahan|capek|capai', 'kelelahan'],
@@ -155,18 +169,18 @@ const ACTIVITIES = [
 ];
 
 const TREATMENTS = [
-  ['dipijat|dipijet|pijat|pijet|diurut|urut', 'pijat'],
+  ['ditarik (?:jari|kaki|tangan)(?:nya)?', 'peregangan'], ['dipijat|dipijet|pijat|pijet|diurut|urut', 'pijat'],
   ['minum obat|obat anti ?nyeri|obat pereda nyeri|obat-obatan|obatnya|obat', 'konsumsi obat'],
   ['berobat|pengobatan|diobati', 'pengobatan'],
   ['dokter saraf', 'pemeriksaan ke dokter saraf'], ['dokter (?:tulang|ortopedi|orthopedi)|ortopedi|orthopedi', 'pemeriksaan ke dokter ortopedi'],
-  ['dokter|puskesmas|igd', 'pemeriksaan ke dokter'], ['rontgen|ronsen|rongsen|x-?ray', 'pemeriksaan rontgen'], ['mri', 'pemeriksaan MRI'], ['usg', 'pemeriksaan USG'], ['ct ?scan', 'pemeriksaan CT scan'],
-  ['fisioterapi|fisio', 'fisioterapi'], ['dioperasi|operasi', 'operasi'], ['akupunktur|akupuntur|tusuk jarum', 'akupunktur'], ['bekam|dibekam', 'bekam'],
+  ['dokter|puskesmas|igd', 'pemeriksaan ke dokter'], ['(?:di ?)?(?:rontgen|ronsen|rongsen)|x-?ray', 'pemeriksaan rontgen'], ['mri', 'pemeriksaan MRI'], ['usg', 'pemeriksaan USG'], ['ct ?scan', 'pemeriksaan CT scan'],
+  ['fisioterapi|fisio', 'fisioterapi'], ['operasi (acl|pcl|meniskus|caesar|sesar|usus buntu|hernia|katarak)', (m) => `operasi ${m.length === 3 ? m.toUpperCase() : m}`], ['(?:dioperasi|operasi)(?:nya)?', 'operasi'], ['(?:di)?pasang (?:pen|plat|platina)', 'pemasangan pen'], ['akupunktur|akupuntur|tusuk jarum', 'akupunktur'], ['bekam|dibekam', 'bekam'],
   ['disuntik|suntik|injeksi', 'suntikan'],
 ];
 
 const HISTORY = [
-  ['darah tinggi|hipertensi|tensi tinggi', 'hipertensi'], ['diabetes|kencing manis|gula darah|sakit gula|gula', 'diabetes'],
-  ['kolesterol', 'kolesterol tinggi'], ['asam urat', 'asam urat'], ['(?:sakit |penyakit )?jantung', 'penyakit jantung'], ['stroke', 'stroke'],
+  ['darah tinggi|hipertensi|tensi tinggi', 'hipertensi'], ['diabetes|kencing manis|gula darah(?:nya)?(?: tinggi)?|sakit gula|gula(?:nya)?(?: tinggi)?', 'diabetes'],
+  ['kolesterol', 'kolesterol tinggi'], ['asam urat', 'asam urat'], ['(?:sakit |penyakit )?jantung', 'penyakit jantung'], ['stroke(?:nya)?', 'stroke'], ['kejang(?:nya)?', 'kejang'], ['parkinson', 'parkinson'],
   ['(?:sakit )?maag|gerd|asam lambung', 'gangguan lambung'], ['asma', 'asma'], ['tbc?|flek paru', 'TBC'], ['tiroid|gondok', 'gangguan tiroid'], ['epilepsi|ayan', 'epilepsi'], ['pengapuran(?: lutut| sendi)?', 'pengapuran sendi'], ['(?:saraf (?:ke|ter)jepit|hnp)', 'saraf terjepit'], ['patah tulang', 'patah tulang'], ['osteoporosis|tulang keropos', 'osteoporosis'],
   ['alergi(?: obat| makanan| dingin| debu)?', 'alergi'], ['kanker|tumor', 'kanker atau tumor', 'red'],
   ['jatuh dari (motor|tangga|sepeda|tempat tidur|kasur|kursi|pohon)', (m) => `jatuh dari ${m}`, 'event'],
@@ -180,16 +194,16 @@ const SYMPTOMS = [
   ['(?:menjalar|njalar|nyebar|menyebar|merambat|nembus|tembus)(?:nya)?', 'menjalar', 'rad'],
   ['(?:kebas|baal|mati rasa|kesemutan) (?:di )?(?:(?:daerah|area|bagian|sekitar) )?(?:selangkangan|anus|dubur)|selangkangan(?:nya)? (?:terasa )?(?:kebas|baal|mati rasa|kesemutan)', 'kebas di area selangkangan', 'red'],
   ['kesemutan(?:nya)?', 'kesemutan'], ['(?:kebas|baal|mati rasa|kebal)(?:nya)?', 'kebas'], ['(?:bengkak|membengkak)(?:nya)?', 'bengkak'], ['(?:kram|keram)(?:nya)?', 'kram'], ['memar|lebam', 'memar'], ['kemerahan|merah', 'kemerahan'],
-  ['tidak bertenaga|tidak ada tenaga|kelemahan|lemah|lemas', 'kelemahan'], ['sakit kepala|nyeri kepala', 'sakit kepala'], ['pusing(?:nya)?', 'pusing'], ['sesak(?: napas| nafas)?', 'sesak napas', 'red'], ['(?:jalan(?:nya)? )?pincang', 'jalan pincang'],
-  ['(?:kunci|terkunci|ngunci|mengunci)(?:an)?', 'sendi terasa terkunci'], ['goyah|goyang|tidak stabil', 'terasa goyah'], ['(?:ada )?bunyi|berbunyi|(?:bunyi )?(?:klik|krek|kretek)(?:[- ](?:klik|krek|kretek))?', 'bunyi saat bergerak'], ['pelo|cadel', 'bicara pelo'], ['mual', 'mual'],
+  ['(?:tidak bertenaga|tidak ada tenaga|kelemahan|lemah|lemas)(?:nya)?', 'kelemahan'], ['sakit kepala|nyeri kepala', 'sakit kepala'], ['pusing(?:nya)?', 'pusing'], ['sesak(?: napas| nafas)?', 'sesak napas', 'red'], ['(?:jalan(?:nya)? )?pincang', 'jalan pincang'],
+  ['(?:kunci|terkunci|ngunci|mengunci)(?:an)?', 'sendi terasa terkunci'], ['goyah|goyang|tidak stabil', 'terasa goyah'], ['(?:ada )?bunyi|berbunyi|(?:bunyi )?(?:klik|klek|krek|kretek)(?:[- ](?:klik|krek|kretek))?', 'bunyi saat bergerak'], ['(?:bicara(?:nya)? )?(?:pelo|cadel)', 'bicara pelo'], ['(?:jalan(?:nya)? )?jinjit', 'jalan jinjit'], ['mencong|perot|merot|miring sebelah', 'wajah mencong'], ['nanah|bernanah', 'nanah', 'red'], ['(?:(?:sering|suka) )?(?:kebangun|terbangun)(?: malam(?: hari)?)?', 'sering terbangun saat tidur'], ['mual', 'mual'], ['gemetar(?:an)?|gemeteran|tremor', 'gemetar'],
   ['demam|badan panas|panas badan|meriang', 'demam', 'red'],
   ['(?:berat badan|bb)(?:nya)? (?:saya )?(?:turun|berkurang|menurun|susut)(?: drastis)?|penurunan berat badan', 'penurunan berat badan', 'red'],
-  ['(?:tidak bisa|sulit|susah|gangguan|kesulitan) (?:menahan |nahan |untuk )?(?:bab|bak|buang air(?: kecil| besar)?|kencing|pipis)|(?:bab|bak|buang air(?: kecil| besar)?|kencing|pipis)(?:nya)? (?:jadi |agak )?(?:susah|sulit|tidak lancar|tidak bisa|tidak terasa)|tidak lancar (?:bab|bak|kencing|pipis)(?:nya)?|ngompol', 'gangguan BAB/BAK', 'red'],
+  ['(?:tidak bisa|sulit|susah|gangguan|kesulitan) (?:menahan |nahan |untuk )?(?:bab|bak|buang air(?: kecil| besar)?|kencing|pipis)|(?:bab|bak|buang air(?: kecil| besar)?|kencing|pipis)(?:nya)? (?:jadi |agak )?(?:susah|sulit|tidak lancar|tidak bisa|tidak terasa)|tidak lancar (?:bab|bak|kencing|pipis)(?:nya)?|ngompol|(?:kencing|pipis|bak)(?:nya)? (?:\\S+ ){0,3}?(?:merah|berdarah)|kencing (?:sakit|perih)|sakit (?:kalau |saat |waktu )?kencing|anyang-anyangan', 'gangguan BAB/BAK', 'red'],
 ];
 
 const QUALITIES = [
   ['(?:seperti |kayak |rasa )?(?:ditusuk-tusuk|tertusuk-tusuk|ditusuk|tertusuk|nusuk|menusuk)', 'seperti ditusuk'],
-  ['(?:seperti |kayak )?(?:ditarik|ketarik|tertarik|narik)', 'seperti tertarik'],
+  ['(?:seperti |kayak )?(?:ditarik|ketarik|tertarik|narik)(?! (?:jari|kaki|tangan))', 'seperti tertarik'],
   ['(?:seperti |kayak |rasa |terasa )(?:terbakar|kebakar|panas)|terbakar', 'terasa panas seperti terbakar'],
   ['(?:seperti |kayak )?(?:kesetrum|tersetrum|nyetrum)', 'seperti tersetrum'],
   ['nyut-nyutan|nyut nyutan|cenut-cenut|cenut cenut|cekot-cekot|cekot cekot|berdenyut|senut-senut|senut senut', 'berdenyut'],
@@ -197,14 +211,14 @@ const QUALITIES = [
 
 const OCCUPATIONS = [
   'ibu rumah tangga', 'karyawan swasta', 'karyawan', 'pegawai negeri', 'pns', 'guru', 'dosen', 'petani', 'sopir', 'driver ojol', 'pedagang', 'pensiunan',
-  'mahasiswa', 'mahasiswi', 'nelayan', 'tukang', 'teknisi', 'satpam', 'dokter', 'operator', 'mekanik', 'pramusaji', 'kurir', 'barista', 'koki', 'pelajar', 'perawat', 'bidan', 'buruh pabrik', 'buruh', 'wiraswasta', 'penjahit', 'polisi', 'tentara', 'kuli bangunan', 'admin', 'kasir', 'atlet',
+  'mahasiswa', 'mahasiswi', 'nelayan', 'tukang', 'teknisi', 'satpam', 'dokter', 'operator', 'mekanik', 'pramusaji', 'kurir', 'barista', 'koki', 'pelajar', 'perawat', 'bidan', 'buruh pabrik', 'buruh', 'wiraswasta', 'penjahit', 'polisi', 'tentara', 'kuli bangunan', 'kuli', 'admin', 'kasir', 'atlet',
 ];
 
 const LEXICON = [
   ['skip', 'rumah sakit|kamar mandi|terima kasih|assalamualaikum|selamat (?:pagi|siang|sore|malam)|kira-kira|kurang lebih|tidak apa-apa'],
   ...SYMPTOMS.map(([re, label, kind]) => ['sym', re, { label, kind }]),
-  ...HISTORY.map(([re, label, kind]) => ['his', re, { label, kind }]),
-  ['limit', 'tidak (?:bisa|kuat|mampu|sanggup|tahan)|belum (?:bisa|kuat|mampu)|susah|sulit|kesulitan|kesusahan|terbatas|terganggu'],
+  ...HISTORY.map(([re, label, kind]) => ['his', `(?:${re})(?:nya)?`, { label, kind }]),
+  ['limit', 'tidak (?:bisa|kuat|mampu|sanggup|tahan)|belum (?:bisa|kuat|mampu)|susah|sulit|kesulitan|kesusahan|terbatas|terganggu|(?:meng)?ganggu'],
   ['worse', 'tidak (?:enak|nyaman)'],
   ...QUALITIES.map(([re, label]) => ['qual', re, { label }]),
   ['pattern', 'hilang[- ]timbul|kumat[- ]kumatan|kambuh[- ]kambuhan|muncul[- ]hilang|datang[- ]pergi|kadang-kadang|kadang muncul|kadang hilang', { label: 'hilang timbul' }],
@@ -212,12 +226,12 @@ const LEXICON = [
   ['sudden', 'tiba-tiba|mendadak|langsung sakit', { label: 'mendadak' }],
   ['sudden', 'perlahan(?:-lahan)?|pelan-pelan|lama-lama|lama-kelamaan|bertahap', { label: 'bertahap' }],
   ...ACTIVITIES.map(([re, label, kind]) => ['act', re, { label, kind }]),
-  ...TREATMENTS.map(([re, label]) => ['treat', re, { label }]),
-  ['cause', 'setelah|sesudah|sehabis|habis|gara-gara|akibat|karena|awalnya|mulanya|awal mulanya'],
+  ...TREATMENTS.map(([re, label]) => ['treat', `(?:${re})(?:nya)?`, { label }]),
+  ['cause', 'setelah|sesudah|sehabis|habis|gara-gara|akibat|karena|awalnya|mulanya|awal mulanya|kebanyakan|terlalu banyak'],
   ['goal', 'ingin(?:nya)?|harapan(?:nya)?|berharap|target(?:nya)?'],
   ['better', '(?:lebih |agak |mulai )?(?:enakan|enak|berkurang|mendingan|membaik|mereda|reda|hilang|ringan|lega|nyaman)'],
   ['worse', `(?:(?:tambah|makin|semakin|lebih|paling|bertambah|terasa|kerasa|jadi) )*(?:sakit|nyeri)${NYA}`, { pain: true }],
-  ['worse', '(?:(?:tambah|makin|semakin|lebih|paling|bertambah|terasa|kerasa) )*(?:parah|kambuh|kumat|berat|memberat|muncul)|bertambah|kerasa|terasa'],
+  ['worse', '(?:(?:tambah|makin|semakin|lebih|paling|bertambah|terasa|kerasa) )*(?:parah|kambuh|kumat|berat|memberat|muncul)|bertambah|(?:(?:lebih|paling|makin) )?(?:kerasa|terasa)'],
   ['ache', `(?:(?:tambah|makin|semakin|lebih|paling|bertambah|terasa|kerasa) )*(ngilu|linu|pegal|kaku|tegang)${NYA}`],
   ['body', `(kedua )?(${PARTS.join('|')})${NYA}((?: (?:yang|sebelah|bagian|sisi|saya|sini|ini|itu))*(?: (kanan(?: (?:dan|sama) )?kiri|kanan|kiri|dua-duanya|keduanya)))?`],
   ['side', '(?:sebelah |yang |sisi |bagian )*(kanan|kiri|dua-duanya|keduanya)'],
@@ -262,7 +276,9 @@ const lex = (text) => {
 // ───────────────────────── 3. Kalimat dan tanya-jawab ─────────────────────────
 
 const VOC = '(?:bu|pak|mbak|mas|kak|dok|ibu|bapak)';
-const INTERROG = /\b(?:apakah|berapa|kapan|bagaimana|di mana|ke mana(?!-)|kenapa|mengapa|apa saja|ngapain|diapakan|apa yang|(?:sebelah|bagian|yang) mana)\b|^apa\b|\bapa(?: (?:bu|pak|mbak|mas|kak|dok|ya))*$|\b(?:keluhan|kabar|kerja|pekerjaan|hobi|harapan|target)(?:nya)? apa\b|^(?:harapan|target|tujuan|pekerjaan|hobi|kerja|keluhan)(?:nya)?(?: atau \S+)?$|\bkanan (?:apa|atau) (?:yang |sebelah )?kiri\b|\bkiri (?:apa|atau) (?:yang |sebelah )?kanan\b/;
+const INTERROG = /\b(?:apakah|berapa|kapan|bagaimana|di mana|ke mana(?!-)|sampai mana|arah mana|kenapa|mengapa|apa saja|ngapain|diapakan|diapain|apa yang|(?:sebelah|bagian|yang) mana)\b|^mana\b|^apa\b|\bapa(?: (?:bu|pak|mbak|mas|kak|dok|ya))*$|\b(?:keluhan|kabar|kerja|pekerjaan|hobi|harapan|target)(?:nya)? apa\b|^(?:harapan|target|tujuan|pekerjaan|hobi|kerja|keluhan)(?:nya)?(?: atau \S+)?$|\bkanan (?:apa|atau) (?:yang |sebelah )?kiri\b|\bkiri (?:apa|atau) (?:yang |sebelah )?kanan\b/;
+// Pertanyaan yang hanya menyebut topiknya: "lokasinya", "yang bikin enakan", "sekarang keluhannya".
+const PROMPT = new RegExp(`^(?:(?:terus|kalau|untuk|sekarang|nilai|skala|angka|sama|dan|${VOC}) )*(?:keluhan|lokasi|kerjaan|pekerjaan|kerja|profesi|target|harapan|tujuan|skala|hobi|riwayat penyakit|penyakit|pengobatan|penyebab|pemicu)(?:nya)?(?: utama(?:nya)?)?(?: ${VOC})*$|^(?:(?:terus|kalau) )?(?:apa )?yang (?:(?:bikin|buat|membuat)\\b(?: \\S+){1,4}|(?:mengurangi|meringankan|memperberat|memperparah)(?: \\S+)?)$|^kapan(?: ${VOC}| itu| kejadian(?:nya)?| mulai(?:nya)?)*$`);
 const NOT_INTERROG = /\btidak (?:tahu|ingat|paham)\b/;
 const YN_QUESTION = new RegExp(`^(?:(?:terus|kalau|untuk|jadi) )?(?:ada|apa|pernah|bisa|sudah)\\b.*\\b(?:tidak|belum)(?: ${VOC}| ya)*$`);
 // "menjalar tidak bu": bisa pertanyaan, bisa jawaban. Baru jelas dari kalimat sesudahnya.
@@ -279,9 +295,9 @@ const Q_AFTER_VOC = new RegExp(`(\\b${VOC}) (?=(?!tidak\\b|iya\\b|ya\\b)\\S+(?: 
 const ANSWER_START = '(?:sudah|belum|baru|sejak|habis|setelah|karena|gara-gara|iya|ya|tidak|sekitar|kadang|ini)';
 const HEADS = [
   // "sejak kapan bu sudah dua minggu" -> pertanyaan | jawaban
-  new RegExp(`^(?!.*\\bmana\\b.*\\b(?:apa|atau) (?:kanan|kiri)\\b)([^\\n?]*?\\b(?:apakah|berapa|kapan|bagaimana|di mana|kenapa|mengapa|mana|apa|ngapain)\\b(?: \\S+){0,6}? ${VOC})\\s+(?=\\S)(?!${VOC}\\b|kanan (?:apa|atau)|kiri (?:apa|atau)|(?:setelah|sejak|sesudah|habis) (?:terapi|sesi)|(?:dari |antara )?(?:0|1|nol|satu) (?:sampai|hingga))`),
+  new RegExp(`^(?!.*\\bmana\\b.*\\b(?:apa|atau) (?:kanan|kiri)\\b)([^\\n?]*?\\b(?:apakah|berapa|kapan|bagaimana|di mana|kenapa|mengapa|mana|apa|ngapain)\\b(?: \\S+){0,6}? ${VOC})\\s+(?=\\S)(?!${VOC}\\b|\\S+nya$|kanan (?:apa|atau)|kiri (?:apa|atau)|(?:setelah|sejak|sesudah|habis) (?:terapi|sesi)|(?:dari |antara )?(?:0|1|nol|satu) (?:sampai|hingga))`),
   // "awalnya kenapa habis angkat galon"
-  new RegExp(`^([^\\n?]*?\\b(?:kenapa|kapan|ngapain|berapa|bagaimana|berapa dari (?:0|nol) sampai (?:10|sepuluh)|(?:0|nol) sampai (?:10|sepuluh) berapa))\\s+(?=${ANSWER_START}\\b|(?:kalau|\\d)(?! dari))(?!(?:setelah|sejak|sesudah|habis) (?:terapi|sesi)|kalau (?:dibuat|dipakai) \\S+$)`),
+  new RegExp(`^([^\\n?]*?\\b(?:kenapa|kapan|ngapain|berapa|bagaimana|berapa dari (?:0|nol) sampai (?:10|sepuluh)|(?:0|nol) sampai (?:10|sepuluh) berapa))\\s+(?=${ANSWER_START}\\b|(?:kalau|\\d)(?! dari))(?!(?:setelah|sejak|sesudah|habis) (?:terapi|sesi)|(?:kalau|saat|pas|waktu) \\S+(?: \\S+)?$)`),
   // "ada kesemutan tidak bu tidak ada" -> pertanyaan | jawaban
   new RegExp(`^((?:ada|pernah|apakah|apa|bisa)\\b[^\\n?]{2,60}?\\btidak (?:${VOC}|ya)(?: ${VOC}| ya)?)\\s+(?=\\S)`),
   /^((?:ada|pernah|apakah|apa|bisa)\b[^\n?]{2,60}?\btidak)\s+(?=(?:tidak|iya|belum)\b)/,
@@ -316,12 +332,149 @@ const breakQuestions = (utterance) => utterance
   })
   .join('\n');
 
+// Tanya dan jawab yang masih menyatu dikenali dari jawabannya: kata yang diulang ("bengkak tidak | bengkak",
+// "istirahat hilang | tidak hilang"), sangkalan penuh ("ada jatuh sebelumnya | tidak ada"), dan kata tanya.
+const REPLY = '(?:hampir|tidak|iya|ya|belum|ada|pernah|sudah|masih|sering|kadang|kadang-kadang|sedikit|lumayan|agak|jarang|cuma|bisa|dua-duanya|tetap|suka)';
+const REPLY_RE = new RegExp(`^${REPLY}$`);
+const FUNCTION = new RegExp(`^(?:${REPLY}|${VOC}|sakit|nyeri|kalau|saat|waktu|pas|yang|dan|atau|sama|juga|di|ke|dari|sampai|itu|ini|lagi|saja|saya|jadi|terus|karena|riwayat|sekali|lebih|paling|hari|minggu|bulan|tahun|kali|kanan|kiri|bagian|sebelah|${NUM_ALT}|\\d+)$`);
+const ACT_WORDS = `(?:${ACTIVITIES.map(([re]) => re).join('|')})(?![\\p{L}\\p{N}-])`;
+const PLACE = `(?:${PARTS.join('|')})`;
+// Yang dibahas berikutnya sesudah "tidak ada": bukan yang disangkal.
+const NEXT_TOPIC = `(?:sudah|kalau|berapa|pernah|ada|skala|sejak|kapan|apakah|bagaimana|terus|sekarang|(?:sakit|nyeri|kerja|kerjaan|latihan|target|harapan)nya|${PLACE}(?:nya)?\\b|${ACT_WORDS})`;
+const WHOLE_NO = `(?:tidak|belum) (?:ada|pernah|punya)(?= (?:dua-duanya|keduanya|semua|semuanya|juga|sama sekali|${VOC})\\b| ${NEXT_TOPIC}|$)`;
+const ASKED_WHOLE = `(?:ada|punya|pernah) (?:(?!(?:tidak|belum|ada|pernah|punya|sama sekali)\\b)\\S+ ){1,8}`;
+const SAYS = `(?:\\d|(?:${NUM_ALT}|${REPLY}|kanan|kiri|dua-duanya|yang (?:kanan|kiri)|di|kalau|saat|pas|waktu|habis|setelah|lagi|enakan|enak|mendingan|berkurang|bertambah|sakit|sama|pagi|malam|siang|sejak|dari|baru|hampir|sekitar|kemarin|tadi|tiba-tiba|pegal|cenut-cenut|nyut-nyutan|ditusuk|seperti|kayak|rutin|jarang|lancar|normal|aman|alhamdulillah|pakai|${OCCUPATIONS.join('|')}|${PLACE})\\b)`;
+const ASK_END = `(?:apa yang (?:dirasakan|dikeluhkan|(?:bikin|buat|membuat) (?:(?:tambah|makin|semakin|lebih|jadi|rasa) )?(?!tambah|makin|semakin|lebih|jadi|rasa)\\S+)|mana yang (?:lebih|paling) \\S+|berapa dari (?:10|sepuluh)|berapa(?: lama| hari| minggu| bulan| tahun)?|kapan|(?:di |ke |sampai |sebelah |bagian |yang )mana|bagaimana|kenapa|mengapa|ngapain|diapakan|seperti apa|pakai apa|(?:kerja|bikin|saat|kalau|harapan|target|obat|olahraga)(?:nya)? apa)`;
+const TOPIC_OPEN = '(?:skala(?:nya)?|nilai (?:nyeri|sakit)(?:nya)?|target(?:nya)?|harapan(?:nya)?|kerjanya|kerjaannya|pekerjaannya|latihannya|latihan (?:di )?rumah(?:nya)?|lokasinya|berat badan(?:nya)?|bab bak|nafsu makan(?:nya)?|(?:sekarang )?keluhannya|yang bikin|demam(?:nya)?|kencing(?:nya)?|(?:kesemutan|kebas|baal|kram|bengkak|pusing)nya|(?:nyeri|sakit)nya (?:sekarang )?(?:berapa|skala|angka)|sudah diapakan|ada penyakit|ada riwayat|berapa dari)';
+// Topik yang tidak mungkin disangkal: tetap dipisah walau didahului "tidak".
+const TOPIC_FREE = '(?:skala(?:nya)?|nilai (?:nyeri|sakit)(?:nya)?|target(?:nya)?|harapan(?:nya)?|kerjanya|kerjaannya|pekerjaannya|latihannya|latihan (?:di )?rumah(?:nya)?|lokasinya|keluhannya|yang bikin|sudah diapakan|(?:nyeri|sakit)nya (?:sekarang )?berapa)';
+const KEEP_LEFT = new RegExp(`^(?:tidak|belum|ada|tanpa|apakah|juga|memang|masih|bukan|dan|atau|sama|maupun|dari|dengan|untuk|di|ke|yang|punya|pernah|berapa|disertai|kadang|sering|sampai|susah|sulit|gangguan|penurunan|apa|terus|kalau|untuk|saat|waktu|pas|sekarang|mengalami|bangun|tidur|naik|turun|duduk|berdiri|main|angkat|ngangkat|mengangkat|menahan|nahan|merasa|rasa|${VOC})$`);
+
+const JOINTS = [
+  // "ada jatuh sebelumnya tidak ada", didahului ucapan lain
+  [new RegExp(`(\\S+) (?=${ASKED_WHOLE}${WHOLE_NO})`, 'gu'), true],
+  [new RegExp(`(?<=^|\\n)(${ASKED_WHOLE.replace(/ \)\{1,8\}$/, ' ){1,8}?')}) ?(?=${WHOLE_NO})`, 'gu'), false],
+  [new RegExp(`(\\b(?:tidak|belum) ada) (?=${NEXT_TOPIC})`, 'gu'), false],
+  [new RegExp(`(\\b(?:tidak|belum) pernah) (?=(?:sudah|berapa|kalau|bagaimana|kapan|ada|(?:sakit|nyeri|kerja|kerjaan|latihan|target|harapan)nya)\\b)`, 'g'), false],
+  [/(\S+) (?=(?:sejak|dari|mulai) kapan\b|kapan (?:itu|kejadiannya|mulainya)\b|mana yang (?:lebih|paling)\b|kalau \S+(?: \S+)? bagaimana\b)/g, true],
+  // "bisa jongkok bu | tidak bisa", "sisiran bisa | sudah bisa", "sudah dipijat | belum"
+  [new RegExp(`(\\S+) (?=bisa \\S+(?: \\S+)? (?:${VOC}|(?:tidak |sudah |belum )?bisa)\\b)`, 'g'), true],
+  [new RegExp(`((?:^|\\n| )(?:bisa(?: (?!tidak|belum|sudah|bisa)\\S+){1,3}|(?!tidak|belum|sudah|baru|masih)\\S+ bisa)(?: ${VOC})?) (?=(?:tidak|belum|sudah) bisa\\b)`, 'g'), false],
+  [/(\bsudah (?:pernah )?(?:di|ber|minum |ke )\S+(?: \S+)?) (?=belum\b)/g, false],
+  // Jawaban angka: "7 pernah cedera di situ"
+  [new RegExp(`^((?:${NUM_ALT}|10|\\d)(?: (?:lah|saja|${VOC}))*) (?=\\S)(?!lah\\b|saja\\b|${VOC}\\b|setengah|koma|sampai|atau|dari|per|kali|jam|menit|kilo|kg|orang|anak|dan|kemarin|sebelumnya|dulu|sekarang|jadi|turun|naik|berkurang|tinggal|${UNIT}|(?:kalau|saat|waktu|pas) (?!\\S+(?: \\S+)? (?:sakit|nyeri)))`, 'g'), false],
+  [/(\bada) (?=(?:tidak|belum) ada\b)/g, false],
+  [/(\btidak ada (?:masalah|keluhan)) (?=\S)(?!lain|apa|di\b)/g, false],
+  [/(\bada (\S{4,})) (?=(?:tidak|belum) \2(?:nya)?(?: |$))/g, false],
+  [/^(tidak|iya) (?=(?:kalau|pas|waktu|di keluarga|sudah) \S)/g, false], [/^(tidak ada semua(?:nya)?) (?=\S)/g, false],
+  // "kalau batuk sakit tidak | kalau nunduk sakit | kalau telentang"
+  [/(\bkalau (?:(?!kalau|tidak|tapi|tetapi|dan|sama|terus)\S+ ){1,4}?(?:sakit|nyeri|enak|enakan|berkurang|mendingan|bertambah)(?: tidak)?) (?=kalau \S)/g, false],
+  [/(\S+) (?=\S+ berapa (?:lama|hari|minggu|bulan|tahun)\b)/g, true],
+  // "iya" membuka jawaban, "alhamdulillah" juga
+  [/(\S+) (?=(?:iya|alhamdulillah) \S)/g, false],
+  [new RegExp(`(\\S+) (?=(?:kalau )?(?:${ACT_WORDS}|${PLACE}(?:nya)?) bagaimana\\b)`, 'gu'), true],
+  // "tidak ada demam tidak ada nanah jalan pakai apa"
+  [/^((?:tidak|belum) .*\S) (?=\S+ (?:pakai |karena )?apa(?: \S+)?$)/g, false],
+  [new RegExp(`^(tidak|iya) (?=\\S+ tidak(?: ${VOC})*$)`, 'g'), false],
+  // "sakitnya berapa delapan", "di mana pak pinggang tengah"
+  [new RegExp(`(\\b${ASK_END}(?: (?:itu|ya|saja|(?!dia|punya|hanya)\\S{3,}nya|${VOC}))*) (?=${SAYS})(?!(?:kanan|kiri) (?:apa|atau)|di mana|sudah berapa|(?:kalau|saat|pas|waktu) \\S+(?: \\S+)?$|(?:dari |antara )?(?:0|1|nol|satu|10|sepuluh) (?:sampai|hingga|ke)|dari (?:10|sepuluh|0|nol))`, 'g'), false],
+  [new RegExp(`(\\b(?:kanan (?:atau|apa) (?:yang |sebelah )?kiri|kiri (?:atau|apa) (?:yang |sebelah )?kanan)(?: ${VOC})?) (?=\\S)`, 'g'), false],
+  [/(\bya) (?=iya\b)/g, false],
+  [new RegExp(`(\\S+) (?=${TOPIC_OPEN}(?: |$))`, 'g'), true],
+  [new RegExp(`(\\btidak) (?=${TOPIC_FREE}(?: |$))`, 'g'), false],
+  // "tidak ada mas | nyerinya ...", "tidak sama sekali | pusing ...", "belum | kencing manis"
+  [new RegExp(`^((?:tidak|belum)(?: ada| pernah| punya)?(?: ${VOC}| sama sekali)+) (?=\\S)(?!(?:sama sekali|${VOC})\\b)`, 'g'), false],
+  [new RegExp(`^(tidak punya) (?!(?:riwayat|penyakit|keluhan|sakit|alergi|darah|gula|kolesterol|maag)\\b)(?=\\S)`, 'g'), false],
+  [new RegExp(`^(belum) (?=(?:${HISTORY.map(([re]) => re).join('|')})(?:nya)?(?: |$))`, 'g'), false],
+];
+
+// Potong di kata yang diulang dalam jarak dekat.
+const breakEchoes = (line) => {
+  const w = line.split(' ');
+  if (w.length < 3) return line;
+  const root = w.map((x) => wordsIn(x)[0] || x);
+  const cut = new Set();
+  const plain = (k) => FUNCTION.test(root[k]) || /[,?]$/.test(w[k]);
+  for (let i = 0; i < w.length; i += 1) {
+    // "pusing tidak | sering pusing", "memar tidak | ada memar", "menjalar tidak | tidak"
+    if (w[i] === 'tidak' && i > 0 && !/^(?:tidak|atau|ya|iya|juga|kadang|sudah)$/.test(w[i - 1])) {
+      const n = w[i + 1];
+      const before = root.slice(Math.max(0, i - 5), i).filter((x) => !FUNCTION.test(x));
+      const again = [i + 1, i + 2, i + 3].find((k) => k < w.length && before.includes(root[k]) && w.slice(i + 1, k).every((x) => REPLY_RE.test(x)));
+      // "bengkak tidak bengkak", "memar tidak ada memar": bisa "bengkak tidak? bengkak" atau "bengkak? tidak bengkak".
+      if (again && w.slice(i + 1, again).every((x) => x === 'ada')) {
+        const p = w.lastIndexOf('tidak', i - 1);
+        const asked = p > 0 && p >= i - 4;
+        // "bunyi pop tidak | memar tidak ada memar": sangkalan pertama milik topik sebelumnya.
+        if (asked && root[p + 1] === root[again]) cut.add(p + 1);
+        else if (asked || w[again + 1] === 'tidak') cut.add(i);
+        i = again;
+        continue;
+      }
+      if (again || /^(?:tidak|iya|kadang|kadang-kadang|sering|lumayan)$/.test(n || '')) { cut.add(i + 1); i = again || i + 1; continue; }
+    }
+    if (plain(i)) continue;
+    for (let j = i + 1; j <= Math.min(w.length - 1, i + 5); j += 1) {
+      if (root[j] !== root[i] || w.slice(i, j).some((x) => /,$/.test(x))) continue;
+      let k = j;
+      for (let back = 1; i - back >= 0 && k - 1 > i && root[j - back] === root[i - back]; back += 1) k -= 1;
+      // Yang bertanda "tidak" sesudahnya sudah ditangani di atas.
+      if (w[i + 1] === 'tidak') break;
+      while (k - 1 > i && REPLY_RE.test(w[k - 1]) && !(w[k - 1] === 'tidak' && /^(?:tidak|iya|sering|kadang)$/.test(w[k]))) k -= 1;
+      if (/^(?:dan|atau|sama|kalau|yang|di|ke)$/.test(w[k - 1]) && k - 1 > i) k -= 1;
+      if (!/^(?:dan|atau|sama|maupun|juga)$/.test(w[k])) cut.add(k);
+      break;
+    }
+  }
+  return w.map((x, i) => `${i === 0 ? '' : cut.has(i) ? '\n' : ' '}${x}`).join('');
+};
+
+const breakAnswers = (text) => {
+  let out = text;
+  for (let n = 0; n < 3; n += 1) {
+    const before = out;
+    JOINTS.forEach(([re, keep]) => { out = out.split('\n').map((l) => l.replace(re, (m, left) => (keep && KEEP_LEFT.test(left) ? m : `${left.trimEnd()}\n`))).join('\n'); });
+    out = out.split('\n').map(breakEchoes).join('\n');
+    if (out === before) break;
+  }
+  return out;
+};
+
+// Batas yang baru terlihat dari baris sesudahnya.
+const NEG_START = /^(?:tidak|belum|hampir|nyaris)\b/;
+const BOUND_LEFT = new RegExp(`^(?:tidak|belum|juga|masih|memang|apakah|dan|atau|sama|disertai|yang|${VOC})$`);
+const breakAcross = (lines) => lines.flatMap((line, i) => {
+  const next = lines[i + 1];
+  if (!next) return [line];
+  // "3 hari lalu bangun tidur ada nyeri" - "tidak nyeri"
+  const tail = NEG_START.test(next) && /^(.*\S) ((?:ada|pernah) (?!tidak|belum)\S+(?: \S+){0,7})$/.exec(line);
+  if (tail && !BOUND_LEFT.test(tail[1].split(' ').pop())) return [tail[1], tail[2]];
+  // "darah tinggi ada, jantung juga ada, demam" - "tidak"
+  const listed = /^(?:tidak|belum)(?: ada| pernah)?$/.test(next) && /^(.*\S \S+ ada) (?!tidak|belum)(\S+(?: \S+)?)$/.exec(line);
+  if (listed && !NEG_START.test(line)) return [listed[1], listed[2]];
+  // "tidak pernah disuntik" - "pernah disuntik sekali": "tidak" menjawab pertanyaan sebelumnya.
+  const own = /^((?:.*\S )?(?:tidak|belum)) ((?:ada|pernah) (\S+).*)$/.exec(line);
+  if (own && new RegExp(`^(?:iya |ya )?(?:ada|pernah) ${own[3].replace(/[^\p{L}\p{N}-]/gu, '')}\\b`, 'u').test(next)) return [own[1], own[2]];
+  return [line];
+});
+
 const LALU = new RegExp(`\\b(${UNIT}|yang|malam|${MONTHS}) lalu\\b`, 'g');
-const toSegments = (lines) => {
+// Pasien diantar keluarganya: "yang sakit bapaknya ya" - "iya, suami saya habis stroke". Yang diceritakan adalah pasiennya.
+const KIN = 'suami|istri|bapak|ibu|anak|mama|papa|kakek|nenek|adik|kakak|orang ?tua|mertua';
+const speakFor = (lines) => {
+  const head = lines.slice(0, 4).map(normalize);
+  const who = head.some((l) => new RegExp(`\\byang sakit (?:(?:itu|ini|di sini) )*(?:${KIN})|^(?:anak|bapak|ibu|suami|istri|mama|papa)nya (?:kenapa|sakit|umur|keluhan)`).test(l));
+  const told = head.map((l) => new RegExp(`\\b(${KIN}) saya\\b(?=.*\\b(?:habis|sakit|nyeri|lemah|lemas|umur|usia|jatuh|kaku|stroke|(?:tidak|belum) bisa|susah)\\b)`).exec(l)).find(Boolean);
+  if (!told || !(who || /^anak$/.test(told[1]))) return lines;
+  return lines.map((l) => normalize(l).replace(new RegExp(`\\b${told[1]} saya\\b`, 'g'), 'pasien'));
+};
+
+const toSegments = (raw) => {
+  const lines = speakFor(raw);
   const segs = [];
-  lines.forEach((line) => {
+  breakAcross(lines.flatMap((line) => breakAnswers(breakQuestions(normalize(line))).split('\n').map((l) => l.trim()).filter(Boolean))).forEach((line) => {
     // "2 minggu lalu" penanda waktu, bukan kata sambung.
-    const text = breakQuestions(normalize(line)).replace(LALU, '$1 lalu_');
+    const text = line.replace(LALU, '$1 lalu_');
     text
       .replace(/\?/g, '?\n')
       .split(/[\n;!]|\.(?!\d)|\b(?:tetapi|tapi|cuma|hanya|namun|sedangkan|kemudian|lalu(?!\s+lintas))\b|\bterus\b(?![- ](?:menerus|terusan))/)
@@ -334,12 +487,23 @@ const toSegments = (lines) => {
       });
   });
   segs.forEach((s) => {
-    if (!s.q) s.q = (INTERROG.test(s.text) && !NOT_INTERROG.test(s.text)) || YN_QUESTION.test(s.text);
+    if (!s.q) s.q = (INTERROG.test(s.text) && !NOT_INTERROG.test(s.text)) || (YN_QUESTION.test(s.text) && !/^sudah (?:tidak|belum)(?: ada| pernah)?$/.test(s.text));
+  });
+  segs.forEach((s, i) => {
+    const next = segs[i + 1];
+    if (!next || next.q) return;
+    if (!s.q && (PROMPT.test(s.text) || echoesNo(s, next) || (s.toks.length <= 3 && s.toks.some((t) => t.type === 'his') && !s.toks.some((t) => t.type === 'neg') && answerTo(s, next) === 'no') || (ASKS.test(s.text) && /^(?:hampir|nyaris) (?!\d)/.test(next.text)))) s.q = true;
+    if (!s.q && /\S atau \S/.test(s.text) && !/\d/.test(s.text) && wordsIn(next.text).some((w) => !FUNCTION.test(w)) && wordsIn(next.text).length < wordsIn(s.text).length && wordsIn(next.text).filter((w) => !/^(?:ya|iya|bu|pak|yang|saja)$/.test(w)).every((w) => wordsIn(s.text).includes(w))) { s.q = true; s.used = true; s.toks = []; return; }
+    // "latihannya dikerjakan tidak" - "dikerjakan tiap hari"
+    if (!s.q && TAG_NO.test(s.text) && !/\b(?:tidak|belum|bukan)\b/.test(next.text) && wordsIn(next.text).some((w) => w.length > 3 && !FUNCTION.test(w) && wordsIn(s.text).includes(w))) s.q = true;
+    // "ada penyakit lain" - "kolesterol sama asam urat"
+    if (!s.q && /^(?:ada|punya) (?:riwayat )?(?:penyakit|keluhan|sakit) (?:lain|apa|tertentu)/.test(s.text)) s.q = true;
+    pairTopic(s, next);
   });
   segs.forEach((s, i) => {
     const next = segs[i + 1];
     // Intonasi tanya tidak terbaca: "kesemutan" lalu dijawab "tidak" berarti itu pertanyaan.
-    if (!s.q && next && BARE_NO.test(next.text) && !s.toks.some((t) => t.type === 'neg' || t.type === 'limit')) s.q = true;
+    if (!s.q && next && BARE_NO.test(next.text) && !s.toks.some((t) => t.type === 'neg' || (t.type === 'limit' && !/ganggu$/.test(t.raw)))) s.q = true;
     // "ada jatuh atau terbentur" - "tidak ada, tiba-tiba saja sakit".
     if (!s.q && next && !next.q && ASKS.test(s.text) && s.toks.some((t) => FINDING.has(t.type)) && !s.toks.some((t) => t.type === 'neg') && answerTo(s, next) === 'no') s.q = true;
     // "ada jantung, darah tinggi, diabetes" - "darah tinggi saja": yang ditanyakan lebih banyak dari yang diiyakan.
@@ -358,11 +522,72 @@ const toSegments = (lines) => {
   return segs;
 };
 
+// Kata yang diulang jawaban sesudah "tidak": "lehernya sakit" - "leher tidak sakit". Tempat, sisi, atau
+// kegiatan baru di jawabannya berarti pernyataan lain ("bahu kanan sakit" - "yang kiri tidak sakit").
+const wordsIn = (text) => text.split(/[\s,]+/).map((w) => w.replace(/(?<=\w{3})nya$/, '')).filter(Boolean);
+const NO_ECHO = /^(?:ada|pernah|bisa|juga|sampai|di|ke|yang|saya|bu|pak|mas|mbak|kak|dok|ya|terlalu|begitu|sakit|nyeri)$/;
+function echoesNo(s, next) {
+  const m = /\b(?:tidak|belum)(?: ada| pernah)? (\S+)/.exec(next.text);
+  const lead = /^(?:\S+ ){1,3}?(?=(?:tidak|belum)(?: ada| pernah)?(?: masalah| keluhan| gangguan| apa-apa)?$)/.exec(next.text);
+  if (!m && !lead) return false;
+  // "4 kalau main" - "kalau tidak main": keadaan lain, bukan sangkalan.
+  if (m && /\b(?:kalau|saat|pas|waktu) $/.test(next.text.slice(0, m.index))) return false;
+  if (s.toks.some((t) => t.type === 'neg' || t.type === 'limit') && !TAG_NO.test(s.text)) return false;
+  if (wordsIn(s.text).length > 7) return false;
+  const asked = wordsIn(s.text);
+  // Sesudah kata yang diulang, pasien boleh menyambung hal lain: "tidak hilang, malam malah tambah sakit".
+  const tail = m ? next.text.slice(m.index + m[0].length) : '';
+  const part = /^ (?:kalau|saat|waktu|pas|ketika|di|yang|sebelah|sama|dan|atau)\b/.test(tail) || !m ? next.text : next.text.slice(0, m.index + m[0].length);
+  const fresh = lex(part).filter((t) => ['act', 'body', 'side', 'sym', 'his', 'treat'].includes(t.type)).flatMap((t) => wordsIn(t.raw)).filter((w) => w.length > 2 && !NO_ECHO.test(w));
+  if (fresh.some((w) => !asked.some((a) => a === w || (w.length > 4 && a.endsWith(w))))) return false;
+  if (lead) return wordsIn(lead[0]).filter((w) => !NO_ECHO.test(w)).some((w) => asked.includes(w));
+  const word = wordsIn(m[1])[0];
+  return !!word && !/^(?:ada|pernah|bisa)$/.test(word) && asked.includes(word);
+}
+
+// Topik dan jawabannya terpisah baris: "kalau diinjak" - "sakit sekali", "bisa jongkok bu" - "tidak bisa",
+// "kesemutannya" - "sudah tidak ada". Keduanya disatukan supaya dibaca sebagai satu kalimat pasien.
+const TOPIC_WORD = new RegExp(`\\b(?:bagaimana|${VOC}|terus|sekarang)\\b`, 'g');
+const PREDICATE = /^(?:worse|better|limit|neg|has|conn|ok|voc|ache|comma|join)$/;
+function pairTopic(s, next) {
+  // "berat badan" - "turun enam kilo": tanda bahaya, jangan sampai terlewat.
+  const weight = /\b(?:berat badan|bb)(?:nya)?(?: (?:bagaimana|saya|bapak|ibu|bu|pak|mas|mbak))*$/.test(s.text) && /^(?:(?:iya|ya|memang|sudah) )*((?:turun|susut|berkurang|menurun)\b.*)$/.exec(next.text);
+  if (weight) {
+    next.text = `berat badan ${weight[1]}`;
+    next.toks = lex(next.text);
+    s.used = true;
+    return;
+  }
+  if (/\b(?:mana|berapa|apa|kapan|kenapa|siapa)\b/.test(s.text) || wordsIn(s.text).length > 7 || new RegExp(`\\S (?:tidak|belum)(?: ${VOC}| ya)*$`).test(next.text.replace(/^sudah /, ''))) return;
+  const odd = next.toks.filter((t) => !PREDICATE.test(t.type));
+  if (!next.toks.length || odd.length > 1 || !odd.every((t) => t.type === 'word' || t.type === 'sudden') || wordsIn(next.text).length > 6) return;
+  const topic = s.text.replace(TOPIC_WORD, ' ').replace(/\btidak$/, ' ').replace(/\s+/g, ' ').trim();
+  const kinds = s.toks.map((t) => t.type);
+  if (kinds.some((k) => ['his', 'worse', 'better', 'goal', 'cause', 'ache', 'qual', 'limit', 'neg'].includes(k)) && !/\btidak(?: bu| pak| mbak| mas| ya)*$/.test(s.text)) return;
+  if (!s.toks.every((t) => ['act', 'treat', 'sym', 'body', 'side', 'conn', 'voc', 'neg', 'join', 'has'].includes(t.type) || /^bagaimana$/.test(t.raw))) return;
+  const act = s.toks.some((t) => t.type === 'act' || t.type === 'treat');
+  const sym = s.toks.some((t) => t.type === 'sym');
+  let joined = '';
+  if (act && (/\bbisa\b/.test(topic) || /^(?:(?:iya|ya) )?(?:(?:sudah|belum|tidak) )?bisa\b/.test(next.text))) {
+    const said = next.text.replace(TOPIC_WORD, ' ').replace(/\s+/g, ' ').trim();
+    if (/^(?:(?:iya|ya|masih|tetap) )*(?:(?:sudah |tidak |belum |tidak terlalu |agak |lumayan )?(?:bisa|susah|sulit|kesulitan)|belum|tidak)(?: (?:pelan-pelan|sedikit|sedikit-sedikit|sendiri|penuh|sakit|lancar))?$/.test(said)) {
+      const what = topic.replace(/\b(?:sudah|masih|bisa|apakah)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      joined = `${/^(?:tidak|belum)$/.test(said) ? `${said} bisa` : said.replace(/^(?:(?:iya|ya|masih|tetap) )+/, '')} ${what}`;
+    }
+  }
+  if (!joined && act && !kinds.includes('neg') && !(/\bbisa\b/.test(topic) && /^(?:sudah|belum|tidak)\b/.test(topic)) && next.toks.some((t) => ['worse', 'better', 'limit'].includes(t.type))) joined = `${topic.replace(/\b(?:sudah |masih )?bisa /, '')} ${next.text}`;
+  if (!joined && sym && !act && /^sudah (?:tidak|hilang)\b/.test(next.text)) joined = `${topic} ${next.text}`;
+  if (!joined) return;
+  s.q = true; s.used = true; s.toks = [];
+  next.text = joined.replace(/\s+/g, ' ').trim();
+  next.toks = lex(next.text);
+}
+
 const LEAD = `(?:(?:oh|wah|ya|iya|kayaknya|sepertinya|alhamdulillah|kalau itu|${VOC}) )*`;
 const UNSURE_ANSWER = new RegExp(`^${LEAD}(?:tidak|belum) (?:tahu|terlalu|begitu|seberapa|sering|selalu|yakin|ingat|pasti)`);
-const NO_ANSWER = new RegExp(`^${LEAD}(?:tidak|belum|bukan)(?: juga)?(?: (?:ada|pernah|sampai|sama sekali|${VOC}|ya|,).*)?$`);
-const BARE_NO = new RegExp(`^${LEAD}(?:tidak|belum)(?: (?:ada|pernah|juga|sama sekali|${VOC}|ya|sih))*$`);
-const YES_ANSWER = /^(?:oh |ya |iya |kadang )*(?:iya|ya|ada|pernah|betul|benar|kadang|sering|lumayan|sedikit|punya|sudah(?= pernah|$))\b(?! apa)/;
+const NO_ANSWER = new RegExp(`^${LEAD}(?:tidak|belum|bukan)(?: juga)?(?: (?:ada|pernah|punya|terasa|kena|sampai|sama sekali|di situ|di sini|${VOC}|ya|,).*)?$`);
+const BARE_NO = new RegExp(`^${LEAD}(?:tidak|belum)(?: (?:ada|pernah|punya|juga|masalah|keluhan|apa-apa|gangguan|kendala|sama sekali|${VOC}|ya|sih))*$`);
+const YES_ANSWER = /^(?:oh |ya |iya |kadang )*(?:iya|ya|ada|pernah|betul|benar|kadang|sering|lumayan|sedikit|punya|sudah(?= pernah| hasilnya|$))\b(?! apa)/;
 
 function bareAnswer(text) {
   if (!text) return 'unsure';
@@ -378,13 +603,22 @@ function answerTo(s, next) {
   const said = next.toks.filter((t) => FINDING.has(t.type));
   const same = said.filter((t) => asked.some((x) => x.label === t.label));
   const ans = bareAnswer(next.text);
+  if (/^(?:hampir|nyaris) (?!\d)/.test(next.text)) return 'unsure';
+  // "tensi tinggi" - "tensi saya rendah"
+  if (s.toks.some((t) => t.type === 'his') && /\b(?:rendah|normal|aman|bagus|stabil)\b/.test(next.text) && !/\btidak (?:normal|stabil)/.test(next.text) && !next.toks.some((t, k) => t.type === 'his' && !(next.toks[k + 1]?.type === 'ok' && s.toks.some((x) => x.label === t.label)))) return 'no';
+  if (echoesNo(s, next)) return 'no';
+  // "gula darah tinggi tidak" - "tidak, normal"
+  if (/^(?:tidak|belum) (?:normal|aman|baik)\b/.test(next.text) && !s.toks.some((t) => t.type === 'ok')) return 'no';
   if (same.length && next.toks[next.toks.indexOf(same[0]) - 1]?.type === 'neg') return 'no';
   if (ans === 'no') return said.length && !same.length && next.toks.findIndex((t) => FINDING.has(t.type)) <= 2 ? 'unsure' : 'no';
+  // "kesemutan ke jari tidak" - "pernah disuntik": membahas hal lain.
+  if (ans === 'yes' && /^(?:ada|pernah)\b/.test(next.text) && said.length && asked.some((t) => FINDING.has(t.type)) && !same.length) return 'unsure';
   if (ans === 'yes') return 'yes';
   // "berat badan turun tidak" - "turun, 5 kilo"; "masih sakit tidak kalau duduk" - "kalau duduk lama masih".
   if (/\b(?:tidak|belum|bukan)\b/.test(next.text) || UNSURE_ANSWER.test(next.text)) return ans;
-  const words = asked.filter((t) => FINDING.has(t.type)).flatMap((t) => t.raw.split(' ')).filter((w) => w.length > 3);
-  if (next.text.split(' ').some((w) => words.includes(w)) || (/\bmasih\b/.test(next.text) && !next.toks.some((t) => t.type === 'better'))) return 'yes';
+  const words = s.toks.filter((t) => FINDING.has(t.type) || ['worse', 'better', 'limit'].includes(t.type)).flatMap((t) => wordsIn(t.raw)).filter((w) => w.length > 3);
+  const elsewhere = /^(?:kalau|saat|pas|waktu) /.test(next.text) && next.toks.some((t) => t.type === 'act' && !asked.some((x) => x.label === t.label));
+  if ((!elsewhere && next.text.split(' ').some((w) => words.includes(w))) || (/\bmasih\b/.test(next.text) && !next.toks.some((t) => t.type === 'better'))) return 'yes';
   return ans;
 }
 
@@ -396,22 +630,61 @@ const answerOf = (segs, i) => {
   return !next || next.q ? 'unsure' : answerTo(segs[i], next);
 };
 
+const WHO = /\byang sakit (?:itu )?(?:ini )?(?:bapak|ibu|suami|istri|anak|mama|papa|orang ?tua|kakek|nenek)/;
 // Status satu temuan di dalam satu kalimat: 'yes' | 'no' | 'unsure'.
 const FINDING = new Set(['sym', 'his', 'treat', 'qual', 'ache']);
 // Penyakit orang lain dan tindakan yang baru rencana bukan riwayat pasien.
 const OTHERS = /\b(?:suami|istri|bapak saya|ibu saya|bapaknya|ibunya|mama|papa|orang ?tua|keluarga|anak saya|kakak|adik|teman|tetangga|mertua|nenek|kakek)\b/;
 const PLANNED = /\b(?:takut|harus|disuruh|disarankan|dianjurkan|rencana|rencananya|akan|mau|belum mau|ingin|perlu|sebaiknya)\b/;
 const GONE = /\b(?:hilang|reda|mereda)\b/;
+// "operasinya kapan" - "3 minggu lalu", "diabetes ada" - "ada, sudah 10 tahun": lamanya milik yang ditanyakan.
+const timeAsked = (segs, si) => {
+  const s = segs[si], next = segs[si + 1];
+  if (!s.q || !next || next.q || !(s.toks.filter((t) => t.type === 'his' || t.type === 'treat').length === 1 || (/\bkapan \S+nya\b/.test(s.text) && ['his', 'treat'].includes(s.toks[s.toks.length - 1]?.type)))) return '';
+  const m = new RegExp(`^(?:(?:ya|iya|baru|sudah|sekitar|kurang lebih|hampir|kira-kira|sejak) )*${DUR}`).exec(next.text);
+  return m && /\bkapan\b|\bberapa lama\b|\b(?:sudah|berapa) (?:lama|bulan|tahun|minggu)\b/.test(s.text) ? m : '';
+};
+// Satu baris "demam tidak ada demam" punya dua arti yang berlawanan.
+const TWO_WAYS = /(?<!\btidak (?:ada )?)\b([\p{L}-]{4,}?)(?:nya)?(?: \S+){0,2} (?:tidak|belum) (?:ada )?\1(?:nya)?(?![\p{L}-])/u;
+const twoWays = (text, word) => { const m = TWO_WAYS.exec(text); return !!m && !/^(?:sakit|nyeri)$/.test(m[1]) && (!word || word.includes(m[1])); };
+// "nyeri dada tidak ada nyeri dada"
+const TWO_PAIN = /\b((?:nyeri|sakit) \S+) (?:tidak|belum) (?:ada )?\1\b/;
 const polarity = (segs, si, ti) => {
   const { toks, q, text } = segs[si];
   const kindOf = toks[ti].type;
-  if (kindOf === 'his' && OTHERS.test(text)) return 'other';
+  if (kindOf === 'his' && (OTHERS.test(text) || /\b(?:hampir|nyaris)$/.test(text.slice(0, text.indexOf(toks[ti].raw)).trim()))) return 'other';
+  // "pegal sehari, terus hilang"
+  if (!q && ['sym', 'ache'].includes(kindOf) && /^(?:sudah |sekarang |langsung )*(?:hilang|reda|sembuh|kempes|kempis|mengempis)\b(?! timbul)/.test(segs[si + 1]?.text || '') && !segs[si + 1].toks.slice(0, 3).some((t) => ['act', 'treat'].includes(t.type))) return 'gone';
   if (kindOf === 'treat' && (OTHERS.test(text) || PLANNED.test(text))) return 'other';
+  // "ada demam" - "tidak ada bengkak": bisa jawaban yang tersambung ke pertanyaan berikutnya.
+  const nextNeg = segs[si + 1];
+  if (!q && ['sym', 'his', 'treat'].includes(kindOf) && /^(?:ada|pernah|punya)\b/.test(text) && text.split(' ').length <= 4 && !toks.some((t) => t.type === 'neg') && /^(?:tidak ada|belum|tidak pernah|tidak) \S+(?: \S+)?$/.test(nextNeg?.text || '')) return 'unsure';
+  // Topik yang disebut begitu saja ("tensi tinggi") lalu disusul jawaban yang tidak dikenali ("tensi saya rendah")
+  // belum tentu keluhan. Jawaban atas pertanyaan sebelumnya, atau yang disusul "iya", tetap dihitung.
+  const before = segs[si - 1];
+  if (!q && ['his', 'treat'].includes(kindOf) && nextNeg && !before?.q && si > 0 && toks.length <= 3 && toks.every((t) => t.type === kindOf || ['conn', 'voc'].includes(t.type))
+    && !/^(?:sudah|masih|sering|kadang|suka|baru|langsung)\b/.test(text) && !/ ya$/.test(text) && answerTo(segs[si], nextNeg) !== 'yes') return 'unsure';
+  // "sudah minum obat" - "belum ada cedera": "belum" bisa milik obatnya.
+  if (!q && kindOf === 'treat' && /\bsudah (?:\S+ ){0,2}$/.test(text.slice(0, text.indexOf(toks[ti].raw))) && /^belum (?:ada|pernah)\b/.test(nextNeg?.text || '')) return 'unsure';
+  // "tidak ngaruh tensi tinggi" - "tensi saya rendah, nyerinya lima"
+  if (kindOf === 'his' && ti === toks.length - 1 && /^(?:tensi|gula|kolesterol|asam urat)(?:nya)?(?: saya| darah)?(?: malah)? (?:rendah|normal|aman)\b/.test(nextNeg?.text || '')) return 'unsure';
+  // "ada kencing manis" - "ibu saya yang kencing manis"
+  if (nextNeg && OTHERS.test(nextNeg.text) && nextNeg.toks.some((t) => t.label === toks[ti].label)) return 'other';
+  // "barang suka jatuh": bukan pasiennya
+  if (toks[ti].kind === 'event' && /\b(?:barang|gelas|piring|benda|sendok|pegang)\b/.test(`${before?.q ? before.text : ''} ${text}`)) return 'other';
+  // "demam" - "sudah tidak nyeri dada", atau semuanya di satu baris: "sudah tidak" bisa milik demamnya.
+  if (kindOf === 'sym' && ((toks.length <= 2 && /^sudah tidak (?!ada\b|pernah\b)\S/.test(nextNeg?.text || '')) || /^ ?sudah tidak (?!ada\b|pernah\b)\S/.test(text.slice(text.indexOf(toks[ti].raw) + toks[ti].raw.length)))) return 'unsure';
+  // "tidak lemah darah tinggi" - "tidak punya": yang disebut terakhir yang dijawab.
+  if (!q && ['sym', 'his', 'treat'].includes(kindOf) && ti > 0 && (BARE_NO.test(nextNeg?.text || '') || (kindOf === 'his' && /^(?!.*\btidak).*\b(?:rendah|normal|aman)$/.test(nextNeg?.text || '') && !nextNeg.toks.some((t) => t.type === 'his'))) && toks.slice(ti + 1).every((t) => ['conn', 'body', 'side', 'voc'].includes(t.type)) && toks[ti - 1].type !== 'neg' && !(toks[ti - 1].type === 'has' && toks[ti - 2]?.type === 'neg')) return 'no';
+  if (['sym', 'his', 'treat', 'ache'].includes(kindOf) && twoWays(text, toks[ti].raw)) return 'unsure';
+  if (q && timeAsked(segs, si) && ['his', 'treat'].includes(kindOf)) return 'yes';
   if (q) {
     const ans = answerOf(segs, si);
     if (ans === 'yes' && toks.filter((t) => FINDING.has(t.type)).length > 1) return 'unsure';
     return ans;
   }
+  // "pernah kejang waktu demam": keadaan saat itu, bukan keluhan sekarang.
+  if (kindOf === 'sym' && /^(?:waktu|saat|pas)$/.test(toks[ti - 1]?.raw || '') && /\b(?:pernah|dulu)\b/.test(text)) return 'other';
   // "kesemutannya sudah hilang" bukan keluhan yang masih ada.
   if (kindOf === 'sym' || kindOf === 'ache') {
     let n = ti + 1;
@@ -451,8 +724,28 @@ const polarity = (segs, si, ti) => {
     break;
   }
   if (toks[ti + 1]?.type === 'ok') return 'no';
+  if (kindOf === 'sym') {
+    // "sempat bunyi pop tidak", dan "kesemutan ke tangan" yang disusul baris "tidak nengok sakit":
+    // "tidak" di sana bisa jadi jawabannya.
+    const after = toks.slice(ti + 1);
+    if (after.length > 1 && after.length < 4 && after[after.length - 1].type === 'neg' && after.slice(0, -1).every((t) => ['word', 'conn', 'body', 'side', 'act', 'sym', 'his'].includes(t.type))) return 'unsure';
+    const next = segs[si + 1];
+    if (next && !next.q && after.every((t) => ['word', 'conn', 'body', 'side', 'voc'].includes(t.type)) && /^tidak (?!ada|pernah|bisa|enak|nyaman|kuat|terlalu|sampai|tahu)/.test(next.text) && !toks.slice(0, ti).some((t) => t.type === 'neg') && ['act', 'body', 'word'].includes(next.toks[1]?.type)) return 'unsure';
+  }
+  // "kesemutan ke tangan tidak": tempatnya terselip di antara gejala dan sangkalannya.
+  if (kindOf === 'sym' && toks[ti + 1]?.type === 'conn') {
+    let n = ti + 1;
+    while (['conn', 'body', 'side'].includes(toks[n]?.type)) n += 1;
+    if (toks[n]?.type === 'neg' && toks.slice(ti + 1, n).some((t) => t.type === 'body')) {
+      if (!toks[n + 1]) return 'unsure';
+      if (toks[n + 1].type === 'has' && !toks[n + 2]) return 'no';
+      if (!['worse', 'limit', 'has', 'sym', 'better'].includes(toks[n + 1].type) || (toks[n + 1].type === 'sym' && toks[ti - 1]?.type === 'has')) return 'unsure';
+    }
+  }
   // Maju: "kesemutan tidak ada", "demam juga tidak"
   let k = ti + 1;
+  // "pusing atau mual tidak ada"
+  while (/^(?:atau|maupun)$/.test(toks[k]?.raw || '') && toks[k + 1]?.type === kindOf) k += 2;
   while (toks[k]?.type === 'join' || toks[k]?.raw === 'ya') k += 1;
   if (toks[k]?.type === 'neg') {
     const rest = toks.slice(k + 1).filter((t) => t.type !== 'voc');
@@ -488,18 +781,30 @@ const sideOf = (raw) => {
 const bodyOf = (tok) => ({ part: tok.m[2], side: tok.m[1] ? 'kanan dan kiri' : sideOf(tok.m[4]) });
 const bodyText = (b) => [b.part, b.side].filter(Boolean).join(' ');
 
+// "badan pegal dua hari" ... "sekarang sudah tidak pegal"
+const easedAches = (segs) => segs.flatMap((s, i) => s.toks.map((t, k) => (t.type === 'ache' && polarity(segs, i, k) === 'gone' && !s.toks.slice(0, k).some((x) => x.type === 'act') ? t.m[1] : ''))).filter(Boolean);
 const TRIG = new Set(['worse', 'better', 'limit', 'cause', 'goal', 'ache']);
-const BRIDGE = new Set(['conn', 'join', 'comma', 'voc', 'act', 'body', 'side', 'has', 'qual']);
+const BRIDGE = new Set(['conn', 'join', 'comma', 'voc', 'act', 'body', 'side', 'has', 'qual', 'pattern']);
 
 // Pemicu yang menempel pada aktivitas ke satu arah (hanya melewati kata penghubung).
 const reach = (toks, from, step) => {
   let crossed = false;
+  let skipped = false;
   for (let k = from + step; k >= 0 && k < toks.length; k += step) {
     const t = toks[k];
     if (TRIG.has(t.type)) {
       const negated = toks[k - 1]?.type === 'neg' || toks[k - 1]?.raw === 'jarang';
       return { kind: negated ? 'none' : (t.type === 'ache' ? 'worse' : t.type), index: k, crossed };
     }
+    if (t.type === 'neg' && step > 0 && ['worse', 'ache', 'better'].includes(toks[k + 1]?.type)) return { kind: 'none', index: k + 1, crossed };
+    // "kram kalau lari", "kalau lari kram"
+    if (t.type === 'sym' && t.kind !== 'rad' && !crossed) {
+      const span = step < 0 ? toks.slice(k + 1, from) : [toks[from - 1]].filter(Boolean);
+      if (span.some((x) => /^(?:kalau|saat|pas|waktu|bila|ketika|setiap|tiap)$/.test(x.raw)) && !toks.slice(0, k + 3).some((x) => x.type === 'neg')) return { kind: 'worse', index: k, crossed };
+      return null;
+    }
+    // Satu kata benda boleh terselip: "memeras handuk sakit", "mengangkat tangan sampai sedada sakit".
+    if (t.type === 'word' && step > 0 && !skipped && !/^(?:lalu|kemudian)$/.test(t.raw)) { skipped = true; continue; }
     if (!BRIDGE.has(t.type)) return null;
     if ((t.type === 'act' && toks[k - step].type !== 'join') || t.type === 'comma') crossed = true;
   }
@@ -511,6 +816,8 @@ const classifyActivity = (toks, ti) => {
   let right = reach(toks, ti, 1);
   // "tidak bisa tidur gara-gara sakit": penyebab selalu mendahului kejadiannya.
   if (right?.kind === 'cause') right = null;
+  // "lagi lari tiba-tiba paha tertarik"
+  if (/^(?:lagi|sedang|waktu|pas|saat)$/.test(toks[ti - 1]?.raw || '') && toks.slice(ti + 1).some((t) => t.type === 'sudden' && t.label === 'mendadak')) return 'cause';
   // "habis duduk lama sakit": penghubung waktu, bukan pencetus.
   if (left?.kind === 'cause' && right && !['cause', 'none'].includes(right.kind) && !/awal|mula|gara/.test(toks[left.index].raw)) return right.kind;
   // "tidur sudah nyaman": aktivitasnya yang membaik, bukan peringan.
@@ -541,17 +848,18 @@ const ONSET_PATTERNS = [
 ];
 // Durasi yang menempel langsung pada nyerinya aman walau kalimatnya juga menyebut obat.
 const ONSET_PAIN = new RegExp(`\\b(?:nyeri|sakit|keluhan)(?:nya)?(?: (?:sudah|sejak|selama|sekitar|kurang lebih))* ${DUR}`);
-const WHEN = `kemarin lusa|kemarin|tadi pagi|tadi malam|semalam|(?:hari|bulan|minggu|tahun) (?:lalu|kemarin)|(?:awal |akhir |pertengahan )?(?:bulan )?(?:${MONTHS})(?: (?:tahun )?(?:19|20)\\d{2}| lalu| kemarin)?|(?:tahun )?(?:19|20)\\d{2}`;
+const WHEN = `kemarin lusa|kemarin (?:sore|pagi|malam|siang)|kemarin|tadi pagi|tadi malam|tadi siang|semalam|(?:hari|bulan|minggu|tahun) (?:lalu|kemarin)|(?:awal |akhir |pertengahan )?(?:bulan )?(?:${MONTHS})(?: (?:tahun )?(?:19|20)\\d{2}| lalu| kemarin)?|(?:tahun )?(?:19|20)\\d{2}`;
 const ONSET_WORDS = new RegExp(`\\b(?:sejak|dari|mulai|mulainya) (?:sekitar )?(${WHEN}|lama|dulu|kecil)\\b`);
 const ONSET_ANSWER = new RegExp(`^(?:ya |iya |baru |sekitar |kayaknya |sudah )*(${WHEN}|lama|dulu)\\b`);
-const ONSET_Q = /\b(?:sejak kapan|dari kapan|mulai kapan|kapan (?:mulai|pertama|awal)|(?:sudah|udah) berapa (?:lama|hari|minggu|bulan|tahun)|berapa lama)\b/;
+const ONSET_Q = /^(?:sudah )?(?:lama|kapan)(?: (?:itu|bu|pak|mbak|mas|kak|ini|ya|kejadian(?:nya)?|mulai(?:nya)?|tidak|belum))*$|\b(?:sejak kapan|dari kapan|mulai kapan|kapan (?:mulai|pertama|awal)|(?:sudah|udah) berapa (?:lama|hari|minggu|bulan|tahun)|berapa lama)\b/;
 const durText = (m) => `${m[1]}${m[2] ? ` sampai ${m[2]}` : ''} ${m[3]}${m[4] || ''}`;
 // Umur dan jadwal bukan lama keluhan.
 const NOT_ONSET = /\b(?:kontrol|cuti|hamil)\b/;
 const withoutAge = (text) => text.replace(new RegExp(`\\b(?:ber)?(?:umur|usia)(?:nya)?(?: (?:sudah|sekitar|baru))* \\d{1,3} (?:${UNIT})`, 'g'), ' ');
-const onsetSource = (s) => !s.q && !NOT_ONSET.test(s.text) && !s.toks.some((t) => t.type === 'treat' || (t.type === 'his' && (t.kind !== 'event' || /\b(?:pernah|dulu|riwayat)\b/.test(s.text))));
+const onsetSource = (s) => !s.q && !s.when && !NOT_ONSET.test(s.text) && !s.toks.some((t) => t.type === 'treat' || (t.type === 'his' && (t.kind !== 'event' || /\b(?:pernah|dulu|riwayat)\b/.test(s.text))));
 
 const extractOnset = (segs, check) => {
+  segs.forEach((s, i) => { if (segs[i + 1] && ((timeAsked(segs, i) && !s.toks.some((t) => t.kind === 'event')) || (s.q && /\b(?:kontrol|cuti|hamil|umur|usia|dirawat|opname)(?:nya)?\b/.test(s.text)))) segs[i + 1].when = true; });
   for (let i = 0; i < segs.length; i += 1) {
     if (!ONSET_Q.test(segs[i].text)) continue;
     // "sudah berapa lama minum obatnya" menanyakan obat, bukan keluhan.
@@ -559,7 +867,8 @@ const extractOnset = (segs, check) => {
     const answer = [segs[i], segs[i + 1], ...(segs[i + 1]?.q ? [] : [segs[i + 2]])].filter((s, k) => s && (k === 0 || !s.q));
     for (const s of answer) {
       const m = new RegExp(`\\b${DUR}`).exec(s.text);
-      const w = !m && (ONSET_WORDS.exec(s.text) || (s !== segs[i] && ONSET_ANSWER.exec(s.text)));
+      if (m && /\bhamil\b/.test(s.text)) { s.used = true; return `sejak usia kehamilan ${durText(m)}`; }
+      const w = !m && (ONSET_WORDS.exec(s.text) || (s !== segs[i] && (ONSET_ANSWER.exec(s.text) || new RegExp(`^(?:ya |iya )?(?:sejak|mulai|dari|setelah|habis) .*?\\b((?:hari|minggu|bulan|tahun) (?:lalu|kemarin)|(?:bulan )?(?:${MONTHS})(?: lalu| kemarin)?)$`).exec(s.text))));
       if (m || w) { s.used = true; return m ? `sejak ${durText(m)} yang lalu` : onsetWord(w[1]); }
     }
   }
@@ -598,10 +907,16 @@ const NRS_LABELLED = new RegExp(`\\b(?:skala|nrs|vas|angka)(?:nya)?(?: nyeri(?:n
 const NRS_Q = /^(?:(?:terus|kalau|untuk|sekarang) )?(?:skala(?:nya)?|nrs|vas|angka(?:nya)?)(?: nyeri(?:nya)?)?(?: (?:bu|pak|mbak|mas|kak|ibu|bapak))?$|\b(?:skala|nilai|angka|nyeri|sakit)(?:nya)?\b.*\bberapa\b(?! (?:lama|kali|hari|minggu|bulan|tahun|jam|menit))|\bberapa\b.*\b(?:skala(?:nya)?|nyerinya|sakitnya|nilainya|angkanya|dari (?:10|sepuluh))\b/;
 
 // "nyerinya 5", "sakitnya masih 6", "nyeri nol": angka harus menutup kalimat supaya jumlah lain tidak terbaca sebagai nilai.
-const NRS_PAIN = new RegExp(`\\b(?:nyeri|sakit)(?:nya)?(?: (?:masih|sekarang|hari ini|sekitar|kira-kira|di|angka|itu|ya|jadi|menjadi|sudah|turun|naik|ke|skala|nilainya|antara|dapat|mungkin|kalau))* (${NUM})(?: (?:sampai|atau) (${NUM}))?(?: (?:${VOC}|saja|lah|sekarang|hari ini))*(?: (?:kalau|saat|waktu|pas) .*)?$`);
+const NRS_PAIN = new RegExp(`\\b(?:nyeri|sakit)(?:nya)?(?: (?:masih|sedikit|lumayan|agak|sekarang|hari ini|sekitar|kira-kira|di|angka|itu|ya|jadi|menjadi|sudah|turun|naik|ke|skala|nilainya|antara|dapat|mungkin|kalau))* (${NUM})(?: (?:sampai|atau) (${NUM}))?(?: (?:${VOC}|ya|saja|lah|sekarang|hari ini|kemarin))*(?: (?:kalau|saat|waktu|pas) .*)?$`);
 const NRS_CHANGE = new RegExp(`\\b(?:dari|sebelumnya|kemarin|awalnya|dulu) (${NUM})(?: (?:${VOC}|sekarang|sudah|turun|naik|tinggal))* (?:jadi|menjadi|ke|sekarang)(?: (?:jadi|tinggal|ke|di|angka|sekitar))* (${NUM})\\b(?! (?:${UNIT}|kali|jam|menit))`);
+const NRS_TURNED = new RegExp(`\\b(${NUM}) (?:turun|naik|berkurang)(?: (?:jadi|menjadi|ke|sekarang|tinggal))+ (${NUM})\\b(?! (?:${UNIT}|kali|jam|menit))`);
 const NRS_STATE = new RegExp(`\\b(?:diam|istirahat|(?:di)?gerak(?:kan|in)?|bergerak|jalan|aktivitas|beraktivitas|duduk|malam|dipakai|tidur)(?: (?:sekitar|bisa|itu|ya))* (${NUM})(?= |$)(?! (?:sampai|menit|jam|kali|meter|km|kilo|langkah|${UNIT}))|\\b(${NUM}) (?:kalau|saat|waktu|pas) (?:diam|istirahat|(?:di)?gerak|bergerak|jalan|aktivitas)`, 'g');
 const PAST = /\b(?:sebelumnya|dulu|kemarin|awalnya|minggu lalu|sesi lalu|pertama kali|waktu itu)\b/;
+
+// "4, kemarin 7": angka yang didahului kata lampau hanya pembanding.
+const PAST_NUM = new RegExp(`\\b${NUM} (?:waktu|pas|saat) (?:awal(?:nya)?|pertama|itu|kemarin|kejadian)\\b|\\b(?:kemarin|sebelumnya|awalnya|dulu(?:nya)?|minggu lalu|sesi lalu|pertama)(?: (?:itu|sekitar|masih|di))* ${NUM}\\b(?! (?:sekarang|jadi|menjadi|ke|turun|${UNIT}|kali|jam))`, 'g');
+const NRS_BARE = new RegExp(`^(?:(?:ya|iya|juga|jadi|tetap|masih|tinggal|cuma|sekarang|sedikit|sekitar|lumayan|kira-kira|mungkin|di|angka) )*(${NUM})(?: (?:sampai|atau) (${NUM}))?(?: (?:${VOC}|lah|saja|sekarang|masih|mungkin|kayaknya))*(?: (?:kalau|saat|pas|waktu) \\S+(?: \\S+){0,2})?$`);
+const HOW_MUCH = new RegExp(`^(?:(?:dari|${NUM}|jadi|sekarang|terus|kira-kira|berkurang(?:nya)?|turun(?:nya)?|nilai(?:nya)?|angka(?:nya)?|${VOC}) )*berapa(?: (?:kira-kira|sekarang|nilainya|angkanya|jadinya|${VOC}))*$`);
 
 const extractNrs = (segs, check, options = []) => {
   const values = [];
@@ -616,10 +931,10 @@ const extractNrs = (segs, check, options = []) => {
   segs.forEach((s, i) => {
     const ranged = SCALE_RANGE.test(s.text);
     // "7,5" menjadi rentang 7 sampai 8, supaya terapis yang memilih.
-    const text = s.text.replace(SCALE_RANGE, ' ').replace(HALF, (_, d) => `${toNum(d)} sampai ${toNum(d) + 1}`).replace(/\s+/g, ' ').trim();
+    const text = s.text.replace(PAST_NUM, (m) => (new RegExp(`(?:^|\\s)${NUM}(?:\\s|$)`).test(s.text.replace(m, ' ')) ? ' ' : m)).replace(SCALE_RANGE, ' ').replace(HALF, (_, d) => `${toNum(d)} sampai ${toNum(d) + 1}`).replace(/\s+/g, ' ').trim();
     const past = PAST.test(text) && !/\b(?:sekarang|hari ini)\b/.test(text);
     const before = values.length;
-    const change = /\b(?:nyeri|sakit|skala|nrs|vas|angka)/.test(text) || (segs[i - 1] && NRS_Q.test(segs[i - 1].text)) ? NRS_CHANGE.exec(text) : null;
+    const change = /\b(?:nyeri|sakit|skala|nrs|vas|angka)/.test(text) || (segs[i - 1] && (NRS_Q.test(segs[i - 1].text) || /\b(?:nyeri|sakit|skala|nilai|angka)(?:nya)?\b/.test(segs[i - 1].text))) ? NRS_CHANGE.exec(text) || NRS_TURNED.exec(text) : null;
     if (change) take([change[0], change[2]], s);
     else if (!s.q || !/\bberapa\b/.test(text)) take(NRS_DIRECT.exec(text) || NRS_LABELLED.exec(text) || (s.q ? null : NRS_PAIN.exec(text)), s, past);
     if (values.length > before) return;
@@ -628,11 +943,17 @@ const extractNrs = (segs, check, options = []) => {
       // "nyerinya berapa" - "dari 0 sampai 10" - "tujuh": skalanya sendiri bukan jawaban.
       const scaleOnly = segs[i + 1] && !segs[i + 1].text.replace(SCALE_RANGE, '').trim();
       const next = segs[scaleOnly ? i + 2 : i + 1];
-      if (next && (!next.q || /^\d/.test(next.text)) && !NRS_DIRECT.test(next.text) && !NRS_CHANGE.test(next.text)) {
+      if (next && (!next.q || /^\d/.test(next.text)) && !NRS_DIRECT.test(next.text) && !NRS_CHANGE.test(next.text) && !NRS_TURNED.test(next.text)) {
         const re = new RegExp(`(?:^|[^\\w-])(${NUM})(?![\\w-])(?: (?:sampai|atau) (${NUM})\\b)?(?! (?:${UNIT}|kali|jam|menit|kilo|kg|orang|anak))`, 'g');
-        [...next.text.replace(HALF, (_, d) => `${toNum(d)} sampai ${toNum(d) + 1}`).matchAll(re)].forEach((m) => take(m, next, PAST.test(next.text) && !/\bsekarang\b/.test(next.text)));
+        [...next.text.replace(PAST_NUM, (m) => (new RegExp(`(?:^|\\s)${NUM}(?:\\s|$)`).test(next.text.replace(m, ' ')) ? ' ' : m)).replace(HALF, (_, d) => `${toNum(d)} sampai ${toNum(d) + 1}`).matchAll(re)].forEach((m) => take(m, next, PAST.test(next.text) && !/\bsekarang\b/.test(next.text)));
       }
     }
+  });
+  // "sakitnya masih" - "sedikit, 2"
+  segs.forEach((s, i) => {
+    const prev = segs[i - 1];
+    if (s.q || !prev || values.some((x) => x.s === s) || ONSET_Q.test(prev.text) || !(/\b(?:nyeri|sakit|skala|nilai|angka)(?:nya)?\b/.test(prev.text) || HOW_MUCH.test(prev.text)) || values.some((x) => x.s === prev)) return;
+    take(NRS_BARE.exec(s.text), s);
   });
   // "nyeri diam 2 gerak 6", atau "0 kalau diam" lalu "kalau dipakai jalan 5".
   segs.forEach((s, i) => {
@@ -656,12 +977,14 @@ const extractLocation = (segs, check) => {
   const mentions = [];
   const radTargets = [];
   const askedSide = [];
+  const painless = [];
   segs.forEach((s, i) => {
     const rad = s.toks.findIndex((t) => t.kind === 'rad');
     const prev = segs[i - 1];
-    const answersRad = !s.q && prev?.q && prev.toks.some((t) => t.kind === 'rad' || /ke mana/.test(prev.text)) && bareAnswer(s.text) !== 'no';
+    const answersRad = (!s.q && prev?.toks.some((t) => t.kind === 'rad') && /^(?:(?:iya|ya|masih) )*(?:sampai|ke) /.test(s.text)) || !s.q && prev?.q && prev.toks.some((t) => t.kind === 'rad' || /\b(?:ke|sampai) mana\b/.test(prev.text) || (new RegExp(`\\b(?:sampai|turun|tembus)(?: ke)? ${PLACE}`).test(prev.text) && /\b(?:sampai|ke)\b/.test(s.text))) && !prev.toks.some((t) => t.type === 'sym' && t.kind !== 'rad') && bareAnswer(s.text) !== 'no';
     s.toks.forEach((t, k) => {
-      if (t.type === 'side' && !s.q && prev?.q && (/\bmana\b/.test(prev.text) || /kanan.*kiri|kiri.*kanan/.test(prev.text))) { askedSide.push(sideOf(t.m[1])); s.used = true; }
+      if (t.type === 'side' && !s.q && prev?.q && !/\b(?:lebih|paling)\b/.test(`${prev.text} ${s.text}`) && (/\bmana\b/.test(prev.text) || /kanan.*kiri|kiri.*kanan/.test(prev.text))) { askedSide.push(sideOf(t.m[1])); s.used = true; }
+      if (t.type === 'side' && !s.q && /^(?:yang |sebelah )?(?:kanan|kiri) ya\b/.test(s.text)) { askedSide.push(sideOf(t.m[1])); s.used = true; }
       if (t.type === 'side' && !s.q && /\b(?:bukan|salah|maksud(?:nya)?)\b/.test(s.text) && !s.toks.some((x) => x.type === 'body')) askedSide.push(sideOf(t.m[1]));
       if (t.type === 'sym' && !t.kind && !t.at && !s.toks.some((x) => x.type === 'body')) {
         const near = s.toks.slice(k + 1).find((x) => x.type === 'side' && /^(?:sebelah|sisi|bagian)/.test(x.raw));
@@ -679,27 +1002,58 @@ const extractLocation = (segs, check) => {
         if (!s.q && (rad < 0 || polarity(segs, i, rad) === 'yes')) { radTargets.push(bodyText(body)); s.used = true; }
         return;
       }
+      // "pernah keseleo pergelangan kaki": riwayat, bukan tempat keluhan sekarang.
+      if (/\S+nya (?:ada|punya) (?:keluhan|masalah)$/.test(s.text) && k === s.toks.map((x) => x.type).lastIndexOf('body')) return;
+      if (s.toks[k + 1]?.type === 'neg' && /\btidak ada (?:masalah|keluhan)\b/.test(s.text)) { s.used = true; return; }
+      if (/\b(?:pernah|dulu)\b/.test(s.text) && s.toks.some((x) => x.type === 'his' || x.type === 'treat')) return;
       if (s.q) return;
       // "kesemutan di jari kaki" milik gejalanya, bukan lokasi keluhan utama.
       let j = k - 1;
-      while (j >= 0 && (s.toks[j].type === 'conn' || s.toks[j].type === 'has')) j -= 1;
-      if (s.toks[j]?.type === 'sym') { s.toks[j].at = bodyText(body); return; }
+      while (j >= 0 && ['conn', 'has', 'voc'].includes(s.toks[j].type)) j -= 1;
+      if (s.toks[j]?.type === 'sym') { s.toks[j].at = s.toks[j].at || bodyText(body); return; }
       // "tangan kanan dan kaki kanan lemah": gejalanya di semua tempat yang disebut.
       let g = k + 1;
       while (['join', 'comma', 'body', 'conn'].includes(s.toks[g]?.type)) g += 1;
       if (s.toks[g]?.type === 'sym' && s.toks[g].kind !== 'rad' && !s.toks.some((x) => x.pain || x.type === 'ache')) { s.toks[g].at = uniq([...(s.toks[g].at ? [s.toks[g].at] : []), bodyText(body)]).join(' dan '); return; }
       const askedSym = prev?.q && prev.toks.filter((x) => x.type === 'sym');
-      if (askedSym?.length === 1 && bareAnswer(s.text) === 'yes') { askedSym[0].at = bodyText(body); s.used = true; return; }
+      if (askedSym?.length === 1 && (bareAnswer(s.text) === 'yes' || /\bmana\b/.test(prev.text))) { askedSym[0].at = bodyText(body); s.used = true; return; }
+      if (TWO_PAIN.test(s.text)) { check.push(`Ada atau tidak: nyeri ${body.part}`); s.used = true; return; }
       const pain = s.toks.some((x) => x.pain || x.type === 'ache' || x.raw === 'keluhan');
-      const answersWhere = prev?.q && /\bmana\b/.test(prev.text);
-      const joined = s.toks[k - 1]?.type === 'join' && s.toks[k - 2]?.type === 'body';
-      mentions.push({ ...body, score: (pain ? 2 : 0) + (answersWhere ? 2 : 0), seg: i, joined, s });
+      const answersWhere = prev?.q && /\bmana\b|\blokasi(?:nya)?\b/.test(prev.text);
+      // "kalau kebas" - "kadang" - "lokasinya" - "di jari manis": tempat gejala yang baru dibahas.
+      if (answersWhere && !pain && !prev.toks.some((x) => x.pain || x.type === 'ache')) {
+        const about = [segs[i - 2], segs[i - 3]].flatMap((p) => (p ? p.toks.map((x, n) => ({ x, p, n })) : [])).find(({ x }) => x.type === 'sym' && !x.kind);
+        const at = about && segs.indexOf(about.p);
+        if (about && polarity(segs, at, about.n) === 'yes') { about.x.at = uniq([about.x.at, bodyText(body)]).join(' dan '); s.used = true; return; }
+      }
+      // "leher tidak sakit"
+      const painAt = s.toks.findIndex((x) => x.pain || x.type === 'ache');
+      if (painAt > 0 && (s.toks[painAt - 1].type === 'neg' || (s.toks[painAt - 1].type === 'has' && s.toks[painAt - 2]?.type === 'neg')) && !s.toks.some((x) => x.type === 'act')) { s.used = true; painless.push(body); return; }
+      let b = k - 2;
+      while (['ache', 'pattern', 'conn', 'worse'].includes(s.toks[b]?.type)) b -= 1;
+      const joined = s.toks[k - 1]?.type === 'join' && s.toks[b]?.type === 'body';
+      mentions.push({ ...body, score: (pain ? 2 : 0) + (answersWhere ? 2 : 0) + (!pain && s.toks.some((x) => x.type === 'limit') ? 1 : 0) - (/\bjuga\b/.test(s.text) && !answersWhere ? 1 : 0), seg: i, joined, s });
     });
   });
-  if (!mentions.length) return { parts: [], radTargets: uniq(radTargets) };
+  // Tempat yang juga disebut "tidak sakit": terapis yang memastikan.
+  painless.forEach((b) => {
+    const clash = mentions.filter((m) => m.part === b.part && (!m.side || !b.side || m.side === b.side));
+    if (!clash.length) return;
+    check.push(`Ada atau tidak: nyeri ${b.part}`);
+    clash.forEach((m) => mentions.splice(mentions.indexOf(m), 1));
+  });
+  const spared = uniq(painless.filter((b) => !check.includes(`Ada atau tidak: nyeri ${b.part}`)).map((b) => `nyeri ${bodyText(b)}`));
+  if (!mentions.length) return { parts: [], radTargets: uniq(radTargets), spared };
   const best = Math.max(...mentions.map((m) => m.score));
   const first = mentions.find((m) => m.score === best);
   first.s.used = true;
+  // "kakinya kenapa" - "pergelangan kaki": yang lebih rinci yang ditulis.
+  const finer = mentions.find((m) => (m.part.endsWith(` ${first.part}`) || (m.part.startsWith(`${first.part} `) && !/ (?:kaki|tangan)$/.test(m.part))) && (!m.side || !first.side || m.side === first.side));
+  if (finer) {
+    const broad = first.part;
+    mentions.filter((m) => m.part === broad).forEach((m) => { m.part = finer.part; m.s.used = true; });
+    finer.s.used = true;
+  }
   const chiefs = [first, ...mentions.filter((m) => m !== first && m.seg === first.seg && m.joined)];
   const parts = chiefs.map((c) => {
     const sides = uniq([...mentions.filter((m) => m.part === c.part).map((m) => m.side), ...(chiefs.length === 1 ? askedSide : [])]);
@@ -710,7 +1064,7 @@ const extractLocation = (segs, check) => {
   const names = chiefs.map((c) => c.part);
   const others = uniq(mentions.filter((m) => !names.includes(m.part) && m.score >= 2).map(bodyText));
   if (others.length) check.push(`Lokasi lain yang disebut: ${others.join(', ')}`);
-  return { parts: uniq(parts), radTargets: uniq(radTargets) };
+  return { parts: uniq(parts), radTargets: uniq(radTargets), spared };
 };
 
 // "jatuh dari tangga 2 tahun yang lalu", "diabetes sudah 5 tahun". Kata "sejak" sengaja tidak dipakai:
@@ -721,10 +1075,11 @@ const whenOf = (text, t) => {
   const m = re.exec(text.slice(text.indexOf(t.raw) + t.raw.length)) || ((text.match(new RegExp(re, 'g')) || []).length === 1 ? re.exec(text) : null);
   if (!m) return '';
   if (t.type === 'his' && t.kind !== 'event') return /\b(?:sudah|sejak|selama|dari)\b/.test(text) ? ` (sudah ${durText(m)})` : '';
-  return /\b(?:lalu|sudah|sejak)\b/.test(text) && (t.kind === 'event' || t.label === 'operasi') ? ` ${durText(m)} yang lalu` : '';
+  return /\b(?:lalu|sudah|sejak)\b/.test(text) && (t.kind === 'event' || /^operasi/.test(t.label)) ? ` ${durText(m)} yang lalu` : '';
 };
 
 // Kumpulkan bukti tiap temuan dari semua kalimat; bukti yang bertentangan menjadi 'unsure'.
+const placed = (f) => (!f.at ? f.label : f.label.includes('wajah') ? `${f.label} ${f.at.replace(/^wajah/, 'sisi')}` : `${f.label} di ${f.at}`);
 const collectFindings = (segs, types) => {
   const map = new Map();
   segs.forEach((s, si) => s.toks.forEach((t, ti) => {
@@ -733,30 +1088,43 @@ const collectFindings = (segs, types) => {
     if (st === 'other') return;
     const f = map.get(t.label) || { label: t.label, type: t.type, kind: t.kind, yes: 0, no: 0, at: '' };
     if (st === 'gone') { f.gone = true; s.used = true; map.set(t.label, f); return; }
+    if (st === 'unsure' && /\b(?:tidak|belum)\b/.test(s.text)) f.doubt = true;
+    if (st === 'yes' && !s.q) f.doubt = false;
     if (st !== 'unsure') { f[st] += 1; s.used = true; if (s.q && segs[si + 1]) segs[si + 1].answered = true; }
     if (st === 'yes' && t.at) f.at = t.at;
     if (st === 'yes' && !s.q && ['his', 'treat'].includes(t.type) && s.toks.filter((x) => ['his', 'treat'].includes(x.type)).length === 1) f.when = f.when || whenOf(s.text, t);
+    if (s.q && st === 'yes' && ['his', 'treat'].includes(t.type) && !f.when) {
+      const asked = timeAsked(segs, si);
+      const long = !asked && t.type === 'his' && t.kind !== 'event' && s.toks.filter((x) => x.type === 'his').length === 1 && new RegExp(`^(?:(?:ya|iya|ada|punya) )+(?:sudah |sekitar )*${DUR}`).exec(segs[si + 1]?.text || '');
+      if (asked) f.when = ` ${durText(asked)} yang lalu`;
+      else if (long) f.when = ` (sudah ${durText(long)})`;
+      if (asked || long) segs[si + 1].used = true;
+    }
     map.set(t.label, f);
   }));
+  // "operasinya kapan" - "operasi ACL": cukup yang rinci.
+  const plain = map.get('operasi');
+  const exact = [...map.values()].find((f) => /^operasi ./.test(f.label) && f.yes);
+  if (plain && exact) { exact.when = exact.when || plain.when; map.delete('operasi'); }
   return [...map.values()].map((f) => ({
     ...f,
-    status: f.gone ? 'gone' : f.yes && !f.no ? 'yes' : f.no && !f.yes ? 'no' : 'unsure',
+    status: f.gone ? 'gone' : f.yes && !f.no && !f.doubt ? 'yes' : f.no && !f.yes ? 'no' : 'unsure',
   }));
 };
 
 const TOPIC_Q = [
   ['limit', /\b(?:susah|sulit|kesulitan|terganggu|terbatas|tidak bisa)\b/],
   ['goal', /\b(?:harapan(?:nya)?|target(?:nya)?|ingin(?:nya)?)\b/],
-  ['better', /\b(?:enakan|berkurang|mendingan|membaik|reda|ringan|enak|hilang)\b/],
-  ['worse', /\b(?:sakit|nyeri|kambuh|parah|berat|memberat|bertambah|muncul)(?:nya)?\b.*\b(?:kapan|saat|kalau|apa|bagaimana)\b|\b(?:kapan|saat apa|apa yang|apa)\b.*\b(?:sakit|nyeri|kambuh|parah|memberat|bertambah|muncul)(?:nya)?\b/],
+  ['better', /\b(?:mengurangi|meringankan|enakan|berkurang|mendingan|membaik|reda|ringan|enak|hilang)\b/],
+  ['worse', /\b(?:sering|parah|berat)nya kapan\b|\bkapan (?:paling )?(?:sering|parah|berat|terasa)|\b(?:sesak|pusing|kesemutan|kebas|kram|bengkak|kaku|pegal|bunyi)(?:nya)? (?:(?:pas|saat|muncul|terasa) )?(?:kapan|kalau apa|saat apa)\b|\b(?:memperberat|memperparah|(?:bikin|buat|membuat) (?:(?:tambah|makin|lebih) )?(?:sakit|nyeri|parah|kambuh))\b|\b(?:sakit|nyeri|kambuh|parah|berat|memberat|bertambah|muncul)(?:nya)?\b.*\b(?:kapan|saat|kalau|apa|bagaimana)\b|\b(?:kapan|saat apa|apa yang|apa)\b.*\b(?:sakit|nyeri|kambuh|parah|memberat|bertambah|muncul|terasa|kerasa)(?:nya)?\b/],
 ];
-const CAUSE_Q = /\b(?:kenapa|mengapa|gara-gara apa|karena apa|penyebab(?:nya)?|awal(?:nya| mulanya))\b/;
+const CAUSE_Q = /\b(?:pemicu(?:nya)?|kenapa|mengapa|gara-gara apa|karena apa|penyebab(?:nya)?|awal(?:nya| mulanya))\b/;
 
 const questionTopic = (s) => {
   if (!s?.q) return null;
   if (ONSET_Q.test(s.text) || NRS_Q.test(s.text) || SCALE_RANGE.test(s.text)) return null;
   if (CAUSE_Q.test(s.text)) return 'cause';
-  if (s.toks.some((t) => t.type === 'act') || !(INTERROG.test(s.text) || /\bapa\b/.test(s.text))) return null;
+  if (s.toks.some((t) => t.type === 'act') || !(INTERROG.test(s.text) || PROMPT.test(s.text) || /\bapa\b/.test(s.text))) return null;
   const hit = TOPIC_Q.find(([, re]) => re.test(s.text));
   return hit ? hit[0] : null;
 };
@@ -771,6 +1139,7 @@ const activeForm = (label, s) => {
 
 const extractActivities = (segs, check) => {
   const out = { worse: [], better: [], limit: [], cause: [], goal: [] };
+  const painless = [];
   let lastKind = null;
   segs.forEach((s, i) => {
     const topic = questionTopic(segs[i - 1]);
@@ -781,9 +1150,19 @@ const extractActivities = (segs, check) => {
       const isEaseTreat = t.type === 'treat' && /^(?:pijat|konsumsi obat|fisioterapi)$/.test(t.label);
       if (t.type !== 'act' && !isEaseTreat) return;
       let kind = classifyActivity(s.toks, ti);
+      // "mengganggu tidur" - "tidak", "mengganggu tidur tidak": bukan "tidak bisa tidur".
+      if (!s.q && kind === 'limit' && /ganggu$/.test(s.toks[ti - 1]?.raw || '')) {
+        const denied = !s.toks[ti + 1] && BARE_NO.test(segs[i + 1]?.text || '');
+        if (denied) return;
+        if (s.toks[ti + 1]?.type === 'neg' && bareAnswer(segs[i + 1]?.text) !== 'yes') { check.push(`Ada atau tidak: gangguan ${t.label}`); return; }
+      }
+      if (kind === 'none' && /\btidak (?:terlalu |begitu )?(?:sakit|nyeri)/.test(s.text)) painless.push(t.label);
+      if (kind && twoWays(s.text)) { check.push(`Jawaban untuk "${s.text}" belum jelas`); return; }
       if (s.q) {
+        if (t.label === 'beraktivitas' && /\b(?:apa|mana)\b/.test(s.text)) return;
         const ans = answerOf(segs, i);
         if (ans === 'no' || !kind || kind === 'none') return;
+        if (ans === 'unsure' && segs[i + 1]?.toks.some((x) => x.label === t.label)) return;
         if (ans === 'unsure') { check.push(`Jawaban untuk "${s.text}" belum jelas`); return; }
       } else if ((!kind || (kind === 'cause' && topic !== 'cause')) && topic && bareAnswer(s.text) !== 'no') kind = topic;
       // "masih sakit tidak kalau duduk" - "kalau duduk lama masih"
@@ -803,6 +1182,8 @@ const extractActivities = (segs, check) => {
   });
   // "duduk" dan "duduk lama": cukup yang lebih rinci.
   Object.keys(out).forEach((k) => { out[k] = uniq(out[k]).filter((a, _, all) => !all.some((b) => b !== a && b.startsWith(`${a} `))); });
+  const unsure = out.worse.filter((a) => painless.includes(a));
+  if (unsure.length) { check.push(`Memperberat atau tidak? ${unsure.join(', ')}`); out.worse = out.worse.filter((a) => !unsure.includes(a)); }
   const both = out.worse.filter((a) => out.better.includes(a));
   if (both.length) {
     check.push(`Memperberat atau meringankan? ${both.join(', ')}`);
@@ -843,14 +1224,26 @@ const extractBowel = (segs) => {
   return seen ? 'unsure' : null;
 };
 
+// "berapa bulan hamilnya" - "7 bulan", "saya hamil 7 bulan"
+const extractPregnancy = (segs) => {
+  for (let i = 0; i < segs.length; i += 1) {
+    const s = segs[i];
+    if (!/\bhamil(?:nya)?\b/.test(s.text) || /\b(?:sejak|waktu|saat|pas|dulu|setelah|habis|pernah|tidak|belum|istri|anak)\b/.test(s.text)) continue;
+    const from = s.q ? segs[i + 1] : s;
+    const m = from && !from.q && /\b(\d{1,2}) (bulan|minggu)\b/.exec(from.text);
+    if (m) { s.used = true; from.used = true; return `Pasien sedang hamil ${m[1]} ${m[2]}.`; }
+  }
+  return '';
+};
+
 const extractOccupation = (segs) => {
   const re = new RegExp(`\\b(${OCCUPATIONS.join('|')})\\b`);
   for (let i = 0; i < segs.length; i += 1) {
     const s = segs[i];
     const m = !s.q && re.exec(s.text);
     if (!m) continue;
-    const about = /\b(?:kerja|bekerja|pekerjaan|profesi|sehari-hari)/;
-    if (new RegExp(`^(?:saya|pasien) (?:seorang |memang )?${m[1]}\\b`).test(s.text) || /^(?:ibu rumah tangga|pensiunan)$/.test(m[1]) || about.test(s.text) || (segs[i - 1]?.q && about.test(segs[i - 1].text))) {
+    const about = /\b(?:kerjaan(?:nya)?|kerja(?:nya)?|bekerja|pekerjaan|profesi|sehari-hari)/;
+    if (new RegExp(`^(?:saya|pasien) (?:seorang |memang )?${m[1]}\\b`).test(s.text) || /^(?:ibu rumah tangga|pensiunan)$/.test(m[1]) || (!/^(?:dokter|perawat|bidan|tukang|atlet)$/.test(m[1]) && s.text.startsWith(m[1]) && s.text.split(' ').length <= 6) || about.test(s.text) || (segs[i - 1] && (segs[i - 1].q || / ya$/.test(segs[i - 1].text)) && about.test(segs[i - 1].text))) {
       s.used = true;
       return m[1] === 'pns' ? 'PNS' : m[1];
     }
@@ -864,11 +1257,14 @@ const SMALL_TALK = /\b(?:terima kasih|assalamualaikum|waalaikumsalam|selamat (?:
 
 const FILLER_WORD = new RegExp(`^(?:${NUM_ALT}|\\d+|\\d+\\/10|sejak|hari|minggu|bulan|tahun|skala|nyerinya|intensitas|mengeluh|mengeluhkan|datang|nrs|vas|dari|lalu|sekitar|hampir|menit|jam|lebih|katanya|kayaknya|sepertinya|alhamdulillah|setahun|sini|situ|dikit|kabarnya)$`);
 
-const contentWords = (s) => s.toks.filter((t) => t.type === 'word' && t.raw.length > 2 && !FILLER_WORD.test(t.raw)).length;
+const contentWords = (s, done = '') => s.toks.filter((t) => t.type === 'word' && t.raw.length > 2 && !FILLER_WORD.test(t.raw) && !done.includes(t.raw)).length;
 
 // Sisi yang lebih berat bila keluhannya di dua sisi.
 const heavierSide = (segs) => {
   for (const s of segs) {
+    const asked = segs[segs.indexOf(s) - 1];
+    const short = !s.q && asked?.q && /\bmana\b/.test(asked.text) && /\b(?:lebih|paling)\b/.test(asked.text) && /\b(kanan|kiri)\b/.exec(s.text);
+    if (short) { s.used = true; return short[1]; }
     const m = !s.q && /\b(?:lebih|paling) (?:sakit|nyeri|parah|berat|kerasa|terasa)(?:nya)? (?:di |yang |sebelah |sisi |bagian )*(kanan|kiri)\b|\b(?:yang |sebelah |sisi )(kanan|kiri) (?:lebih|paling) (?:sakit|nyeri|parah|berat|kerasa|terasa)/.exec(s.text);
     if (m) { s.used = true; return m[1] || m[2]; }
   }
@@ -887,9 +1283,9 @@ const collectLeftovers = (segs, written) => {
   };
   return uniq(segs.filter((s) => {
     if (s.q || s.home || SMALL_TALK.test(s.text)) return false;
-    const words = contentWords(s);
+    const words = contentWords(s, done);
     // "dipijat malah tambah sakit": akibat buruk penanganan tidak punya tempat di cerita, jadi selalu ditawarkan.
-    if (s.toks.some((t) => t.type === 'treat') && s.toks.some((t) => t.type === 'worse' && /\b(?:tambah|makin|semakin|lebih|bertambah|parah|kambuh)\b/.test(t.raw))) return true;
+    if (!s.told && s.toks.some((t) => t.type === 'treat') && s.toks.some((t) => t.type === 'worse' && /\b(?:tambah|makin|semakin|lebih|bertambah|parah|kambuh)\b/.test(t.raw))) return true;
     if (s.toks.some((t) => LOOSE.has(t.type) && !said(t))) return s.toks.length >= 2 || words > 0 || !s.used;
     // Angka (lama, jumlah, nilai) yang terdengar tetapi tidak tertulis.
     if ((s.text.match(/\b\d+\b/g) || []).some((x) => !new RegExp(`\\b${x}\\b`).test(done))) return true;
@@ -915,19 +1311,23 @@ export const buildAnamnesisStory = (transcript) => {
   const onset = extractOnset(segs, check);
   const nrsOptions = [];
   const nrs = extractNrs(segs, check, nrsOptions);
-  const { parts, radTargets } = extractLocation(segs, check);
+  const { parts, radTargets, spared } = extractLocation(segs, check);
   const acts = extractActivities(segs, check);
   const causeEvents = extractCauseEvents(segs);
   const findings = collectFindings(segs, ['sym', 'his', 'treat', 'qual', 'ache', 'pattern', 'sudden']);
   let bowel = extractBowel(segs);
   if (bowel === 'no' && findings.some((f) => f.label === 'gangguan BAB/BAK' && f.yes)) bowel = 'unsure';
   const job = extractOccupation(segs);
+  const pregnancy = extractPregnancy(segs);
 
   const by = (type, status) => findings.filter((f) => f.type === type && f.status === status);
-  const label = (f) => (f.at ? `${f.label} di ${f.at}` : f.label);
-  const hasPain = segs.some((s, i) => s.toks.some((t, k) => t.pain && s.toks[k - 1]?.type !== 'neg' && !(s.q && answerOf(segs, i) === 'no')));
+  const label = placed;
+  // "sakitnya di mana" sudah mengandaikan nyeri; "lehernya sakit" baru nyeri bila diiyakan. "Yang sakit bapaknya" = orangnya.
+  const PRESUMED = /\b(?:mana|berapa|bagaimana|kapan|apa|lama|kalau|saat)\b/;
+  const hasPain = !!nrs || nrsOptions.length > 0 || segs.some((s, i) => !WHO.test(s.text) && !TWO_PAIN.test(s.text) && !(/\b(?:nyeri|sakit) ada(?: tidak)?$/.test(s.text) && /^tidak ada (?:nyeri|sakit)\b/.test(segs[i + 1]?.text || '')) && s.toks.some((t, k) => t.pain && s.toks[k - 1]?.type !== 'neg' && !(s.toks[k - 1]?.type === 'has' && s.toks[k - 2]?.type === 'neg') && !(s.q && (PRESUMED.test(s.text) ? answerOf(segs, i) === 'no' : answerOf(segs, i) !== 'yes'))));
   // Token "ache" tidak punya label tetap: ambil kata dasarnya.
-  const aches = uniq(segs.flatMap((s, i) => s.toks.map((t, k) => (t.type === 'ache' && polarity(segs, i, k) === 'yes' ? t.m[1] : ''))));
+  const eased = easedAches(segs);
+  const aches = uniq(segs.flatMap((s, i) => s.toks.map((t, k) => (t.type === 'ache' && polarity(segs, i, k) === 'yes' ? t.m[1] : '')))).filter((a) => !eased.includes(a));
   if (aches.length) segs.forEach((s) => { if (!s.q && s.toks.some((t) => t.type === 'ache')) s.used = true; });
 
   const symptoms = by('sym', 'yes').filter((f) => f.kind !== 'rad');
@@ -935,7 +1335,10 @@ export const buildAnamnesisStory = (transcript) => {
   const rad = findings.find((f) => f.kind === 'rad');
   let main = '';
   let extraAches = aches;
-  if (hasPain) main = 'nyeri';
+  // Nyeri tanpa tempat, gejala dengan tempat: "tangan kanan kebas", sakitnya hanya sedikit.
+  const symptomFirst = hasPain && !parts.length && firstSymptom?.at;
+  if (symptomFirst) main = label(firstSymptom);
+  else if (hasPain) main = 'nyeri';
   else if (aches.length) { main = `rasa ${aches[0]}`; extraAches = aches.slice(1); }
   else if (firstSymptom) main = label(firstSymptom);
   else if (parts.length) main = 'keluhan';
@@ -996,24 +1399,26 @@ export const buildAnamnesisStory = (transcript) => {
   else if (better.length) story.push(`Keluhan berkurang dengan ${list(better)}.`);
   if (acts.limit.length) story.push(`Dalam kegiatan sehari-hari, pasien kesulitan ${list(acts.limit)}.`);
   // Tiap penyangkalan mengulang "tidak ada": pembaca ICF memeriksa teks per klausa.
-  const denied = [...by('sym', 'no').filter((f) => f.kind !== 'rad' && f.label !== 'gangguan BAB/BAK').map((f) => f.label), ...(bowel === 'no' ? ['gangguan BAB/BAK'] : [])];
+  const denied = [...by('sym', 'no').filter((f) => f.kind !== 'rad' && f.label !== 'gangguan BAB/BAK').map((f) => f.label), ...spared, ...(bowel === 'no' ? ['gangguan BAB/BAK'] : [])];
   if (denied.length) story.push(`${cap(list(denied.map((d) => `tidak ada ${d}`)))}.`);
   if (acts.goal.length) story.push(`Pasien berharap dapat kembali ${list(acts.goal)} tanpa keluhan.`);
 
   // Riwayat dahulu, pengobatan, pekerjaan
-  const past = [];
+  const past = pregnancy ? [pregnancy] : [];
   const history = by('his', 'yes').filter((f) => !causeEvents.includes(f.label)).map((f) => `${f.label}${f.when || ''}`);
   if (history.length) past.push(`Pasien memiliki riwayat ${list(history)}.`);
   const noHistory = by('his', 'no').map((f) => f.label);
   if (noHistory.length) past.push(`${cap(list(noHistory.map((h) => `tidak ada riwayat ${h}`)))}.`);
-  const treated = by('treat', 'yes').filter((f) => f.label !== 'pengobatan').map((f) => `${f.label}${f.when || ''}`);
+  const worsened = segs.filter((s) => !s.q && s.toks.some((t) => t.type === 'worse' && /\b(?:tambah|makin|semakin|bertambah|kambuh)\b/.test(t.raw))).flatMap((s) => { const w = s.toks.filter((t) => t.type === 'treat'); if (w.length === 1 && !s.toks.some((t) => t.type === 'act')) s.told = true; return w.length === 1 ? [w[0].label] : []; });
+  const selfCare = segs.filter((s, i) => !s.q && s.toks.some((t) => t.kind === 'ease') && !s.toks.some((t) => t.type === 'neg') && [segs[i - 1], segs[i - 2]].some((p) => p?.q && (p.toks.some((t) => t.type === 'treat') || /\bdiapa(?:kan|in)\b/.test(p.text)))).flatMap((s) => { s.used = true; return s.toks.filter((t) => t.kind === 'ease' && t.label !== 'istirahat').map((t) => t.label); });
+  const treated = uniq([...by('treat', 'yes').filter((f) => f.label !== 'pengobatan').map((f) => `${f.label}${f.when || ''}${worsened.includes(f.label) ? ' (keluhan bertambah setelahnya)' : ''}`), ...selfCare]);
   if (treated.length) past.push(`Penanganan yang pernah dijalani: ${list(treated)}.`);
   const untreated = by('treat', 'no').filter((f) => f.label !== 'pengobatan' || !treated.length).map((f) => f.label);
   if (untreated.length) past.push(`Pasien belum pernah menjalani ${list(untreated, 'maupun')}.`);
   if (job) past.push(`Sehari-hari pasien ${/^(?:ibu rumah tangga|pensiunan|mahasisw[ai]|pelajar)$/.test(job) ? 'adalah' : 'bekerja sebagai'} ${job}.`);
 
   findings.filter((f) => f.status === 'unsure' && f.type !== 'ache' && f.label !== 'pengobatan' && !(f.kind === 'rad' && spreads)).forEach((f) => check.push(`Ada atau tidak: ${f.label}`));
-  if (bowel === 'unsure' && !findings.some((f) => f.label === 'gangguan BAB/BAK' && f.status !== 'yes')) check.push('Ada atau tidak: gangguan BAB/BAK');
+  if (bowel === 'unsure' && !findings.some((f) => f.label === 'gangguan BAB/BAK')) check.push('Ada atau tidak: gangguan BAB/BAK');
 
   const redFlags = findings.filter((f) => f.kind === 'red' && f.status === 'yes').map((f) => f.label);
   segs.forEach((s) => { if (/\bred ?flags?\b/.test(s.text)) s.used = true; });
@@ -1060,7 +1465,7 @@ const HOME_ANSWER = [
   ['Rutin', /\b(?:rutin|(?:setiap|tiap) (?:hari|pagi|malam|sore)|rajin|terus)\b/],
 ];
 const SINCE = [
-  ['Membaik', /\b(?:lebih |agak |mulai |sudah |jauh |jadi )*(?:enakan|lebih enak|mendingan|membaik|lebih baik|lebih ringan|nyerinya berkurang|sakitnya berkurang|sudah berkurang|(?:banyak |sedikit )?berkurang(?: jauh| banyak| sedikit)?|hilang|sudah jarang (?:sakit|nyeri|kambuh)|sudah tidak (?:terlalu |begitu |terasa |ada )?(?:sakit|nyeri)(?:nya)?)\b/],
+  ['Membaik', /\b(?:lebih |agak |mulai |sudah |jauh |jadi )*(?:enakan|lebih enak|sekarang (?:sudah |jadi )?(?:enak|nyaman|enteng)|mendingan|membaik|lebih baik|lebih ringan|nyerinya berkurang|sakitnya berkurang|sudah berkurang|(?:banyak |sedikit )?berkurang(?: jauh| banyak| sedikit)?|hilang|sudah jarang (?:sakit|nyeri|kambuh)|sudah tidak (?:terlalu |begitu |terasa |ada )?(?:sakit|nyeri)(?:nya)?)\b/],
   ['Memburuk', /\b(?:memburuk|(?:tambah|makin|semakin|lebih) (?:sakit|nyeri|parah|berat)|kambuh(?: lagi)?|kumat(?: lagi)?|(?:jadi |muncul )?(?:sakit|nyeri) lagi)\b/],
   ['Tetap', /\b(?:masih sama|sama saja|sama seperti|begitu saja|tidak ada perubahan|belum ada perubahan|tetap sama)\b/],
 ];
@@ -1070,9 +1475,10 @@ const homeAnswer = (segs) => {
     if (!HOME_WORD.test(segs[i].text)) continue;
     // "latihannya dikerjakan bu" - "kadang-kadang mas": pertanyaannya sering tanpa kata tanya.
     const next = segs[i + 1];
-    const short = !segs[i].q && next && !next.q && next.text.split(' ').length <= 4 && !next.toks.some((t) => ['act', 'body', 'sym', 'worse'].includes(t.type));
+    const short = !segs[i].q && next && !next.q && next.text.split(' ').length <= 4 && !next.toks.some((t) => ['body', 'sym', 'worse'].includes(t.type) || (t.type === 'act' && !/hari$/.test(t.label)));
     const said = [segs[i], ...(segs[i].q ? segs.slice(i + 1, i + 3) : short ? [next] : [])].filter((s) => !s.q);
     for (const s of said) {
+      if (twoWays(s.text)) continue;
       const hit = HOME_ANSWER.find(([, re]) => re.test(s.text)) || (segs[i].q && bareAnswer(s.text) === 'no' ? ['Belum'] : null);
       if (hit) { segs[i].home = true; s.home = true; s.used = true; return hit[0]; }
     }
@@ -1100,6 +1506,8 @@ export const buildFollowUpStory = (transcript) => {
     if (s.q) return;
     // "kesemutannya sudah hilang" adalah perubahan satu gejala, bukan kondisi umum.
     if (s.toks.some((t, ti) => t.type === 'sym' && t.kind !== 'rad' && polarity(segs, si, ti) !== 'no')) return;
+    // "tidur miring sudah tidak sakit": satu kegiatan, bukan kondisi umum.
+    if (s.toks.some((t) => t.type === 'act') && /\bsudah tidak (?:sakit|nyeri)/.test(s.text)) return;
     SINCE.forEach(([key, re]) => {
       const m = re.exec(s.text);
       // "enakan kalau rebahan" adalah peringan, bukan kondisi sejak sesi lalu.
@@ -1132,7 +1540,7 @@ export const buildFollowUpStory = (transcript) => {
   const eased = [];
   segs.forEach((s) => {
     if (s.q || s.home) return;
-    const at = s.toks.findIndex((t, k) => t.type === 'act' && t.kind !== 'ease' && s.toks[k + 1]?.raw === 'sudah' && s.toks.slice(k + 2, k + 4).some((x) => x.type === 'better'));
+    const at = s.toks.findIndex((t, k) => t.type === 'act' && t.kind !== 'ease' && s.toks[k + 1]?.raw === 'sudah' && (s.toks.slice(k + 2, k + 4).some((x) => x.type === 'better') || (s.toks[k + 2]?.type === 'neg' && s.toks[k + 3]?.type === 'worse')));
     if (at < 0) return;
     eased.push(s.toks[at].label);
     s.toks = s.toks.filter((_, k) => k !== at);
@@ -1144,8 +1552,8 @@ export const buildFollowUpStory = (transcript) => {
   const found = collectFindings(rest, ['sym', 'treat']);
   const gone = found.filter((f) => f.type === 'sym' && f.status === 'gone').map((f) => f.label);
   const yes = found.filter((f) => f.status === 'yes'), no = found.filter((f) => f.status === 'no');
-  const aches = uniq(rest.flatMap((s, i) => s.toks.map((t, k) => (t.type === 'ache' && !s.q && polarity(rest, i, k) === 'yes' ? t.m[1] : ''))));
-  const label = (f) => (f.at ? `${f.label} di ${f.at}` : f.label);
+  const aches = uniq(rest.flatMap((s, i) => s.toks.map((t, k) => (t.type === 'ache' && !s.q && polarity(rest, i, k) === 'yes' ? t.m[1] : '')))).filter((a) => !easedAches(rest).includes(a));
+  const label = placed;
   found.filter((f) => f.status === 'unsure' && f.label !== 'pengobatan').forEach((f) => check.push(`Ada atau tidak: ${f.label}`));
 
   const out = [];
@@ -1156,7 +1564,8 @@ export const buildFollowUpStory = (transcript) => {
   if (acts.worse.length) out.push(`Masih terasa saat ${list(acts.worse)}.`);
   if (acts.better.length) out.push(`Berkurang dengan ${list(acts.better)}.`);
   if (acts.limit.length) out.push(`Masih kesulitan ${list(acts.limit)}.`);
-  const symptoms = yes.filter((f) => f.type === 'sym').map(label);
+  if (yes.some((f) => f.kind === 'rad')) out.push('Nyeri masih menjalar.');
+  const symptoms = yes.filter((f) => f.type === 'sym' && f.kind !== 'rad').map(label);
   if (symptoms.length) out.push(`Ada ${list(symptoms)}.`);
   if (aches.length) out.push(`Masih ada rasa ${list(aches)}.`);
   if (gone.includes('menjalar')) out.push('Nyeri sudah tidak menjalar.');

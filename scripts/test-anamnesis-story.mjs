@@ -227,7 +227,7 @@ t('red flag yang terjawab lewat kata yang sama dan yang dibalik urutannya', () =
 
 t('tidak ada ucapan bermakna yang hilang diam-diam', () => {
   const lost = (x, re) => { const r = build(x); assert.ok(re.test(`${r.text} ${r.check} ${r.leftovers}`), `${x}\n${r.text}`); };
-  lost('dipijat malah tambah sakit', /tambah sakit/);
+  lost('dipijat malah tambah sakit', /pijat \(keluhan bertambah setelahnya\)/);
   lost('nyeri pinggang\nminum obat 3 kali sehari', /3 kali/);
   lost('lutut sakit\nsaya hamil 7 bulan', /7 bulan/);
   lost('bapak saya stroke tangan kanan lemah', /stroke/i);

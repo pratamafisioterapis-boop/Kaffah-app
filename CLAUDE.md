@@ -131,7 +131,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Kata "sejak N ..." hanya untuk awal keluhan karena dibaca `onsetHelpers`; lama penyakit ditulis "(sudah N tahun)".
 - Browser bisa menyatukan tanya dan jawab dalam satu baris: dipotong dari jeda bicara (`jedaUcapan.js`), lalu dari pola pertanyaan (`breakQuestions`). Aturan baru diuji juga dengan percakapan satu baris.
 - Suntingan terapis dan rekaman yang belum dimasukkan tidak boleh hilang: tersimpan di draf perangkat, dan form mengingatkan sebelum disimpan.
-- Uji: `node scripts/test-anamnesis-story.mjs`.
+- Topik dan jawaban yang terpisah baris ("bisa jongkok" - "tidak bisa") disatukan di `pairTopic`; jawaban yang bisa milik dua pertanyaan dibuat `unsure`, bukan ditebak.
+- Uji: `node scripts/test-anamnesis-story.mjs` dan `node scripts/test-percakapan-anamnesis.mjs` (percakapan di `percakapan-anamnesis.mjs`, dibaca empat cara). Fakta salah harus 0. Ucapan nyata yang salah dibaca ditambahkan ke sana, tanpa identitas pasien.
 
 ## Ringkasan pasien di beranda terapis
 
