@@ -15,7 +15,7 @@ import PatientModal from './PatientModal';
 import RecapSoapPreviewDialog from './RecapSoapPreviewDialog';
 import SoapOverrideDialog from './SoapOverrideDialog';
 import { useSoapFirstSettings, useRecapQuote } from '@/hooks/useSoapFirst';
-import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
+import { isSoapFirstActiveOn, todayWita, ttvRequiredFor } from '@/lib/soapFirst';
 import { 
     getAllRecapOptions,
     getDiscountTypeOptions,
@@ -394,7 +394,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                                     disabled={!!pendingVitalsEdit}
                                     onClick={() => setVitalsDialogOpen(true)}
                                 >
-                                    {vitalsRow ? 'Ajukan Perubahan' : 'Input TTV'}
+                                    {!vitalsRow ? 'Isi TTV' : String(recap.recap_date || '').slice(0, 10) === todayWita() ? 'Betulkan' : 'Ajukan perubahan'}
                                 </Button>
                             )}
                         </div>
@@ -402,7 +402,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
                             <>
                                 <p className="text-sm sm:text-[15px] font-semibold text-slate-900 break-words">{formatVitalsLine(vitalsRow)}</p>
                                 {vitalsRow.notes && <p className="text-xs text-slate-500">{vitalsRow.notes}</p>}
-                                <p className="text-xs text-slate-500">Terkunci. Perubahan perlu persetujuan owner beserta alasan.</p>
+                                {vitalsRow.recorded_by_name && <p className="text-xs text-slate-500">Diisi {vitalsRow.recorded_by_name}</p>}
                             </>
                         ) : (
                             <p className="text-sm text-slate-500">Belum diisi.</p>

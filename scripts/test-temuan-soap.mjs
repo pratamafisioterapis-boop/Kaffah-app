@@ -1,7 +1,7 @@
 // Uji temuan Objective sesi lanjutan (src/lib/temuanSoap.js). Data karangan.
 // Jalankan: node scripts/test-temuan-soap.mjs
 import assert from 'node:assert/strict';
-import { atrofiBelumDiukur, bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, ringkasTemuan, tulisTemuan } from '../src/lib/temuanSoap.js';
+import { atrofiBelumDiukur, bacaTemuan, barisTemuan, keadaanLalu, kunciTemuan, masihBermasalah, nilaiPerubahan, objectiveSalinan, pasangVital, rangkaianBerjalan, ringkasTemuan, tulisTemuan, templateTanpaVital } from '../src/lib/temuanSoap.js';
 import { motorikUji, nilaiRaba, rabaLalu, tulisDermatom } from '../src/lib/petaTubuh/dermatom.js';
 import { perjalananNyeri } from '../src/lib/perjalananNyeri.js';
 
@@ -156,5 +156,11 @@ t('nyeri tidak turun dibanding tiga catatan lalu', () => {
   assert.equal(perjalananNyeri(R(6, null, 5, 8), 9).macet.angka.length, 4);
   assert.equal(perjalananNyeri(R(6, 5, 6, 8), 6).banding, 'Turun 2 dari awal (17 Des)');
   assert.deepEqual(perjalananNyeri(R(3, 4, 5, 6, 7), 3).deret.map((x) => x.nyeri), [7, 5, 4, 3]);
+});
+t('template tidak menanyakan tensi, nadi, SpO2 yang diisi di TTV; tes ortostatik tetap', () => {
+  assert.equal(templateTanpaVital('Tanda Vital\nTekanan darah : (.....)/(.....) mmHg\nNadi : (.....) x/menit\nSuhu : (.....) C\nInspeksi\n- Bengkak'), 'Tanda Vital\nSuhu : (.....) C\nInspeksi\n- Bengkak');
+  assert.equal(templateTanpaVital('Tanda Vital\nTekanan darah : (.....)/(.....) mmHg\nNadi : (.....) x/menit\nSpO2 : (.....)%\nInspeksi\n- Nadi distal teraba (Ya/Tidak).'), 'Inspeksi\n- Nadi distal teraba (Ya/Tidak).');
+  const orto = 'Tanda Vital\nTD duduk : (.....)/(.....) mmHg\nNadi : (.....) x/menit\nFungsi\nTUG : (.....) detik';
+  assert.equal(templateTanpaVital(orto), orto.replace('Nadi : (.....) x/menit\n', ''));
 });
 console.log(`${n} uji lulus`);

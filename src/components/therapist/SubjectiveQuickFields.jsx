@@ -1,19 +1,13 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-
-const RED_RE = /(^|\n)\*\*Skrining red flag:\*\*[^\n]*/i;
+import { BARIS_RED_FLAG, bacaRedFlag } from '@/lib/redFlag';
+import { Wajib } from '@/components/therapist/PlanDaftar';
 
 // Pasang / ganti / hapus satu baris berlabel di Subjective. Teks lain tidak disentuh.
 const setLine = (text, re, line) => {
   const base = String(text || '').replace(/\s+$/, '');
   if (!line) return base.replace(re, '').replace(/\n{3,}/g, '\n\n').trim();
   return re.test(base) ? base.replace(re, (_, lead) => `${lead}${line}`) : [base, line].filter(Boolean).join('\n');
-};
-
-const redState = (subjective) => {
-  const m = RED_RE.exec(subjective || '');
-  if (!m) return null;
-  return /tidak ditemukan/i.test(m[0]) ? 'none' : 'ada';
 };
 
 const tone = (n) => (n <= 3 ? 'bg-[#1B7F52]' : n <= 6 ? 'bg-[#B86E00]' : 'bg-[#B03226]');
@@ -24,8 +18,8 @@ const tone = (n) => (n <= 3 ? 'bg-[#1B7F52]' : n <= 6 ? 'bg-[#B86E00]' : 'bg-[#B
  * Angka nyeri disimpan di Objective (`nyeriSoap.js`), satu-satunya tempatnya.
  * showPain mati pada pasca operasi: nyeri sudah ada di daftar pengukuran Objective.
  */
-const SubjectiveQuickFields = ({ subjective, onChange, pain = null, onPain, showPain = true, disabled = false }) => {
-  const red = redState(subjective);
+const SubjectiveQuickFields = ({ subjective, onChange, pain = null, onPain, showPain = true, redWajib = false, tandai = false, disabled = false }) => {
+  const red = bacaRedFlag(subjective);
 
   return (
     <div className="mb-3 space-y-4">
@@ -51,8 +45,9 @@ const SubjectiveQuickFields = ({ subjective, onChange, pain = null, onPain, show
         <div className="mt-1 flex justify-between text-[11px] text-[#546A72]"><span>Tidak nyeri</span><span>Nyeri terberat</span></div>
       </div>}
 
-      <div>
-        <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Skrining red flag</div>
+      <div id="red-flag">
+        <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Skrining red flag {redWajib && <Wajib />}</div>
+        {tandai && redWajib && !red && <p role="alert" className="pb-2 text-sm font-semibold text-rose-700">Skrining red flag belum diisi</p>}
         <div className="flex overflow-hidden rounded-[10px] border border-[#D5E1E2] bg-white">
           {[['none', 'Tidak ada', '**Skrining red flag:** tidak ditemukan.'], ['ada', 'Ada red flag', '**Skrining red flag:** ada, perlu dirinci.']].map(([key, label, line], i) => (
             <button
@@ -60,7 +55,7 @@ const SubjectiveQuickFields = ({ subjective, onChange, pain = null, onPain, show
               type="button"
               disabled={disabled}
               aria-pressed={red === key}
-              onClick={() => onChange(setLine(subjective, RED_RE, red === key ? '' : line))}
+              onClick={() => onChange(setLine(subjective, BARIS_RED_FLAG, red === key ? '' : line))}
               className={cn('min-h-[40px] flex-1 px-2.5 text-[13px] font-semibold', i > 0 && 'border-l border-[#D5E1E2]', red === key ? (key === 'ada' ? 'bg-[#B03226] text-white' : 'bg-app-accent text-white') : 'text-slate-700')}
             >
               {label}

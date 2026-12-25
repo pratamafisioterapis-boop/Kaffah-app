@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import RecapVitalsDialog from '@/components/shared/RecapVitalsDialog';
 import { formatVitalsLine } from '@/lib/recapVitals';
 import { fmtClock } from '@/lib/soapReminder';
+import { todayWita } from '@/lib/soapFirst';
 
 export const alamatSoap = (s, hari) => (s?.patientId ? `/therapist/records/new/${s.patientId}?date=${hari}&dailyRecapId=${s.id}` : '/therapist/records');
 // SOAP dan diagnosa sudah ada (TTV boleh menyusul) = tidak perlu diisi lagi.
@@ -16,7 +17,7 @@ export const IsiTtv = ({ sesi, onTutup }) => (sesi ? (
   <RecapVitalsDialog
     open
     onOpenChange={(o) => !o && onTutup()}
-    recap={{ id: sesi.id, patient_id: sesi.patientId }}
+    recap={{ id: sesi.id, patient_id: sesi.patientId, recap_date: todayWita() }}
     patientName={sesi.name}
     onDone={() => window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: sesi.patientId } }))}
   />
@@ -53,7 +54,7 @@ export const KelengkapanHariIni = ({ buka, onTutup, rows, hari, soap, ttv }) => 
                 {soap && (
                   <div className="pk-aksi">
                     <Button type="button" variant="outline" onClick={() => { onTutup(); nav(alamatSoap(s, hari)); }}>{labelSoap(s)}</Button>
-                    {ttv && !s.hasTtv && <Button type="button" variant="outline" onClick={() => setIsi(s)}>Isi TTV</Button>}
+                    {ttv && <Button type="button" variant="outline" onClick={() => setIsi(s)}>{s.hasTtv ? 'Betulkan TTV' : 'Isi TTV'}</Button>}
                   </div>
                 )}
               </section>

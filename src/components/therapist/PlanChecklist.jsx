@@ -17,6 +17,7 @@ import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
+import TanpaLatihan from '@/components/therapist/TanpaLatihan';
 import { BarisDurasi, BarisLatihan, Judul, Pilihan, TombolLain, Wajib } from '@/components/therapist/PlanDaftar';
 import { durasiSah, saranTampil } from '@/lib/planSoap';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
@@ -711,7 +712,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       )}
 
       <section aria-label="Latihan">
-        <Judul jumlah={selectedIds.length}>Latihan</Judul>
+        <Judul jumlah={selectedIds.length}>Latihan <Wajib /></Judul>
         <div className="space-y-2">
           {autoProgram && (
             <AutoProgramPanel
@@ -783,6 +784,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           </ul>
           <div className="grid gap-2">
             <Lainnya label={latihanLainLabel} judul={latihanLainLabel} jumlah={selectedIds.length} open={openPicker === 'exercise'} onToggle={() => togglePicker('exercise')}>{latihanLain}</Lainnya>
+            {selectedIds.length === 0 && <TanpaLatihan nilai={data.tanpa_latihan} tandai={tandai} onUbah={(a) => emit({ ...data, tanpa_latihan: a })} />}
           </div>
           {merged.cautions.map((c) => (
             <p key={c.label} className="rounded-app-sm bg-amber-50 px-3 py-2 text-sm text-amber-900">

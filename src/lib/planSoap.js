@@ -1,4 +1,4 @@
-// Aturan isian Plan SOAP: durasi modalitas dan target terapi wajib diisi. Tampilannya: PlanChecklist.jsx.
+// Aturan isian Plan SOAP: durasi modalitas, latihan (atau alasannya), dan target terapi wajib diisi. Tampilannya: PlanChecklist.jsx.
 // Uji: node scripts/test-plan-soap.mjs
 
 /** Durasi yang tinggal diketuk (menit). Paling sering dipakai di SOAP: 10, 15, 20, dan 5. */
@@ -18,19 +18,33 @@ export const rapikanDurasi = (d) => (/^\d{1,3}$/.test(teks(d)) ? `${teks(d)} men
 export const tanpaDurasi = (pd) => (Array.isArray(pd?.epa) ? pd.epa : []).filter((n) => !durasiSah(pd.dose?.[n]));
 export const targetSah = (g) => (teks(g?.text).match(/\p{L}/gu) || []).length >= 5;
 export const adaTarget = (pd) => (Array.isArray(pd?.goals) ? pd.goals : []).some(targetSah);
-/** Baris target yang dibiarkan kosong tidak ikut tersimpan. */
-export const buangTargetKosong = (pd) => (Array.isArray(pd?.goals) ? { ...pd, goals: pd.goals.filter((g) => teks(g?.text)) } : pd);
+/** Pilihan cepat bila belum ada latihan; terapis juga bisa menulis alasannya sendiri. */
+export const ALASAN_TANPA_LATIHAN = ['Nyeri masih berat', 'Kondisi belum memungkinkan', 'Hanya recovery atau massage'];
+export const alasanSah = (a) => (teks(a).match(/\p{L}/gu) || []).length >= 5;
+export const adaLatihan = (pd) => Object.values(pd?.exercises || {}).some(Boolean);
+/** Plan sesi lalu sebagai isian awal: alasan belum diberi latihan ditanyakan lagi tiap sesi. */
+export const planSalinan = (pd) => { if (!pd?.tanpa_latihan) return pd; const { tanpa_latihan: _, ...sisa } = pd; return sisa; };
+/** Baris target yang dibiarkan kosong, dan alasan tanpa latihan yang sudah tidak berlaku, tidak ikut tersimpan. */
+export const rapikanPlan = (pd) => {
+  if (!pd) return pd;
+  const p = Array.isArray(pd.goals) ? { ...pd, goals: pd.goals.filter((g) => teks(g?.text)) } : pd;
+  if (p.tanpa_latihan === undefined) return p;
+  return adaLatihan(p) || !alasanSah(p.tanpa_latihan) ? planSalinan({ ...p, tanpa_latihan: true }) : { ...p, tanpa_latihan: teks(p.tanpa_latihan) };
+};
 
 /**
- * Yang wajib dan belum diisi: [{ id: 'durasi' | 'target', teks }].
+ * Yang wajib dan belum diisi: [{ id: 'durasi' | 'latihan' | 'target', teks }].
  * tersimpan: plan_data SOAP yang sedang diedit. Yang memang sudah kosong di sana tidak ditagih lagi.
  */
 export const kurangPlan = (kini, tersimpan = undefined) => {
   const lama = tersimpan === undefined ? null : new Set(tanpaDurasi(tersimpan));
   const durasi = tanpaDurasi(kini).filter((n) => !lama?.has(n));
+  const beres = (pd) => adaLatihan(pd) || alasanSah(pd?.tanpa_latihan);
+  const latihan = !beres(kini) && (tersimpan === undefined || beres(tersimpan));
   const target = !adaTarget(kini) && (tersimpan === undefined || adaTarget(tersimpan));
   return [
     durasi.length > 0 && { id: 'durasi', teks: durasi.length === 1 ? `durasi ${durasi[0]}` : `durasi ${durasi.length} modalitas` },
+    latihan && { id: 'latihan', teks: 'latihan' },
     target && { id: 'target', teks: 'target terapi' },
   ].filter(Boolean);
 };

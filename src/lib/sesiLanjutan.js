@@ -87,6 +87,7 @@ export const kurangLanjutan = ({ isi, nyeriWajib, nyeri, objective, plan, planDa
     !(nyeriWajib && nyeri === null) && !diperiksa && { id: 'lanjutan-periksa', teks: 'minimal satu pemeriksaan' },
     !String(plan || '').trim() && { id: 'lanjutan-tindakan', teks: 'minimal satu tindakan' },
     ...bagian('durasi', 'lanjutan-tindakan'),
+    ...bagian('latihan', 'lanjutan-tindakan'),
     !!String(plan || '').trim() && isi.planOk !== plan && { id: 'lanjutan-tindakan', teks: 'konfirmasi tindakan' },
     ...bagian('target', 'lanjutan-target'),
   ].filter(Boolean);
