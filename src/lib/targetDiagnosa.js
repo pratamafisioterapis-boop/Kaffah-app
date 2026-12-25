@@ -21,14 +21,14 @@ k('stroke', 'Stroke dan kelemahan separuh badan', 'AHA/ASA 2016', "stroke with h
   bila('Tangan yang lemah mampu menjangkau dan menggenggam benda sehari-hari', (x) => x.lenganBaik),
   'Makan, mandi, dan berpakaian dengan bantuan sesedikit mungkin',
 ]);
-k('cedera-saraf-tulang-belakang', 'Kelumpuhan kedua tungkai atau empat anggota gerak', 'Pedoman fisioterapi SCI Australia-Selandia Baru', 'paraplegia | quadriplegia | functional quadriplegia', [
+k('cedera-saraf-tulang-belakang', 'Kelumpuhan kedua tungkai atau empat anggota gerak', 'Pedoman SCI Australia-Selandia Baru, praktik umum', 'paraplegia | quadriplegia | functional quadriplegia', [
   bila('Duduk seimbang di tepi tempat tidur atau kursi roda', (x) => x.dudukBaik),
   bila('Pindah dari tempat tidur ke kursi roda dengan bantuan sesedikit mungkin', (x) => x.transferMandiri),
   'Kulit tetap utuh, tanpa luka tekan',
   'Sendi tetap lentur, tanpa kaku menetap (kontraktur)',
   'Otot yang masih aktif bertambah kuat untuk duduk dan berpindah',
 ]);
-k('paraparesis', 'Kelemahan kedua tungkai', 'Pedoman fisioterapi SCI Australia-Selandia Baru', 'paraparesis leg | cauda equinal syndrome', [
+k('paraparesis', 'Kelemahan kedua tungkai', 'Pedoman SCI Australia-Selandia Baru, praktik umum', 'paraparesis leg | cauda equinal syndrome', [
   bila('Pindah dari tempat tidur ke kursi secara mandiri', (x) => x.transferMandiri),
   bila('Berdiri seimbang 1 menit, dengan atau tanpa pegangan', (x) => x.berdiriBaik),
   'Berjalan aman di dalam rumah, dengan atau tanpa alat bantu',
@@ -730,13 +730,13 @@ const LINDUNG = 'Luka dan hasil operasi tetap terlindung sesuai batas dari dokte
 const PASCA = [];
 const p = (id, nama, acuan, diagnosa, fase, umum) => PASCA.push({ id, nama, acuan, fase, umum, diagnosa: diagnosa.split('|').map((d) => d.trim().toLowerCase()) });
 
-p('op-acl', 'Pasca operasi ACL', 'Aspetar 2023', 'post op acl reconstruction', [
+p('op-acl', 'Pasca operasi ACL', 'Aspetar 2023, angkanya praktik umum', 'post op acl reconstruction', [
   [2, ['Lutut lurus penuh (0°) dan menekuk minimal 90°', NYERI, 'Mengangkat tungkai lurus tanpa lutut menekuk', 'Bengkak lutut berkurang']],
   [6, ['Berjalan normal tanpa kruk', 'Lutut menekuk minimal 120° dan lurus penuh', NYERI, 'Mengencangkan paha depan dengan kuat tanpa bengkak bertambah']],
   [12, ['Berdiri satu kaki 30 detik dengan lutut stabil', 'Jongkok dan naik turun tangga dengan lutut terkendali', 'Kekuatan paha minimal 70% sisi sehat']],
   [Infinity, ['Kekuatan paha minimal 90% sisi sehat sebelum kembali berolahraga', 'Berlari bertahap tanpa nyeri dan bengkak', 'Melompat dan mendarat dengan lutut stabil', 'Kembali berolahraga setelah lulus tes dan minimal 9 bulan dari operasi']],
 ], ['Lutut lurus penuh dan menekuk mendekati sisi sehat', 'Berjalan normal tanpa alat bantu', 'Kekuatan paha minimal 90% sisi sehat sebelum kembali berolahraga', NYERI]);
-p('op-meniskus', 'Pasca jahit meniskus (dengan atau tanpa ACL)', 'Aspetar 2023, JOSPT meniskus 2018', 'post op acl and meniscus | post op meniscus repair', [
+p('op-meniskus', 'Pasca jahit meniskus (dengan atau tanpa ACL)', 'JOSPT meniskus 2018, praktik umum', 'post op acl and meniscus | post op meniscus repair', [
   [6, [LINDUNG, 'Lutut lurus penuh dan menekuk bertahap sampai 90°', NYERI, 'Mengangkat tungkai lurus tanpa lutut menekuk']],
   [12, ['Berjalan normal dengan beban penuh sesuai izin dokter bedah', 'Lutut menekuk bertahap mendekati sisi sehat', 'Bengkak lutut tidak bertambah setelah latihan', NYERI]],
   [22, ['Kekuatan paha minimal 70% sisi sehat', 'Jongkok dan naik turun tangga dengan lutut terkendali', 'Berdiri satu kaki 30 detik dengan lutut stabil']],
