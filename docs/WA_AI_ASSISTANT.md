@@ -141,6 +141,10 @@ di `supabase/functions/_shared/wa_ai_knowledge.ts`.
   menyebut "suami/istri/ibu saya" dan pasien itu justru yang didaftarkan, dilihat dari nama/jenis kelamin > sapaan
   netral). Dipakai untuk balasan baku ("sama sama ...", "Hadir": "Terima kasih atas konfirmasinya untuk jadwal Ka Faisal
   ya Ibu Sukma 🙏") dan sebagai baris PENGIRIM CHAT di konteks AI. Uji: `node --experimental-strip-types scripts/test-wa-sender.ts`.
+- **Tidak bertanya "sendiri atau keluarga" bila sudah jelas (25 Des 2026, pengganti #1749):** bila yang terakhir terapi dari nomor itu adalah pengirimnya sendiri,
+  jadwal dianggap untuknya (baris `PASIEN DEFAULT`, `unnamedPatientHint` dan `senderIsLatest`). Tetap ditanya bila tanggal terakhirnya sama dengan pasien lain,
+  atau pesan terbaru pengirim menyebut keluarga atau "atas nama X". Pasien **tidak** dikenali dari nama yang diketik saja: nama depan mudah kebetulan sama,
+  dan orang lain bisa membuka atau mengubah jadwal pasien.
 - Sapaan pasien yang belum terdaftar mengikuti sapaan yang dipakai admin di riwayat ("ka", "kak", ...). Pesan beruntun dijawab sebagai satu kesimpulan setelah jeda.
 - **Sapaan konsisten dalam satu chat.** Urutan sapaan pasien: (1) field `sapaan` pada jadwal di `get_my_appointments` (dari `sapaanDariNama()` di `_shared/wa_ai_logic.ts`, mis. "Pak Taufik Sutrisno" -> "Pak"), bila pengirim adalah pasien/pemesan jadwal itu; (2) sapaan admin di riwayat; (3) "Kak". Kasus: pasien dibooking sebagai "Pak ...", lalu chat reschedule sempat dijawab "Kak" karena pengirim belum terdaftar dan riwayat admin tidak memuat sapaan. Sekarang sapaan jadwal dipakai di semua balasan dalam chat itu. Contoh kalimat di prompt memakai placeholder `{sapaan}`, bukan "kak" tetap, karena model menyalin contoh apa adanya (kasus 21 Des 2026: pengirim "Bapak Erwin" disapa "Pak" lalu "kak" di balasan sesudah booking untuk istrinya). Nickname pasien terdaftar sudah berawalan Pak/Bu/Kak/Mas/Mbak sesuai usia dan jenis kelamin (migrasi `20261215170000_nickname_follows_age.sql`).
 
