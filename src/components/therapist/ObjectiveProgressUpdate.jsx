@@ -71,7 +71,8 @@ export const applyProgressLine = (text, line) => {
     : [base, line].filter(Boolean).join('\n');
 };
 
-export const buildProgressLine = ({ vas, prevVas, states, home }) => {
+// detail: lokasi per parameter, mis. { spasm: 'hamstring' } -> "spasme otot berkurang (hamstring)".
+export const buildProgressLine = ({ vas, prevVas, states, home, detail }) => {
   const parts = [];
   if (vas !== undefined) {
     let nyeri = `nyeri sekarang ${vas}/10`;
@@ -80,7 +81,7 @@ export const buildProgressLine = ({ vas, prevVas, states, home }) => {
     }
     parts.push(nyeri);
   }
-  ITEMS.forEach((it) => { if (states[it.key]) parts.push(it.text[states[it.key]]); });
+  ITEMS.forEach((it) => { if (states[it.key]) parts.push(`${it.text[states[it.key]]}${detail?.[it.key] ? ` (${detail[it.key]})` : ''}`); });
   const h = HOME_PROGRAM.find((o) => o.key === home);
   if (h) parts.push(h.text);
   if (!parts.length) return '';
@@ -90,10 +91,11 @@ export const buildProgressLine = ({ vas, prevVas, states, home }) => {
 
 /**
  * @param currentText Objective saat ini (hasil salinan terapi sebelumnya)
+ * @param lastVas     nyeri kunjungan yang disalin (angkanya sendiri tidak ikut tersalin)
  * @param onApply     (newObjectiveText) => void
  */
-const ObjectiveProgressUpdate = ({ currentText, onApply }) => {
-  const prevVas = useMemo(() => previousVas(currentText), [currentText]);
+const ObjectiveProgressUpdate = ({ currentText, lastVas = null, onApply }) => {
+  const prevVas = useMemo(() => previousVas(currentText) ?? lastVas, [currentText, lastVas]);
   const [vas, setVas] = useState(undefined);
   const [states, setStates] = useState({});
   const [home, setHome] = useState(undefined);
