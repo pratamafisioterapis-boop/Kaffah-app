@@ -55,7 +55,7 @@
 .h3d-isi button span{flex:1;min-width:0}
 .h3d-isi button small{flex:none;font-size:12.5px;font-weight:600;color:var(--muted)}
 .h3d .h3d-daftar button:active{background:rgba(120,170,255,.18)}
-@media (hover:hover){.h3d :is(.h3d-regio,.h3d-isi) button:not([aria-pressed="true"]):hover{background:rgba(120,170,255,.12)}}
+@media (hover:hover){.h3d :is(.h3d-regio,.h3d-isi) button:not([aria-pressed="true"],[aria-selected="true"]):hover{background:rgba(120,170,255,.12)}}
 .h3d .h3d-isi button[aria-selected="true"]{background:var(--accent);color:#fff;font-weight:600}
 .h3d-isi button[aria-selected="true"] small{color:#fff}
 .h3d-kosong{margin:0;padding:28px 12px;text-align:center;color:var(--muted)}
