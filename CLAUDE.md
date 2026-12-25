@@ -113,6 +113,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
+## Jenis kunjungan dan saran Plan di SOAP
+
+- Klinik Kaffah: SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'. Klinik lain tetap memakai `SoapContinuationPrompt`.
+- Diagnosa yang pernah ditangani menampilkan data episode terakhirnya (`AcuanLama`) hanya sebagai pembanding. S dan O lama tidak disalin; Plan lama masuk hanya bila terapis menekan "Pakai Plan ini".
+- Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
+- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
+
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
 
 - Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`. Hanya klinik Kaffah.
