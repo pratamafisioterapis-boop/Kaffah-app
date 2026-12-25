@@ -270,6 +270,21 @@ export const rangkaianBerjalan = (records) => {
   return batas < 0 ? urut : urut.slice(0, batas + 1);
 };
 
+// ── Atrofi yang baru disebut, belum diukur ──
+const OTOT_LINGKAR = [
+  [/lengan bawah|thenar|hipotenar|tangan|interoseus/i, 'Lengan bawah'],
+  [/bahu|deltoid|supraspinatus|infraspinatus|lengan|bisep|trisep/i, 'Lengan atas'],
+  [/betis|gastroc|soleus|tibialis/i, 'Betis'],
+  [/quadriceps|gluteus|paha|hamstring/i, 'Paha'],
+];
+/** { lokasi } bila Objective menyebut atrofi (Ditemukan / Ada) tanpa ukuran lingkar atrofi; selain itu null. lokasi '' = tidak disebut. */
+export const atrofiBelumDiukur = (objective) => {
+  const baris = String(objective || '').split('\n').map((b) => b.replace(/^\s*[-•]\s*/, '').trim())
+    .find((b) => /^ditemukan\b[^.]*\batrofi\b/i.test(b) || /^atrofi\b[^:]*:\s*ada\b/i.test(b));
+  if (!baris || bacaTemuan(objective).some((t) => t.tujuan === 'atrofi')) return null;
+  return { lokasi: OTOT_LINGKAR.find(([re]) => re.test(baris))?.[1] || '' };
+};
+
 // ── Tanda vital dan penyalinan ──
 const VITAL = /(^|\n)\*\*Vital Sign:\*\*[^\n]*/i;
 /** Baris tanda vital hari ini di awal Objective; mengganti yang lama. */
