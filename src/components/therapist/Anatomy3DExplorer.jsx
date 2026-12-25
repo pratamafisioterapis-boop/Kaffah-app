@@ -76,6 +76,9 @@ const Tool = ({ icon, label, ...p }) => (
   </button>
 );
 
+// iPad: layar penuh bawaan tertutup sendiri saat digeser ke bawah, padahal geser = memutar model. Cukup lapisan CSS.
+const layarPenuhAsli = () => document.fullscreenEnabled && !(navigator.maxTouchPoints > 1 && /iP|Mac/.test(navigator.platform));
+
 const lapisAwal = (k) => Object.fromEntries(Object.keys(LAPISAN).map((l) => [l, k.lapis.includes(l)]));
 
 const Anatomy3DExplorer = () => {
@@ -93,6 +96,8 @@ const Anatomy3DExplorer = () => {
   const [ada, setAda] = useState(KASUS[0].lapis); // lapisan yang tersedia pada kasus ini
   const [tembus, setTembus] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [catatan, setCatatan] = useState(true); // label nama struktur di sekitar model
+  const [penuh, setPenuh] = useState(false);
   const [pilihan, setPilihan] = useState(null);
   const [hintGone, setHintGone] = useState(false);
   const [siap, setSiap] = useState(false);
@@ -144,14 +149,34 @@ const Anatomy3DExplorer = () => {
     if (b) baris.scrollTo({ left: b.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2 });
   }, [kasus.regio]);
 
-  const reset = () => { setLapis(lapisAwal(kasus)); setGrade(kasus.grade?.awal ?? 0); setTembus(false); setAuto(false); setSakit(true); setPilihan(null); viewerRef.current?.sorot(null); viewerRef.current?.resetPandangan(); };
+  // Layar penuh: panggung menutupi seluruh aplikasi (berlaku juga di iPhone), ditambah layar penuh peramban bila ada.
+  const gantiPenuh = () => {
+    if (!penuh && layarPenuhAsli()) stageRef.current.requestFullscreen().catch(() => {});
+    setPenuh(!penuh);
+  };
+  useEffect(() => {
+    if (!penuh) return undefined;
+    const tutup = () => setPenuh(false);
+    const tombol = (e) => { if (e.key === 'Escape') tutup(); };
+    const berubah = () => { if (!document.fullscreenElement) tutup(); };
+    const gulir = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', tombol); document.addEventListener('fullscreenchange', berubah);
+    return () => {
+      document.body.style.overflow = gulir;
+      document.removeEventListener('keydown', tombol); document.removeEventListener('fullscreenchange', berubah);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [penuh]);
+
+  const reset = () => { setLapis(lapisAwal(kasus)); setCatatan(true); setGrade(kasus.grade?.awal ?? 0); setTembus(false); setAuto(false); setSakit(true); setPilihan(null); viewerRef.current?.sorot(null); viewerRef.current?.resetPandangan(); };
 
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-extrabold text-app-ink">Anatomi 3D</h1>
 
       <div className="h3d">
-        <section ref={stageRef} className="h3d-stage" aria-label={`Model 3D ${kasus.judul}`}>
+        <section ref={stageRef} className={`h3d-stage${penuh ? ' penuh' : ''}${catatan ? '' : ' tanpa-catatan'}`} aria-label={`Model 3D ${kasus.judul}`}>
           <canvas ref={canvasRef} className="h3d-gl" aria-label="Model 3D interaktif. Geser ke samping untuk memutar, scroll atau cubit untuk zoom." />
           <svg ref={leadersRef} className="h3d-leaders" aria-hidden="true" />
           <div ref={labelsRef} className="h3d-labels" aria-hidden="true" />
@@ -174,6 +199,9 @@ const Anatomy3DExplorer = () => {
               </select>
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
             </label>
+            <button type="button" className="h3d-penuh" aria-label={penuh ? 'Keluar dari layar penuh' : 'Layar penuh'} onClick={gantiPenuh}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={penuh ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>
+            </button>
           </header>
 
           <nav className="h3d-tools" aria-label="Kontrol model">
@@ -185,6 +213,8 @@ const Anatomy3DExplorer = () => {
               icon={<><circle cx="12" cy="12" r="8" /><path d="M18 18l6 6M8.5 12h7" /></>} />
             <Tool label="Tembus" aria-label="Tulang tembus pandang" aria-pressed={tembus} onClick={() => setTembus((v) => !v)}
               icon={<><path d="M14 4l10 5.5-10 5.5-10-5.5z" /><path d="M4 14l10 5.5L24 14M4 18.5L14 24l10-5.5" /></>} />
+            <Tool label="Catatan" aria-label="Sembunyikan catatan" aria-pressed={!catatan} onClick={() => setCatatan((v) => !v)}
+              icon={<><path d="M12 6h9a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 22 18.8M18 19h-4.5L9 23v-4H7a2.5 2.5 0 0 1-2.5-2.5v-8A2.5 2.5 0 0 1 7 6" /><path d="M4 3l20 21" /></>} />
             <Tool label="Reset" aria-label="Kembalikan tampilan awal" onClick={reset}
               icon={<><path d="M5 14a9 9 0 1 0 3-6.7" /><path d="M5 5v5h5" /></>} />
           </nav>
