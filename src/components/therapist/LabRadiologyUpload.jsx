@@ -7,12 +7,12 @@ import { supabase } from '@/lib/customSupabaseClient';
 const BUCKET = 'medical-record-attachments';
 const MAX_BYTES = 10 * 1024 * 1024;
 
-const SECTIONS = [
-  { key: 'lab', label: 'Laboratory' },
-  { key: 'radiology', label: 'Radiology' },
+export const BAGIAN_LAB = [
+  { key: 'lab', label: 'Lab' },
+  { key: 'radiology', label: 'Rontgen, MRI, atau USG' },
 ];
 
-const openFile = async (path) => {
+export const bukaBerkasLab = async (path) => {
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 3600);
   if (data?.signedUrl) window.open(data.signedUrl, '_blank', 'noopener');
 };
@@ -82,7 +82,7 @@ const Section = ({ label, clinicId, value, onChange }) => {
           {files.map((f) => (
             <li key={f.path} className="flex items-center gap-2 rounded-app-sm border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
               <FileText className="h-3.5 w-3.5 shrink-0 text-app-accent" />
-              <button type="button" onClick={() => openFile(f.path)} className="min-w-0 flex-1 break-words sm:truncate text-left text-app-accent-hover hover:underline">
+              <button type="button" onClick={() => bukaBerkasLab(f.path)} className="min-w-0 flex-1 break-words sm:truncate text-left text-app-accent-hover hover:underline">
                 {f.name}
               </button>
               <button type="button" onClick={() => remove(f)} aria-label={`Hapus ${f.name}`} className="text-slate-500 hover:text-red-600">
@@ -105,7 +105,7 @@ const Section = ({ label, clinicId, value, onChange }) => {
 
 const LabRadiologyUpload = ({ clinicId, value, onChange }) => (
   <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-    {SECTIONS.map((s) => (
+    {BAGIAN_LAB.map((s) => (
       <Section
         key={s.key}
         label={s.label}

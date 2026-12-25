@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import HasilSetelah from '@/components/therapist/HasilSetelah';
+import HasilLab, { adaLab } from '@/components/therapist/HasilLab';
 
 const SECTIONS = [
   { key: 'subjective', label: 'S - Subjective' },
@@ -23,7 +24,7 @@ const RecapSoapPreviewDialog = ({ open, onOpenChange, recapId, patientName }) =>
     setRecord(null);
     supabase
       .from('medical_records')
-      .select('subjective, objective, assessment, plan, setelah:soap_setelah_terapi(nyeri, sistolik, diastolik, temuan)')
+      .select('subjective, objective, assessment, plan, id, created_at, lab_radiology_data, setelah:soap_setelah_terapi(nyeri, sistolik, diastolik, temuan)')
       .eq('daily_recap_id', recapId)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -60,6 +61,12 @@ const RecapSoapPreviewDialog = ({ open, onOpenChange, recapId, patientName }) =>
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Setelah terapi</div>
                 <HasilSetelah record={record} className="rounded-app-sm border border-slate-200 bg-slate-50 p-3" />
+              </div>
+            )}
+            {adaLab(record.lab_radiology_data) && (
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Lab dan rontgen</div>
+                <HasilLab catatan={[record]} tanggal={false} className="rounded-app-sm border border-slate-200 bg-slate-50 p-3" />
               </div>
             )}
           </div>

@@ -813,15 +813,15 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       )}
 
       {showNotes && (data.notes || bukaCatatan ? (
-        <section aria-label="Catatan">
-          <Judul>Catatan</Judul>
-          <Textarea aria-label="Catatan Plan" autoFocus={bukaCatatan && !data.notes} placeholder="Mis. edukasi, frekuensi kunjungan"
+        <section aria-label="Catatan untuk pasien">
+          <Judul>Catatan untuk pasien</Judul>
+          <Textarea aria-label="Catatan untuk pasien" autoFocus={bukaCatatan && !data.notes}
             className="min-h-[80px] resize-none rounded-[11px] border-[#b7c6d6] bg-white text-base"
             value={data.notes}
             onChange={(e) => { setBukaCatatan(true); emit({ ...data, notes: e.target.value }); }}
           />
         </section>
-      ) : <TombolLain className="w-full" onClick={() => setBukaCatatan(true)}>Catatan</TombolLain>)}
+      ) : <TombolLain className="w-full" onClick={() => setBukaCatatan(true)}>Catatan untuk pasien</TombolLain>)}
     </div>
     </div>
   );

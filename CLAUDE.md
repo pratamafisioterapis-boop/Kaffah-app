@@ -138,6 +138,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - SOAP lama yang diedit tidak ditagih untuk isian yang memang sudah kosong.
 - TTV satu catatan per kunjungan (`recap_vital_signs`), diisi admin atau terapis, siapa pun yang duluan. Tensi, nadi, SpO2 wajib. Di hari kunjungan dibetulkan lewat `koreksi_ttv` (nilai lama di kolom `koreksi`, baris Vital Sign di SOAP ikut berubah), sesudahnya lewat `vitals_edit`. Di klinik `ttv_required`, template Objective tidak menanyakan tensi, nadi, dan SpO2 lagi (`templateTanpaVital`).
 
+## Sisi, aktivitas, lab
+
+- Sisi keluhan ditanyakan sekali di bawah Diagnosa, atau diambil dari bagian tubuh, Data operasi, atau gambar tubuh (`src/lib/sisiKeluhan.js`). Di template, pilihan "(kanan/kiri)" ikut terpilih saat kalimatnya diisi dan tetap bisa diganti. Kalimat yang hanya berisi pertanyaan sisi tidak diisi otomatis, karena mengisinya berarti menyatakan pemeriksaannya positif.
+- Kemajuan aktivitas: satu per diagnosa di `plan_data.aktivitas`, empat keterangan tanpa angka (`src/lib/aktivitas.js`, `KartuAktivitas.jsx`), terbawa ke sesi berikutnya. Saat simpan ditulis sebagai baris `**Aktivitas:**` di Subjective. Tampil di portal dan PDF.
+- `plan_data.notes` adalah "Catatan untuk pasien": terbaca pasien di portal dan PDF, jangan dipakai untuk catatan internal.
+- Lab dan rontgen (`lab_radiology_data`) tampil di riwayat, pratinjau admin, dan SOAP berikutnya lewat `HasilLab.jsx`.
+- Uji: `node scripts/test-sisi-keluhan.mjs`, `node scripts/test-aktivitas.mjs`.
+
 ## Rekam anamnesis di SOAP
 
 - Layar `AnamnesisRecorder.jsx`, perekam `useSpeechTranscript.js`, penyusun cerita `src/lib/anamnesisStory.js`. Tanpa AI dan tanpa jaringan selain pengenalan suara browser.

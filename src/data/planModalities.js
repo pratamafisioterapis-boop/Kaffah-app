@@ -54,6 +54,6 @@ export const buildPlanText = (data, phases, lib) => {
   if (exLines.length) lines.push('Exercise:', ...exLines);
   // Alasan saja belum dihitung sebagai tindakan.
   else if (lines.length && String(data.tanpa_latihan || '').trim() && !Object.values(data.exercises || {}).some(Boolean)) lines.push(`Latihan: belum diberi (${data.tanpa_latihan.trim()})`);
-  if (data.notes?.trim()) lines.push(`Catatan: ${data.notes.trim()}`);
+  if (data.notes?.trim()) lines.push(`Catatan untuk pasien: ${data.notes.trim()}`);
   return lines.join('\n');
 };

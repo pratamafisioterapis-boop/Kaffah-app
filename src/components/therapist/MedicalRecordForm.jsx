@@ -22,7 +22,7 @@ import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import { clinicYmd } from '@/lib/clinicTime';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
-import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, istilahDari, kunciDiagnosa, labelDenganBagian, labelPencarian, pasangIstilah, regionDisimpan, templateDenganBagian } from '@/lib/bagianDiagnosa';
+import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, istilahDari, kunciDiagnosa, labelDenganBagian, labelPencarian, pasangIstilah, regionDisimpan, SISI, templateDenganBagian } from '@/lib/bagianDiagnosa';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
@@ -42,6 +42,10 @@ import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
 import { kurangPlan, planSalinan, rapikanPlan } from '@/lib/planSoap';
 import { bacaRedFlag } from '@/lib/redFlag';
+import { rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
+import { sisiBagian, sisiTitik, tanyaSisi } from '@/lib/sisiKeluhan';
+import KartuAktivitas from '@/components/therapist/KartuAktivitas';
+import HasilLab, { adaLab } from '@/components/therapist/HasilLab';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
 import { adaVital, keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan, templateTanpaVital } from '@/lib/temuanSoap';
@@ -345,6 +349,16 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   }, [linkedRecapId]);
   const vitalsLine = formatVitalsLine(recapVitals);
   const [ttvBuka, setTtvBuka] = useState(false);
+  // Lab dan rontgen dari SOAP sebelumnya, apa pun diagnosanya.
+  const [labLalu, setLabLalu] = useState([]);
+  useEffect(() => {
+    setLabLalu([]);
+    if (!isValidUUID(formData.patient_id)) return undefined;
+    let cancelled = false;
+    supabase.from('medical_records').select('id, created_at, lab_radiology_data').eq('patient_id', formData.patient_id).not('lab_radiology_data', 'is', null).order('created_at', { ascending: false }).limit(10)
+      .then(({ data }) => { if (!cancelled) setLabLalu((data || []).filter((r) => r.id !== recordId && adaLab(r.lab_radiology_data)).slice(0, 5)); });
+    return () => { cancelled = true; };
+  }, [formData.patient_id, recordId]);
 
   useEffect(() => {
     getSubjectiveVariables().then(({ data }) => {
@@ -398,6 +412,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const objectiveTemplates = dxTemplate
     .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri((ttvWajib ? templateTanpaVital : String)(isiBagian(d, templateCache[d].objective)))) } : null))
     .filter((t) => t?.template);
+
+  // Sisi keluhan ditanyakan sekali di sini. Bila sudah diketahui dari bagian tubuh, Data operasi, atau gambar, tidak ditanyakan lagi.
+  const [sisiPilih, setSisiPilih] = useState(null);
+  const sisiDiagnosa = { right: 'kanan', left: 'kiri', bilateral: 'keduanya' }[sisiOperasi] || sisiBagian(dxTemplate.flatMap((d) => bagianDari(region, templateCache[d]?.label)));
+  const sisi = sisiDiagnosa || sisiPilih || sisiTitik(formData.pain_map?.titik);
+  const perluSisi = !sisiDiagnosa && !dxTemplate.some((d) => perluBagian(d)) && dxTemplate.some((d) => tanyaSisi(templateCache[d]?.template) || tanyaSisi(templateCache[d]?.objective));
 
   const latestGoals = latestRecord?.plan_data?.goals || null;
   // Latihan + dosis dari SOAP terakhir pasien, untuk tombol "Pakai program terakhir".
@@ -675,11 +695,16 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   };
 
   // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
-  const isiSimpan = () => ({
-    ...formData, plan_data: rapikanPlan(formData.plan_data),
+  const isiSimpan = () => {
+    const plan_data = rapikanAktivitas(rapikanPlan(formData.plan_data), diagnosisLabels);
+    return {
+    ...formData, plan_data,
+    subjective: tulisAktivitas(formData.subjective, plan_data),
     // Tanda vital hari ini masuk sendiri ke Objective; barisnya di SOAP tersimpan mengikuti catatan TTV terbaru.
     objective: vitalsLine && (!recordId || adaVital(formData.objective)) ? pasangVital(formData.objective, vitalsLine) : formData.objective,
-    diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region });
+    diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region,
+    };
+  };
 
   // Tipe layanan diturunkan dari parent diagnosa (sama seperti form rekap admin);
   // tanpa ini rekap yang diagnosanya diisi terapis lewat SOAP tidak punya tipe layanan.
@@ -1335,6 +1360,7 @@ if (isCreate) {
     setFormData((prev) => ({ ...prev, plan_data, plan: buildPlanText(plan_data, katalogPlan.phases, katalogPlan.lib) }));
     setHomeExercises(exerciseIdsOf(plan_data).map((x) => katalogPlan.lib[x]?.n).filter(Boolean));
   };
+  const setAktivitas = (label, p) => setFormData((prev) => ({ ...prev, plan_data: ubahAktivitas(prev.plan_data, label, p) }));
   // Target tidak ikut teks Plan, jadi konfirmasi tindakan tidak perlu diulang.
   const ubahTarget = (goals) => setFormData((prev) => ({ ...prev, plan_data: { ...(prev.plan_data || {}), goals } }));
   // Durasi dan target. Saat mengedit, yang memang kosong di SOAP tersimpan tidak ditagih.
@@ -1698,6 +1724,10 @@ if (isCreate) {
                 lalu={lalu}
                 raba={raba}
                 riwayatNyeri={riwayatNyeri}
+                labels={tambahan ? prevDiagnosisLabels : diagnosisLabels}
+                planLalu={latestRecord?.plan_data}
+                onAktivitas={setAktivitas}
+                labLalu={labLalu}
                 nyeriLalu={lastNrs}
                 nyeriSesudah={[rangkaian[0]?.setelah].flat()[0]?.nyeri ?? null}
                 nyeriWajib={nrsRequired || nprsRule.required}
@@ -1806,6 +1836,17 @@ if (isCreate) {
                 onChange={(v) => setFormData((prev) => ({ ...prev, diagnosis_region: { ...prev.diagnosis_region, [kunciDiagnosa(l)]: v } }))}
               />
             ))}
+
+            {perluSisi && !(ringkas && !tambahan) && (
+              <div className={`border-b bg-white ${isPWA ? 'px-4 py-4' : 'px-6 py-5'}`}>
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Sisi keluhan</div>
+                <div role="group" aria-label="Sisi keluhan" className="flex max-w-sm overflow-hidden rounded-[10px] border border-[#D5E1E2]">
+                  {SISI.map(([key, label], i) => (
+                    <button key={key} type="button" disabled={sfLocked} aria-pressed={sisi === key} onClick={() => setSisiPilih(key)} className={`min-h-[44px] flex-1 px-2 text-sm font-semibold ${i > 0 ? 'border-l border-[#D5E1E2]' : ''} ${sisi === key ? 'bg-app-accent text-white' : 'bg-white text-slate-700'}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {acuan.map((x) => (
               <AcuanLama
@@ -2012,6 +2053,7 @@ if (isCreate) {
                         replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : field.key === 'objective' ? pisahTetap(templateBase.objective).sisa : templateBase[field.key]}
                         onApply={(text, opts) => { handleApplyTemplate(field.key)(text, opts); setReopenTemplate((prev) => ({ ...prev, [field.key]: false })); }}
                         mode={field.key}
+                        sisi={sisi}
                         rapikan={rapikanLubang}
                       />
                     </div>
@@ -2035,6 +2077,7 @@ if (isCreate) {
                   )}
                   {(!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
                     <KartuLingkar
+                      sisi={sisi}
                       objective={formData.objective}
                       onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
                       disabled={!formData.patient_id}
@@ -2060,6 +2103,12 @@ if (isCreate) {
                       pain={bacaNyeri(formData)}
                       onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
                     />
+                  )}
+                  {(!ringkas || tambahan) && field.key === 'subjective' && dxTemplate.map(labelDx).some(Boolean) && (
+                    <div className="mb-3">
+                      <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Aktivitas yang terganggu (opsional)</div>
+                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} disabled={sfLocked} onUbah={setAktivitas} />
+                    </div>
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
                     <SubjectiveDictationBox
@@ -2103,7 +2152,8 @@ if (isCreate) {
             <div className={`space-y-3 bg-[#F2F6F6] px-3 pb-3 md:px-4 md:pb-4 ${tertutup ? 'hidden' : ''}`}>
             {/* Laboratory & Radiology */}
             <div className="rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-4">
-              <label className="mb-3 block text-sm font-semibold text-slate-700">Laboratory &amp; Radiology</label>
+              <label className="mb-3 block text-sm font-semibold text-slate-700">Lab dan rontgen</label>
+              {labLalu.length > 0 && !ringkas && <div className="mb-4 border-b border-slate-200 pb-3"><p className="mb-1.5 text-sm text-slate-600">Dari sesi sebelumnya</p><HasilLab catatan={labLalu} /></div>}
               <LabRadiologyUpload
                 clinicId={userDetails?.clinic_id || therapist?.clinic_id}
                 value={formData.lab_radiology_data}

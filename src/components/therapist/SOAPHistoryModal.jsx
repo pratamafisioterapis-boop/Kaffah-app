@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { getMedicalRecords } from '@/lib/api';
 import HasilSetelah from './HasilSetelah';
+import HasilLab, { adaLab } from './HasilLab';
 import { cn, isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -221,6 +222,12 @@ const formatDateOnly = (dateString) => {
                           <span className="font-bold text-app-accent block mb-1">Plan (P)</span>
                           <p className="text-slate-600 bg-slate-50 p-2 rounded border border-slate-100 whitespace-pre-wrap">{record.plan || '-'}</p>
                         </div>
+                        {adaLab(record.lab_radiology_data) && (
+                          <div>
+                            <span className="font-bold text-app-accent block mb-1">Lab dan rontgen</span>
+                            <HasilLab catatan={[record]} tanggal={false} className="bg-slate-50 p-2 rounded border border-slate-100" />
+                          </div>
+                        )}
                         {record.education && (
                           <div>
                             <span className="font-bold text-emerald-600 block mb-1">Edukasi</span>
