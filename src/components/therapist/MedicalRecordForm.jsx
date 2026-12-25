@@ -136,6 +136,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // Sesi paket yang dibeli 1 keluhan hanya boleh 1 diagnosa (dihitung server).
   const [pkgMaxDiag, setPkgMaxDiag] = useState(2);
   const [reviseOpen, setReviseOpen] = useState(false);
+  const [dxAwal, setDxAwal] = useState([]); // diagnosa yang sudah tercatat di rekap
   const [reviseReason, setReviseReason] = useState('');
   const [revising, setRevising] = useState(false);
   // Kaffah: Recovery (DOMS) di luar paket - tidak memotong kuota sesi paket.
@@ -316,7 +317,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       .eq('id', linkedRecapId)
       .maybeSingle()
       .then(({ data }) => {
-        setDiagnosis(normalizeDiagnosis(data?.diagnosis));
+        const dx = normalizeDiagnosis(data?.diagnosis);
+        setDxAwal(dx);
+        setDiagnosis(dx);
         setRecapInfo(data || null);
       });
   }, [linkedRecapId, recapTick]);
@@ -408,7 +411,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
   // Terkunci hanya bila invoice terbit DAN SOAP sudah selesai. Homecare boleh diinvoice sebelum SOAP
   // diisi; SOAP pertamanya tetap harus bisa diisi (tersimpan sebagai SOAP baru, bukan revisi).
-  const sfLocked = sfActive && !!recapInfo?.invoice_created_at && !!recapInfo?.soap_completed_at;
+  // SOAP yang sudah tersimpan selalu lewat revisi: server menolak ubahan teksnya setelah invoice terbit.
+  const sfLocked = sfActive && !!recapInfo?.invoice_created_at && (!!recapInfo?.soap_completed_at || !!recordId);
   // Pilih DOMS pada sesi lanjutan paket -> tawarkan Recovery di luar paket (kuota tidak terpotong).
   const domsSelected = isKaffahClinic && diagnosis.some((d) => (
     String(diagnosisOptions.find((o) => o.id === d || o.value === d)?.label || '').toLowerCase().startsWith('doms')
@@ -450,7 +454,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const labelsUmum = useMemo(() => [...new Set(diagnosisLabels.filter(infoBagian))], [diagnosisLabels]);
   const labelsBagian = useMemo(() => diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })), [diagnosisLabels, region]);
   const labelsCari = useMemo(() => (labelsUmum.length ? labelPencarian(diagnosisLabels, region) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
-  const umumKurang = sfLocked ? undefined : labelsUmum.find((l) => bagianKurang(region, l));
+  const umumKurang = labelsUmum.find((l) => bagianKurang(region, l) && !(sfLocked && dxAwal.some((d) => diagnosisOptions.find((o) => o.id === d)?.label === l)));
   const idBagian = (label) => `soap-bagian-${kunciDiagnosa(label).replace(/\W+/g, '-')}`;
   // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
   const postopSelected = diagnosisLabels.some(isPostopLabel);
@@ -668,6 +672,44 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
   };
 
+  // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
+  const isiSimpan = () => ({ ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region });
+
+  // Tipe layanan diturunkan dari parent diagnosa (sama seperti form rekap admin);
+  // tanpa ini rekap yang diagnosanya diisi terapis lewat SOAP tidak punya tipe layanan.
+  const tipeLayanan = () => {
+    const selected = diagnosis.map((id) => diagnosisOptions.find((o) => o.id === id || o.value === id)).filter(Boolean);
+    if (selected.length <= 2) return selected[0]?.parent_id || null;
+    const freq = {};
+    selected.forEach((o) => { if (o.parent_id) freq[o.parent_id] = (freq[o.parent_id] || 0) + 1; });
+    return Object.keys(freq).reduce((a, b) => (freq[a] >= freq[b] ? a : b), null);
+  };
+
+  // SOAP pasca operasi: buat episode bila belum ada, lalu simpan pengukuran sesi ini.
+  const simpanUkuranPostop = async () => {
+    if (!postopSelected || !isValidUUID(formData.patient_id)) return;
+    try {
+      const clinicId = userDetails?.clinic_id || therapist?.clinic_id;
+      let episode = postopEp.episode;
+      if (!episode) {
+        const { data: created, error: epErr } = await createEpisodeFromSoap({
+          clinicId, therapistId: therapist?.id, patientId: formData.patient_id,
+          labels: diagnosisLabels.filter(isPostopLabel).map((l) => labelDenganBagian(l, region, { klinis: true, sisi: false })),
+          laterality: postopEp.draft.laterality, surgeryDate: postopEp.draft.surgery_date,
+        });
+        if (epErr) throw epErr;
+        episode = created;
+      }
+      const { error: mErr } = await saveSoapMeasurements({
+        clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
+        defs: postopMeasure.defs, values: postopMeasure.values, userId: authUser?.id, date: dateParam || String(recapInfo?.recap_date || '').slice(0, 10) || undefined,
+      });
+      if (mErr) throw mErr;
+    } catch (postopErr) {
+      toast({ variant: "destructive", title: "SOAP tersimpan, tapi data operasi/pengukuran belum masuk", description: `${postopErr.message} Buka SOAP ini lagi lalu simpan ulang.` });
+    }
+  };
+
   const submitRevision = async () => {
     if (reviseReason.trim().length < 5) {
       toast({ variant: "destructive", title: "Alasan wajib diisi", description: "Tulis alasan revisi minimal 5 karakter." });
@@ -675,16 +717,20 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
     setRevising(true);
     try {
-      await reviseLockedSoap({
+      const data = isiSimpan();
+      const hasil = await reviseLockedSoap({
         recordId,
-        subjective: formData.subjective,
-        objective: formData.objective,
-        assessment: formData.assessment,
-        plan: formData.plan,
+        isi: {
+          ...Object.fromEntries(['subjective', 'objective', 'assessment', 'plan', 'education', 'plan_data', 'pain_map', 'diagnosis_region', 'lab_radiology_data'].map((k) => [k, data[k] ?? null])),
+          ...(diagnosis.length > 0 ? { diagnosis, service_type: tipeLayanan() || '' } : {}),
+        },
         reason: reviseReason.trim(),
       });
-      toast({ title: "Revisi tersimpan" });
+      await simpanUkuranPostop();
+      toast({ title: "Revisi tersimpan", description: hasil.billing_note ? "Admin diminta mengecek tagihannya. Invoice tidak berubah." : undefined });
       setReviseOpen(false);
+      savedRef.current = true;
+      window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: formData.patient_id } }));
       navigate(-1);
     } catch (err) {
       toast({ variant: "destructive", title: "Gagal merevisi", description: err.message });
@@ -920,8 +966,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     setLoading(true);
     try {
-       // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
-       const cleanData = { ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region };
+       const cleanData = isiSimpan();
 
        const payload = {
   ...cleanData,
@@ -970,19 +1015,7 @@ if (isCreate) {
 
        // Tautkan diagnosa ke daily recap (terlihat oleh admin & owner)
        if (linkedRecapId && isValidUUID(linkedRecapId)) {
-         // Tipe layanan diturunkan dari parent diagnosa (sama seperti form rekap admin);
-         // tanpa ini rekap yang diagnosanya diisi terapis lewat SOAP tidak punya tipe layanan.
-         const selected = diagnosis
-           .map((id) => diagnosisOptions.find((o) => o.id === id || o.value === id))
-           .filter(Boolean);
-         let serviceParent = null;
-         if (selected.length <= 2) {
-           serviceParent = selected[0]?.parent_id || null;
-         } else {
-           const freq = {};
-           selected.forEach((o) => { if (o.parent_id) freq[o.parent_id] = (freq[o.parent_id] || 0) + 1; });
-           serviceParent = Object.keys(freq).reduce((a, b) => (freq[a] >= freq[b] ? a : b), null);
-         }
+         const serviceParent = tipeLayanan();
          const recapUpdate = { diagnosis, updated_at: new Date().toISOString() };
          if (serviceParent) recapUpdate.service_type = serviceParent;
          // Coba ulang sampai 3x (jaringan putus-putus / update 0 baris tanpa error). SOAP sudah
@@ -1015,29 +1048,7 @@ if (isCreate) {
          }
        }
 
-       // SOAP pasca operasi: buat episode bila belum ada, lalu simpan pengukuran sesi ini.
-       if (postopSelected && isValidUUID(formData.patient_id)) {
-         try {
-           const clinicId = userDetails?.clinic_id || therapist?.clinic_id;
-           let episode = postopEp.episode;
-           if (!episode) {
-             const { data: created, error: epErr } = await createEpisodeFromSoap({
-               clinicId, therapistId: therapist?.id, patientId: formData.patient_id,
-               labels: diagnosisLabels.filter(isPostopLabel).map((l) => labelDenganBagian(l, region, { klinis: true, sisi: false })),
-               laterality: postopEp.draft.laterality, surgeryDate: postopEp.draft.surgery_date,
-             });
-             if (epErr) throw epErr;
-             episode = created;
-           }
-           const { error: mErr } = await saveSoapMeasurements({
-             clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
-             defs: postopMeasure.defs, values: postopMeasure.values, userId: authUser?.id, date: dateParam || undefined,
-           });
-           if (mErr) throw mErr;
-         } catch (postopErr) {
-           toast({ variant: "destructive", title: "SOAP tersimpan, tapi data operasi/pengukuran belum masuk", description: `${postopErr.message} Buka SOAP ini lagi lalu simpan ulang.` });
-         }
-       }
+       await simpanUkuranPostop();
 
        window.dispatchEvent(new CustomEvent('medical-record-updated', {
          detail: { patientId: formData.patient_id }
@@ -1753,16 +1764,14 @@ if (isCreate) {
               {diagnosisLabels.filter((l) => istilahDari(region, l)).map((l) => (
                 <div key={l} className="mt-2 flex items-center justify-between gap-2 rounded-[10px] bg-app-soft pl-3 text-sm text-app-ink">
                   <span className="py-2">Tercatat di SOAP: {l} <strong>({istilahDari(region, l)})</strong></span>
-                  {!sfLocked && (
-                    <button
-                      type="button"
-                      aria-label={`Hapus istilah ${istilahDari(region, l)}`}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center text-slate-500 hover:text-red-600"
-                      onClick={() => setFormData((prev) => ({ ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, l, '') }))}
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    aria-label={`Hapus istilah ${istilahDari(region, l)}`}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center text-slate-500 hover:text-red-600"
+                    onClick={() => setFormData((prev) => ({ ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, l, '') }))}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -1774,7 +1783,6 @@ if (isCreate) {
                 info={labelsUmum.length > 1 ? { ...infoBagian(l), judul: `${infoBagian(l).judul} (${l})` } : infoBagian(l)}
                 className={isPWA ? 'px-4 py-4' : 'px-6 py-5'}
                 value={bagianDari(region, l)}
-                disabled={sfLocked}
                 beda={i === labelsUmum.length - 1 ? bagianBeda(`${formData.subjective}\n${formData.objective}`, region, labelsUmum) : []}
                 onChange={(v) => setFormData((prev) => ({ ...prev, diagnosis_region: { ...prev.diagnosis_region, [kunciDiagnosa(l)]: v } }))}
               />
@@ -1975,7 +1983,6 @@ if (isCreate) {
                       region={postopEp.episode?.region || guessRegion(labelsBagian)}
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
-                      disabled={sfLocked}
                       cekBatas
                       onChange={handlePostopMeasures}
                     />
@@ -2000,7 +2007,7 @@ if (isCreate) {
                     <KartuLokasiNyeri
                       badan={painBody}
                       titik={painMarks}
-                      disabled={sfLocked || !formData.patient_id || (painMarks.length === 0 && patientGender === undefined)}
+                      disabled={!formData.patient_id || (painMarks.length === 0 && patientGender === undefined)}
                       onChange={ubahTitik}
                     />
                   )}
@@ -2009,7 +2016,7 @@ if (isCreate) {
                       badan={painBody}
                       objective={formData.objective}
                       nyeri={painMarks}
-                      disabled={sfLocked || !formData.patient_id}
+                      disabled={!formData.patient_id}
                       onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
                     />
                   )}
@@ -2017,7 +2024,7 @@ if (isCreate) {
                     <KartuLingkar
                       objective={formData.objective}
                       onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
-                      disabled={sfLocked || !formData.patient_id}
+                      disabled={!formData.patient_id}
                     />
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && (
@@ -2032,7 +2039,6 @@ if (isCreate) {
                   )}
                   {field.key === 'subjective' && !isContinuing && (
                     <SubjectiveQuickFields
-                      disabled={sfLocked}
                       subjective={formData.subjective}
                       onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
                       showPain={!postopSelected}
@@ -2042,13 +2048,11 @@ if (isCreate) {
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
                     <SubjectiveDictationBox
-                      disabled={sfLocked}
                       onApply={(text) => applyStory(text, appendSubjective)}
                     />
                   )}
                   {field.key !== 'plan' && field.key !== 'subjective' && (
                     <VoiceDictationButton
-                      disabled={sfLocked}
                       onAppend={(text) => {
                         if (field.key === 'assessment') setAssessmentAuto(false);
                         setFormData((prev) => {
@@ -2192,10 +2196,13 @@ if (isCreate) {
       <Dialog open={reviseOpen} onOpenChange={(v) => !revising && setReviseOpen(v)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Revisi SOAP terkunci</DialogTitle>
-            <DialogDescription>Invoice sudah terbit. Owner akan diberi tahu.</DialogDescription>
+            <DialogTitle>Simpan revisi SOAP</DialogTitle>
+            <DialogDescription>Portal dan PDF pasien ikut berubah. Invoice tidak berubah.</DialogDescription>
           </DialogHeader>
-          <Textarea value={reviseReason} onChange={(e) => setReviseReason(e.target.value)} rows={3} placeholder="Alasan revisi (wajib)" />
+          <div className="space-y-1.5">
+            <label htmlFor="alasan-revisi" className="text-sm font-semibold text-slate-700">Alasan revisi</label>
+            <Textarea id="alasan-revisi" value={reviseReason} onChange={(e) => setReviseReason(e.target.value)} rows={3} />
+          </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setReviseOpen(false)} disabled={revising}>Batal</Button>
             <Button type="button" onClick={submitRevision} disabled={revising}>

@@ -21,6 +21,7 @@ const numeric = (v) => (v === '' || v == null ? NaN : Number(String(v).replace('
 const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disabled = false, cekBatas = false, onChange }) => {
   const [defs, setDefs] = useState([]);
   const [history, setHistory] = useState(null); // null = belum dimuat
+  const [sesiIni, setSesiIni] = useState({}); // SOAP yang dibuka lagi: pengukuran yang sudah tersimpan untuk sesi ini
   const [order, setOrder] = useState([]);
   const [values, setValues] = useState({});
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -31,7 +32,11 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
   useEffect(() => {
     let alive = true;
     if (!episode?.id) { setHistory({}); return undefined; }
-    getEpisodeMeasurements(episode.id).then(({ data }) => { if (alive) setHistory(latestByMeasure(data || [], recapId)); });
+    getEpisodeMeasurements(episode.id).then(({ data }) => {
+      if (!alive) return;
+      setSesiIni(recapId ? latestByMeasure((data || []).filter((m) => m.value_json?.recap_id === recapId)) : {});
+      setHistory(latestByMeasure(data || [], recapId));
+    });
     return () => { alive = false; };
   }, [episode?.id, recapId]);
 
@@ -49,9 +54,16 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
     if (seeded.current || defs.length === 0 || history === null) return;
     seeded.current = true;
     const prevCodes = Object.keys(history).filter((c) => defMap[c]);
-    const codes = prevCodes.length ? prevCodes : pack.codes.filter((c) => available.some((d) => d.code === c));
+    const tersimpan = Object.keys(sesiIni).filter((c) => defMap[c]);
+    const codes = tersimpan.length ? tersimpan : prevCodes.length ? prevCodes : pack.codes.filter((c) => available.some((d) => d.code === c));
     setOrder(codes);
-  }, [defs, history, defMap, pack, available]);
+    if (tersimpan.length) {
+      const teks = (n) => (n == null ? '' : String(n).replace('.', ','));
+      const isi = Object.fromEntries(tersimpan.map((c) => [c, { operated: teks(sesiIni[c].operated), contralateral: teks(sesiIni[c].contralateral), single: teks(sesiIni[c].single) }]));
+      setValues(isi);
+      emit(isi, codes);
+    }
+  }, [defs, history, defMap, pack, available, sesiIni]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Teks lama hasil salinan SOAP sebelumnya dibuang: blok pengukuran selalu dari isian sesi ini.
   useEffect(() => {

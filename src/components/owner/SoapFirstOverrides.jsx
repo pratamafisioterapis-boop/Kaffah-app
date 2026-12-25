@@ -333,7 +333,9 @@ const SoapAudit = () => {
   );
 };
 
-const SOAP_FIELDS = [['subjective', 'Subjective'], ['objective', 'Objective'], ['assessment', 'Assessment'], ['plan', 'Plan']];
+const SOAP_FIELDS = [['subjective', 'Subjective'], ['objective', 'Objective'], ['assessment', 'Assessment'], ['plan', 'Plan'], ['education', 'Edukasi'], ['diagnosis', 'Diagnosa']];
+// Kolom yang tidak berupa teks: cukup disebut ikut berubah.
+const KOLOM_LAIN = { plan_data: 'Tindakan, latihan, atau target', pain_map: 'Lokasi nyeri', diagnosis_region: 'Bagian tubuh', lab_radiology_data: 'Lab dan radiologi' };
 
 // Revisi SOAP oleh terapis langsung berlaku (tanpa persetujuan); owner cukup diberi tahu
 // dan bisa melihat isi sebelum/sesudah di sini. Perapian massal (revised_by kosong) punya daftar sendiri
@@ -344,6 +346,8 @@ const SoapRevisions = () => {
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
   const [otomatis, setOtomatis] = useState(false);
+  const [dxLabel, setDxLabel] = useState({});
+  const isiKolom = (nilai, k) => (k === 'diagnosis' ? (nilai?.diagnosis || []).map((x) => dxLabel[x] || x).join(', ') : nilai?.[k] || '');
 
   useEffect(() => {
     let cancelled = false;
@@ -362,7 +366,10 @@ const SoapRevisions = () => {
         const pmap = Object.fromEntries((pats || []).map((x) => [x.id, x.full_name]));
         (recs || []).forEach((m) => { names[m.id] = pmap[m.patient_id] || null; });
       }
+      const dx = [...new Set(list.flatMap((r) => [...(r.old_values?.diagnosis || []), ...(r.new_values?.diagnosis || [])]))];
+      const { data: opsi } = dx.length ? await supabase.from('operational_options').select('id, label').in('id', dx) : { data: [] };
       if (cancelled) return;
+      setDxLabel(Object.fromEntries((opsi || []).map((o) => [o.id, o.label])));
       setRows(list);
       setPatients(names);
       setLoading(false);
@@ -392,17 +399,21 @@ const SoapRevisions = () => {
               <span className="text-xs text-slate-500 ml-auto">{fmtDateTime(r.created_at)}</span>
             </div>
             <div className="text-sm text-slate-800">“{r.reason}”</div>
+            {r.billing_note && <p className="rounded-app-sm bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-900">Cek tagihan: {r.billing_note}. Invoice tidak berubah.</p>}
             <Button size="sm" variant="outline" className="h-8" onClick={() => setOpenId(open ? null : r.id)}>
               {open ? <ChevronUp className="h-4 w-4 mr-1" /> : <ChevronDown className="h-4 w-4 mr-1" />}Sebelum &amp; sesudah
             </Button>
             {open && (
               <div className="space-y-2">
-                {SOAP_FIELDS.filter(([k]) => (r.old_values?.[k] || '') !== (r.new_values?.[k] || '')).map(([k, label]) => (
+                {SOAP_FIELDS.filter(([k]) => isiKolom(r.old_values, k) !== isiKolom(r.new_values, k)).map(([k, label]) => (
                   <div key={k} className="grid gap-2 sm:grid-cols-2 text-xs">
-                    <div className="rounded-app-sm bg-red-50 p-2"><div className="font-semibold text-red-700 mb-1">{label} (sebelum)</div><div className="whitespace-pre-wrap text-slate-700">{r.old_values?.[k] || '-'}</div></div>
-                    <div className="rounded-app-sm bg-emerald-50 p-2"><div className="font-semibold text-emerald-700 mb-1">{label} (sesudah)</div><div className="whitespace-pre-wrap text-slate-700">{r.new_values?.[k] || '-'}</div></div>
+                    <div className="rounded-app-sm bg-red-50 p-2"><div className="font-semibold text-red-700 mb-1">{label} (sebelum)</div><div className="whitespace-pre-wrap text-slate-700">{isiKolom(r.old_values, k) || '-'}</div></div>
+                    <div className="rounded-app-sm bg-emerald-50 p-2"><div className="font-semibold text-emerald-700 mb-1">{label} (sesudah)</div><div className="whitespace-pre-wrap text-slate-700">{isiKolom(r.new_values, k) || '-'}</div></div>
                   </div>
                 ))}
+                {Object.keys(KOLOM_LAIN).some((k) => k in (r.new_values || {})) && (
+                  <p className="text-xs text-slate-600">Ikut berubah: {Object.keys(KOLOM_LAIN).filter((k) => k in (r.new_values || {})).map((k) => KOLOM_LAIN[k]).join(', ')}.</p>
+                )}
               </div>
             )}
           </div>
