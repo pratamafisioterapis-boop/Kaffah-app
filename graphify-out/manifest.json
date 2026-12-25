@@ -198,8 +198,8 @@
     "semantic_hash": ""
   },
   "src/components/DashboardLayout.jsx": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2694046,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5482574,
     "ast_hash": "b5dc92307408ae230fe0aeebf5cdc40c",
     "semantic_hash": ""
   },
@@ -444,8 +444,8 @@
     "semantic_hash": ""
   },
   "src/components/admin/DailyRecapForm.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.269472,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5489457,
     "ast_hash": "9144b820c0f0f7b2c4a3ea1f4253119e",
     "semantic_hash": ""
   },
@@ -1368,14 +1368,14 @@
     "semantic_hash": ""
   },
   "src/components/owner/SettingsPage.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2697558,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5522633,
     "ast_hash": "dc1b57b1f077b6aed09f7d538ae61d78",
     "semantic_hash": ""
   },
   "src/components/owner/SoapFirstOverrides.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2697573,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.552265,
     "ast_hash": "deca7e1cb459769a6a54d41e4d667a28",
     "semantic_hash": ""
   },
@@ -1518,8 +1518,8 @@
     "semantic_hash": ""
   },
   "src/components/owner/WhatsAppSettings.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2697933,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5527225,
     "ast_hash": "33e17c447e412954118633a643c37d07",
     "semantic_hash": ""
   },
@@ -1872,14 +1872,14 @@
     "semantic_hash": ""
   },
   "src/components/shared/DailyRecapDetailModal.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2698889,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5540476,
     "ast_hash": "0068a8f49eb624f8a214e864e5447529",
     "semantic_hash": ""
   },
   "src/components/shared/DailyRecapModal.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2698898,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5540495,
     "ast_hash": "d69131d1dc62d30f4e784ba95dd67700",
     "semantic_hash": ""
   },
@@ -2106,8 +2106,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/Anatomy3DExplorer.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2699594,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5549016,
     "ast_hash": "30ab6cbb4999102b2e8548d5741f1e6d",
     "semantic_hash": ""
   },
@@ -2142,8 +2142,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/GoalTreatment.jsx": {
-    "mtime": 1798235109.5401177,
-    "seen": 1798235596.269982,
+    "mtime": 1798236364.6912906,
+    "seen": 1798237019.5551052,
     "ast_hash": "7f3d8a212db99030c1a65f9df2621746",
     "semantic_hash": ""
   },
@@ -2154,14 +2154,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MedicalRecordForm.jsx": {
-    "mtime": 1798235226.8920748,
-    "seen": 1798235596.2699902,
-    "ast_hash": "b446a1f0dc83c4aa8caa91f130beae32",
+    "mtime": 1798236616.5940344,
+    "seen": 1798237019.5551488,
+    "ast_hash": "aeb77fa47828b87e6ca6b49c0bbd9548",
     "semantic_hash": ""
   },
   "src/components/therapist/MonthlyReportWidget.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2699916,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5551507,
     "ast_hash": "9ae7d8d513d42312175d120200e5953b",
     "semantic_hash": ""
   },
@@ -2178,14 +2178,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/ObjectiveProgressUpdate.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2699974,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.555191,
     "ast_hash": "834c5cd4e6f7ec411a7afca9b54ae519",
     "semantic_hash": ""
   },
   "src/components/therapist/PatientClinicalHistoryDrawer.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2699983,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5551937,
     "ast_hash": "7b5645d486be811a26dc33f5e133e837",
     "semantic_hash": ""
   },
@@ -2202,14 +2202,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PlanChecklist.jsx": {
-    "mtime": 1798235494.2952971,
-    "seen": 1798235596.2700078,
+    "mtime": 1798236364.6927452,
+    "seen": 1798237019.555252,
     "ast_hash": "b4b6f39807a374be06eda7c76def903b",
     "semantic_hash": ""
   },
   "src/components/therapist/PortalInboxCard.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270011,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5552564,
     "ast_hash": "27871e7260bf1faef77dff1de6c4d6d2",
     "semantic_hash": ""
   },
@@ -2220,14 +2220,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/SoapContinuation.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700398,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5555449,
     "ast_hash": "437d86b750a209f7e87fa29ecd3a92b9",
     "semantic_hash": ""
   },
   "src/components/therapist/SoapPatientPdfButton.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700412,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.555547,
     "ast_hash": "03de8fa8ad75d55b94987a3a36fd46e7",
     "semantic_hash": ""
   },
@@ -2244,8 +2244,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/SubjectiveTemplateBuilder.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270048,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5556245,
     "ast_hash": "64bde1d150169fea50edc16ef793e443",
     "semantic_hash": ""
   },
@@ -2292,14 +2292,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistMedicalRecords.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270058,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5557425,
     "ast_hash": "99c5f5e6a6058c5743f710ba30417ba7",
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistMetrics.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700593,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5557442,
     "ast_hash": "7f05988d1160682e1735dc4f42063d10",
     "semantic_hash": ""
   },
@@ -2316,8 +2316,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPatientTypeDistribution.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270063,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5557816,
     "ast_hash": "2ee44065e20f93d0c7bea71d911b1f3f",
     "semantic_hash": ""
   },
@@ -2334,8 +2334,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistPerformanceWidget.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700667,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.555818,
     "ast_hash": "f9ddc995e6b8d9c37c74767ff9f65c98",
     "semantic_hash": ""
   },
@@ -2364,8 +2364,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistShell.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700748,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5558853,
     "ast_hash": "4247bb42509473c3ae8a6080d73cb64f",
     "semantic_hash": ""
   },
@@ -2394,8 +2394,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/TherapistTodayPatientHistory.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700813,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5559537,
     "ast_hash": "005286bbb83b13d3fa9dfa9bf06dfc8b",
     "semantic_hash": ""
   },
@@ -2670,9 +2670,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/searchable-select.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2701776,
-    "ast_hash": "f1e9e8c88f4b452fd5b30e881957c389",
+    "mtime": 1798236546.9706738,
+    "seen": 1798237019.5569696,
+    "ast_hash": "9eeba8fbe633b2e3f8791e5b69c974db",
     "semantic_hash": ""
   },
   "src/components/ui/select.jsx": {
@@ -2874,8 +2874,8 @@
     "semantic_hash": ""
   },
   "src/data/planModalities.js": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2702277,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5576606,
     "ast_hash": "e837ddca9c5302de4840c85002185cb5",
     "semantic_hash": ""
   },
@@ -3018,8 +3018,8 @@
     "semantic_hash": ""
   },
   "src/lib/api.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.2703476,
+    "mtime": 1798235208.80316,
+    "seen": 1798237019.5586317,
     "ast_hash": "f845141664787d857b870113a4193072",
     "semantic_hash": ""
   },
@@ -3114,9 +3114,9 @@
     "semantic_hash": ""
   },
   "src/lib/diagnosisSearch.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.2703846,
-    "ast_hash": "2a8926f91d2f4296fe202fc9806d105b",
+    "mtime": 1798236635.2809374,
+    "seen": 1798237019.5589538,
+    "ast_hash": "0a3ff6f50dd537df35728b97d2319634",
     "semantic_hash": ""
   },
   "src/lib/domainRouting.js": {
@@ -3174,8 +3174,8 @@
     "semantic_hash": ""
   },
   "src/lib/goalSuggestions.js": {
-    "mtime": 1798235448.1208375,
-    "seen": 1798235596.2704139,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5592194,
     "ast_hash": "b5cdabbf41474abb0e67d20479980101",
     "semantic_hash": ""
   },
@@ -3186,8 +3186,8 @@
     "semantic_hash": ""
   },
   "src/lib/icfAssessment.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.2704182,
+    "mtime": 1798235208.80316,
+    "seen": 1798237019.5592546,
     "ast_hash": "a8cf33b0a8fb0d6eb23a24f39a952968",
     "semantic_hash": ""
   },
@@ -3258,8 +3258,8 @@
     "semantic_hash": ""
   },
   "src/lib/navItems.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2704494,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5595088,
     "ast_hash": "e1ca268fba42d6d2c74afdc4f34f320e",
     "semantic_hash": ""
   },
@@ -3432,8 +3432,8 @@
     "semantic_hash": ""
   },
   "src/lib/soapPatientPdf.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.27055,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5606027,
     "ast_hash": "0f9be669ba3fa34fd952576275b9f8af",
     "semantic_hash": ""
   },
@@ -3690,8 +3690,8 @@
     "semantic_hash": ""
   },
   "src/pages/OwnerDashboard.jsx": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2706506,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5617232,
     "ast_hash": "07f6f86c2e26715c062da6a678496d74",
     "semantic_hash": ""
   },
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798235494.296024,
-    "seen": 1798235596.2712126,
-    "ast_hash": "f055ec0d55bb57c3c3ade2d3b2543dae",
+    "mtime": 1798236896.0217204,
+    "seen": 1798237019.5686297,
+    "ast_hash": "6b149caa8e0ca552599b0aef0268df7d",
     "semantic_hash": ""
   },
   "INVESTIGATION_REPORT_RM00995.md": {
@@ -7434,8 +7434,8 @@
     "semantic_hash": ""
   },
   "scripts/test-wa-sender.ts": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.269392,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5481582,
     "ast_hash": "fa396591d992a4942ac2c05ef5e3ee2f",
     "semantic_hash": ""
   },
@@ -7764,8 +7764,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/ExerciseProgramBar.jsx": {
-    "mtime": 1798235172.7922673,
-    "seen": 1798235596.2699764,
+    "mtime": 1798236364.6911356,
+    "seen": 1798237019.555052,
     "ast_hash": "fbdbdfdd1f6cae866314daead2b689a6",
     "semantic_hash": ""
   },
@@ -7776,8 +7776,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MuscleExerciseFinder.jsx": {
-    "mtime": 1798235172.7919197,
-    "seen": 1798235596.2699945,
+    "mtime": 1798236364.6912906,
+    "seen": 1798237019.5551705,
     "ast_hash": "bae3c983b72292e017f7eea296f10b74",
     "semantic_hash": ""
   },
@@ -7824,8 +7824,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PostopObjectiveBuilder.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700212,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5553668,
     "ast_hash": "5c71fb91a37069c426996c0e8503ad7b",
     "semantic_hash": ""
   },
@@ -7884,14 +7884,14 @@
     "semantic_hash": ""
   },
   "src/components/therapist/anatomy3dCases.css": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270086,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.556004,
     "ast_hash": "46f6e7022edc54d64064df26b2ee3b8d",
     "semantic_hash": ""
   },
   "src/components/therapist/movement/LiveCapture.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700875,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5560064,
     "ast_hash": "edfb0af85c387dd832863852654e8b0a",
     "semantic_hash": ""
   },
@@ -7902,8 +7902,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/movement/MovementAnalysisPage.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.27009,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5560286,
     "ast_hash": "5fa5d2bc45ad849f4a1965a48d91ceba",
     "semantic_hash": ""
   },
@@ -7914,8 +7914,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/movement/ResultView.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2700927,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5560505,
     "ast_hash": "4aba5fc3fa70a08ff03136cd8fbb3687",
     "semantic_hash": ""
   },
@@ -8094,9 +8094,9 @@
     "semantic_hash": ""
   },
   "src/lib/postopSoap.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.270502,
-    "ast_hash": "09096ce42806cd228264c631d4ece19f",
+    "mtime": 1798236896.0285807,
+    "seen": 1798237019.5600622,
+    "ast_hash": "6084cd667f41361c2b622f044c4b2be7",
     "semantic_hash": ""
   },
   "src/lib/postopSoapApi.js": {
@@ -8388,8 +8388,8 @@
     "semantic_hash": ""
   },
   "supabase/functions/_shared/wa_sender.ts": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2709727,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5657086,
     "ast_hash": "f947ee3681000527ce062626668c9fc1",
     "semantic_hash": ""
   },
@@ -8622,8 +8622,8 @@
     "semantic_hash": ""
   },
   "supabase/functions/wa-ai-reply/index.ts": {
-    "mtime": 1798234390.4259026,
-    "seen": 1798235596.2710536,
+    "mtime": 1798235208.80716,
+    "seen": 1798237019.566738,
     "ast_hash": "5da1e508d3a1cf79170251dcfd508c79",
     "semantic_hash": ""
   },
@@ -8676,8 +8676,8 @@
     "semantic_hash": ""
   },
   "docs/AI_KNOWLEDGE_KAFFAH.md": {
-    "mtime": 1798234390.2739027,
-    "seen": 1798235596.2712169,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5686607,
     "ast_hash": "56d535e8f9b307dd88f1a14abf6630b6",
     "semantic_hash": ""
   },
@@ -8694,8 +8694,8 @@
     "semantic_hash": ""
   },
   "docs/GBP_REVIEWS.md": {
-    "mtime": 1798234390.2739027,
-    "seen": 1798235596.2712219,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5686963,
     "ast_hash": "f7e966a08f4b8bfafaba3f59f92742c5",
     "semantic_hash": ""
   },
@@ -8760,8 +8760,8 @@
     "semantic_hash": ""
   },
   "docs/WA_AI_ASSISTANT.md": {
-    "mtime": 1798234390.2739027,
-    "seen": 1798235596.2712474,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5689137,
     "ast_hash": "e5cb471e663d127e4178f21a267c8a34",
     "semantic_hash": ""
   },
@@ -8772,8 +8772,8 @@
     "semantic_hash": ""
   },
   "docs/WA_PROVIDERS.md": {
-    "mtime": 1798234390.2739027,
-    "seen": 1798235596.27125,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5689301,
     "ast_hash": "d1ca7b784706552b70811e5830ee3308",
     "semantic_hash": ""
   },
@@ -9012,8 +9012,8 @@
     "semantic_hash": ""
   },
   "scripts/test-anamnesis-story.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2693403,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.54792,
     "ast_hash": "b79d6f4b5f11698e7c610e58bf6bb842",
     "semantic_hash": ""
   },
@@ -9048,8 +9048,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/AnamnesisRecorder.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2699575,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5548995,
     "ast_hash": "19105c49b791b2188d2ae4e6f633d435",
     "semantic_hash": ""
   },
@@ -9060,8 +9060,8 @@
     "semantic_hash": ""
   },
   "src/lib/anamnesisStory.js": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2703278,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.558392,
     "ast_hash": "6ab3baad61b68986bc85b86547cc0263",
     "semantic_hash": ""
   },
@@ -9114,8 +9114,8 @@
     "semantic_hash": ""
   },
   "src/gaya/Dock.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2702327,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5576978,
     "ast_hash": "6a207bbde1f6b661939fc694036c4892",
     "semantic_hash": ""
   },
@@ -9126,8 +9126,8 @@
     "semantic_hash": ""
   },
   "src/gaya/Pulau.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2702365,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.557735,
     "ast_hash": "1f42a3b5777e87070de1625c45acc99a",
     "semantic_hash": ""
   },
@@ -9144,8 +9144,8 @@
     "semantic_hash": ""
   },
   "src/gaya/kaca.css": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2702413,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5577707,
     "ast_hash": "bf9ff6e8ff3a8a4b8cd86a36269ed01b",
     "semantic_hash": ""
   },
@@ -9228,8 +9228,8 @@
     "semantic_hash": ""
   },
   "docs/UI_STYLE.md": {
-    "mtime": 1798235494.2973137,
-    "seen": 1798235596.2712457,
+    "mtime": 1798236364.6456656,
+    "seen": 1798237019.568911,
     "ast_hash": "0c118cfaf4f50d0223c01409d1c4c3ea",
     "semantic_hash": ""
   },
@@ -9330,8 +9330,8 @@
     "semantic_hash": ""
   },
   "src/lib/anatomi3d/mesin.js": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2703447,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.558608,
     "ast_hash": "37595cdd4c72d4bd285e95c6b72a7a71",
     "semantic_hash": ""
   },
@@ -9696,8 +9696,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/HomeProgramEditor.jsx": {
-    "mtime": 1798235211.591197,
-    "seen": 1798235596.269984,
+    "mtime": 1798236364.6912906,
+    "seen": 1798237019.555107,
     "ast_hash": "18d11a6e7367bbaedafeae704d39ac5f",
     "semantic_hash": ""
   },
@@ -9726,8 +9726,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/petaNyeri/KartuLokasiNyeri.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2700968,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.556055,
     "ast_hash": "93b19c390ed3b0b0c97874bafada48c7",
     "semantic_hash": ""
   },
@@ -9834,8 +9834,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/petaNyeri/KartuDermatom.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2700953,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5560527,
     "ast_hash": "497126cb4ffe9a2dc4bcdff559252e25",
     "semantic_hash": ""
   },
@@ -9852,8 +9852,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/petaNyeri/PetaDermatom.jsx": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2701023,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5560956,
     "ast_hash": "036d8fdb4c93deda91f3cb6f4d4b114e",
     "semantic_hash": ""
   },
@@ -9864,8 +9864,8 @@
     "semantic_hash": ""
   },
   "src/lib/petaTubuh/dermatom.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2704778,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5597963,
     "ast_hash": "08d4b852a30e3e1569151c7a934f85c4",
     "semantic_hash": ""
   },
@@ -9888,8 +9888,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PilihKasusAnatomi.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700062,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5552502,
     "ast_hash": "cd368b1be50955f4a963e1fb1a6e9f8d",
     "semantic_hash": ""
   },
@@ -9906,8 +9906,8 @@
     "semantic_hash": ""
   },
   "src/components/therapist/soapDaftar.css": {
-    "mtime": 1798235109.5531428,
-    "seen": 1798235596.270112,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5561697,
     "ast_hash": "f6c8e7ebf6c46dd7b41bf354b60ae912",
     "semantic_hash": ""
   },
@@ -9966,8 +9966,8 @@
     "semantic_hash": ""
   },
   "scripts/test-cek-soap.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.269343,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5479293,
     "ast_hash": "802b1b2d6ca33e7e7c6f9754d5099173",
     "semantic_hash": ""
   },
@@ -9978,8 +9978,8 @@
     "semantic_hash": ""
   },
   "scripts/test-temuan-soap.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2693648,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5479937,
     "ast_hash": "117b68313fb0d200a84f3b4262d75c6d",
     "semantic_hash": ""
   },
@@ -9990,56 +9990,56 @@
     "semantic_hash": ""
   },
   "src/components/therapist/CekSoap.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2699661,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5549612,
     "ast_hash": "5f34ea5d1c5b6abf13e0838d3759fc98",
     "semantic_hash": ""
   },
   "src/components/therapist/JenisKunjungan.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2699876,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5551288,
     "ast_hash": "0c7993655e3c75320f2e76669a899936",
     "semantic_hash": ""
   },
   "src/components/therapist/PilihBagian.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700043,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.555248,
     "ast_hash": "c577cf0dd536866434ef82ed5c125554",
     "semantic_hash": ""
   },
   "src/components/therapist/SesiLanjutan.jsx": {
-    "mtime": 1798235211.5909097,
-    "seen": 1798235596.2700384,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5555422,
     "ast_hash": "fe53d5b4bfc21ce10190b1f4821fe7b8",
     "semantic_hash": ""
   },
   "src/lib/bagianDiagnosa.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.2703495,
-    "ast_hash": "b9d8f5031388bbf39a3540b122adcdc5",
+    "mtime": 1798236917.581668,
+    "seen": 1798237019.5586348,
+    "ast_hash": "69b27935a4c4cf08ec3172512245dfac",
     "semantic_hash": ""
   },
   "src/lib/cekSoap.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.270356,
+    "mtime": 1798235208.80316,
+    "seen": 1798237019.558688,
     "ast_hash": "08d91c921d26002dee01e00f54e83a4b",
     "semantic_hash": ""
   },
   "src/lib/ilustrasiKasus/data.js": {
-    "mtime": 1798234390.4219027,
-    "seen": 1798235596.27042,
+    "mtime": 1798235208.80316,
+    "seen": 1798237019.5592563,
     "ast_hash": "ac150cd430441629a3e87947f0b98e57",
     "semantic_hash": ""
   },
   "src/lib/ilustrasiKasus/index.js": {
-    "mtime": 1798234390.4238827,
-    "seen": 1798235596.2704227,
+    "mtime": 1798235208.8052099,
+    "seen": 1798237019.5592604,
     "ast_hash": "8281c469e8360805193ac76bcf871dd8",
     "semantic_hash": ""
   },
   "src/lib/ilustrasiKasus/titik.json": {
-    "mtime": 1798234390.4238827,
-    "seen": 1798235596.2704241,
+    "mtime": 1798235208.8052099,
+    "seen": 1798237019.5592625,
     "ast_hash": "e67740f058ab30ac104941b0eb669601",
     "semantic_hash": ""
   },
@@ -10050,2895 +10050,2931 @@
     "semantic_hash": ""
   },
   "src/lib/lamaSoap.js": {
-    "mtime": 1798234390.4238827,
-    "seen": 1798235596.270437,
+    "mtime": 1798235208.8052099,
+    "seen": 1798237019.5593789,
     "ast_hash": "b2a8a317ea813d5e0b63aef3e004f917",
     "semantic_hash": ""
   },
   "src/lib/riwayatDiagnosa.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2705238,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5602522,
     "ast_hash": "52e464730a11f44d33579907c8a2fe60",
     "semantic_hash": ""
   },
   "src/lib/saranPlan.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2705305,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5603225,
     "ast_hash": "4b32d15fe11a94eede7755e1d7d063b0",
     "semantic_hash": ""
   },
   "src/lib/sesiLanjutan.js": {
-    "mtime": 1798235078.009516,
-    "seen": 1798235596.270536,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5603533,
     "ast_hash": "467d0c5bd31192206b654019e2ee9747",
     "semantic_hash": ""
   },
   "src/lib/temuanSoap.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2705626,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5607746,
     "ast_hash": "8abcd16029341499e6dbb15dce606ce4",
     "semantic_hash": ""
   },
   "tools/ilustrasi-kasus/atur.js": {
-    "mtime": 1798234390.4299405,
-    "seen": 1798235596.2710922,
+    "mtime": 1798235208.810298,
+    "seen": 1798237019.567171,
     "ast_hash": "2dc278cd6d022fbd303058a0230a59a1",
     "semantic_hash": ""
   },
   "tools/ilustrasi-kasus/buat.mjs": {
-    "mtime": 1798234390.4299405,
-    "seen": 1798235596.2710938,
+    "mtime": 1798235208.810298,
+    "seen": 1798237019.567173,
     "ast_hash": "d6f9c8289f476be014b5c06384fd8a86",
     "semantic_hash": ""
   },
   "tools/ilustrasi-kasus/main.js": {
-    "mtime": 1798234390.4299405,
-    "seen": 1798235596.2710958,
+    "mtime": 1798235208.810298,
+    "seen": 1798237019.5671754,
     "ast_hash": "c71e465283693e648a9687412e5bd5ac",
     "semantic_hash": ""
   },
   "docs/ILUSTRASI_KASUS.md": {
-    "mtime": 1798234390.2739027,
-    "seen": 1798235596.2712293,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5687587,
     "ast_hash": "2843150822e1f0a459bb2c8bc9abc0e7",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/LISENSI.txt": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.2712805,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5690207,
     "ast_hash": "346d48db8465067275fe84e006943016",
     "semantic_hash": ""
   },
   "tools/ilustrasi-kasus/README.md": {
-    "mtime": 1798234390.4259026,
-    "seen": 1798235596.2713008,
+    "mtime": 1798235208.80716,
+    "seen": 1798237019.5691955,
     "ast_hash": "354dc26a5904420beee224d02b3cdcef",
     "semantic_hash": ""
   },
   "tools/ilustrasi-kasus/index.html": {
-    "mtime": 1798234390.4299405,
-    "seen": 1798235596.2713027,
+    "mtime": 1798235208.810298,
+    "seen": 1798237019.569198,
     "ast_hash": "c10f77546dd1a6983a3cb218f1404b61",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ac-joint-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.271652,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.570268,
     "ast_hash": "f30d091d94dbf6a470c6cb26476a276f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ac-joint-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.271654,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702703,
     "ast_hash": "f54f3f5d6f8eff1410eb434100dedcb6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/achilles-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716565,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702722,
     "ast_hash": "6474506c5e70abf8019b5814612010e4",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/achilles-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716582,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.570274,
     "ast_hash": "c49786c46940b571c2bd8c4a103339a2",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/acl-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.27166,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702763,
     "ast_hash": "0a1bd71d018541120acd010b2962419b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/acl-pascaoperasi-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716618,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702791,
     "ast_hash": "20a01fe2fb0ad9c2d498dd7859634220",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/acl-pascaoperasi-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716637,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702817,
     "ast_hash": "bb8741d000d954234edc9911f9f5b47c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/acl-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716653,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.570284,
     "ast_hash": "b29689afb95fd85aef31c323500e2f97",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/bells-palsy-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716668,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702853,
     "ast_hash": "45760018119c6a18730bacd9943d20d9",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/bells-palsy-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716682,
+    "mtime": 1798235208.7702377,
+    "seen": 1798237019.5702865,
     "ast_hash": "11bb335a4764ec19cf546c92747c66fc",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/cts-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716699,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5702887,
     "ast_hash": "55d10987ca0181d2c685e5310880d425",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/cts-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716713,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.57029,
     "ast_hash": "96082662e79cf01e8937b2a8b55c3c84",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/cubital-tunnel-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716727,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5702925,
     "ast_hash": "be4ab626284c71eb8e80a260e9b7d13e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/cubital-tunnel-sakit.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716744,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570294,
     "ast_hash": "f87e5a9729e373575f408efff9bf33c5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/de-quervain-normal.jpg": {
-    "mtime": 1798234390.3765068,
-    "seen": 1798235596.2716758,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570296,
     "ast_hash": "46633b8689b6c5459281e8972f1b61c1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/de-quervain-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716775,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5702982,
     "ast_hash": "7f6accb1678148a62e20a355649c60cc",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/degenerasi-diskus-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271679,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703,
     "ast_hash": "80712579fc82a5c5b2b33277a062d1f6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/degenerasi-diskus-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716808,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570302,
     "ast_hash": "c4cfaf3895d329c707217203837daceb",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/diskus-bulging-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271682,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703034,
     "ast_hash": "22bd4b85fb56c2415d9ec97e3598e179",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/diskus-bulging-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716832,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703053,
     "ast_hash": "367c153cd646e99c3ad24cbb16365c28",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/doms-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716846,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703073,
     "ast_hash": "efc02af49cab6dedee1cd49690f94113",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/doms-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716858,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703087,
     "ast_hash": "2de9be49ac82ad4cceae1bc3bce06b14",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/facet-lumbal-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716875,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.57031,
     "ast_hash": "7976ee8c101a94c8654dffdced4efbc6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/facet-lumbal-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271689,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703113,
     "ast_hash": "d2617964078f89d8c8cf3ab6adf32f97",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fai-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716906,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570313,
     "ast_hash": "a248c990aa3c7123f9b02e3ea7c6e0b6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fai-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716923,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703142,
     "ast_hash": "9a3251558d16f002c6428bb0117ef4cf",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/foot-drop-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716937,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703158,
     "ast_hash": "b0e0c6b8c49c06156d59bb315f685483",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/foot-drop-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716951,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703173,
     "ast_hash": "965d0d945c700316ecdb0ce45f975e4d",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-colles-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716963,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570319,
     "ast_hash": "eb1ef5aa002a6c8ea42b2f3d4cab4531",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-colles-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271698,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703206,
     "ast_hash": "5d8b9142600dcff4f2a9f400dd4e89cd",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-kolum-femur-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2716992,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703223,
     "ast_hash": "c66bb4081c2fdee390a63b84cebfe156",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-kolum-femur-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271701,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703235,
     "ast_hash": "cde5dfdc54e66396fc73d27f7ac5c801",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-metatarsal-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717023,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703247,
     "ast_hash": "e525f61953be7c29cf96af559337de7d",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-metatarsal-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717035,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703266,
     "ast_hash": "e4d22250e8ac7f94c12e6ff71d4972e2",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-patela-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271705,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703278,
     "ast_hash": "39a6b7a017c450c5f35f088898ec53b1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-patela-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717063,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703294,
     "ast_hash": "a74fc985d7b45418892c55fd9407be92",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-ulna-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271708,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703325,
     "ast_hash": "12da184f0355ff46746284dd85b2793b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/fraktur-ulna-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717092,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570334,
     "ast_hash": "8f374a571ba0bcb261437323b4510066",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/frozen-shoulder-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717106,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703354,
     "ast_hash": "6e3dfe29d688e52bd108252674777c5d",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/frozen-shoulder-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271712,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570337,
     "ast_hash": "d88908e9efc9aafe45c975a832d36131",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/golfer-elbow-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717133,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703387,
     "ast_hash": "5084a145702bb15a660a60bc7db73bf8",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/golfer-elbow-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717144,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.57034,
     "ast_hash": "7bf5862eaefe15d7e7e0448806ad0eab",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/gtps-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.271716,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703413,
     "ast_hash": "37355dc3df48fbec754f1246a8a1b878",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/gtps-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717178,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703433,
     "ast_hash": "fa79cbdefa61a2a59558ff18e2b050f1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hallux-valgus-normal.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717197,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703444,
     "ast_hash": "13840b34972c82cd54e6421f59877158",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hallux-valgus-sakit.jpg": {
-    "mtime": 1798234390.3779025,
-    "seen": 1798235596.2717223,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703464,
     "ast_hash": "1350bde840af74a6a8b8074a4453a14e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hnp-c5_c6-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717235,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703473,
     "ast_hash": "6eec5f848f948db9ed1552175124b082",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hnp-c5_c6-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717247,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570349,
     "ast_hash": "f61515609ab2421f7335d181b64d53fb",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hnp-l4_l5-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717261,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.5703506,
     "ast_hash": "22bd4b85fb56c2415d9ec97e3598e179",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/hnp-l4_l5-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717278,
+    "mtime": 1798235208.77116,
+    "seen": 1798237019.570354,
     "ast_hash": "e5ebd8539cf19ef98525e53306b6d932",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/impingement-bahu-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717292,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703561,
     "ast_hash": "c8eb6bec1eaf5cb12b72da749b3d3a8e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/impingement-bahu-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717307,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703583,
     "ast_hash": "fcb89b19b137cc6c4ea17fb470bb1ef6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/impingement-pergelangan-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717316,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703604,
     "ast_hash": "b778557334c2b4040cfc4ec10d4ff633",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/impingement-pergelangan-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271733,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703626,
     "ast_hash": "054bdcb8ee0128185e64c5066a75848c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/instabilitas-bahu-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717342,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570365,
     "ast_hash": "587ea55bf80ca9cf0caf9da9b4fc8ba1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/instabilitas-bahu-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717357,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703661,
     "ast_hash": "e15eba8e4c5baf5169c5a675a605259a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/instabilitas-patela-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271737,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703676,
     "ast_hash": "0d1f0cf375e1f27dde3619ebda356eb6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/instabilitas-patela-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717383,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703692,
     "ast_hash": "5ff011214a752d7139a0929c39bebec6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/iskialgia-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717397,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570371,
     "ast_hash": "651290e1907915455c9b26deb249cf76",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/iskialgia-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271741,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703723,
     "ast_hash": "d74faf1ac7e7691095c99d6207261f77",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/itbs-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271742,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703743,
     "ast_hash": "4d135b071591dd6dc7f58d024f31dda0",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/itbs-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271744,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570376,
     "ast_hash": "cf7b20d2e493bed601a7874bc21499ed",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kista-baker-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717454,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570377,
     "ast_hash": "430195813864df416644bd3c4a723c7a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kista-baker-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717469,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703785,
     "ast_hash": "1556416e6ce751514e9830caeb411fac",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/koksidinia-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717485,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.57038,
     "ast_hash": "114a9b992f6333809ab5f785b1088c2c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/koksidinia-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.27175,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703816,
     "ast_hash": "d02e294cc362608d124860cd9936493e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kondromalasia-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717512,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703828,
     "ast_hash": "aef1cb33b64d52af6620f13b275fcbdf",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kondromalasia-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717524,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703845,
     "ast_hash": "054334ad18d9c92520a2efe665047d1b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kuboid-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717538,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570386,
     "ast_hash": "6f1c63e2c8dd688dce8a8321c08c4ebb",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/kuboid-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717552,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570388,
     "ast_hash": "94ebf8bd79facb39d0257ae463b36168",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/lbp-otot-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.271757,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703897,
     "ast_hash": "612508dc3efb1145f0fbec6eb9fb852e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/lbp-otot-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717583,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570392,
     "ast_hash": "86a26478937b1a419e9557a3b29eaece",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/mcl-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717602,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570393,
     "ast_hash": "df2b9ca1d227c1acf12dd48759165d99",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/mcl-sakit.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717614,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703945,
     "ast_hash": "d3d1e7319fc04981f3cf0a16774c6fa9",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/meniskus-normal.jpg": {
-    "mtime": 1798234390.3819027,
-    "seen": 1798235596.2717626,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703967,
     "ast_hash": "5eed08ffd835f28591375c12f7592867",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/meniskus-pascaoperasi-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271764,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5703986,
     "ast_hash": "a766e2b2f708eb6b52d4ef59579fc595",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/meniskus-pascaoperasi-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717652,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704002,
     "ast_hash": "808e0b30d4160b3632ee17277c0b9499",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/meniskus-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717664,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570402,
     "ast_hash": "028f740b10fb3d21fcfb337da4dde56e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/metatarsalgia-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717676,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704038,
     "ast_hash": "816f46a520d9514c8b4958bc221d8f3a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/metatarsalgia-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717688,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570405,
     "ast_hash": "807008e446573513dde1dacfa7cd2dba",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/myofascial-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.27177,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704064,
     "ast_hash": "0d6b472b1184b613a89c99322e2069de",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/myofascial-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717714,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704074,
     "ast_hash": "56bae69ee5ed97db653d4257393ef8ef",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/neuropati-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717726,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570409,
     "ast_hash": "01cbd87b33c97afe6ac1897e73b454dc",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/neuropati-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271774,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704103,
     "ast_hash": "97cbca02c2baf8bd5cddc275df8adce5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/nyeri-leher-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717752,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704117,
     "ast_hash": "0e3874449e69b0bc5e1e1051646a2363",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/nyeri-leher-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717764,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.570413,
     "ast_hash": "839e5603f75c2dda0dc9d6f66b08c03b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/oa-lutut-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271778,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704145,
     "ast_hash": "15ef135cfe93c374f60a746df58a522c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/oa-lutut-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717793,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704162,
     "ast_hash": "53a30235285069c9feaa1993f25910c0",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/oa-panggul-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271781,
+    "mtime": 1798235208.77516,
+    "seen": 1798237019.5704181,
     "ast_hash": "514358c71aab0095de3e192600cd46ae",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/oa-panggul-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717822,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570437,
     "ast_hash": "ab98b0a4d814b4df2a58cd7054a11923",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/osgood-schlatter-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717834,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.57044,
     "ast_hash": "6d7ca566c5d976093dc05e9a39a06560",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/osgood-schlatter-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271785,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570442,
     "ast_hash": "363ce2c18432a134648a8b0cd13d68b2",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pcl-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717865,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570444,
     "ast_hash": "ecbf934d871c8e7c4749116502489b5f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pcl-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271788,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570446,
     "ast_hash": "2e717cd2a934fbc819274734807f8405",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pes-anserinus-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271789,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704477,
     "ast_hash": "c1cdbf998852c37887565d664be67097",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pes-anserinus-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717903,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704494,
     "ast_hash": "3856ba06ec6b3efeb6af75747964f1b2",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pfps-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.271792,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570451,
     "ast_hash": "77c00c8e81963122fb8006f8b8aaeaf3",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pfps-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717934,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704525,
     "ast_hash": "d80b73df87f3c7b163c69423626c0d6e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/piriformis-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717948,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704546,
     "ast_hash": "651290e1907915455c9b26deb249cf76",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/piriformis-sakit.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717962,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704558,
     "ast_hash": "5d5f3af14a6c6176446350609105bbed",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/plantar-fasciitis-normal.jpg": {
-    "mtime": 1798234390.3859026,
-    "seen": 1798235596.2717977,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704582,
     "ast_hash": "f305877cfc886c81dc97491d17eff273",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/plantar-fasciitis-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2717996,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704598,
     "ast_hash": "0683ae4706d72f9e1d43ca66072df4de",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pttd-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271801,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704615,
     "ast_hash": "529d3c27e7164f67a2b41f7fc60ec881",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/pttd-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718027,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704634,
     "ast_hash": "70568666aef84cdb6a93c610c48675c3",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ra-tangan-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718039,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704648,
     "ast_hash": "6407af24f3a9816aba4c953ce649f244",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ra-tangan-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718055,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570466,
     "ast_hash": "e8bf6de4614544bf25a0ea4b77329c7f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/rotator-cuff-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718067,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704672,
     "ast_hash": "9c7cfff4166db8c4861ff5bd25765fc9",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/rotator-cuff-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271808,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704687,
     "ast_hash": "cb3824c21ca12d8dfa71b6106ad9e657",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ruptur-achilles-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271809,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704699,
     "ast_hash": "98dd88970d95b0b77fb0aa94d4522702",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/ruptur-achilles-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718103,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704713,
     "ast_hash": "bbd9cd9aadf9ec933a8bb10764cbc747",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sakroiliaka-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718112,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704725,
     "ast_hash": "6190e121f7ba612aadf96236494e8372",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sakroiliaka-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718127,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704734,
     "ast_hash": "c83469881dbe80ae95bd61a6b47244cf",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/shin-splint-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271814,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570475,
     "ast_hash": "74d7bd0546445a6eaf0d82340c5a3435",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/shin-splint-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718155,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570476,
     "ast_hash": "5d22e2b6594bfe45629eceb68354b81f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/skapula-winging-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718167,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704777,
     "ast_hash": "5b17c13fe2d66af230fc00ee5e813054",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/skapula-winging-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718182,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704796,
     "ast_hash": "8c2e15758b38cc636b857bda6d2e3088",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/skoliosis-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718194,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704813,
     "ast_hash": "5d520baffb0a35c2d767e5d8d47c8e24",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/skoliosis-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718208,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704832,
     "ast_hash": "9939d7beb4dea924dfbae2d8ae310cbd",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/slap-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271822,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704846,
     "ast_hash": "6f3fb9a0342717e91236be303c11dee4",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/slap-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718234,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704858,
     "ast_hash": "e0b5707af8ae52cb332a26d2c3038ae0",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spasme-hemifasial-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718246,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.570487,
     "ast_hash": "45760018119c6a18730bacd9943d20d9",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spasme-hemifasial-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271826,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704882,
     "ast_hash": "70b32dacf1f742546cca29863d78a5da",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilitis-ankilosa-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718272,
+    "mtime": 1798235208.77916,
+    "seen": 1798237019.5704896,
     "ast_hash": "6190e121f7ba612aadf96236494e8372",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilitis-ankilosa-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718284,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5704908,
     "ast_hash": "c05597845bc1e2926f66caf0ccaafd33",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilolistesis-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718298,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5704923,
     "ast_hash": "1030f145a11bde26bd4c74e7d2fd0e7e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilolistesis-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271831,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5704935,
     "ast_hash": "c211eab7e2677bee6a18de3fd6baf9b1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilosis-servikal-normal.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.2718322,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5704951,
     "ast_hash": "cabfb05bc404c19932b10a19b2b9def3",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/spondilosis-servikal-sakit.jpg": {
-    "mtime": 1798234390.3899026,
-    "seen": 1798235596.271839,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.570497,
     "ast_hash": "72f62593cc544e520e8eea41a82625d1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sprain-ankle-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718406,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5704985,
     "ast_hash": "11aaf4f7e45a6f20b0d95c599d3664fd",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sprain-ankle-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718418,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705001,
     "ast_hash": "aa27b0f03694d60f199d094cd862065f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sprain-pergelangan-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718434,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705013,
     "ast_hash": "1289813f002d77784cfa19aede061906",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/sprain-pergelangan-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718449,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705032,
     "ast_hash": "d78c5ebfe547b8ac92314876376c04b9",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stenosis-lumbal-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.271846,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705051,
     "ast_hash": "a6c3ec3c62c7dec85e6f9eee1457a570",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stenosis-lumbal-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.271848,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705066,
     "ast_hash": "a1db12b4302345fce9a39a80137f1abc",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stenosis-servikal-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718492,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705078,
     "ast_hash": "d8e137935e4f4e3deabe26d540d52d52",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stenosis-servikal-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718508,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705101,
     "ast_hash": "0ad8c1ec57620f2e06fbf801a9ec1785",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-adduktor-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.271852,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705113,
     "ast_hash": "95496da51a3b695b4a7091faa8222b57",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-adduktor-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718532,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.570513,
     "ast_hash": "f81039c00f69028957cf0c08a80de7b1",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-betis-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718546,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705142,
     "ast_hash": "819b91a869fb725d3abdaa737f867a86",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-betis-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.271856,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705159,
     "ast_hash": "2c189990c4c5eeebfd9cd1391182eaf7",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-brakioradialis-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718575,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705175,
     "ast_hash": "487b713be7b11cbefa05be307a473ef4",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-brakioradialis-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718587,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705187,
     "ast_hash": "f53000ec493c4d9fcd34de256f4e3666",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-deltoid-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.27186,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705206,
     "ast_hash": "0649a7a20aec375dfc9c04cb1dfd410a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-deltoid-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718618,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705225,
     "ast_hash": "49d4a740bf11e98f8a9c23e152e0a19b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-hamstring-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718632,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705242,
     "ast_hash": "262ef726589f993027cea3a44442523a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-hamstring-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.271865,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705254,
     "ast_hash": "7ff65ee4f3b8d802e6b1eefae2910be8",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-infraspinatus-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718663,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705268,
     "ast_hash": "1b3e9a139be83ac679601d28a0e87b6b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-infraspinatus-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718678,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705283,
     "ast_hash": "7a39510cafd04f383758f7a1b777d886",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-latissimus-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718687,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.57053,
     "ast_hash": "e72b25519c2a48b704e7176307d501cd",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-latissimus-sakit.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718704,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705314,
     "ast_hash": "f43316b3372cd82a9219a8b728533970",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-levator-normal.jpg": {
-    "mtime": 1798234390.3939025,
-    "seen": 1798235596.2718716,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705326,
     "ast_hash": "cb421767c90da8284ec8e999b2879344",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-levator-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.271873,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705347,
     "ast_hash": "c69af58524c613d0ed8b8e8e1db607c6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-popliteus-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718747,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.570536,
     "ast_hash": "e1860d04c2bc29e9f697ca7268cc9bc5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-popliteus-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718756,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.570538,
     "ast_hash": "736617cedce88e8f16c9ea6bc41313a7",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-quadriceps-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718768,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705392,
     "ast_hash": "7072e8915f740c3c7be7a922c3df58f6",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-quadriceps-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718782,
+    "mtime": 1798235208.78316,
+    "seen": 1798237019.5705411,
     "ast_hash": "debd515fc93cb0e53105e9b6dffcfc95",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-rhomboid-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718794,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705426,
     "ast_hash": "ea54b265d16b700a67f1d9c409535fe5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-rhomboid-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718806,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570545,
     "ast_hash": "bc6ec275a621d95306f63ac63c4d6dc7",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-scm-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718823,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705469,
     "ast_hash": "30ed2e74bc801979758693e808807e5c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-scm-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718835,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705485,
     "ast_hash": "4ed8c55a7195b246f9cbd7fda7070aa4",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-serratus-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718844,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.57055,
     "ast_hash": "b72dc685f8e72a38ba3cfe3d9a7ea97b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-serratus-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718859,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705516,
     "ast_hash": "e056c56effe3f27d70b1dfeb52374376",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-teres-mayor-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718873,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705533,
     "ast_hash": "1b3e9a139be83ac679601d28a0e87b6b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-teres-mayor-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718887,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570555,
     "ast_hash": "186b560ab9d007b6a405ba94d553d533",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-teres-minor-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718904,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705564,
     "ast_hash": "1b3e9a139be83ac679601d28a0e87b6b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-teres-minor-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718923,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705583,
     "ast_hash": "6a5e2b3a6a93df8ee1dbbc8255ecc283",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-trapezius-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718935,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705602,
     "ast_hash": "ab63103f3b9a7def74ed912cea23102f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/strain-trapezius-sakit.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.271895,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705612,
     "ast_hash": "ce4e41fa063280c715aeb5b2b01b021c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stroke-normal.jpg": {
-    "mtime": 1798234390.3979025,
-    "seen": 1798235596.2718968,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705626,
     "ast_hash": "89dc917643335f725d68cff2fae2e557",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/stroke-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271899,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570564,
     "ast_hash": "f64b36d76323bc9e90037ef13350faf2",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/taji-tumit-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719002,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705655,
     "ast_hash": "f4c09fdbc17422c07656e0ce7801fd40",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/taji-tumit-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719014,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705667,
     "ast_hash": "e7b1e1cb25ac47d8395b8d2cabaae3ad",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-biseps-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271903,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705674,
     "ast_hash": "bd2e5c019038bf0c05a0f7014723cca5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-biseps-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719042,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705688,
     "ast_hash": "f67305e1df02f241ecfab53d0b3cb404",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-patela-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719054,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705698,
     "ast_hash": "503cceb7fc57459e0a3eceab52f064f8",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-patela-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271907,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570571,
     "ast_hash": "27d1a5232589396637eb4cca2e166748",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-peroneal-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271908,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705721,
     "ast_hash": "1cd1c4dd7797a6cd40a7886f5df68c8f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tendinopati-peroneal-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719097,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570574,
     "ast_hash": "f0abf22ca493cd8a5193b3e48924084f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tennis-elbow-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719111,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705764,
     "ast_hash": "33dc2ed3083326b3f2e07f928183414e",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tennis-elbow-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719123,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705783,
     "ast_hash": "b4cdfa1963956669072d86128ed7c539",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tension-headache-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719142,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705798,
     "ast_hash": "5d17c2d36c5ee2b5fe271e6b1a920679",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tension-headache-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719157,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705812,
     "ast_hash": "34fc0d03d6261ad166e6e49a8362083f",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tfcc-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719176,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.570583,
     "ast_hash": "d28d0e3814ec8182d6f3bc68cba672cb",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tfcc-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271919,
+    "mtime": 1798235208.78716,
+    "seen": 1798237019.5705848,
     "ast_hash": "d6068fdd956f6a03ce4fb853fc961c9d",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/thoracic-outlet-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719212,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705864,
     "ast_hash": "b924e9ed8e6ca5cf9d2b1ba7d5193f75",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/thoracic-outlet-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719223,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705879,
     "ast_hash": "a3b6fea5837619033c5b36bc2832ab88",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/thr-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719238,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.570589,
     "ast_hash": "11dc30c07ca88db3face5ae6fdb4d82a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/thr-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271925,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705905,
     "ast_hash": "56441c4c406b391245f9cb55ac745f8a",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tibialis-anterior-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719262,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705917,
     "ast_hash": "9e046aa4dcff84ca63e3d8e477563b72",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tibialis-anterior-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719276,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705936,
     "ast_hash": "4b52c6ea30218cd5ce30c1c67cc15931",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tkr-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.271929,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.570595,
     "ast_hash": "c521f6acb262ed8363f8c214b38336ac",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tkr-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719305,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.570597,
     "ast_hash": "1ed8d04aa8dd8c336b6e344d6762fdb3",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tmj-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719321,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705981,
     "ast_hash": "1545f42a160a77aa4696815ea7cbead5",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tmj-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719336,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5705993,
     "ast_hash": "290a07fa93d2fc67fe70d615961fe02b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tortikolis-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719345,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.570601,
     "ast_hash": "30ed2e74bc801979758693e808807e5c",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/tortikolis-sakit.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719357,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5706024,
     "ast_hash": "8b38ceb5e1f920c763e7edd0be453b92",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/trigger-finger-normal.jpg": {
-    "mtime": 1798234390.4019027,
-    "seen": 1798235596.2719371,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5706043,
     "ast_hash": "d267873bf104f1eb2d08f6dda58cedfc",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/trigger-finger-sakit.jpg": {
-    "mtime": 1798234390.4059026,
-    "seen": 1798235596.271938,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5706058,
     "ast_hash": "02663aa32bcd833aa54bd8c479562570",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/whiplash-normal.jpg": {
-    "mtime": 1798234390.4059026,
-    "seen": 1798235596.2719393,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5706077,
     "ast_hash": "44f6c537f741a27a9ab413dd5e0de75b",
     "semantic_hash": ""
   },
   "public/ilustrasi-kasus/whiplash-sakit.jpg": {
-    "mtime": 1798234390.4059026,
-    "seen": 1798235596.2719407,
+    "mtime": 1798235208.79116,
+    "seen": 1798237019.5706093,
     "ast_hash": "c8dbae7e45e79f46f97c56ec13907d64",
     "semantic_hash": ""
   },
   "scripts/test-lama-soap.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2693481,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5479496,
     "ast_hash": "22c8229a2d76de8efc7e37bb2e728acd",
     "semantic_hash": ""
   },
   "src/components/owner/LamaPengisianSoap.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2697005,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.5516515,
     "ast_hash": "301ced6c0d584d1007301bda1551c2a1",
     "semantic_hash": ""
   },
   "src/lib/analisaLamaSoap.js": {
-    "mtime": 1798234390.4179027,
-    "seen": 1798235596.2703257,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5583882,
     "ast_hash": "c0dd64b1c409c62a409b1871f34aaf9b",
     "semantic_hash": ""
   },
   "src/lib/perjalananNyeri.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2704728,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.559757,
     "ast_hash": "0da024fab7b5066d03603d298a0f2335",
     "semantic_hash": ""
   },
   "scripts/test-ringkasan-pasien.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2693582,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5479746,
     "ast_hash": "b17d78542bc37c9f014ff1558cb6f437",
     "semantic_hash": ""
   },
   "scripts/test-saran-sesi.mjs": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2693627,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5479918,
     "ast_hash": "7844313ae18c8489cc65563747ad7efb",
     "semantic_hash": ""
   },
   "src/components/owner/SaranLatihanManager.jsx": {
-    "mtime": 1798234390.4099026,
-    "seen": 1798235596.2697537,
+    "mtime": 1798235208.79516,
+    "seen": 1798237019.552244,
     "ast_hash": "e4ff8465a86a22c31078a6e438fc9391",
     "semantic_hash": ""
   },
   "src/components/therapist/RingkasanPasien.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.270032,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5555193,
     "ast_hash": "ee215b079c0be32f2ba7b425f074cbbf",
     "semantic_hash": ""
   },
   "src/components/therapist/SaranSesi.jsx": {
-    "mtime": 1798234390.4139025,
-    "seen": 1798235596.2700357,
+    "mtime": 1798235208.79916,
+    "seen": 1798237019.5555391,
     "ast_hash": "05735de516573e0da1066ba28271c867",
     "semantic_hash": ""
   },
   "src/lib/ringkasanPasien.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.27052,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5602458,
     "ast_hash": "8e6c3a1f32e4b613a05cb51125c9eb33",
     "semantic_hash": ""
   },
   "src/lib/ringkasanPasienApi.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.270522,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5602489,
     "ast_hash": "7d4a4eca41fd42f9029ca72389a90020",
     "semantic_hash": ""
   },
   "src/lib/saranSesi.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.270532,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5603251,
     "ast_hash": "7292db44683fc75f9108b8c35a6b3ce6",
     "semantic_hash": ""
   },
   "src/lib/saranSesiApi.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2705328,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5603282,
     "ast_hash": "486185a630aed2cfb929ce112e72bf73",
     "semantic_hash": ""
   },
   "scripts/test-laporan-terapi.mjs": {
-    "mtime": 1798235583.1859734,
-    "seen": 1798235596.269351,
-    "ast_hash": "fd4a1fa9c0543a4307773cd42b652dc4",
+    "mtime": 1798236896.0285807,
+    "seen": 1798237019.5479524,
+    "ast_hash": "71d107940407da2c4dc3ab2e7c794f05",
     "semantic_hash": ""
   },
   "scripts/test-plan-soap.mjs": {
-    "mtime": 1798235458.559295,
-    "seen": 1798235596.2693553,
+    "mtime": 1798236364.6908636,
+    "seen": 1798237019.5479708,
     "ast_hash": "0e1c3d739b5ce61c80c318cddd9e1236",
     "semantic_hash": ""
   },
   "src/components/therapist/PlanDaftar.jsx": {
-    "mtime": 1798235109.5379453,
-    "seen": 1798235596.2700093,
+    "mtime": 1798236364.6927452,
+    "seen": 1798237019.555254,
     "ast_hash": "1aadc68db268fe3b95d4afd9c7f13bcb",
     "semantic_hash": ""
   },
   "src/hooks/useSaranPlan.js": {
-    "mtime": 1798235172.7911992,
-    "seen": 1798235596.2703028,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5581775,
     "ast_hash": "ae5b01b85d0839d73891504f96e78c75",
     "semantic_hash": ""
   },
   "src/lib/ilustrasiKasus/gambar.js": {
-    "mtime": 1798235583.1859734,
-    "seen": 1798235596.2704213,
-    "ast_hash": "3be018722ffdd9841c965cd3253b7a4a",
+    "mtime": 1798236896.0285807,
+    "seen": 1798237019.5592587,
+    "ast_hash": "906cca312cdce9004837796ed08deb0a",
     "semantic_hash": ""
   },
   "src/lib/laporanTerapi/isi.js": {
-    "mtime": 1798234390.4238827,
-    "seen": 1798235596.270439,
+    "mtime": 1798235208.8052099,
+    "seen": 1798237019.559381,
     "ast_hash": "1363875fe1696915b278c44599f943cb",
     "semantic_hash": ""
   },
   "src/lib/laporanTerapi/logo.js": {
-    "mtime": 1798234390.4242108,
-    "seen": 1798235596.2704403,
+    "mtime": 1798235208.805495,
+    "seen": 1798237019.5593827,
     "ast_hash": "136a3098696f26a853005daae161462d",
     "semantic_hash": ""
   },
   "src/lib/planSoap.js": {
-    "mtime": 1798235077.9859436,
-    "seen": 1798235596.2704844,
+    "mtime": 1798236364.6931758,
+    "seen": 1798237019.5598574,
     "ast_hash": "42d513f7fa2acdf072fa086b620af293",
     "semantic_hash": ""
   },
   "docs/LAPORAN_TERAPI.md": {
-    "mtime": 1798235583.13154,
-    "seen": 1798235596.271232,
+    "mtime": 1798235208.64316,
+    "seen": 1798237019.5687764,
     "ast_hash": "e8b40f8cab6f5525da51b67353a1ef85",
     "semantic_hash": ""
   },
   "public/laporan-terapi/OFL-HankenGrotesk.txt": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2712848,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5690405,
     "ast_hash": "8fb6a35e1929536b061899c8e8e5de32",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/achilles-putus.jpg": {
-    "mtime": 1798235583.13154,
-    "seen": 1798235596.2713485,
+    "mtime": 1798235208.71116,
+    "seen": 1798237019.569774,
     "ast_hash": "38a4853fda0468a70397231d8aea848b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/achilles-tendinitis.jpg": {
-    "mtime": 1798234390.3419025,
-    "seen": 1798235596.2713497,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.569776,
     "ast_hash": "a9640f2ce862b84e9167371b7c8a69d8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/acl-injury.jpg": {
-    "mtime": 1798234390.3451443,
-    "seen": 1798235596.271351,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697787,
     "ast_hash": "d35702b7c262b4c05d794548d8e36558",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ankle-instability-chronic.jpg": {
-    "mtime": 1798234390.3451443,
-    "seen": 1798235596.2713525,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697813,
     "ast_hash": "d57d38ee9459a039c2aaf5a27b533b21",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ankle-sprain.jpg": {
-    "mtime": 1798234390.3451443,
-    "seen": 1798235596.2713535,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697842,
     "ast_hash": "684e053e8acb4734c27697e7ac27f91f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/anterior-tibialis-tendinitis.jpg": {
-    "mtime": 1798234390.3451443,
-    "seen": 1798235596.271355,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697863,
     "ast_hash": "bb8f439535a2fe89e10d38abd10123a7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/asam-urat.jpg": {
-    "mtime": 1798235583.1322255,
-    "seen": 1798235596.2713563,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.569789,
     "ast_hash": "8610b6693f4ad1ca3f3670513c92d530",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/axillary-nerve-lesion.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713578,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697973,
     "ast_hash": "f186879f2911ca95336017f9614a15c6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bahu-subluksasi.jpg": {
-    "mtime": 1798235583.132588,
-    "seen": 1798235596.2713587,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.5697997,
     "ast_hash": "9e217064861ce1eb0b37b9a9987198fd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/baker.jpg": {
-    "mtime": 1798235583.1334364,
-    "seen": 1798235596.27136,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.569802,
     "ast_hash": "2ac8f6b957c0e87b3eee23260b0d5dac",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bechterew.jpg": {
-    "mtime": 1798235583.133981,
-    "seen": 1798235596.2713614,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.569804,
     "ast_hash": "9fec54c3cb57de7ca7e273822207e2b9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/beda-tungkai.jpg": {
-    "mtime": 1798235583.1345308,
-    "seen": 1798235596.2713628,
+    "mtime": 1798235208.712258,
+    "seen": 1798237019.569806,
     "ast_hash": "706aaf2c5c1f5db40edf81a465ea6359",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bell-s-palsy.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713645,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698082,
     "ast_hash": "a132369c13feb9b8bd90efdcacba5535",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bicipital-tendinitis.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.271366,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698102,
     "ast_hash": "6d65ec0292f474df07e95ed4e3e1bb66",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bronchitis.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.271367,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.569812,
     "ast_hash": "66f6267cac2d460e483c44bb2460a815",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/broncho-pneumonia.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.271369,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698137,
     "ast_hash": "eea7c16ff7efca9b8289beee50b2d821",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bronchospasm.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713704,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.569817,
     "ast_hash": "1e9dcd9061b8b7fa8dfea003c978cd4f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bronkiektasis.jpg": {
-    "mtime": 1798235583.1350117,
-    "seen": 1798235596.2713718,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698204,
     "ast_hash": "169a8c9cf1f92929b9d1cbb30cd0731b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bursa-bahu.jpg": {
-    "mtime": 1798235583.1350117,
-    "seen": 1798235596.271373,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698233,
     "ast_hash": "360c4cf6a681cf341c39aeb2d62840ee",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/bursa-tumit.jpg": {
-    "mtime": 1798235583.1357882,
-    "seen": 1798235596.2713742,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698252,
     "ast_hash": "6f22b3605286bfa6a8dd1595b79a4c99",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/calcaneus-spur.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.271376,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698276,
     "ast_hash": "e337407a36d3bd2af800916a2075d310",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/carpal-tunnel-syndrome.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.271377,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698302,
     "ast_hash": "f7b3cf425b0f088593447f218206a24c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/cervical-radiculopathy.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713788,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.569832,
     "ast_hash": "3a75f6c9acfac7991068c211ad8ac495",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/cervical-spondylosis.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713802,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698342,
     "ast_hash": "be283af8d5fb48ed97e7db950b23f634",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/cervicalgia.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713816,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698366,
     "ast_hash": "938113cb7be31ff9112ad8b580f1f186",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/chondromalacia-patella.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713828,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698385,
     "ast_hash": "1478b6e0cc4c346e692d4333018435d9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dasar-panggul.jpg": {
-    "mtime": 1798235583.1362205,
-    "seen": 1798235596.271384,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.569841,
     "ast_hash": "f5795f7a0b4ffbed80e9920357521ff0",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ddd-lumbal.jpg": {
-    "mtime": 1798235583.1367304,
-    "seen": 1798235596.2713854,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.569843,
     "ast_hash": "e08a075db9cfa3781ee0cc409319d55b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ddd-servikal.jpg": {
-    "mtime": 1798235583.1372008,
-    "seen": 1798235596.2713866,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698454,
     "ast_hash": "b9a9a972342f1569cacebec49e33c704",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/de-quervain-disease.jpg": {
-    "mtime": 1798234390.3459027,
-    "seen": 1798235596.2713878,
+    "mtime": 1798235208.71516,
+    "seen": 1798237019.5698478,
     "ast_hash": "bcedaf9ef6c2e8f802fc6752297fa262",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/diabetic-neuropathy.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2713892,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698504,
     "ast_hash": "015dd2ae57d10fbb1a0c9683596a2b8d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/diastasis.jpg": {
-    "mtime": 1798235583.1374989,
-    "seen": 1798235596.2713904,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698524,
     "ast_hash": "0b539a6cb23e00c7ae60afe1f574da41",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/diskus-servikal.jpg": {
-    "mtime": 1798235583.1374989,
-    "seen": 1798235596.2713914,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698543,
     "ast_hash": "5f834e538534966e9d7d7de6d3d9e079",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dislokasi-ankle.jpg": {
-    "mtime": 1798235583.138437,
-    "seen": 1798235596.2713928,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.569856,
     "ast_hash": "ad9b7b8192b93f2b0e13a9436e3a1c1d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dislokasi-bahu-belakang.jpg": {
-    "mtime": 1798235583.1388009,
-    "seen": 1798235596.271394,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698583,
     "ast_hash": "f5c1346c71c02ee4d58c05e763a4cbce",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dislokasi-bahu-depan.jpg": {
-    "mtime": 1798235583.1390574,
-    "seen": 1798235596.2713954,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698607,
     "ast_hash": "5ae221fa1b50ba611745ffd3ed45d2cd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/doms.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2713969,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698633,
     "ast_hash": "b5cd045a8de3e981df7119a154c14d29",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dorsal-wrist-impingement.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2713978,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698662,
     "ast_hash": "21b6f0eec279eaecbe3a5e6c423dbcea",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/dupuytren.jpg": {
-    "mtime": 1798235583.1396115,
-    "seen": 1798235596.2713995,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698688,
     "ast_hash": "887ebc8b391db95703648a057ed7d988",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/facet-joint-syndrome.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714005,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698707,
     "ast_hash": "81f31eb83e94ba5c5b2514cec7bf0876",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/fibromyalgia.jpg": {
-    "mtime": 1798235583.1400578,
-    "seen": 1798235596.2714016,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698729,
     "ast_hash": "6dc6206790c9ada8268f120f2de462f5",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/fibrosis-paru.jpg": {
-    "mtime": 1798235583.1404092,
-    "seen": 1798235596.271403,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698745,
     "ast_hash": "4e85f26d86bceb7c30e2aa550c04fcc3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/flat-foot.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.271404,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698764,
     "ast_hash": "62f203f8539fb3857e54bdccfbf04701",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/fleksor-jempol.jpg": {
-    "mtime": 1798235583.1409535,
-    "seen": 1798235596.2714055,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698788,
     "ast_hash": "84696160b74561e8a7ea9517aab24338",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/fracture-metatarsal.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.271407,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698805,
     "ast_hash": "89a898969da60eb479842e7aa9e78889",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/fracture-patella.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714078,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698822,
     "ast_hash": "f1d8bfd3c70f9571d773091d4b0f8ab6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/frozen-shoulder.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.271409,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698833,
     "ast_hash": "86799e9649f842568b20124b07448571",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/gelang-panggul.jpg": {
-    "mtime": 1798235583.1413085,
-    "seen": 1798235596.2714105,
+    "mtime": 1798235208.71916,
+    "seen": 1798237019.5698853,
     "ast_hash": "d30c16de9fe222c14735aa3e09064b7a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/genu-valgum.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714114,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698867,
     "ast_hash": "18269fd8f6b6ec5944252577725589d5",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/genu-varum.jpg": {
-    "mtime": 1798235583.1419075,
-    "seen": 1798235596.2714124,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698888,
     "ast_hash": "0d9bd5cf3929d376e25dc85f2b3a269e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/gluteal-tendon.jpg": {
-    "mtime": 1798235583.1424112,
-    "seen": 1798235596.2714136,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698905,
     "ast_hash": "d89f4f432b6a24aab8a2412e7e316006",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/golfer-s-elbow.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714145,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.569893,
     "ast_hash": "3d412b89aa6b529b6b9f4f0eaf2d11c8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/groin-strain.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714155,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698943,
     "ast_hash": "17a8b9ba655914f0329444e9e96c85e7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hallux-valgus.jpg": {
-    "mtime": 1798234390.3499026,
-    "seen": 1798235596.2714174,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698965,
     "ast_hash": "bea58df7dfa5e826e6d4bf6401fd1aee",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hamstring-strain.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714186,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5698988,
     "ast_hash": "619617d56496d58ba0162c37457bf330",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hamstring-tightness.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714198,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699008,
     "ast_hash": "969259bedd8ea984835a5bbd6b189db7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hemifacial-spasm.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714214,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699027,
     "ast_hash": "716e13a2dcf6b4d015c4276b9a478beb",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hemiplegia-unspecified.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714224,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699043,
     "ast_hash": "b5a377b8380098272ccaf5e1852bccfa",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hernia-nucleus-pulposus.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714238,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699062,
     "ast_hash": "61b72b010f04769fe4590581df61a448",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/hip-impingement-syndrome.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.271425,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.569908,
     "ast_hash": "6c6279c123f244ddfaa2577100c3c359",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/iga-pertama.jpg": {
-    "mtime": 1798235583.1428392,
-    "seen": 1798235596.271426,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.56991,
     "ast_hash": "b5f03194084bdfac655204bbdb9c68be",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/iliopsoas.jpg": {
-    "mtime": 1798235583.14307,
-    "seen": 1798235596.2714274,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699115,
     "ast_hash": "0dc641463c4e4a5fe71c4b7a14c2d9a9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/iliotibial-band-syndrome.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714286,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699136,
     "ast_hash": "186251bc2a4b504471ca46dd05d2f069",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/infraspinatus-strain.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714295,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.569916,
     "ast_hash": "6f7086bba2c8dc0828f3e767427c9d39",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/instabilitas-bahu.jpg": {
-    "mtime": 1798235583.1433547,
-    "seen": 1798235596.271431,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699174,
     "ast_hash": "f57193387552094d0de1e567c5be4391",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/instabilitas-lutut.jpg": {
-    "mtime": 1798235583.1438482,
-    "seen": 1798235596.271432,
+    "mtime": 1798235208.72316,
+    "seen": 1798237019.5699186,
     "ast_hash": "da1c586b645f200f51fedf4c42319769",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/instabilitas-patela.jpg": {
-    "mtime": 1798235583.1438482,
-    "seen": 1798235596.2714338,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699213,
     "ast_hash": "4a7ef28c4d2e7d7cd23fb4e8f9f917c8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ischialgia.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714353,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699239,
     "ast_hash": "6cbf130e163ecae4c60754ac19820ff0",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/iskiofemoral.jpg": {
-    "mtime": 1798235583.1438482,
-    "seen": 1798235596.2714362,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699258,
     "ast_hash": "a2aade4e0af51b5f69e52d2ee70db023",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/jumper-s-knee.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714374,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699282,
     "ast_hash": "ef0e7f8386a8fc64ef3a8f1698306f9e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaki-tengah.jpg": {
-    "mtime": 1798235583.1438482,
-    "seen": 1798235596.2714386,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699303,
     "ast_hash": "32b9f47e214b7d6564b20af37318b59a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-bahu.jpg": {
-    "mtime": 1798235583.1454706,
-    "seen": 1798235596.2714398,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.569932,
     "ast_hash": "de5111ae4be62eb0c0f8d2f358819012",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-jari-kaki.jpg": {
-    "mtime": 1798235583.146307,
-    "seen": 1798235596.271441,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699334,
     "ast_hash": "2064b1c5f1f0fe14e387517086b7cf52",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-jari-tangan.jpg": {
-    "mtime": 1798235583.1469274,
-    "seen": 1798235596.2714422,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699348,
     "ast_hash": "39fea86299985d3c635d7d8bac3dc3da",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-leher.jpg": {
-    "mtime": 1798235583.1474998,
-    "seen": 1798235596.2714434,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.569937,
     "ast_hash": "1f34f86c1d85bf313c4237db25dc92a0",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-lutut.jpg": {
-    "mtime": 1798235583.1480875,
-    "seen": 1798235596.2714446,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699387,
     "ast_hash": "6789c519282de2eeb35ceb63fed7ec9e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-panggul.jpg": {
-    "mtime": 1798235583.148658,
-    "seen": 1798235596.2714455,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.569941,
     "ast_hash": "177c3c1538185121f40d75a4ebb67c30",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-pergelangan-kaki.jpg": {
-    "mtime": 1798235583.148658,
-    "seen": 1798235596.2714467,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.569943,
     "ast_hash": "9699d5ad7589ecf2781ed1918ebd8302",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-pergelangan-tangan.jpg": {
-    "mtime": 1798235583.148658,
-    "seen": 1798235596.271448,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699449,
     "ast_hash": "3b9bf80c8c23d1a0bcbd0381ad539ba8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-pinggang.jpg": {
-    "mtime": 1798235583.150141,
-    "seen": 1798235596.2714493,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.5699482,
     "ast_hash": "60dfd3b1bc88f7e2b967e54ef7914af9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-punggung-atas.jpg": {
-    "mtime": 1798235583.1504397,
-    "seen": 1798235596.2714512,
+    "mtime": 1798235208.72716,
+    "seen": 1798237019.569951,
     "ast_hash": "97533ea7d4c92e31be968abfa9a6c764",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kaku-siku.jpg": {
-    "mtime": 1798235583.1509151,
-    "seen": 1798235596.2714524,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699527,
     "ast_hash": "44fcf3d4887e4feb2fd61aeb40a83d53",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kalsifikasi-bahu.jpg": {
-    "mtime": 1798235583.1510866,
-    "seen": 1798235596.2714539,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699549,
     "ast_hash": "cb32b844ab389a7012901810ce44c4c2",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kelingking.jpg": {
-    "mtime": 1798235583.1514966,
-    "seen": 1798235596.2714553,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.569957,
     "ast_hash": "c9e3d76f73c90ea0ed6b061243ac2d1b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kifosis.jpg": {
-    "mtime": 1798235583.1519043,
-    "seen": 1798235596.2714562,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699594,
     "ast_hash": "9161c76a20418bc4ba04b481b866e584",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/klavikula-malunion.jpg": {
-    "mtime": 1798235583.1520982,
-    "seen": 1798235596.2714574,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699613,
     "ast_hash": "9675f6f4d0023b130cd094529b89e7fe",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/knee-osteoarthritis.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714586,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.569963,
     "ast_hash": "92cea2d12831cf85f678d50de3a4183e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/knee-pain.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714598,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.569965,
     "ast_hash": "f6b791277a653bbeb157eb22f0ff75ec",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kostovertebral.jpg": {
-    "mtime": 1798235583.1520982,
-    "seen": 1798235596.2714608,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699666,
     "ast_hash": "a2a45f3ed6da665da49b3b6d459041f4",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kraniotomi.jpg": {
-    "mtime": 1798235583.1520982,
-    "seen": 1798235596.2714624,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699682,
     "ast_hash": "f1af810c311640934693960ed8a4fe30",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/kuboid.jpg": {
-    "mtime": 1798235583.1528661,
-    "seen": 1798235596.2714634,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.56997,
     "ast_hash": "d779c4402a7114184e96b226bce74a2f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/labral-tear-of-hip.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.271465,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699723,
     "ast_hash": "70e0d4c1e06cafc5de04fc204583303e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/levator-scapulae.jpg": {
-    "mtime": 1798235583.1528661,
-    "seen": 1798235596.271466,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699742,
     "ast_hash": "5a83383ba62b2f82ae6d6e50f7edd8e3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ligamen-anterolateral.jpg": {
-    "mtime": 1798235583.1528661,
-    "seen": 1798235596.2714672,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699763,
     "ast_hash": "434bf2aa7c61890ed950b2cca23ff9e8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ligamen-samping-lutut.jpg": {
-    "mtime": 1798235583.1528661,
-    "seen": 1798235596.2714689,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699787,
     "ast_hash": "cfa07a5de5e5d1147b1ba5989ea548d9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/lordosis.jpg": {
-    "mtime": 1798235583.1539736,
-    "seen": 1798235596.27147,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699806,
     "ast_hash": "88971a31627aaf0a3237e8c43253342f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/low-back-pain.jpg": {
-    "mtime": 1798234390.3539026,
-    "seen": 1798235596.2714713,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.5699835,
     "ast_hash": "c43ac4648e56eabcfe8178e65c3318ed",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/lower-cross.jpg": {
-    "mtime": 1798235583.154931,
-    "seen": 1798235596.2714725,
+    "mtime": 1798235208.73116,
+    "seen": 1798237019.569985,
     "ast_hash": "12cf368ac69a9147af91c5df2ea33aa6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/lumbal-disc-bulging.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714734,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699868,
     "ast_hash": "a2297263ca014953e300a6e4ecfa3d00",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/lumbar-spondylosis.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714746,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699892,
     "ast_hash": "9e757291e87f949643df666c4fc89dcf",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/lumbosacral-strain.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714763,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699909,
     "ast_hash": "587520a8a3e829e910d6116135336425",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/medula-servikal.jpg": {
-    "mtime": 1798235583.1553383,
-    "seen": 1798235596.2714772,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699933,
     "ast_hash": "7b6c7050cc491ab4ea9f7838bd251219",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/medula-torakal.jpg": {
-    "mtime": 1798235583.155683,
-    "seen": 1798235596.2714784,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.569995,
     "ast_hash": "a9699c9a4954baaa1ce38e5d96706a8b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/meniscus-lesion.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714796,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699973,
     "ast_hash": "35eb388dab72c50744576ab20bf41596",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/metatarsalgia.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714806,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5699987,
     "ast_hash": "8b576df950444770fee4f2b969b5138f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/morton.jpg": {
-    "mtime": 1798235583.1561756,
-    "seen": 1798235596.2714822,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700014,
     "ast_hash": "8cf1c8ba58e35d10c96ab27b7829654a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ms.jpg": {
-    "mtime": 1798235583.1565876,
-    "seen": 1798235596.2714832,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700033,
     "ast_hash": "a19f4b9c1a22c8b138eabdd838044c2d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/myalgia.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714841,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700047,
     "ast_hash": "a3761f2134b0b5b5788ac373c524f39d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/myofascial-pain-syndrome.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714858,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700076,
     "ast_hash": "5f9defef831390960d8e70b5f2ba74eb",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/operasi-atfl.jpg": {
-    "mtime": 1798235583.1569958,
-    "seen": 1798235596.271487,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700102,
     "ast_hash": "8d5c80a331f52463b6091eb6d1ed40a9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/osgood-schlatter.jpg": {
-    "mtime": 1798235583.1573703,
-    "seen": 1798235596.271488,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700123,
     "ast_hash": "397af1f1c1e17d0bc775a20b1fda4bf3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/osteoarthritis-of-hip.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2714894,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700145,
     "ast_hash": "81d9f4b9d612391d8b48f705313741df",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otak-kecil.jpg": {
-    "mtime": 1798235583.1580405,
-    "seen": 1798235596.2714903,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700166,
     "ast_hash": "f469af2fdd034cb3dc0a20e6f566a0c8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-bahu.jpg": {
-    "mtime": 1798235583.1580405,
-    "seen": 1798235596.2714915,
+    "mtime": 1798235208.73516,
+    "seen": 1798237019.5700192,
     "ast_hash": "9c6369a1871d6a634333379f35935046",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-betis.jpg": {
-    "mtime": 1798235583.158422,
-    "seen": 1798235596.271493,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700214,
     "ast_hash": "f5287d35534a72a9be66a232d79e5928",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-bokong.jpg": {
-    "mtime": 1798235583.1587582,
-    "seen": 1798235596.271494,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700235,
     "ast_hash": "3adbbd68728e61370d8d8fd7c03e3331",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-dada.jpg": {
-    "mtime": 1798235583.1589992,
-    "seen": 1798235596.271495,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700257,
     "ast_hash": "f7cd19acd10df767b7c3f671cb36cabf",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-lengan-atas.jpg": {
-    "mtime": 1798235583.1592069,
-    "seen": 1798235596.2714963,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.570028,
     "ast_hash": "322de46ed1bb4002931e04f65afabd53",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-lengan-bawah.jpg": {
-    "mtime": 1798235583.1592069,
-    "seen": 1798235596.2714977,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700293,
     "ast_hash": "f62fe3e1c30a004634e8647e9e49b376",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-paha-belakang.jpg": {
-    "mtime": 1798235583.1592069,
-    "seen": 1798235596.271499,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.570032,
     "ast_hash": "68d6d29639bd273f258e775e6c1d19e6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-paha-dalam.jpg": {
-    "mtime": 1798235583.1592069,
-    "seen": 1798235596.2715006,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700345,
     "ast_hash": "0ef6c7fe957a03ed9e8be0e66702e1c1",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-punggung-bawah.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.2715015,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700374,
     "ast_hash": "0e0718446c7b7f452f358ce3997bec58",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-scalenus.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.2715027,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700395,
     "ast_hash": "58d0b8f6916dda717c7af1d9392f069f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/otot-telapak-kaki.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.271504,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700417,
     "ast_hash": "1e6e71c232330f7f74b0f479c058e820",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/panggul-belakang.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.2715049,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700436,
     "ast_hash": "2b615ba54ee9e3b320c68278824fde76",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/panggul-depan.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.271506,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700457,
     "ast_hash": "12f2aaa8d5a2316bf121706deb0a16be",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/parkinson.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.2715073,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700471,
     "ast_hash": "cfb508c9c97c576a464084dfccaf15df",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-femur.jpg": {
-    "mtime": 1798235583.1603532,
-    "seen": 1798235596.2715082,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.570049,
     "ast_hash": "e9f8ebfc519707075fa915dff4e99aab",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-humerus.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715092,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700507,
     "ast_hash": "ff4f855a89bcdba68c39249a42cdd233",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-iga.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715104,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700529,
     "ast_hash": "af2ad7dad49a5875507a65539c4a1519",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-jari-tangan.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715113,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.5700548,
     "ast_hash": "0be192693a718bbfdbf4246bf9171943",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-kalkaneus.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715123,
+    "mtime": 1798235208.73916,
+    "seen": 1798237019.570056,
     "ast_hash": "dab86c3d0afe2e8f6c3ada7c4332d9da",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-karpal.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715137,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700579,
     "ast_hash": "74a43657baaaca5d95f887656cb44ff4",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-klavikula.jpg": {
-    "mtime": 1798235583.1619735,
-    "seen": 1798235596.2715147,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.57006,
     "ast_hash": "34ca554975904dcb01297799179471f3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-kolum-femur.jpg": {
-    "mtime": 1798235583.164862,
-    "seen": 1798235596.2715156,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570062,
     "ast_hash": "ba8f5b151194814f6246865c31a76657",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-pelvis.jpg": {
-    "mtime": 1798235583.1651285,
-    "seen": 1798235596.271517,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700634,
     "ast_hash": "bf8cb61b9db6a1121dc20117ee47cafa",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-pergelangan-kaki.jpg": {
-    "mtime": 1798235583.1655805,
-    "seen": 1798235596.271518,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700645,
     "ast_hash": "d546ed5db155c32269379d068c3a9b91",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-radius-distal.jpg": {
-    "mtime": 1798235583.1659863,
-    "seen": 1798235596.271519,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700662,
     "ast_hash": "1891021514a5f1128161e0d4cb84bb63",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-radius.jpg": {
-    "mtime": 1798235583.1661398,
-    "seen": 1798235596.27152,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570068,
     "ast_hash": "a0f5cbd9a70cf545ac83e358d9454b5f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-skapula.jpg": {
-    "mtime": 1798235583.1664433,
-    "seen": 1798235596.2715209,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700693,
     "ast_hash": "bde43bcdf65d28eb84d433e2410a7ae7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-tibia-fibula.jpg": {
-    "mtime": 1798235583.1664433,
-    "seen": 1798235596.2715218,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570071,
     "ast_hash": "3a126a49319b3a49c5d2ffdfc3f17b44",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-ulna.jpg": {
-    "mtime": 1798235583.1664433,
-    "seen": 1798235596.2715228,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570073,
     "ast_hash": "7de41e7982e302e43ba24704d50d7d8b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-vertebra-lumbal.jpg": {
-    "mtime": 1798235583.1664433,
-    "seen": 1798235596.2715242,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700746,
     "ast_hash": "12dafd856c87ba08ca1b94a2afa3ed53",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patah-vertebra-torakal.jpg": {
-    "mtime": 1798235583.1676304,
-    "seen": 1798235596.2715251,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570077,
     "ast_hash": "401a6fdee0d90aee9a3c9762b4c53c8d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patela-bipartit.jpg": {
-    "mtime": 1798235583.1680984,
-    "seen": 1798235596.2715263,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700786,
     "ast_hash": "9b4df7e570caccadab922f393c39bf4f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patela-tinggi.jpg": {
-    "mtime": 1798235583.1685257,
-    "seen": 1798235596.2715275,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700808,
     "ast_hash": "9b07447ef01630889f70f86b10551a62",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patellar-tendinitis.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2715282,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.570083,
     "ast_hash": "f8bd3030d96171617650509a92779e90",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/patellofemoral-pain-syndrome.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2715294,
+    "mtime": 1798235208.74316,
+    "seen": 1798237019.5700846,
     "ast_hash": "36eada92efdf3e6031fc966d2b158a14",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pcl.jpg": {
-    "mtime": 1798235583.1689503,
-    "seen": 1798235596.2715304,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700865,
     "ast_hash": "e01fe11e64f063561039aa0025f66573",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pektus.jpg": {
-    "mtime": 1798235583.1694393,
-    "seen": 1798235596.2715318,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.570088,
     "ast_hash": "250e65afc0895f2cd3b4aeabec0c5b33",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/peroneal.jpg": {
-    "mtime": 1798235583.1697989,
-    "seen": 1798235596.271533,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700896,
     "ast_hash": "8f1d10bb3a370e126f0cb4c9a1446684",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/perut.jpg": {
-    "mtime": 1798235583.1699877,
-    "seen": 1798235596.2715344,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700915,
     "ast_hash": "2a9ddb67567c5cc352a599bb09522ac3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pes-anserinus-bursitis.jpg": {
-    "mtime": 1798234390.3579025,
-    "seen": 1798235596.2715356,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700936,
     "ast_hash": "5826432a2cbbba3aa3376ab93b29b1bd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pes-cavus.jpg": {
-    "mtime": 1798235583.1703622,
-    "seen": 1798235596.2715366,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700953,
     "ast_hash": "3fad7592e30e7ab2c12005072a3c9f9a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pinggul-snapping.jpg": {
-    "mtime": 1798235583.1708453,
-    "seen": 1798235596.2715378,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700974,
     "ast_hash": "b58fcf026d97d5a421e7e9845d9f280c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/piriformis-syndrome.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715387,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5700994,
     "ast_hash": "fea094ba2b726d6a4fe6e503529e5d6d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/plantar-fasciitis.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715397,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701017,
     "ast_hash": "8f67b1b96300b5b6286288d7c18b1037",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/plantar-plate.jpg": {
-    "mtime": 1798235583.1710458,
-    "seen": 1798235596.2715409,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701044,
     "ast_hash": "4dd8a64de4297e97b9bbd8ad9a400b79",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pleksus-brakialis.jpg": {
-    "mtime": 1798235583.1712203,
-    "seen": 1798235596.271542,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701056,
     "ast_hash": "5af459374e7d224b46702ab90ffc7524",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/plika.jpg": {
-    "mtime": 1798235583.1717021,
-    "seen": 1798235596.2715433,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701077,
     "ast_hash": "1edfc51a4f51c57175020cd768dc0fd6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/pneumonia.jpg": {
-    "mtime": 1798235583.171982,
-    "seen": 1798235596.2715442,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701091,
     "ast_hash": "2369a5ea864ee140a53d6e1af5fe4d8f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-arthroscopy.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715456,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701113,
     "ast_hash": "90d92534458877314498678c9ca626c7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-joint-replacement-hip.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715466,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701134,
     "ast_hash": "214a4e81d6548a61065cee1f3db8c3d9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-joint-replacement-knee.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715478,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701153,
     "ast_hash": "d14576a00f169d1fdb0841290bf29792",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-acl-and-meniscus.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715492,
+    "mtime": 1798235208.74716,
+    "seen": 1798237019.5701184,
     "ast_hash": "f13ddf81fd9daa44b381399681dabd1d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-acl-reconstruction.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715502,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701208,
     "ast_hash": "0cd1467a53fd33641e8c5a8866b07608",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-fracture-femur.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715511,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701222,
     "ast_hash": "ddcf2ab47fc85ffca99d12e91021c1f6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-fracture-ulna.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715526,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701241,
     "ast_hash": "5c9370d21643c723fa0ce633bc658896",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-fracture.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715535,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701256,
     "ast_hash": "58a1d4e9469d6bd6a18cdec9607dd316",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-lumbar.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715547,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701265,
     "ast_hash": "a6b38b442f6c38b00ed52e449db93512",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/post-op-meniscus-repair.jpg": {
-    "mtime": 1798234390.3619025,
-    "seen": 1798235596.2715561,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.570129,
     "ast_hash": "b5ad987a96c2e5fc0e82a19b92ce3cea",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/posterior-tibial.jpg": {
-    "mtime": 1798235583.172463,
-    "seen": 1798235596.271557,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701313,
     "ast_hash": "1c89d3f1d72f962816541f18b574451d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/ppok.jpg": {
-    "mtime": 1798235583.1726675,
-    "seen": 1798235596.2715583,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701327,
     "ast_hash": "f4544dd12599dcfc8ac0f8e5da91023a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/quadriceps-strain.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715595,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701346,
     "ast_hash": "6dc2d21ad8ff77db5dc8fff3a334d89f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/rheumatoid-arthritis.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715607,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.570136,
     "ast_hash": "7e8ea886a6c582e33186e1c41bb24d60",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/rhomboid-strain.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.271562,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701373,
     "ast_hash": "c5807ea8e40014dc9411c42418e384bc",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/rotator-cuff-syndrome.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715633,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701392,
     "ast_hash": "cd4fc981b40d181605525b4c81912453",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sakit-kepala-servikogenik.jpg": {
-    "mtime": 1798235583.1732385,
-    "seen": 1798235596.2715642,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701401,
     "ast_hash": "597fd2db23a96c2ca15e6cc0421ad2b8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sakrum-stres.jpg": {
-    "mtime": 1798235583.1735055,
-    "seen": 1798235596.2715657,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701425,
     "ast_hash": "d134e63f20b7cedbb429007e6575fca2",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-genitofemoral.jpg": {
-    "mtime": 1798235583.1737447,
-    "seen": 1798235596.2715666,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.570144,
     "ast_hash": "5664ccdad89c433cc158f7b3ef5ab0d0",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-interkostal.jpg": {
-    "mtime": 1798235583.1737447,
-    "seen": 1798235596.271568,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.570146,
     "ast_hash": "e042eaefab4d95d5cc0d64bfc2568820",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-kluneal.jpg": {
-    "mtime": 1798235583.1743603,
-    "seen": 1798235596.2715695,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701478,
     "ast_hash": "167af41178dfedb8701474b3af477862",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-long-thoracic.jpg": {
-    "mtime": 1798235583.1745732,
-    "seen": 1798235596.2715745,
+    "mtime": 1798235208.75116,
+    "seen": 1798237019.5701494,
     "ast_hash": "d53882c2c6720f6beb0acfacf7176f4f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-obturator.jpg": {
-    "mtime": 1798235583.174836,
-    "seen": 1798235596.2715764,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701509,
     "ast_hash": "9cb9340545a51fbe0089322762adead9",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-peroneal.jpg": {
-    "mtime": 1798235583.175014,
-    "seen": 1798235596.2715776,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.570153,
     "ast_hash": "4624a07d15022851db8d1e2ff4b871ff",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-pudendal.jpg": {
-    "mtime": 1798235583.1752992,
-    "seen": 1798235596.2715795,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701542,
     "ast_hash": "db4a0bd7eaf3f6dbfb8695dd71dd4dff",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-radialis.jpg": {
-    "mtime": 1798235583.1755028,
-    "seen": 1798235596.2715805,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.570156,
     "ast_hash": "f1630d25a30dd8093bc8ab83d67a0d53",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-suprascapular.jpg": {
-    "mtime": 1798235583.1757078,
-    "seen": 1798235596.2715814,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701575,
     "ast_hash": "13a99c1bbae47ff9c777b3dbdb918573",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-trigeminal.jpg": {
-    "mtime": 1798235583.1763563,
-    "seen": 1798235596.2715826,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701597,
     "ast_hash": "f248fe3f4151347c7b58d3fe30458fb1",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-ulnaris-siku.jpg": {
-    "mtime": 1798235583.1767902,
-    "seen": 1798235596.271584,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701616,
     "ast_hash": "156334e9a6615ec3245e4fee7884f103",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/saraf-ulnaris.jpg": {
-    "mtime": 1798235583.1767902,
-    "seen": 1798235596.2715852,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701637,
     "ast_hash": "d5c1afc14bc50de13cb2f03f0cee8000",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/scapular-winging.jpg": {
-    "mtime": 1798235583.1767902,
-    "seen": 1798235596.2715867,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701659,
     "ast_hash": "d9f49913406a24acfe30a27a9321fe2c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/scm.jpg": {
-    "mtime": 1798235583.1767902,
-    "seen": 1798235596.2715876,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.570168,
     "ast_hash": "7e20b246744105e8934f8e369118b093",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/scoliosis.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715888,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701697,
     "ast_hash": "44d15fa9a781ac00992247548fa7c6e3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sendi-ac.jpg": {
-    "mtime": 1798235583.1780462,
-    "seen": 1798235596.27159,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701716,
     "ast_hash": "94850b245310d8ef46bafd94e695f542",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/servikal-atas.jpg": {
-    "mtime": 1798235583.1784744,
-    "seen": 1798235596.2715912,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701742,
     "ast_hash": "2abb1e93db9e7f0d78a6f439389c5b4d",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sesamoid.jpg": {
-    "mtime": 1798235583.178918,
-    "seen": 1798235596.2715924,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701766,
     "ast_hash": "fe3c9631e795fb782ac8ab477e97ca2f",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sever.jpg": {
-    "mtime": 1798235583.1793656,
-    "seen": 1798235596.2715943,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.570179,
     "ast_hash": "3fec6e63500f17e7761e9ce7b3ad2349",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/shin-splint.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715955,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701807,
     "ast_hash": "9271ddc605c1100181d48cfccb6045de",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/shoulder-impingement.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.271597,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701823,
     "ast_hash": "baffc1f9532c889170e6cd5ec117b7ef",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/si-joint-dysfunction.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2715979,
+    "mtime": 1798235208.75516,
+    "seen": 1798237019.5701847,
     "ast_hash": "35652aa8d4b6121b519a646dda0bd262",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/simfisis.jpg": {
-    "mtime": 1798235583.1796486,
-    "seen": 1798235596.271599,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.570187,
     "ast_hash": "f9638f3cb6a0a789e73b3ffce2356566",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sinus-tarsi.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716005,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701885,
     "ast_hash": "2628d8454dfcfb6206bf9b1059d6bc1c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/slap.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716014,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701907,
     "ast_hash": "a4384b0a5d9f174a03e9c1c0e8cd8a0b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/slj.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716024,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701926,
     "ast_hash": "c8221f0aefa891f74c51d70202db7fad",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/snapping-scapula.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716033,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701945,
     "ast_hash": "0ae3085b36cd6448a041c8b8f6e25e66",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/spondilolisis.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716048,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.570196,
     "ast_hash": "51a8da4fc0e60061692e05dc705c1924",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/spondilosis-torakal.jpg": {
-    "mtime": 1798235583.180057,
-    "seen": 1798235596.2716057,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701976,
     "ast_hash": "9fbe438b72b99570fcfa5b405f806276",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/spondyloarthrosis.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2716067,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5701995,
     "ast_hash": "992c5b08566f637d7574e59f60c9176e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/spondylolisthesis.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2716084,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702014,
     "ast_hash": "fa17909b1785a9c4320bdcf5290c8bb2",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sprain-finger.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2716093,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.570203,
     "ast_hash": "59f6f0593e33dd477443ce6fda15d263",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sprain-jempol.jpg": {
-    "mtime": 1798235583.1822722,
-    "seen": 1798235596.2716107,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702047,
     "ast_hash": "e050d24a8ba5741967575db91fe8458b",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/sprain-toe.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2716124,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702064,
     "ast_hash": "f1fb0b58878db0f5ea17d81e365f5edd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/stenosis-lumbal.jpg": {
-    "mtime": 1798235583.1825411,
-    "seen": 1798235596.2716134,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702078,
     "ast_hash": "651d64d4bcdb00e034f6018ab2e4e0df",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/stenosis-servikal.jpg": {
-    "mtime": 1798235583.1831155,
-    "seen": 1798235596.2716146,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702093,
     "ast_hash": "43e02da90fbece3223a01d2aec290656",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-biceps.jpg": {
-    "mtime": 1798235583.1831155,
-    "seen": 1798235596.2716157,
+    "mtime": 1798235208.75916,
+    "seen": 1798237019.5702114,
     "ast_hash": "32f64924f1fb020a02fc8d7b3bef52ea",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-brachioradialis.jpg": {
-    "mtime": 1798234390.3659027,
-    "seen": 1798235596.2716167,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702136,
     "ast_hash": "96df088fe9832eda251e050ff6331fad",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-gastroc.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716181,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702152,
     "ast_hash": "3aec33a7ed12f973e1531c6a2f64642c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-latissimus-dorsi.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716193,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702164,
     "ast_hash": "6838d5109e9d0cb32a8b8d98da484bc1",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-popliteal.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716205,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702188,
     "ast_hash": "50e73775fc3f122bd78684c50f7ae00e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-serratus-anterior.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716217,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702202,
     "ast_hash": "1389d6e2ab51d672a31007bfe9941092",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-teres-major.jpg": {
-    "mtime": 1798235583.1836133,
-    "seen": 1798235596.2716227,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702224,
     "ast_hash": "ea3dac23759ed83334e3311ce14a7de4",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-teres-minor.jpg": {
-    "mtime": 1798235583.1838021,
-    "seen": 1798235596.2716236,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702238,
     "ast_hash": "a7a52504ba0d0b67490cf43db61c7558",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-trapezius.jpg": {
-    "mtime": 1798235583.1840842,
-    "seen": 1798235596.271625,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.570226,
     "ast_hash": "4ee6773905303847253861bf9965541c",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/strain-triceps.jpg": {
-    "mtime": 1798235583.1842804,
-    "seen": 1798235596.271626,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702276,
     "ast_hash": "39f17b35aa24061ea89094b79eda66d4",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/stroke-with-hemiparesis.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716272,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702293,
     "ast_hash": "023c495a1bf499fa031b158c6a4b8039",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/suboksipital.jpg": {
-    "mtime": 1798235583.1846416,
-    "seen": 1798235596.2716284,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702312,
     "ast_hash": "097b600aefbfc75334a4b9205ce271de",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/supraspinatus.jpg": {
-    "mtime": 1798235583.1848483,
-    "seen": 1798235596.2716293,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.570233,
     "ast_hash": "b19f952a0ed9b217cf3e54877fa7ccf3",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/telinga-dalam.jpg": {
-    "mtime": 1798235583.185078,
-    "seen": 1798235596.2716305,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702353,
     "ast_hash": "8fa646c2a074249dfdbb1af1fb4ae297",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/temporomandibular-joint-disorder.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716317,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702372,
     "ast_hash": "7de6c0cdb016c729a23a929bac2356c8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/tendinitis-foot-and-ankle.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716327,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.570239,
     "ast_hash": "d3ebc64ca5c9488592b47e9eb04f81af",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/tennis-elbow.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716336,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702405,
     "ast_hash": "d2e7dffe16af2aee7b70ba43fe388a47",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/tension-type-headache.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.271635,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702424,
     "ast_hash": "c3e86c3a9f2b7307706aa104b8ad6fd5",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/terowongan-radial.jpg": {
-    "mtime": 1798235583.1852357,
-    "seen": 1798235596.271636,
+    "mtime": 1798235208.76316,
+    "seen": 1798237019.5702446,
     "ast_hash": "2607893acf613dc1ea705671632bb669",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/tfcc-injury.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.271637,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702467,
     "ast_hash": "355d8776beb371be6e55eca7716811dd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/thoracic-outlet-syndrome.jpg": {
-    "mtime": 1798234390.3699026,
-    "seen": 1798235596.2716382,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702484,
     "ast_hash": "3ef64f45f2e8cd1a0eb1caf44ed737e8",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/thumb-tendonitis.jpg": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.2716393,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702503,
     "ast_hash": "1c104adf0747d99161474f4d6414668a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/torakolumbal.jpg": {
-    "mtime": 1798235583.1852357,
-    "seen": 1798235596.2716403,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702517,
     "ast_hash": "2f298dc13f38e6ee53667ee7c30acfbd",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/torticollis.jpg": {
-    "mtime": 1798235583.1852357,
-    "seen": 1798235596.2716413,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.570253,
     "ast_hash": "ea0a7c90adf8808fbc26be04106696c6",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/trigger-finger.jpg": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.2716424,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.570254,
     "ast_hash": "87d305e45473fc738e41f6da4cf0fd5a",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/tulang-ekor.jpg": {
-    "mtime": 1798235583.1852357,
-    "seen": 1798235596.2716436,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702555,
     "ast_hash": "b071cc5b7e420d5ac81b49d60edad7b7",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/upper-cross.jpg": {
-    "mtime": 1798235583.1852357,
-    "seen": 1798235596.2716446,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702577,
     "ast_hash": "72f4ef7c0c91bd732830a1c6f07f5383",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/vertebrogenik.jpg": {
-    "mtime": 1798235583.1859734,
-    "seen": 1798235596.271646,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702596,
     "ast_hash": "99c0d84902f512db892f5912074d131e",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/wrist-pain.jpg": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.271647,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702615,
     "ast_hash": "5fd87340cc1f92e90c573f8cff9fcbcb",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/wrist-sprain.jpg": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.2716482,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.5702627,
     "ast_hash": "ecefffeae04d53fd40841ef2293b49c0",
     "semantic_hash": ""
   },
   "public/ilustrasi-diagnosa/wrist-strain.jpg": {
-    "mtime": 1798234390.3739026,
-    "seen": 1798235596.2716496,
+    "mtime": 1798235208.76716,
+    "seen": 1798237019.570265,
     "ast_hash": "965fbdd339737928f3c455e220af1a96",
     "semantic_hash": ""
   },
   "public/laporan-terapi/sampul.jpg": {
-    "mtime": 1798234390.4073832,
-    "seen": 1798235596.2719598,
+    "mtime": 1798235208.7933214,
+    "seen": 1798237019.5708015,
     "ast_hash": "9b3dce1cc82b9d4d1e77beb6489de145",
+    "semantic_hash": ""
+  },
+  "scripts/test-bagian-diagnosa.mjs": {
+    "mtime": 1798236896.0285807,
+    "seen": 1798237019.5479228,
+    "ast_hash": "457443e6b4e3102447570543a56a61ad",
+    "semantic_hash": ""
+  },
+  "scripts/test-cari-diagnosa.mjs": {
+    "mtime": 1798236616.5943177,
+    "seen": 1798237019.547926,
+    "ast_hash": "71f2af71a2116d27e4d6bd44005c3db6",
+    "semantic_hash": ""
+  },
+  "src/lib/namaLainDiagnosa.js": {
+    "mtime": 1798236546.9703953,
+    "seen": 1798237019.5595057,
+    "ast_hash": "36f50a79219a4534b2a9cd5b7240f873",
+    "semantic_hash": ""
+  },
+  "public/ilustrasi-diagnosa/avulsi-iskium.jpg": {
+    "mtime": 1798236896.0277572,
+    "seen": 1798237019.5697913,
+    "ast_hash": "77d8351ca4c17d9108c43f7b208d6eed",
+    "semantic_hash": ""
+  },
+  "public/ilustrasi-diagnosa/avulsi-panggul-depan.jpg": {
+    "mtime": 1798236896.0280538,
+    "seen": 1798237019.569793,
+    "ast_hash": "e72bd7f62443af9d595476487809f8d7",
+    "semantic_hash": ""
+  },
+  "public/ilustrasi-diagnosa/avulsi-sias.jpg": {
+    "mtime": 1798236896.0285807,
+    "seen": 1798237019.5697951,
+    "ast_hash": "ac78f3de605f83977659375e22819b84",
     "semantic_hash": ""
   },
   "package-lock.json": {
