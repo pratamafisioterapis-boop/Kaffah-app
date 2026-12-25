@@ -119,7 +119,20 @@ isi('saraf', {
   facial_nerve_vii: 'N. fasialis (VII)', pleksus_brakialis: 'Pleksus brakialis', common_fibular_nerve: 'N. peroneus komunis', deep_fibular_nerve: 'N. peroneus profundus', superficial_fibular_nerve: 'N. peroneus superfisialis',
   sural_nerve: 'N. suralis', saphenous_nerve: 'N. safenus', saraf_plantaris: 'N. plantaris medial dan lateral', saraf_peroneus_profundus: 'N. peroneus profundus', saraf_peroneus_superfisialis: 'N. peroneus superfisialis',
 });
+isi('otot', {
+  biseps_luar: ['Biseps brakii kaput longum', [-17.6, 138, 4, 9]], biseps_dalam: ['Biseps brakii kaput breve', [-16, 138, 4.4, 6]],
+  brachialis_muscle: 'M. brakialis', coracobrachialis_muscle: 'M. korakobrakialis', clavicular_head_of_pectoralis_major_muscle: 'M. pektoralis mayor (klavikular)',
+  sternocostal_head_of_pectoralis_major_muscle: 'M. pektoralis mayor (sternokostal)', abdominal_part_of_pectoralis_major_muscle: 'M. pektoralis mayor (abdominal)',
+});
+isi('ligamen', {
+  collateral_metacarpophalangeal_ligaments: 'Lig. kolateral pangkal jari tangan', collateral_interphalangeal_ligaments_of_hand: 'Lig. kolateral ruas jari tangan',
+  collateral_metatarsophalangeal_ligaments: 'Lig. kolateral pangkal jari kaki', collateral_interphalangeal_ligaments_of_foot: 'Lig. kolateral ruas jari kaki', 
+  ligamen_ruas_ujung_jari_tengah: 'Lig. kolateral ruas ujung jari tengah', ligamen_ruas_ibu_jari: 'Lig. kolateral ruas ibu jari', ligamen_ruas_ujung_jari_kaki: 'Lig. kolateral ruas ujung jari kaki', ligamen_plantar_ibu_jari_kaki: 'Lig. plantar pangkal ibu jari kaki',
+});
+isi('kapsul', { articular_capsules_of_metatarsophalangeal_joints: 'Kapsul sendi pangkal jari kaki' });
 // benda dari efek `tanam`
+isi('logam', { implan_pelat: 'Pelat logam', ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`implan_sekrup_${n}`, 'Sekrup tulang'])) });
+isi('benang', Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`jahitan_ligamen_${n}`, 'Jahitan ligamen'])));
 isi('logam', { implan_femur: 'Komponen femur', implan_tibia: 'Komponen tibia', implan_batang: 'Batang femur (stem)', implan_kepala: 'Kepala femur buatan', implan_mangkuk: 'Mangkuk asetabulum', implan_sekrup_femur: 'Kancing femur', implan_sekrup_tibia: 'Sekrup tibia' });
 isi('polietilen', { implan_bantalan: 'Bantalan polietilen' });
 isi('cangkok', { cangkok_acl: 'Cangkok ACL', jahitan_meniskus: 'Jahitan meniskus', jahitan_meniskus_2: 'Jahitan meniskus' });

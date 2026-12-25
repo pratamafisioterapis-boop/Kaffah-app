@@ -53,6 +53,12 @@ export const REGIO = {
   tungkai: { di: 'paha', pusat: [-8, 50, 3], radius: 62 },
   kaki: { label: 'Kaki', pusat: [-8.5, 7, 4], radius: 17 },
   sarafkaki: { di: 'kaki', pusat: [-9, 10, 6], radius: 22 },
+  // hanya untuk gambar PDF (tools/ilustrasi-kasus/baru.js)
+  lenganatas: { di: 'bahu', pusat: [-19.5, 124, 3], radius: 23 },
+  dadadepan: { di: 'bahu', pusat: [-9, 132, 7], radius: 20 },
+  lenganbawah: { di: 'siku', pusat: [-25, 96, 4], radius: 21 },
+  jaritangan: { di: 'tangan', pusat: [-28, 77, 10], radius: 13 },
+  jarikaki: { di: 'kaki', pusat: [-9, 3, 11], radius: 13 },
 };
 /** Tombol regio tempat kasus ini berada. `tombol` pada kasus mengalahkan regio modelnya. */
 export const tombolRegio = (k) => k.tombol ?? REGIO[k.regio].di ?? k.regio;

@@ -168,6 +168,42 @@ export const REGIO = {
     struktur: s(`serratus_anterior_muscle external_intercostal_muscles infraspinatus_muscle teres_minor_muscle subscapularis_muscle supraspinatus_muscle
       scapula clavicle body_of_sternum manubrium_of_sternum ${IGA.map((n) => `${n}_rib`).join(' ')} ${IGA.slice(0, 10).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
   },
+  // Bagian lengan, dada, dan jari untuk ilustrasi kasus di PDF pasien (tools/ilustrasi-kasus)
+  lenganatas: {
+    pusat: [-19.5, 124, 3], radius: 23,
+    gabung: { biseps_luar: ['long_head_of_biceps_brachii'], biseps_dalam: ['short_head_of_biceps_brachii'] }, // nama sendiri: di regio bahu keduanya digambar sebagai tendon
+    struktur: s(`humerus scapula clavicle radius ulna biseps_luar biseps_dalam brachialis_muscle coracobrachialis_muscle
+      acromial_part_of_deltoid_muscle clavicular_part_of_deltoid_muscle scapular_spinal_part_of_deltoid_muscle teres_minor_muscle teres_major_muscle axillary_nerve radial_nerve`),
+    halus: { biseps_luar: 1, biseps_dalam: 1 },
+  },
+  dadadepan: {
+    pusat: [-9, 132, 7], radius: 20,
+    struktur: s(`clavicular_head_of_pectoralis_major_muscle sternocostal_head_of_pectoralis_major_muscle abdominal_part_of_pectoralis_major_muscle pectoralis_minor_muscle
+      clavicle scapula humerus body_of_sternum manubrium_of_sternum ${IGA.slice(0, 8).map((n) => `${n}_rib`).join(' ')} ${IGA.slice(0, 7).map((n) => `costal_cartilage_of_${n}_rib`).join(' ')}`),
+    halus: { clavicular_head_of_pectoralis_major_muscle: 1, sternocostal_head_of_pectoralis_major_muscle: 1 },
+  },
+  lenganbawah: {
+    pusat: [-25, 96, 4], radius: 21,
+    struktur: s(`humerus radius ulna scaphoid_bone lunate_bone triquetrum_bone pisiform_bone trapezium_bone trapezoid_bone capitate_bone hamate_bone
+      ${IGA.slice(0, 5).map((n) => `${n}_metacarpal_bone proximal_phalanx_of_${n}_finger_of_hand`).join(' ')}
+      extensor_carpi_radialis_brevis extensor_carpi_radialis_longus extensor_digitorum humeral_head_of_extensor_carpi_ulnaris ulnar_head_of_extensor_carpi_ulnaris extensor_retinaculum_of_wrist`),
+  },
+  jaritangan: {
+    pusat: [-28, 77, 10], radius: 13,
+    struktur: s(`scaphoid_bone lunate_bone triquetrum_bone pisiform_bone trapezium_bone trapezoid_bone capitate_bone hamate_bone
+      ${IGA.slice(0, 5).map((n) => `${n}_metacarpal_bone ${['proximal', 'middle', 'distal'].filter((r) => n !== 'first' || r !== 'middle').map((r) => `${r}_phalanx_of_${n}_finger_of_hand`).join(' ')}`).join(' ')}
+      collateral_metacarpophalangeal_ligaments collateral_interphalangeal_ligaments_of_hand ligamen_ruas_ujung_jari_tengah ligamen_ruas_ibu_jari`),
+    pisah: { ligamen_ruas_ujung_jari_tengah: ['collateral_interphalangeal_ligaments_of_hand', [-28.5, 71.05, 13.35, 0.8]], ligamen_ruas_ibu_jari: ['collateral_interphalangeal_ligaments_of_hand', [-32.5, 79, 11.35, 0.8]] },
+    halus: { collateral_metacarpophalangeal_ligaments: 1, collateral_interphalangeal_ligaments_of_hand: 1 },
+  },
+  jarikaki: {
+    pusat: [-9, 3, 11], radius: 13,
+    struktur: s(`navicular_bone cuboid_bone medial_cuneiform_bone intermediate_cuneiform_bone lateral_cuneiform_bone sesamoid_bones_of_foot
+      ${IGA.slice(0, 5).map((n) => `${n}_metatarsal_bone ${['proximal', 'middle', 'distal'].filter((r) => n !== 'first' || r !== 'middle').map((r) => `${r}_phalanx_of_${n}_finger_of_foot`).join(' ')}`).join(' ')}
+      collateral_metatarsophalangeal_ligaments collateral_interphalangeal_ligaments_of_foot articular_capsules_of_metatarsophalangeal_joints ligamen_ruas_ujung_jari_kaki ligamen_plantar_ibu_jari_kaki`),
+    pisah: { ligamen_ruas_ujung_jari_kaki: ['collateral_interphalangeal_ligaments_of_foot', [-10.25, 1.45, 17.75, 0.7]], ligamen_plantar_ibu_jari_kaki: ['plantar_metatarsophalangeal_ligaments', [-7.3, 1.6, 12.8, 0.8]] },
+    halus: { ligamen_plantar_ibu_jari_kaki: 1, collateral_metatarsophalangeal_ligaments: 1, collateral_interphalangeal_ligaments_of_foot: 1, articular_capsules_of_metatarsophalangeal_joints: 1 },
+  },
   paha: {
     pusat: [-8, 63, 2], radius: 30,
     struktur: s(`hip_bone femur tibia fibula patella long_head_of_biceps_femoris short_head_of_biceps_femoris semitendinosus_muscle semimembranosus_muscle
