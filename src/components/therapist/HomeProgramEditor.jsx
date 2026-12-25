@@ -11,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { addDaysIso, shortDate } from '@/lib/simpleMode';
 import { todayWita } from '@/lib/soapFirst';
-import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { cleanFreq, DEFAULT_FREQ, sameFreq } from '@/lib/exerciseFreq';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, saveHomeProgram } from '@/lib/homeProgram';
 import { infoBagian, labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
@@ -150,7 +149,7 @@ const HomeProgramEditor = ({ therapist }) => {
         value={planData}
         onChange={(pd) => setPlanData(pd)}
         patientId={patientId}
-        showVideo={(patient.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID}
+        showVideo
         previousProgram={previousProgram}
         showModalities={false}
         showNotes={false}

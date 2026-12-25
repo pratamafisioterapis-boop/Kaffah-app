@@ -75,7 +75,7 @@ const DIAGNOSA = {
   'post op fracture': { judul: 'Tulang yang patah', jenis: 'tulang', daftar: TULANG, sisiOperasi: true },
 };
 
-/** Diagnosa per tulang yang digantikan pilihan tulang: tetap terbaca di catatan lama, tidak ditawarkan lagi di Kaffah. */
+/** Diagnosa per tulang yang digantikan pilihan tulang: tetap terbaca di catatan lama, tidak ditawarkan lagi. */
 export const DIAGNOSA_DIGANTI = {
   'post op fracture ulna': 'post op fracture', 'post op fracture femur': 'post op fracture', 'post op fracture humerus': 'post op fracture',
   'fracture radius collest': 'fracture', 'fracture wrist': 'fracture', 'fraktur ulna': 'fracture', 'fracture of neck of femur': 'fracture',

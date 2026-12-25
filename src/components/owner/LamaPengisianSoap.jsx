@@ -64,8 +64,8 @@ const Pilihan = ({ label, daftar, nilai, onPilih }) => (
   </div>
 );
 
-/** Lama terapis mengisi SOAP: per jenis kunjungan, per minggu, dan per terapis. Hanya owner. */
-const LamaPengisianSoap = () => {
+/** Lama terapis mengisi SOAP: per jenis kunjungan, per minggu, dan per terapis. Hanya owner. berjudul: halaman sendiri, bukan tab. */
+const LamaPengisianSoap = ({ berjudul = false }) => {
   const [hari, setHari] = useState(30);
   const [jenis, setJenis] = useState('');
   const [rows, setRows] = useState(null);
@@ -89,6 +89,7 @@ const LamaPengisianSoap = () => {
 
   return (
     <div className="space-y-4">
+      {berjudul && <h1 className="text-xl font-bold text-slate-900">Lama Pengisian SOAP</h1>}
       <Pilihan label="Rentang waktu" daftar={RENTANG.map((h) => ({ key: h, label: `${h} hari` }))} nilai={hari} onPilih={setHari} />
       {memuat ? (
         <div className="flex justify-center py-10"><Loader2 className="h-8 w-8 animate-spin text-slate-400" /></div>

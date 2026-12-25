@@ -1,4 +1,4 @@
-// Pengecekan isi SOAP sebelum disimpan (klinik Kaffah). Polanya diambil dari 2.710 SOAP Kaffah, 7 Mei - 25 Des 2026.
+// Pengecekan isi SOAP sebelum disimpan. Polanya diambil dari 2.710 SOAP Kaffah, 7 Mei - 25 Des 2026.
 //   tingkat 'tolak' : pasti salah atau belum ada isinya, SOAP tidak bisa disimpan.
 //   tingkat 'cek'   : janggal tapi bisa benar, terapis membetulkan atau menulis alasannya.
 // Setiap temuan menyebut kolom, kutipan yang salah, dan apa yang harus dilakukan. Tidak pernah mengusulkan nilai klinis.
@@ -298,9 +298,6 @@ export const tulisAlasan = (soap, temuan, alasan) => {
   new Set(temuan.map((t) => kolomAlasan(t.kolom))).forEach((k) => { hasil[k] = [String(hasil[k] || '').trimEnd(), baris].filter(Boolean).join('\n'); });
   return hasil;
 };
-
-/** Tanggal WITA dari cap waktu server. */
-export const tanggalWita = (iso) => (iso ? new Date(new Date(iso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10) : '');
 
 /** Pengukuran pasca operasi: pesan bila salah satu sisi di luar batas alatnya, atau ''. */
 export const ukurSalah = (def, v) => {

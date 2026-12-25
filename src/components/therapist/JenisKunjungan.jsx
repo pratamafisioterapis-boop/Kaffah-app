@@ -17,7 +17,7 @@ export const JENIS = {
   baru: { judul: 'Keluhan baru', ket: 'Diisi dari awal', terpilih: 'Keluhan baru, diisi dari awal' },
 };
 
-/** Empat pilihan di awal SOAP pasien yang sudah pernah diterapi (Kaffah). kambuh: [{ diagnosa, label, tanggal, recordId }]. */
+/** Empat pilihan di awal SOAP pasien yang sudah pernah diterapi. kambuh: [{ diagnosa, label, tanggal, recordId }]. */
 export const JenisKunjungan = ({ tanggal, diagnosisLabels, jenis, kambuh = [], tambahMati = '', onPilih, onReset, onOpenHistory }) => {
   const [daftar, setDaftar] = useState(false);
   if (jenis) {

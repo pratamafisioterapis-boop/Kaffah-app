@@ -8,7 +8,6 @@ import { createMedicalRecord, getTherapistSoapLockStatus, getMedicalRecords } fr
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
-import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 /**
  * Menghitung periode laporan:
@@ -177,8 +176,8 @@ const handleOpenSoapModal = () => {
   };
 
   const handleSelectRecap = (recap) => {
-    // Kaffah: satu pintu isi SOAP, supaya diagnosa dan pengecekan isinya ikut berlaku.
-    if (userDetails?.clinic_id === KAFFAH_CLINIC_ID && recap.patient_id) {
+    // Satu pintu isi SOAP, supaya diagnosa dan pengecekan isinya ikut berlaku.
+    if (recap.patient_id) {
       navigate(`/therapist/records/new/${recap.patient_id}?date=${recap.recap_date}&dailyRecapId=${recap.id}`);
       return;
     }

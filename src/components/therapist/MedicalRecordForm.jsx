@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Wand2, Stethoscope, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic } from 'lucide-react';
 import { buildPlanText, mergePlanPhases } from '@/data/planModalities';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
@@ -16,6 +16,7 @@ import { generateIcfAssessment, analyzeIcf, icfCodesOf } from '@/lib/icfAssessme
 import { buildEducationText } from '@/lib/educationMerge';
 import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, refreshOnsetInSubjective } from '@/lib/onsetHelpers';
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
+import { clinicYmd } from '@/lib/clinicTime';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
 import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, kunciDiagnosa, labelDenganBagian, labelPencarian, templateDenganBagian } from '@/lib/bagianDiagnosa';
@@ -28,7 +29,7 @@ import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplate
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
-import { SoapContinuationPrompt, applyProgressNote } from '@/components/therapist/SoapContinuation';
+import { applyProgressNote } from '@/components/therapist/SoapContinuation';
 import QuickFollowUp from '@/components/therapist/QuickFollowUp';
 import SesiLanjutan, { KartuLingkar, TombolSoapLengkap } from '@/components/therapist/SesiLanjutan';
 import { JenisKunjungan, AcuanLama } from '@/components/therapist/JenisKunjungan';
@@ -51,7 +52,7 @@ import { pisahDermatom, rabaLalu } from '@/lib/petaTubuh/dermatom';
 import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
 import { TemuanKolom, DialogAlasan } from '@/components/therapist/CekSoap';
-import { isiSegmen, ukurSalah, NAMA_KOLOM, rapikanLubang, tanggalWita, tanpaAlasan, temuanSimpan, tulisAlasan } from '@/lib/cekSoap';
+import { isiSegmen, ukurSalah, NAMA_KOLOM, rapikanLubang, tanpaAlasan, temuanSimpan, tulisAlasan } from '@/lib/cekSoap';
 import { bacaNyeri, pisahNyeri, tanpaNyeriSubjective, templateTanpaNyeri, tulisNyeri } from '@/lib/nyeriSoap';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import '@/components/therapist/soapForm.css';
@@ -142,7 +143,6 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // SOAP pasca operasi: data operasi (episode) + isian pengukuran Objective.
   const [postopEp, setPostopEp] = useState({ episode: null, draft: { laterality: '', surgery_date: '' }, loading: true });
   const [postopMeasure, setPostopMeasure] = useState({ values: {}, defs: [] });
-  const [templateDialog, setTemplateDialog] = useState(null); // 'subjective' | 'objective' | null
   const [templateCache, setTemplateCache] = useState({});
   // Varian template per diagnosa (mis. HNP menjalar / tidak menjalar): dipilih di Subjective, Objective ikut.
   const [variantSel, setVariantSel] = useState({});
@@ -158,7 +158,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [prevDiagnosis, setPrevDiagnosis] = useState([]);
   const [continuation, setContinuation] = useState(null);
   const [reopenTemplate, setReopenTemplate] = useState({});
-  // Kaffah: jawaban di awal SOAP ('lanjutan' | 'tambah' | 'kambuh' | 'baru') dan diagnosa yang pernah ditangani.
+  // Jawaban di awal SOAP ('lanjutan' | 'tambah' | 'kambuh' | 'baru') dan diagnosa yang pernah ditangani.
   const [jenis, setJenis] = useState(null);
   const [riwayatDx, setRiwayatDx] = useState([]);
   const [planLama, setPlanLama] = useState({}); // recordId yang Plan-nya sudah dipakai
@@ -363,14 +363,15 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     });
   }, [diagnosis, templateCache]);
 
+  // Hanya untuk Recovery (DOMS) di luar paket dan PDF pasien, yang memuat nama dan alamat Kaffah. SOAP-nya sama di semua klinik.
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   // Template sudah tertutup, jadi di HP bagian yang harus diisi langsung terbuka. Assessment terisi otomatis.
-  useEffect(() => { if (isKaffahClinic) setOpenSec((prev) => ({ ...prev, subjective: true, objective: true, plan: true })); }, [isKaffahClinic]);
-  const lamaRef = useLamaSoap(isKaffahClinic && !recordId);
+  useEffect(() => { setOpenSec((prev) => ({ ...prev, subjective: true, objective: true, plan: true })); }, []);
+  const lamaRef = useLamaSoap(!recordId);
   // Bagian tubuh per diagnosa. Sisi diagnosa pasca operasi mengikuti Data operasi.
   const sisiOperasi = postopEp.episode?.laterality || postopEp.draft.laterality;
   const region = useMemo(() => denganSisiOperasi(formData.diagnosis_region, sisiOperasi), [formData.diagnosis_region, sisiOperasi]);
-  const perluBagian = (d) => isKaffahClinic && !!infoBagian(templateCache[d]?.label);
+  const perluBagian = (d) => !!infoBagian(templateCache[d]?.label);
   const isiBagian = (d, template) => (perluBagian(d) ? templateDenganBagian(template, region, templateCache[d].label) : template);
   // Kunci ikut bagian tubuh: isian template dikosongkan bila bagiannya diganti, supaya angka tidak pindah ke gerakan lain.
   const kunciTemplate = (d) => (perluBagian(d) ? `${d}:${JSON.stringify(bagianDari(region, templateCache[d].label))}` : d);
@@ -385,7 +386,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean)
     .join('\n\n');
   const objectiveTemplates = dxTemplate
-    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isKaffahClinic ? isiSegmen(templateTanpaNyeri(isiBagian(d, templateCache[d].objective))) : templateCache[d].objective } : null))
+    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri(isiBagian(d, templateCache[d].objective))) } : null))
     .filter((t) => t?.template);
 
   const portalEnabled = usePortalEnabled();
@@ -413,12 +414,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [patientGender, setPatientGender] = useState(undefined); // undefined = belum terbaca
   useEffect(() => {
     setPatientGender(undefined);
-    if (!isKaffahClinic || !isValidUUID(formData.patient_id)) return undefined;
+    if (!isValidUUID(formData.patient_id)) return undefined;
     let cancelled = false;
     supabase.from('patients').select('gender').eq('id', formData.patient_id).maybeSingle()
       .then(({ data }) => { if (!cancelled) setPatientGender(normalizeGender(data?.gender)); });
     return () => { cancelled = true; };
-  }, [isKaffahClinic, formData.patient_id]);
+  }, [formData.patient_id]);
   const painMarks = formData.pain_map?.titik || [];
   const painBody = (painMarks.length > 0 && formData.pain_map.badan) || (patientGender === 'L' ? 'pria' : 'wanita');
   const ubahTitik = (titik) => setFormData((prev) => ({
@@ -438,7 +439,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean), [diagnosis, diagnosisOptions]);
   // Diagnosa umum (Joint stiffness, Myalgia, ...) wajib menyebut bagian tubuhnya: namanya ikut di Assessment,
   // latihan dan edukasi mengikuti bagian itu.
-  const labelsUmum = useMemo(() => (isKaffahClinic ? [...new Set(diagnosisLabels.filter(infoBagian))] : []), [isKaffahClinic, diagnosisLabels]);
+  const labelsUmum = useMemo(() => [...new Set(diagnosisLabels.filter(infoBagian))], [diagnosisLabels]);
   const labelsBagian = useMemo(() => (labelsUmum.length ? diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
   const labelsCari = useMemo(() => (labelsUmum.length ? labelPencarian(diagnosisLabels, region) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
   const umumKurang = sfLocked ? undefined : labelsUmum.find((l) => bagianKurang(region, l));
@@ -452,11 +453,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const goalSuggestions = useMemo(
     // Sesi lanjutan: S dan O hanya berisi perubahan, jadi temuan kunjungan lalu ikut dibaca untuk saran target.
     () => (portalEnabled ? suggestGoals({
-      subjective: [formData.subjective, continuation === 'same' && isKaffahClinic ? latestRecord?.subjective : ''].filter(Boolean).join('\n'),
-      objective: [formData.objective, continuation === 'same' && isKaffahClinic ? latestRecord?.objective : ''].filter(Boolean).join('\n'),
+      subjective: [formData.subjective, continuation === 'same' ? latestRecord?.subjective : ''].filter(Boolean).join('\n'),
+      objective: [formData.objective, continuation === 'same' ? latestRecord?.objective : ''].filter(Boolean).join('\n'),
       diagnoses: labelsBagian,
     }) : []),
-    [portalEnabled, formData.subjective, formData.objective, labelsBagian, continuation, isKaffahClinic, latestRecord],
+    [portalEnabled, formData.subjective, formData.objective, labelsBagian, continuation, latestRecord],
   );
 
   // Judul resmi kode ICF dimuat dari database sesuai kode yang terdeteksi.
@@ -536,7 +537,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     setFormData((prev) => {
       const isi = { ...prev, [field]: next };
       // Isi lama yang diganti bisa memuat angka nyeri; templatenya tidak lagi menanyakannya.
-      const nyeri = isKaffahClinic && field === 'objective' && !isContinuing ? bacaNyeri(prev) : null;
+      const nyeri = field === 'objective' && !isContinuing ? bacaNyeri(prev) : null;
       return nyeri !== null && bacaNyeri(isi) === null ? { ...isi, ...tulisNyeri(isi, nyeri) } : isi;
     });
     setTemplateBase((prev) => ({ ...prev, [field]: appends ? null : text }));
@@ -718,14 +719,14 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     lalu: recordId ? null : latestRecord,
     hariIni: String(recapInfo?.recap_date || dateParam || todayWita()).slice(0, 10),
     // Tanda vital yang dicatat di hari lain tidak dipakai sebagai pembanding.
-    vital: recapVitals && recapInfo?.recap_date && tanggalWita(recapVitals.created_at) === String(recapInfo.recap_date).slice(0, 10)
+    vital: recapVitals && recapInfo?.recap_date && clinicYmd(recapVitals.created_at) === String(recapInfo.recap_date).slice(0, 10)
       ? { sistolik: recapVitals.systolic, diastolik: recapVitals.diastolic, nadi: recapVitals.pulse, spo2: Math.trunc(recapVitals.spo2 || 0) } : null,
   };
   // Galat di pengecekan sendiri tidak boleh menahan SOAP pasien.
   const periksaIsi = () => {
     try { return temuanSimpan(formData, recordId ? baselineRef.current : null, konteksCek); } catch (err) { console.error('Pengecekan isi SOAP gagal:', err); return []; }
   };
-  const temuanTampil = cekAktif && isKaffahClinic ? periksaIsi() : [];
+  const temuanTampil = cekAktif ? periksaIsi() : [];
   const bukaTemuan = (temuan) => {
     setCekAktif(true);
     setSoapLengkap(true);
@@ -774,7 +775,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       }
     }
 
-    if (postopSelected && isKaffahClinic) {
+    if (postopSelected) {
       const salah = postopMeasure.defs.find((d) => ukurSalah(d, postopMeasure.values[d.code]));
       if (salah) {
         toast({ variant: "destructive", title: `${salah.name}: angkanya di luar batas`, description: `${ukurSalah(salah, postopMeasure.values[salah.code])}.` });
@@ -828,18 +829,16 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
 
     // Isi yang ngaco tidak bisa disimpan; yang janggal tapi bisa benar ditanyakan alasannya.
-    if (isKaffahClinic) {
-      const temuan = periksaIsi();
-      const tolak = temuan.filter((t) => t.tingkat === 'tolak');
-      if (tolak.length > 0) {
-        bukaTemuan(tolak);
-        toast({ variant: "destructive", title: "SOAP belum bisa disimpan", description: `Betulkan yang merah di ${[...new Set(tolak.map((t) => NAMA_KOLOM[t.kolom]))].join(' dan ')}.` });
-        return;
-      }
-      if (temuan.length > 0) {
-        setTanyaCek(temuan);
-        return;
-      }
+    const temuan = periksaIsi();
+    const tolak = temuan.filter((t) => t.tingkat === 'tolak');
+    if (tolak.length > 0) {
+      bukaTemuan(tolak);
+      toast({ variant: "destructive", title: "SOAP belum bisa disimpan", description: `Betulkan yang merah di ${[...new Set(tolak.map((t) => NAMA_KOLOM[t.kolom]))].join(' dan ')}.` });
+      return;
+    }
+    if (temuan.length > 0) {
+      setTanyaCek(temuan);
+      return;
     }
 
     if (sfActive) {
@@ -929,7 +928,7 @@ if (isCreate) {
        if (result.error) throw result.error;
 
        const idBaru = Array.isArray(result.data) ? result.data[0]?.id : result.data?.id;
-       if (isCreate && isKaffahClinic) simpanLamaSoap({ recordId: idBaru, clinicId: KAFFAH_CLINIC_ID, jenis: continuation ? jenis || (isContinuing ? 'lanjutan' : 'baru') : latestRecord ? 'baru' : 'pasien_baru', lama: lamaRef.current });
+       if (isCreate) simpanLamaSoap({ recordId: idBaru, clinicId: userDetails?.clinic_id || therapist?.clinic_id, jenis: continuation ? jenis || (isContinuing ? 'lanjutan' : 'baru') : latestRecord ? 'baru' : 'pasien_baru', lama: lamaRef.current });
 
        // Tautkan diagnosa ke daily recap (terlihat oleh admin & owner)
        if (linkedRecapId && isValidUUID(linkedRecapId)) {
@@ -1074,16 +1073,16 @@ if (isCreate) {
 
   useEffect(() => {
     setRiwayatDx([]);
-    if (!isKaffahClinic || recordId || !isValidUUID(formData.patient_id)) return undefined;
+    if (recordId || !isValidUUID(formData.patient_id)) return undefined;
     let cancelled = false;
     ambilRiwayat(formData.patient_id).then((x) => { if (!cancelled) setRiwayatDx(x); }).catch(() => {});
     return () => { cancelled = true; };
-  }, [isKaffahClinic, formData.patient_id, recordId]);
+  }, [formData.patient_id, recordId]);
 
   const handleCopySOAP = async (record, { continuing = false } = {}) => {
     if (!record) return;
     salinanRef.current = continuing;
-    const ringkasBaru = continuing && isKaffahClinic && !prevDiagnosisLabels.some(isPostopLabel);
+    const ringkasBaru = continuing && !prevDiagnosisLabels.some(isPostopLabel);
     const home = await homeProgramLoad.current; // ketukan cepat tidak boleh menyalin latihan lama
     setAssessmentAuto(continuing);
     // Baris perkembangan kunjungan lalu sudah basi; terapis menulis yang baru.
@@ -1095,7 +1094,7 @@ if (isCreate) {
       record.subjective || '',
       onsetInfo?.complaint_onset_date || deriveOnsetFromSubjective(record.subjective, record.created_at)
     ), '');
-    const rapi = (t) => (isKaffahClinic ? rapikanLubang(tanpaAlasan(t)) : t);
+    const rapi = (t) => rapikanLubang(tanpaAlasan(t));
     const copiedSubjective = rapi(tanpaNyeriSubjective(painMap ? tulisLokasi(refreshed, painMap.titik) : refreshed));
     // Nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu tidak ikut tersalin.
     const copiedObjective = rapi(objectiveSalinan(record.objective));
@@ -1170,7 +1169,7 @@ if (isCreate) {
     .filter((x) => x.label && !isPostopLabel(x.label));
   const tambahMati = prevDiagnosis.length >= 2 ? 'Sudah 2 diagnosa' : sfActive && pkgMaxDiag === 1 ? 'Paket ini 1 keluhan' : '';
   // Diagnosa hari ini yang pernah ditangani: episode terakhirnya ditampilkan sebagai pembanding.
-  const acuan = isKaffahClinic && !recordId && !postopSelected && (continuation === 'different' || tambahan)
+  const acuan = !recordId && !postopSelected && (continuation === 'different' || tambahan)
     ? riwayatDx.filter((x) => dxTemplate.includes(x.diagnosa) && labelDx(x.diagnosa)) : [];
   const pakaiPlanLama = async (rec) => {
     const lama = rec.plan_data || { notes: rec.plan };
@@ -1185,10 +1184,10 @@ if (isCreate) {
     setPlanLama((prev) => ({ ...prev, [rec.id]: true }));
     setOpenSec((prev) => ({ ...prev, plan: true }));
   };
-  const saranGrup = useSaranPlan(diagnosis.map((d) => ({ id: d, label: labelDx(d) })).filter((d) => d.label), region, userDetails?.clinic_id || therapist?.clinic_id, isKaffahClinic && saranBuka);
+  const saranGrup = useSaranPlan(diagnosis.map((d) => ({ id: d, label: labelDx(d) })).filter((d) => d.label), region, userDetails?.clinic_id || therapist?.clinic_id, saranBuka);
   const isContinuing = continuation === 'same';
-  // Layar "Sesi lanjutan" (Kaffah). Pasca operasi dan klinik lain tetap memakai kartu Lanjutan kilat.
-  const ringkas = isContinuing && isKaffahClinic && !postopSelected && !recordId;
+  // Layar "Sesi lanjutan". Pasca operasi tetap memakai kartu Lanjutan kilat.
+  const ringkas = isContinuing && !postopSelected && !recordId;
   const tertutup = ringkas && !soapLengkap && !tambahan;
   const lalu = useMemo(() => keadaanLalu(ringkas ? rangkaian : []), [ringkas, rangkaian]);
   const raba = useMemo(() => rabaLalu(ringkas ? rangkaian : []), [ringkas, rangkaian]);
@@ -1546,7 +1545,7 @@ if (isCreate) {
             </div>
 
             {/* Terapi lanjutan: diagnosa masih sama? */}
-            {askContinuation && isKaffahClinic && (
+            {askContinuation && (
               <JenisKunjungan
                 tanggal={latestRecord.created_at}
                 diagnosisLabels={prevDiagnosisLabels}
@@ -1554,17 +1553,6 @@ if (isCreate) {
                 kambuh={kambuh}
                 tambahMati={tambahMati}
                 onPilih={pilihJenis}
-                onReset={() => setContinuation(null)}
-                onOpenHistory={() => setIsHistoryOpen(true)}
-              />
-            )}
-            {askContinuation && !isKaffahClinic && (
-              <SoapContinuationPrompt
-                record={latestRecord}
-                diagnosisLabels={prevDiagnosisLabels}
-                decision={continuation}
-                onSame={continueSameDiagnosis}
-                onDifferent={chooseDifferentDiagnosis}
                 onReset={() => setContinuation(null)}
                 onOpenHistory={() => setIsHistoryOpen(true)}
               />
@@ -1806,7 +1794,7 @@ if (isCreate) {
                         <TrendingUp className="h-3.5 w-3.5" /> Update kondisi
                       </button>
                     )}
-                    {isKaffahClinic && field.key === 'subjective' && (!ringkas || tambahan) && (
+                    {field.key === 'subjective' && (!ringkas || tambahan) && (
                       <button
                         type="button"
                         onClick={() => setDikteBuka((v) => !v)}
@@ -1818,7 +1806,7 @@ if (isCreate) {
                         <Mic className="h-5 w-5" aria-hidden="true" />
                       </button>
                     )}
-                    {isKaffahClinic && ((field.key === 'plan' && !postopSelected && diagnosis.length > 0) || (!(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0)) && (() => {
+                    {((field.key === 'plan' && !postopSelected && diagnosis.length > 0) || (!(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0)) && (() => {
                       const plan = field.key === 'plan';
                       const buka = plan ? saranBuka : !!reopenTemplate[field.key];
                       const nama = plan ? 'Saran tindakan' : `Template ${field.label}`;
@@ -1835,17 +1823,6 @@ if (isCreate) {
                         </button>
                       );
                     })()}
-                    {!isKaffahClinic && !(postopSelected && field.key === 'objective') && templatesOf(field.key).length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTemplateDialog(field.key)}
-                        title={`Template ${field.label}`}
-                        aria-label={`Buka template ${field.label}`}
-                        className="ml-auto flex h-8 w-8 items-center justify-center rounded-app bg-app-accent text-white shadow-sm hover:bg-app-accent-hover"
-                      >
-                        {field.key === 'objective' ? <Stethoscope className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}
-                      </button>
-                    )}
                     </div>
                   </div>
                   <div id={`soap-body-${field.key}`} className={`border-t border-[#D5E1E2] px-3.5 pb-4 pt-3.5 ${openSec[field.key] ? '' : 'hidden md:block'}`}>
@@ -1866,11 +1843,11 @@ if (isCreate) {
                       value={formData.plan_data}
                       goalsEnabled={portalEnabled}
                       patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
-                      showVideo={isKaffahClinic}
+                      showVideo
                       previousGoals={latestGoals}
                       previousProgram={latestProgram}
                       goalSuggestions={goalSuggestions}
-                      saran={isKaffahClinic && saranBuka && !postopSelected ? saranGrup : undefined}
+                      saran={saranBuka && !postopSelected ? saranGrup : undefined}
                       onChange={(plan_data, plan, names) => {
                         setFormData((prev) => ({ ...prev, plan_data, plan }));
                         setHomeExercises(names || []);
@@ -1886,11 +1863,11 @@ if (isCreate) {
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       disabled={sfLocked}
-                      cekBatas={isKaffahClinic}
+                      cekBatas
                       onChange={handlePostopMeasures}
                     />
                   )}
-                  {isKaffahClinic && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && reopenTemplate[field.key] && (
+                  {!(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && reopenTemplate[field.key] && (
                     <div className="mb-3 overflow-hidden rounded-app-lg border border-app-accent/15 bg-app-soft/30 p-3 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0">
                       <SubjectiveTemplateBuilder
                         embedded
@@ -1902,11 +1879,11 @@ if (isCreate) {
                         replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : field.key === 'objective' ? pisahTetap(templateBase.objective).sisa : templateBase[field.key]}
                         onApply={(text, opts) => { handleApplyTemplate(field.key)(text, opts); setReopenTemplate((prev) => ({ ...prev, [field.key]: false })); }}
                         mode={field.key}
-                        rapikan={isKaffahClinic ? rapikanLubang : undefined}
+                        rapikan={rapikanLubang}
                       />
                     </div>
                   )}
-                  {isKaffahClinic && !ringkas && field.key === 'subjective' && (
+                  {!ringkas && field.key === 'subjective' && (
                     <KartuLokasiNyeri
                       badan={painBody}
                       titik={painMarks}
@@ -1914,7 +1891,7 @@ if (isCreate) {
                       onChange={ubahTitik}
                     />
                   )}
-                  {isKaffahClinic && !ringkas && field.key === 'objective' && (
+                  {!ringkas && field.key === 'objective' && (
                     <KartuDermatom
                       badan={painBody}
                       objective={formData.objective}
@@ -1923,14 +1900,14 @@ if (isCreate) {
                       onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
                     />
                   )}
-                  {isKaffahClinic && (!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
+                  {(!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
                     <KartuLingkar
                       objective={formData.objective}
                       onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
                       disabled={sfLocked || !formData.patient_id}
                     />
                   )}
-                  {isKaffahClinic && (!ringkas || tambahan) && field.key === 'subjective' && (
+                  {(!ringkas || tambahan) && field.key === 'subjective' && (
                     // key: rekaman tidak boleh terbawa saat pasien pada form berganti.
                     <AnamnesisRecorder
                       key={`${draftKey}:${formData.patient_id || ''}`}
@@ -1939,7 +1916,7 @@ if (isCreate) {
                       onApply={(text) => applyStory(text, mergeAnamnesis)}
                     />
                   )}
-                  {isKaffahClinic && field.key === 'subjective' && !isContinuing && (
+                  {field.key === 'subjective' && !isContinuing && (
                     <SubjectiveQuickFields
                       disabled={sfLocked}
                       subjective={formData.subjective}
@@ -1949,13 +1926,13 @@ if (isCreate) {
                       onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
                     />
                   )}
-                  {isKaffahClinic && (!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
+                  {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
                     <SubjectiveDictationBox
                       disabled={sfLocked}
                       onApply={(text) => applyStory(text, appendSubjective)}
                     />
                   )}
-                  {isKaffahClinic && field.key !== 'plan' && field.key !== 'subjective' && (
+                  {field.key !== 'plan' && field.key !== 'subjective' && (
                     <VoiceDictationButton
                       disabled={sfLocked}
                       onAppend={(text) => {
@@ -2078,34 +2055,6 @@ if (isCreate) {
           </form>
         </CardContent>
       </Card>
-
-      {['subjective', 'objective'].map((key) => {
-        const tpls = key === 'subjective' ? subjectiveTemplates : objectiveTemplates;
-        return (
-          <Dialog key={key} open={templateDialog === key} onOpenChange={(o) => !o && setTemplateDialog(null)}>
-            <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] max-w-5xl overflow-y-auto max-sm:inset-0 max-sm:left-0 max-sm:top-0 max-sm:h-full max-sm:max-h-full max-sm:w-full max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:p-4 max-sm:pb-32">
-              <DialogHeader>
-                <DialogTitle>Isi {key === 'objective' ? 'Objective' : 'Subjective'} Cepat</DialogTitle>
-                <DialogDescription>Bagian kosong tidak ikut ditulis.</DialogDescription>
-              </DialogHeader>
-              {tpls.length > 0 && (
-                <SubjectiveTemplateBuilder
-                  embedded
-                  templates={tpls}
-                  variables={templateVariables}
-                  variantSel={variantSel}
-                  onVariantSel={handleVariantSel}
-                  currentText={formData[key]}
-                  replaceableText={templateBase[key]}
-                  stickyActions
-                  onApply={(text, opts) => { handleApplyTemplate(key)(text, opts); setTemplateDialog(null); }}
-                  mode={key}
-                />
-              )}
-            </DialogContent>
-          </Dialog>
-        );
-      })}
 
       <Dialog open={progressDialog} onOpenChange={setProgressDialog}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto max-sm:pb-32">
