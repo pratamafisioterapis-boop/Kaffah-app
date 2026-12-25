@@ -770,6 +770,111 @@ export const buildAnamnesisStory = (transcript) => {
   };
 };
 
+// ───────────────────────── 6. Sesi lanjutan: hanya perubahan ─────────────────────────
+
+const ABLE = /\b(?:sudah|sekarang|mulai|lumayan|baru)\b(?:(?! tidak| belum).)*\bbisa\b|^bisa\b/;
+const HOME_WORD = /\b(?:latihan(?:nya)?|home program|gerakan(?:nya)? di rumah|pr(?:nya)?)\b/;
+const HOME_ANSWER = [
+  ['Belum', /\b(?:tidak sempat|belum sempat|belum|lupa|tidak pernah|tidak dikerjakan|tidak dilakukan|tidak)\b/],
+  ['Kadang', /\b(?:kadang|jarang|kalau sempat|kalau ingat|bolong|tidak setiap hari|tidak tiap hari)\b/],
+  ['Rutin', /\b(?:rutin|(?:setiap|tiap) (?:hari|pagi|malam|sore)|rajin|terus)\b/],
+];
+const SINCE = [
+  ['Membaik', /\b(?:lebih |agak |mulai |sudah |jauh |jadi )*(?:enakan|lebih enak|mendingan|membaik|lebih baik|lebih ringan|nyerinya berkurang|sakitnya berkurang|sudah berkurang|berkurang jauh|hilang)\b/],
+  ['Memburuk', /\b(?:memburuk|(?:tambah|makin|semakin|lebih) (?:sakit|nyeri|parah|berat)|kambuh(?: lagi)?|kumat(?: lagi)?)\b/],
+  ['Tetap', /\b(?:masih sama|sama saja|sama seperti|begitu saja|tidak ada perubahan|belum ada perubahan|tetap sama)\b/],
+];
+
+const homeAnswer = (segs) => {
+  for (let i = 0; i < segs.length; i += 1) {
+    if (!HOME_WORD.test(segs[i].text)) continue;
+    const said = [segs[i], ...(segs[i].q ? segs.slice(i + 1, i + 3) : [])].filter((s) => !s.q);
+    for (const s of said) {
+      const hit = HOME_ANSWER.find(([, re]) => re.test(s.text)) || (segs[i].q && bareAnswer(s.text) === 'no' ? ['Belum'] : null);
+      if (hit) { segs[i].home = true; s.home = true; s.used = true; return hit[0]; }
+    }
+    segs[i].home = true;
+  }
+  return null;
+};
+
+/**
+ * Cerita singkat untuk sesi lanjutan: hanya yang berubah sejak sesi lalu, tanpa "Pasien datang dengan keluhan".
+ * Aturan kehati-hatiannya sama: yang ambigu masuk `check`, bukan ke cerita.
+ * @returns {{ text, status: 'Membaik'|'Tetap'|'Memburuk'|null, nrs: number|null, home: 'Rutin'|'Kadang'|'Belum'|null, check, missing, redFlags, leftovers }}
+ */
+export const buildFollowUpStory = (transcript) => {
+  const lines = (Array.isArray(transcript) ? transcript : String(transcript || '').split('\n')).map((l) => String(l || '').trim()).filter(Boolean);
+  const segs = toSegments(lines);
+  const check = [];
+  const nrsText = extractNrs(segs, check);
+  const nrs = /^\d+$/.test(nrsText) ? Number(nrsText) : null;
+  const home = homeAnswer(segs);
+
+  const states = [];
+  segs.forEach((s) => {
+    if (s.q) return;
+    SINCE.forEach(([key, re]) => {
+      const m = re.exec(s.text);
+      // "enakan kalau rebahan" adalah peringan, bukan kondisi sejak sesi lalu.
+      if (!m || /\b(?:tidak|belum)\s*$/.test(s.text.slice(0, m.index)) || /^\s*(?:lagi |itu |ya )?(?:kalau|saat|waktu|pas|ketika|dengan|buat|setelah|habis)\b/.test(s.text.slice(m.index + m[0].length)) || /\b(?:kalau|saat|waktu|pas|ketika)\b[^,]*$/.test(s.text.slice(0, m.index))) return;
+      states.push(key); s.used = true;
+    });
+  });
+  const said = uniq(states);
+  if (said.length > 1) check.push(`Kondisi terdengar berbeda: ${said.map((x) => x.toLowerCase()).join(' / ')}`);
+  const status = said.length === 1 ? said[0] : null;
+
+  // "sekarang bisa naik tangga": kemampuan baru, dikeluarkan dulu supaya tidak terbaca sebagai pemberat atau peringan.
+  const able = [];
+  segs.forEach((s) => {
+    if (s.q || !ABLE.test(s.text)) return;
+    const at = s.toks.findIndex((t) => t.type === 'conn' && t.raw === 'bisa');
+    if (at < 0) return;
+    const acts = s.toks.slice(at).filter((t) => t.type === 'act' && t.kind !== 'ease');
+    if (!acts.length) return;
+    const without = /\btanpa (pegangan|tongkat|walker|kruk|bantuan|nyeri|sakit|dibantu)\b/.exec(s.text);
+    able.push(`${list(uniq(acts.map((t) => t.label)))}${without ? ` tanpa ${without[1] === 'sakit' ? 'nyeri' : without[1]}` : ''}`);
+    s.toks = s.toks.slice(0, at);
+    s.used = true;
+  });
+  const rest = segs.filter((s) => !s.home);
+  const acts = extractActivities(rest, check);
+  const events = extractCauseEvents(rest);
+  const found = collectFindings(rest, ['sym', 'treat']);
+  const yes = found.filter((f) => f.status === 'yes'), no = found.filter((f) => f.status === 'no');
+  const label = (f) => (f.at ? `${f.label} di ${f.at}` : f.label);
+  found.filter((f) => f.status === 'unsure').forEach((f) => check.push(`Ada atau tidak: ${f.label}`));
+
+  const out = [];
+  if (status) out.push({ Membaik: 'Keluhan membaik sejak sesi lalu.', Memburuk: 'Keluhan memburuk sejak sesi lalu.', Tetap: 'Keluhan masih sama seperti sesi lalu.' }[status]);
+  const causes = uniq([...events, ...acts.cause]);
+  if (causes.length) out.push(`Keluhan muncul lagi setelah ${list(causes)}.`);
+  if (able.length) out.push(`Sudah bisa ${list(uniq(able))}.`);
+  if (acts.worse.length) out.push(`Masih terasa saat ${list(acts.worse)}.`);
+  if (acts.better.length) out.push(`Berkurang dengan ${list(acts.better)}.`);
+  if (acts.limit.length) out.push(`Masih kesulitan ${list(acts.limit)}.`);
+  const symptoms = yes.filter((f) => f.type === 'sym').map(label);
+  if (symptoms.length) out.push(`Ada ${list(symptoms)}.`);
+  const denied = no.filter((f) => f.type === 'sym').map((f) => f.label);
+  if (denied.length) out.push(`${cap(list(denied.map((d) => `tidak ada ${d}`)))}.`);
+  const treated = yes.filter((f) => f.type === 'treat' && f.label !== 'fisioterapi').map((f) => f.label);
+  if (treated.length) out.push(`Di luar sesi: ${list(treated)}.`);
+
+  return {
+    text: out.join(' '),
+    status,
+    nrs,
+    home,
+    check: uniq(check),
+    missing: [[!status && said.length < 2, 'kondisi sejak sesi lalu'], [!nrsText, 'skala nyeri'], [!home, 'latihan di rumah']].filter(([m]) => m).map(([, l]) => l),
+    redFlags: yes.filter((f) => f.kind === 'red').map((f) => f.label),
+    leftovers: uniq(segs
+      .filter((s) => !s.q && !s.home && !SMALL_TALK.test(s.text) && (s.used ? contentWords(s) >= 3 : ((contentWords(s) >= 1 && s.toks.length >= 3) || s.toks.some((t) => ['act', 'treat', 'sym'].includes(t.type)))))
+      .map((s) => tidySentence(s.text))),
+  };
+};
+
 const NRS_LINE = /(^|\n)\*\*Skala Nyeri \(NRS\):\*\*[^\n]*/i;
 const RED_LINE = /(^|\n)\*\*Skrining red flag:\*\*[^\n]*/i;
 

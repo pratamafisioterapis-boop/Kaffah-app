@@ -101,8 +101,36 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Nyeri hari ini di SOAP (NPRS/NRS)
 
-- Satu tempat isi: tombol 0-10 di Subjective, kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
+- Satu tempat isi: tombol 0-10 di Subjective, layar Sesi lanjutan atau kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
 - Satu tempat simpan: Objective, lewat `tulisNyeri` / `bacaNyeri` (`src/lib/nyeriSoap.js`). Portal pasien (`portal_extract_nprs`), goal, dan aturan wajib NPRS membacanya dari sana. Fitur yang menimpa Objective memakai `pisahTetap` di `MedicalRecordForm.jsx`.
+
+## Sesi lanjutan di SOAP (diagnosa sama)
+
+- Klinik Kaffah, bukan pasca operasi: terapis mengisi `SesiLanjutan.jsx`; form S/O/A/P lama ada di balik "Lihat SOAP lengkap". Klinik lain dan pasca operasi tetap memakai kartu Lanjutan kilat.
+- S dan O mulai kosong dan hanya berisi keadaan hari ini. Nilai sesi lalu hanya pembanding, dibaca dari SOAP satu rangkaian diagnosa (`keadaanLalu`, `src/lib/temuanSoap.js`). Jangan menyalin Objective lama ke sini.
+- Temuan satu baris `- Label : nilai (sebelumnya ...)`, bentuk yang sama dengan hasil template. Selalu lewat `bacaTemuan` / `tulisTemuan` supaya terbaca lagi di sesi berikutnya.
+- Ukuran lingkar wajib punya tujuan ukur (bengkak atau atrofi); tujuan itu yang menentukan naik atau turun berarti membaik. Beda di bawah 1 cm dianggap tetap.
+- Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
+- Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
+
+## Jenis kunjungan dan saran Plan di SOAP
+
+- Klinik Kaffah: SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'. Klinik lain tetap memakai `SoapContinuationPrompt`.
+- Diagnosa yang pernah ditangani menampilkan data episode terakhirnya (`AcuanLama`) hanya sebagai pembanding. S dan O lama tidak disalin; Plan lama masuk hanya bila terapis menekan "Pakai Plan ini".
+- Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
+- Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
+- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan.
+- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
+
+## Pengecekan isi SOAP sebelum disimpan
+
+- Hanya klinik Kaffah, di `src/lib/cekSoap.js`, dipanggil `handleSubmit` di `MedicalRecordForm.jsx`. `tolak` = pasti salah, tidak bisa disimpan. `cek` = janggal tapi bisa benar, terapis menulis alasan yang masuk sebagai baris `Catatan terapis:`.
+- Aturan baru diuji dulu ke SOAP lama: hitung yang tertangkap dan baca yang salah tangkap. Yang bisa benar secara klinis tidak boleh `tolak`. Pesan tidak pernah mengusulkan nilai klinis.
+- Teks buatan aplikasi tidak boleh membuat terapis tertolak: hasil template dan salinan SOAP lama lewat `rapikanLubang`, pilihan "L...." lewat `isiSegmen`.
+- Saat mengedit, temuan yang memang sudah ada di SOAP tersimpan tidak ditagih lagi.
+- Daftar SOAP belum terisi di Laporan Bulanan membuka form SOAP yang sama, supaya tidak ada pintu tanpa pengecekan.
+- Kolom isian angka baru wajib punya batas: `batasAngka` / `pesanAngka` (template), `min` dan `maks` di `IsianAngka` (sesi lanjutan), `ukurSalah` (pengukuran pasca operasi).
+- Uji: `node scripts/test-cek-soap.mjs`.
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
 

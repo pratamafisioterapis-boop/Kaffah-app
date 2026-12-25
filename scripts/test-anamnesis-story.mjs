@@ -2,7 +2,7 @@
 // Jalankan: node scripts/test-anamnesis-story.mjs
 // Yang dijaga: fakta salah tidak boleh masuk rekam medis. Yang ambigu harus muncul di `check`.
 import assert from 'node:assert/strict';
-import { buildAnamnesisStory as build, mergeAnamnesis } from '../src/lib/anamnesisStory.js';
+import { buildAnamnesisStory as build, buildFollowUpStory as lanjut, mergeAnamnesis } from '../src/lib/anamnesisStory.js';
 
 let n = 0;
 const t = (name, fn) => { fn(); n += 1; console.log('ok -', name); };
@@ -124,6 +124,41 @@ t('penggabungan mempertahankan isian dan NRS pilihan terapis', () => {
   assert.equal((out.match(/NRS/g) || []).length, 1);
   assert.ok(out.startsWith('**Skala Nyeri (NRS):** 5/10.') && out.endsWith('**Keluhan Utama:** X.'));
   assert.equal(mergeAnamnesis('', 'A'), 'A');
+});
+
+t('sesi lanjutan: hanya perubahan, tanpa kalimat pasien baru', () => {
+  const r = lanjut(`gimana lututnya sejak sesi kemarin bu
+sudah lebih enak, sekarang bisa naik tangga tanpa pegangan
+nyerinya berapa dari sepuluh
+tiga
+kapan masih terasa
+masih nyeri kalau jongkok lama
+latihannya dikerjakan bu
+iya latihannya rutin tiap pagi`);
+  assert.equal(r.text, 'Keluhan membaik sejak sesi lalu. Sudah bisa naik tangga tanpa pegangan. Masih terasa saat jongkok.');
+  assert.deepEqual([r.status, r.nrs, r.home], ['Membaik', 3, 'Rutin']);
+  not(r, 'Pasien datang');
+});
+
+t('sesi lanjutan: memburuk dengan pemicu, latihan belum dikerjakan', () => {
+  const r = lanjut(`gimana pinggangnya pak
+makin sakit
+kenapa pak
+habis angkat galon
+latihannya gimana
+belum sempat mas`);
+  assert.equal(r.status, 'Memburuk');
+  assert.equal(r.home, 'Belum');
+  has(r, 'mengangkat galon');
+});
+
+t('sesi lanjutan: yang bertentangan tidak ditulis, peringan bukan kondisi', () => {
+  const r = lanjut('sudah enakan\ntapi kemarin tambah parah');
+  assert.equal(r.status, null);
+  checks(r, 'Kondisi terdengar berbeda');
+  assert.equal(lanjut('enakan kalau rebahan').status, null);
+  assert.equal(lanjut('belum enakan').status, null);
+  assert.equal(lanjut('').text, '');
 });
 
 console.log(`${n} uji lulus`);

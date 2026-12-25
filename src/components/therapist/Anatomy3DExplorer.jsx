@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade, tombolRegio } from '@/lib/anatomi3d/kasus';
+import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade } from '@/lib/anatomi3d/kasus';
 import { STRUKTUR } from '@/lib/anatomi3d/struktur';
 import PilihKasusAnatomi from './PilihKasusAnatomi';
 import './anatomy3dCases.css';
@@ -82,7 +82,6 @@ const layarPenuhAsli = () => document.fullscreenEnabled && !(navigator.maxTouchP
 
 const lapisAwal = (k) => Object.fromEntries(Object.keys(LAPISAN).map((l) => [l, k.lapis.includes(l)]));
 
-const TOMBOL = Object.entries(REGIO).filter(([, r]) => !r.di);
 const AWAL = KASUS.find((k) => k.id === 'hnp-l4_l5');
 
 const Anatomy3DExplorer = () => {
@@ -91,7 +90,6 @@ const Anatomy3DExplorer = () => {
   const labelsRef = useRef(null);
   const leadersRef = useRef(null);
   const viewerRef = useRef(null);
-  const regioRef = useRef(null);
 
   const [kasus, setKasus] = useState(AWAL);
   const [grade, setGrade] = useState(AWAL.grade?.awal ?? 0);
@@ -109,7 +107,6 @@ const Anatomy3DExplorer = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | gagal | tidakDidukung
   const [ulang, setUlang] = useState(0);
 
-  const tombol = tombolRegio(kasus);
   const pilihKasus = useCallback((k) => { setKasus(k); setGrade(k.grade?.awal ?? 0); setLapis(lapisAwal(k)); setSakit(true); setPilihan(null); }, []);
 
   const pilihGrade = (i) => { setGrade(i); setSakit(true); };
@@ -149,12 +146,6 @@ const Anatomy3DExplorer = () => {
     return () => { batal = true; clearTimeout(tunda); };
   }, [siap, tampil, ulang]);
 
-  // Regio aktif selalu terlihat di baris yang bisa digeser (HP), tanpa menggulir halaman.
-  useEffect(() => {
-    const baris = regioRef.current, b = baris?.querySelector('[aria-pressed="true"]');
-    if (b) baris.scrollTo({ left: b.offsetLeft - (baris.clientWidth - b.offsetWidth) / 2 });
-  }, [tombol]);
-
   // Layar penuh: panggung menutupi seluruh aplikasi (berlaku juga di iPhone), ditambah layar penuh peramban bila ada.
   const gantiPenuh = () => {
     if (!penuh && layarPenuhAsli()) stageRef.current.requestFullscreen().catch(() => {});
@@ -188,12 +179,6 @@ const Anatomy3DExplorer = () => {
           <div ref={labelsRef} className="h3d-labels" aria-hidden="true" />
 
           <header className="h3d-top">
-            <div ref={regioRef} className="h3d-seg h3d-regio" role="group" aria-label="Regio tubuh">
-              {TOMBOL.map(([rk, r]) => (
-                <button key={rk} type="button" aria-pressed={tombol === rk}
-                  onClick={() => { if (tombol !== rk) pilihKasus(KASUS.find((k) => tombolRegio(k) === rk)); }}>{r.label}</button>
-              ))}
-            </div>
             <PilihKasusAnatomi kasus={kasus} buka={bukaDaftar} setBuka={setBukaDaftar} onPilih={pilihKasus} />
             <button type="button" className="h3d-penuh" aria-label={penuh ? 'Keluar dari layar penuh' : 'Layar penuh'} onClick={gantiPenuh}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={penuh ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>
