@@ -18,7 +18,7 @@ import { useDesignTheme } from '@/contexts/ThemeContext';
 import { DESIGN_THEMES, DEFAULT_THEME_KEY } from '@/config/designThemes';
 import { cn } from '@/lib/utils';
 import { isNavItemDisabled } from '@/lib/featureCatalog';
-import { POSTOP_HIDDEN_PATHS } from '@/lib/navItems';
+import { POSTOP_HIDDEN_PATHS, arrangeNavItems } from '@/lib/navItems';
 import { isLightLoadModeEnabled, LIGHT_LOAD_ALLOWED_PATHS } from '@/lib/lightLoadMode';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
@@ -239,7 +239,8 @@ const isPWA =
     // Don't show any nav items (which would include ones this clinic has
     // disabled) until we actually know its disabled-feature list.
     if (!clinicFeaturesLoaded) return [];
-    let processed = processNavItems(navItems);
+    // Sebelum data akun siap, pakai klinik terakhir di perangkat agar susunan menu tidak berkedip saat refresh.
+    let processed = arrangeNavItems(processNavItems(navItems), role, userDetails?.clinic_id || cachedClinic?.clinicId);
     // Menu khusus satu klinik (clinicOnly = id klinik) disembunyikan di klinik lain.
     // Menu yang butuh fitur Clinara pasien hanya tampil di klinik yang diaktifkan Super Admin.
     const hiddenPaths = Array.isArray(hiddenMenuPaths) ? hiddenMenuPaths : [];
@@ -268,7 +269,7 @@ const isPWA =
         return isNavItemDisabled(item.label, role, disabledFeatures) ? null : item;
       })
       .filter(Boolean);
-  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id, hiddenMenuPaths]);
+  }, [navItems, role, clinicInfo, clinicFeaturesLoaded, userDetails?.clinic_id, cachedClinic, hiddenMenuPaths]);
 
   const displayedNavItems = useMemo(() => {
     if (role !== 'owner' || !menuSearchQuery.trim()) return finalNavItems;
