@@ -63,6 +63,8 @@ export const OWNER_NAV_ITEMS = [
       { label: 'Inbox WhatsApp', path: '/owner/inbox', icon: 'MessageSquare', clinicOnly: KAFFAH_CLINIC_ID },
       { label: 'Lead Belum Booking', path: '/owner/lead-booking', icon: 'MessageSquare', clinicOnly: KAFFAH_CLINIC_ID },
       { label: 'Pengajuan & Audit SOAP', path: '/owner/overrides', icon: 'ShieldCheck', clinicOnly: KAFFAH_CLINIC_ID },
+      // Kaffah membukanya dari tab "Lama isi" di Pengajuan & Audit SOAP.
+      { label: 'Lama Pengisian SOAP', path: '/owner/lama-soap', icon: 'Clock', clinicExcept: KAFFAH_CLINIC_ID },
       { label: 'Patients Feedback', path: '/owner/feedback', icon: 'Star' },
       { label: 'Stok Barang', path: '/owner/inventory', icon: 'Boxes' },
     ],

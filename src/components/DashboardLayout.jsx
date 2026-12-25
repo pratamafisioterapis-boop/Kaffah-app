@@ -241,12 +241,13 @@ const isPWA =
     if (!clinicFeaturesLoaded) return [];
     // Sebelum data akun siap, pakai klinik terakhir di perangkat agar susunan menu tidak berkedip saat refresh.
     let processed = arrangeNavItems(processNavItems(navItems), role, userDetails?.clinic_id || cachedClinic?.clinicId);
-    // Menu khusus satu klinik (clinicOnly = id klinik) disembunyikan di klinik lain.
+    // Menu khusus satu klinik (clinicOnly = id klinik) disembunyikan di klinik lain; clinicExcept kebalikannya.
     // Menu yang butuh fitur Clinara pasien hanya tampil di klinik yang diaktifkan Super Admin.
     const hiddenPaths = Array.isArray(hiddenMenuPaths) ? hiddenMenuPaths : [];
     const clinicAllowed = (it) =>
       !(it.path && hiddenPaths.includes(it.path)) &&
       (!it.clinicOnly || it.clinicOnly === userDetails?.clinic_id) &&
+      (!it.clinicExcept || (!!userDetails?.clinic_id && it.clinicExcept !== userDetails.clinic_id)) &&
       (!it.requiresPortal || clinicInfo?.patient_portal_enabled === true) &&
       (!it.requiresPostop || clinicInfo?.postop_enabled === true) &&
       !(clinicInfo?.postop_enabled === true && it.path && POSTOP_HIDDEN_PATHS.includes(it.path));
