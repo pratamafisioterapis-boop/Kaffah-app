@@ -6,6 +6,9 @@ import { FileBarChart2, Users, ClipboardCheck, ClipboardX, Loader2, ChevronDown,
 import { cn } from '@/lib/utils';
 import { createMedicalRecord, getTherapistSoapLockStatus, getMedicalRecords } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 /**
  * Menghitung periode laporan:
@@ -36,6 +39,8 @@ const getReportPeriod = () => {
 };
 
 const MonthlyReportWidget = ({ therapistId, therapistUserId }) => {
+  const navigate = useNavigate();
+  const { userDetails } = useAuth();
   const [loading, setLoading] = useState(true);
   const [report, setReport] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
@@ -172,6 +177,11 @@ const handleOpenSoapModal = () => {
   };
 
   const handleSelectRecap = (recap) => {
+    // Kaffah: satu pintu isi SOAP, supaya diagnosa dan pengecekan isinya ikut berlaku.
+    if (userDetails?.clinic_id === KAFFAH_CLINIC_ID && recap.patient_id) {
+      navigate(`/therapist/records/new/${recap.patient_id}?date=${recap.recap_date}&dailyRecapId=${recap.id}`);
+      return;
+    }
     setSelectedRecap(recap);
     setSoapForm({ subjective: '', objective: '', assessment: '', plan: '' });
     setShowPrevious(false);

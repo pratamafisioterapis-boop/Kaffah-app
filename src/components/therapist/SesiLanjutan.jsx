@@ -3,6 +3,7 @@ import { Activity, Check, ChevronDown, Minus, Pencil, Plus, Ruler } from 'lucide
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/components/ui/use-toast';
 import { STATUS } from '@/components/therapist/SoapContinuation';
 import { applyProgressLine, buildProgressLine, currentProgressVas, ITEMS, STATES } from '@/components/therapist/ObjectiveProgressUpdate';
 import KartuLokasiNyeri from '@/components/therapist/petaNyeri/KartuLokasiNyeri';
@@ -46,13 +47,18 @@ const Pilihan = ({ label, daftar, nilai, onPilih, disabled, kolom = 3 }) => (
 );
 
 const baca = (s) => { const t = String(s).trim().replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
-const IsianAngka = ({ nilai, onUbah, className, ...props }) => {
+const IsianAngka = ({ nilai, onUbah, className, min = 0, maks = 250, ...props }) => {
+  const { toast } = useToast();
+  const luar = (n) => n !== null && (n < min || n > maks);
   const [teks, setTeks] = useState(nilai == null ? '' : tulisAngka(nilai));
   useEffect(() => { setTeks((t) => (baca(t) === (nilai ?? null) ? t : nilai == null ? '' : tulisAngka(nilai))); }, [nilai]);
   return (
     <input type="text" inputMode="decimal" value={teks} {...props}
-      onChange={(e) => { const v = e.target.value; setTeks(v); if (!v.trim()) onUbah(null); else if (baca(v) !== null) onUbah(baca(v)); }}
-      onBlur={() => setTeks(nilai == null ? '' : tulisAngka(nilai))}
+      onChange={(e) => { const v = e.target.value; setTeks(v); if (!v.trim() || luar(baca(v))) onUbah(null); else if (baca(v) !== null) onUbah(baca(v)); }}
+      onBlur={() => {
+        if (luar(baca(teks))) toast({ variant: 'destructive', title: `Angka ${teks} di luar batas`, description: `Isi antara ${tulisAngka(min)} dan ${tulisAngka(maks)}.` });
+        setTeks(nilai == null ? '' : tulisAngka(nilai));
+      }}
       className={cn('h-11 w-full min-w-0 border-0 bg-white text-center text-base font-bold tabular-nums text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus:bg-app-soft/50', className)} />
   );
 };
@@ -87,7 +93,7 @@ const BarisTemuan = ({ lalu, kini, onUbah, disabled }) => {
           <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] overflow-hidden rounded-xl border border-slate-300">
             <button type="button" disabled={disabled} aria-label={`Kurangi ${lalu.label}`} onClick={() => langkah(-lalu.langkah)} className="grid h-11 place-items-center bg-app-soft text-app-accent-hover"><Minus className="h-4 w-4" /></button>
             <span className="relative">
-              <IsianAngka nilai={isi.nilai} disabled={disabled} aria-label={`${lalu.label} hari ini${satuan ? ` (${satuan})` : ''}`} placeholder="–"
+              <IsianAngka nilai={isi.nilai} min={lalu.min} maks={lalu.maks} disabled={disabled} aria-label={`${lalu.label} hari ini${satuan ? ` (${satuan})` : ''}`} placeholder="–"
                 onUbah={(n) => ubah({ nilai: n, ...(n === null ? { nyeri: null } : {}), ...(lingkar ? { tujuan } : {}) })} className={satuan && satuan.length < 3 ? 'pr-4' : ''} />
               {isi.nilai != null && satuan && satuan.length < 3 && <span aria-hidden="true" className="pointer-events-none absolute right-0.5 top-3.5 text-xs text-slate-500">{satuan}</span>}
             </span>

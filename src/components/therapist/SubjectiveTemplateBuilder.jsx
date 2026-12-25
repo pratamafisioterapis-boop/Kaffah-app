@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ClipboardCheck, Minus, Pencil, Plus, RotateCcw, Sparkles, Stethoscope, Wand2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import FunctionalFormDialog from '@/components/therapist/FunctionalFormDialog';
@@ -16,7 +16,11 @@ import {
   splitVariants,
 } from '@/lib/subjectiveTemplate';
 import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
+import { batasAngka, pesanAngka } from '@/lib/cekSoap';
 import { romNormal, spineRegions } from '@/lib/romNormal';
+
+// Menyala di klinik yang mengecek isi SOAP: isian angka di luar batas langsung diberi tahu.
+const CekAngka = createContext(false);
 import './soapDaftar.css';
 
 // ───────────── Isian (tampilan Daftar) ─────────────
@@ -75,8 +79,11 @@ const Lama = ({ value, onChange, name }) => {
   );
 };
 
-const Isian = ({ tok, unit, value, onChange, name }) => (
-  <div className="sd-isi">
+const Isian = ({ tok, unit, value, onChange, name }) => {
+  const cek = useContext(CekAngka);
+  const salah = cek && tok.numeric ? pesanAngka(value, batasAngka(unit, name)) : '';
+  return (
+  <div className="sd-isi flex-wrap">
     <input
       type="text"
       inputMode={tok.numeric ? 'decimal' : 'text'}
@@ -84,11 +91,14 @@ const Isian = ({ tok, unit, value, onChange, name }) => (
       placeholder={tok.numeric ? '0' : tok.label && tok.label !== name ? tok.label : 'isi...'}
       aria-label={unit ? `${name} (${unit})` : name}
       onChange={(e) => onChange(e.target.value)}
-      className="sd-input"
+      aria-invalid={salah ? true : undefined}
+      className={cn('sd-input', salah && '!border-rose-600')}
     />
     {unit && <span className="sd-unit">{unit}</span>}
+    {salah && <span role="alert" className="basis-full text-sm font-semibold text-rose-700">{salah}</span>}
   </div>
-);
+  );
+};
 
 const todayIso = () => {
   const d = new Date();
@@ -242,7 +252,7 @@ const tokenSignature = (sentence) => JSON.stringify([sentence.kind, sentence.tok
  *                    sedang diedit, atau hasil template sebelumnya); teks di belakangnya tetap dipertahankan
  * @param onApply     (text, { replace }) => void
  */
-const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel }) => {
+const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel, rapikan }) => {
   const [activeKey, setActiveKey] = useState(rawTemplates[0]?.key);
   const [valuesByKey, setValuesByKey] = useState({});
   // Diagnosa dengan beberapa varian template: terapis memilih varian, template yang dipakai = varian itu.
@@ -397,8 +407,9 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
     const vital = vitalParsed && (willReplace || !VITAL_LINE_RE.test(existing))
       ? renderTemplate(vitalParsed, vitalValues, { inline: true })
       : '';
-    return [vital, body].filter(Boolean).join('\n');
-  }, [parsed, values, merged, parsedAll, valuesByKey, isObjective, vitalParsed, vitalValues, willReplace, existing, sharedParsed, sharedValues]);
+    const teks = [vital, body].filter(Boolean).join('\n');
+    return rapikan ? rapikan(teks) : teks;
+  }, [rapikan, parsed, values, merged, parsedAll, valuesByKey, isObjective, vitalParsed, vitalValues, willReplace, existing, sharedParsed, sharedValues]);
   // Hasil bisa diedit bebas (free text); perubahan pilihan/isian membangun ulang teks dari template.
   const [edited, setEdited] = useState(null);
   useEffect(() => { setEdited(null); }, [output]);
@@ -426,6 +437,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
   };
 
   return (
+    <CekAngka.Provider value={!!rapikan}>
     <div className={cn('soap-root', embedded ? '' : 'border-b bg-gradient-to-b from-app-soft/70 to-white')}>
       {!embedded && (
       <button
@@ -591,6 +603,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
         onApply={(result) => (formDialog.shared === 'vital' ? setVitalValue : formDialog.shared === 'common' ? setSharedValue : setValue)(formDialog.id, result)}
       />
     </div>
+    </CekAngka.Provider>
   );
 };
 

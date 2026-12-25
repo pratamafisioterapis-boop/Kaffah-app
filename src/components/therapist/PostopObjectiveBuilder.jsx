@@ -3,6 +3,7 @@ import { Plus, X, Search, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { measuresForRegion, groupMeasuresByCategory, formatSinceSurgery } from '@/lib/postop';
+import { ukurSalah } from '@/lib/cekSoap';
 import { todayWita } from '@/lib/soapFirst';
 import { getMeasureDefs, getEpisodeMeasurements } from '@/lib/postopSoapApi';
 import { latestByMeasure, measureLine, measureDelta, packForWeek, fmtNum } from '@/lib/postopSoap';
@@ -17,7 +18,7 @@ const numeric = (v) => (v === '' || v == null ? NaN : Number(String(v).replace('
  * onChange({ lines, values, defs }): `lines` = baris teks untuk Objective, `values` = isian
  * mentah (disimpan ke postop_measurements oleh form induk setelah SOAP tersimpan).
  */
-const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disabled = false, onChange }) => {
+const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disabled = false, cekBatas = false, onChange }) => {
   const [defs, setDefs] = useState([]);
   const [history, setHistory] = useState(null); // null = belum dimuat
   const [order, setOrder] = useState([]);
@@ -111,6 +112,7 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
         const dOp = measureDelta(def, def.bilateral ? v.operated : v.single, def.bilateral ? h?.operated : h?.single);
         const o = numeric(v.operated); const c = numeric(v.contralateral);
         const showGap = def.bilateral && Number.isFinite(o) && Number.isFinite(c);
+        const salah = cekBatas ? ukurSalah(def, v) : '';
         return (
           <div key={code} className="rounded-app border border-slate-200 bg-white px-3 py-2.5">
             <div className="flex items-start gap-2">
@@ -143,6 +145,7 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
               <input type="number" inputMode="decimal" step="0.1" disabled={disabled} value={v.single ?? ''} placeholder={h?.single != null ? fmtNum(h.single) : ''} onChange={(e) => setField(code, 'single', e.target.value)} className="mt-2 block h-12 w-full rounded-app border border-slate-200 bg-white px-3 text-base text-slate-800 outline-none focus:border-app-accent-bright focus:ring-2 focus:ring-app-accent/15" />
             )}
 
+            {salah && <p role="alert" className="mt-1.5 text-sm font-semibold text-rose-700">{salah}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
               {h && (
                 <span className="inline-flex items-center gap-1.5">
