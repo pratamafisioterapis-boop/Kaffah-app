@@ -8,14 +8,14 @@ import { freqLabel } from '@/lib/exerciseFreq';
 export const ISI_KOSONG = { kondisi: '', pemicu: '', catatan: '', home: '', planOk: '' };
 export const HOME = [{ key: 'Rutin', teks: 'rutin' }, { key: 'Kadang', teks: 'kadang-kadang' }, { key: 'Belum', teks: 'belum dikerjakan' }];
 
-const satuBaris = (s) => String(s || '').replace(/\s*\n+\s*/g, ' ').trim().replace(/\.+$/, '');
+const satuBaris = (s) => { const t = String(s || '').replace(/\s*\n+\s*/g, ' ').trim().replace(/\.+$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 /** Baris "Update Perkembangan" di Subjective dari isian kartu. */
 export const tulisPerkembangan = (subjective, isi) => {
   const home = HOME.find((h) => h.key === isi.home);
   const bagian = [
     isi.kondisi,
-    isi.kondisi === 'Memburuk' && satuBaris(isi.pemicu) && `Pemicu: ${satuBaris(isi.pemicu)}`,
+    isi.kondisi === 'Memburuk' && satuBaris(isi.pemicu) && `Pemicu: ${String(isi.pemicu).replace(/\s*\n+\s*/g, ' ').trim().replace(/\.+$/, '')}`,
     satuBaris(isi.catatan),
     home && `Home program: ${home.teks}`,
   ].filter(Boolean);
