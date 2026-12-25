@@ -1,78 +1,74 @@
-import React from 'react';
-import { Plus, Trash2, Copy, Sparkles } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import React, { useState } from 'react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
+import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
+import { Judul, TombolLain, Wajib } from '@/components/therapist/PlanDaftar';
+import { targetSah } from '@/lib/planSoap';
 
 export const MAX_GOALS = 6;
+const SARAN_AWAL = 3;
 
 const newGoalId = () => `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /**
- * Goal treatment (tampil di portal pasien Clinara). goals: [{ id, text, progress 0-100 }].
- * Id goal tetap saat dibawa ke SOAP berikutnya, supaya portal bisa menampilkan perkembangannya per sesi.
- * suggestions: kalimat goal dari diagnosa + S/O; sekali klik menambahkannya sebagai goal baru.
- * previousGoals: goal dari SOAP sebelumnya, ditawarkan untuk disalin bila goal masih kosong.
+ * Target terapi, wajib minimal satu di setiap SOAP (tampil juga di aplikasi pasien). goals: [{ id, text, progress 0-100 }].
+ * Id target tetap saat dibawa ke SOAP berikutnya, supaya aplikasi pasien bisa menampilkan perkembangannya per sesi.
+ * suggestions: kalimat dari diagnosa + S/O; sekali ketuk menambahkannya. Tidak ada yang terpilih sendiri.
+ * previousGoals: target dari SOAP sebelumnya, ditawarkan untuk disalin bila target masih kosong.
  */
-const GoalTreatment = ({ goals, onChange, previousGoals, suggestions = [] }) => {
+const GoalTreatment = ({ goals, onChange, previousGoals, suggestions = [], judul = true, tandai = false, disabled = false }) => {
+  const [semua, setSemua] = useState(false);
   const list = Array.isArray(goals) ? goals : [];
   const update = (id, patch) => onChange(list.map((g) => (g.id === id ? { ...g, ...patch } : g)));
-  const taken = new Set(list.map((g) => g.text.trim()));
+  const taken = new Set(list.map((g) => String(g.text || '').trim()));
   const open = suggestions.filter((t) => !taken.has(t));
-  const addSuggestion = (text) => onChange([...list, { id: newGoalId(), text, progress: 0 }]);
+  const tampil = semua ? open : open.slice(0, SARAN_AWAL);
+  const add = (text) => onChange([...list, { id: newGoalId(), text, progress: 0 }]);
   const canCopy = list.length === 0 && Array.isArray(previousGoals) && previousGoals.length > 0;
+  const penuh = list.length >= MAX_GOALS;
 
   return (
-    <section className="rounded-app-lg border border-slate-200 bg-white px-4 py-3">
-      <div className="mb-1 flex items-center gap-2">
-        <h4 className="text-sm font-semibold text-slate-800">Goal treatment</h4>
+    <section aria-label="Target terapi">
+      {judul && <Judul jumlah={list.length}>Target terapi <Wajib /></Judul>}
+      {tandai && !list.some(targetSah) && <p role="alert" className="pb-2 text-sm font-semibold text-rose-700">Target terapi belum diisi</p>}
+      <div className="space-y-2">
+        {list.map((g, i) => (
+          <div key={g.id} className="sd-target">
+            <div className="flex items-start gap-2">
+              <AutoGrowTextarea rows={1} value={g.text || ''} maxLength={200} disabled={disabled} onChange={(e) => update(g.id, { text: e.target.value.replace(/\n/g, ' ') })}
+                placeholder="Mis. berjalan 500 m tanpa nyeri" aria-label={`Target terapi ${i + 1}`} className="min-h-[44px] flex-1 resize-none overflow-hidden rounded-[11px] border-[#b7c6d6] bg-white px-3 py-2.5 text-base leading-snug" />
+              <button type="button" data-noscale="" disabled={disabled} onClick={() => onChange(list.filter((x) => x.id !== g.id))} aria-label={`Hapus target ${i + 1}`} className="sd-opt w-11 shrink-0">
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <label className="flex min-h-[40px] items-center gap-3 text-sm text-slate-600">Tercapai
+              <input type="range" min={0} max={100} step={5} value={g.progress ?? 0} disabled={disabled} aria-label={`Tercapai, target ${i + 1}`}
+                onChange={(e) => update(g.id, { progress: Number(e.target.value) })} className="h-2 min-w-0 flex-1 accent-app-accent" />
+              <span className="w-11 text-right font-semibold tabular-nums text-slate-800">{g.progress ?? 0}%</span>
+            </label>
+          </div>
+        ))}
         {canCopy && (
-          <Button type="button" variant="outline" size="sm" className="ml-auto h-8 gap-1 text-xs"
+          <button type="button" data-noscale="" disabled={disabled} className="sd-opt w-full gap-1.5 !font-semibold"
             onClick={() => onChange(previousGoals.map((g) => ({ id: g.id, text: g.text, progress: g.progress ?? 0 })))}>
-            <Copy className="h-3.5 w-3.5" /> Salin dari SOAP sebelumnya
-          </Button>
+            <Copy className="h-4 w-4" aria-hidden="true" /> Salin target SOAP sebelumnya
+          </button>
         )}
-      </div>
-      <p className="mb-3 text-xs text-slate-500">Tampil di aplikasi pasien. Perbarui tiap sesi.</p>
-      {open.length > 0 && list.length < MAX_GOALS && (
-        <div className="mb-3" aria-label="Saran goal">
-          <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-slate-600">
-            <Sparkles className="h-3.5 w-3.5 text-teal-600" /> Saran dari diagnosa dan pemeriksaan. Klik untuk memilih.
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {open.map((t) => (
-              <button key={t} type="button" onClick={() => addSuggestion(t)}
-                className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-left text-xs font-medium leading-snug text-teal-900 hover:bg-teal-100">
-                <Plus className="h-3 w-3 shrink-0" /> {t}
+        {!penuh && tampil.length > 0 && (
+          <div role="group" aria-label="Saran target" className="space-y-2">
+            {tampil.map((t) => (
+              <button key={t} type="button" data-noscale="" disabled={disabled} onClick={() => add(t)} className="sd-opt w-full !justify-start gap-2 !px-3 !text-left">
+                <Plus className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />{t}
               </button>
             ))}
           </div>
-        </div>
-      )}
-      <div className="space-y-3">
-        {list.map((g, i) => (
-          <div key={g.id} className="rounded-app-sm border border-slate-100 bg-slate-50/70 p-3">
-            <div className="flex items-center gap-2">
-              <Input value={g.text} maxLength={200} onChange={(e) => update(g.id, { text: e.target.value })}
-                placeholder="mis. Berjalan 500 m tanpa nyeri" aria-label={`Goal ${i + 1}`} className="h-9 bg-white" />
-              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-slate-400 hover:text-red-600"
-                onClick={() => onChange(list.filter((x) => x.id !== g.id))} aria-label={`Hapus goal ${i + 1}`}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-            <div className="mt-2 flex items-center gap-3">
-              <input type="range" min={0} max={100} step={5} value={g.progress ?? 0} aria-label={`Progres goal ${i + 1}`}
-                onChange={(e) => update(g.id, { progress: Number(e.target.value) })} className="h-2 flex-1 accent-teal-600" />
-              <span className="w-12 text-right text-sm font-semibold tabular-nums text-slate-700">{g.progress ?? 0}%</span>
-            </div>
+        )}
+        {!penuh && !disabled && (
+          <div className="flex flex-wrap gap-2">
+            {open.length > SARAN_AWAL && <button type="button" data-noscale="" aria-expanded={semua} onClick={() => setSemua((v) => !v)} className="sd-opt flex-1 basis-32 !font-semibold">{semua ? 'Ringkas saran' : `Saran lain (${open.length - SARAN_AWAL})`}</button>}
+            <TombolLain className="flex-1 basis-32" onClick={() => add('')}>Tulis sendiri</TombolLain>
           </div>
-        ))}
+        )}
       </div>
-      {list.length < MAX_GOALS && (
-        <Button type="button" variant="outline" size="sm" className="mt-3 h-9 gap-1"
-          onClick={() => onChange([...list, { id: newGoalId(), text: '', progress: 0 }])}>
-          <Plus className="h-4 w-4" /> Tambah goal
-        </Button>
-      )}
     </section>
   );
 };

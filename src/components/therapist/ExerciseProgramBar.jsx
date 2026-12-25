@@ -10,14 +10,14 @@ export const QuickDose = ({ onPick }) => (
   <div className="mt-2 flex flex-wrap gap-1.5">
     {QUICK_DOSES.map((d) => (
       <button key={d} type="button" onClick={() => onPick(d)}
-        className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] text-slate-600 hover:border-rose-300 hover:bg-rose-50">
+        className="rounded-full border border-slate-200 bg-white min-h-[40px] px-3 text-sm text-slate-700 hover:border-app-accent/50 hover:bg-app-soft">
         {d}
       </button>
     ))}
   </div>
 );
 
-const chip = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition-colors';
+const chip = 'inline-flex items-center gap-1 min-h-[40px] rounded-full border px-3 py-1 text-sm font-medium transition-colors';
 
 // Jalan pintas program latihan: pakai program terakhir pasien, pakai paket klinik, atau simpan pilihan sekarang sebagai paket.
 const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedIds, onApply, onSave, onDelete, busy }) => {
@@ -32,7 +32,7 @@ const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedI
   if (!prevNew.length && !phaseNew.length && programs.length === 0 && !canSave) return null;
 
   return (
-    <div className="space-y-2 rounded-app border border-rose-100 bg-rose-50/40 p-2.5">
+    <div className="space-y-2 rounded-app bg-app-soft p-2.5">
       <div className="flex flex-wrap items-center gap-2">
         {phaseNew.length > 0 && (
           <button type="button" disabled={busy} onClick={() => onApply(phaseProgram.items)}
@@ -42,13 +42,13 @@ const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedI
         )}
         {prevNew.length > 0 && (
           <button type="button" disabled={busy} onClick={() => onApply(previousProgram)}
-            className={`${chip} border-rose-200 bg-white text-rose-700 hover:bg-rose-50 disabled:opacity-60`}>
+            className={`${chip} border-app-accent/40 bg-white text-app-accent-hover hover:bg-app-soft disabled:opacity-60`}>
             <History className="h-3.5 w-3.5" /> Pakai program terakhir ({previousProgram.length})
           </button>
         )}
         {programs.length > 0 && (
           <button type="button" onClick={() => setOpen((v) => !v)}
-            className={`${chip} ${open ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'}`}>
+            className={`${chip} ${open ? 'border-slate-300 bg-slate-100 text-slate-700' : 'border-app-accent/40 bg-white text-app-accent-hover hover:bg-app-soft'}`}>
             <Layers className="h-3.5 w-3.5" /> Paket latihan ({programs.length})
           </button>
         )}
@@ -66,7 +66,7 @@ const ExerciseProgramBar = ({ programs, previousProgram, phaseProgram, selectedI
             className="h-8 w-full rounded-app-sm bg-white text-xs sm:w-64" autoFocus />
           <button type="button" disabled={busy || !name.trim()}
             onClick={async () => { const ok = await onSave(name.trim()); if (ok) { setSaving(false); setName(''); } }}
-            className={`${chip} border-transparent bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-60`}>
+            className={`${chip} border-transparent bg-app-accent text-white hover:bg-app-accent-hover disabled:opacity-60`}>
             {busy && <Loader2 className="h-3 w-3 animate-spin" />} Simpan
           </button>
           <button type="button" onClick={() => { setSaving(false); setName(''); }} aria-label="Batal" className="rounded-app-sm p-1 text-slate-500 hover:bg-white">

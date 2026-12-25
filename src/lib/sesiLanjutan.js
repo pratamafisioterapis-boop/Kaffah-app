@@ -4,6 +4,7 @@ import { ITEMS, PROGRESS_LINE_RE, STATES } from '@/components/therapist/Objectiv
 import { bacaTemuan } from '@/lib/temuanSoap';
 import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
 import { freqLabel } from '@/lib/exerciseFreq';
+import { kurangPlan } from '@/lib/planSoap';
 
 export const ISI_KOSONG = { kondisi: '', pemicu: '', catatan: '', home: '', planOk: '' };
 export const HOME = [{ key: 'Rutin', teks: 'rutin' }, { key: 'Kadang', teks: 'kadang-kadang' }, { key: 'Belum', teks: 'belum dikerjakan' }];
@@ -75,14 +76,18 @@ export const ubahTindakan = (dasar, kini, t) => {
 };
 
 /** Yang masih kurang sebelum SOAP sesi lanjutan boleh disimpan: [{ id, teks }]. id = bagian layar. */
-export const kurangLanjutan = ({ isi, nyeriWajib, nyeri, objective, plan }) => {
+export const kurangLanjutan = ({ isi, nyeriWajib, nyeri, objective, plan, planData }) => {
   const diperiksa = nyeri !== null || Object.keys(bacaKualitatif(objective)).length > 0 || bacaTemuan(objective).length > 0 || !!pisahDermatom(objective).baris;
+  const sisaPlan = kurangPlan(planData);
+  const bagian = (id, ke) => sisaPlan.filter((k) => k.id === id).map((k) => ({ id: ke, teks: k.teks }));
   return [
     nyeriWajib && nyeri === null && { id: 'lanjutan-nyeri', teks: 'nyeri hari ini' },
     !isi.kondisi && { id: 'lanjutan-kondisi', teks: 'kondisi umum' },
     isi.kondisi === 'Memburuk' && !satuBaris(isi.pemicu) && { id: 'lanjutan-kondisi', teks: 'pemicu memburuk' },
     !(nyeriWajib && nyeri === null) && !diperiksa && { id: 'lanjutan-periksa', teks: 'minimal satu pemeriksaan' },
     !String(plan || '').trim() && { id: 'lanjutan-tindakan', teks: 'minimal satu tindakan' },
+    ...bagian('durasi', 'lanjutan-tindakan'),
     !!String(plan || '').trim() && isi.planOk !== plan && { id: 'lanjutan-tindakan', teks: 'konfirmasi tindakan' },
+    ...bagian('target', 'lanjutan-target'),
   ].filter(Boolean);
 };

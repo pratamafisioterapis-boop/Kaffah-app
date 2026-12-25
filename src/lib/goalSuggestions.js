@@ -3,7 +3,7 @@
 // Kekuatan Otot / Tes Spesifik / Pengukuran, plus "Update Kondisi" di sesi lanjutan), sehingga tiap temuan
 // langsung menjadi target yang terukur. Bila teks bukan hasil template dan hasilnya sedikit, dilengkapi dengan
 // analyzeIcf. Terapis tinggal memilih, dan teksnya bisa diedit.
-import { analyzeIcf } from '@/lib/icfAssessment';
+import { analyzeIcf } from './icfAssessment.js';
 
 const MAX_SUGGESTIONS = 12;
 
@@ -175,8 +175,9 @@ export const suggestGoals = ({ subjective = '', objective = '', diagnoses = [] }
   const has = (code) => icf.b.find((x) => x.code === code);
 
   // Nyeri
+  // Tidak ditambah bila target nyeri sudah ada: di sesi lanjutan angkanya dari kunjungan lalu, bukan hari ini.
   const pain = icf.b.find((x) => x.code.startsWith('b280'));
-  if (pain) {
+  if (pain && !out.some((t) => /^Nyeri\b.*\/10/.test(t))) {
     const max = detailOf(pain, /tertinggi (\d{1,2}(?:\.\d)?)\/10/);
     const area = detailOf(pain, /^area: (.+)$/);
     const where = area && !/,/.test(area[1]) ? ` ${area[1]}` : '';
@@ -224,10 +225,8 @@ export const suggestGoals = ({ subjective = '', objective = '', diagnoses = [] }
   // Aktivitas yang terganggu
   icf.d.forEach((x) => { if (ACTIVITY_PHRASE[x.code]) add(`Mampu ${ACTIVITY_PHRASE[x.code]}`); });
 
-  // Penutup umum, selalu relevan untuk home program
-  if (out.length) {
-    add('Pasien mampu melakukan program latihan di rumah secara mandiri dan rutin');
-    add('Kembali ke aktivitas sehari-hari tanpa keluhan');
-  }
+  // Penutup umum. Selalu ditawarkan, karena target wajib diisi walau S dan O tidak terbaca polanya.
+  add('Pasien mampu melakukan program latihan di rumah secara mandiri dan rutin');
+  add('Kembali ke aktivitas sehari-hari tanpa keluhan');
   return out.slice(0, MAX_SUGGESTIONS);
 };
