@@ -33,6 +33,17 @@ const OTOT = [
   { id: 'betis', nama: 'betis', gerak: ['Dorsofleksi pergelangan kaki'] },
   { id: 'telapak-kaki', nama: 'telapak kaki', gerak: ['Dorsofleksi pergelangan kaki', 'Ekstensi jari kaki'] },
 ];
+// Memar juga mengenai sendi dan tulang di bawah kulit, paling sering lutut.
+const sendi = (id, otot) => ({ ...SENDI.find((s) => s.id === id), otot });
+const MEMAR = [
+  sendi('siku', ['lengan atas']),
+  sendi('pergelangan-tangan', ['lengan bawah', 'genggam']),
+  sendi('lutut', ['paha depan']),
+  { id: 'tulang-kering', nama: 'tulang kering', gerak: ['Dorsofleksi pergelangan kaki', 'Plantarfleksi pergelangan kaki'], otot: ['betis'] },
+  sendi('pergelangan-kaki', ['betis']),
+];
+// lain: tempatnya diketik terapis di template; nama diagnosanya tetap umum.
+const LAINNYA = { id: 'lainnya', nama: 'lainnya', tengah: true, umum: true, lain: true };
 // otot: kelompok otot yang diukur kekuatannya. Tombolnya memakai istilah klinis, PDF pasien memakai `nama`.
 const BAHU = ['Fleksi bahu', 'Abduksi bahu', 'Eksorotasi bahu'];
 const TANGAN = ['Fleksi pergelangan tangan', 'Ekstensi pergelangan tangan'];
@@ -60,8 +71,7 @@ const TULANG = [
   { id: 'pergelangan-kaki', nama: 'pergelangan kaki', gerak: ANKLE, otot: ['betis'] },
   { id: 'kalkaneus', nama: 'tulang tumit', klinis: 'kalkaneus', gerak: ANKLE, otot: ['betis'] },
   { id: 'metatarsal', nama: 'tulang telapak kaki', klinis: 'metatarsal/jari kaki', gerak: [...ANKLE, 'Fleksi jari kaki', 'Ekstensi jari kaki'], otot: ['betis'] },
-  // lain: tempatnya diketik terapis di template; nama diagnosanya tetap umum.
-  { id: 'lainnya', nama: 'lainnya', tengah: true, umum: true, lain: true },
+  LAINNYA,
 ];
 const SELURUH = { id: 'seluruh-tubuh', nama: 'seluruh tubuh', tengah: true, umum: true };
 
@@ -70,6 +80,8 @@ const DIAGNOSA = {
   'myofascial pain syndrome': { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: OTOT },
   myalgia: { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: [...OTOT, SELURUH] },
   doms: { judul: 'Area otot yang nyeri', jenis: 'otot', daftar: [...OTOT, SELURUH] },
+  strain: { judul: 'Area otot yang cedera', jenis: 'otot', daftar: [...OTOT, LAINNYA] },
+  contusion: { judul: 'Area yang memar', jenis: 'otot', daftar: [...OTOT, ...MEMAR, LAINNYA] },
   fracture: { judul: 'Tulang yang patah', jenis: 'tulang', daftar: TULANG },
   // sisiOperasi: sisinya dari Data operasi, tidak ditanyakan dua kali.
   'post op fracture': { judul: 'Tulang yang patah', jenis: 'tulang', daftar: TULANG, sisiOperasi: true },
@@ -121,7 +133,7 @@ const frasa = (s, sisi, klinis) => `${(klinis && s.klinis) || s.nama}${sisiTeks(
 /** "Myalgia" -> "Myalgia (betis kanan)". Diagnosa lain tidak berubah. */
 export const labelDenganBagian = (label, region, { klinis = false, sisi = true } = {}) => {
   const pilihan = bagianDari(region, label).filter((x) => !info(kunciDiagnosa(label), x.bagian).lain);
-  return pilihan.length ? `${label} (${pilihan.map((x) => frasa(info(kunciDiagnosa(label), x.bagian), sisi && x.sisi, klinis)).join(', ')})` : label;
+  return pilihan.length ? `${String(label).trim()} (${pilihan.map((x) => frasa(info(kunciDiagnosa(label), x.bagian), sisi && x.sisi, klinis)).join(', ')})` : label;
 };
 
 /** Diagnosa untuk mencari latihan dan saran: diagnosa umum diganti baris per bagiannya. */
@@ -139,8 +151,8 @@ export const templateDenganBagian = (template, region, label) => {
   if (!template || !pilihan.some((x) => !x.info.lain)) return template;
   const tulang = infoBagian(label).jenis === 'tulang';
   const lain = pilihan.some((x) => x.info.lain);
-  const daftarTulang = () => gabung(pilihan.map((x) => (x.info.lain ? '(.....)' : frasa(x.info, x.sisi, true))));
-  const sebut = (kata) => gabung(pilihan.map((x) => `${kata} ${frasa(x.info, x.sisi, true)}`));
+  const daftarBagian = () => gabung(pilihan.map((x) => (x.info.lain ? '(.....)' : frasa(x.info, x.sisi, true))));
+  const sebut = (kata) => gabung(pilihan.map((x) => `${kata} ${x.info.lain ? '(.....)' : frasa(x.info, x.sisi, true)}`));
   const gerakan = [...new Set(pilihan.flatMap((x) => {
     const sisi = x.info.tengah ? [''] : x.sisi === 'keduanya' ? [' kanan', ' kiri'] : [sisiTeks(x.sisi)];
     return [...(x.info.gerakTengah || []), ...sisi.flatMap((sd) => (x.info.gerak || []).map((g) => `${g}${sd}`))];
@@ -152,8 +164,9 @@ export const templateDenganBagian = (template, region, label) => {
   return template
     .replace(/^Gerak (?:(aktif|pasif) )?sendi \(\.{3,}\)(.*)$/gim, (baris, jenis, akhir) => (gerakan.length ? ukur(jenis, akhir) + (lain ? `\n${baris}` : '') : baris))
     .replace(/^Kekuatan otot \(\.{3,}\)(.*)$/gim, (baris, akhir) => [...new Set(pilihan.filter((x) => !x.info.umum).flatMap((x) => x.info.otot || (tulang ? [] : [x.info.nama])))].map((o) => `Kekuatan otot ${o}${akhir}`).concat(lain ? baris : []).join('\n') || baris)
-    .replace(/pada \(lokasi\.{3,}\) sisi \(kanan\/kiri\)/i, (asal) => (tulang ? `pada ${daftarTulang()}` : asal))
-    .replace(/fraktur pada \(\.{3,}\)/i, (asal) => (tulang ? `fraktur pada ${daftarTulang()}` : asal))
+    .replace(/pada \(lokasi\.{3,}\) sisi \(kanan\/kiri\)/i, (asal) => (tulang ? `pada ${daftarBagian()}` : asal))
+    .replace(/fraktur pada \(\.{3,}\)/i, (asal) => (tulang ? `fraktur pada ${daftarBagian()}` : asal))
+    .replace(/memar pada \(\.{3,}\) sisi \(kanan\/kiri\)/i, (asal) => (infoBagian(label).jenis === 'otot' ? `memar pada ${daftarBagian()}` : asal))
     // Sudah menjadi baris per gerakan di atas.
     .replace(/^ROM sendi proksimal dan distal dari fraktur : \(\.{3,}\)\n?/im, (asal) => (tulang && gerakan.length && !lain ? '' : asal))
     .replace(/(?<!Kekuatan )\b(sendi|otot|area) \(\.{3,}\)(?: sisi)?(?: \(kanan\/kiri\))?/gi, (asal, kata) => (!tulang && (kata.toLowerCase() === 'sendi') === (infoBagian(label).jenis === 'sendi') ? sebut(kata) : asal));
@@ -166,6 +179,7 @@ export const bagianBeda = (teks, region, labels) => {
   // "sendi lutut" tanpa sisi, atau satu sisi saat keduanya dipilih, bukan perbedaan.
   const cocok = new Set(pilihan.flatMap((x) => [null, x.sisi, ...(x.sisi === 'keduanya' ? ['kanan', 'kiri'] : [])].map((sisi) => frasa(x.info, sisi, true))));
   const jenis = new Set(labels.map((l) => infoBagian(l)?.jenis));
+  const memar = labels.some((l) => kunciDiagnosa(l) === 'contusion');
   const cari = (kata, daftar, sisi) => {
     const nama = daftar.map((s) => s.klinis || s.nama).sort((a, b) => b.length - a.length).join('|');
     return [...String(teks || '').matchAll(new RegExp(`\\b(?:${kata}) ((?:${nama})${sisi})\\b`, 'gi'))].map((m) => m[1].toLowerCase());
@@ -173,7 +187,7 @@ export const bagianBeda = (teks, region, labels) => {
   return [...new Set([
     ...(jenis.has('sendi') ? cari('sendi|aktif|pasif', SENDI, '(?: kanan dan kiri| kanan| kiri)?') : []),
     // Otot tanpa sisi sering disebut di pemeriksaan biasa, jadi hanya yang menyebut sisi.
-    ...(jenis.has('otot') ? cari('otot|area', OTOT, '(?: kanan dan kiri| kanan| kiri)') : []),
+    ...(jenis.has('otot') ? cari('otot|area|memar pada', memar ? [...OTOT, ...MEMAR] : OTOT, '(?: kanan dan kiri| kanan| kiri)') : []),
     ...(jenis.has('tulang') ? cari('fraktur pada|fungsi pada', TULANG, '(?: kanan dan kiri| kanan| kiri)?') : []),
   ])].filter((f) => !cocok.has(f));
 };

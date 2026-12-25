@@ -65,7 +65,7 @@ t('setiap gambar diagnosa ada, dan diagnosa umum tidak punya gambar', () => {
   ['strain', 'contusion', 'myalgia', 'doms', 'myofascial pain syndrome', 'post op fracture'].forEach((k) => assert.equal(gambarDiagnosa(k), null, k));
 });
 t('diagnosa umum: setiap bagian tubuh yang bisa dipilih punya gambar', () => {
-  const kurang = ['joint stiffness', 'myofascial pain syndrome', 'myalgia', 'doms', 'fracture', 'post op fracture']
+  const kurang = ['joint stiffness', 'myofascial pain syndrome', 'myalgia', 'doms', 'strain', 'contusion', 'fracture', 'post op fracture']
     .flatMap((k) => infoBagian(k).daftar.filter((b) => !b.umum).map((b) => `${k} ${b.id}`)).filter((k) => !gambarDiagnosa(k));
   assert.deepEqual(kurang, []);
 });
