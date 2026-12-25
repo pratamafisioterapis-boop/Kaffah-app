@@ -14,6 +14,7 @@ import { adalahLingkar, atrofiBelumDiukur, bacaTemuan, kunciTemuan, masihBermasa
 import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLanjutan';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { BarisDurasi, Wajib } from '@/components/therapist/PlanDaftar';
+import TanpaLatihan from '@/components/therapist/TanpaLatihan';
 import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
@@ -220,7 +221,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
  * lalu: keadaanLalu() dari SOAP satu rangkaian. isi: jawaban yang tidak ada di Objective (ISI_KOSONG).
  */
 const SesiLanjutan = ({
-  objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
+  objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
   badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
@@ -267,15 +268,17 @@ const SesiLanjutan = ({
   };
   const target = Array.isArray(planData?.goals) ? planData.goals : [];
   const adaLatihan = tindakan.some((t) => t.key === 'exercises');
+  const latihanAktif = tindakan.some((t) => t.key === 'exercises' && t.aktif);
 
   return (
     <div id="sesi-lanjutan" className="space-y-2 border-b border-slate-200 bg-[#E6EEF1] pb-2">
       <div className="flex items-start gap-2 bg-app-soft px-4 py-3 text-sm text-slate-800 sm:px-6">
         <Activity className="mt-0.5 h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <strong className="block break-words font-semibold">{vitalsLine ? `TTV hari ini: ${vitalsLine}` : 'TTV hari ini belum diisi'}</strong>
           {sesiKe && <span>Sesi ke-{sesiKe} untuk diagnosa ini</span>}
         </div>
+        {onTtv && <button type="button" onClick={onTtv} className={cn(TOMBOL, 'shrink-0 px-3', DIAM, 'text-app-accent-hover')}>{vitalsLine ? 'Betulkan' : 'Isi TTV'}</button>}
       </div>
 
       <Bagian id="lanjutan-nyeri" judul="Nyeri sekarang" kanan={nyeriLalu !== null ? `Sesi lalu ${nyeriLalu}/10${nyeriSesudah !== null ? `, setelah terapi ${nyeriSesudah}/10` : ''}` : nyeriWajib ? null : 'Opsional'}>
@@ -364,6 +367,7 @@ const SesiLanjutan = ({
           {planData?.notes?.trim() && tindakan.length > 0 && <p className="whitespace-pre-line text-sm text-slate-600">Catatan: {planData.notes.trim()}</p>}
           {adaLatihan && <p className="text-sm text-slate-600">Latihan yang dihentikan juga hilang dari latihan di rumah pasien.</p>}
         </div>
+        {!latihanAktif && <TanpaLatihan nilai={planData?.tanpa_latihan} tandai={tandaiPlan} disabled={disabled || !planSiap} onUbah={(a) => onPlan({ ...planData, tanpa_latihan: a })} />}
         {perluDurasi.length > 0 && (
           <div className="soap-root"><div className="soap-daftar">
             <p className="sd-head">Durasi (menit) <Wajib /></p>

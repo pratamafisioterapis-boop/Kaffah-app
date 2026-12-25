@@ -52,6 +52,8 @@ export const buildPlanText = (data, phases, lib) => {
   const extra = Object.keys(data.exercises || {}).filter((id) => data.exercises[id] && lib[id] && !inPhase.has(id));
   if (extra.length) exLines.push(`Tambahan: ${extra.map(fmt).join('; ')}`);
   if (exLines.length) lines.push('Exercise:', ...exLines);
+  // Alasan saja belum dihitung sebagai tindakan.
+  else if (lines.length && String(data.tanpa_latihan || '').trim() && !Object.values(data.exercises || {}).some(Boolean)) lines.push(`Latihan: belum diberi (${data.tanpa_latihan.trim()})`);
   if (data.notes?.trim()) lines.push(`Catatan: ${data.notes.trim()}`);
   return lines.join('\n');
 };

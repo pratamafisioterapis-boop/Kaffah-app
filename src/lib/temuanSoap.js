@@ -300,6 +300,17 @@ export const atrofiBelumDiukur = (objective) => {
 
 // ── Tanda vital dan penyalinan ──
 const VITAL = /(^|\n)\*\*Vital Sign:\*\*[^\n]*/i;
+export const adaVital = (objective) => VITAL.test(objective || '');
+const TANYA_TTV = [
+  /^\s*(?:- )?Tekanan darah\s*:\s*\(\.+\)\s*\/\s*\(\.+\)\s*(?:mmHg)?\.?\s*$/i,
+  /^\s*(?:- )?Nadi\s*:\s*\(\.+\)\s*x\/(?:menit|mnt)\.?\s*$/i,
+  /^\s*(?:- )?SpO2\s*:\s*\(\.+\)\s*%\.?\s*$/i,
+];
+/** Template tanpa tensi, nadi, dan SpO2: di klinik yang mewajibkan TTV, ketiganya diisi sekali di sana. Tes ortostatik (TD duduk/berdiri) tetap. */
+export const templateTanpaVital = (template) => {
+  const baris = String(template || '').split('\n').filter((l) => !TANYA_TTV.some((re) => re.test(l)));
+  return baris.filter((l, i) => !/^\s*Tanda Vital\s*:?\s*$/i.test(l) || /\S\s*:/.test(baris[i + 1] || '')).join('\n').trim();
+};
 /** Baris tanda vital hari ini di awal Objective; mengganti yang lama. */
 export const pasangVital = (objective, isi) => {
   const teks = String(objective || '').replace(VITAL, '').replace(/^\n+/, '').trim();
