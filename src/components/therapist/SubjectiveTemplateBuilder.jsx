@@ -15,11 +15,13 @@ import {
   renderTemplate,
   splitVariants,
 } from '@/lib/subjectiveTemplate';
+import { SISI_KELUHAN, tokenSisi } from '@/lib/sisiKeluhan';
 import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
 import { batasAngka, pesanAngka } from '@/lib/cekSoap';
 import { romNormal, spineRegions } from '@/lib/romNormal';
 
 // Menyala di klinik yang mengecek isi SOAP: isian angka di luar batas langsung diberi tahu.
+const SisiKeluhan = createContext(null);
 const CekAngka = createContext(false);
 import './soapDaftar.css';
 
@@ -203,8 +205,12 @@ const Bagian = ({ title, note, action, sentences, store, setter, openForm }) => 
   const rows = shown.flatMap((s) => s.rows);
   const done = rows.filter((r) => r.items.some((it) => it.tok && isFilled(it.tok, store[it.tok.id]))).length;
   // Jawaban lanjutan ("menjalar ke ...") ikut dikosongkan bila jawaban utamanya diganti.
+  const sisi = useContext(SisiKeluhan);
   const set = (id, v) => {
     setter(id, v);
+    // Sisi keluhan sudah dijawab di awal: ikut terpilih begitu kalimatnya diisi, dan tetap bisa diganti.
+    const kalimat = SISI_KELUHAN[sisi] && v !== undefined && sentences.find((s) => s.tokens.some((tk) => tk.id === id));
+    if (kalimat) tokenSisi(kalimat.tokens).forEach((x) => { if (x !== id && !store[x]?.length) setter(x, SISI_KELUHAN[sisi]); });
     list.forEach((s) => s.rows.forEach((r) => {
       if (r.when?.id !== id) return;
       if (v === r.when.value || (Array.isArray(v) && v.includes(r.when.value))) return;
@@ -252,7 +258,7 @@ const tokenSignature = (sentence) => JSON.stringify([sentence.kind, sentence.tok
  *                    sedang diedit, atau hasil template sebelumnya); teks di belakangnya tetap dipertahankan
  * @param onApply     (text, { replace }) => void
  */
-const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel, rapikan }) => {
+const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, replaceableText = '', onApply, compact = false, variables, previewOnly = false, defaultOpen = true, mode = 'subjective', embedded = false, stickyActions = false, variantSel, onVariantSel, rapikan, sisi = null }) => {
   const [activeKey, setActiveKey] = useState(rawTemplates[0]?.key);
   const [valuesByKey, setValuesByKey] = useState({});
   // Diagnosa dengan beberapa varian template: terapis memilih varian, template yang dipakai = varian itu.
@@ -438,6 +444,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
 
   return (
     <CekAngka.Provider value={!!rapikan}>
+    <SisiKeluhan.Provider value={sisi}>
     <div className={cn('soap-root', embedded ? '' : 'border-b bg-gradient-to-b from-app-soft/70 to-white')}>
       {!embedded && (
       <button
@@ -603,6 +610,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
         onApply={(result) => (formDialog.shared === 'vital' ? setVitalValue : formDialog.shared === 'common' ? setSharedValue : setValue)(formDialog.id, result)}
       />
     </div>
+    </SisiKeluhan.Provider>
     </CekAngka.Provider>
   );
 };

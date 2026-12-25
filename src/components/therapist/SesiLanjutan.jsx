@@ -3,6 +3,7 @@ import { Activity, Check, ChevronDown, Minus, Pencil, Plus, Ruler } from 'lucide
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { sisiTitik } from '@/lib/sisiKeluhan';
 import { useToast } from '@/components/ui/use-toast';
 import { STATUS } from '@/components/therapist/SoapContinuation';
 import { applyProgressLine, buildProgressLine, currentProgressVas, ITEMS, STATES } from '@/components/therapist/ObjectiveProgressUpdate';
@@ -15,6 +16,8 @@ import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLa
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { BarisDurasi, Wajib } from '@/components/therapist/PlanDaftar';
 import TanpaLatihan from '@/components/therapist/TanpaLatihan';
+import KartuAktivitas from '@/components/therapist/KartuAktivitas';
+import HasilLab from '@/components/therapist/HasilLab';
 import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
@@ -153,8 +156,8 @@ export const BarisTemuan = ({ lalu, kini, onUbah, disabled, kata = 'Lalu' }) => 
 const LOKASI_LINGKAR = ['Paha', 'Betis', 'Lutut', 'Pergelangan kaki', 'Lengan atas', 'Lengan bawah', 'Pergelangan tangan'];
 const CONTOH_TITIK = { Paha: '10 cm di atas patella', Betis: '10 cm di bawah patella', 'Lengan atas': '10 cm di atas siku', 'Lengan bawah': '10 cm di bawah siku' };
 /** Ukuran lingkar baru (cm), untuk bengkak atau atrofi. */
-const UkurLingkar = ({ onSimpan, onBatal, disabled, lokasi = '', tujuan = null }) => {
-  const [d, setD] = useState({ lokasi, sisi: '', titik: CONTOH_TITIK[lokasi] || '', nilai: null, lain: null, tujuan });
+const UkurLingkar = ({ onSimpan, onBatal, disabled, lokasi = '', tujuan = null, sisi = null }) => {
+  const [d, setD] = useState({ lokasi, sisi: ['kanan', 'kiri'].includes(sisi) ? sisi : '', titik: CONTOH_TITIK[lokasi] || '', nilai: null, lain: null, tujuan });
   const set = (p) => setD((x) => ({ ...x, ...p }));
   const siap = d.lokasi && d.sisi && d.nilai != null && d.tujuan;
   const simpan = () => {
@@ -188,7 +191,7 @@ const UkurLingkar = ({ onSimpan, onBatal, disabled, lokasi = '', tujuan = null }
 };
 
 /** Ukur lingkar di Objective pasien baru atau keluhan baru. Bila template mencatat atrofi, ukurannya langsung ditawarkan. */
-export const KartuLingkar = ({ objective, onObjective, disabled }) => {
+export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) => {
   const [buka, setBuka] = useState(false);
   const atrofi = atrofiBelumDiukur(objective);
   if (buka) {
@@ -197,6 +200,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
         <UkurLingkar
           disabled={disabled}
           lokasi={atrofi?.lokasi || ''}
+          sisi={sisi}
           tujuan={atrofi ? 'atrofi' : null}
           onBatal={() => setBuka(false)}
           onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t)); setBuka(false); }}
@@ -222,7 +226,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
-  badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
+  labels = [], planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
@@ -314,6 +318,12 @@ const SesiLanjutan = ({
         )}
       </Bagian>
 
+      <Bagian id="lanjutan-aktivitas" judul="Aktivitas yang terganggu" kanan="Opsional">
+        <KartuAktivitas labels={labels} planData={planData} lalu={planLalu} disabled={disabled} onUbah={onAktivitas} />
+      </Bagian>
+
+      {labLalu.length > 0 && <Bagian id="lanjutan-lab" judul="Lab dan rontgen"><HasilLab catatan={labLalu} /></Bagian>}
+
       <Bagian id="lanjutan-periksa" judul="Yang berubah">
         {tampil.map((t) => <BarisTemuan key={t.key} lalu={t} kini={kini[t.key]} disabled={disabled} onUbah={setTemuan(t)} />)}
         {baruHariIni.map((t) => (
@@ -338,7 +348,7 @@ const SesiLanjutan = ({
           </button>
         )}
         {ukur
-          ? <UkurLingkar disabled={disabled} onBatal={() => setUkur(false)} onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t, dulu[t.key])); setUkur(false); }} />
+          ? <UkurLingkar disabled={disabled} sisi={sisiTitik(titik)} onBatal={() => setUkur(false)} onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t, dulu[t.key])); setUkur(false); }} />
           : <button type="button" disabled={disabled} onClick={() => setUkur(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}><Ruler className="h-4 w-4" /> Ukur lingkar (bengkak atau atrofi)</button>}
         <p className="text-sm text-slate-600">Yang tidak diperiksa tidak ditulis di SOAP.</p>
         <div className="[&>div]:mb-0"><KartuDermatom badan={badan} objective={objective} nyeri={titik} lalu={raba} disabled={disabled} onChange={(o) => onObjective(() => o)} /></div>
@@ -346,7 +356,7 @@ const SesiLanjutan = ({
 
       <Bagian id="lanjutan-home" judul="Home program">
         <Pilihan label="Home program" disabled={disabled} nilai={isi.home} daftar={HOME.map((h) => ({ key: h.key, label: h.key }))} onPilih={(v) => onIsi({ home: v || '' })} />
-        <label className="block text-sm text-slate-700">Catatan pasien (opsional)
+        <label className="block text-sm text-slate-700">Cerita pasien (opsional)
           <textarea value={isi.catatan} disabled={disabled} onChange={(e) => onIsi({ catatan: e.target.value })} rows={isi.catatan.length > 90 ? 4 : 2} className="mt-1 block w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base leading-relaxed text-slate-900 outline-none focus:border-app-accent" />
         </label>
         <VoiceDictationButton label="Dikte catatan" disabled={disabled} onAppend={(t) => onIsi((x) => ({ catatan: [x.catatan.trim(), t].filter(Boolean).join(' ') }))} />
@@ -364,7 +374,7 @@ const SesiLanjutan = ({
             </button>
           ))}
           {!tindakan.length && plan && <p className="whitespace-pre-line rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800">{plan}</p>}
-          {planData?.notes?.trim() && tindakan.length > 0 && <p className="whitespace-pre-line text-sm text-slate-600">Catatan: {planData.notes.trim()}</p>}
+          {planData?.notes?.trim() && tindakan.length > 0 && <p className="whitespace-pre-line text-sm text-slate-600">Catatan untuk pasien: {planData.notes.trim()}</p>}
           {adaLatihan && <p className="text-sm text-slate-600">Latihan yang dihentikan juga hilang dari latihan di rumah pasien.</p>}
         </div>
         {!latihanAktif && <TanpaLatihan nilai={planData?.tanpa_latihan} tandai={tandaiPlan} disabled={disabled || !planSiap} onUbah={(a) => onPlan({ ...planData, tanpa_latihan: a })} />}

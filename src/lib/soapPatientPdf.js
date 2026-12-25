@@ -643,6 +643,12 @@ export const generateSoapPatientPDF = (data) => {
     L.tabel(['', 'Sebelum', 'Setelah'], [84, 47, 47], isi.setelah.map((b) => [b.label, { t: b.awal || '-', color: MUTED }, { t: b.kini, w: 'tebal' }]));
   }
 
+  if (isi.aktivitas.length) {
+    L.h2('Aktivitas sehari-hari', { ruang: 18 });
+    if (isi.aktivitas.some((a) => a.awal)) L.tabel(['', 'Awal', 'Sekarang'], [66, 56, 56], isi.aktivitas.map((a) => [a.teks, { t: a.awal || '-', color: MUTED }, { t: a.kini, w: 'tebal' }]));
+    else L.tabel([], [84, 94], isi.aktivitas.map((a) => [a.teks, { t: a.kini, w: 'tebal' }]));
+  }
+
   const { kabar, isi: keluhan, sejak } = isi.keluhan;
   const teksKeluhan = [kabar, ...keluhan, sejak && `Dirasakan sejak ${sejak} yang lalu.`].filter(Boolean);
   const kanan = isi.membaik.length ? { judul: 'Yang sudah membaik', isi: daftar(isi.membaik, 'ok') }
@@ -707,7 +713,7 @@ export const generateSoapPatientPDF = (data) => {
     L.h2('Terapi yang diberikan hari ini');
     L.tabel([], [50, 36, 92], tindakan);
   }
-  if (planData?.notes?.trim()) { L.h2('Catatan terapis'); L.para(planData.notes); }
+  if (planData?.notes?.trim()) { L.h2('Catatan untuk pasien'); L.para(planData.notes); }
   // Rekam medis lama tanpa checklist: tampilkan teks Plan apa adanya.
   if (!planData && record.plan) { L.h2('Terapi dan latihan'); renderBlocks(L, parseClinicalText(record.plan)); }
   drawKontak(doc, L);

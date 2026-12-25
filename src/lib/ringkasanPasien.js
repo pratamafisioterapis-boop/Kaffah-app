@@ -21,7 +21,7 @@ export const seriSekarang = (records) => {
 };
 
 // ── Keluhan ──
-const BARIS_LAIN = /^\s*(?:\*\*)?(?:skala nyeri|skrining red flag|red flag|lokasi nyeri|update perkembangan|catatan terapis)\b/i;
+const BARIS_LAIN = /^\s*(?:\*\*)?(?:skala nyeri|skrining red flag|red flag|lokasi nyeri|update perkembangan|aktivitas:|catatan terapis)\b/i;
 const PEMBUKA = /^(?:\*\*)?(?:keluhan utama\s*:\s*(?:\*\*)?\s*)?(?:(?:pasien|px)\.? (?:datang dengan keluhan(?: utama)?|mengeluhkan|mengeluh|merasakan)\s+|mengeluhkan\s+)?/i;
 const SEJAK = /,?\s*(?:dan )?(?:yang )?dirasakan sejak (\d+ (?:hari|minggu|bulan|tahun)) yang lalu/gi;
 const DAMPAK = /kesulitan (?:saat|ketika)|bertambah (?:saat|ketika)|berkurang (?:saat|ketika)/i;

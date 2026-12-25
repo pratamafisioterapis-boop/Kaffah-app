@@ -26,7 +26,7 @@ const muatRiwayat = async (rec, visitDate, diagnosis) => {
   const ini = { subjective: rec.subjective, objective: rec.objective, soap_continuation: rec.soap_continuation, created_at: rec.created_at, tanggal: visitDate, diagnosis, nyeri: bacaNyeri(rec), ini: true };
   try {
     const [soap, visits] = await Promise.all([
-      supabase.from('medical_records').select('id, subjective, objective, soap_continuation, created_at, daily_recap_id')
+      supabase.from('medical_records').select('id, subjective, objective, soap_continuation, created_at, daily_recap_id, aktivitas:plan_data->aktivitas')
         .eq('patient_id', rec.patient_id).order('created_at', { ascending: false }).limit(200),
       getPatientClinicalHistory(rec.patient_id),
     ]);
@@ -37,7 +37,7 @@ const muatRiwayat = async (rec, visitDate, diagnosis) => {
     const kunjungan = new Map((visits.data || []).map((v) => [v.id, v]));
     const lain = (soap.data || []).filter((r) => r.id !== rec.id).map((r) => {
       const v = kunjungan.get(r.daily_recap_id);
-      return { ...r, tanggal: v?.recap_date || clinicYmd(r.created_at), diagnosis: [v?.diagnosis || []].flat(), nyeri: bacaNyeri(r) };
+      return { ...r, plan_data: { aktivitas: r.aktivitas }, tanggal: v?.recap_date || clinicYmd(r.created_at), diagnosis: [v?.diagnosis || []].flat(), nyeri: bacaNyeri(r) };
     }).filter((r) => r.tanggal < visitDate);
     const sendiri = kunjungan.get(rec.daily_recap_id);
     return { riwayat: [{ ...ini, diagnosis: [sendiri?.diagnosis || diagnosis].flat() }, ...lain], kunjungan: milik.map((v) => v.recap_date).filter((t) => t && t <= visitDate) };
