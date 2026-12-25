@@ -267,7 +267,8 @@ const SPLASH_CSS = `
 .sp-on .sp-ring { opacity: 1; }
 .sp-disc { position: absolute; inset: 15.8%; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, #f1f3f6, #c9ced8); color: #2b3240; display: grid; place-items: center; font-size: calc(var(--u) * 64); font-weight: 700; opacity: 0; transform: scale(.6); transition: opacity .5s ease, transform .8s cubic-bezier(.2,1,.3,1); }
 .sp-1 .sp-disc { opacity: 1; transform: none; transition-delay: .45s; }
-.sp-disc img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .3s ease; }
+/* Out of the grid: in Safari a portrait photo stretches the grid row and lands below the top of the circle. */
+.sp-disc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .3s ease; }
 .sp-disc.sp-logo { background: #fff; }
 .sp-disc.sp-logo img { object-fit: contain; padding: 18%; }
 
