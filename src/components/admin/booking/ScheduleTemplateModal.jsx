@@ -22,7 +22,8 @@ import {
 const STATUS_ORDER = { green: 0, red: 1, gray: 2 };
 
 const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedulesMap, therapistLeaveStatus = {} }) => {
-  const { clinicName } = useAuth();
+  const { userDetails, clinicName } = useAuth();
+  const clinicId = userDetails?.clinic_id;
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   // 'all' = semua terapis (perilaku lama). Array of id = terapis-terapis yang dipilih (bisa lebih dari 1).
@@ -87,7 +88,7 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
     if (templateMode === 'global') {
       const allSlotLists = selectedTherapists.map(t => schedulesMap[t.id] || []);
       const globalSummary = getGlobalSlotSummary(allSlotLists, undefined, date);
-      return generateGlobalAvailabilityMessage({ clinicName, date, globalSummary });
+      return generateGlobalAvailabilityMessage({ clinicId, clinicName, date, globalSummary });
     }
 
     const therapistSummaries = selectedTherapists.map(t => ({
@@ -95,8 +96,8 @@ const ScheduleTemplateModal = ({ open, onOpenChange, date, therapists, schedules
       summary: getTherapistSlotSummary(schedulesMap[t.id] || [], undefined, date)
     }));
 
-    return generateBookingAvailabilityMessage({ clinicName, date, therapistSummaries });
-  }, [open, templateMode, selectedTherapists, schedulesMap, date, clinicName]);
+    return generateBookingAvailabilityMessage({ clinicId, clinicName, date, therapistSummaries });
+  }, [open, templateMode, selectedTherapists, schedulesMap, date, clinicId, clinicName]);
 
   const handleCopy = async () => {
     try {
