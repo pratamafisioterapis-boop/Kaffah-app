@@ -5,7 +5,7 @@ import { MUSCLE_REGIONS } from '@/data/muscles';
 
 const chip = (on) => cn(
   'tap-target inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-  on ? 'border-rose-400 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50'
+  on ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-app-accent/50 hover:bg-app-soft'
 );
 
 /**
@@ -39,19 +39,19 @@ const MuscleExerciseFinder = ({
           type="button"
           disabled={on}
           onClick={() => onAdd(id)}
-          className={cn('flex w-full items-center justify-between gap-2 rounded-app-sm border px-3 py-3 text-left sm:py-2', on ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-100 bg-white hover:border-rose-300 hover:bg-rose-50')}
+          className={cn('flex w-full items-center justify-between gap-2 rounded-app-sm border px-3 py-3 text-left sm:py-2', on ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-100 bg-white hover:border-app-accent/50 hover:bg-app-soft')}
         >
           <span className="min-w-0">
             <span className="block text-sm font-medium text-slate-800">{ex.n}</span>
             <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', role === 'main' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800')}>{role === 'main' ? 'Otot utama' : 'Pendukung'}</span>
+              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', role === 'main' ? 'bg-app-soft text-app-accent-hover' : 'bg-amber-100 text-amber-800')}>{role === 'main' ? 'Otot utama' : 'Pendukung'}</span>
               {ex.g && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{ex.g}</span>}
               {ex.d && <span className="text-xs text-slate-500">{ex.d}</span>}
             </span>
             {others.length > 0 && <span className="mt-0.5 block text-[11px] text-slate-500">Juga melatih: {others.join(', ')}</span>}
             {videoTag(id)}
           </span>
-          {on ? <Check className="h-4 w-4 shrink-0 text-emerald-600" /> : <Plus className="h-4 w-4 shrink-0 text-rose-500" />}
+          {on ? <Check className="h-4 w-4 shrink-0 text-emerald-600" /> : <Plus className="h-4 w-4 shrink-0 text-app-accent" />}
         </button>
       </li>
     );
@@ -66,7 +66,7 @@ const MuscleExerciseFinder = ({
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Regio tubuh">
           {MUSCLE_REGIONS.map((r) => (
             <button key={r.name} type="button" role="tab" aria-selected={r.name === region} onClick={() => onRegion(r.name)}
-              className={cn('tap-target rounded-full border px-3.5 py-2 text-sm font-semibold sm:px-3 sm:py-1.5 sm:text-xs', r.name === region ? 'border-sky-600 bg-sky-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
+              className={cn('tap-target rounded-full border px-3.5 py-2 text-sm font-semibold sm:px-3 sm:py-1.5 sm:text-xs', r.name === region ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')}>
               {r.name}
             </button>
           ))}
@@ -77,7 +77,7 @@ const MuscleExerciseFinder = ({
           {chips.map((m) => (
             <button key={m} type="button" aria-pressed={m === active} onClick={() => onPick(m === active && !searchMode ? '' : m)} className={chip(m === active)}>
               {m}
-              {counts[m] != null && <span className={cn('ml-1.5 rounded-full px-1.5 text-[11px]', m === active ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-600')}>{counts[m]}</span>}
+              {counts[m] != null && <span className={cn('ml-1.5 rounded-full px-1.5 text-[11px]', m === active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600')}>{counts[m]}</span>}
             </button>
           ))}
         </div>

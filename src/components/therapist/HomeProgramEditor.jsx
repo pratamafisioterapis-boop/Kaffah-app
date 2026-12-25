@@ -144,17 +144,19 @@ const HomeProgramEditor = ({ therapist }) => {
         {namaDiagnosa.length > 0 && <p className="mt-1 text-xs text-slate-500">{namaDiagnosa.join(', ')}</p>}
       </section>
 
-      <PlanChecklist
-        diagnosisLabels={labels}
-        value={planData}
-        onChange={(pd) => setPlanData(pd)}
-        patientId={patientId}
-        showVideo
-        previousProgram={previousProgram}
-        showModalities={false}
-        showNotes={false}
-        defaultFreq={base}
-      />
+      <section className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <PlanChecklist
+          diagnosisLabels={labels}
+          value={planData}
+          onChange={(pd) => setPlanData(pd)}
+          patientId={patientId}
+          showVideo
+          previousProgram={previousProgram}
+          showModalities={false}
+          showNotes={false}
+          defaultFreq={base}
+        />
+      </section>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="rounded-app-lg border border-slate-200 bg-white p-4 shadow-sm">

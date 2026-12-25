@@ -148,7 +148,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
 - Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
 - Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan. Ringkasannya hanya untuk owner: tab "Lama isi" di Pengajuan & Audit SOAP (Kaffah) atau menu Lama Pengisian SOAP (klinik lain) (`LamaPengisianSoap.jsx`, `src/lib/analisaLamaSoap.js`), memakai nilai tengah. Uji: `node scripts/test-lama-soap.mjs`.
-- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
+- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri. Sarannya langsung tampil sebagai tombol; pilihan selain itu di tombol "… lain".
+
+## Isian Plan di SOAP
+
+- Aturan murni di `src/lib/planSoap.js`, tampilan `PlanChecklist.jsx` + `PlanDaftar.jsx` (gaya `sd-*` yang sama dengan S dan O). Berlaku di semua klinik.
+- Wajib sebelum simpan: durasi setiap modalitas dan minimal satu target terapi (`kurangPlan`). Durasi manual therapy dan latihan tidak wajib. SOAP lama yang diedit tidak ditagih untuk yang memang sudah kosong.
+- Target tersimpan di `plan_data.goals`, tidak ikut di teks Plan. Tampil juga di klinik yang belum memakai aplikasi pasien, jadi jangan disembunyikan lagi lewat pengaturan portal.
+- Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Mengubah tindakan membatalkan konfirmasinya.
+- Latihan pasca operasi (`PostopSession.jsx`) dan home program memakai `PlanChecklist` tanpa modalitas dan target.
+- Uji: `node scripts/test-plan-soap.mjs`.
 
 ## Pengecekan isi SOAP sebelum disimpan
 
@@ -160,12 +169,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Kolom isian angka baru wajib punya batas: `batasAngka` / `pesanAngka` (template), `min` dan `maks` di `IsianAngka` (sesi lanjutan), `ukurSalah` (pengukuran pasca operasi).
 - Uji: `node scripts/test-cek-soap.mjs`.
 
-## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
+## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Strain, Contusion, Fracture, Post op fracture, Avulsion fracture, Post op debridement)
 
-- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.
+- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, tulang, atau tempat luka dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.
 - Nama bagiannya mengisi template S/O, Assessment, dan PDF pasien. Latihan dan saran diambil dari kunci `<diagnosa> <id bagian>` di `diagnosis_exercise_plans` dan `diagnosis_education`; bagian baru wajib punya baris di keduanya untuk setiap diagnosa yang memakainya.
+- Contusion juga menawarkan sendi dan tulang kering (`MEMAR`), karena memar tidak hanya di otot. Avulsion fracture memakai tempat menempelnya otot (`AVULSI`), bukan daftar tulang utuh. Uji: `node scripts/test-bagian-diagnosa.mjs`.
 - Diagnosa umum baru: tambahkan di `DIAGNOSA`, jangan membuat satu diagnosa per lokasi.
-- Sisi Post op fracture mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.
+- Sisi Post op fracture dan Post op debridement mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.
 - Diagnosa per tulang yang lama (`DIAGNOSA_DIGANTI`) hanya disembunyikan dari pilihan rekap dan SOAP (`rankDiagnosisAktif`). Jangan dinonaktifkan di database: namanya hilang dari catatan dan PDF lama.
 - Fitur yang mencari latihan atau edukasi dari nama diagnosa memakai `labelPencarian`; yang menampilkan nama diagnosa SOAP memakai `labelDenganBagian`.
 

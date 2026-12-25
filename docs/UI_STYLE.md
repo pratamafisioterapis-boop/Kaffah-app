@@ -42,6 +42,14 @@ Gambar sampul ada di `public/hero/`. Sampul bersifat hiasan, jadi jangan menaruh
 Teks hasil tetap dibuat dari kalimat asli oleh `subjectiveTemplate.js`, jadi mengubah label tidak mengubah isi SOAP.
 Nilai normal ROM (AAOS) di samping nama gerakan ada di `src/lib/romNormal.js`; hanya tampil di layar.
 
+## Isian Plan (`PlanDaftar.jsx`)
+
+Memakai kelas `sd-*` yang sama dengan S dan O. Pilihan yang sering dipakai tampil langsung (`Pilihan`), sisanya di
+tombol garis putus-putus `TombolLain` ("Modalitas lain"): lembar bawah di HP, terbuka di tempat di desktop.
+Pilihan angka yang berulang memakai satu baris segmen (`BarisDurasi`: 5, 10, 15, 20, Lain). Rincian yang jarang
+diubah (dosis, jadwal, timer, video) ada di balik panah pada `BarisLatihan`. Isian wajib diberi `<Wajib />`, dan yang
+kosong baru ditandai merah setelah simpan ditekan.
+
 ## Tabel di desktop, kartu di HP
 
 ```jsx
