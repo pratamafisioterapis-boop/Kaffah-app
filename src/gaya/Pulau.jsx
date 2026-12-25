@@ -5,6 +5,7 @@ import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, PlaneTa
 import { reminderLevel } from '@/lib/soapReminder';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { getAvailableSlots } from '@/lib/api';
+import { nada } from '@/gaya/Dock';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { IsiTtv, KelengkapanHariIni, alamatSoap, labelSoap } from '@/gaya/Kelengkapan';
 import { formatVitalsLine } from '@/lib/recapVitals';
@@ -111,14 +112,14 @@ const Kalender = ({ now, therapist }) => {
 export const PulauBeranda = ({ therapist, sapa, nama, motivasi, now, rows, done, soapActive, soapLoaded, soapPending, ttvActive, hari }) => {
   const nav = useNavigate(); const [rinci, setRinci] = useState(false); const terisi = rows.filter((s) => s.hasTtv).length; const n = rows.length || 1; const pakai = soapActive && soapLoaded;
   // Home Program butuh portal pasien, jadi klinik selain Kaffah tetap memakai Izin dan Gerak.
-  const cepat = therapist?.clinic_id === KAFFAH_CLINIC_ID ? [['Home program', Dumbbell, '/therapist/home-program', '', 0, 'Home Program'], ['Anatomi 3D', Bone, '/therapist/anatomi-3d', '', 0, '3D Anatomi']] : [['Ajukan izin', PlaneTakeoff, '/therapist/leave', '', 0, 'Izin'], ['Analisis gerak', Activity, '/therapist/analisis-gerak', '', 0, 'Gerak']];
-  const tombol = [['Kalender booking', CalendarDays, '/therapist/booking', 'biru', 0, 'Jadwal'], ['Evaluasi SOAP', ClipboardCheck, '/therapist/records', pakai && !soapPending ? 'hijau' : '', pakai ? soapPending : 0, 'SOAP'], ...cepat];
+  const cepat = therapist?.clinic_id === KAFFAH_CLINIC_ID ? [['Home program', Dumbbell, '/therapist/home-program', 0, 'Home Program'], ['Anatomi 3D', Bone, '/therapist/anatomi-3d', 0, '3D Anatomi']] : [['Ajukan izin', PlaneTakeoff, '/therapist/leave', 0, 'Izin'], ['Analisis gerak', Activity, '/therapist/analisis-gerak', 0, 'Gerak']];
+  const tombol = [['Kalender booking', CalendarDays, '/therapist/booking', 0, 'Jadwal'], ['Evaluasi SOAP', ClipboardCheck, '/therapist/records', pakai ? soapPending : 0, 'SOAP'], ...cepat];
   const cincin = [['Sesi', done, 'var(--mk1)'], ...(pakai ? [['SOAP', rows.length - soapPending, 'var(--mk2)']] : []), ...(pakai && ttvActive ? [['TTV', terisi, 'var(--mk3)']] : [])];
   return (
     <section className="ph" aria-label="Ringkasan hari ini">
       <div className="mk-sapa"><h1>{sapa}, {nama}</h1><p>{motivasi}</p></div>
       <div className="pw-grid">
-        <div className="pw pw-kontrol">{tombol.map(([l, I, p, w, b, k]) => <motion.button key={l} type="button" whileTap={{ scale: 0.9 }} transition={pegas} data-w={w} onClick={() => nav(p)} aria-label={b ? `${l}, ${b} belum lengkap` : l} title={l}><span><I />{b > 0 && <em>{b}</em>}</span><small>{k}</small></motion.button>)}</div>
+        <div className="pw pw-kontrol">{tombol.map(([l, I, p, b, k]) => <motion.button key={l} type="button" whileTap={{ scale: 0.9 }} transition={pegas} data-nada={nada(p)} onClick={() => nav(p)} aria-label={b ? `${l}, ${b} belum lengkap` : l} title={l}><span><I />{b > 0 && <em>{b}</em>}</span><small>{k}</small></motion.button>)}</div>
         <motion.button type="button" whileTap={{ scale: 0.97 }} transition={pegas} className="pw pw-ring" onClick={() => setRinci(true)} aria-haspopup="dialog" aria-label={`Rincian hari ini: ${cincin.map(([l, v]) => `${l} ${v} dari ${rows.length}`).join(', ')}`}>
           <span className="pw-cincin"><svg viewBox="0 0 120 120" aria-hidden="true">{cincin.map(([l, v, c], i) => <Ring key={l} r={52 - i * 15} v={v / n} c={c} />)}</svg></span>
           <span className="pw-legenda">{cincin.map(([l, v, c]) => <span key={l}><small><i style={{ background: c }} />{l}</small><b>{v}/{rows.length}</b></span>)}</span>

@@ -54,6 +54,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 - Jangan menulis hex baru. Pakai kelas Tailwind atau `app-accent`, `app-soft`, `app-ink`, `app-muted`, `app-border`. Palet dan jarak `5`/`7` adalah variabel di `tailwind.config.js`; halaman publik memakai nilai bawaan.
 - Status selalu disertai kata, tidak hanya warna.
+- Pengecualian: ikon menu akun terapis (menu bawah, menu HP, tombol cepat beranda) memakai warna pastel tetap per menu, diatur di `NADA` (`src/gaya/Dock.jsx`). Menu baru ditambahkan di sana; jangan memakai warna ini di tempat lain.
 
 **Komponen: pakai yang ada**
 - Tombol `Button`, status `Badge`, dialog `Dialog`, saklar `Switch`, info `InfoTip`. Tab `Tabs` atau `data-kseg` (dengan `aria-pressed`). Pilihan cepat `data-kchips`.
