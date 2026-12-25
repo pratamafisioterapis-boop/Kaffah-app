@@ -224,7 +224,7 @@ export const ILUSTRASI = {
 
 // Nama diagnosa (huruf kecil) -> ilustrasi. Hanya diagnosa yang strukturnya jelas; yang umum ("knee pain", "strain") sengaja tidak ada.
 const PETA = {
-  stroke: ['stroke with hemiparesis', 'tetraparase post stroke'],
+  stroke: ['stroke with hemiparesis'],
   'bells-palsy': ["bell's palsy"], 'spasme-hemifasial': ['hemifacial spasm'], tmj: ['temporomandibular joint disorder'], 'tension-headache': ['tension-type headache'],
   tortikolis: ['torticollis'], 'nyeri-leher': ['cervicalgia'], 'spondilosis-servikal': ['cervical spondylosis', 'degenerative disc disease cervical'],
   'thoracic-outlet': ['thoracic outlet syndrome', 'scalenus syndrome'], 'hnp-c5_c6': ['cervical disc displacement'], 'radikulopati-servikal': ['cervical radiculopathy'],
