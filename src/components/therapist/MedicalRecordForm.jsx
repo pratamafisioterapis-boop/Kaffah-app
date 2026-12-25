@@ -29,7 +29,7 @@ import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
 import { SoapContinuationPrompt, applyProgressNote } from '@/components/therapist/SoapContinuation';
 import QuickFollowUp from '@/components/therapist/QuickFollowUp';
 import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
-import { previousVas, currentProgressVas } from '@/components/therapist/ObjectiveProgressUpdate';
+import { PROGRESS_LINE_RE, applyProgressLine, buildProgressLine, currentProgressVas, previousVas } from '@/components/therapist/ObjectiveProgressUpdate';
 import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import { mergeAnamnesis } from '@/lib/anamnesisStory';
 import SubjectiveDictationBox from '@/components/therapist/SubjectiveDictationBox';
@@ -40,6 +40,7 @@ import { adaLokasi, tulisLokasi } from '@/lib/petaTubuh/titik';
 import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
 import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
+import { bacaNyeri, pisahNyeri, tanpaNyeriSubjective, templateTanpaNyeri, tulisNyeri } from '@/lib/nyeriSoap';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import '@/components/therapist/soapForm.css';
 import { soapDraftKey, loadSoapDraft, saveSoapDraft, clearSoapDraft, hasSoapContent, draftDiffers } from '@/lib/soapDraft';
@@ -75,6 +76,15 @@ const SEC_HINT = {
   assessment: 'Terisi otomatis dari S dan O',
   plan: 'Modalitas, latihan, target',
 };
+
+// Baris yang ditulis tombol (nyeri, rasa raba) berdiri sendiri di Objective: { baris, sisa }.
+const pisahTetap = (objective) => {
+  const nyeri = pisahNyeri(objective);
+  const raba = pisahDermatom(nyeri.sisa);
+  return { baris: [nyeri.baris, raba.baris].filter(Boolean).join('\n'), sisa: raba.sisa };
+};
+// Angka nyeri dari tombol belum membuat Objective terisi.
+const terisi = (data, key) => !!String((key === 'objective' ? pisahNyeri(data[key]).sisa : data[key]) || '').trim();
 
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
@@ -326,6 +336,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     });
   }, [diagnosis, templateCache]);
 
+  const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const subjectiveTemplates = diagnosis
     .map((d) => (templateCache[d]?.template ? { key: d, label: templateCache[d].label, template: templateCache[d].template } : null))
     .filter(Boolean);
@@ -334,8 +345,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean)
     .join('\n\n');
   const objectiveTemplates = diagnosis
-    .map((d) => (templateCache[d]?.objective ? { key: d, label: templateCache[d].label, template: templateCache[d].objective } : null))
-    .filter(Boolean);
+    .map((d) => (templateCache[d]?.objective ? { key: d, label: templateCache[d].label, template: isKaffahClinic ? templateTanpaNyeri(templateCache[d].objective) : templateCache[d].objective } : null))
+    .filter((t) => t?.template);
 
   const portalEnabled = usePortalEnabled();
   const latestGoals = latestRecord?.plan_data?.goals || null;
@@ -345,7 +356,6 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     const items = programItemsOf(pd);
     return items.length ? items : null;
   }, [latestRecord, homeProgram]);
-  const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
   const sfActive = isSoapFirstActiveOn(sfSettings, recapInfo?.recap_date);
   // Terkunci hanya bila invoice terbit DAN SOAP sudah selesai. Homecare boleh diinvoice sebelum SOAP
   // diisi; SOAP pertamanya tetap harus bisa diisi (tersimpan sebagai SOAP baru, bukan revisi).
@@ -384,7 +394,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean), [diagnosis, diagnosisOptions]);
   // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
   const postopSelected = diagnosisLabels.some(isPostopLabel);
-  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !pisahDermatom(formData[key]).sisa.trim();
+  const isTemplateLocked = (key) => key === 'objective' && isKaffahClinic && !postopSelected && templatesOf(key).length > 0 && !pisahTetap(formData[key]).sisa.trim();
   const handlePostopMeasures = ({ lines, values, defs, reset }) => {
     setPostopMeasure({ values, defs });
     setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
@@ -457,9 +467,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const handleApplyTemplate = (field) => (text, { replace }) => {
     // Baris lokasi nyeri berasal dari gambar tubuh: disisihkan dulu, lalu dipasang lagi di hasilnya.
     const marks = field === 'subjective' ? painMarks : [];
-    // Begitu juga baris rasa raba per dermatom di Objective.
-    const raba = field === 'objective' ? pisahDermatom(formData.objective).baris : '';
-    const strip = (t) => (field === 'objective' ? pisahDermatom(t).sisa.trim() : field === 'subjective' && (marks.length > 0 || !adaLokasi(formData.subjective)) ? tulisLokasi(t, []) : (t || '').trim());
+    // Begitu juga baris nyeri dan rasa raba per dermatom di Objective.
+    const tetap = field === 'objective' ? pisahTetap(formData.objective).baris : '';
+    const strip = (t) => (field === 'objective' ? pisahTetap(t).sisa.trim() : field === 'subjective' && (marks.length > 0 || !adaLokasi(formData.subjective)) ? tulisLokasi(t, []) : (t || '').trim());
     const existing = strip(formData[field]);
     const base = strip(templateBase[field]);
     const replacesBase = !!existing && !!base && existing.startsWith(base);
@@ -467,8 +477,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     const extra = replacesBase ? existing.slice(base.length).trim() : '';
     const appends = !replacesBase && !replace && !!existing;
     const filled = appends ? `${existing}\n\n${text}` : extra ? `${text}\n${extra}` : text;
-    const next = marks.length > 0 ? tulisLokasi(filled, marks) : raba ? `${filled}\n${raba}` : filled;
-    setFormData((prev) => ({ ...prev, [field]: next }));
+    const next = marks.length > 0 ? tulisLokasi(filled, marks) : tetap ? `${filled}\n${tetap}` : filled;
+    setFormData((prev) => {
+      const isi = { ...prev, [field]: next };
+      // Isi lama yang diganti bisa memuat angka nyeri; templatenya tidak lagi menanyakannya.
+      const nyeri = isKaffahClinic && field === 'objective' && !isContinuing ? bacaNyeri(prev) : null;
+      return nyeri !== null && bacaNyeri(isi) === null ? { ...isi, ...tulisNyeri(isi, nyeri) } : isi;
+    });
     setTemplateBase((prev) => ({ ...prev, [field]: appends ? null : text }));
     toast({
       title: appends ? 'Template ditambahkan' : `${field === 'objective' ? 'Objective' : 'Subjective'} terisi`,
@@ -685,9 +700,9 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Diagnosa ini wajib NPRS. Isi pengukuran NPRS di Objective." });
         document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
-        setOpenSec((prev) => ({ ...prev, objective: true }));
-        toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Diagnosa ini wajib NPRS. Tulis angkanya di Objective, contoh: NPRS : 5/10." });
-        setTimeout(() => document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+        setOpenSec((prev) => ({ ...prev, subjective: true }));
+        toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Pilih angka nyeri hari ini di Subjective." });
+        setTimeout(() => document.getElementById('soap-sec-subjective')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
       }
       return;
     }
@@ -699,7 +714,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     // Bagian yang tertutup (mobile) tidak bisa difokuskan oleh validasi browser, jadi dicek di sini:
     // buka bagian yang masih kosong lalu gulir ke sana.
-    const emptySoap = ['subjective', 'objective', 'assessment'].filter((k) => !String(formData[k] || '').trim());
+    const emptySoap = ['subjective', 'objective', 'assessment'].filter((k) => !terisi(formData, k));
     if (emptySoap.length > 0) {
       setOpenSec((prev) => ({ ...prev, ...Object.fromEntries(emptySoap.map((k) => [k, true])) }));
       setTimeout(() => document.getElementById(`soap-sec-${emptySoap[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
@@ -942,7 +957,7 @@ if (isCreate) {
       record.subjective || '',
       onsetInfo?.complaint_onset_date || deriveOnsetFromSubjective(record.subjective, record.created_at)
     ), '');
-    const copiedSubjective = painMap ? tulisLokasi(refreshed, painMap.titik) : refreshed;
+    const copiedSubjective = tanpaNyeriSubjective(painMap ? tulisLokasi(refreshed, painMap.titik) : refreshed);
     const copiedObjective = record.objective || '';
     setTemplateBase({ subjective: copiedSubjective, objective: copiedObjective });
     const recordPlan = record.plan_data || (record.plan ? { notes: record.plan } : null);
@@ -995,10 +1010,29 @@ if (isCreate) {
     requiredIds: nprsRequiredIds,
     diagnosis,
     continuation,
+    subjective: formData.subjective,
     objective: formData.objective,
     postopSelected,
     postopRows: postopSelected ? entriesToRows(postopMeasure.defs, postopMeasure.values) : [],
   });
+
+  // Cerita atau dikte masuk ke Subjective. Angka nyerinya dipindah ke satu tempat yang sama dengan
+  // tombol angka; angka yang sudah dipilih terapis tidak ditimpa.
+  const [followKey, setFollowKey] = useState(0);
+  const applyStory = (text, merge) => {
+    const nyeri = postopSelected ? null : nrsFromSubjective(text);
+    setFormData((prev) => {
+      if (nyeri === null) return { ...prev, subjective: merge(prev.subjective, text) };
+      const next = { ...prev, subjective: merge(prev.subjective, tanpaNyeriSubjective(text)) };
+      if (!isContinuing) return bacaNyeri(prev) === null ? { ...next, ...tulisNyeri(next, nyeri) } : next;
+      if (currentProgressVas(prev.objective) !== null) return next;
+      const lama = PROGRESS_LINE_RE.exec(prev.objective || '')?.[0].trim().replace(/^Update Kondisi:\s*/i, '') || '';
+      const baris = buildProgressLine({ vas: nyeri, prevVas: lastNrs, states: {} });
+      return { ...next, objective: applyProgressLine(prev.objective, lama ? `${baris.replace(/\.$/, '')}, ${lama.charAt(0).toLowerCase()}${lama.slice(1)}` : baris) };
+    });
+    // Kartu Lanjutan kilat membaca ulang angkanya dari teks.
+    if (nyeri !== null && isContinuing) setFollowKey((k) => k + 1);
+  };
 
   // ── Draf otomatis ──
   const offerDraft = !!pendingDraft && !initialLoading && draftDiffers(pendingDraft, formData, diagnosis);
@@ -1257,6 +1291,7 @@ if (isCreate) {
             {/* Lanjutan kilat: hanya jawab perubahan sejak kunjungan lalu */}
             {isContinuing && (
               <QuickFollowUp
+                key={followKey}
                 subjective={formData.subjective}
                 objective={formData.objective}
                 disabled={sfLocked}
@@ -1360,7 +1395,7 @@ if (isCreate) {
 
             {/* SOAP Fields */}
             {(() => {
-              const done = soapFields.filter((f) => String(formData[f.key] || '').trim()).length;
+              const done = soapFields.filter((f) => terisi(formData, f.key)).length;
               return (
                 <div className={`${isPWA ? 'px-4' : 'px-6'} border-t border-[#D5E1E2] bg-white py-3`}>
                   <div className="mb-1.5 flex justify-between text-xs font-bold"><span>Kelengkapan</span><span className="font-mono tabular-nums">{done}/4</span></div>
@@ -1394,7 +1429,7 @@ if (isCreate) {
                             : SEC_HINT[field.key]}
                         </span>
                       </span>
-                      {String(formData[field.key] || '').trim()
+                      {terisi(formData, field.key)
                         ? <span className="shrink-0 rounded-full bg-[#E2F5EA] px-2.5 py-[3px] text-[11px] font-bold text-[#1B7F52]">Lengkap</span>
                         : <span className="shrink-0 rounded-full bg-[#FBE6E3] px-2.5 py-[3px] text-[11px] font-bold text-[#B03226]">Kosong</span>}
                       <ChevronDown className={`h-4 w-4 shrink-0 text-[#546A72] transition-transform md:hidden ${openSec[field.key] ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -1500,6 +1535,9 @@ if (isCreate) {
                       disabled={sfLocked}
                       subjective={formData.subjective}
                       onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
+                      showPain={!postopSelected}
+                      pain={bacaNyeri(formData)}
+                      onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
                     />
                   )}
                   {isKaffahClinic && field.key === 'subjective' && (
@@ -1508,13 +1546,13 @@ if (isCreate) {
                       key={`${draftKey}:${formData.patient_id || ''}`}
                       disabled={sfLocked}
                       storageKey={draftKey && (dailyRecapId || recordId || paramPatientId) ? `${draftKey}:anamnesis` : null}
-                      onApply={(text) => setFormData((prev) => ({ ...prev, subjective: mergeAnamnesis(prev.subjective, text) }))}
+                      onApply={(text) => applyStory(text, mergeAnamnesis)}
                     />
                   )}
                   {isKaffahClinic && field.key === 'subjective' && (
                     <SubjectiveDictationBox
                       disabled={sfLocked}
-                      onApply={(text) => setFormData((prev) => ({ ...prev, subjective: appendSubjective(prev.subjective, text) }))}
+                      onApply={(text) => applyStory(text, appendSubjective)}
                     />
                   )}
                   {isContinuing && !(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && (
@@ -1537,8 +1575,8 @@ if (isCreate) {
                         variables={templateVariables}
                         variantSel={variantSel}
                         onVariantSel={handleVariantSel}
-                        currentText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(formData.subjective, []) : field.key === 'objective' ? pisahDermatom(formData.objective).sisa : formData[field.key]}
-                        replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : field.key === 'objective' ? pisahDermatom(templateBase.objective).sisa : templateBase[field.key]}
+                        currentText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(formData.subjective, []) : field.key === 'objective' ? pisahTetap(formData.objective).sisa : formData[field.key]}
+                        replaceableText={field.key === 'subjective' && painMarks.length > 0 ? tulisLokasi(templateBase.subjective, []) : field.key === 'objective' ? pisahTetap(templateBase.objective).sisa : templateBase[field.key]}
                         onApply={handleApplyTemplate(field.key)}
                         mode={field.key}
                       />
@@ -1551,7 +1589,7 @@ if (isCreate) {
                         if (field.key === 'assessment') setAssessmentAuto(false);
                         setFormData((prev) => {
                           // baris rasa raba tetap berdiri sendiri, ucapan masuk ke teks sebelumnya
-                          const { baris, sisa } = field.key === 'objective' ? pisahDermatom(prev.objective) : { baris: '', sisa: prev[field.key] || '' };
+                          const { baris, sisa } = field.key === 'objective' ? pisahTetap(prev.objective) : { baris: '', sisa: prev[field.key] || '' };
                           const isi = sisa.trim() ? `${sisa.replace(/\s+$/, '')} ${text}` : text;
                           return { ...prev, [field.key]: baris ? `${isi}\n${baris}` : isi };
                         });
@@ -1644,7 +1682,7 @@ if (isCreate) {
               </button>
               <div className="min-w-0 flex-1 text-[11.5px] leading-snug text-[#546A72]" aria-live="polite">
                 {(() => {
-                  const kurang = soapFields.filter((f) => !String(formData[f.key] || '').trim()).map((f) => f.label);
+                  const kurang = soapFields.filter((f) => !terisi(formData, f.key)).map((f) => f.label);
                   if (linkedRecapId && isValidUUID(linkedRecapId) && diagnosis.length === 0) kurang.unshift('Diagnosa');
                   if (nrsMissing) kurang.unshift('NRS hari ini');
                   if (!kurang.length) return 'Semua lengkap';

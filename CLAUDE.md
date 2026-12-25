@@ -99,6 +99,11 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Membuat ulang gambar: `tools/peta-tubuh/README.md`.
 - Dermatom (`PetaDermatom.jsx`, `src/lib/petaTubuh/dermatom.js`): hasil rasa raba hanya tersimpan sebagai satu baris `**Rasa raba (dermatom):**` di Objective, tanpa kolom database. Fitur yang menimpa atau menambah teks Objective memakai `pisahDermatom` agar baris itu tetap utuh.
 
+## Nyeri hari ini di SOAP (NPRS/NRS)
+
+- Satu tempat isi: tombol 0-10 di Subjective, kartu Lanjutan kilat (kunjungan lanjutan), atau daftar pengukuran (pasca operasi). Jangan menambah isian kedua; NPRS di template Objective disembunyikan lewat `templateTanpaNyeri`.
+- Satu tempat simpan: Objective, lewat `tulisNyeri` / `bacaNyeri` (`src/lib/nyeriSoap.js`). Portal pasien (`portal_extract_nprs`), goal, dan aturan wajib NPRS membacanya dari sana. Fitur yang menimpa Objective memakai `pisahTetap` di `MedicalRecordForm.jsx`.
+
 ## Home program (latihan di rumah)
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.

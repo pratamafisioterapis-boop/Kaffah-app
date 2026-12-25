@@ -1,8 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { nrsFromSubjective } from '@/lib/soapDictation';
 
-const NRS_RE = /(^|\n)\*\*Skala Nyeri \(NRS\):\*\*[^\n]*/i;
 const RED_RE = /(^|\n)\*\*Skrining red flag:\*\*[^\n]*/i;
 
 // Pasang / ganti / hapus satu baris berlabel di Subjective. Teks lain tidak disentuh.
@@ -21,16 +19,17 @@ const redState = (subjective) => {
 const tone = (n) => (n <= 3 ? 'bg-[#1B7F52]' : n <= 6 ? 'bg-[#B86E00]' : 'bg-[#B03226]');
 
 /**
- * NRS (0-10) dan skrining red flag dengan satu ketukan. Status dibaca dari teks Subjective,
+ * NRS (0-10) dan skrining red flag dengan satu ketukan. Status dibaca dari teks SOAP,
  * jadi dikte, isian cepat, dan pemulihan draf selalu sejalan tanpa state tambahan.
+ * Angka nyeri disimpan di Objective (`nyeriSoap.js`), satu-satunya tempatnya.
+ * showPain mati pada pasca operasi: nyeri sudah ada di daftar pengukuran Objective.
  */
-const SubjectiveQuickFields = ({ subjective, onChange, disabled = false }) => {
-  const nrs = nrsFromSubjective(subjective);
+const SubjectiveQuickFields = ({ subjective, onChange, pain = null, onPain, showPain = true, disabled = false }) => {
   const red = redState(subjective);
 
   return (
     <div className="mb-3 space-y-4">
-      <div>
+      {showPain && <div>
         <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Nyeri hari ini (NRS)</div>
         <div className="grid grid-cols-11 gap-1" role="group" aria-label="Skala nyeri NRS">
           {Array.from({ length: 11 }, (_, n) => (
@@ -38,11 +37,11 @@ const SubjectiveQuickFields = ({ subjective, onChange, disabled = false }) => {
               key={n}
               type="button"
               disabled={disabled}
-              aria-pressed={nrs === n}
-              onClick={() => onChange(setLine(subjective, NRS_RE, nrs === n ? '' : `**Skala Nyeri (NRS):** ${n}/10.`))}
+              aria-pressed={pain === n}
+              onClick={() => onPain(pain === n ? null : n)}
               className={cn(
                 'h-11 rounded-lg border font-mono text-[13px] font-semibold tabular-nums transition-colors active:scale-[0.97]',
-                nrs === n ? cn(tone(n), 'border-transparent text-white') : 'border-[#D5E1E2] bg-white text-slate-700 hover:border-app-accent/40'
+                pain === n ? cn(tone(n), 'border-transparent text-white') : 'border-[#D5E1E2] bg-white text-slate-700 hover:border-app-accent/40'
               )}
             >
               {n}
@@ -50,7 +49,7 @@ const SubjectiveQuickFields = ({ subjective, onChange, disabled = false }) => {
           ))}
         </div>
         <div className="mt-1 flex justify-between text-[11px] text-[#546A72]"><span>Tidak nyeri</span><span>Nyeri terberat</span></div>
-      </div>
+      </div>}
 
       <div>
         <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Skrining red flag</div>
