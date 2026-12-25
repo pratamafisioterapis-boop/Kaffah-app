@@ -240,17 +240,17 @@ const MovementAnalysisPage = () => {
   };
 
   const media = (
-    <div className="relative overflow-hidden rounded-[24px] border border-app-border bg-slate-900">
+    <div className="relative order-1 overflow-hidden rounded-[24px] border border-app-border bg-slate-900">
       {mediaType === 'image'
-        ? <img ref={imgRef} src={mediaUrl} alt="Foto pasien yang dianalisis" className="block max-h-[70vh] w-full object-contain" />
-        : <video ref={videoRef} src={mediaUrl} muted playsInline controls={stage === 'result'} className="block max-h-[70vh] w-full object-contain" />}
+        ? <img ref={imgRef} src={mediaUrl} alt="Foto pasien yang dianalisis" className="block max-h-[70vh] w-full object-contain lg:max-h-[56vh]" />
+        : <video ref={videoRef} src={mediaUrl} muted playsInline controls={stage === 'result'} className="block max-h-[70vh] w-full object-contain lg:max-h-[56vh]" />}
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
     </div>
   );
 
   if (stage === 'live') {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 pb-6 lg:max-w-none">
         <div className="px-1">
           <p className="text-sm font-semibold text-app-muted">{kind === 'posture' ? 'Postur' : kind === 'exercise' ? EXERCISES[exercise].label : 'Jalan / lari'} · {VIEW_LABEL[view]}</p>
           <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Kamera langsung</h1>
@@ -263,125 +263,162 @@ const MovementAnalysisPage = () => {
   // Riwayat pasien
   if (openHist) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-3 pb-6">
+      <div className="mx-auto w-full max-w-3xl space-y-3 pb-6 lg:max-w-none">
         <button type="button" onClick={() => setOpenHist(null)} className="flex h-10 items-center gap-1.5 text-sm font-semibold text-app-muted"><X className="h-4 w-4" />Tutup</button>
         <h2 className="text-lg font-extrabold text-app-ink">{histLabel(openHist)} · {VIEW_LABEL[openHist.view]} · {shortDate(openHist.created_at.slice(0, 10))}</h2>
-        <ResultView result={openHist} media={openHist.thumb ? <img src={openHist.thumb} alt="" className="mx-auto max-h-72 rounded-[20px] border border-app-border" /> : null} />
+        <div className={openHist.thumb ? 'space-y-3 lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0' : ''}>
+          {openHist.thumb && <img src={openHist.thumb} alt="" className="mx-auto max-h-72 rounded-[20px] border border-app-border lg:max-h-[60vh] lg:w-full lg:object-contain" />}
+          <ResultView result={openHist} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 pb-6">
-      <div className="px-1">
-        <p className="text-sm font-semibold text-app-muted">Video tidak diunggah, dibaca di perangkat ini</p>
-        <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Analisis Gerak</h1>
+    <div className="mx-auto w-full max-w-3xl space-y-4 pb-6 lg:max-w-none">
+      <div className="space-y-4 lg:flex lg:items-end lg:justify-between lg:gap-8 lg:space-y-0">
+        <div className="px-1">
+          <p className="text-sm font-semibold text-app-muted">Video tidak diunggah, dibaca di perangkat ini</p>
+          <h1 className="text-[28px] font-extrabold leading-tight text-app-ink">Analisis Gerak</h1>
+        </div>
+        {stage === 'setup' && (
+          <div className="lg:w-[480px] lg:shrink-0">
+            <div data-kseg="full" className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
+              {Object.entries(KINDS).map(([k, v]) => (
+                <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => pickKind(k)}
+                  className={`min-h-[52px] rounded-2xl border px-2 text-sm font-extrabold transition-colors ${kind === k ? 'border-app-accent bg-app-accent text-white' : 'border-app-border bg-white text-app-ink'}`}>{v.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {stage === 'setup' && (
         <>
-          <div data-kseg="full" className="grid grid-cols-3 gap-2" role="tablist" aria-label="Jenis analisis">
-            {Object.entries(KINDS).map(([k, v]) => (
-              <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => pickKind(k)}
-                className={`min-h-[52px] rounded-2xl border px-2 text-sm font-extrabold transition-colors ${kind === k ? 'border-app-accent bg-app-accent text-white' : 'border-app-border bg-white text-app-ink'}`}>{v.label}</button>
-            ))}
-          </div>
           <p className="px-1 text-sm text-app-muted">{KINDS[kind].desc}</p>
 
-          {kind === 'exercise' && (
-            <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
-              <label htmlFor="ex-pick" className="text-sm font-extrabold text-app-ink">Jenis latihan</label>
-              <select id="ex-pick" value={exercise} onChange={(e) => pickExercise(e.target.value)} className="h-12 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-bold text-app-ink">
-                {Object.entries(EXERCISES).map(([key, ex]) => <option key={key} value={key}>{ex.label}</option>)}
-              </select>
-              {SIDE_CHOICES(EXERCISES[exercise]) && (
-                <div>
-                  <div className="mb-1 text-sm font-extrabold text-app-ink">Sisi yang dinilai</div>
-                  <div className="flex gap-2">
-                    {SIDE_CHOICES(EXERCISES[exercise]).map((sd) => (
-                      <button key={sd} type="button" aria-pressed={side === sd} onClick={() => setSide(sd)}
-                        className={`h-11 flex-1 rounded-[14px] border text-sm font-bold ${side === sd ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{SIDE_LABEL[sd]}</button>
-                    ))}
+          <div className="space-y-4 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0 lg:gap-5">
+            <div className="space-y-4">
+              {kind === 'exercise' && (
+                <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
+                  <label htmlFor="ex-pick" className="text-sm font-extrabold text-app-ink">Jenis latihan</label>
+                  <select id="ex-pick" value={exercise} onChange={(e) => pickExercise(e.target.value)} className="h-12 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-bold text-app-ink">
+                    {Object.entries(EXERCISES).map(([key, ex]) => <option key={key} value={key}>{ex.label}</option>)}
+                  </select>
+                  {SIDE_CHOICES(EXERCISES[exercise]) && (
+                    <div>
+                      <div className="mb-1 text-sm font-extrabold text-app-ink">Sisi yang dinilai</div>
+                      <div className="flex gap-2">
+                        {SIDE_CHOICES(EXERCISES[exercise]).map((sd) => (
+                          <button key={sd} type="button" aria-pressed={side === sd} onClick={() => setSide(sd)}
+                            className={`h-11 flex-1 rounded-[14px] border text-sm font-bold ${side === sd ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{SIDE_LABEL[sd]}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-extrabold text-app-ink">Target repetisi (berhenti otomatis)</span>
+                    <span className="flex items-center gap-1">
+                      <button type="button" aria-label="Kurangi" onClick={() => setTargetReps((n) => Math.max(1, n - 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">−</button>
+                      <span className="w-8 text-center text-base font-extrabold text-app-ink">{targetReps}</span>
+                      <button type="button" aria-label="Tambah" onClick={() => setTargetReps((n) => Math.min(30, n + 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">+</button>
+                    </span>
                   </div>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-extrabold text-app-ink">Target repetisi (berhenti otomatis)</span>
-                <span className="flex items-center gap-1">
-                  <button type="button" aria-label="Kurangi" onClick={() => setTargetReps((n) => Math.max(1, n - 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">−</button>
-                  <span className="w-8 text-center text-base font-extrabold text-app-ink">{targetReps}</span>
-                  <button type="button" aria-label="Tambah" onClick={() => setTargetReps((n) => Math.min(30, n + 1))} className="h-11 w-11 rounded-[14px] border border-app-border bg-white text-lg font-extrabold">+</button>
-                </span>
-              </div>
-            </div>
-          )}
 
-          <div className="space-y-1.5 rounded-[24px] border border-app-border bg-white p-4">
-            <div className="text-sm font-extrabold text-app-ink">Arah kamera</div>
-            <div data-kchips="" className="grid grid-cols-3 gap-2">
-              {exViews.map((v) => (
-                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
-                  className={`h-11 rounded-[14px] border text-sm font-bold ${view === v ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{VIEW_LABEL[v]}</button>
-              ))}
-            </div>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-app-muted">
-              {GUIDE[kind].map((g) => <li key={g}>{g}</li>)}
-            </ul>
-          </div>
-
-          <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
-            <div className="text-sm font-extrabold text-app-ink">Pasien <span className="font-normal text-app-muted">(opsional, perlu untuk menyimpan)</span></div>
-            <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
-            {patient && (
-              <div className="space-y-1.5 pt-1">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-xs font-bold text-app-ink">Tinggi (cm)
-                    <input type="number" inputMode="decimal" min="40" max="250" step="0.1" value={size.h} onChange={(e) => setSize({ ...size, h: e.target.value })} onBlur={saveSize} placeholder="170" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
-                  </label>
-                  <label className="space-y-1 text-xs font-bold text-app-ink">Berat (kg)
-                    <input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={size.w} onChange={(e) => setSize({ ...size, w: e.target.value })} onBlur={saveSize} placeholder="65" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
-                  </label>
+              <div className="space-y-1.5 rounded-[24px] border border-app-border bg-white p-4">
+                <div className="text-sm font-extrabold text-app-ink">Arah kamera</div>
+                <div data-kchips="" className="grid grid-cols-3 gap-2">
+                  {exViews.map((v) => (
+                    <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+                      className={`h-11 rounded-[14px] border text-sm font-bold ${view === v ? 'border-app-accent bg-app-soft text-app-accent' : 'border-app-border bg-white text-app-muted'}`}>{VIEW_LABEL[v]}</button>
+                  ))}
                 </div>
-                <p className="text-xs text-app-muted">Siluet mengikuti usia, tinggi, dan berat pasien{bodyLabel(bodyModel(patient)) ? ` (${bodyLabel(bodyModel(patient))})` : ''}.</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-app-muted lg:space-y-2 lg:text-sm">
+                  {GUIDE[kind].map((g) => <li key={g}>{g}</li>)}
+                </ul>
               </div>
-            )}
-          </div>
-
-          {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-
-          <input ref={fileRef} type="file" accept={KINDS[kind].accept} className="hidden" onChange={onFile} />
-          <Button className="h-14 w-full rounded-2xl text-base font-extrabold" onClick={() => { setResult(null); setSaved(false); setStage('live'); }}><Camera className="mr-2 h-5 w-5" />Kamera langsung (disarankan)</Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.setAttribute('capture', 'environment'); fileRef.current.click(); }}><Video className="mr-2 h-5 w-5" />Rekam</Button>
-            <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.removeAttribute('capture'); fileRef.current.click(); }}><Upload className="mr-2 h-5 w-5" />Pilih berkas</Button>
-          </div>
-
-          {patient && history.length > 0 && (
-            <div className="rounded-[24px] border border-app-border bg-white p-4">
-              <div className="mb-1 text-sm font-extrabold text-app-ink">Riwayat {patient.full_name}</div>
-              <ul className="divide-y divide-app-border">
-                {history.map((h) => (
-                  <li key={h.id}>
-                    <button type="button" onClick={() => setOpenHist(h)} className="flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
-                      {h.thumb ? <img src={h.thumb} alt="" className="h-12 w-9 rounded-lg object-cover" /> : <span className="h-12 w-9 rounded-lg bg-app-soft" />}
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-app-ink">{histLabel(h)} · {VIEW_LABEL[h.view]}</span>
-                        <span className="block text-xs text-app-muted">{shortDate(h.created_at.slice(0, 10))}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
             </div>
-          )}
+
+            <div className="space-y-4">
+              <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
+                <div className="text-sm font-extrabold text-app-ink">Pasien <span className="font-normal text-app-muted">(opsional, perlu untuk menyimpan)</span></div>
+                <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
+                {patient && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-1 text-xs font-bold text-app-ink">Tinggi (cm)
+                        <input type="number" inputMode="decimal" min="40" max="250" step="0.1" value={size.h} onChange={(e) => setSize({ ...size, h: e.target.value })} onBlur={saveSize} placeholder="170" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
+                      </label>
+                      <label className="space-y-1 text-xs font-bold text-app-ink">Berat (kg)
+                        <input type="number" inputMode="decimal" min="3" max="300" step="0.1" value={size.w} onChange={(e) => setSize({ ...size, w: e.target.value })} onBlur={saveSize} placeholder="65" className="h-11 w-full rounded-[14px] border border-app-border bg-white px-3 text-base font-semibold" />
+                      </label>
+                    </div>
+                    <p className="text-xs text-app-muted">Siluet mengikuti usia, tinggi, dan berat pasien{bodyLabel(bodyModel(patient)) ? ` (${bodyLabel(bodyModel(patient))})` : ''}.</p>
+                  </div>
+                )}
+              </div>
+
+              {error && <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+
+              <input ref={fileRef} type="file" accept={KINDS[kind].accept} className="hidden" onChange={onFile} />
+              <Button className="h-14 w-full rounded-2xl text-base font-extrabold" onClick={() => { setResult(null); setSaved(false); setStage('live'); }}><Camera className="mr-2 h-5 w-5" />Kamera langsung (disarankan)</Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.setAttribute('capture', 'environment'); fileRef.current.click(); }}><Video className="mr-2 h-5 w-5" />Rekam</Button>
+                <Button variant="outline" className="h-14 rounded-2xl text-base font-extrabold" onClick={() => { fileRef.current.removeAttribute('capture'); fileRef.current.click(); }}><Upload className="mr-2 h-5 w-5" />Pilih berkas</Button>
+              </div>
+
+              {patient && history.length > 0 && (
+                <div className="rounded-[24px] border border-app-border bg-white p-4">
+                  <div className="mb-1 text-sm font-extrabold text-app-ink">Riwayat {patient.full_name}</div>
+                  <ul className="divide-y divide-app-border">
+                    {history.map((h) => (
+                      <li key={h.id}>
+                        <button type="button" onClick={() => setOpenHist(h)} className="flex min-h-[52px] w-full items-center gap-3 py-2 text-left">
+                          {h.thumb ? <img src={h.thumb} alt="" className="h-12 w-9 rounded-lg object-cover" /> : <span className="h-12 w-9 rounded-lg bg-app-soft" />}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-bold text-app-ink">{histLabel(h)} · {VIEW_LABEL[h.view]}</span>
+                            <span className="block text-xs text-app-muted">{shortDate(h.created_at.slice(0, 10))}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
         </>
       )}
 
+      {/* HP dan tablet: video, hasil, lalu tombol simpan. Desktop: video dan tombol di kiri, hasil di kanan. */}
       {stage !== 'setup' && (
-        <>
-          {media}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] lg:items-start lg:gap-5">
+          <div className="contents lg:block lg:space-y-4">
+            {media}
+            {stage === 'result' && result && (
+              <div className="order-3 space-y-4">
+                {!patient && (
+                  <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
+                    <div className="text-sm font-extrabold text-app-ink">Simpan ke pasien</div>
+                    <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
+                  </div>
+                )}
+                {download && (
+                  <a href={mediaUrl} download={download.name} className="flex h-12 items-center justify-center rounded-2xl border border-app-border bg-white text-sm font-extrabold text-app-accent"><Download className="mr-2 h-4 w-4" />Unduh video dengan overlay ({download.ext})</a>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={reset}><RotateCcw className="mr-2 h-4 w-4" />Analisis baru</Button>
+                  <Button className="h-12 rounded-2xl font-extrabold" disabled={!patient || saving || saved || result.metrics.length === 0} onClick={save}>
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{saved ? 'Tersimpan' : patient ? 'Simpan' : 'Pilih pasien'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
           {stage === 'working' && (
-            <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
+            <div className="order-2 space-y-2 rounded-[24px] border border-app-border bg-white p-4">
               <div className="flex items-center gap-2 text-sm font-extrabold text-app-ink"><Loader2 className="h-4 w-4 animate-spin text-app-accent" />Membaca gerakan…</div>
               {mediaType === 'video' && (
                 <>
@@ -393,26 +430,9 @@ const MovementAnalysisPage = () => {
             </div>
           )}
           {stage === 'result' && result && (
-            <>
-              <ResultView result={result} />
-              {!patient && (
-                <div className="space-y-2 rounded-[24px] border border-app-border bg-white p-4">
-                  <div className="text-sm font-extrabold text-app-ink">Simpan ke pasien</div>
-                  <PatientPicker clinicId={clinicId} value={patient} onChange={setPatient} />
-                </div>
-              )}
-              {download && (
-                <a href={mediaUrl} download={download.name} className="flex h-12 items-center justify-center rounded-2xl border border-app-border bg-white text-sm font-extrabold text-app-accent"><Download className="mr-2 h-4 w-4" />Unduh video dengan overlay ({download.ext})</a>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="h-12 rounded-2xl bg-white font-extrabold" onClick={reset}><RotateCcw className="mr-2 h-4 w-4" />Analisis baru</Button>
-                <Button className="h-12 rounded-2xl font-extrabold" disabled={!patient || saving || saved || result.metrics.length === 0} onClick={save}>
-                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{saved ? 'Tersimpan' : patient ? 'Simpan' : 'Pilih pasien'}
-                </Button>
-              </div>
-            </>
+            <div className="order-2 min-w-0"><ResultView result={result} /></div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

@@ -52,15 +52,15 @@ const StatCard = ({
         )}>
           {label}
         </span>
-        <div className={cn("w-8 h-8 shrink-0 rounded-app flex items-center justify-center", iconBox)}>
-          <Icon className={cn("w-4 h-4", iconColor)} />
+        <div className={cn("w-10 h-10 shrink-0 rounded-app flex items-center justify-center", iconBox)}>
+          <Icon className={cn("w-5 h-5", iconColor)} />
         </div>
       </div>
       <div className="mt-3 flex-1">
         <p className={cn("text-3xl font-bold leading-none tabular-nums", valueColor || (danger ? "text-rose-700" : "text-slate-900"))}>
           {value}
         </p>
-        <p className={cn("text-xs mt-1.5 leading-snug", danger ? "text-rose-500" : "text-slate-500")}>{sub}</p>
+        <p className={cn("text-[13px] mt-1.5 leading-snug", danger ? "text-rose-500" : "text-slate-500")}>{sub}</p>
       </div>
       {progress !== undefined && (
         <div className={cn("mt-3 h-1.5 w-full rounded-full overflow-hidden", barTrack)}>

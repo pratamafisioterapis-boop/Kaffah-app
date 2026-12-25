@@ -42,11 +42,11 @@ const PortalInboxCard = ({ therapistId }) => {
           <h3 className="text-[17px] font-extrabold text-app-ink">Pesan pasien</h3>
           <p className="text-sm text-slate-500">{total === 0 ? 'Tidak ada yang baru.' : 'Ketuk untuk membalas.'}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${counts.messages ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
-          <MessageCircle className="h-4 w-4" /> {counts.messages}
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold lg:gap-2 lg:px-4 lg:py-2 lg:text-base ${counts.messages ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
+          <MessageCircle className="h-4 w-4 lg:h-5 lg:w-5" /> {counts.messages}
         </span>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${counts.feedback ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
-          <ClipboardList className="h-4 w-4" /> {counts.feedback}
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold lg:gap-2 lg:px-4 lg:py-2 lg:text-base ${counts.feedback ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'}`}>
+          <ClipboardList className="h-4 w-4 lg:h-5 lg:w-5" /> {counts.feedback}
         </span>
         <ChevronRight className="h-5 w-5 text-slate-400" />
       </div>
