@@ -22,6 +22,8 @@ t('keluhan: dua lama berbeda dibiarkan utuh', () => {
 });
 t('keluhan: catatan bebas dan catatan kosong', () => {
   assert.equal(bacaKeluhan('**Skala Nyeri (NRS):** 5/10.\n\nNyeri lutut setelah jatuh').utama, 'Nyeri lutut setelah jatuh.');
+  assert.equal(bacaKeluhan('Px mengeluhkan nyeri pada bahu').utama, 'Nyeri pada bahu.');
+  assert.match(bacaKeluhan('Pasien datang dengan keluhan , terutama saat naik tangga.').utama, /^Pasien datang/);
   assert.equal(bacaKeluhan('**Skala Nyeri (NRS):** 5/10.'), null);
 });
 t('riwayat kesehatan: yang disangkal, milik keluarga, atau belum diisi tidak ikut', () => {
@@ -42,6 +44,11 @@ t('ringkasan: nyeri dan pemeriksaan dari awal ke terakhir', () => {
   assert.equal(r.pemeriksaan[0].awal, '95°, nyeri');
   assert.equal(r.pemeriksaan[0].arah.arah, 'baik');
   assert.deepEqual(tandaSingkat(r).map((x) => x.teks), ['Nyeri 7 → 4', 'Fleksi lutut kanan 95°, nyeri → 110°, nyeri']);
+});
+t('tanda vital dan sisa singkatan bukan pemeriksaan', () => {
+  const r = ringkasPasien([soap('2026-12-22', null, 100, { objective: '- SpO2 : 98\n- D : 0' })], '2026-12-25');
+  assert.deepEqual(r.pemeriksaan, []);
+  assert.deepEqual(tandaSingkat(r), []);
 });
 t('nyeri yang tidak turun ditandai', () => {
   const r = ringkasPasien([soap('2026-12-22', 6, 100), soap('2026-12-18', 6, 100), soap('2026-12-15', 6, 100), soap('2026-12-12', 6, 100)], '2026-12-25');

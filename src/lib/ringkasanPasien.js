@@ -23,7 +23,7 @@ export const seriSekarang = (records) => {
 
 // ── Keluhan ──
 const BARIS_LAIN = /^\s*(?:\*\*)?(?:skala nyeri|skrining red flag|red flag|lokasi nyeri|update perkembangan|catatan terapis)\b/i;
-const PEMBUKA = /^(?:\*\*)?(?:keluhan utama\s*:\s*(?:\*\*)?\s*)?(?:pasien (?:datang dengan keluhan(?: utama)?|mengeluhkan|mengeluh)\s+)?/i;
+const PEMBUKA = /^(?:\*\*)?(?:keluhan utama\s*:\s*(?:\*\*)?\s*)?(?:(?:pasien|px)\.? (?:datang dengan keluhan(?: utama)?|mengeluhkan|mengeluh|merasakan)\s+|mengeluhkan\s+)?/i;
 const SEJAK = /,?\s*(?:dan )?(?:yang )?dirasakan sejak (\d+ (?:hari|minggu|bulan|tahun)) yang lalu/gi;
 const DAMPAK = /kesulitan (?:saat|ketika)|bertambah (?:saat|ketika)|berkurang (?:saat|ketika)/i;
 const isiKeluhan = (subjective) => kalimat(String(subjective || '').split('\n').filter((b) => !BARIS_LAIN.test(b)).join('\n').replace(/(keluhan utama:(?:\*\*)?)\s*\n/gi, '$1 '));
@@ -37,7 +37,9 @@ export const bacaKeluhan = (subjective) => {
   const lama = [...new Set([...semua[i].matchAll(SEJAK)].map((m) => m[1].toLowerCase()))];
   // Dua keluhan dengan lama yang berbeda: kalimatnya dibiarkan utuh.
   const teks = lama.length === 1 ? semua[i].replace(SEJAK, '') : semua[i];
-  const utama = titik(besar(teks.replace(PEMBUKA, '').trim() || teks));
+  const inti = teks.replace(PEMBUKA, '').trim();
+  // Bagian tubuhnya belum diisi ("keluhan , terutama saat ..."): tampilkan kalimat aslinya.
+  const utama = titik(besar(!inti || /^(?:,|terutama\b)/i.test(inti) ? teks : inti));
   return { utama, rinci: semua.filter((k, j) => j !== i && DAMPAK.test(k)).slice(0, 2).map((k) => titik(besar(k.replace(/^pasien (?:merasa |merasakan )?/i, '')))), sejak: lama.length === 1 ? lama[0] : '' };
 };
 const PERKEMBANGAN = /(?:^|\n)Update Perkembangan:\s*([^\n]+)/i;
@@ -91,6 +93,8 @@ const KUALITATIF = {
   swelling: ['Bengkak', { berkurang: 'baik', tetap: 'tetap', bertambah: 'buruk' }],
   neuro: ['Kesemutan / baal', { berkurang: 'baik', tetap: 'tetap', bertambah: 'buruk' }],
 };
+// Tanda vital punya baris sendiri; satu huruf adalah sisa singkatan, bukan nama pemeriksaan.
+const BUKAN_PEMERIKSAAN = /^(?:\S{1,2}$|spo|hr\b|rr\b|td\b|nadi|suhu|tekanan darah|respira)/i;
 const TEKS_ARAH = { baik: 'Membaik', tetap: 'Tetap', buruk: 'Memburuk' };
 
 /** Baris pemeriksaan: [{ key, label, awal, kini, arah: { arah, teks } | null, masalah }], yang masih bermasalah dulu. */
@@ -98,11 +102,11 @@ export const susunPemeriksaan = (seri) => {
   const { temuan, kualitatif } = keadaanLalu(seri);
   const pertama = new Map();
   [...seri].reverse().forEach((r) => bacaTemuan(r.objective).forEach((t) => { if (!pertama.has(t.key)) pertama.set(t.key, { t, r }); }));
-  const angka = temuan.map((t) => {
+  const angka = temuan.filter((t) => !BUKAN_PEMERIKSAAN.test(t.label)).map((t) => {
     const a = pertama.get(t.key);
     const lama = a && a.r.created_at !== t.tanggal ? a.t : null;
     const kini = ringkasTemuan(t);
-    return { key: t.key, label: t.label.replace(/^MMT\b/, 'Kekuatan otot'), awal: lama ? ringkasTemuan(lama) : '', kini, arah: lama ? nilaiPerubahan(t, lama) : null, masalah: masihBermasalah(t), derajat: t.unit === 'derajat', tanggal: t.tanggal, usang: t.usang };
+    return { key: t.key, label: t.label.replace(/^MMT\b/, 'Kekuatan otot'), awal: lama ? ringkasTemuan(lama) : '', kini, arah: lama ? nilaiPerubahan(t, lama) : null, masalah: masihBermasalah(t), derajat: t.unit === 'derajat', polos: t.jenis === 'angka' && !t.unit && !t.skala5, tanggal: t.tanggal, usang: t.usang };
   });
   const kata = Object.entries(KUALITATIF).filter(([k]) => kualitatif[k]?.ada || kualitatif[k]?.lalu).map(([k, [label, arah]]) => {
     const q = kualitatif[k];
@@ -153,10 +157,10 @@ export const tandaSingkat = (r) => {
   const n = r.nyeri;
   if (n) {
     if (n.macet) out.push({ teks: `Nyeri belum turun, ${n.kini}/10`, arah: 'buruk' });
-    else if (n.deret.length > 1) out.push({ teks: n.awal === n.kini ? `Nyeri tetap ${n.kini}/10` : `Nyeri ${n.awal} → ${n.kini}`, arah: n.kini < n.awal ? 'baik' : n.kini > n.awal ? 'buruk' : 'tetap' });
+    else if (n.deret.length > 1) out.push({ teks: n.awal === n.kini ? `Nyeri tetap ${n.kini}/10` : `Nyeri ${n.awal} → ${n.kini}`, arah: n.kini < n.awal || !n.kini ? 'baik' : n.kini > n.awal ? 'buruk' : 'tetap' });
     else out.push({ teks: `Nyeri ${n.kini}/10`, arah: 'tetap' });
   }
-  const t = r.pemeriksaan.find((p) => p.derajat && p.masalah) || r.pemeriksaan.find((p) => p.masalah);
+  const t = r.pemeriksaan.find((p) => p.derajat && p.masalah) || r.pemeriksaan.find((p) => p.masalah && !p.polos);
   if (t) out.push({ teks: t.singkat || `${t.label} ${t.awal && t.awal !== t.kini ? `${t.awal} → ` : ''}${t.kini}`, arah: t.arah?.arah || 'tetap' });
   return out;
 };
