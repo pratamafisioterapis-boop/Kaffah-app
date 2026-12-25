@@ -131,6 +131,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Tampil di portal (`portal_get_progress`: `vas_after`, `after`), PDF pasien, riwayat SOAP, dan Audit (penanda "Setelah terapi kosong" mulai besoknya).
 - Uji: `node scripts/test-setelah-terapi.mjs`.
 
+## Isian wajib SOAP
+
+- Latihan: minimal satu, atau `plan_data.tanpa_latihan` (alasan, `TanpaLatihan.jsx`). Alasan tidak ikut tersalin ke sesi berikutnya (`planSalinan`). Aturan di `kurangPlan` (`src/lib/planSoap.js`).
+- Skrining red flag: wajib untuk pasien baru dan keluhan baru, tidak untuk sesi lanjutan (`src/lib/redFlag.js`).
+- SOAP lama yang diedit tidak ditagih untuk isian yang memang sudah kosong.
+- TTV satu catatan per kunjungan (`recap_vital_signs`), diisi admin atau terapis, siapa pun yang duluan. Tensi, nadi, SpO2 wajib. Di hari kunjungan dibetulkan lewat `koreksi_ttv` (nilai lama di kolom `koreksi`, baris Vital Sign di SOAP ikut berubah), sesudahnya lewat `vitals_edit`. Di klinik `ttv_required`, template Objective tidak menanyakan tensi, nadi, dan SpO2 lagi (`templateTanpaVital`).
+
 ## Rekam anamnesis di SOAP
 
 - Layar `AnamnesisRecorder.jsx`, perekam `useSpeechTranscript.js`, penyusun cerita `src/lib/anamnesisStory.js`. Tanpa AI dan tanpa jaringan selain pengenalan suara browser.

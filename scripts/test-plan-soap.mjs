@@ -1,11 +1,12 @@
 // Uji aturan isian Plan (src/lib/planSoap.js). Contoh dosisnya bentuk yang benar-benar dipakai di SOAP.
 // Jalankan: node scripts/test-plan-soap.mjs
 import assert from 'node:assert/strict';
-import { buangTargetKosong, durasiKetuk, durasiSah, kurangPlan, rapikanDurasi, saranTampil, tanpaDurasi } from '../src/lib/planSoap.js';
+import { ALASAN_TANPA_LATIHAN, alasanSah, durasiKetuk, durasiSah, kurangPlan, planSalinan, rapikanDurasi, rapikanPlan, saranTampil, tanpaDurasi } from '../src/lib/planSoap.js';
 import { suggestGoals } from '../src/lib/goalSuggestions.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
+const ex = { KN01: true };
 const target = [{ id: 'g1', text: 'Naik tangga tanpa nyeri', progress: 0 }];
 
 t('durasi yang dipakai terapis dikenali', () => {
@@ -18,16 +19,16 @@ t('tombol ketuk hanya untuk durasi polos', () => {
 });
 t('angka saja menjadi menit, teks lain dibiarkan', () => assert.deepEqual(['12', ' 2x15 menit ', '2000 shot', ''].map(rapikanDurasi), ['12 menit', '2x15 menit', '2000 shot', '']));
 t('SOAP baru: durasi tiap modalitas dan target wajib', () => {
-  assert.deepEqual(kurangPlan(null).map((k) => k.id), ['target']);
-  assert.deepEqual(kurangPlan({ epa: ['TENS'], dose: {}, goals: target }), [{ id: 'durasi', teks: 'durasi TENS' }]);
-  assert.equal(kurangPlan({ epa: ['TENS', 'IR', 'US'], dose: { US: '5 menit' }, goals: target })[0].teks, 'durasi 2 modalitas');
-  assert.deepEqual(kurangPlan({ epa: ['TENS'], dose: { TENS: '15 menit' }, goals: target }), []);
+  assert.deepEqual(kurangPlan(null).map((k) => k.id), ['latihan', 'target']);
+  assert.deepEqual(kurangPlan({ epa: ['TENS'], dose: {}, exercises: ex, goals: target }), [{ id: 'durasi', teks: 'durasi TENS' }]);
+  assert.equal(kurangPlan({ epa: ['TENS', 'IR', 'US'], dose: { US: '5 menit' }, exercises: ex, goals: target })[0].teks, 'durasi 2 modalitas');
+  assert.deepEqual(kurangPlan({ epa: ['TENS'], dose: { TENS: '15 menit' }, exercises: ex, goals: target }), []);
 });
 t('manual therapy dan latihan tidak ditagih durasinya', () => assert.deepEqual(kurangPlan({ manual: ['Myofascial release'], exercises: { KN01: true }, goals: target }), []));
 t('target yang kosong atau asal belum dihitung', () => {
-  ['', '  ', '-', 'ok', '100'].forEach((text) => assert.equal(kurangPlan({ goals: [{ id: 'a', text }] }).length, 1, text));
-  assert.equal(buangTargetKosong({ epa: [], goals: [...target, { id: 'b', text: ' ' }] }).goals.length, 1);
-  assert.equal(buangTargetKosong(null), null);
+  ['', '  ', '-', 'ok', '100'].forEach((text) => assert.equal(kurangPlan({ exercises: ex, goals: [{ id: 'a', text }] }).length, 1, text));
+  assert.equal(rapikanPlan({ epa: [], goals: [...target, { id: 'b', text: ' ' }] }).goals.length, 1);
+  assert.equal(rapikanPlan(null), null);
 });
 t('edit SOAP lama: yang sudah kosong tidak ditagih, yang baru dihapus atau ditambah ditagih', () => {
   const lama = { epa: ['TENS'], dose: {} };
@@ -35,6 +36,21 @@ t('edit SOAP lama: yang sudah kosong tidak ditagih, yang baru dihapus atau ditam
   assert.deepEqual(kurangPlan({ epa: ['TENS', 'IR'], dose: {} }, lama).map((k) => k.teks), ['durasi IR']);
   assert.deepEqual(kurangPlan({ epa: [] }, { epa: [], goals: target }).map((k) => k.id), ['target']);
   assert.deepEqual(kurangPlan(null, null), []);
+});
+t('latihan wajib, atau alasan belum diberi latihan', () => {
+  assert.deepEqual(kurangPlan({ exercises: { KN01: false }, goals: target }).map((k) => k.id), ['latihan']);
+  ALASAN_TANPA_LATIHAN.forEach((a) => assert.deepEqual(kurangPlan({ tanpa_latihan: a, goals: target }), [], a));
+  ['', ' ', '-', 'ya', '...'].forEach((a) => assert.ok(!alasanSah(a), a));
+  const lama = { goals: target };
+  assert.deepEqual(kurangPlan(lama, lama), []); // SOAP lama tanpa latihan tidak ditagih
+  assert.deepEqual(kurangPlan({ goals: target }, { exercises: ex, goals: target }).map((k) => k.id), ['latihan']);
+});
+t('alasan tidak terbawa ke sesi berikutnya, dan hilang begitu ada latihan', () => {
+  const pd = { epa: ['TENS'], dose: { TENS: '15 menit' }, exercises: {}, tanpa_latihan: 'Nyeri masih berat' };
+  assert.equal('tanpa_latihan' in planSalinan(pd), false);
+  assert.equal(rapikanPlan({ ...pd, exercises: ex }).tanpa_latihan, undefined);
+  assert.equal(rapikanPlan({ ...pd, tanpa_latihan: ' - ' }).tanpa_latihan, undefined);
+  assert.equal(rapikanPlan(pd).tanpa_latihan, 'Nyeri masih berat');
 });
 t('dua diagnosa: saran bergantian, tanpa dobel', () => {
   const a = { epa: ['TENS', 'US', 'IR', 'ESWT'] }, b = { epa: ['IR', 'TENS', 'Cold pack', 'Hot pack'] };

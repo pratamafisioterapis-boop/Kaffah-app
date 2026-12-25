@@ -1,5 +1,4 @@
 import { supabase } from '@/lib/customSupabaseClient';
-import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 export const EMPTY_VITALS = {
   systolic: '', diastolic: '', pulse: '', spo2: '',
@@ -64,34 +63,31 @@ function validateVitalRanges(v) {
 }
 
 // Mengembalikan pesan kesalahan, atau null bila isian valid.
-// Tekanan darah boleh kosong khusus klinik Kaffah Physiotherapy.
-export const isBpRequired = (clinicId) => clinicId !== KAFFAH_CLINIC_ID;
-
-export function validateVitals(v, { clinicId } = {}) {
-  // Wajib: nadi dan SpO2 (+ tekanan darah di luar Kaffah). Sisanya opsional.
-  const bpRequired = isBpRequired(clinicId);
+export function validateVitals(v) {
+  // Wajib: tekanan darah, nadi, dan SpO2. Sisanya opsional.
   const hasSys = toNum(v?.systolic) !== null;
   const hasDia = toNum(v?.diastolic) !== null;
   const missing = [];
-  if (bpRequired && (!hasSys || !hasDia)) missing.push('tekanan darah (sistolik dan diastolik)');
+  if (!hasSys || !hasDia) missing.push('tekanan darah (sistolik dan diastolik)');
   if (toNum(v?.pulse) === null) missing.push('nadi');
   if (toNum(v?.spo2) === null) missing.push('SpO2');
   if (missing.length) return `Wajib diisi: ${missing.join(', ')}.`;
-  if (hasSys !== hasDia) return 'Tekanan darah harus diisi sistolik dan diastolik sekaligus, atau dikosongkan keduanya.';
   const rangeErr = validateVitalRanges(v);
   if (rangeErr) return rangeErr;
-  if (hasSys && toNum(v.systolic) <= toNum(v.diastolic)) return 'Sistolik harus lebih besar dari diastolik.';
+  if (toNum(v.systolic) <= toNum(v.diastolic)) return 'Sistolik harus lebih besar dari diastolik.';
   return null;
 }
 
-// TTV sekali diisi terkunci: hanya INSERT (RLS menolak UPDATE/DELETE langsung).
-// Perubahan lewat pengajuan override 'vitals_edit' yang disetujui owner.
+// Satu catatan per kunjungan, dipakai bersama admin dan terapis (RLS menolak UPDATE/DELETE langsung).
+// Hari kunjungan: dibetulkan lewat betulkanTtv. Sesudahnya lewat pengajuan 'vitals_edit' yang disetujui owner.
 export async function insertRecapVitals(recapId, patientId, vitals, user) {
   const row = { recap_id: recapId, patient_id: patientId || null, ...vitalsToRow(vitals) };
   if (user?.id) { row.recorded_by = user.id; row.recorded_by_name = user.name || user.email || null; }
   const { error } = await supabase.from('recap_vital_signs').insert(row);
   return { error };
 }
+
+export const betulkanTtv = (recapId, vitals) => supabase.rpc('koreksi_ttv', { p_recap_id: recapId, p_vitals: vitalsToRow(vitals) });
 
 export async function fetchPendingVitalsEdit(recapId) {
   if (!recapId) return null;

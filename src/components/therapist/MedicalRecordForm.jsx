@@ -11,6 +11,7 @@ import CekResep from '@/components/therapist/CekResep';
 import { perluDicek, tandaResep } from '@/lib/cekResep';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
+import RecapVitalsDialog from '@/components/shared/RecapVitalsDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { rankDiagnosisAktif } from '@/lib/diagnosisSearch';
 import { getTherapistPatients, createMedicalRecord, getMedicalRecords, updateMedicalRecord, getPatients, getPatientById, getTherapistSoapLockStatus, getPatientOnsetInfo, getDiagnosisOptions, getDiagnosisSubjectiveTemplates, getSubjectiveVariables, getIcfTitles, getEducationForDiagnoses, getPlanExercisesByIds, getPlanForDiagnoses } from '@/lib/api';
@@ -39,10 +40,11 @@ import { useSaranPlan } from '@/hooks/useSaranPlan';
 import { terapkanSaran } from '@/lib/saranSesi';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
-import { buangTargetKosong, kurangPlan } from '@/lib/planSoap';
+import { kurangPlan, planSalinan, rapikanPlan } from '@/lib/planSoap';
+import { bacaRedFlag } from '@/lib/redFlag';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
-import { keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan } from '@/lib/temuanSoap';
+import { adaVital, keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan, templateTanpaVital } from '@/lib/temuanSoap';
 import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
 import { PROGRESS_LINE_RE, applyProgressLine, buildProgressLine, currentProgressVas, previousVas } from '@/components/therapist/ObjectiveProgressUpdate';
 import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
@@ -342,13 +344,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     return () => { cancelled = true; window.removeEventListener('medical-record-updated', muat); };
   }, [linkedRecapId]);
   const vitalsLine = formatVitalsLine(recapVitals);
-  const insertVitalsToObjective = () => {
-    if (!vitalsLine) return;
-    const line = `**Vital Sign:** ${vitalsLine}`;
-    setFormData((prev) => (prev.objective.includes(line)
-      ? prev
-      : { ...prev, objective: prev.objective.trim() ? `${line}\n${prev.objective}` : line }));
-  };
+  const [ttvBuka, setTtvBuka] = useState(false);
 
   useEffect(() => {
     getSubjectiveVariables().then(({ data }) => {
@@ -391,6 +387,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // "Sama + keluhan baru": keluhan lama diisi di layar Sesi lanjutan, template hanya untuk keluhan barunya.
   const tambahan = continuation === 'same' && jenis === 'tambah';
   const dxTemplate = tambahan ? diagnosis.filter((d) => !prevDiagnosis.includes(d)) : diagnosis;
+  const ttvWajib = !!linkedRecapId && ttvRequiredFor(sfSettings, recapInfo);
   const subjectiveTemplates = dxTemplate
     .map((d) => (templateCache[d]?.template ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiBagian(d, templateCache[d].template) } : null))
     .filter(Boolean);
@@ -399,7 +396,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean)
     .join('\n\n');
   const objectiveTemplates = dxTemplate
-    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri(isiBagian(d, templateCache[d].objective))) } : null))
+    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri((ttvWajib ? templateTanpaVital : String)(isiBagian(d, templateCache[d].objective)))) } : null))
     .filter((t) => t?.template);
 
   const latestGoals = latestRecord?.plan_data?.goals || null;
@@ -678,7 +675,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   };
 
   // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
-  const isiSimpan = () => ({ ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region });
+  const isiSimpan = () => ({
+    ...formData, plan_data: rapikanPlan(formData.plan_data),
+    // Tanda vital hari ini masuk sendiri ke Objective; barisnya di SOAP tersimpan mengikuti catatan TTV terbaru.
+    objective: vitalsLine && (!recordId || adaVital(formData.objective)) ? pasangVital(formData.objective, vitalsLine) : formData.objective,
+    diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region });
 
   // Tipe layanan diturunkan dari parent diagnosa (sama seperti form rekap admin);
   // tanpa ini rekap yang diagnosanya diisi terapis lewat SOAP tidak punya tipe layanan.
@@ -871,6 +872,14 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         toast({ variant: "destructive", title: "NPRS wajib diisi", description: "Pilih angka nyeri hari ini di Subjective." });
         setTimeout(() => document.getElementById('soap-sec-subjective')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
       }
+      return;
+    }
+
+    if (redKurang) {
+      setTandaiPlan(true);
+      setOpenSec((prev) => ({ ...prev, subjective: true }));
+      toast({ variant: "destructive", title: "Skrining red flag belum diisi", description: "Pilih di Subjective." });
+      setTimeout(() => document.getElementById('red-flag')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
       return;
     }
 
@@ -1157,7 +1166,7 @@ if (isCreate) {
     setNyeriSalinan(previousVas(record.objective) ?? nrsFromSubjective(record.subjective));
     setTemplateBase(ringkasBaru ? {} : { subjective: copiedSubjective, objective: copiedObjective });
     const recordPlan = record.plan_data || (record.plan ? { notes: record.plan } : null);
-    const copiedPlan = home ? withHomeProgram(recordPlan, home) : recordPlan;
+    const copiedPlan = planSalinan(home ? withHomeProgram(recordPlan, home) : recordPlan);
     setPlanDasar(copiedPlan);
     setIsiLanjutan(ISI_KOSONG);
     setTitikDiubah(!!todayMap?.titik?.length);
@@ -1170,7 +1179,7 @@ if (isCreate) {
       subjective: ringkasBaru ? tulisLokasi('', painMap?.titik || []) : copiedSubjective,
       objective: ringkasBaru ? pasangVital('', vitalsLineRef.current) : copiedObjective,
       assessment: record.assessment || '',
-      plan: home ? buildPlanText(copiedPlan, [], home.lib) : (record.plan || ''),
+      plan: home ? buildPlanText(copiedPlan, [], home.lib) : (record.plan || '').replace(/\n?Latihan: belum diberi \([^\n]*\)/, ''),
       plan_data: copiedPlan,
       pain_map: painMap,
       diagnosis_region: prev.diagnosis_region || record.diagnosis_region || null,
@@ -1368,7 +1377,11 @@ if (isCreate) {
   const kurangRingkas = ringkas ? kurangLanjutan({
     isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data,
   }) : [];
+  // Skrining red flag wajib untuk pasien baru dan keluhan baru. SOAP lama yang memang tanpa skrining tidak ditagih.
+  const redWajib = recordId ? !!bacaRedFlag(baselineRef.current?.subjective) : !isContinuing || tambahan;
+  const redKurang = redWajib && !bacaRedFlag(formData.subjective);
   if (ringkas && tambahan) {
+    if (redKurang) kurangRingkas.push({ id: 'soap-sec-subjective', teks: 'skrining red flag' });
     if (dxTemplate.length === 0) kurangRingkas.unshift({ id: 'soap-diagnosa', teks: 'diagnosa keluhan baru' });
     if (!applyProgressNote(tulisLokasi(formData.subjective, []), '').trim()) kurangRingkas.push({ id: 'soap-sec-subjective', teks: 'Subjective keluhan baru' });
   }
@@ -1479,6 +1492,8 @@ if (isCreate) {
     clearSoapDraft(draftKey);
     setPendingDraft(null);
   };
+  // TTV satu catatan bersama admin; di hari kunjungan bisa diisi atau dibetulkan dari sini.
+  const ttvBisa = !!linkedRecapId && !!recapInfo && String(recapInfo.recap_date || '').slice(0, 10) === todayWita() && (ttvWajib || !!recapVitals);
   const askContinuation = !recordId && !!latestRecord && prevDiagnosisLabels.length > 0;
 
   const patientOptions = patients.map(p => ({
@@ -1615,9 +1630,6 @@ if (isCreate) {
                 {recapInfo?.soap_completed_at && !sfLocked && (
                   <p className="text-emerald-700 font-medium">SOAP sudah tercatat selesai ({format(new Date(recapInfo.soap_completed_at), 'HH:mm')}).</p>
                 )}
-                {ttvRequiredFor(sfSettings, recapInfo) && linkedRecapId && !recapVitals && !sfLocked && (
-                  <p className="text-amber-700 font-medium">TTV belum diisi. SOAP selesai setelah TTV diisi.</p>
-                )}
                 {sfLocked && (
                   <p className="text-amber-700 font-medium">Invoice sudah terbit. Perubahan dicatat sebagai revisi.</p>
                 )}
@@ -1690,6 +1702,7 @@ if (isCreate) {
                 nyeriSesudah={[rangkaian[0]?.setelah].flat()[0]?.nyeri ?? null}
                 nyeriWajib={nrsRequired || nprsRule.required}
                 vitalsLine={vitalsLine}
+                onTtv={ttvBisa ? () => setTtvBuka(true) : null}
                 sesiKe={rangkaian.length < 20 ? rangkaian.length + 1 : null}
                 badan={painBody}
                 titik={painMarks}
@@ -1848,21 +1861,15 @@ if (isCreate) {
               </div>
             )}
 
-            {vitalsLine && !ringkas && (
+            {(vitalsLine || ttvWajib) && !ringkas && (
               <div className={`${isPWA ? 'px-4 py-3' : 'px-4 py-3 sm:px-6 sm:py-4'} border-b bg-cyan-50/50 flex flex-wrap items-start gap-x-3 gap-y-2`}>
                 <Activity className="w-4 h-4 text-cyan-700 mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1 basis-[70%]">
                   <p className="text-xs font-semibold uppercase tracking-wider text-cyan-800">Tanda Vital</p>
-                  <p className="text-sm text-slate-800 break-words">{vitalsLine}</p>
+                  <p className="text-sm text-slate-800 break-words">{vitalsLine || 'Belum diisi. SOAP selesai setelah TTV diisi.'}</p>
                   {recapVitals?.notes && <p className="text-xs text-slate-500 mt-0.5">{recapVitals.notes}</p>}
                 </div>
-                <button
-                  type="button"
-                  onClick={insertVitalsToObjective}
-                  className="h-9 w-full shrink-0 rounded-full border border-cyan-200 bg-white px-3 text-xs font-semibold text-cyan-700 hover:bg-cyan-50 sm:h-auto sm:w-auto sm:py-1"
-                >
-                  Sisipkan ke Objective
-                </button>
+                {ttvBisa && <Button type="button" variant="outline" className="h-11 shrink-0" onClick={() => setTtvBuka(true)}>{vitalsLine ? 'Betulkan' : 'Isi TTV'}</Button>}
               </div>
             )}
 
@@ -2043,11 +2050,13 @@ if (isCreate) {
                       onApply={(text) => applyStory(text, mergeAnamnesis)}
                     />
                   )}
-                  {field.key === 'subjective' && !isContinuing && (
+                  {field.key === 'subjective' && (!isContinuing || tambahan) && (
                     <SubjectiveQuickFields
+                      redWajib={redWajib}
+                      tandai={tandaiPlan}
                       subjective={formData.subjective}
                       onChange={(subjective) => setFormData((prev) => ({ ...prev, subjective }))}
-                      showPain={!postopSelected}
+                      showPain={!postopSelected && !tambahan}
                       pain={bacaNyeri(formData)}
                       onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
                     />
@@ -2161,6 +2170,7 @@ if (isCreate) {
                   if (ringkas) kurang.splice(0, kurang.length, ...kurang.filter((k) => !['Subjective', 'Objective', 'Plan'].includes(k)), ...kurangRingkas.map((k) => k.teks));
                   else if (nrsMissing) kurang.unshift('NRS hari ini');
                   else if (nprsRule.missing) kurang.push('Nyeri hari ini');
+                  if (!ringkas && redKurang) kurang.push('skrining red flag');
                   if (!ringkas && terisi(formData, 'plan')) kurang.push(...sisaPlan.map((k) => k.teks));
                   if (!kurang.length) return 'Semua lengkap';
                   const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', 'Area otot yang nyeri': 'Area', 'Tulang yang patah': 'Tulang', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
@@ -2219,6 +2229,15 @@ if (isCreate) {
         </DialogContent>
       </Dialog>
 
+      {ttvBuka && (
+        <RecapVitalsDialog
+          open
+          onOpenChange={setTtvBuka}
+          recap={{ ...recapInfo, id: linkedRecapId, patient_id: formData.patient_id }}
+          existing={recapVitals}
+          onDone={() => window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: formData.patient_id } }))}
+        />
+      )}
       {cekResep && <CekResep ids={cekResep} planData={formData.plan_data} onBatal={() => setCekResep(null)} onSelesai={selesaiCekResep} />}
       <DialogAlasan
         temuan={tanyaCek}
