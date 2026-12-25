@@ -189,6 +189,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Aturan murni di `src/lib/planSoap.js`, tampilan `PlanChecklist.jsx` + `PlanDaftar.jsx` (gaya `sd-*` yang sama dengan S dan O). Berlaku di semua klinik.
 - Wajib sebelum simpan: durasi setiap modalitas dan minimal satu target terapi (`kurangPlan`). Durasi manual therapy dan latihan tidak wajib. SOAP lama yang diedit tidak ditagih untuk yang memang sudah kosong.
 - Target tersimpan di `plan_data.goals`, tidak ikut di teks Plan. Tampil juga di klinik yang belum memakai aplikasi pasien, jadi jangan disembunyikan lagi lewat pengaturan portal.
+- Saran target (`src/lib/goalSuggestions.js`): target khas diagnosa dari `src/lib/targetDiagnosa.js` paling atas, lalu target dari temuan S/O. Diagnosa baru wajib dimasukkan ke salah satu kelompok di sana. Isi klinisnya diperiksa pemilik; pasca operasi mengikuti minggu sejak operasi, dan geraknya tidak pernah melewati batas dokter bedah.
+- Yang ditulis tidak ada, sudah normal, atau hanya hasil tes ligamen tidak boleh menjadi target. Uji: `node scripts/test-target-diagnosa.mjs`.
 - Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Mengubah tindakan membatalkan konfirmasinya.
 - Latihan pasca operasi (`PostopSession.jsx`) dan home program memakai `PlanChecklist` tanpa modalitas dan target.
 - Uji: `node scripts/test-plan-soap.mjs`.

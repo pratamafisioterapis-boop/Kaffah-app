@@ -81,6 +81,7 @@ import { fetchNprsRequiredDiagnosisIds, checkNprs } from '@/lib/nprsRule';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
+import { weeksSince } from '@/lib/postop';
 import { id } from 'date-fns/locale';
 
 // daily_recaps.diagnosis bisa berupa array, string JSON, atau string tunggal.
@@ -479,14 +480,18 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     setPostopMeasure({ values, defs });
     setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
   };
+  const tanggalOperasi = postopEp.episode?.surgery_date || postopEp.draft.surgery_date || null;
   const goalSuggestions = useMemo(
     // Sesi lanjutan: S dan O hanya berisi perubahan, jadi temuan kunjungan lalu ikut dibaca untuk saran target.
     () => suggestGoals({
-      subjective: [formData.subjective, continuation === 'same' ? latestRecord?.subjective : ''].filter(Boolean).join('\n'),
-      objective: [formData.objective, continuation === 'same' ? latestRecord?.objective : ''].filter(Boolean).join('\n'),
+      subjective: formData.subjective || '',
+      objective: formData.objective || '',
+      subjectiveLalu: (continuation === 'same' && latestRecord?.subjective) || '',
+      objectiveLalu: (continuation === 'same' && latestRecord?.objective) || '',
       diagnoses: labelsBagian,
+      mingguOperasi: postopSelected ? weeksSince(tanggalOperasi, String(recapInfo?.recap_date || '').slice(0, 10) || todayWita()) : null,
     }),
-    [formData.subjective, formData.objective, labelsBagian, continuation, latestRecord],
+    [formData.subjective, formData.objective, labelsBagian, continuation, latestRecord, postopSelected, tanggalOperasi, recapInfo?.recap_date],
   );
 
   // Judul resmi kode ICF dimuat dari database sesuai kode yang terdeteksi.
