@@ -235,8 +235,8 @@ Catatan: pesan yang diserahkan ke admin tidak otomatis ke Telegram tanpa saklar 
 
 ## Waiting list: peringatan slot kosong
 Tiap menit penyapu mencocokkan waiting list berstatus `waiting` dengan slot kosong (tanggal, rentang jam/label, jenis kelamin terapis). Slot baru yang cocok dikirim
-SEKALI ke Telegram owner beserta draf WA siap salin (tidak dikirim ke pasien); dicatat di `waiting_list_alerts` agar tidak berulang. Hanya aktif pukul 07.00-22.00 WITA.
-Admin lalu mengabari pasien dari halaman Waiting List ("Kabari via WA").
+SEKALI ke grup Telegram Waiting List dengan format tetap (Pasien, Hari, Jam, Terapis, WA berupa link wa.me, catatan satu baris bila ada, daftar slot kosong); dicatat di `waiting_list_alerts` agar tidak berulang. Bila AI tidak sempat mengabari pasien lewat WA, pesan menulis alasannya dan admin menghubungi lewat link WA. Hanya aktif pukul 07.00-22.00 WITA.
+Format notifikasi waiting list baru/diperbarui dibuat oleh trigger `notify_waiting_list_telegram` (migrasi `20261219130000_waiting_list_telegram_format.sql`).
 
 ### Aturan peringatan waiting list (diperbarui)
 - Pasien menyebut tanggal tertentu: peringatan bila ada slot cocok di tanggal itu.

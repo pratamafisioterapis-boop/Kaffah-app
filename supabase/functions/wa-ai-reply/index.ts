@@ -5063,15 +5063,6 @@ const WL_LABEL_RANGES: Record<string, [string, string]> = {
   pagi: ["09:00", "11:59"], siang: ["12:00", "14:59"], sore: ["15:00", "17:59"], malam: ["18:00", "21:00"],
 };
 
-function wlTimeText(it: any): string {
-  const f = it.time_from ? String(it.time_from).slice(0, 5) : null;
-  const t = it.time_to ? String(it.time_to).slice(0, 5) : null;
-  if (f && t) return `jam ${f}-${t}`;
-  if (f) return `di atas jam ${f}`;
-  if (t) return `sebelum jam ${t}`;
-  return it.time_label && it.time_label !== "bebas" ? it.time_label : "jam bebas";
-}
-
 const WL_GRACE_MS = 30 * 60e3;
 const WL_OFFER_GAP_MS = 6 * 3600e3;
 
@@ -5262,7 +5253,27 @@ async function waitingListScan(admin: Admin) {
       const dayText = (d: string) => d === today ? "hari ini"
         : d === dayPlus(1) ? "besok"
         : (() => { const [y, m, dd] = d.split("-").map(Number); return `hari ${HARI_ID[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]} ${dd}/${m}`; })();
-      const first = fresh[0];
+      const BULAN_SINGKAT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      // "Senin, 22 Des (besok)" untuk notifikasi waiting list (sama gayanya dengan notifikasi dari database).
+      const tglRingkas = (d: string) => {
+        const [y, m, dd] = d.split("-").map(Number);
+        const wd = HARI_ID[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()];
+        const tag = d === today ? " (hari ini)" : d === dayPlus(1) ? " (besok)" : "";
+        return `${wd}, ${dd} ${BULAN_SINGKAT[m - 1]}${tag}`;
+      };
+      const jamRingkas = (x: any): string => {
+        const f = x.time_from ? String(x.time_from).slice(0, 5) : null;
+        const t = x.time_to ? String(x.time_to).slice(0, 5) : null;
+        if (f && t) return `${f}-${t}`;
+        if (f) return `mulai ${f}`;
+        if (t) return `sampai ${t}`;
+        return x.time_label && x.time_label !== "bebas" ? x.time_label.charAt(0).toUpperCase() + x.time_label.slice(1) : "Bebas";
+      };
+      const terapisRingkas = (x: any): string => {
+        const nm = String((therapists.get(x.preferred_therapist_id) as any)?.name || "").split(/[ ,]/)[0];
+        if (x.preferred_therapist_id && nm) return nm;
+        return x.therapist_gender === "female" ? "Wanita" : x.therapist_gender === "male" ? "Pria" : "Bebas";
+      };
       const nama = String(it.patient_name || "").replace(/^ka\s+/i, "").trim();
       const namaValid = nama && !/pasien whatsapp|belum|\d{7,}|[()]/i.test(nama);
       const sapaan = !namaValid ? "Kak" : /^(ibu|bu|bapak|pak|mba|mbak|mas|kak)\b/i.test(nama) ? nama : `kak ${nama}`;
@@ -5291,21 +5302,26 @@ async function waitingListScan(admin: Admin) {
           console.error("[wa-ai-reply] tawaran waiting list via WA gagal", e);
         }
       }
-      const gen = it.therapist_gender === "female" ? "terapis wanita" : it.therapist_gender === "male" ? "terapis pria" : "terapis bebas";
-      const want = `${it.preferred_date ? dayText(String(it.preferred_date)) : "tanggal bebas"}, ${wlTimeText(it)}, ${gen}`;
+      // Format tetap (sama dengan notifikasi waiting list baru/diperbarui di migrasi notify_waiting_list_telegram):
+      // Pasien, Hari, Jam, Terapis, WA (link wa.me), lalu catatan satu baris bila ada, dan daftar slot kosong.
+      const waNo = normalizePhone(String(it.phone || ""));
+      const catatan = String(it.notes ?? "").replace(/\s+/g, " ").trim();
       const msg = [
-        "🔔 Slot kosong cocok untuk waiting list",
-        `👤 ${it.patient_name} (${it.phone}) · maunya: ${want}`,
-        ...(it.notes ? [`Catatan: ${String(it.notes).slice(0, 120)}`] : []),
+        "🔔 Slot kosong cocok (waiting list)",
+        `Pasien: ${it.patient_name}${need > 1 ? ` (${need} orang)` : ""}`,
+        `Hari: ${it.preferred_date ? tglRingkas(String(it.preferred_date)) : "Bebas"}`,
+        `Jam: ${jamRingkas(it)}`,
+        `Terapis: ${terapisRingkas(it)}`,
+        `WA: ${waNo ? `https://wa.me/${waNo}` : "-"}`,
+        ...(catatan ? [`Catatan: ${catatan.length > 100 ? `${catatan.slice(0, 100)}…` : catatan}`] : []),
         "",
-        "Slot kosong sekarang (batal/pindah = baru kosong):",
-        ...fresh.slice(0, 6).map((f) => `• ${dayText(f.date)} (${f.date}) · ${f.time} · ${shortTherapist(f.therapist)}${f.freed ? " · baru kosong (batal/pindah)" : ""}`),
+        "Slot kosong:",
+        ...fresh.slice(0, 6).map((f) => `• ${tglRingkas(f.date)} · ${f.time} · ${shortTherapist(f.therapist)}${f.freed ? " · baru kosong" : ""}`),
         ...(fresh.length > 6 ? [`…dan ${fresh.length - 6} slot lain`] : []),
         "",
-        ...(waStatus === "terkirim"
-          ? ["✅ AI sudah mengabari pasien lewat WhatsApp:", waText]
-          : [`Draf WA (BELUM dikirim ke pasien: ${waStatus}; kirim dari halaman Waiting List → "Kabari via WA"):`,
-            `${salam} ${sapaan}, kami ingin menginformasikan kalau ${offerLine(first)}, apakah berkenan kami jadwalkan? 🙏`]),
+        waStatus === "terkirim"
+          ? "✅ Sudah dikabari via WA oleh AI"
+          : `⚠️ Belum dikabari via WA (${waStatus}). Hubungi lewat link WA di atas.`,
       ].join("\n");
       try {
         // Peringatan slot kosong waiting list masuk ke grup Waiting List (bila sudah didaftarkan).
