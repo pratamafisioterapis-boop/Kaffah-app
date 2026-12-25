@@ -210,3 +210,10 @@ lalu dibaca AI. **Tidak ada pesan yang dikirim ke pasien oleh alur ini**; ia han
 - Pengaman: `PACKAGE_REMINDER_TEMPLATE_APPROVED` (kode) dan `wa_ai_settings.package_reminder_enabled` (default false, per klinik).
 - Hasil keputusan tercatat di `package_reminder_log`.
 - Generator antrean lama (`generate_smart_package_expiry`, tipe `package_expiry`) sudah dimatikan; versi asli di `supabase/rollbacks/`.
+
+## Template reschedule: klinik dan homecare
+
+Pesan reschedule memilih template dari `appointments.is_homecare`: `reschedule_appointment` (di klinik) atau
+`reschedule_appointment_homecare` (terapis datang). Klinik tanpa template homecare memakai template klinik. Dipilih di
+`handle_reschedule_whatsapp()` (migrasi `20261209170000`); `follow_up_type` antrean tetap `reschedule_appointment`.
+Teksnya diubah di Pengaturan WhatsApp, "Reschedule Klinik" dan "Reschedule Homecare".
