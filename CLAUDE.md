@@ -148,7 +148,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
 - Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
 - Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan. Ringkasannya hanya untuk owner: tab "Lama isi" di Pengajuan & Audit SOAP (Kaffah) atau menu Lama Pengisian SOAP (klinik lain) (`LamaPengisianSoap.jsx`, `src/lib/analisaLamaSoap.js`), memakai nilai tengah. Uji: `node scripts/test-lama-soap.mjs`.
-- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
+- Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri. Sarannya langsung tampil sebagai tombol; pilihan selain itu di tombol "… lain".
+
+## Isian Plan di SOAP
+
+- Aturan murni di `src/lib/planSoap.js`, tampilan `PlanChecklist.jsx` + `PlanDaftar.jsx` (gaya `sd-*` yang sama dengan S dan O). Berlaku di semua klinik.
+- Wajib sebelum simpan: durasi setiap modalitas dan minimal satu target terapi (`kurangPlan`). Durasi manual therapy dan latihan tidak wajib. SOAP lama yang diedit tidak ditagih untuk yang memang sudah kosong.
+- Target tersimpan di `plan_data.goals`, tidak ikut di teks Plan. Tampil juga di klinik yang belum memakai aplikasi pasien, jadi jangan disembunyikan lagi lewat pengaturan portal.
+- Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Mengubah tindakan membatalkan konfirmasinya.
+- Latihan pasca operasi (`PostopSession.jsx`) dan home program memakai `PlanChecklist` tanpa modalitas dan target.
+- Uji: `node scripts/test-plan-soap.mjs`.
 
 ## Pengecekan isi SOAP sebelum disimpan
 

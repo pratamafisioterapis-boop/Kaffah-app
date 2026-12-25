@@ -12,6 +12,9 @@ import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
 import { adalahLingkar, atrofiBelumDiukur, bacaTemuan, kunciTemuan, masihBermasalah, nilaiPerubahan, ringkasTemuan, tulisAngka, tulisTemuan, TUJUAN } from '@/lib/temuanSoap';
 import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLanjutan';
+import GoalTreatment from '@/components/therapist/GoalTreatment';
+import { BarisDurasi, Wajib } from '@/components/therapist/PlanDaftar';
+import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
 const TOMBOL = 'min-h-[44px] rounded-xl border px-2 text-sm font-semibold leading-tight transition-colors active:scale-[0.98] disabled:opacity-60';
@@ -25,8 +28,8 @@ const NADA = { better: HIJAU, same: ABU, worse: MERAH };
 const nadaNyeri = (n) => (n <= 3 ? HIJAU : n <= 6 ? 'border-amber-700 bg-amber-700 text-white' : MERAH);
 const tanggal = (v) => { try { return format(new Date(v), 'd MMM', { locale: localeId }); } catch { return ''; } };
 
-const Bagian = ({ id, judul, kanan, children }) => (
-  <section id={id} aria-label={judul} className="scroll-mt-20 space-y-2.5 bg-white px-4 py-4 sm:px-6">
+const Bagian = ({ id, judul, label = judul, kanan, children }) => (
+  <section id={id} aria-label={label} className="scroll-mt-20 space-y-2.5 bg-white px-4 py-4 sm:px-6">
     {judul && (
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-base font-bold text-slate-900">{judul}</h3>
@@ -210,10 +213,12 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
   badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planData, lib, planSiap, onPlan, onBukaPlan, onCerita, storageKey = null, disabled = false,
+  plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
+  const [tandaiDurasi, setTandaiDurasi] = useState(false);
+  const { toast } = useToast();
   const nyeri = currentProgressVas(objective);
   const jalan = useMemo(() => perjalananNyeri(riwayatNyeri, nyeri, !!sesiKe), [riwayatNyeri, nyeri, sesiKe]);
   const kualitatif = useMemo(() => bacaKualitatif(objective), [objective]);
@@ -243,6 +248,15 @@ const SesiLanjutan = ({
   const tindakan = useMemo(() => daftarTindakan(planDasar, planData, lib), [planDasar, planData, lib]);
   const planOk = !!plan && isi.planOk === plan;
   const planBerubah = tindakan.some((t) => !t.aktif) || tindakan.some((t) => (t.key === 'exercises' ? !planDasar?.exercises?.[t.id] : !planDasar?.[t.key]?.includes(t.id)));
+  // Durasi yang belum ada di Plan sesi lalu diisi di sini; barisnya tetap tampil supaya bisa dibetulkan.
+  const perluDurasi = (planData?.epa || []).filter((n) => !durasiSah(planDasar?.dose?.[n]));
+  const konfirmasi = () => {
+    const kosong = tanpaDurasi(planData);
+    if (planOk || !kosong.length) { onIsi({ planOk: planOk ? '' : plan }); return; }
+    setTandaiDurasi(true);
+    toast({ variant: 'destructive', title: `Durasi ${kosong.join(', ')} masih kosong` });
+  };
+  const target = Array.isArray(planData?.goals) ? planData.goals : [];
   const adaLatihan = tindakan.some((t) => t.key === 'exercises');
 
   return (
@@ -331,7 +345,8 @@ const SesiLanjutan = ({
         <div className="[&>section]:mb-0"><AnamnesisRecorder key={storageKey} lanjutan disabled={disabled} storageKey={storageKey} onApply={onCerita} /></div>
       </Bagian>
 
-      <Bagian id="lanjutan-tindakan" judul="Tindakan hari ini" kanan={tindakan.length > 0 ? 'Ketuk untuk mengubah' : null}>
+      <Bagian id="lanjutan-tindakan" judul="Tindakan hari ini" kanan={tindakan.length > 0 && !editorPlan ? 'Ketuk untuk melewati' : null}>
+        {editorPlan || (<>
         <div className="space-y-1.5">
           {tindakan.map((t) => (
             <button key={`${t.key}:${t.id}`} type="button" disabled={disabled || !planSiap} aria-pressed={t.aktif} onClick={() => onPlan(ubahTindakan(planDasar, planData, t))}
@@ -344,10 +359,25 @@ const SesiLanjutan = ({
           {planData?.notes?.trim() && tindakan.length > 0 && <p className="whitespace-pre-line text-sm text-slate-600">Catatan: {planData.notes.trim()}</p>}
           {adaLatihan && <p className="text-sm text-slate-600">Latihan yang dihentikan juga hilang dari latihan di rumah pasien.</p>}
         </div>
-        <button type="button" onClick={onBukaPlan} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}><Pencil className="h-4 w-4" /> Tambah atau ubah tindakan</button>
-        <button type="button" disabled={disabled || !plan} aria-pressed={planOk} onClick={() => onIsi({ planOk: planOk ? '' : plan })} className={cn(TOMBOL, 'flex min-h-[48px] w-full items-center justify-center gap-1.5', planOk ? BIRU : 'border-app-accent bg-white text-app-accent-hover')}>
+        {perluDurasi.length > 0 && (
+          <div className="soap-root"><div className="soap-daftar">
+            <p className="sd-head">Durasi (menit) <Wajib /></p>
+            {perluDurasi.map((n) => <BarisDurasi key={n} nama={n} nilai={planData?.dose?.[n]} disabled={disabled || !planSiap} tandai={tandaiPlan || tandaiDurasi} onUbah={(t) => onPlan({ ...planData, dose: { ...(planData?.dose || {}), [n]: t } })} />)}
+          </div></div>
+        )}
+        </>)}
+        <button type="button" disabled={disabled} aria-expanded={!!editorPlan} onClick={() => { onEditorPlan(!editorPlan); document.getElementById('lanjutan-tindakan')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}>
+          {editorPlan ? 'Selesai mengubah' : <><Pencil className="h-4 w-4" /> Tambah atau ubah tindakan</>}
+        </button>
+        <button type="button" disabled={disabled || !plan} aria-pressed={planOk} onClick={konfirmasi} className={cn(TOMBOL, 'flex min-h-[48px] w-full items-center justify-center gap-1.5', planOk ? BIRU : 'border-app-accent bg-white text-app-accent-hover')}>
           {planOk ? <><Check className="h-4 w-4" /> Tindakan sudah dikonfirmasi</> : planBerubah ? 'Konfirmasi tindakan yang diubah' : 'Sama seperti sesi lalu'}
         </button>
+      </Bagian>
+
+      <Bagian id="lanjutan-target" judul={<>Target terapi <Wajib /></>} label="Target terapi" kanan={target.length > 0 ? 'Perbarui yang tercapai' : null}>
+        <div className="soap-daftar">
+          <GoalTreatment judul={false} goals={target} suggestions={saranTarget} tandai={tandaiPlan} disabled={disabled} onChange={onTarget} />
+        </div>
       </Bagian>
     </div>
   );
