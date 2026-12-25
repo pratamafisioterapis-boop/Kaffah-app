@@ -4,36 +4,47 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
-import { getOperationalOptionsByCategory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
+import { getOperationalOptionsByCategory, getPatientClinicalHistory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { getExerciseImages } from '@/lib/exerciseImages';
-import { generateSoapPatientPDF } from '@/lib/soapPatientPdf';
+import { bacaNyeri } from '@/lib/nyeriSoap';
+import { clinicYmd } from '@/lib/clinicTime';
 import { labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 
-const loadLogo = async () => {
-  try {
-    const res = await fetch('/kaffah-logo.png');
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch (_e) {
-    return null;
-  }
-};
-
 const toWaNumber = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '');
   if (!digits) return '';
   if (digits.startsWith('62')) return digits;
   return digits.replace(/^0/, '62');
+};
+
+// SOAP dan tanggal kunjungan pasien sampai laporan ini, untuk "kunjungan ke-" dan pembanding awal. Gagal: laporan tetap jadi tanpa pembanding.
+const muatRiwayat = async (rec, visitDate, diagnosis) => {
+  const ini = { subjective: rec.subjective, objective: rec.objective, soap_continuation: rec.soap_continuation, created_at: rec.created_at, tanggal: visitDate, diagnosis, nyeri: bacaNyeri(rec), ini: true };
+  try {
+    const [soap, visits] = await Promise.all([
+      supabase.from('medical_records').select('id, subjective, objective, soap_continuation, created_at, daily_recap_id')
+        .eq('patient_id', rec.patient_id).order('created_at', { ascending: false }).limit(200),
+      getPatientClinicalHistory(rec.patient_id),
+    ]);
+    if (soap.error) throw soap.error;
+    if (visits.error) throw visits.error;
+    // Paket bersama: kunjungan milik yang diterapi, bukan pemilik paketnya.
+    const milik = (visits.data || []).filter((v) => (v.actual_patient_id || v.patient_id) === rec.patient_id);
+    const kunjungan = new Map((visits.data || []).map((v) => [v.id, v]));
+    const lain = (soap.data || []).filter((r) => r.id !== rec.id).map((r) => {
+      const v = kunjungan.get(r.daily_recap_id);
+      return { ...r, tanggal: v?.recap_date || clinicYmd(r.created_at), diagnosis: [v?.diagnosis || []].flat(), nyeri: bacaNyeri(r) };
+    }).filter((r) => r.tanggal < visitDate);
+    const sendiri = kunjungan.get(rec.daily_recap_id);
+    return { riwayat: [{ ...ini, diagnosis: [sendiri?.diagnosis || diagnosis].flat() }, ...lain], kunjungan: milik.map((v) => v.recap_date).filter((t) => t && t <= visitDate) };
+  } catch (err) {
+    console.warn('[SoapPatientPdf] riwayat', err);
+    return { riwayat: [ini], kunjungan: null };
+  }
 };
 
 /**
@@ -58,7 +69,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
       const patientRow = patient?.phone !== undefined && patient?.full_name
         ? patient
-        : (await supabase.from('patients').select('id, full_name, medical_record_number, phone').eq('id', rec.patient_id).maybeSingle()).data;
+        : (await supabase.from('patients').select('id, full_name, phone').eq('id', rec.patient_id).maybeSingle()).data;
 
       const recapRes = rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
         ? await supabase.from('daily_recaps').select('recap_date, diagnosis').eq('id', rec.daily_recap_id).maybeSingle()
@@ -82,13 +93,14 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
       }
 
       const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, logo] = await Promise.all([
+      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, { riwayat, kunjungan }, { generateSoapPatientPDF, aset }] = await Promise.all([
         getEducationForDiagnoses(labelPencarian(diagnoses, rec.diagnosis_region)),
         getCaseExplanationForDiagnoses(diagnoses),
         getPlanExercisesByIds(exerciseIds),
         getExerciseImages(exerciseIds),
         import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus([...diagnoses, ...labelPencarian(diagnoses, rec.diagnosis_region)])).catch(() => ({})),
-        loadLogo(),
+        muatRiwayat(rec, visitDate, diagnoses),
+        import('@/lib/soapPatientPdf').then(async (m) => ({ ...m, aset: await m.muatAsetLaporan() })),
       ]);
 
       // Kunci gambar mengikuti nama diagnosa di PDF, yang bisa menyebut bagian tubuh.
@@ -107,9 +119,11 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         exerciseImages,
         education: education || {},
         // Penjelasannya umum untuk semua bagian tubuh; kuncinya mengikuti nama diagnosa yang menyebut bagiannya.
-        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganBagian(k, rec.diagnosis_region), v])),
+        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganBagian(k, rec.diagnosis_region).toLowerCase(), v])),
         illustrations: gambar,
-        logo,
+        riwayat,
+        kunjungan,
+        aset,
       });
 
       let visitLabel = '';

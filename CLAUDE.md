@@ -173,6 +173,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.
 
+## PDF Laporan Terapi untuk pasien (Kaffah)
+
+- Tata letak di `src/lib/soapPatientPdf.js`, isi yang dihitung dari SOAP di `src/lib/laporanTerapi/isi.js`. Rincian dan aturan di `docs/LAPORAN_TERAPI.md`.
+- Tanpa gradasi dan transparansi (tampil merah muda di sebagian penampil PDF), tanpa nomor rekam medis, dan hanya menampilkan yang tercatat di SOAP.
+- Gambar diagnosa: `src/lib/ilustrasiKasus/gambar.js` lebih dulu, gambar "Normal | sakit" sebagai cadangan. Uji: `node scripts/test-laporan-terapi.mjs`.
+
 ## Ilustrasi kasus di PDF pasien
 
 - Gambar "Normal | sakit" di bagian Penjelasan Kasus: teks dan daftar diagnosa di `src/lib/ilustrasiKasus/data.js`, gambar dan letak angka dibuat oleh `tools/ilustrasi-kasus` (jangan diubah dengan tangan). Rincian dan aturan di `docs/ILUSTRASI_KASUS.md`.
