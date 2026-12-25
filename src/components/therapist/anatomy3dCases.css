@@ -23,14 +23,18 @@
   text-align:center;width:max-content;max-width:150px;box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.4);transition:opacity .25s}
 .h3d-lbl.hot{background:linear-gradient(#a3201a,#7c130f);color:#fff;box-shadow:0 8px 22px rgba(255,60,40,.35),inset 0 0 0 1px rgba(255,140,125,.7)}
 .h3d-lbl.off{opacity:0}
+.h3d-stage.tanpa-catatan :is(.h3d-labels,.h3d-leaders){visibility:hidden}
 .h3d-top{position:absolute;z-index:5;top:14px;left:14px;right:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .h3d-top>*{pointer-events:auto}
 .h3d-select{position:relative;display:block;min-width:200px;max-width:100%}
-@media (min-width:1240px){.h3d-select{flex:1;max-width:320px}.h3d-select select{width:100%;text-overflow:ellipsis}.h3d .h3d-tools{top:76px}}
+@media (min-width:1240px){.h3d-select{flex:1;max-width:320px}.h3d-select select{width:100%;text-overflow:ellipsis}}
 .h3d-select select{appearance:none;-webkit-appearance:none;height:44px;padding:0 44px 0 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;font-size:15px;cursor:pointer;max-width:100%}
 .h3d-select select option{background:var(--panel-solid);color:var(--fg)}
 .h3d-select svg{position:absolute;right:14px;top:50%;translate:0 -50%;width:18px;height:18px;pointer-events:none;color:var(--muted)}
+.h3d-penuh{flex:none;width:44px;height:44px;margin-left:auto;display:grid;place-items:center;border-radius:14px}
+.h3d .h3d-penuh{border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.h3d-penuh svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .h3d-seg{display:inline-flex;padding:3px;border-radius:14px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .h3d-seg button{height:38px;padding:0 20px;white-space:nowrap;border-radius:11px;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
 .h3d-seg button[aria-pressed="true"],.h3d-seg button[aria-selected="true"]{background:var(--accent);color:#fff;box-shadow:0 4px 16px rgba(37,99,235,.5)}
@@ -95,6 +99,8 @@
   .h3d-tool svg{width:24px;height:24px}
   .h3d-tools{top:112px;left:10px;padding:4px}
   .h3d-top{top:10px;left:10px;right:10px;gap:8px}
+  .h3d-select{flex:1}
+  .h3d-select select{width:100%;text-overflow:ellipsis}
   .h3d-select select{height:40px;font-size:14px;padding-left:14px}
   .h3d-seg button{height:40px;padding:0 14px}
   .h3d-mini,.h3d-hint:not(.h3d-pilih){display:none}
@@ -106,5 +112,11 @@
   .h3d-bawah{bottom:12px}
   .h3d-mode button{min-width:0;padding:0 14px;white-space:nowrap}
 }
-@media (max-height:960px) and (min-width:1024px){.h3d-mini{display:none}}
+@media (max-height:1060px) and (min-width:1024px){.h3d-mini{display:none}}
+@media (max-height:1100px) and (min-width:1024px){.h3d-tool{padding:6px 4px 5px;gap:2px}}
+@media (min-width:1240px){.h3d-stage.penuh .h3d-tools{top:76px}} /* tab dan pilihan kasus sebaris */
+/* Layar penuh. Garis tepi selebar area aman (poni, bilah bawah iPhone) supaya posisi semua isi tetap dihitung dari dalamnya. */
+.h3d .h3d-stage.penuh{position:fixed;inset:0;z-index:10000;width:auto;height:auto;min-height:0;border-radius:0;border-style:solid;border-color:var(--bg0);
+  border-width:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.h3d-stage.penuh .h3d-gl{touch-action:none!important}
 @media (prefers-reduced-motion:reduce){.h3d *{transition:none!important}}
