@@ -61,42 +61,40 @@ Sumber: kaffahphysio.id (dibaca 2026-11-20) dan data terapis di aplikasi.
 - Bila data jadwal tidak jelas, AI tidak menjanjikan, tetapi meneruskan ke admin.
 
 ## Format balasan jadwal kosong
-Sama dengan tombol salin jadwal di aplikasi (dibuat otomatis oleh sistem, dikirim apa adanya tanpa tambahan):
+Daftar jam dibuat otomatis oleh sistem dan disalin persis: per terapis, nama pendek tebal, jamnya satu baris dipisah |, satu baris kosong antar terapis. Tanpa gelar, tanpa emoji jam, tanpa tanda tangan klinik.
 ```
-Berikut jadwal yang tersedia untuk hari Selasa, 24 November 2026:
+*Fisio Prasetyo*
+09.00  |  10.30  |  13.30
 
-*Alma Ramadhanty E P, S.Tr.Kes,Ftr*
-🕒 13:00
-🕒 15:30
-
-*Nurfadilah, S.Ft.,Ftr*
-🕒 14:30
-
-
-Kaffah Physiotherapy
+*Fisio Adi*
+10.30  |  15.00
 ```
+Kalimat pembuka dan penutup ditulis AI sesuai isi chat, bukan kalimat baku. Pembuka menanggapi pertanyaan pasien serta menyebut hari dan tanggalnya; penutup paling banyak satu pertanyaan pendek. Sapaan memakai sapaan pasien yang sudah diketahui, tidak otomatis "kak".
 Terapis diurutkan berdasarkan jam kosong paling awal. Bila pasien meminta terapis perempuan/laki-laki, jadwal disaring sesuai gender.
 
-Bila pasien hanya menanyakan waktu tertentu ("ada yang pagi?", "sore bisa?"), jadwal disaring per waktu (parameter `time_of_day`: pagi 05:00-11:59, siang 12:00-14:59, sore 15:00-17:59, malam 18:00 ke atas) dan waktunya ditulis di judul, format tetap sama:
-```
-Berikut jadwal yang tersedia untuk hari Senin, 7 Desember 2026 (pagi):
-```
+Tanpa daftar, cukup satu kalimat: pasien menanyakan satu jam tertentu, atau pilihannya hanya satu terapis dengan satu atau dua jam. Nama dan jam beberapa terapis tidak dideretkan dalam satu kalimat.
+
+Bila pasien hanya menanyakan waktu tertentu ("ada yang pagi?", "sore bisa?"), jadwal disaring per waktu (parameter `time_of_day`: pagi 05:00-11:59, siang 12:00-14:59, sore 15:00-17:59, malam 18:00 ke atas) dan waktunya disebut di pembuka.
 Bila tidak ada slot di waktu itu, AI menyampaikan tidak ada jadwal pagi/siang/sore/malam dan menawarkan waktu atau hari lain.
 
-Bila jadwal mencakup lebih dari satu hari, dikirim SATU pesan gabungan (judul dan tanda tangan sekali, tanggal tebal urut kronologis, jam satu baris dipisah ·). Satu terapis di semua hari: namanya masuk judul dan tidak diulang.
+Bila jadwal mencakup lebih dari satu hari, dikirim SATU pesan gabungan: tanggal di atas tiap kelompok, urut kronologis.
 ```
-Berikut jadwal Fisio Prasetyo yang tersedia:
+*SABTU, 26 DESEMBER*
 
-*Rabu, 16 Desember 2026*
-🕒 12:00 · 13:30
+*Fisio Prasetyo*
+09.00  |  10.30
 
-*Kamis, 17 Desember 2026*
-🕒 09:00 · 10:30 · 12:00 · 13:30 · 15:00
+*Fisio Adi*
+15.00
 
+*MINGGU, 27 DESEMBER*
 
-Kaffah Physiotherapy
+*Fisio Adi*
+10.30  |  12.00
 ```
-Beberapa terapis: di bawah tiap tanggal, nama terapis lalu jamnya (🕒 13:00 · 15:30).
+Satu terapis di semua hari: namanya disebut di pembuka, di bawah tanggal langsung jamnya.
+
+Satu jam yang tidak kosong: sudah dipesan pasien lain = "sudah full booked"; terapis tidak praktik di jam itu = "belum ada jadwal dengan Fisio X di jam itu", tanpa menyebut alasan.
 
 ## Aturan perilaku AI (usulan)
 - Menjawab sendiri sebanyak mungkin: jadwal kosong, jadwal yang sudah terbooking, sisa sesi paket, layanan, pertanyaan keluhan (dengan pola admin), tarif, lokasi, jam buka, durasi, cara booking, pembayaran.

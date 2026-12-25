@@ -1,7 +1,7 @@
 // Uji follow-up otomatis jadwal (supabase/functions/_shared/wa_followup.ts).
 // Jalankan: node --experimental-strip-types scripts/test-wa-followup.ts
 import assert from "node:assert/strict";
-import { FOLLOWUP_TEXTS, isDeclineReply, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
+import { FOLLOWUP_TEXTS, isDeclineReply, firstFollowupAt, followupTemplateText, followupTextFor, greetingFor, hasScheduleList, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../supabase/functions/_shared/wa_followup.ts";
 
 let n = 0;
 const t = (name: string, fn: () => void) => { fn(); n++; console.log("ok -", name); };
@@ -103,6 +103,17 @@ t("tawaran daftar jam tetap terdeteksi", () => {
   assert.equal(isScheduleOffer("Berikut jadwal yang tersedia untuk hari Kamis, 24 Desember 2026 (pagi):\n\n*Prasetyo*\n🕒 10:30"), true);
   assert.equal(isScheduleOffer("Untuk besok (Rabu, 23 Desember), yang masih kosong:\n- Fisio Prasetyo: jam 10.30 dan 12.00\n- Fisio Alma: jam 13.00"), true);
   assert.equal(isScheduleOffer("Jam 12.00 bisa kak?"), true);
+});
+
+t("daftar jadwal format baru (per terapis, jam sebaris) dikenali sebagai tawaran", () => {
+  const satu = "Untuk besok, Sabtu 26 Desember, pilihannya ini Bu Rina:\n\n*Fisio Prasetyo*\n09.00  |  10.30\n\n*Fisio Adi*\n15.00";
+  assert.equal(hasScheduleList(satu), true);
+  assert.equal(isScheduleOffer(satu), true);
+  assert.equal(isScheduleOffer("Yang pagi ada ini Pak:\n\n*Fisio Prasetyo*\n09.00"), true);
+  assert.equal(isScheduleOffer("31 Desember kami tutup jam 19.00, pilihannya:\n\n*Fisio Alma*\n15.00  |  16.00"), true);
+  assert.equal(hasScheduleList("*Prasetyo*\n🕒 10:30"), true);
+  assert.equal(hasScheduleList("Jam 12.00 bisa kak?"), false);
+  assert.equal(hasScheduleList("*Kaffah Physiotherapy*\nBuka 09.00-21.00"), false);
 });
 
 console.log(`\n${n} uji lulus`);
