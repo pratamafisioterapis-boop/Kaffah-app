@@ -210,7 +210,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled }) => {
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriWajib = false, vitalsLine = '', sesiKe = null,
   badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planData, lib, planSiap, onPlan, onBukaPlan, onCerita, storageKey = null, disabled = false,
+  plan, planDasar, planData, lib, planSiap, onPlan, onBukaPlan, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
@@ -328,7 +328,7 @@ const SesiLanjutan = ({
           <textarea value={isi.catatan} disabled={disabled} onChange={(e) => onIsi({ catatan: e.target.value })} rows={isi.catatan.length > 90 ? 4 : 2} className="mt-1 block w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base leading-relaxed text-slate-900 outline-none focus:border-app-accent" />
         </label>
         <VoiceDictationButton label="Dikte catatan" disabled={disabled} onAppend={(t) => onIsi((x) => ({ catatan: [x.catatan.trim(), t].filter(Boolean).join(' ') }))} />
-        <div className="[&>section]:mb-0"><AnamnesisRecorder key={storageKey} lanjutan disabled={disabled} storageKey={storageKey} onApply={onCerita} /></div>
+        <div className="[&>section]:mb-0"><AnamnesisRecorder key={storageKey} lanjutan disabled={disabled} storageKey={storageKey} onApply={onCerita} onPending={onRekaman} /></div>
       </Bagian>
 
       <Bagian id="lanjutan-tindakan" judul="Tindakan hari ini" kanan={tindakan.length > 0 ? 'Ketuk untuk mengubah' : null}>

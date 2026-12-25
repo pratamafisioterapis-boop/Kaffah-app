@@ -3,6 +3,7 @@
 // Yang dijaga: fakta salah tidak boleh masuk rekam medis. Yang ambigu harus muncul di `check`.
 import assert from 'node:assert/strict';
 import { buildAnamnesisStory as build, buildFollowUpStory as lanjut, mergeAnamnesis } from '../src/lib/anamnesisStory.js';
+import { buatPencatatJeda } from '../src/lib/jedaUcapan.js';
 
 let n = 0;
 const t = (name, fn) => { fn(); n += 1; console.log('ok -', name); };
@@ -159,6 +160,103 @@ t('sesi lanjutan: yang bertentangan tidak ditulis, peringan bukan kondisi', () =
   assert.equal(lanjut('enakan kalau rebahan').status, null);
   assert.equal(lanjut('belum enakan').status, null);
   assert.equal(lanjut('').text, '');
+});
+
+t('pertanyaan yang dijawab "nggak ada" tidak pernah menjadi fakta', () => {
+  const r = build('bahu saya sakit\nawalnya gimana pak ada jatuh atau terbentur\nenggak ada tiba-tiba aja sakit');
+  not(r, 'setelah jatuh');
+  has(r, 'Tidak ada riwayat jatuh dan tidak ada riwayat terbentur');
+  has(r, 'secara mendadak');
+  const o = build('tidak ada riwayat operasi maupun jatuh');
+  has(o, 'Tidak ada riwayat jatuh');
+  has(o, 'belum pernah menjalani operasi');
+  const h = build('ada penyakit jantung hipertensi diabetes\nhipertensi saja');
+  has(h, 'riwayat hipertensi.');
+  ['jantung', 'diabetes'].forEach((x) => { not(h, x); checks(h, x); });
+});
+
+t('gejala yang sudah hilang bukan keluhan yang masih ada', () => {
+  assert.equal(lanjut('kesemutannya sudah hilang').text, 'Kesemutan sudah hilang.');
+  has(build('sudah nggak kesemutan lagi, tinggal pegal'), 'Kesemutan yang sempat dirasakan sudah hilang');
+});
+
+t('sebab dan akibat tidak tertukar', () => {
+  const r = build('nggak bisa tidur gara-gara sakit\nhabis jalan beberapa langkah berkurang');
+  has(r, 'kesulitan tidur');
+  not(r, 'setelah');
+  assert.ok(r.leftovers.some((l) => /beberapa langkah/.test(l)));
+  const u = build('bertambah saat membungkuk batuk dan duduk berkurang saat berdiri');
+  has(u, 'bertambah saat membungkuk, batuk, dan duduk, serta berkurang dengan berdiri');
+});
+
+t('satu baris panjang tanpa jeda tetap terpisah tanya dan jawabnya', () => {
+  const r = build('keluhannya apa bu ini mas pinggang saya sakit sebelah kanan sejak kapan bu sudah 2 minggu awalnya kenapa habis angkat galon skala nyerinya berapa dari 0 sampai 10 ya 7 mas menjalar tidak bu iya sampai ke betis ada kesemutan tidak bu tidak ada paling sakit kapan bu kalau duduk lama enakan kalau ngapain bu kalau tiduran ada riwayat diabetes tidak bu tidak ada kalau darah tinggi ada pernah jatuh tidak bu tidak pernah');
+  ['pinggang kanan sejak 2 minggu yang lalu', 'mengangkat galon', '7 dari 10', 'hingga ke betis', 'duduk lama, serta berkurang dengan berbaring', 'Tidak ada kesemutan', 'riwayat hipertensi.', 'Tidak ada riwayat diabetes dan tidak ada riwayat jatuh'].forEach((x) => has(r, x));
+  assert.deepEqual(r.check, []);
+});
+
+t('angka nyeri: ucapan sehari-hari, perubahan, dan pilihan', () => {
+  const nrs = (x) => /\(NRS\):\*\* (\d+)\/10/.exec(build(x).text)?.[1];
+  assert.equal(nrs('nyerinya 5'), '5');
+  assert.equal(nrs('skalanya\nenam'), '6');
+  assert.equal(nrs('nyerinya cuma tiga'), '3');
+  assert.equal(nrs('nyeri dari 8 menjadi 5'), '5');
+  assert.equal(nrs('nyerinya 7 per 10\nsebelumnya 9 per 10'), '7');
+  assert.equal(nrs('nyeri di 3 tempat'), undefined);
+  assert.equal(nrs('nyeri 2 minggu'), undefined);
+  assert.deepEqual(build('nyerinya berapa\nkalau gerak 8 kalau diam 2').nrsOptions, [2, 8]);
+  assert.deepEqual(build('skala nyerinya 7,5').nrsOptions, [7, 8]);
+  assert.equal(build('nyerinya berapa\nkalau gerak 8 kalau diam 2').text.includes('digerakkan'), false);
+});
+
+t('lama keluhan: umur, operasi, dan penyakit lain tidak tertukar', () => {
+  has(build('umur saya 50 tahun sakit lutut sejak 5 bulan yang lalu'), 'sejak 5 bulan yang lalu');
+  has(build('lutut kiri nyeri sejak jatuh dari motor 5 hari yang lalu'), 'sejak 5 hari yang lalu');
+  has(build('punggung atas sakit sudah lama dari 2019'), 'sejak tahun 2019');
+  const r = build('kaki kanan sakit sudah 3 hari habis operasi 2 minggu lalu');
+  not(r, 'operasi 3 hari');
+  has(build('ada gula sudah 5 tahun'), 'diabetes (sudah 5 tahun)');
+});
+
+t('red flag yang terjawab lewat kata yang sama dan yang dibalik urutannya', () => {
+  assert.deepEqual(build('berat badan turun nggak\nturun sih mas 5 kilo').redFlags, ['penurunan berat badan']);
+  const r = build('kencing susah\nnggak lancar kencingnya\nselangkangan kebas');
+  assert.deepEqual(r.redFlags, ['gangguan BAB/BAK', 'kebas di area selangkangan']);
+  not(r, 'Tidak ada gangguan');
+});
+
+t('tidak ada ucapan bermakna yang hilang diam-diam', () => {
+  const lost = (x, re) => { const r = build(x); assert.ok(re.test(`${r.text} ${r.check} ${r.leftovers}`), `${x}\n${r.text}`); };
+  lost('dipijat malah tambah sakit', /tambah sakit/);
+  lost('nyeri pinggang\nminum obat 3 kali sehari', /3 kali/);
+  lost('lutut sakit\nsaya hamil 7 bulan', /7 bulan/);
+  lost('bapak saya stroke tangan kanan lemah', /stroke/i);
+});
+
+t('rekaman kedua disambung ke judul yang sama', () => {
+  const out = mergeAnamnesis('**Keluhan Utama:** Pasien datang dengan keluhan nyeri pada lutut.\n**Riwayat Sekarang:** Tidak ada demam.', '**Keluhan Utama:** Pasien datang dengan keluhan nyeri.\n**Riwayat Sekarang:** Tidak ada demam. Keluhan bertambah saat jongkok.');
+  assert.equal(out, '**Keluhan Utama:** Pasien datang dengan keluhan nyeri pada lutut.\n**Riwayat Sekarang:** Tidak ada demam. Keluhan bertambah saat jongkok.');
+  assert.ok(mergeAnamnesis('**Riwayat Sekarang:** Nyeri tidak menjalar.', '**Riwayat Sekarang:** Nyeri menjalar.').includes('Nyeri menjalar.'));
+});
+
+t('sesi lanjutan: ucapan sekarang yang berlaku, jawaban pendek terbaca', () => {
+  const r = lanjut('habis terapi malah tambah sakit 2 hari\nsekarang sudah enakan\nnyeri 4\nlatihannya dikerjakan bu\nkadang-kadang mas');
+  assert.deepEqual([r.status, r.nrs, r.home], ['Membaik', 4, 'Kadang']);
+  assert.ok(r.leftovers.some((l) => /tambah sakit/.test(l)));
+  const b = lanjut('tidur sudah nyaman\nmasih kaku kalau bangun pagi');
+  has(b, 'Sudah lebih nyaman saat tidur');
+  not(b, 'Berkurang dengan tidur');
+  has(b, 'rasa kaku');
+  assert.equal(lanjut('sudah tapi nggak tiap hari').home, null);
+  assert.equal(lanjut('latihan di rumah gimana\nsudah tapi nggak tiap hari').home, 'Kadang');
+});
+
+t('jeda bicara memotong baris, jeda yang tidak cocok dilewati', () => {
+  const j = buatPencatatJeda(1000);
+  j.catat('sejak kapan', 0); j.catat('sejak kapan', 900); j.catat('sejak kapan sudah', 1500); j.catat('sejak kapan sudah dua minggu', 1800);
+  assert.equal(j.potong('Sejak kapan sudah 2 minggu'), 'Sejak kapan\nsudah 2 minggu');
+  j.catat('salah dengar', 0); j.catat('salah dengar lagi', 5000);
+  assert.equal(j.potong('kata yang lain'), 'kata yang lain');
 });
 
 console.log(`${n} uji lulus`);
