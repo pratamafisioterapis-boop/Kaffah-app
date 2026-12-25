@@ -35,6 +35,7 @@ const OwnerWaitingListPage = React.lazy(lazyRetry(() => import('@/components/adm
 
 // Components
 const SettingsPage = React.lazy(lazyRetry(() => import('@/components/owner/SettingsPage'), 'SettingsPage'));
+const LamaPengisianSoap = React.lazy(lazyRetry(() => import('@/components/owner/LamaPengisianSoap'), 'LamaPengisianSoap'));
 const SoapFirstOverrides = React.lazy(lazyRetry(() => import('@/components/owner/SoapFirstOverrides'), 'SoapFirstOverrides'));
 const OwnerDailyRecap = React.lazy(lazyRetry(() => import('@/components/owner/OwnerDailyRecap'), 'OwnerDailyRecap'));
 const OwnerFinanceDashboardComponent = React.lazy(lazyRetry(() => import('@/components/owner/OwnerFinanceDashboard'), 'OwnerFinanceDashboardComponent'));
@@ -598,6 +599,7 @@ const OwnerDashboard = () => {
         <Route path="/modal-awal" element={<ModalAwalManagement />} />
         <Route path="/daily-recap" element={<SimpleModeSwitch simple={<SimpleRecaps />} full={<OwnerDailyRecap />} />} />
         <Route path="/overrides" element={<SoapFirstOverrides />} />
+        <Route path="/lama-soap" element={<LamaPengisianSoap berjudul />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin-management" element={<AdminManagementPage />} />
         <Route path="/owner-management" element={<OwnerManagementPage />} />

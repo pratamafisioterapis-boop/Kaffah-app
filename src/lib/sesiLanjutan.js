@@ -1,4 +1,4 @@
-// Aturan isian layar "Sesi lanjutan" (diagnosa sama, klinik Kaffah). Tampilannya: SesiLanjutan.jsx.
+// Aturan isian layar "Sesi lanjutan" (diagnosa sama). Tampilannya: SesiLanjutan.jsx.
 import { applyProgressNote, PROGRESS_NOTE_RE, STATUS } from '@/components/therapist/SoapContinuation';
 import { ITEMS, PROGRESS_LINE_RE, STATES } from '@/components/therapist/ObjectiveProgressUpdate';
 import { bacaTemuan } from '@/lib/temuanSoap';

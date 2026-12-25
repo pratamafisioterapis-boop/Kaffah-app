@@ -91,9 +91,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
+## SOAP berlaku sama di semua klinik
+
+- Semua klinik memakai alur dan form SOAP yang sama (`MedicalRecordForm.jsx`). Jangan membuat cabang per klinik; perubahan SOAP dirasakan terapis semua klinik, jadi uji juga ke SOAP klinik lain.
+- Yang tetap khusus Kaffah di form itu bukan isi SOAP: Recovery (DOMS) di luar paket, dan PDF Pasien karena logo dan alamatnya milik Kaffah. SOAP sebelum pembayaran dan wajib NPRS diatur per klinik di `soap_first_settings`.
+- Template S/O tersimpan per klinik di `operational_options`. Mengubah template Kaffah tidak ikut mengubah klinik lain.
+- Tanggal dan jam memakai zona klinik (`clinicTime.js`): Praxis WIB, Kaffah WITA.
+
 ## Lokasi nyeri di SOAP (`medical_records.pain_map`)
 
-- Pasien menunjuk di gambar tubuh (`src/components/therapist/petaNyeri/`, nama area di `src/lib/petaTubuh/area.js`). Hanya klinik Kaffah.
+- Pasien menunjuk di gambar tubuh (`src/components/therapist/petaNyeri/`, nama area di `src/lib/petaTubuh/area.js`).
 - Kalimatnya satu baris `**Lokasi nyeri:**` di Subjective, selalu lewat `tulisLokasi` (`titik.js`). Fitur yang menimpa Subjective wajib memasang baris itu lagi, seperti `handleApplyTemplate`.
 - Gambar mengikuti jenis kelamin pasien. Koordinat tanda mengikuti `badan` yang tersimpan, jadi jangan menukar gambarnya.
 - Salin dari kunjungan lalu membawa tempatnya saja, tanpa angka nyeri.
@@ -107,7 +114,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Sesi lanjutan di SOAP (diagnosa sama)
 
-- Klinik Kaffah, bukan pasca operasi: terapis mengisi `SesiLanjutan.jsx`; form S/O/A/P lama ada di balik "Lihat SOAP lengkap". Klinik lain dan pasca operasi tetap memakai kartu Lanjutan kilat.
+- Bukan pasca operasi: terapis mengisi `SesiLanjutan.jsx`; form S/O/A/P lama ada di balik "Lihat SOAP lengkap". Pasca operasi tetap memakai kartu Lanjutan kilat.
 - S dan O mulai kosong dan hanya berisi keadaan hari ini. Nilai sesi lalu hanya pembanding, dibaca dari SOAP satu rangkaian diagnosa (`keadaanLalu`, `src/lib/temuanSoap.js`). Jangan menyalin Objective lama ke sini.
 - Temuan satu baris `- Label : nilai (sebelumnya ...)`, bentuk yang sama dengan hasil template. Selalu lewat `bacaTemuan` / `tulisTemuan` supaya terbaca lagi di sesi berikutnya.
 - Rasa raba yang terganggu di pemeriksaan terakhirnya (`rabaLalu`) ditawarkan lagi di sesi berikutnya. Refleks tendon punya empat hasil; hanya "normal" yang dianggap baik.
@@ -125,16 +132,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Jenis kunjungan dan saran Plan di SOAP
 
-- Klinik Kaffah: SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'. Klinik lain tetap memakai `SoapContinuationPrompt`.
+- SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'.
 - Diagnosa yang pernah ditangani menampilkan data episode terakhirnya (`AcuanLama`) hanya sebagai pembanding. S dan O lama tidak disalin; Plan lama masuk hanya bila terapis menekan "Pakai Plan ini".
 - Template S dan O tertutup sampai ikonnya diketuk, dan kedua kolom boleh langsung diketik.
 - Atrofi yang tercatat di Objective tanpa ukuran menawarkan "Ukur lingkar" (cm) di `KartuLingkar`; hasilnya terbaca lagi di sesi berikutnya. Teks template di database tidak diubah.
-- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan. Ringkasannya hanya untuk owner: tab "Lama isi" di Pengajuan & Audit SOAP (`LamaPengisianSoap.jsx`, `src/lib/analisaLamaSoap.js`), memakai nilai tengah. Uji: `node scripts/test-lama-soap.mjs`.
+- Lama pengisian SOAP baru dicatat di `soap_fill_times` (`src/lib/lamaSoap.js`), hanya detik saat form dipakai. Gagal mencatat tidak boleh menggagalkan simpan. Ringkasannya hanya untuk owner: tab "Lama isi" di Pengajuan & Audit SOAP (Kaffah) atau menu Lama Pengisian SOAP (klinik lain) (`LamaPengisianSoap.jsx`, `src/lib/analisaLamaSoap.js`), memakai nilai tengah. Uji: `node scripts/test-lama-soap.mjs`.
 - Saran Plan (`src/lib/saranPlan.js`) dihitung dari 180 hari terakhir per pasien, bukan per kunjungan. Tidak ada yang terpilih sendiri.
 
 ## Pengecekan isi SOAP sebelum disimpan
 
-- Hanya klinik Kaffah, di `src/lib/cekSoap.js`, dipanggil `handleSubmit` di `MedicalRecordForm.jsx`. `tolak` = pasti salah, tidak bisa disimpan. `cek` = janggal tapi bisa benar, terapis menulis alasan yang masuk sebagai baris `Catatan terapis:`.
+- Di `src/lib/cekSoap.js`, dipanggil `handleSubmit` di `MedicalRecordForm.jsx`. `tolak` = pasti salah, tidak bisa disimpan. `cek` = janggal tapi bisa benar, terapis menulis alasan yang masuk sebagai baris `Catatan terapis:`.
 - Aturan baru diuji dulu ke SOAP lama: hitung yang tertangkap dan baca yang salah tangkap. Yang bisa benar secara klinis tidak boleh `tolak`. Pesan tidak pernah mengusulkan nilai klinis.
 - Teks buatan aplikasi tidak boleh membuat terapis tertolak: hasil template dan salinan SOAP lama lewat `rapikanLubang`, pilihan "L...." lewat `isiSegmen`.
 - Saat mengedit, temuan yang memang sudah ada di SOAP tersimpan tidak ditagih lagi.
@@ -144,7 +151,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)
 
-- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`. Hanya klinik Kaffah.
+- Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, atau tulang dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.
 - Nama bagiannya mengisi template S/O, Assessment, dan PDF pasien. Latihan dan saran diambil dari kunci `<diagnosa> <id bagian>` di `diagnosis_exercise_plans` dan `diagnosis_education`; bagian baru wajib punya baris di keduanya untuk setiap diagnosa yang memakainya.
 - Diagnosa umum baru: tambahkan di `DIAGNOSA`, jangan membuat satu diagnosa per lokasi.
 - Sisi Post op fracture mengikuti Data operasi (`denganSisiOperasi`), tidak ditanyakan dua kali.

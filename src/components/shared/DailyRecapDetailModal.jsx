@@ -16,7 +16,6 @@ import RecapSoapPreviewDialog from './RecapSoapPreviewDialog';
 import SoapOverrideDialog from './SoapOverrideDialog';
 import { useSoapFirstSettings, useRecapQuote } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
-import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { 
     getAllRecapOptions,
     getDiscountTypeOptions,
@@ -85,7 +84,7 @@ const DailyRecapDetailModal = ({ isOpen, onClose, recap, onEdit, onDelete }) => 
         if (onDelete) onDelete(); // memuat ulang daftar recap di halaman induk
         onClose();
     };
-    const showSoapButton = userDetails?.clinic_id === KAFFAH_CLINIC_ID && !recap?.is_virtual;
+    const showSoapButton = !recap?.is_virtual;
 
     // Pengajuan perubahan ke owner (nominal, diskon, dst) untuk klinik SOAP-first.
     const { settings: sfSettings } = useSoapFirstSettings();
