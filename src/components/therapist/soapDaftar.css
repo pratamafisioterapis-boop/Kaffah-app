@@ -11,6 +11,7 @@
 .sd-row { display: grid; gap: 7px 10px; padding: 9px 0; border-top: 1px solid #e3eaf1; }
 .sd-label { min-width: 0; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
 .sd-label small { display: block; font-size: 13px; font-weight: 400; color: #53687f; }
+.sd-row[data-susun='nyeri'] .sd-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
 .sd-jawab { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sd-jawab > * { flex: 1 1 100%; min-width: 0; }
 .sd-jawab > .sd-isi { flex: 1 1 120px; }
@@ -52,6 +53,7 @@
 /* Layar lebar: label dan jawaban selalu bersebelahan. */
 @container soap (min-width: 560px) {
   .sd-row:not(:has(.sd-centang)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
+  .sd-row[data-susun='nyeri'] .sd-label { display: block; }
   .sd-row:not(:has(.sd-label)) .sd-jawab { grid-column: 2; }
   .sd-row:has(.sd-centang) .sd-jawab { grid-column: 1; }
 }

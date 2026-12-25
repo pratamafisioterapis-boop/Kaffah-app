@@ -16,6 +16,7 @@ import {
   splitVariants,
 } from '@/lib/subjectiveTemplate';
 import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
+import { romNormal, spineRegions } from '@/lib/romNormal';
 import './soapDaftar.css';
 
 // ───────────── Isian (tampilan Daftar) ─────────────
@@ -162,14 +163,15 @@ const susunan = (row) => {
   return texts && Math.max(...texts.map((t) => t.length)) <= 10 ? 'sebaris' : 'tumpuk';
 };
 
-const Baris = ({ row, head, store, setter, openForm }) => {
+const Baris = ({ row, head, normal, store, setter, openForm }) => {
   const name = [head, row.label].filter(Boolean).join(', ') || row.items.find((it) => it.tok)?.tok.text;
   return (
     <div className="sd-row" data-susun={susunan(row)}>
-      {row.label && (
+      {(row.label || normal) && (
         <div className="sd-label">
-          {row.label}
+          {row.label && <span>{row.label}</span>}
           {row.hint && <small>{row.hint}</small>}
+          {normal && <small>{normal}</small>}
         </div>
       )}
       {row.items.some((it) => it.tok) && (
@@ -187,6 +189,7 @@ const Baris = ({ row, head, store, setter, openForm }) => {
 const Bagian = ({ title, note, action, sentences, store, setter, openForm }) => {
   const list = useMemo(() => sentences.map(sentenceRows), [sentences]);
   const shown = list.map((s) => ({ ...s, rows: s.rows.filter((r) => isRowVisible(r, store, isFilled)) }));
+  const regions = useMemo(() => spineRegions(list.flatMap((s) => s.rows.map((r) => r.label))), [list]);
   const rows = shown.flatMap((s) => s.rows);
   const done = rows.filter((r) => r.items.some((it) => it.tok && isFilled(it.tok, store[it.tok.id]))).length;
   // Jawaban lanjutan ("menjalar ke ...") ikut dikosongkan bila jawaban utamanya diganti.
@@ -212,7 +215,7 @@ const Bagian = ({ title, note, action, sentences, store, setter, openForm }) => 
           {s.note && <p className="sd-catatan">{s.note}</p>}
           {s.head && <p className="sd-head">{s.head}</p>}
           {s.rows.map((row, ri) => (
-            <Baris key={row.items.find((it) => it.tok)?.tok.id || ri} row={row} head={s.head} store={store} setter={set} openForm={openForm} />
+            <Baris key={row.items.find((it) => it.tok)?.tok.id || ri} row={row} head={s.head} normal={romNormal(row.label, s.head, regions)} store={store} setter={set} openForm={openForm} />
           ))}
         </React.Fragment>
       ))}
