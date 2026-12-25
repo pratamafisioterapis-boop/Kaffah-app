@@ -24,7 +24,8 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 ## Gambar diagnosa
 
 - Gambar tunggal (`gambar.js`) dipakai lebih dulu. Diagnosa yang belum punya memakai gambar "Normal | sakit" (`docs/ILUSTRASI_KASUS.md`), lengkap dengan baris lisensinya.
-- Diagnosa umum tanpa bagian tubuh (strain, contusion, myalgia, ...) sengaja tanpa gambar.
+- Diagnosa umum tanpa bagian tubuh (strain, contusion, myalgia, ...) sengaja tanpa gambar. Bila terapis memilih bagian tubuhnya, gambarnya diambil dari kunci `<diagnosa> <id bagian>`; bagian baru di `bagianDiagnosa.js` wajib punya baris itu.
+- Sengaja tanpa gambar juga: diagnosa yang tidak menunjuk satu bagian tubuh (frailty, autoimun) atau sensitif (tumor, luka bakar, amputasi).
 - Mengganti gambar: timpa JPEG 760x760 dengan nama yang sama, lalu cocokkan keterangan bagian merahnya.
 
 Uji: `node scripts/test-laporan-terapi.mjs`.
