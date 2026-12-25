@@ -3,6 +3,7 @@ import { buatPenampil } from '@/lib/anatomi3d/mesin';
 import { KASUS, padaGrade } from '@/lib/anatomi3d/kasus';
 import { ILUSTRASI } from '@/lib/ilustrasiKasus/data';
 import { ATUR } from './atur';
+import { BARU } from './baru';
 
 const L = 900, T = 680, LEBAR = 800, RASIO = T / L, ALAS = '#F7FAFC';
 const $ = (i) => document.getElementById(i);
@@ -62,7 +63,7 @@ function letakAngka(panel) { // panel: [{ masker, titik }]
 
 const bulat = (l) => l.map((t) => t && t.map((x) => +x.toFixed(3)));
 window.ambil = async (id) => {
-  const a = ATUR[id] ?? {}, k0 = KASUS.find((x) => x.id === (a.kasus ?? id)); if (!k0) throw new Error(`kasus tidak ada: ${id}`);
+  const a = ATUR[id] ?? {}, k0 = BARU[id] ? { id, ...BARU[id] } : KASUS.find((x) => x.id === (a.kasus ?? id)); if (!k0) throw new Error(`kasus tidak ada: ${id}`);
   let k = padaGrade(k0, a.grade ?? k0.grade?.awal ?? 0); k = { ...k, ...a.ubah, kamera: { ...k.kamera, ...a.kamera }, label: a.label ?? k.label }; k.kamera.jarak *= a.dekat ?? 1;
   const label = ILUSTRASI[id][2].map(([i]) => k.label[i]); if (label.some((l) => !l)) throw new Error(`label kurang: ${id}`);
   k.label = label;

@@ -33,10 +33,11 @@ const JARINGAN = {
   logam: { color: 0xb9c0c8, roughness: 0.26, clearcoat: 0.6, pola: 0, metalness: 0.75 },
   polietilen: { color: 0xf1f3f5, roughness: 0.4, clearcoat: 0.3, pola: 0 },
   cangkok: { color: 0xe9e2d2, roughness: 0.38, clearcoat: 0.4, pola: 0 },
+  benang: { color: 0x2b6fc0, roughness: 0.4, clearcoat: 0.4, pola: 0 },
   trombus: { color: 0x5a0f12, roughness: 0.4, clearcoat: 0.5, pola: 0 },
   kista: { color: 0x2f93c4, roughness: 0.2, clearcoat: 1, pola: 0 },
 };
-const LAPIS = { tulang: 'tulang', diskus: 'diskus', nukleus: 'diskus', ligamen: 'ligamen', kapsul: 'kapsul', tendon: 'otot', otot: 'otot', saraf: 'saraf', bursa: 'bursa', otak: 'otak', motorik: 'otak', arteri: 'pembuluh', vena: 'pembuluh', logam: 'implan', polietilen: 'implan', cangkok: 'implan', trombus: 'pembuluh', kista: 'bursa' };
+const LAPIS = { tulang: 'tulang', diskus: 'diskus', nukleus: 'diskus', ligamen: 'ligamen', kapsul: 'kapsul', tendon: 'otot', otot: 'otot', saraf: 'saraf', bursa: 'bursa', otak: 'otak', motorik: 'otak', arteri: 'pembuluh', vena: 'pembuluh', logam: 'implan', polietilen: 'implan', cangkok: 'implan', benang: 'implan', trombus: 'pembuluh', kista: 'bursa' };
 export const lapisDari = (id) => LAPIS[STRUKTUR[id]?.[1]];
 
 const ISI = { diskus: [0.42, 0.38, 0.6], nukleus: [0.2, 0.45, 0.85] }; // warna isi pada bidang potong; bawaan = spongiosa tulang

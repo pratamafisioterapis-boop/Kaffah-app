@@ -30,3 +30,10 @@ node tools/ilustrasi-kasus/buat.mjs oa-lutut cts # tertentu saja
 
 Gambar diambil dari kasus menu Anatomi 3D (`src/lib/anatomi3d/kasus`) dengan nama yang sama. Bila perlu berbeda, isi `atur.js`.
 Letak angka dicari otomatis. Setelah membuat gambar, lihat hasilnya satu per satu: titik harus jatuh di bagian yang disebut, dan bagian sakit terlihat.
+
+## Kasus khusus PDF
+
+- Gambar yang kasusnya tidak ada di menu Anatomi 3D (pascaoperasi, tendinitis kaki, sprain jari, strain dada/biseps, otot kencang) ditulis di `tools/ilustrasi-kasus/baru.js`, bentuknya sama dengan kasus di `src/lib/anatomi3d/kasus/`.
+- Model `lenganatas`, `dadadepan`, `lenganbawah`, `jaritangan`, `jarikaki` hanya dipakai untuk membuat gambar ini. Regio dengan `di` tidak tampil sebagai pilihan di menu.
+- `pisah` di `tools/anatomi3d/regio.mjs` memisahkan potongan lepas dari satu struktur atlas (misalnya ligamen satu jari) menjadi nama sendiri.
+- Gambar pascaoperasi hanya contoh: teksnya wajib menyebut bahwa letak dan alat pasien bisa berbeda.

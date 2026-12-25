@@ -20,7 +20,7 @@ for (const st of manifest.structures) {
   const nama = st.id.split('.').pop().replace(/_r$/, '');
   for (const m of st.meshes || []) pemilik.set(m, nama);
 }
-const perlu = new Set(Object.values(REGIO).flatMap((r) => [...r.struktur, ...Object.values(r.gabung || {}).flat()]));
+const perlu = new Set(Object.values(REGIO).flatMap((r) => [...r.struktur, ...Object.values(r.gabung || {}).flat(), ...Object.values(r.pisah || {}).map((p) => p[0])]));
 
 // nama -> { pos: [], idx: [] } dalam cm
 const bentuk = new Map();
@@ -83,6 +83,16 @@ for (const [regio, r] of Object.entries(REGIO).filter(([k]) => !hanya || k === h
     const jadi = { pos: [], idx: [] };
     for (const n of bagian) { const b = bentuk.get(n); if (!b) { hilang.push(n); continue; } const o = jadi.pos.length / 3; for (const v of b.pos) jadi.pos.push(v); for (const i of b.idx) jadi.idx.push(i + o); }
     if (jadi.idx.length) bentuk.set(nama, jadi);
+  }
+  for (const [nama, [asal, ...bola]] of Object.entries(r.pisah || {})) { // potongan lepas (pusatnya di dalam salah satu bola [x, y, z, radius]) dipindah menjadi nama sendiri
+    const b = las(bentuk.get(asal)), induk = b.pos.map((_, i) => i), cari = (i) => { while (induk[i] !== i) i = induk[i] = induk[induk[i]]; return i; };
+    for (let i = 0; i < b.idx.length; i += 3) { induk[cari(b.idx[i])] = cari(b.idx[i + 1]); induk[cari(b.idx[i + 1])] = cari(b.idx[i + 2]); }
+    const pusat = new Map();
+    for (let i = 0; i < b.pos.length / 3; i++) { const k = cari(i), q = pusat.get(k) ?? [0, 0, 0, 0]; for (let j = 0; j < 3; j++) q[j] += b.pos[i * 3 + j]; q[3]++; pusat.set(k, q); }
+    const milik = (i) => { const q = pusat.get(cari(i)); return bola.some((c) => Math.hypot(q[0] / q[3] - c[0], q[1] / q[3] - c[1], q[2] / q[3] - c[2]) < c[3]); };
+    const ambil = [], sisa = []; for (let i = 0; i < b.idx.length; i += 3) (milik(b.idx[i]) ? ambil : sisa).push(...b.idx.slice(i, i + 3));
+    if (!ambil.length) hilang.push(nama);
+    bentuk.set(asal, { pos: b.pos, idx: sisa }); bentuk.set(nama, { pos: b.pos, idx: ambil });
   }
   const daftar = [...r.struktur.map((n) => [n, n]), ...(r.cermin || []).map((n) => [n, `${n}_kiri`])];
   for (const [asal, nama] of daftar) {
