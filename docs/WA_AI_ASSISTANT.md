@@ -430,4 +430,18 @@ Kode: `supabase/functions/_shared/wa_cancel_pending.ts` (deteksi), `wa-ai-reply/
 - Hari dianggap penuh bila semua terapis yang praktik hari itu sudah penuh (slot terisi). Terapis libur, izin, atau cuti tidak dihitung, dan satu terapis izin tidak membatalkan status penuh.
 - `get_available_slots` memberi `full_dates` (penuh untuk semua terapis yang cocok) dan `full_by_gender` (penuh per laki-laki/perempuan). Data jadwal awal yang dimuat otomatis ikut membawa info ini, termasuk untuk hari ini walaupun hari lain masih kosong.
 - Slot yang masih terlalu mepet, sudah lewat, atau terkunci tidak dihitung penuh. Alasannya masing-masing: `mepet`, `lewat`, `terkunci`.
-- Jawaban untuk hari yang penuh: "sudah full booked", lalu tawarkan hari lain yang masih ada. Logika di `_shared/wa_full_booked.ts`, diuji `scripts/test-wa-full-booked.ts` (9 uji).
+- Jawaban untuk hari yang penuh: "sudah full booked", lalu tawarkan hari lain yang masih ada. Logika di `_shared/wa_full_booked.ts`, diuji `scripts/test-wa-full-booked.ts` (14 uji).
+
+## Terapis cuti disebut "cuti" (25 Des 2026)
+Aturan owner: bila pasien menanyakan terapis yang sedang cuti, agent bilang "sedang cuti", bukan "libur" atau "tidak tersedia".
+
+| Catatan di `therapist_time_off` (seharian) | `reason` untuk agent | Jawaban ke pasien |
+|---|---|---|
+| `annual` | `cuti` | "sedang cuti" |
+| `weekly_off`, tanggal merah, tukar jadwal Minggu | `libur` | "sedang libur" (libur klinik: kliniknya yang libur) |
+| izin, sakit, event, training, lainnya, atau tanpa jadwal praktik | `tidak_praktik` | "belum ada jadwal dengan terapis itu", tanpa alasan |
+
+- Izin dan sakit tidak pernah dikirim ke AI, jadi alasannya tidak bisa bocor ke pasien.
+- Setelah menyebut cuti atau libur, agent menawarkan hari lain terapis itu atau terapis lain.
+- Data jadwal awal yang dimuat otomatis ikut membawa daftar terapis yang cuti atau libur pada tanggal yang dimuat.
+- Terapis cuti tetap tidak dihitung dalam "full booked". Logika di `_shared/wa_full_booked.ts` (`offLabelsForDate`).
