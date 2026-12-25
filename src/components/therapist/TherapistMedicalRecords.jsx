@@ -5,15 +5,16 @@ import { getTherapistVisits, isSoapOpenForVisit } from '@/lib/therapistDataUtils
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Search, Plus, Loader2, AlertCircle, CheckCircle2, ArrowRight, ClipboardList, Download, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Loader2, AlertCircle, CheckCircle2, ArrowRight, ClipboardList, Download, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import PatientSOAPStatusModal from './PatientSOAPStatusModal';
 import { format, subMonths } from 'date-fns';
 import { downloadCSV, isValidUUID, cn, getTherapistPeriodRange, formatTherapistPeriodLabel } from '@/lib/utils';
+import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { validatePatientId } from '@/lib/validationHelpers';
 import { todayWita } from '@/lib/soapFirst';
@@ -33,7 +34,6 @@ const TherapistMedicalRecords = ({ therapist, isOwnerView = false, basePath = '/
   const [patientRecords, setPatientRecords] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { toast } = useToast();
   
   const statusFilter = searchParams.get('status') || 'unfilled';
@@ -50,6 +50,9 @@ const itemsPerPage = 20;
 
   // Mode pencarian: jika ada kata kunci nama, cari pasien di SEMUA periode (bukan hanya periode aktif)
   const isSearchMode = searchTerm.trim().length >= 2;
+
+  // Terapis Kaffah tidak memakai Export; owner dan klinik lain tetap.
+  const tampilExport = isOwnerView || therapist?.clinic_id !== KAFFAH_CLINIC_ID;
 
   // Modal State
   const [selectedPatient, setSelectedPatient] = useState(null);
@@ -303,12 +306,11 @@ const paginatedList = sortedList.slice(
   return (
     <div className={isOwnerView ? "space-y-3" : "space-y-6"}>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4">
-        <div className="flex items-center gap-2 ml-auto">
-            <Button variant="outline" size={isOwnerView ? 'sm' : 'default'} onClick={handleExportCSV} className="border-green-200 text-green-700 hover:bg-green-50"><Download className="w-4 h-4 mr-2" /> Export</Button>
-            {!isOwnerView && (<Button onClick={() => navigate(`${basePath}/new/select`)} className="bg-app-accent hover:bg-app-accent-hover"><Plus className="w-4 h-4 mr-2" /> Catatan Baru</Button>)}
+      {tampilExport && (
+        <div className="flex items-center">
+          <Button variant="outline" size={isOwnerView ? 'sm' : 'default'} onClick={handleExportCSV} className="ml-auto border-green-200 text-green-700 hover:bg-green-50"><Download className="w-4 h-4 mr-2" /> Export</Button>
         </div>
-      </div>
+      )}
 
       <div className={cn("flex flex-col md:flex-row md:items-center gap-2 bg-white rounded-app border border-slate-200 shadow-sm text-xs text-slate-500", isOwnerView ? "p-2" : "p-3")}>
         <span className={isOwnerView ? "hidden sm:inline" : undefined}>
