@@ -83,7 +83,12 @@ backoff bila kena 429 atau 5xx.
 7. **Backfill** (ulasan lama, tanpa Telegram):
    `POST /functions/v1/gbp-reviews-sync` dengan `{"action":"sync","notify":false}`, diulang sampai tidak ada lagi
    `drafts_queued`. Pembuatan draf berjalan di latar dan bisa membutuhkan beberapa kali pemanggilan.
-8. **Cron** (setelah backfill): `{"action":"sync"}` tiap 30 menit dengan header `x-internal-secret`.
+8. **Cron** (setelah backfill): job pg_cron `gbp-reviews-sync`, jalan tiap 30 menit (`*/30 * * * *`).
+   - Memanggil `gbp-reviews-sync` dengan `{"action":"sync","notify":true}` dan header `x-internal-secret`.
+   - Secret diambil dari vault: `telegram_internal_secret` (sama dengan `social-post-approval-tick`). Nilainya tidak ditulis di repo.
+   - Satu panggilan per klinik: cron membaca `google_business_settings` dan mengirim `clinic_id` masing-masing klinik yang `enabled` dan punya `refresh_token`. Token dan data setiap klinik hanya dibaca dengan `clinic_id` miliknya sendiri. ID klinik tidak ditulis di repo.
+   - Job dipasang lewat SQL di database (`cron.schedule`), bukan lewat migrasi. Untuk memeriksanya: `select * from cron.job where jobname = 'gbp-reviews-sync';`.
+   - Untuk memastikan jalan: `select status_code, content from net._http_response order by created desc limit 5;`. Respons sukses berbentuk `{"ok":true,"fetched":...}`.
 
 ## Yang belum ada
 
