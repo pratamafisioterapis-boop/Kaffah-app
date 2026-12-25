@@ -26,8 +26,17 @@ const JARINGAN = {
   otot: { color: 0xa8453c, roughness: 0.5, clearcoat: 0.25, pola: 2 },
   saraf: { color: 0xf5c330, roughness: 0.35, clearcoat: 0.5, pola: 0 },
   bursa: { color: 0x67b7d8, roughness: 0.2, clearcoat: 1, pola: 0, opacity: 0.8 },
+  otak: { color: 0xd8b0a2, roughness: 0.42, clearcoat: 0.5, pola: 0 },
+  motorik: { color: 0xc98a86, roughness: 0.42, clearcoat: 0.5, pola: 0 },
+  arteri: { color: 0xc23a30, roughness: 0.35, clearcoat: 0.6, pola: 0 },
+  vena: { color: 0x4f6fb5, roughness: 0.35, clearcoat: 0.6, pola: 0 },
+  logam: { color: 0xb9c0c8, roughness: 0.26, clearcoat: 0.6, pola: 0, metalness: 0.75 },
+  polietilen: { color: 0xf1f3f5, roughness: 0.4, clearcoat: 0.3, pola: 0 },
+  cangkok: { color: 0xe9e2d2, roughness: 0.38, clearcoat: 0.4, pola: 0 },
+  trombus: { color: 0x5a0f12, roughness: 0.4, clearcoat: 0.5, pola: 0 },
+  kista: { color: 0x2f93c4, roughness: 0.2, clearcoat: 1, pola: 0 },
 };
-const LAPIS = { tulang: 'tulang', diskus: 'diskus', nukleus: 'diskus', ligamen: 'ligamen', kapsul: 'kapsul', tendon: 'otot', otot: 'otot', saraf: 'saraf', bursa: 'bursa' };
+const LAPIS = { tulang: 'tulang', diskus: 'diskus', nukleus: 'diskus', ligamen: 'ligamen', kapsul: 'kapsul', tendon: 'otot', otot: 'otot', saraf: 'saraf', bursa: 'bursa', otak: 'otak', motorik: 'otak', arteri: 'pembuluh', vena: 'pembuluh', logam: 'implan', polietilen: 'implan', cangkok: 'implan', trombus: 'pembuluh', kista: 'bursa' };
 export const lapisDari = (id) => LAPIS[STRUKTUR[id]?.[1]];
 
 const ISI = { diskus: [0.42, 0.38, 0.6], nukleus: [0.2, 0.45, 0.85] }; // warna isi pada bidang potong; bawaan = spongiosa tulang
@@ -52,7 +61,7 @@ float tepiRobek(){ if(uRobekArah.w<=0.) return 9.;
 
 export function buatMaterial(jenis, pusat, radius) {
   const j = JARINGAN[jenis];
-  const m = new THREE.MeshPhysicalMaterial({ color: j.color, roughness: j.roughness, clearcoat: j.clearcoat, clearcoatRoughness: 0.3, side: THREE.DoubleSide, envMapIntensity: 0.38 });
+  const m = new THREE.MeshPhysicalMaterial({ color: j.color, roughness: j.roughness, clearcoat: j.clearcoat, clearcoatRoughness: 0.3, side: THREE.DoubleSide, envMapIntensity: j.metalness ? 0.95 : 0.38, metalness: j.metalness ?? 0 });
   m.opacity = j.opacity ?? 1;
   m.transparent = m.opacity < 1; m.depthWrite = !m.transparent;
   if (jenis !== 'tulang') { m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -60; } // jaringan lunak tipis menempel di tulang
@@ -133,7 +142,58 @@ export const muatGeometri = (regio) => new GLTFLoader().setMeshoptDecoder(Meshop
 });
 
 // Pergeseran satu titik akibat semua efek bentuk pada struktur ini (keadaan sakit penuh, t = 1).
-const bertahap = (e, p) => (e.dariY ? halus(e.dariY[0], e.dariY[1], p.y) : e.dariX ? halus(e.dariX[0], e.dariX[1], p.x) : 1);
+const bertahap = (e, p) => (e.dariArah ? halus(e.dariArah[3], e.dariArah[4], p.x * e.dariArah[0] + p.y * e.dariArah[1] + p.z * e.dariArah[2]) : e.dariY ? halus(e.dariY[0], e.dariY[1], p.y) : e.dariX ? halus(e.dariX[0], e.dariX[1], p.x) : 1);
+// Benda yang hanya ada pada keadaan sakit atau setelah operasi (efek `tanam`): bola, tabung, atau cangkang logam dari permukaan tulang.
+// Hasil: titik saat tersembunyi dan titik saat penuh; keduanya dihubungkan morph.
+// titik kembar disatukan supaya permukaannya halus, tidak bersegi-segi
+function satukan(tersembunyi, penuh) {
+  const nomor = new Map(), index = [], a = [], b = [];
+  for (let i = 0; i < penuh.length; i += 3) {
+    const kunci = `${penuh[i].toFixed(3)} ${penuh[i + 1].toFixed(3)} ${penuh[i + 2].toFixed(3)}`;
+    if (!nomor.has(kunci)) { nomor.set(kunci, nomor.size); for (let k = 0; k < 3; k++) { a.push(tersembunyi[i + k]); b.push(penuh[i + k]); } }
+    index.push(nomor.get(kunci));
+  }
+  return { tersembunyi: a, penuh: b, index };
+}
+function bentukTanam(e, geos) {
+  if (e.bentuk === 'cangkang') { // salinan permukaan tulang `dari`, dipotong bidang [nx, ny, nz, d] (yang tersisa n.p >= d), lalu ditebalkan
+    const A = geos.get(e.dari), P = A.attributes.position, N = A.attributes.normal, I = A.index, isi = [];
+    for (let i = 0; i < I.count; i += 3) {
+      let poli = [0, 1, 2].map((k) => { const j = I.getX(i + k); return [P.getX(j), P.getY(j), P.getZ(j), N.getX(j), N.getY(j), N.getZ(j)]; });
+      for (const [x, y, z, d] of e.bidang) {
+        const jarak = (v) => v[0] * x + v[1] * y + v[2] * z - d, baru = [];
+        poli.forEach((v, k) => {
+          const w = poli[(k + 1) % poli.length], a = jarak(v), b = jarak(w);
+          if (a >= 0) baru.push(v);
+          if ((a >= 0) !== (b >= 0)) baru.push(v.map((q, m) => q + (w[m] - q) * (a / (a - b))));
+        });
+        poli = baru; if (poli.length < 3) break;
+      }
+      for (let k = 1; k + 1 < poli.length; k++) isi.push(poli[0], poli[k], poli[k + 1]);
+    }
+    const tersembunyi = [], penuh = [];
+    for (const v of isi) for (let k = 0; k < 3; k++) { tersembunyi.push(v[k] - v[k + 3] * 0.2); penuh.push(v[k] + v[k + 3] * e.tebal + (e.geser?.[k] ?? 0)); }
+    return satukan(tersembunyi, penuh);
+  }
+  if (e.bentuk === 'bola') {
+    const g = new THREE.IcosahedronGeometry(1, 6), P = g.attributes.position, penuh = [], tersembunyi = [], c = e.titik, v = new THREE.Vector3(), arah = e.arah && new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vek(e.arah).normalize());
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i); if (e.mangkuk && v.y < 0) v.y = 0; // mangkuk: setengah bola menghadap `arah`
+      v.multiply(vek(e.ukuran)); if (arah) v.applyQuaternion(arah);
+      penuh.push(c[0] + v.x, c[1] + v.y, c[2] + v.z); tersembunyi.push(...c);
+    }
+    g.dispose(); return satukan(tersembunyi, penuh);
+  }
+  const kurva = new THREE.CatmullRomCurve3(e.jalur.map(vek)), n = 60, g = new THREE.TubeGeometry(kurva, n, 1, 18), P = g.attributes.position, p = new THREE.Vector3(), c = new THREE.Vector3(), penuh = [], tersembunyi = [];
+  const T = Array.isArray(e.tebal) ? e.tebal : [e.tebal, e.tebal], tebal = (u) => { const x = u * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return T[i] + (T[i + 1] - T[i]) * (x - i); };
+  for (let i = 0; i < P.count; i++) {
+    const u = Math.floor(i / 19) / n, ujung = Math.min(1, Math.sqrt(Math.min(u, 1 - u) * 24)); // ujung membulat
+    kurva.getPointAt(u, c); p.fromBufferAttribute(P, i).sub(c).multiplyScalar(tebal(u) * ujung).add(c);
+    penuh.push(p.x, p.y, p.z); tersembunyi.push(c.x, c.y, c.z);
+  }
+  const index = g.index.clone(); g.dispose(); return { tersembunyi, penuh, index };
+}
+
 const BENTUK = ['tonjol', 'dorong', 'geser', 'putar', 'lengkung', 'bengkak', 'osteofit'];
 const _q = new THREE.Vector3();
 function geserTitik(efek, p, n, out) {
@@ -199,10 +259,10 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
     return simpanan.get(regio);
   }
 
-  const kena = (e, id) => e.pada === '*' || e.pada.includes(id);
+  const kena = (e, id) => e.pada === '*' || !!e.pada?.includes(id);
   function bersihkan() {
     if (!S.grup) return;
-    for (const m of S.mesh.values()) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of S.mesh.values()) { m.geometry.dispose(); m.userData.penuh?.dispose(); m.material.dispose(); }
     scene.remove(S.grup); S.grup = null; S.mesh.clear(); S.sorot = null;
   }
 
@@ -212,7 +272,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
     const efek = kasus.efek.map((e) => ({ ...e, _c: e.titik && vek(e.titik), _v: e.arah && vek(e.arah) }));
     for (const [id, asal] of geos) {
       const jenis = STRUKTUR[id]?.[1];
-      if (!jenis || kasus.sembunyi?.includes(id) || (EKSTRA.has(id) && !kasus.tampil?.includes(id))) continue;
+      if (!jenis || (kasus.hanya && !kasus.hanya.includes(id)) || kasus.sembunyi?.includes(id) || (EKSTRA.has(id) && !kasus.tampil?.includes(id))) continue;
       const milik = efek.filter((e) => kena(e, id));
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', asal.attributes.position); geo.setAttribute('normal', asal.attributes.normal); geo.setIndex(asal.index);
@@ -235,7 +295,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
       const rb = milik.find((e) => e.tipe === 'robek');
       if (rb) { const n = vek(rb.arah).normalize(); u.uRobek.value.set(...rb.titik, rb.radius); u.uRobekArah.value.set(n.x, n.y, n.z, rb.lebar); }
       const pt = kasus.potong?.pada.includes(id) && kasus.potong; if (pt) { u.uPotong.value.set(pt.x, pt.z, pt.y[0], pt.y[1]); u.uPotongArah.value = pt.sisi ?? -1; }
-      const mesh = new THREE.Mesh(geo, mat); mesh.name = id; mesh.userData = { efek: bentuk, jenis }; mesh.frustumCulled = false;
+      const mesh = new THREE.Mesh(geo, mat); mesh.name = id; mesh.userData = { efek: bentuk, jenis, hilang: milik.some((e) => e.tipe === 'hilang') }; mesh.frustumCulled = false;
       mesh.castShadow = !pt && !mat.transparent; mesh.receiveShadow = true;
       mesh.renderOrder = jenis === 'kapsul' ? 3 : jenis === 'bursa' ? 2 : 0;
       grup.add(mesh); S.mesh.set(id, mesh);
@@ -252,6 +312,15 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
       const mesh = new THREE.Mesh(bola, mat); mesh.name = 'fragmen_diskus'; mesh.userData = { efek: [{ tipe: 'geser', _v: vek(e.titik).sub(vek(e.asal)) }], jenis: 'diskus', lahir: true };
       mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; grup.add(mesh); S.mesh.set('fragmen_diskus', mesh);
     }
+    for (const e of efek.filter((x) => x.tipe === 'tanam')) {
+      const { tersembunyi, penuh, index } = bentukTanam(e, geos), jenis = STRUKTUR[e.id][1], jadi = new THREE.BufferGeometry(), geo = new THREE.BufferGeometry();
+      jadi.setAttribute('position', new THREE.Float32BufferAttribute(penuh, 3)); jadi.setIndex(index); jadi.computeVertexNormals();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(tersembunyi, 3)); geo.setAttribute('normal', jadi.attributes.normal); geo.setIndex(index);
+      geo.morphTargetsRelative = true; geo.morphAttributes.position = [new THREE.Float32BufferAttribute(penuh.map((v, i) => v - tersembunyi[i]), 3)];
+      const mat = buatMaterial(jenis, R.pusat, kasus.jangkau ?? R.radius); mat.polygonOffset = false;
+      const mesh = new THREE.Mesh(geo, mat); mesh.name = e.id; mesh.userData = { efek: [], jenis, tanam: true, penuh: jadi };
+      mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = !mat.transparent; grup.add(mesh); S.mesh.set(e.id, mesh);
+    }
     scene.add(grup); S.grup = grup; S.kasus = kasus;
     terapkanT(); terapkanLapis(); buatLabel();
     kTuju.copy(vek(kasus.kamera.pusat)); kPos.copy(kTuju).addScaledVector(vek(kasus.kamera.arah).normalize(), jarakKamera());
@@ -259,15 +328,16 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
   }
   const jarakKamera = () => S.kasus.kamera.jarak * (camera.aspect < 0.9 ? S.kasus.kamera.hp ?? 1.25 : 1);
 
+  // `tanam` baru ada pada keadaan sakit; `hilang` (diganti atau diangkat saat operasi) sebaliknya
+  const tampak = (m) => !!S.lapis[LAPIS[m.userData.jenis]] && !(m.userData.tanam && S.t < 0.03) && !(m.userData.hilang && S.t > 0.5);
   function terapkanT() {
-    for (const m of S.mesh.values()) { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = S.t; m.material.userData.u.uT.value = S.t; }
+    for (const m of S.mesh.values()) { if (m.morphTargetInfluences) m.morphTargetInfluences[0] = S.t; m.material.userData.u.uT.value = S.t; m.visible = tampak(m); }
     minta();
   }
   function terapkanLapis() {
     for (const [id, m] of S.mesh) {
       const jenis = m.userData.jenis;
-      const l = LAPIS[jenis];
-      m.visible = !!S.lapis[l];
+      m.visible = tampak(m);
       const o = jenis === 'tulang' && S.tembus ? 0.22 : S.kasus.redup?.includes(id) ? 0.3 : m.material.userData.opacity;
       m.material.opacity = o; const tr = o < 1;
       if (m.material.transparent !== tr) { m.material.transparent = tr; m.material.needsUpdate = true; }
@@ -290,8 +360,8 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
   }
   function titikTerdekat(mesh, t) {
     const hasil = { p: t.clone(), n: new THREE.Vector3() }; if (!mesh) return hasil;
-    const P = mesh.geometry.attributes.position, v = new THREE.Vector3(); let best = Infinity;
-    for (let i = 0; i < P.count; i++) { const d = v.fromBufferAttribute(P, i).distanceToSquared(t); if (d < best) { best = d; hasil.p.copy(v); hasil.n.fromBufferAttribute(mesh.geometry.attributes.normal, i); } }
+    const geo = mesh.userData.penuh ?? mesh.geometry, P = geo.attributes.position, v = new THREE.Vector3(); let best = Infinity;
+    for (let i = 0; i < P.count; i++) { const d = v.fromBufferAttribute(P, i).distanceToSquared(t); if (d < best) { best = d; hasil.p.copy(v); hasil.n.fromBufferAttribute(geo.attributes.normal, i); } }
     return hasil;
   }
   const tmp = new THREE.Vector3();

@@ -91,6 +91,40 @@ isi('tulang', {
   occipital_bone: 'Tulang oksipital', parietal_bone: 'Tulang parietal kanan', parietal_bone_kiri: 'Tulang parietal kiri', temporal_bone: 'Tulang temporal kanan', temporal_bone_kiri: 'Tulang temporal kiri',
   scapula_kiri: 'Skapula kiri', clavicle_kiri: 'Klavikula kiri', humerus_kiri: 'Humerus kiri',
 });
+// kepala, wajah, dan rahang
+isi('tulang', { frontal_bone: 'Tulang frontal', sphenoid_bone: 'Tulang sfenoid', mandible: 'Rahang bawah (mandibula)', atlas_c1: 'Atlas (C1)', axis_c2: 'Aksis (C2)', coccyx: 'Tulang ekor (koksigis)' });
+for (const [jenis, daftar] of Object.entries({
+  tulang: { maxilla: 'Rahang atas (maksila)', zygomatic_bone: 'Tulang pipi (zigomatikum)', nasal_bone: 'Tulang hidung' },
+  otot: {
+    frontalis_muscle: 'M. frontalis', orbital_part_of_orbicularis_oculi: 'M. orbikularis okuli', palpebral_part_of_orbicularis_oculi: 'M. orbikularis okuli (kelopak)', orbicularis_oris_muscle: 'M. orbikularis oris',
+    zygomaticus_major_muscle: 'M. zigomatikus mayor', zygomaticus_minor_muscle: 'M. zigomatikus minor', levator_labii_superioris: 'M. levator labii superioris', risorius_muscle: 'M. risorius', bucinator: 'M. businator',
+    depressor_anguli_oris: 'M. depresor anguli oris', depressor_labii_inferioris: 'M. depresor labii inferioris', mentalis_muscle: 'M. mentalis', nasalis_muscle: 'M. nasalis',
+    temporalis_muscle: 'M. temporalis', superficial_part_of_masseter: 'M. maseter', deep_part_of_masseter: 'M. maseter bagian dalam', occipitalis_muscle: 'M. oksipitalis',
+  },
+  otak: { lobus_frontal: 'Lobus frontal', korteks_sensorik: 'Korteks sensorik', lobus_parietal: 'Lobus parietal', lobus_temporal: 'Lobus temporal', lobus_oksipital: 'Lobus oksipital', serebelum: 'Serebelum', batang_otak: 'Batang otak' },
+  motorik: { korteks_motorik: 'Korteks motorik' },
+  arteri: { arteri_serebri_media: 'Arteri serebri media', arteri_karotis_interna: 'Arteri karotis interna' },
+})) for (const [id, nama] of Object.entries(daftar)) isi(jenis, { [id]: `${nama} kanan`, [`${id}_kiri`]: `${nama} kiri` });
+isi('otot', {
+  superior_head_of_lateral_pterygoid_muscle: 'M. pterigoid lateral (kaput superior)', inferior_head_of_lateral_pterygoid_muscle: 'M. pterigoid lateral (kaput inferior)',
+  scalenus_anterior_muscle: 'M. skalenus anterior', scalenus_medius_muscle: 'M. skalenus medius', scalenus_posterior_muscle: 'M. skalenus posterior', pectoralis_minor_muscle: 'M. pektoralis minor',
+  brachioradialis_muscle: 'M. brakioradialis', popliteus_muscle: 'M. popliteus',
+});
+isi('diskus', { articular_disc_of_temporomandibular_joint: 'Diskus sendi rahang' });
+isi('kapsul', { articular_capsule_of_temporomandibular_joint: 'Kapsul sendi rahang' });
+isi('ligamen', { scapholunate_interosseous_ligament: 'Lig. skafolunatum', dorsal_radiocarpal_ligament: 'Lig. radiokarpal dorsal', radial_collateral_ligament_of_wrist_joint: 'Lig. kolateral radial pergelangan', sacrotuberous_ligament_kiri: 'Lig. sakrotuberosum kiri', sacrospinous_ligament_kiri: 'Lig. sakrospinosum kiri' });
+isi('arteri', { arteri_subklavia: 'Arteri subklavia dan aksilaris' });
+isi('vena', { vena_subklavia: 'Vena subklavia dan aksilaris' });
+isi('saraf', {
+  facial_nerve_vii: 'N. fasialis (VII)', pleksus_brakialis: 'Pleksus brakialis', common_fibular_nerve: 'N. peroneus komunis', deep_fibular_nerve: 'N. peroneus profundus', superficial_fibular_nerve: 'N. peroneus superfisialis',
+  sural_nerve: 'N. suralis', saphenous_nerve: 'N. safenus', saraf_plantaris: 'N. plantaris medial dan lateral', saraf_peroneus_profundus: 'N. peroneus profundus', saraf_peroneus_superfisialis: 'N. peroneus superfisialis',
+});
+// benda dari efek `tanam`
+isi('logam', { implan_femur: 'Komponen femur', implan_tibia: 'Komponen tibia', implan_batang: 'Batang femur (stem)', implan_kepala: 'Kepala femur buatan', implan_mangkuk: 'Mangkuk asetabulum', implan_sekrup_femur: 'Kancing femur', implan_sekrup_tibia: 'Sekrup tibia' });
+isi('polietilen', { implan_bantalan: 'Bantalan polietilen' });
+isi('cangkok', { cangkok_acl: 'Cangkok ACL', jahitan_meniskus: 'Jahitan meniskus', jahitan_meniskus_2: 'Jahitan meniskus' });
+isi('trombus', { trombus: 'Sumbatan (trombus)' });
+isi('kista', { kista_baker: 'Kista Baker' });
 isi('saraf', {
   cauda_equina: 'Kauda ekuina dan akar saraf', white_matter_of_spinal_cord_2: 'Medula spinalis', spinal_ganglion: 'Ganglion radiks dorsalis', anterior_root_of_spinal_nerve: 'Radiks anterior', posterior_root_of_spinal_nerve: 'Radiks posterior',
   roots_of_brachial_plexus: 'Akar pleksus brakialis (C5–T1)', superior_trunk_of_brachial_plexus: 'Trunkus superior pleksus brakialis', middle_trunk_of_brachial_plexus: 'Trunkus medius pleksus brakialis', inferior_trunk_of_brachial_plexus: 'Trunkus inferior pleksus brakialis',
@@ -111,4 +145,5 @@ export const STRUKTUR = S;
 export const EKSTRA = new Set(`multifidus_colli_muscle semispinalis_colli_muscle short_head_of_biceps_brachii intertubercular_tendon_sheath articular_capsule_of_acromioclavicular_joint
   articular_disc_of_distal_radio_ulnar_joint palmar_radio_ulnar_ligament dorsal_radio_ulnar_ligament ulnar_collateral_ligament_of_wrist_joint tendon_sheath_of_extensor_carpi_ulnaris synovial_sheaths_of_digits_of_hand
   anterior_sacro_iliac_ligament interosseous_sacro_iliac_ligament posterior_sacro_iliac_ligament gracilis_muscle sartorius_muscle semitendinosus_muscle
-  posterior_tibiofibular_ligament tibialis_posterior_muscle flexor_digitorum_longus sesamoid_bones_of_foot`.split(/\s+/));
+  posterior_tibiofibular_ligament tibialis_posterior_muscle flexor_digitorum_longus sesamoid_bones_of_foot
+  brachioradialis_muscle scapholunate_interosseous_ligament dorsal_radiocarpal_ligament radial_collateral_ligament_of_wrist_joint atlas_c1 axis_c2`.split(/\s+/));

@@ -20,12 +20,12 @@ for (const st of manifest.structures) {
   const nama = st.id.split('.').pop().replace(/_r$/, '');
   for (const m of st.meshes || []) pemilik.set(m, nama);
 }
-const perlu = new Set(Object.values(REGIO).flatMap((r) => r.struktur));
+const perlu = new Set(Object.values(REGIO).flatMap((r) => [...r.struktur, ...Object.values(r.gabung || {}).flat()]));
 
 // nama -> { pos: [], idx: [] } dalam cm
 const bentuk = new Map();
 for (const c of manifest.chunks) {
-  if (!['joints', 'skeletal', 'nervous', 'muscular'].includes(c.system)) continue;
+  if (!['joints', 'skeletal', 'nervous', 'muscular', 'cardiovascular'].includes(c.system)) continue;
   const doc = await io.read(path.join(sumber, c.files.standard.path));
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh(); if (!mesh) continue;
@@ -79,6 +79,11 @@ for (const [regio, r] of Object.entries(REGIO).filter(([k]) => !hanya || k === h
   const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(regio), hilang = [];
   doc.getRoot().getAsset().copyright = 'Z-Anatomy, CC BY-SA 4.0; BodyParts3D (c) DBCLS, CC BY 4.0';
   let tri = 0;
+  for (const [nama, bagian] of Object.entries(r.gabung || {})) { // beberapa struktur atlas menjadi satu nama
+    const jadi = { pos: [], idx: [] };
+    for (const n of bagian) { const b = bentuk.get(n); if (!b) { hilang.push(n); continue; } const o = jadi.pos.length / 3; for (const v of b.pos) jadi.pos.push(v); for (const i of b.idx) jadi.idx.push(i + o); }
+    if (jadi.idx.length) bentuk.set(nama, jadi);
+  }
   const daftar = [...r.struktur.map((n) => [n, n]), ...(r.cermin || []).map((n) => [n, `${n}_kiri`])];
   for (const [asal, nama] of daftar) {
     let b = bentuk.get(asal);

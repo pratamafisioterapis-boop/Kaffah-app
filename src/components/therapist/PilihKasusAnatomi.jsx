@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { KASUS, REGIO } from '@/lib/anatomi3d/kasus';
+import { KASUS, REGIO, tombolRegio } from '@/lib/anatomi3d/kasus';
 
 // Pilihan kasus di menu Anatomi 3D: daftar per regio dengan kolom cari, bergaya sama dengan panel lain di panggung.
 // Tidak memakai portal ke body: saat layar penuh asli, hanya isi panggung yang terlihat.
@@ -12,9 +12,9 @@ const PilihKasusAnatomi = ({ kasus, buka, setBuka, onPilih }) => {
 
   const kelompok = useMemo(() => {
     const kata = cari.toLowerCase().split(/\s+/).filter(Boolean);
-    return Object.entries(REGIO).map(([id, r]) => ({
+    return Object.entries(REGIO).filter(([, r]) => !r.di).map(([id, r]) => ({
       id, label: r.label,
-      isi: KASUS.filter((k) => k.regio === id && kata.every((w) => `${k.nama} ${k.judul} ${k.sub} ${r.label}`.toLowerCase().includes(w))),
+      isi: KASUS.filter((k) => tombolRegio(k) === id && kata.every((w) => `${k.nama} ${k.judul} ${k.sub} ${r.label}`.toLowerCase().includes(w))),
     })).filter((g) => g.isi.length);
   }, [cari]);
 

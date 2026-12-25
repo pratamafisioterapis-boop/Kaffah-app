@@ -1,16 +1,7 @@
 // Panggul, paha, lutut, dan kaki. Cara menulis kasus: lihat awal ../kasus.js.
 import { MERAH, JINGGA, KUSAM } from './warna';
+import { STRAIN, strain } from './bantu';
 
-const STRAIN = [
-  { kode: 'I', arti: 'Sedikit serat robek; kekuatan hampir normal.', n: { r: 0, w: 0, s: 0.7, l: 3, nama: 'Robekan serat kecil' } },
-  { kode: 'II', arti: 'Robekan sebagian; kekuatan jelas menurun.', n: { r: 2, w: 0.4, s: 0.85, l: 4, nama: 'Robekan sebagian' } },
-  { kode: 'III', arti: 'Robekan total; fungsi otot hilang, celah dapat teraba.', n: { r: 12, w: 1.1, s: 0.75, l: 5, nama: 'Robekan total' } },
-];
-const strain = (n, pada, titik, arah) => [
-  { tipe: 'warna', pada, titik, radius: n.l, warna: n.w ? MERAH : JINGGA, kuat: n.s },
-  { tipe: 'robek', pada, titik, arah, radius: n.r || 1, lebar: n.w },
-  { tipe: 'bengkak', pada, titik, radius: 3, tebal: 0.2 },
-];
 const TULANG_KAKI = ['talus', 'calcaneus', 'navicular_bone', 'cuboid_bone', 'medial_cuneiform_bone', 'intermediate_cuneiform_bone', 'lateral_cuneiform_bone', ...['first', 'second', 'third', 'fourth', 'fifth'].map((n) => `${n}_metatarsal_bone`)];
 
 export const TUNGKAI = [
