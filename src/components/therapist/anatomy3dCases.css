@@ -26,46 +26,48 @@
 .h3d-stage.tanpa-catatan :is(.h3d-labels,.h3d-leaders){visibility:hidden}
 .h3d-top{position:absolute;z-index:5;top:14px;left:14px;right:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;pointer-events:none}
 .h3d-top>*{pointer-events:auto}
-.h3d-select{position:relative;min-width:200px;max-width:100%}
-@media (min-width:1240px){.h3d-select{flex:1;max-width:320px}}
-.h3d .h3d-pemilih{width:100%;height:44px;display:flex;align-items:center;gap:10px;padding:0 14px 0 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;font-size:15px;text-align:left}
-.h3d-pemilih span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h3d-select{position:relative;flex:1;min-width:0;max-width:380px}
+.h3d .h3d-pemilih{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:5px 14px 5px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;font-size:15px;line-height:1.25;text-align:left}
+.h3d-pemilih span{flex:1;min-width:0}
+.h3d-pemilih small{display:block;font-size:11.5px;color:var(--muted)}
 .h3d-select svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
-.h3d-pemilih svg{transition:rotate .2s}
-.h3d-pemilih[aria-expanded="true"] svg{rotate:180deg}
-/* Daftar kasus: melayang di dalam panggung, tingginya mengikuti panggung (cqh). */
+/* Daftar regio dan kasus: menutupi tombolnya, melayang di dalam panggung. Tingginya diatur PilihKasusAnatomi. */
 .h3d-stage{container-type:size}
 .h3d-stage.buka-daftar .h3d-top{z-index:8}
 .h3d-tirai{position:fixed;inset:0;z-index:1;background:rgba(4,10,18,.5);animation:h3d-muncul .2s ease-out}
-.h3d-daftar{position:absolute;z-index:2;top:calc(100% + 8px);left:0;width:max(100%,320px);max-height:60vh;max-height:calc(100cqh - 136px);display:flex;flex-direction:column;overflow:hidden;
+.h3d-daftar{position:absolute;z-index:2;top:0;left:0;width:460px;max-width:calc(100cqw - 28px);max-height:calc(100cqh - 20px);display:flex;flex-direction:column;overflow:hidden;
   border-radius:18px;border:1px solid rgba(150,195,255,.24);background:var(--panel-solid);box-shadow:0 24px 60px rgba(0,0,0,.55);animation:h3d-turun .2s cubic-bezier(.16,1,.3,1)}
-.h3d-cari{flex:none;display:flex;align-items:center;gap:10px;margin:10px 10px 6px;padding-left:14px;border-radius:14px;border:1px solid var(--line);background:rgba(5,12,22,.55)}
+.h3d-atas{flex:none;display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line)}
+.h3d-cari{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding-left:14px;border-radius:13px;border:1px solid var(--line);background:rgba(5,12,22,.55)}
 .h3d-cari:focus-within{border-color:var(--accent-hi)}
-.h3d .h3d-cari input{flex:1;min-width:0;height:44px;padding:0;border:0;outline:0;background:none;color:var(--fg);font:inherit;font-size:16px;box-shadow:none}
+.h3d .h3d-cari input{flex:1;min-width:0;height:42px;padding:0;border:0;outline:0;background:none;color:var(--fg);font:inherit;font-size:16px;box-shadow:none}
 .h3d-cari input::placeholder{color:var(--muted);opacity:1}
-.h3d-cari button{flex:none;width:44px;height:44px;display:grid;place-items:center}
-.h3d-isi{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:rgba(150,195,255,.3) transparent}
-.h3d-kepala{position:sticky;top:0;z-index:1;padding:12px 12px 6px;background:var(--panel-solid);font-size:12.5px;font-weight:700;color:var(--muted)}
-.h3d .h3d-isi button{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:15px;font-weight:500;line-height:1.3;text-align:left;transition:background .15s}
+.h3d-cari button,.h3d-tutup{flex:none;width:44px;height:44px;display:grid;place-items:center}
+.h3d-kolom{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/104px minmax(0,1fr)}
+.h3d-kolom.hasil{grid-template-columns:minmax(0,1fr)}
+.h3d-regio,.h3d-isi{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(150,195,255,.3) transparent}
+.h3d-regio{display:flex;flex-direction:column;padding:4px;border-right:1px solid var(--line);background:rgba(5,12,22,.4)}
+.h3d .h3d-regio button{flex:1 0 40px;max-height:52px;padding:0 10px;border-radius:11px;font-size:14px;font-weight:600;text-align:left;color:var(--muted);transition:background .15s,color .15s}
+.h3d .h3d-regio button[aria-pressed="true"]{background:rgba(79,141,255,.24);color:#fff}
+.h3d-isi{padding:4px 6px}
+.h3d .h3d-isi button{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:11px;font-size:14.5px;font-weight:500;line-height:1.3;text-align:left;transition:background .15s}
 .h3d-isi button span{flex:1;min-width:0}
-.h3d .h3d-isi button:active{background:rgba(120,170,255,.18)}
-@media (hover:hover){.h3d .h3d-isi button:hover{background:rgba(120,170,255,.12)}}
+.h3d-isi button small{flex:none;font-size:12.5px;font-weight:600;color:var(--muted)}
+.h3d .h3d-daftar button:active{background:rgba(120,170,255,.18)}
+@media (hover:hover){.h3d :is(.h3d-regio,.h3d-isi) button:not([aria-pressed="true"]):hover{background:rgba(120,170,255,.12)}}
 .h3d .h3d-isi button[aria-selected="true"]{background:var(--accent);color:#fff;font-weight:600}
-.h3d-isi button[aria-selected="true"] svg{color:#fff;stroke-width:2.4}
+.h3d-isi button[aria-selected="true"] small{color:#fff}
 .h3d-kosong{margin:0;padding:28px 12px;text-align:center;color:var(--muted)}
 @keyframes h3d-muncul{from{opacity:0}}
 @keyframes h3d-turun{from{opacity:0;transform:translateY(-8px)}}
-.h3d-penuh{flex:none;width:44px;height:44px;margin-left:auto;display:grid;place-items:center;border-radius:14px}
+.h3d-penuh{flex:none;width:48px;height:48px;margin-left:auto;display:grid;place-items:center;border-radius:14px}
 .h3d .h3d-penuh{border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .h3d-penuh svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .h3d-seg{display:inline-flex;padding:3px;border-radius:14px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .h3d-seg button{height:38px;padding:0 20px;white-space:nowrap;border-radius:11px;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
 .h3d-seg button[aria-pressed="true"],.h3d-seg button[aria-selected="true"]{background:var(--accent);color:#fff;box-shadow:0 4px 16px rgba(37,99,235,.5)}
-.h3d-regio{position:relative;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.h3d-regio::-webkit-scrollbar{display:none}
-.h3d-regio button{flex:none;padding:0 15px}
-.h3d-tools{position:absolute;z-index:5;left:14px;top:128px;display:flex;flex-direction:column;padding:6px;gap:2px;border-radius:16px;border:1px solid var(--line);background:var(--panel);
+.h3d-tools{position:absolute;z-index:5;left:14px;top:76px;display:flex;flex-direction:column;padding:6px;gap:2px;border-radius:16px;border:1px solid var(--line);background:var(--panel);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .h3d-tool{width:76px;padding:10px 4px 8px;border-radius:11px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--fg);transition:background .2s}
 .h3d-tool svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -73,10 +75,11 @@
 .h3d-tool[aria-pressed="true"]{background:var(--accent);color:#fff}
 .h3d-mini{position:absolute;z-index:4;left:14px;bottom:14px;width:104px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(60,110,180,.28),rgba(13,29,49,.7));overflow:hidden}
 .h3d-mini svg{display:block;width:100%;height:auto}
-.h3d-bawah{position:absolute;z-index:5;left:50%;bottom:16px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 20px)}
-.h3d-grade{max-width:100%;overflow-x:auto;scrollbar-width:none}
-.h3d-grade::-webkit-scrollbar{display:none}
-.h3d-grade button{flex:none;min-width:48px;padding:0 14px}
+.h3d-bawah{position:absolute;z-index:5;left:10px;right:10px;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.h3d-bawah>*{pointer-events:auto}
+/* Semua grade terlihat tanpa digeser; turun baris hanya bila huruf HP diperbesar. */
+.h3d-grade{max-width:100%;flex-wrap:wrap;justify-content:center}
+.h3d-grade button{flex:1 0 auto;min-width:48px;padding:0 14px}
 .h3d-grade button[aria-pressed="true"]{background:#a3201a;box-shadow:0 4px 16px rgba(255,60,40,.35)}
 .h3d-hint.naik{bottom:122px}
 .h3d-daftar-grade{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -121,16 +124,16 @@
   .h3d-tool{width:52px;padding:9px 2px}
   .h3d-tool span{display:none}
   .h3d-tool svg{width:24px;height:24px}
-  .h3d-tools{top:112px;left:10px;padding:4px}
+  .h3d-tools{top:78px;left:10px;padding:4px}
   .h3d-top{top:10px;left:10px;right:10px;gap:8px}
-  .h3d-select{flex:1;position:static}
-  .h3d .h3d-pemilih{height:40px;font-size:14px;padding-left:14px}
-  .h3d-daftar{width:100%;max-width:440px;max-height:calc(100cqh - 128px)}
+  .h3d-select{position:static}
+  .h3d .h3d-pemilih{font-size:14px;padding-left:14px}
+  .h3d-daftar{width:100%;max-width:440px}
   .h3d-seg button{height:40px;padding:0 14px}
   .h3d-mini,.h3d-hint:not(.h3d-pilih){display:none}
   .h3d-hint{bottom:64px}
   .h3d-hint.naik{bottom:114px}
-  .h3d-grade button{min-width:44px;padding:0 11px;font-size:13.5px}
+  .h3d-grade button{min-width:44px;padding:0 6px;font-size:13.5px}
   .h3d-tool{min-height:42px}
   .h3d-lbl{font-size:11.5px;padding:5px 8px;max-width:104px;min-width:min-content} /* kata terpanjang tidak keluar kotak */
   .h3d-bawah{bottom:12px}
@@ -138,11 +141,10 @@
 }
 @media (max-height:1060px) and (min-width:1024px){.h3d-mini{display:none}}
 @media (max-height:1100px) and (min-width:1024px){.h3d-tool{padding:6px 4px 5px;gap:2px}}
-@media (min-width:1240px){.h3d-stage.penuh .h3d-tools{top:76px}} /* tab dan pilihan kasus sebaris */
 /* Layar penuh. Garis tepi selebar area aman (poni, bilah bawah iPhone) supaya posisi semua isi tetap dihitung dari dalamnya. */
 .h3d .h3d-stage.penuh{position:fixed;inset:0;z-index:10000;width:auto;height:auto;min-height:0;border-radius:0;border-style:solid;border-color:var(--bg0);
   border-width:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .h3d-stage.penuh .h3d-gl{touch-action:none!important}
 @media (prefers-reduced-motion:reduce){.h3d *{transition:none!important;animation:none!important}}
 /* HP sempit: dua kolom label tidak saling menimpa */
-@media (max-width:374px){.h3d-lbl{font-size:10.5px;padding:5px 6px}}
+@media (max-width:374px){.h3d-lbl{font-size:10.5px;padding:5px 6px}.h3d-grade button{min-width:40px;padding:0 4px;font-size:13px}}

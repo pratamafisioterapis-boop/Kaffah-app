@@ -366,7 +366,7 @@ export function buatPenampil({ canvas, panggung, wadahLabel, wadahGaris, onSentu
   }
   const tmp = new THREE.Vector3();
   function susunLabel(W, H) {
-    const sempit = W < 700, atas = W < 1100 ? 118 : 74, bawah = H - (sempit ? 74 : 84) - (S.kasus.grade ? 78 : 0), kolom = [[], []];
+    const sempit = W < 700, atas = 76, bawah = H - (sempit ? 74 : 84) - (S.kasus.grade ? 78 : 0), kolom = [[], []];
     for (const l of label) {
       const tampak = l.mesh?.visible && (!l.panas || S.t > 0.5);
       tmp.copy(l.p).addScaledVector(l.g, S.t).project(camera);
