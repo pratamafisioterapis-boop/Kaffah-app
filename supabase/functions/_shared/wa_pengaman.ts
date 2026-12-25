@@ -22,7 +22,7 @@ export function pesanBelumDibalas(transcript: string): string {
   return out.join("\n");
 }
 
-const klinikTerakhir = (transcript: string) => barisChat(transcript).filter((x) => x.siapa === "klinik").pop()?.teks || "";
+export const klinikTerakhir = (transcript: string) => barisChat(transcript).filter((x) => x.siapa === "klinik").pop()?.teks || "";
 
 /**
  * Pesan pasien yang jelas butuh tanggapan (pertanyaan, keluhan/nyeri/bagian tubuh, urusan jadwal/booking/harga/lokasi).
@@ -85,6 +85,11 @@ export function tahanSerahTerima(i: { reason: string; priority?: string; transcr
   if (i.identitasDiam && /nama|siapa|identitas|pasien mana/i.test(alasan)) return null;
   if (TOPIK_ADMIN_RE.test(pesan)) return null;
   if (kutipanTakDikenal(i.transcript, i.lastBody)) return null;
+  // Pesan hanya penutup atau menunda ("ok baik, nanti saya kabari"): tidak ada yang perlu dikerjakan admin.
+  if (pesanPenutup(pesan) || (pesan.length < 90 && !pesan.includes("?") && /nanti\b.{0,15}\b(kab?a?ri|info|hubungi)/i.test(pesan))) {
+    return "BELUM diserahkan. Pesan terakhir pasien hanya penutup atau menunda. Bila pesan klinik sebelumnya menawarkan jadwal dan pasien baru saja setuju, lanjutkan bookingnya; " +
+      "bila tidak, balas satu kalimat pendek atau tulis <balasan>[[KOSONG]]</balasan>. Panggil handoff_to_admin sekali lagi hanya bila memang ada pekerjaan admin yang belum tercatat.";
+  }
   const jadwal = JADWAL_RE.test(pesan);
   if (!jadwal && (TOPIK_ADMIN_RE.test(alasan) || !(BELUM_JELAS_RE.test(alasan) || alasan.length < 15))) return null;
   return "BELUM diserahkan. Bila diserahkan, pasien tidak dibalas sama sekali, jadi periksa sekali lagi. " +
@@ -145,8 +150,9 @@ export function balasanHomecareLama(transcript: string, lastBody: string): strin
 
 /** Pasien home care lama meminta jadwal BARU (bukan menanyakan, memindah, atau membatalkan jadwal yang sudah ada). */
 export function mintaJadwalBaru(body: string): boolean {
-  if (/jam berapa ya|jadi jam|undur|majukan|reschedule|pindah|ganti|cancel|batal|tidak bisa|ga(k)? bisa|sudah (dekat|sampai)|otw/i.test(body)) return false;
-  return /jadwal|\blanjut|terapi lagi|kapan bisa|booking|\bbisa\b[\s\S]*(besok|bsk|lusa|hari|jam|minggu|senin|selasa|rabu|kamis|jumat|sabtu)|(besok|bsk|lusa|minggu|senin|selasa|rabu|kamis|jumat|sabtu)[\s\S]*\bbisa\b/i.test(body);
+  const t = String(body || "").toLowerCase().replace(/\b(selamat|assalamu\S*|met)?\s*(pagi|siang|sore|malam|mlm)\s*(kak|ka|pak|bu|ibu|bapak|mba|mbak|mas|min|admin)\b/g, " ");
+  if (/jam berapa ya|jadi jam|jadi datang|undur|majukan|reschedule|pindah|ganti|cancel|batal|tidak bisa|(ng?ga|gak?) bisa|sudah (dekat|sampai)|otw|terapisnya|terima ?kasih|makasi/.test(t)) return false;
+  return /jadwal|\blanjut|terapi lagi|kapan bisa|booking|\b(besok|bsk|lusa|minggu|senin|selasa|rabu|kamis|jum'?at|sabtu|pagi|siang|sore|malam)\b|\b(jam|jm|tgl|tanggal)\s*\d/.test(t);
 }
 
 /** Pasien menjawab "rumah" atas pertanyaan tempat di atas: lanjut sebagai percakapan home care. */

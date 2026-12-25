@@ -397,7 +397,9 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 - Balasan terapis dibaca sebagai tiga hasil: `bisa` (dengan tanggal), `tidak`, atau `belum_jelas`.
 
 - **Menanyakan jadwal (26 Des 2026, `homecareLamaMintaJadwal`):** pasien home care lama yang meminta jadwal lagi dibalas "kami bantu cekkan dulu jadwalnya ke terapisnya", tanpa jam,
-  dan permintaannya langsung masuk jalur Telegram di tahap pilih terapis (stage `approved`): owner memilih terapis dan jam, terapis ditanya lewat WA, lalu pasien dikonfirmasi.
+  dan permintaannya langsung masuk jalur Telegram (tombol Setuju, stage `waiting_approval`): setelah Setuju pasien ditanya hari dan jam, owner memilih terapis, terapis ditanya lewat WA,
+  lalu pasien dikonfirmasi. **Biaya tidak disebut** ke pasien yang sudah pernah home care (`pernahHomecare`), kecuali ia menanyakannya; di template `homecare_konfirmasi_jadwal`
+  kolom biaya wajib diisi, jadi diisi "sama seperti sebelumnya". Pasien home care baru tetap diberi tahu biayanya.
   Keluhan dan alamat diambil dari chat atau data pasien, tidak ditanyakan ulang. Dikenali dari nomor terdaftar (kunjungan terakhir home care, 90 hari) atau, bila nomornya
   belum terdaftar, dari isi chat (`pasienHomecareLama`); nama yang cocok hanya ditulis sebagai petunjuk untuk owner, tidak ditautkan. Bila pencatatan atau Telegram gagal, pasien
   tetap dibalas dan chat ditandai untuk admin. Bila chat sebelumnya hanya bertanya soal home care, AI menanyakan dulu: di klinik atau di rumah (`tempatBelumJelas`).

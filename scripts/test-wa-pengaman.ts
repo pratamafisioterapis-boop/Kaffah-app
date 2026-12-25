@@ -46,6 +46,10 @@ t("serah-terima soal jadwal ditahan sekali", () => {
   assert.ok(f("Mbak mau info untuk fisio?", "Maksudnya belum jelas"));
 });
 
+t("penutup tidak perlu diserahkan", () => {
+  for (const x of ["ok baik… nanti saya kabri kembali ya kak", "Baik kak"]) assert.ok(tahanSerahTerima({ reason: "Home care untuk pasien stroke, alamat belum ada", lastBody: x, transcript: chat(["K", "Boleh dikirim alamatnya kak"], ["P", x]) }), x);
+});
+
 t("kasus bagian admin langsung diserahkan", () => {
   const f = (msg: string, reason: string, extra = {}) => tahanSerahTerima({ reason, lastBody: msg, transcript: chat(["K", "Selamat pagi"], ["P", msg]), ...extra });
   assert.equal(f("Boleh minta kwitansinya", "minta kwitansi"), null);
@@ -126,8 +130,8 @@ t("balasan atas pesan yang tidak terlihat tidak ditebak", () => {
 });
 
 t("home care lama: hanya permintaan jadwal baru", () => {
-  for (const x of ["Apakah ada jadwal pagi dalam waktu dekat?", "kapan bisa lanjut terapi kak", "besok bisa kak?", "mau terapi lagi"]) assert.equal(mintaJadwalBaru(x), true, x);
-  for (const x of ["besok jadi jam berapa kak", "jadwalnya bisa diundur?", "terima kasih", "saya tidak bisa besok"]) assert.equal(mintaJadwalBaru(x), false, x);
+  for (const x of ["Apakah ada jadwal pagi dalam waktu dekat?", "kapan bisa lanjut terapi kak", "besok bisa kak?", "mau terapi lagi", "Sabtu pagi pak", "Pagi kak, besok jam 9"]) assert.equal(mintaJadwalBaru(x), true, x);
+  for (const x of ["besok jadi jam berapa kak", "jadwalnya bisa diundur?", "terima kasih", "saya tidak bisa besok", "Selamat pagi kak", "baik, sampai besok terima kasih"]) assert.equal(mintaJadwalBaru(x), false, x);
 });
 
 t("transkrip berbaris dibaca utuh", () => {
