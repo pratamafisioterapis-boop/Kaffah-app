@@ -15,6 +15,7 @@ Hanya klinik Kaffah (tombol PDF Pasien, `SoapPatientPdfButton.jsx`).
 ## Aturan
 
 - Diagnosa dicocokkan dengan namanya (huruf kecil). Diagnosa umum ("knee pain", "strain") sengaja tanpa gambar, supaya pasien tidak melihat bagian tubuh yang salah.
+- Diagnosa yang bagiannya dipilih di SOAP dicari dengan kunci `<diagnosa> <id bagian>` lebih dulu (mis. `fracture patella`), lalu nama diagnosanya.
 - Gambar tampil walau teks penjelasan di database masih draf. Teks draf tetap tidak tampil.
 - Satu gambar hanya tampil sekali per laporan. Gambar yang gagal dimuat dilewati; PDF tetap jadi.
 - Kalimat memakai bahasa sehari-hari, huruf Latin-1 (font PDF), dan tidak memastikan berat atau sisi keluhan pasien.

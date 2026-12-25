@@ -11,11 +11,11 @@ export const isPostopLabel = (label) => POSTOP_LABEL_RE.test(String(label || '')
 // terapis tetap bisa menambah pengukuran dari regio lain.
 const REGION_RULES = [
   ['knee', /acl|pcl|menisc|menisk|knee|lutut|tka|patell/i],
-  ['hip', /hip|panggul|femur|tha\b/i],
-  ['shoulder', /shoulder|bahu|rotator|humerus/i],
-  ['ankle_foot', /atfl|ankle|achilles|akhiles|foot|kaki|tibia|fibula/i],
+  ['hip', /hip|panggul|femur|pelvis|tha\b/i],
+  ['shoulder', /shoulder|bahu|rotator|humerus|klavikula|skapula/i],
+  ['ankle_foot', /atfl|ankle|achilles|akhiles|foot|kaki|tibia|fibula|kalkaneus/i],
   ['spine', /lumbar|spine|disk|disc|vertebra|laminect/i],
-  ['elbow_hand', /elbow|siku|ulna|radius|wrist|hand|tangan|tendon/i],
+  ['elbow_hand', /elbow|siku|ulna|radius|wrist|hand|tangan|karpal|tendon/i],
 ];
 export const guessRegion = (labels) => {
   const text = (labels || []).join(' ');

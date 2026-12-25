@@ -10,7 +10,7 @@ import { buildPlanText } from '@/data/planModalities';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { rankDiagnosisOptions } from '@/lib/diagnosisSearch';
+import { rankDiagnosisAktif } from '@/lib/diagnosisSearch';
 import { getTherapistPatients, createMedicalRecord, getMedicalRecords, updateMedicalRecord, getPatients, getPatientById, getTherapistSoapLockStatus, getPatientOnsetInfo, getDiagnosisOptions, getDiagnosisSubjectiveTemplates, getSubjectiveVariables, getIcfTitles, getEducationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { generateIcfAssessment, analyzeIcf, icfCodesOf } from '@/lib/icfAssessment';
 import { buildEducationText } from '@/lib/educationMerge';
@@ -18,7 +18,7 @@ import { formatOnsetDuration, classifyOnsetPhase, deriveOnsetFromSubjective, ref
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
-import { bagianBeda, bagianDari, bagianKurang, infoBagian, kunciDiagnosa, labelDenganBagian, labelPencarian, templateDenganBagian } from '@/lib/bagianDiagnosa';
+import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, kunciDiagnosa, labelDenganBagian, labelPencarian, templateDenganBagian } from '@/lib/bagianDiagnosa';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
@@ -340,10 +340,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   }, [diagnosis, templateCache]);
 
   const isKaffahClinic = (userDetails?.clinic_id || therapist?.clinic_id) === KAFFAH_CLINIC_ID;
+  // Bagian tubuh per diagnosa. Sisi diagnosa pasca operasi mengikuti Data operasi.
+  const sisiOperasi = postopEp.episode?.laterality || postopEp.draft.laterality;
+  const region = useMemo(() => denganSisiOperasi(formData.diagnosis_region, sisiOperasi), [formData.diagnosis_region, sisiOperasi]);
   const perluBagian = (d) => isKaffahClinic && !!infoBagian(templateCache[d]?.label);
-  const isiBagian = (d, template) => (perluBagian(d) ? templateDenganBagian(template, formData.diagnosis_region, templateCache[d].label) : template);
+  const isiBagian = (d, template) => (perluBagian(d) ? templateDenganBagian(template, region, templateCache[d].label) : template);
   // Kunci ikut bagian tubuh: isian template dikosongkan bila bagiannya diganti, supaya angka tidak pindah ke gerakan lain.
-  const kunciTemplate = (d) => (perluBagian(d) ? `${d}:${JSON.stringify(bagianDari(formData.diagnosis_region, templateCache[d].label))}` : d);
+  const kunciTemplate = (d) => (perluBagian(d) ? `${d}:${JSON.stringify(bagianDari(region, templateCache[d].label))}` : d);
   const subjectiveTemplates = diagnosis
     .map((d) => (templateCache[d]?.template ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiBagian(d, templateCache[d].template) } : null))
     .filter(Boolean);
@@ -401,7 +404,6 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean), [diagnosis, diagnosisOptions]);
   // Diagnosa umum (Joint stiffness, Myalgia, ...) wajib menyebut bagian tubuhnya: namanya ikut di Assessment,
   // latihan dan edukasi mengikuti bagian itu.
-  const region = formData.diagnosis_region;
   const labelsUmum = useMemo(() => (isKaffahClinic ? [...new Set(diagnosisLabels.filter(infoBagian))] : []), [isKaffahClinic, diagnosisLabels]);
   const labelsBagian = useMemo(() => (labelsUmum.length ? diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
   const labelsCari = useMemo(() => (labelsUmum.length ? labelPencarian(diagnosisLabels, region) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
@@ -887,7 +889,7 @@ if (isCreate) {
            if (!episode) {
              const { data: created, error: epErr } = await createEpisodeFromSoap({
                clinicId, therapistId: therapist?.id, patientId: formData.patient_id,
-               labels: diagnosisLabels.filter(isPostopLabel),
+               labels: diagnosisLabels.filter(isPostopLabel).map((l) => labelDenganBagian(l, region, { klinis: true, sisi: false })),
                laterality: postopEp.draft.laterality, surgeryDate: postopEp.draft.surgery_date,
              });
              if (epErr) throw epErr;
@@ -1353,7 +1355,7 @@ if (isCreate) {
                   ));
                   if (!hasDoms) setOutsideChoiceState(undefined);
                 }}
-                rankOptions={rankDiagnosisOptions}
+                rankOptions={rankDiagnosisAktif}
                 multiple={true}
                 allowCreate={false}
                 notFoundText="Diagnosa tidak ditemukan. Hubungi owner untuk menambahkan."
@@ -1542,7 +1544,7 @@ if (isCreate) {
                   {field.key === 'objective' && postopSelected && !postopEp.loading && (
                     <PostopObjectiveBuilder
                       episode={postopEp.episode}
-                      region={postopEp.episode?.region || guessRegion(diagnosisLabels)}
+                      region={postopEp.episode?.region || guessRegion(labelsBagian)}
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       disabled={sfLocked}
@@ -1727,7 +1729,7 @@ if (isCreate) {
                   if (umumKurang) kurang.unshift(infoBagian(umumKurang).judul);
                   if (nrsMissing) kurang.unshift('NRS hari ini');
                   if (!kurang.length) return 'Semua lengkap';
-                  const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', 'Area otot yang nyeri': 'Area', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
+                  const short = { Diagnosa: 'Dx', 'Sendi yang kaku': 'Sendi', 'Area otot yang nyeri': 'Area', 'Tulang yang patah': 'Tulang', Subjective: 'S', Objective: 'O', Assessment: 'A', Plan: 'P' };
                   return (
                     <>
                       <span className="sm:hidden">Kurang: {kurang.map((k) => short[k] || k).join(', ')}</span>

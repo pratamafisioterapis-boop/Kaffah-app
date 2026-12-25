@@ -116,3 +116,12 @@ export const rankDiagnosisOptions = (options, query, limit = 50) => {
     .slice(0, limit)
     .map((r) => r.option);
 };
+
+// Pilihan untuk rekap dan SOAP: diagnosa yang sudah diganti (`diganti`, dari getDiagnosisOptions) tidak ditawarkan;
+// mencari namanya ("fracture patella") menampilkan penggantinya.
+export const rankDiagnosisAktif = (options, query, limit = 50) => {
+  const list = Array.isArray(options) ? options : [];
+  if (!normalize(query)) return rankDiagnosisOptions(list.filter((o) => !o.diganti), query, limit);
+  const pengganti = (o) => (o.diganti ? list.find((x) => String(x.label || '').trim().toLowerCase() === o.diganti) || o : o);
+  return [...new Set(rankDiagnosisOptions(list, query, limit).map(pengganti))];
+};
