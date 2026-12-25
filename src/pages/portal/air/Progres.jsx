@@ -4,6 +4,7 @@ import Sendi3D from '@/components/portal/sendi3d/Sendi3D';
 import { bagianKeluhan, bagianTubuh, sisiKiri, ukuranTekuk, warnaNyeri } from '@/components/portal/sendi3d/bagian';
 import { KATA, tinta, warnaAir } from './air';
 import { cap, fmtDate, fmtVal, journeyOf, PHASES } from './data';
+import { susunSetelah } from '@/lib/setelahTerapi';
 
 const Tubuh = ({ data }) => {
   const po = data.postop, kini = (data.progress?.history || []).find((x) => x.is_current)?.label;
@@ -77,11 +78,13 @@ const Progres = ({ data, status, muat }) => {
   // layar lebar: catatan ikut kolom kanan bila kolom itu pendek, selain itu menjadi baris sendiri di bawah
   const penuh = (po?.restrictions ? 2 : 0) + lain.length + (data.goals?.length || 0) + (pf ? 1 : j ? 4 : 0) > 7;
   const cat = catatan.length > 0 && <section className="k"><b className="jdl">Catatan sesi</b>{catatan.slice(0, semua ? 50 : 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span><p className="tks">{cap(x.update)}</p></div>)}{!semua && catatan.length > 3 && <button type="button" className="tipis" onClick={() => setSemua(true)}>Lihat semua</button>}</section>;
+  const sesudah = [...e].reverse().filter((x) => x.vas_after != null);
+  const hasil = sesudah.length > 0 && <section className="k"><b className="jdl">Sebelum dan setelah terapi</b>{sesudah.slice(0, 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span>{susunSetelah({ nyeri: x.vas_after, temuan: x.after }, { nyeri: x.vas }).map((b) => <p className="tks" key={b.label}>{b.label}: {b.awal && `${b.awal} menjadi `}<strong>{b.kini}</strong></p>)}</div>)}</section>;
   const riw = riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>;
   return (
     <div className="gl"><div className="kolom dua">
       <h1 className="judul">Progres<span>{[data.home?.complaint, hari >= 0 && `${hari < 7 ? `${hari} hari` : `minggu ke-${Math.floor(hari / 7)}`} setelah ${po.episode_type === 'conservative' ? 'cedera' : 'operasi'}`].filter(Boolean).join(', ')}</span></h1>
-      <div className="lajur"><Tubuh data={data} /><Grafik entries={e} /></div>
+      <div className="lajur"><Tubuh data={data} /><Grafik entries={e} />{hasil}</div>
       <div className="lajur">
       {po?.restrictions && <section className="k batas"><b className="jdl">Batasan dari dokter atau terapis</b><p className="tks">{po.restrictions}</p></section>}
       {lain.length > 0 && (

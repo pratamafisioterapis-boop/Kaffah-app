@@ -123,6 +123,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
+## Setelah terapi
+
+- Hasil pemeriksaan sesudah terapi ada di tabel `soap_setelah_terapi` (satu per SOAP), diisi dari kartu di beranda terapis (`SetelahTerapi.jsx`) atau pulau sesi, juga setelah invoice terbit, tanpa revisi. Aturan murni di `src/lib/setelahTerapi.js`. Berlaku di semua klinik; notifikasinya hanya klinik SOAP-first (`ingatkan_setelah_terapi`, cron).
+- Nyeri wajib, tensi dan pemeriksaan lain opsional. Jangan pernah menulisnya ke Objective: grafik nyeri portal, goal, dan aturan NPRS membaca nyeri SEBELUM terapi dari sana.
+- Temuannya menjadi nilai awal sesi berikutnya (`keadaanLalu`, `sesudah: true`); pembanding nyeri tetap nyeri awal sesi lalu.
+- Tampil di portal (`portal_get_progress`: `vas_after`, `after`), PDF pasien, riwayat SOAP, dan Audit (penanda "Setelah terapi kosong" mulai besoknya).
+- Uji: `node scripts/test-setelah-terapi.mjs`.
+
 ## Rekam anamnesis di SOAP
 
 - Layar `AnamnesisRecorder.jsx`, perekam `useSpeechTranscript.js`, penyusun cerita `src/lib/anamnesisStory.js`. Tanpa AI dan tanpa jaringan selain pengenalan suara browser.

@@ -7,6 +7,8 @@ import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { getAvailableSlots } from '@/lib/api';
 import { nada } from '@/gaya/Dock';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DialogSetelahTerapi } from '@/components/therapist/SetelahTerapi';
+import { statusSetelah } from '@/lib/setelahTerapi';
 import { IsiTtv, KelengkapanHariIni, alamatSoap, labelSoap } from '@/gaya/Kelengkapan';
 import { formatVitalsLine } from '@/lib/recapVitals';
 import TherapistBookingCalendar from '@/components/therapist/TherapistBookingCalendar';
@@ -19,9 +21,9 @@ const letak = (s, now) => (!s.slot ? 'lepas' : now < s.slot.start ? 'nanti' : no
 
 // Pulau sesi: pil hitam di atas semua halaman terapis. Ketuk untuk membesar, geser antar sesi hari ini.
 export const Pulau = ({ today }) => {
-  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const ref = useRef(null);
+  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const [sesudah, setSesudah] = useState(null); const ref = useRef(null);
   const now = today?.now || Date.now(); const rows = today?.sessions || [];
-  const utama = useMemo(() => { const f = (k) => rows.findIndex((s) => letak(s, now) === k && (k !== 'lewat' || (today?.soapActive && !s.soapDone))); return [f('jalan'), f('nanti'), f('lewat')].find((i) => i >= 0) ?? -1; }, [rows, now, today?.soapActive]);
+  const utama = useMemo(() => { const f = (k) => rows.findIndex((s) => letak(s, now) === k && (k !== 'lewat' || (today?.soapActive && !s.soapDone) || statusSetelah(s, now) === 'isi')); return [f('jalan'), f('nanti'), f('lewat')].find((i) => i >= 0) ?? -1; }, [rows, now, today?.soapActive]);
   useEffect(() => { if (!buka) { setPilih(null); return undefined; } const t = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setBuka(false); }; document.addEventListener('pointerdown', t); document.addEventListener('keydown', t); return () => { document.removeEventListener('pointerdown', t); document.removeEventListener('keydown', t); }; }, [buka]);
   if (!today || today.loading) return <div className="pl-tempat" />;
   const i = pilih ?? (utama < 0 ? 0 : utama); const s = rows[i]; const st = s && letak(s, now); const habis = utama < 0;
@@ -29,7 +31,7 @@ export const Pulau = ({ today }) => {
   const maju = !s?.slot ? 0 : st === 'nanti' ? 0 : st === 'lewat' ? 1 : (now - s.slot.start) / (s.slot.end - s.slot.start);
   const warna = st === 'nanti' ? '#64a8ff' : s?.soapDone || !today.soapActive ? '#32d074' : { crit: '#ff5a4f', warn: '#ffb340', info: '#ffb340' }[st === 'jalan' ? reminderLevel(sisa) : 'crit'];
   const kurang = new Intl.ListFormat('id').format(s?.soapMissingParts || []);
-  const ket = !s ? '' : st === 'jalan' ? `sisa ${lama(sisa)}` : st === 'nanti' ? `${lama(sisa)} lagi` : st === 'lewat' ? (s.soapDone || !today.soapActive ? 'selesai' : 'SOAP belum') : 'tanpa jadwal';
+  const ket = !s ? '' : st === 'jalan' ? `sisa ${lama(sisa)}` : st === 'nanti' ? `${lama(sisa)} lagi` : st === 'lewat' ? (today.soapActive && !s.soapDone ? 'SOAP belum' : statusSetelah(s, now) === 'isi' ? 'isi hasil' : 'selesai') : 'tanpa jadwal';
   return (
     <div className="pl-tempat">
       <motion.div ref={ref} layout transition={pegas} className="pl" data-buka={buka || undefined} style={{ borderRadius: buka ? 32 : 20 }}>
@@ -47,11 +49,13 @@ export const Pulau = ({ today }) => {
               </button>
               <div className="pl-garis"><span>{s.slot ? jam(s.slot.start) : '--.--'}</span><u><motion.i initial={false} animate={{ width: `${Math.round(maju * 100)}%` }} transition={pegas} style={{ background: warna }} /></u><span>{s.slot ? jam(s.slot.end) : '--.--'}</span></div>
               {today.soapActive && !s.soapDone && kurang && <p>{kurang} belum diisi</p>}
+              {statusSetelah(s, now) === 'isi' && <p>Nyeri setelah terapi belum diisi</p>}
               {s.vitals && <p className="pl-ttv">{formatVitalsLine(s.vitals)}</p>}
               <div className="pl-aksi">
                 <button type="button" onClick={() => setPilih(Math.max(0, i - 1))} disabled={i === 0} aria-label="Sesi sebelumnya"><ChevronLeft /></button>
                 <button type="button" className="pl-isi" onClick={() => { setBuka(false); nav(alamatSoap(s, today.today)); }}>{labelSoap(s)}</button>
                 {today.ttvActive && !s.hasTtv && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setTtv(s); }}>Isi TTV</button>}
+                {statusSetelah(s, now) === 'isi' && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setSesudah(s); }}>Setelah terapi</button>}
                 <button type="button" onClick={() => setPilih(Math.min(rows.length - 1, i + 1))} disabled={i === rows.length - 1} aria-label="Sesi berikutnya"><ChevronRight /></button>
               </div>
             </motion.div>
@@ -59,6 +63,7 @@ export const Pulau = ({ today }) => {
         </AnimatePresence>
       </motion.div>
       <IsiTtv sesi={ttv} onTutup={() => setTtv(null)} />
+      <DialogSetelahTerapi sesi={sesudah} onTutup={() => setSesudah(null)} />
     </div>);
 };
 

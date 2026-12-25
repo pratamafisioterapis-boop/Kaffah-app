@@ -1682,6 +1682,7 @@ if (isCreate) {
                 raba={raba}
                 riwayatNyeri={riwayatNyeri}
                 nyeriLalu={lastNrs}
+                nyeriSesudah={[rangkaian[0]?.setelah].flat()[0]?.nyeri ?? null}
                 nyeriWajib={nrsRequired || nprsRule.required}
                 vitalsLine={vitalsLine}
                 sesiKe={rangkaian.length < 20 ? rangkaian.length + 1 : null}

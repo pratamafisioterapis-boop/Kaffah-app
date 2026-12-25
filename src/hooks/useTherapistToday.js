@@ -37,7 +37,7 @@ export const missingParts = (s, settings) => {
   return parts;
 };
 
-const normalize = (r, labels, soapRecapIds, ttvByRecap) => {
+const normalize = (r, labels, soapRecapIds, ttvByRecap, setelahByRecap) => {
   const slot = slotOf(r.appointment);
   return {
     id: r.id,
@@ -51,6 +51,8 @@ const normalize = (r, labels, soapRecapIds, ttvByRecap) => {
     hasDiagnosis: diagnosisIds(r.diagnosis).length > 0,
     hasTtv: ttvByRecap.has(r.id),
     vitals: ttvByRecap.get(r.id) || null,
+    recordId: soapRecapIds.get(r.id) || null,
+    setelah: setelahByRecap.get(r.id) || null,
     recapRef: { appointment: r.appointment, start_time: r.start_time },
     slot,
     apptOpen: isApptOpen(r.appointment?.status),
@@ -99,15 +101,15 @@ export const useTherapistToday = (therapistId) => {
         (opts || []).forEach((o) => { labels[o.id] = o.label; });
       }
       const recapIds = (data || []).map((r) => r.id);
-      const soapRecapIds = new Set();
+      const soapRecapIds = new Map(); // recap -> id SOAP yang sudah lengkap
       if (recapIds.length) {
         const { data: mrs } = await supabase
           .from('medical_records')
-          .select('daily_recap_id, subjective, objective, assessment, plan')
+          .select('id, daily_recap_id, subjective, objective, assessment, plan')
           .in('daily_recap_id', recapIds);
         (mrs || []).forEach((m) => {
           if ([m.subjective, m.objective, m.assessment, m.plan].every((v) => String(v || '').trim())) {
-            soapRecapIds.add(m.daily_recap_id);
+            soapRecapIds.set(m.daily_recap_id, m.id);
           }
         });
       }
@@ -118,7 +120,13 @@ export const useTherapistToday = (therapistId) => {
           .in('recap_id', recapIds);
         (vit || []).forEach((v) => ttvByRecap.set(v.recap_id, v));
       }
-      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap));
+      const setelahByRecap = new Map();
+      if (soapRecapIds.size) {
+        const { data: st } = await supabase.from('soap_setelah_terapi')
+          .select('daily_recap_id, nyeri, sistolik, diastolik, temuan').in('daily_recap_id', [...soapRecapIds.keys()]);
+        (st || []).forEach((x) => setelahByRecap.set(x.daily_recap_id, x));
+      }
+      const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap, setelahByRecap));
       list.sort((a, b) => (a.slot?.start ?? Infinity) - (b.slot?.start ?? Infinity));
       setSessions(list);
     }
