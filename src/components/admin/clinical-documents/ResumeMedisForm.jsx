@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, ClipboardList, Eye } from 'lucide-react';
+import { Loader2, ClipboardList, Eye, FileText } from 'lucide-react';
 import SearchableSelect from '@/components/ui/searchable-select';
 import { useToast } from '@/components/ui/use-toast';
 import { getPatientAdmissionNumber } from '@/lib/admission';
@@ -19,6 +19,8 @@ import ResumeMedisTemplate from './ResumeMedisTemplate';
 import DiagnosisServiceField from './DiagnosisServiceField';
 import { PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import { isKaffahClinic, sendClinicalDocViaWa } from '@/lib/clinicalDocWhatsApp';
+import { ambilResumeDariSoap } from '@/lib/resumeDariSoapApi';
+import { confirmAction } from '@/lib/confirmAction';
 
 // Field tambahan khusus format resume medis Praxis.
 const PRAXIS_FIELDS = {
@@ -117,6 +119,26 @@ const ResumeMedisForm = ({ onSaved }) => {
         title: 'Riwayat resume medis ditemukan',
         description: `Diisi dari resume ${lastDoc.document_date}. Periksa lagi.`,
       });
+    }
+  };
+
+  // Isian dari SOAP boleh diubah; mengisi manual tetap bisa.
+  const [mengambil, setMengambil] = useState(false);
+  const ambilDariSoap = async () => {
+    const terisi = [form.anamnesa, form.pemeriksaan_fisik, form.diagnosa, form.program_terapi_lainnya, form.tindakan].some((x) => String(x || '').trim()) || form.program_terapi.length > 0;
+    if (terisi && !(await confirmAction('Isian sekarang akan diganti dengan isi SOAP. Lanjutkan?', { confirmLabel: 'Ganti', cancelLabel: 'Batal' }))) return;
+    const pasien = form.patient_id;
+    setMengambil(true);
+    try {
+      const hasil = await ambilResumeDariSoap(pasien, form.document_date);
+      if (!hasil) { toast({ variant: 'destructive', title: 'Pasien ini belum punya SOAP' }); return; }
+      // Pasien bisa sudah diganti selagi SOAP dimuat.
+      setForm((f) => (f.patient_id !== pasien ? f : { ...f, ...hasil.isi, therapist_id: f.therapist_id || (therapists.some((t) => t.id === hasil.terapis) ? hasil.terapis : '') }));
+      toast({ title: `Diisi dari SOAP ${hasil.tanggal.split('-').reverse().join('-')}`, description: 'Periksa lagi sebelum disimpan.' });
+    } catch (err) {
+      toast({ variant: 'destructive', title: 'SOAP gagal dimuat', description: err.message });
+    } finally {
+      setMengambil(false);
     }
   };
 
@@ -260,14 +282,20 @@ const ResumeMedisForm = ({ onSaved }) => {
             </div>
           </div>
 
+          {form.patient_id && (
+            <Button type="button" variant="outline" className="h-11 w-full gap-2 sm:w-auto" onClick={ambilDariSoap} disabled={mengambil}>
+              {mengambil ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />} Ambil dari SOAP
+            </Button>
+          )}
+
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Anamnesa</Label>
-            <Textarea rows={2} placeholder="Keluhan pasien..." value={form.anamnesa} onChange={(e) => setForm((f) => ({ ...f, anamnesa: e.target.value }))} />
+            <Textarea rows={form.anamnesa.length > 120 ? 5 : 2} placeholder="Keluhan pasien..." value={form.anamnesa} onChange={(e) => setForm((f) => ({ ...f, anamnesa: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Pemeriksaan Fisik</Label>
-            <Textarea rows={2} placeholder="Hasil pemeriksaan fisik..." value={form.pemeriksaan_fisik} onChange={(e) => setForm((f) => ({ ...f, pemeriksaan_fisik: e.target.value }))} />
+            <Textarea rows={Math.min(12, Math.max(2, form.pemeriksaan_fisik.split('\n').length + 1))} placeholder="Hasil pemeriksaan fisik..." value={form.pemeriksaan_fisik} onChange={(e) => setForm((f) => ({ ...f, pemeriksaan_fisik: e.target.value }))} />
           </div>
 
           <DiagnosisServiceField
