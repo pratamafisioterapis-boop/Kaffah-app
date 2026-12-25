@@ -1,0 +1,62 @@
+/* Isian template S dan O berbentuk daftar: label pendek, jawaban di tempat yang sama.
+   Garis tepi sengaja tegas karena tombol putih di atas kaca putih sulit terlihat. */
+.soap-daftar { --sd-line: #b7c6d6; --sd-ink: #1c2f42; --sd-accent: rgb(var(--app-accent-rgb)); color: var(--sd-ink); font-size: 15px; line-height: 1.35; }
+.sd-judul { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.soap-daftar h4 { margin: 0; flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: rgb(var(--app-accent-hover-rgb)); }
+.sd-judul small { margin-left: 6px; font-size: 13px; font-weight: 500; color: #53687f; }
+.sd-judul > span { font-size: 13px; color: #53687f; white-space: nowrap; }
+.sd-head { margin: 0; padding: 10px 0 2px; border-top: 1px solid #e3eaf1; font-weight: 600; }
+.sd-head + .sd-row { border-top: 0; }
+.sd-catatan { margin: 0; padding: 8px 0; font-size: 14px; color: #53687f; }
+.sd-row { display: grid; gap: 7px 10px; padding: 9px 0; border-top: 1px solid #e3eaf1; }
+.sd-label { min-width: 0; font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
+.sd-label small { display: block; font-size: 13px; font-weight: 400; color: #53687f; }
+.sd-jawab { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sd-jawab > * { flex: 1 1 100%; min-width: 0; }
+.sd-jawab > .sd-isi { flex: 1 1 120px; }
+.sd-jawab > .sd-isi ~ .sd-grid, .sd-jawab > .sd-isi ~ .sd-seg { flex: 1 1 140px; }
+.sd-jawab > .sd-teks { flex: 0 0 auto; font-size: 14px; color: #53687f; }
+.sd-row[data-susun='sebaris'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; }
+.sd-row[data-susun='nyeri'] .sd-jawab { flex-wrap: nowrap; }
+.sd-row[data-susun='nyeri'] .sd-jawab > * { flex: 1 1 0; }
+.sd-row[data-susun='nyeri'] .sd-opt { font-size: 14px; }
+.sd-row[data-susun='nyeri'] .sd-jawab > .sd-teks { flex: 0 0 auto; }
+
+.sd-opt { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 5px 8px; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; color: #2b4158; font-size: 14.5px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.sd-opt:hover { background: rgb(var(--app-accent-soft-rgb)); }
+.sd-opt[aria-pressed='true'] { background: var(--sd-accent); border-color: var(--sd-accent); color: #fff; font-weight: 600; }
+.sd-grid { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; }
+.sd-lebar { grid-column: 1 / -1; }
+.sd-angka { gap: 6px; }
+.sd-seg { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; }
+.sd-seg > .sd-opt { border: 0; border-radius: 0; padding: 4px 3px; overflow-wrap: normal; }
+.sd-seg > .sd-opt + .sd-opt { box-shadow: inset 1px 0 0 #d5dfe9; }
+.sd-isi { display: flex; align-items: center; gap: 8px; }
+.sd-input { flex: 1; width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; font-size: 16px; color: var(--sd-ink); outline: none; }
+.sd-input::placeholder, .sd-step input::placeholder { color: #64788d; opacity: 1; }
+.sd-unit { flex: none; max-width: 62%; font-size: 14px; color: #4b6077; }
+.sd-lama { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; }
+.sd-lama .sd-seg > .sd-opt { padding: 4px 0; font-size: 13px; letter-spacing: -.01em; }
+.sd-step { display: flex; height: 44px; overflow: hidden; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; }
+.sd-step button { flex: none; width: 40px; display: flex; align-items: center; justify-content: center; background: #edf3f9; color: #2b4158; }
+.sd-step input { flex: 1; width: 20px; min-width: 0; border: 0; background: none; padding: 0; text-align: center; font-size: 16px; font-weight: 600; outline: none; appearance: textfield; }
+.sd-step input::-webkit-inner-spin-button, .sd-step input::-webkit-outer-spin-button { appearance: none; }
+.sd-centang { display: flex; align-items: flex-start; gap: 10px; min-height: 42px; padding: 10px 12px; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; text-align: left; font-size: 14.5px; }
+.sd-centang > span { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1.5px solid #8ba0b5; border-radius: 6px; }
+.sd-centang[aria-pressed='true'] { border-color: var(--sd-accent); background: rgb(var(--app-accent-soft-rgb)); font-weight: 600; }
+.sd-centang[aria-pressed='true'] > span { border-color: var(--sd-accent); background: var(--sd-accent); color: #fff; }
+.soap-daftar :is(.sd-opt, .sd-centang, .sd-step button):focus-visible { outline: 2px solid var(--sd-accent); outline-offset: -3px; }
+.soap-daftar .sd-opt[aria-pressed='true']:focus-visible { outline-color: #fff; }
+.soap-daftar :is(.sd-input:focus, .sd-step:focus-within) { border-color: var(--sd-accent); box-shadow: 0 0 0 3px rgb(var(--app-accent-rgb) / .18); }
+
+/* Layar lebar: label dan jawaban selalu bersebelahan. */
+@container soap (min-width: 560px) {
+  .sd-row:not(:has(.sd-centang)) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; }
+  .sd-row:not(:has(.sd-label)) .sd-jawab { grid-column: 2; }
+  .sd-row:has(.sd-centang) .sd-jawab { grid-column: 1; }
+}
+@container soap (max-width: 310px) {
+  .sd-lama { grid-template-columns: 98px minmax(0, 1fr); gap: 6px; }
+  .sd-step button { width: 32px; }
+  .sd-row[data-susun='nyeri'] .sd-opt { font-size: 13px; }
+}

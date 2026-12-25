@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KASUS, REGIO, LAPISAN, namaLapisan, padaGrade, tombolRegio } from '@/lib/anatomi3d/kasus';
 import { STRUKTUR } from '@/lib/anatomi3d/struktur';
+import PilihKasusAnatomi from './PilihKasusAnatomi';
 import './anatomy3dCases.css';
 
 // Menu "Anatomi 3D" di akun terapis: model anatomi asli (atlas Z-Anatomy) per kasus. Terapis memilih regio dan
@@ -101,6 +102,7 @@ const Anatomy3DExplorer = () => {
   const [auto, setAuto] = useState(false);
   const [catatan, setCatatan] = useState(true); // label nama struktur di sekitar model
   const [penuh, setPenuh] = useState(false);
+  const [bukaDaftar, setBukaDaftar] = useState(false);
   const [pilihan, setPilihan] = useState(null);
   const [hintGone, setHintGone] = useState(false);
   const [siap, setSiap] = useState(false);
@@ -180,7 +182,7 @@ const Anatomy3DExplorer = () => {
       <h1 className="text-2xl font-extrabold text-app-ink">Anatomi 3D</h1>
 
       <div className="h3d">
-        <section ref={stageRef} className={`h3d-stage${penuh ? ' penuh' : ''}${catatan ? '' : ' tanpa-catatan'}`} aria-label={`Model 3D ${kasus.judul}`}>
+        <section ref={stageRef} className={`h3d-stage${penuh ? ' penuh' : ''}${catatan ? '' : ' tanpa-catatan'}${bukaDaftar ? ' buka-daftar' : ''}`} aria-label={`Model 3D ${kasus.judul}`}>
           <canvas ref={canvasRef} className="h3d-gl" aria-label="Model 3D interaktif. Geser ke samping untuk memutar, scroll atau cubit untuk zoom." />
           <svg ref={leadersRef} className="h3d-leaders" aria-hidden="true" />
           <div ref={labelsRef} className="h3d-labels" aria-hidden="true" />
@@ -192,17 +194,7 @@ const Anatomy3DExplorer = () => {
                   onClick={() => { if (tombol !== rk) pilihKasus(KASUS.find((k) => tombolRegio(k) === rk)); }}>{r.label}</button>
               ))}
             </div>
-            <label className="h3d-select">
-              <span className="h3d-sr">Pilih kasus</span>
-              <select value={kasus.id} onChange={(e) => pilihKasus(KASUS.find((k) => k.id === e.target.value))}>
-                {TOMBOL.map(([rk, r]) => (
-                  <optgroup key={rk} label={r.label}>
-                    {KASUS.filter((k) => tombolRegio(k) === rk).map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8l5 5 5-5" /></svg>
-            </label>
+            <PilihKasusAnatomi kasus={kasus} buka={bukaDaftar} setBuka={setBukaDaftar} onPilih={pilihKasus} />
             <button type="button" className="h3d-penuh" aria-label={penuh ? 'Keluar dari layar penuh' : 'Layar penuh'} onClick={gantiPenuh}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={penuh ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} /></svg>
             </button>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown, Mic, Plus, RefreshCw, Square, Trash2 } from 'lucide-react';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Textarea } from '@/components/ui/textarea';
 import { useSpeechTranscript } from '@/hooks/useSpeechTranscript';
 import { buildAnamnesisStory } from '@/lib/anamnesisStory';
@@ -66,46 +67,45 @@ const AnamnesisRecorder = ({ disabled = false, storageKey = null, onApply }) => 
   };
 
   const hasText = !!transcript.trim();
+  // Belum ada rekaman: cukup satu tombol, tanpa kartu dan judul.
+  const idle = speech.supported && !listening && !result && !hasText;
 
   return (
-    <section aria-label="Rekam anamnesis" className="mb-3 rounded-xl border border-app-accent/20 bg-white p-3">
-      <div className="flex items-center gap-1.5">
-        <Mic className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
-        <h4 className="text-sm font-bold text-slate-800">Rekam anamnesis</h4>
-        {listening && (
-          <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-red-700">
-            <span className="h-2 w-2 rounded-full bg-red-600 motion-safe:animate-pulse" aria-hidden="true" />
-            {clock(seconds)}
-          </span>
-        )}
-      </div>
-
-      {!listening && !result && (
-        <p className="mt-0.5 text-xs text-slate-500">
-          {speech.supported
-            ? 'Ngobrol seperti biasa dengan pasien, hasilnya disusun menjadi cerita. Beri jeda sebentar antara pertanyaan dan jawaban.'
-            : 'Browser ini belum mendukung pengenalan suara. Buka lewat Chrome atau Edge, atau Safari di iPhone.'}
-        </p>
+    <section aria-label="Rekam anamnesis" className={idle ? 'mb-3' : 'mb-3 rounded-xl border border-app-accent/20 bg-white p-3'}>
+      {idle ? (
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={start} disabled={disabled} className={BTN_PRIMARY}>
+            <Mic className="h-4 w-4" aria-hidden="true" /> Rekam anamnesis
+          </button>
+          <InfoTip label="Info rekam anamnesis">
+            Minta izin pasien dulu. Suara diubah menjadi teks oleh layanan browser (Google atau Apple), tidak disimpan aplikasi ini. Beri jeda sebentar antara pertanyaan dan jawaban.
+          </InfoTip>
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          <Mic className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
+          <h4 className="text-sm font-bold text-slate-800">Rekam anamnesis</h4>
+          {listening && (
+            <span className="ml-auto inline-flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-red-700">
+              <span className="h-2 w-2 rounded-full bg-red-600 motion-safe:animate-pulse" aria-hidden="true" />
+              {clock(seconds)}
+            </span>
+          )}
+        </div>
       )}
 
-      {speech.supported && !listening && !result && (
+      {!speech.supported && !result && (
+        <p className="mt-0.5 text-xs text-slate-500">Browser ini belum bisa merekam. Buka lewat Chrome, Edge, atau Safari di iPhone.</p>
+      )}
+
+      {speech.supported && !listening && !result && hasText && (
         <>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={start} disabled={disabled} className={hasText ? BTN_PLAIN : BTN_PRIMARY}>
-              <Mic className="h-4 w-4" /> {hasText ? 'Lanjut merekam' : 'Mulai rekam'}
-            </button>
-            {hasText && (
-              <>
-                <button type="button" onClick={compose} disabled={disabled} className={BTN_PRIMARY}>Susun cerita</button>
-                <button type="button" onClick={discard} className={BTN_PLAIN}><Trash2 className="h-4 w-4" /> Hapus</button>
-              </>
-            )}
+            <button type="button" onClick={start} disabled={disabled} className={BTN_PLAIN}><Mic className="h-4 w-4" /> Lanjut merekam</button>
+            <button type="button" onClick={compose} disabled={disabled} className={BTN_PRIMARY}>Susun cerita</button>
+            <button type="button" onClick={discard} className={BTN_PLAIN}><Trash2 className="h-4 w-4" /> Hapus</button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            {hasText
-              ? 'Ada rekaman yang belum dimasukkan ke Subjective.'
-              : 'Minta izin pasien dulu. Suara diubah menjadi teks oleh layanan browser (Google atau Apple). Aplikasi ini tidak menyimpan suaranya.'}
-          </p>
+          <p className="mt-2 text-xs text-slate-500">Ada rekaman yang belum dimasukkan ke Subjective.</p>
         </>
       )}
 
