@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic } from 'lucide-react';
+import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic, X } from 'lucide-react';
 import { buildPlanText, mergePlanPhases } from '@/data/planModalities';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
@@ -19,7 +19,7 @@ import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import { clinicYmd } from '@/lib/clinicTime';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
-import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, kunciDiagnosa, labelDenganBagian, labelPencarian, templateDenganBagian } from '@/lib/bagianDiagnosa';
+import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, istilahDari, kunciDiagnosa, labelDenganBagian, labelPencarian, pasangIstilah, regionDisimpan, templateDenganBagian } from '@/lib/bagianDiagnosa';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
@@ -442,7 +442,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // Diagnosa umum (Joint stiffness, Myalgia, ...) wajib menyebut bagian tubuhnya: namanya ikut di Assessment,
   // latihan dan edukasi mengikuti bagian itu.
   const labelsUmum = useMemo(() => [...new Set(diagnosisLabels.filter(infoBagian))], [diagnosisLabels]);
-  const labelsBagian = useMemo(() => (labelsUmum.length ? diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
+  const labelsBagian = useMemo(() => diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })), [diagnosisLabels, region]);
   const labelsCari = useMemo(() => (labelsUmum.length ? labelPencarian(diagnosisLabels, region) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
   const umumKurang = sfLocked ? undefined : labelsUmum.find((l) => bagianKurang(region, l));
   const idBagian = (label) => `soap-bagian-${kunciDiagnosa(label).replace(/\W+/g, '-')}`;
@@ -897,9 +897,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     setLoading(true);
     try {
-       // Bagian tubuh milik diagnosa yang sudah dilepas tidak ikut disimpan.
-       const bagian = Object.fromEntries(labelsUmum.map((l) => [kunciDiagnosa(l), bagianDari(region, l)]).filter(([, v]) => v.length));
-       const cleanData = { ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: !diagnosisLabels.length ? region : Object.keys(bagian).length ? bagian : null };
+       // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
+       const cleanData = { ...formData, plan_data: buangTargetKosong(formData.plan_data), diagnosis_region: diagnosisLabels.length ? regionDisimpan(region, diagnosisLabels) : region };
 
        const payload = {
   ...cleanData,
@@ -1695,6 +1694,8 @@ if (isCreate) {
                   if (!hasDoms) setOutsideChoiceState(undefined);
                 }}
                 rankOptions={rankDiagnosisAktif}
+                // Istilah yang lebih spesifik ("supraspinatus tear") ikut tercatat di SOAP.
+                onPick={(o) => setFormData((prev) => ({ ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, o.label, o.cocok?.catat ? o.cocok.istilah : '') }))}
                 multiple={true}
                 allowCreate={false}
                 notFoundText="Diagnosa tidak ditemukan. Hubungi owner untuk menambahkan."
@@ -1707,6 +1708,21 @@ if (isCreate) {
                     : 'Maksimal 2 diagnosa, menentukan tagihan.')
                   : 'Tertaut otomatis ke Daily Recap.'}
               </p>
+              {diagnosisLabels.filter((l) => istilahDari(region, l)).map((l) => (
+                <div key={l} className="mt-2 flex items-center justify-between gap-2 rounded-[10px] bg-app-soft pl-3 text-sm text-app-ink">
+                  <span className="py-2">Tercatat di SOAP: {l} <strong>({istilahDari(region, l)})</strong></span>
+                  {!sfLocked && (
+                    <button
+                      type="button"
+                      aria-label={`Hapus istilah ${istilahDari(region, l)}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center text-slate-500 hover:text-red-600"
+                      onClick={() => setFormData((prev) => ({ ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, l, '') }))}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
 
             {labelsUmum.map((l, i) => (
@@ -1736,6 +1752,8 @@ if (isCreate) {
                   // Bagian tubuh episode lama jadi isian awal; terapis tetap bisa menggantinya.
                   const k = kunciDiagnosa(labelDx(x.diagnosa)), v = rec.diagnosis_region?.[k];
                   if (v && jenis === 'kambuh') setFormData((prev) => (prev.diagnosis_region?.[k] ? prev : { ...prev, diagnosis_region: { ...prev.diagnosis_region, [k]: v } }));
+                  const istilah = istilahDari(rec.diagnosis_region, labelDx(x.diagnosa));
+                  if (istilah && jenis === 'kambuh') setFormData((prev) => (istilahDari(prev.diagnosis_region, k) ? prev : { ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, k, istilah) }));
                 }}
               />
             ))}
