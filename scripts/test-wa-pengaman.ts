@@ -86,6 +86,9 @@ t("klaim tanpa alat ditahan", () => {
   assert.equal(cek("Baik kak, sudah kami jadwalkan ya"), "klaim_tanpa_aksi");
   assert.equal(cek("Baik kak, sudah kami jadwalkan ya", { aksi: ["create_booking"] }), null);
   assert.equal(cek("baik kak, jadwalnya sudah kami batalkan ya"), "klaim_tanpa_aksi");
+  const tb = 'JADWAL TERBOOKING & PAKET untuk nomor ini: {"appointments":[{"start":"2026-12-23T17:00:00"}]}';
+  assert.equal(cek("Jadwalnya sudah kami pindahkan ke jam 17.00 ya kak", { sumber: tb }), null);
+  assert.equal(cek("Jadwalnya sudah kami pindahkan ke jam 19.00 ya kak", { sumber: tb }), "klaim_tanpa_aksi");
   assert.equal(cek("baik kak, jadwalnya sudah kami batalkan ya", { aksi: ["cancel_booking"] }), null);
   assert.equal(cek("Kalau kakak sudah booking, datang 10 menit sebelumnya ya"), null);
 });

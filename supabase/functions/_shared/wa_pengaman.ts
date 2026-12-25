@@ -227,13 +227,17 @@ export function periksaBalasan(i: {
   const jam = jamDari(r);
   const sumberJam = jamDari(i.sumber);
 
+  // Jam yang memang sudah tercatat atas nama nomor ini: "sudah kami jadwalkan jam 10" boleh, karena benar.
+  const terbooking = i.sumber.split("\n").filter((x) => /JADWAL TERBOOKING & PAKET|"appointments":\s*\[/.test(x)).join("\n");
+  const jamTerbooking = new Set([...terbooking.matchAll(/(\d{2})[:.](\d{2})/g)].map((m) => `${m[1]}:${m[2]}`));
+
   // 1. Mengaku sudah mengerjakan sesuatu padahal alatnya belum dipanggil.
   const klaim = r.match(/(?:(?:sudah|telah|udah)\s+(?:kami|saya|kita)|(?:kami|saya)\s+(?:sudah|telah|udah))\s+(?:bantu\s+)?(jadwalkan|booking(?:kan)?|reservasikan|daftarkan|pindahkan|reschedule|undurkan|majukan|batalkan|cancel)/i);
   if (klaim) {
     const kerja = klaim[1].toLowerCase();
     const beres = /batalkan|cancel/.test(kerja)
       ? ada("cancel_booking", "release_slot_hold")
-      : ada("create_booking", "reschedule_booking", "confirm_slot_hold") || (jam.size > 0 && /JADWAL TERBOOKING & PAKET/.test(i.sumber));
+      : ada("create_booking", "reschedule_booking", "confirm_slot_hold") || [...jam].some((x) => jamTerbooking.has(x));
     if (!beres) {
       return { jenis: "klaim_tanpa_aksi", keras: true, catatan: `Balasanmu menyatakan "${klaim[0]}" tetapi alatnya belum dipanggil atau gagal, jadi itu BELUM terjadi. Panggil alat yang sesuai sekarang bila pasien memang sudah setuju dan datanya lengkap; bila belum, tulis ulang balasan tanpa klaim itu.` };
     }
