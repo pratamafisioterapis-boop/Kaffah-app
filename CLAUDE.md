@@ -116,6 +116,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
+## Ringkasan pasien di beranda terapis
+
+- Kartu "Pasien hari ini" dan tab Ringkasan (`RingkasanPasien.jsx`) memakai satu perhitungan, `ringkasPasien` (`src/lib/ringkasanPasien.js`; datanya diambil di `ringkasanPasienApi.js`).
+- Hanya membaca SOAP rangkaian yang sedang berjalan (`seriSekarang`); tidak menyimpan dan tidak mengusulkan apa pun. Berlaku di semua klinik.
+- Riwayat kesehatan dan pantangan ditampilkan sesuai kalimat di SOAP, tidak diterjemahkan menjadi label penyakit. Yang disangkal, milik keluarga, atau belum diisi tidak ikut.
+- Pola teks SOAP baru: sesuaikan di sini dan uji ke SOAP lama. Uji: `node scripts/test-ringkasan-pasien.mjs`.
+
 ## Jenis kunjungan dan saran Plan di SOAP
 
 - Klinik Kaffah: SOAP pasien lama dibuka dengan empat pilihan (`JenisKunjungan.jsx`): lanjutan, sama + keluhan baru, keluhan lama kambuh, keluhan baru. Dua yang pertama tersimpan sebagai `soap_continuation` 'same', dua lainnya 'different'. Klinik lain tetap memakai `SoapContinuationPrompt`.
