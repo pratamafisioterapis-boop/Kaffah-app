@@ -4,7 +4,7 @@
 //
 // Pakai:
 //   SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... \
-//     node scripts/compare-wa-models.mjs [--models claude-sonnet-5-5,claude-haiku-5-5]
+//     node scripts/compare-wa-models.mjs --models claude-haiku-A,claude-haiku-B
 //                                        [--kinds booking] [--limit 3] [--out laporan.md]
 //
 // --kinds: booking (default), atau campuran: booking,reply,handoff,silent
@@ -24,11 +24,11 @@ if (!url || !key) {
   console.error("Set SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di environment.");
   process.exit(2);
 }
-const models = (args.models || "claude-sonnet-5-5,claude-haiku-5-5").split(",").map((s) => s.trim()).filter(Boolean);
+const models = (args.models || "").split(",").map((s) => s.trim()).filter(Boolean);
 const kinds = (args.kinds || "booking").split(",").map((s) => s.trim()).filter(Boolean);
 const limit = Math.min(5, Math.max(1, Number(args.limit) || 3));
 if (models.length < 2) {
-  console.error("--models butuh minimal 2 model (yang pertama jadi patokan).");
+  console.error("--models butuh minimal 2 model Haiku berbeda (server mengabaikan model lain; yang pertama jadi patokan).");
   process.exit(2);
 }
 const [base, ...others] = models;

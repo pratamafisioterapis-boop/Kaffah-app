@@ -20,6 +20,7 @@
 // Deploy dengan verify_jwt = false (fungsi memeriksa autentikasinya sendiri).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { aturUsaha, hanyaHaiku } from "../_shared/ai_model.ts";
 import {
   approvalMessage,
   avoidOpenings,
@@ -39,7 +40,7 @@ const SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET") ?? "";
 const CLIENT_ID = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID") ?? "";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET") ?? "";
 const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const REPLY_MODEL = Deno.env.get("GBP_REPLY_MODEL") || "claude-sonnet-5-5";
+const REPLY_MODEL = hanyaHaiku(Deno.env.get("GBP_REPLY_MODEL"));
 const DEFAULT_CLINIC_ID = Deno.env.get("GBP_CLINIC_ID") ?? "";
 const CLINIC_NAME = "Kaffah Physiotherapy";
 const DEFAULT_LOCATION = "locations/17908154809732714676";
@@ -172,8 +173,8 @@ async function callClaude(system: string, user: string): Promise<string> {
     headers: { "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: REPLY_MODEL,
-      max_tokens: 700,
-      temperature: 1,
+      max_tokens: 3000, // termasuk token berpikir
+      ...aturUsaha(REPLY_MODEL, "medium"),
       system,
       messages: [{ role: "user", content: user }],
     }),

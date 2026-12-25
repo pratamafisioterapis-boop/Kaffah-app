@@ -12,11 +12,12 @@
 // Deploy dengan verify_jwt = false. Secrets: TELEGRAM_BOT_TOKEN, ANTHROPIC_API_KEY (sudah ada).
 // Kasus yang memang kebijakan (home care, komplain, kwitansi, lampiran, dll.) tidak dikirim.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { hanyaHaiku } from "../_shared/ai_model.ts";
 
 const POLICY_SKIP =
   /home ?care|komplain|kecewa|refund|kwitansi|invoice|reward|kode referral|darurat|lampiran|gambar|foto|voice|rekam medis|kerja ?sama|marketing|sponsor|noop|placeholder|nomor pribadi|barang tertinggal|setelah terapi|pasca terapi|tidak perlu (dibalas|balasan)|sudah dibuat|sudah terbooking|konfirmasi otomatis/i;
-const FAST_MODEL = Deno.env.get("WA_AI_FAST_MODEL") || "claude-haiku-5-5";
-const MODEL = Deno.env.get("WA_AI_MODEL") || "claude-sonnet-5-5";
+const FAST_MODEL = hanyaHaiku(Deno.env.get("WA_AI_FAST_MODEL"));
+const MODEL = hanyaHaiku(Deno.env.get("WA_AI_MODEL"));
 const SUGGESTION_PREFIX = "SARAN_AI: "; // disimpan di wa_ai_logs.verdict_note (tidak dipakai log live)
 const SILENT_RE = /^(tidak perlu( dibalas| balasan)?|ga perlu( dibalas)?|gak perlu( dibalas)?|nggak perlu( dibalas)?|jangan dibalas|diam|skip|abaikan)[.! ]*$/i;
 const APPROVE_RE = /^(ok|oke|okay|okey|sip|siap|benar|betul|bener|mantap|setuju|acc|👍|✅)[.! ]*$/i;

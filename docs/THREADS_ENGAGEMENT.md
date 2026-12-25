@@ -27,9 +27,9 @@ setelah owner menekan **Setujui** di Telegram.
    - aturan cepat (`preFilter`): terlalu pendek, akun sendiri, dugaan akun klinik (nama akun berisi
      fisio, physio, klinik, rehab, kaffah), tautan atau kata promosi (diskon, promo, lowongan, `wa.me`, ...),
      dan utas lebih tua dari 48 jam;
-   - penilaian AI (`CLASSIFY_MODEL`, default `claude-haiku-5-5`) mengembalikan JSON. Utas lolos hanya bila
+   - penilaian AI (`CLASSIFY_MODEL`, Haiku) mengembalikan JSON. Utas lolos hanya bila
      `is_complaint` = true dan bukan iklan atau berita. JSON yang tidak terbaca ditolak.
-4. **Draf**: `DRAFT_MODEL` (default `claude-sonnet-5-5`), maks 3 percobaan. Tiap draf memakai satu sudut
+4. **Draf**: `DRAFT_MODEL` (selalu Haiku, `_shared/ai_model.ts`), maks 3 percobaan. Tiap draf memakai satu sudut
    yang dipilih acak (tips gerak, posisi, kapan ke fisioterapis, tanda bahaya, pelan-pelan, dan seterusnya).
 5. **Telegram**: pesan berisi kata kunci, akun, isi utas, draf, dan tautan. Tombol:
    - ✅ **Setujui & balas**: klaim status `approved`, lalu terbitkan balasan (`reply_to_id` = utas asal).

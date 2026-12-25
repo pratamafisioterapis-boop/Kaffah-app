@@ -25,12 +25,13 @@
 // Batas: maks 10 komentar tayang per hari WITA (dicek saat Setujui), dan 2.000 query keyword search per
 // 24 jam (dari batas Meta 2.200 per pengguna, dicek sebelum mencari).
 // Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_INTERNAL_SECRET, ANTHROPIC_API_KEY,
-//          opsional THREADS_ENGAGEMENT_MODEL (draf, default claude-sonnet-5-5),
-//          THREADS_ENGAGEMENT_CLASSIFY_MODEL (penilaian, default claude-haiku-5-5),
+//          opsional THREADS_ENGAGEMENT_MODEL (draf, hanya model Haiku),
+//          THREADS_ENGAGEMENT_CLASSIFY_MODEL (penilaian, hanya model Haiku),
 //          THREADS_ACCESS_TOKEN + THREADS_USER_ID (cadangan bila tabel threads_accounts kosong).
 // Deploy dengan verify_jwt = false (fungsi memeriksa secret sendiri).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { aturUsaha, hanyaHaiku, type Usaha } from "../_shared/ai_model.ts";
 
 import {
   approvalText,
@@ -59,8 +60,8 @@ const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const CHAT_ID = String(Deno.env.get("TELEGRAM_CHAT_ID") ?? "");
 const SECRET = Deno.env.get("TELEGRAM_INTERNAL_SECRET") ?? "";
 const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const DRAFT_MODEL = Deno.env.get("THREADS_ENGAGEMENT_MODEL") || "claude-sonnet-5-5";
-const CLASSIFY_MODEL = Deno.env.get("THREADS_ENGAGEMENT_CLASSIFY_MODEL") || "claude-haiku-5-5";
+const DRAFT_MODEL = hanyaHaiku(Deno.env.get("THREADS_ENGAGEMENT_MODEL"));
+const CLASSIFY_MODEL = hanyaHaiku(Deno.env.get("THREADS_ENGAGEMENT_CLASSIFY_MODEL"));
 const RUN_BUDGET_MS = 100_000; // berhenti sebelum batas durasi fungsi; sisa dikerjakan jalur berikutnya
 const CLASSIFY_BATCH = 40;
 
@@ -103,11 +104,11 @@ const keyboard = (key: string) => ({
 });
 
 // ---------- Claude ----------
-async function callClaude(model: string, system: string, user: string, maxTokens: number): Promise<string> {
+async function callClaude(model: string, system: string, user: string, maxTokens: number, usaha: Usaha): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 1, system, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model, max_tokens: maxTokens, ...aturUsaha(model, usaha), system, messages: [{ role: "user", content: user }] }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Anthropic ${res.status}: ${data?.error?.message ?? ""}`.slice(0, 300));
@@ -120,7 +121,7 @@ async function makeDraft(keyword: string, text: string, recent: string[]): Promi
   for (let i = 0; i < DRAFT_ATTEMPTS; i++) {
     const user = buildDraftUser({ keyword, text, angle: pickAngle(), avoid: avoidOpenings(recent) }) +
       (lastReason ? `\nCatatan: draf sebelumnya ditolak karena ${lastReason}. Tulis ulang.` : "");
-    const draft = sanitizeReply(await callClaude(DRAFT_MODEL, DRAFT_SYSTEM, user, 300));
+    const draft = sanitizeReply(await callClaude(DRAFT_MODEL, DRAFT_SYSTEM, user, 2500, "medium"));
     const reason = validateEngagementDraft(draft, recent);
     if (!reason) return { text: draft };
     lastReason = reason;
@@ -265,7 +266,7 @@ async function run(sb: Row) {
       verdict = "rejected"; reason = pre;
     } else {
       try {
-        const raw = await callClaude(CLASSIFY_MODEL, CLASSIFY_SYSTEM, buildClassifyUser(row.keyword, row.post_text), 200);
+        const raw = await callClaude(CLASSIFY_MODEL, CLASSIFY_SYSTEM, buildClassifyUser(row.keyword, row.post_text), 1200, "low");
         const v = parseVerdict(raw);
         if (v.ok) { verdict = v.accept ? "accepted" : "rejected"; reason = v.reason; }
         else { verdict = "rejected"; reason = "gagal dinilai AI"; }

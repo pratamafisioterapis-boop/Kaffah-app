@@ -6,10 +6,9 @@
 // Pakai:
 //   SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=... \
 //     node scripts/replay-wa-booking-logs.mjs [--models claude-haiku-5-5] [--total 100] [--limit 3] [--out laporan.md]
-//                                             [--control-model claude-sonnet-5-5|none] [--control-n 15]
+//                                             [--control-model claude-haiku-...] [--control-n 15]
 //
-// Hemat biaya: model uji (Haiku) dijalankan pada SEMUA kasus; model kontrol (Sonnet, jauh lebih mahal) hanya pada
-// --control-n kasus pertama (default 15, dibulatkan ke kelipatan --limit). --control-model none = tanpa kontrol.
+// Hanya model Haiku (server mengabaikan model lain). Tanpa --control-model, tidak ada model kontrol.
 //
 // Kunci diambil dari environment; JANGAN ditulis ke repo.
 //
@@ -32,7 +31,7 @@ if (!url || !key) {
   process.exit(2);
 }
 const testModels = (args.models || "claude-haiku-5-5").split(",").map((s) => s.trim()).filter(Boolean);
-const controlModel = (args["control-model"] || "claude-sonnet-5-5").trim();
+const controlModel = (args["control-model"] || "none").trim();
 const controlN = controlModel === "none" ? 0 : Math.max(0, Number(args["control-n"] ?? 15));
 const models = controlN > 0 && !testModels.includes(controlModel) ? [...testModels, controlModel] : testModels;
 const total = Math.min(300, Math.max(1, Number(args.total) || 100));
