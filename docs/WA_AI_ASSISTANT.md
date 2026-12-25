@@ -286,6 +286,8 @@ Kolom `patients.google_review_status` (`link_sent` / `reviewed`). AI menandai `l
 - Webhook nomor resmi hanya mengirim pesan MASUK (`incoming_chat`); balasan admin dari HP/dasbor tidak pernah masuk `wa_inbox_messages`.
   Sebelum memproses pesan, `wa-ai-reply` menyalin balasan admin 48 jam terakhir dari riwayat Watzap ke inbox (`wa_message_id` = `wz-<id>`,
   `channel = waba`, tanpa duplikat), sehingga riwayat percakapan AI, cek "admin sudah membalas", dan inbox aplikasi lengkap.
+- Konfirmasi booking/reschedule otomatis SENGAJA dihitung sebagai balasan klinik. Data 12-25 Des 2026: 11 dari 12 pesan yang dilewati karena ada booking di sela itu
+  memang sudah terjawab oleh konfirmasinya ("jam 7 aja kak" lalu dibooking); mengabaikannya membuat AI membalas dobel.
 - Balasan kosong model untuk pesan yang jelas butuh tanggapan (ada tanda tanya, keluhan/bagian tubuh, jadwal/booking/harga/lokasi):
   AI diminta menyusun ulang SEKALI dengan arahan tegas (lanjutkan booking: tanya nama lengkap, lalu create_booking; aksi `retry_balasan_kosong` di log).
   Hanya bila masih kosong, pesan diserahkan ke admin (`handoff`, diam) dengan alasan berisi cuplikan pesan; tidak lagi dicatat `tidak_perlu_dibalas`.
