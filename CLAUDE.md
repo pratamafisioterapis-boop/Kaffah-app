@@ -180,6 +180,10 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Kolom isian angka baru wajib punya batas: `batasAngka` / `pesanAngka` (template), `min` dan `maks` di `IsianAngka` (sesi lanjutan), `ukurSalah` (pengukuran pasca operasi).
 - Uji: `node scripts/test-cek-soap.mjs`.
 
+## Cek resep latihan sebelum SOAP disimpan
+
+- `CekResep.jsx` dipanggil `handleSubmit` setelah `cekSoap`: satu kartu per latihan baru atau berubah (`perluDicek`, `src/lib/cekResep.js`) berisi video, cara, dosis, dan jadwal. Wajib di semua klinik; latihan yang sama dengan program sebelumnya tidak ditanyakan. Uji: `node scripts/test-cek-resep.mjs`.
+
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Strain, Contusion, Fracture, Post op fracture, Avulsion fracture, Post op debridement)
 
 - Diagnosanya tidak menyebut lokasi, jadi terapis wajib memilih sendi, area otot, tulang, atau tempat luka dan sisinya di SOAP (`PilihBagian.jsx`, daftar di `src/lib/bagianDiagnosa.js`), tersimpan di `medical_records.diagnosis_region`.

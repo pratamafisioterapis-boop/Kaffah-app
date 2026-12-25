@@ -7,6 +7,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, ArrowLeft, Save, Copy, History, CalendarDays, Clock, Sparkles, RefreshCw, TrendingUp, ChevronDown, Activity, ClipboardCheck, Mic, X } from 'lucide-react';
 import { buildPlanText, mergePlanPhases } from '@/data/planModalities';
+import CekResep from '@/components/therapist/CekResep';
+import { perluDicek, tandaResep } from '@/lib/cekResep';
 import { exerciseIdsOf, getCurrentProgram, programItemsOf, withHomeProgram } from '@/lib/homeProgram';
 import { fetchRecapVitals, formatVitalsLine } from '@/lib/recapVitals';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -718,6 +720,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   // ── Pengecekan isi SOAP (cekSoap.js) ──
   const [cekAktif, setCekAktif] = useState(false); // menyala setelah simpan ditolak, lalu mengikuti ketikan
+  const [cekResep, setCekResep] = useState(null); // id latihan yang harus dicek sebelum simpan
+  const resepOk = useRef('');
   const [tanyaCek, setTanyaCek] = useState([]);
   const [simpanLagi, setSimpanLagi] = useState(false);
   const konteksCek = {
@@ -858,6 +862,14 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
     if (temuan.length > 0) {
       setTanyaCek(temuan);
+      return;
+    }
+
+    // Latihan baru atau berubah dicek dulu bersama videonya.
+    const resepLama = recordId ? baselineRef.current?.plan_data : (homeProgram?.plan_data || latestRecord?.plan_data);
+    const belumDicek = resepOk.current === formData.patient_id + tandaResep(formData.plan_data) ? [] : perluDicek(formData.plan_data, resepLama);
+    if (belumDicek.length > 0) {
+      setCekResep(belumDicek);
       return;
     }
 
@@ -1360,6 +1372,22 @@ if (isCreate) {
     });
     // Kartu Lanjutan kilat membaca ulang angkanya dari teks.
     if (nyeri !== null && isContinuing) setFollowKey((k) => k + 1);
+  };
+
+  const selesaiCekResep = async (hasil) => {
+    const lama = formData.plan_data;
+    setCekResep(null);
+    if (JSON.stringify(hasil) !== JSON.stringify(lama)) {
+      const [a, b] = await Promise.all([getPlanForDiagnoses(labelsCari), getPlanExercisesByIds(exerciseIdsOf(hasil))]);
+      if (a.error || b.error) { toast({ variant: 'destructive', title: 'Perubahan resep gagal dipasang', description: 'Periksa internet lalu simpan lagi.' }); return; }
+      const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
+      const teks = buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib);
+      setFormData((prev) => ({ ...prev, plan_data: hasil, plan: teks }));
+      setIsiLanjutan((p) => (p.planOk && p.planOk === formData.plan ? { ...p, planOk: teks } : p));
+      setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
+    }
+    resepOk.current = formData.patient_id + tandaResep(hasil);
+    setSimpanLagi(true);
   };
 
   // Alasan sudah ditulis ke kolomnya: simpan dilanjutkan setelah isian terbaru terpasang.
@@ -2178,6 +2206,7 @@ if (isCreate) {
         </DialogContent>
       </Dialog>
 
+      {cekResep && <CekResep ids={cekResep} planData={formData.plan_data} onBatal={() => setCekResep(null)} onSelesai={selesaiCekResep} />}
       <DialogAlasan
         temuan={tanyaCek}
         onPerbaiki={() => { bukaTemuan(tanyaCek); setTanyaCek([]); }}
