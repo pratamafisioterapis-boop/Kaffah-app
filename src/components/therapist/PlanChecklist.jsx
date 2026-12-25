@@ -17,6 +17,7 @@ import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
+import SaranPlan from '@/components/therapist/SaranPlan';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
@@ -209,7 +210,7 @@ const ExerciseDetail = ({ ex }) => (
  * defaultFreq: jadwal utama (halaman Home Program); latihan tanpa jadwal sendiri mengikutinya.
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, patientId = null, defaultFreq = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -333,6 +334,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     });
     return () => { alive = false; };
   }, [unknownIds]);
+
+  // Latihan di panel saran (saran undefined = panel tertutup, null = sedang dimuat).
+  const saranMissing = [...new Set((saran || []).flatMap((g) => g.exercises))].filter((id) => !catalog.exercises[id]).join(',');
+  useEffect(() => {
+    if (!saranMissing) return undefined;
+    let alive = true;
+    getPlanExercisesByIds(saranMissing.split(',')).then(({ data: res }) => {
+      if (alive) setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...res } }));
+    });
+    return () => { alive = false; };
+  }, [saranMissing]);
 
   // Latihan template fase aktif (pasca-operasi) ikut dimuat ke katalog agar bisa jadi saran.
   const phaseItems = useMemo(() => (phaseProgram?.items || []).filter((it) => it && it.id), [phaseProgram]);
@@ -583,6 +595,16 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
 
   return (
     <div className="space-y-3">
+      {saran !== undefined && (
+        <SaranPlan
+          grup={saran}
+          data={data}
+          namaLatihan={(id) => catalog.exercises[id]?.n}
+          onEpa={(x, on) => (on ? removeItem : addItem)('epa')(x)}
+          onManual={(x, on) => (on ? removeItem : addItem)('manual')(x)}
+          onLatihan={(x, on) => (on ? removeExercise : addExercise)(x)}
+        />
+      )}
       {showModalities && modalityCard('epa', 'Modalitas elektrofisis', options.epa)}
       {showModalities && modalityCard('manual', 'Manual therapy', options.manual)}
 
