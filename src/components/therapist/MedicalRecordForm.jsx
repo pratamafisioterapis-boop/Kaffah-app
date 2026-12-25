@@ -721,7 +721,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     vital: recapVitals && recapInfo?.recap_date && tanggalWita(recapVitals.created_at) === String(recapInfo.recap_date).slice(0, 10)
       ? { sistolik: recapVitals.systolic, diastolik: recapVitals.diastolic, nadi: recapVitals.pulse, spo2: Math.trunc(recapVitals.spo2 || 0) } : null,
   };
-  const temuanTampil = cekAktif && isKaffahClinic ? temuanSimpan(formData, recordId ? baselineRef.current : null, konteksCek) : [];
+  // Galat di pengecekan sendiri tidak boleh menahan SOAP pasien.
+  const periksaIsi = () => {
+    try { return temuanSimpan(formData, recordId ? baselineRef.current : null, konteksCek); } catch (err) { console.error('Pengecekan isi SOAP gagal:', err); return []; }
+  };
+  const temuanTampil = cekAktif && isKaffahClinic ? periksaIsi() : [];
   const bukaTemuan = (temuan) => {
     setCekAktif(true);
     setSoapLengkap(true);
@@ -825,7 +829,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     // Isi yang ngaco tidak bisa disimpan; yang janggal tapi bisa benar ditanyakan alasannya.
     if (isKaffahClinic) {
-      const temuan = temuanSimpan(formData, recordId ? baselineRef.current : null, konteksCek);
+      const temuan = periksaIsi();
       const tolak = temuan.filter((t) => t.tingkat === 'tolak');
       if (tolak.length > 0) {
         bukaTemuan(tolak);
