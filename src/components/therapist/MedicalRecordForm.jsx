@@ -51,7 +51,7 @@ import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
 import { normalizeGender } from '@/lib/patientHelpers';
 import { appendSubjective, nrsFromSubjective } from '@/lib/soapDictation';
 import { TemuanKolom, DialogAlasan } from '@/components/therapist/CekSoap';
-import { isiSegmen, NAMA_KOLOM, rapikanLubang, tanggalWita, tanpaAlasan, temuanSimpan, tulisAlasan } from '@/lib/cekSoap';
+import { isiSegmen, ukurSalah, NAMA_KOLOM, rapikanLubang, tanggalWita, tanpaAlasan, temuanSimpan, tulisAlasan } from '@/lib/cekSoap';
 import { bacaNyeri, pisahNyeri, tanpaNyeriSubjective, templateTanpaNyeri, tulisNyeri } from '@/lib/nyeriSoap';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import '@/components/therapist/soapForm.css';
@@ -716,6 +716,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const konteksCek = {
     labels: labelsBagian,
     lalu: recordId ? null : latestRecord,
+    hariIni: String(recapInfo?.recap_date || dateParam || todayWita()).slice(0, 10),
     // Tanda vital yang dicatat di hari lain tidak dipakai sebagai pembanding.
     vital: recapVitals && recapInfo?.recap_date && tanggalWita(recapVitals.created_at) === String(recapInfo.recap_date).slice(0, 10)
       ? { sistolik: recapVitals.systolic, diastolik: recapVitals.diastolic, nadi: recapVitals.pulse, spo2: Math.trunc(recapVitals.spo2 || 0) } : null,
@@ -765,6 +766,16 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       if (entriesToRows(postopMeasure.defs, postopMeasure.values).length === 0) {
         toast({ variant: "destructive", title: "Pengukuran belum diisi", description: "Isi minimal satu pengukuran di Objective." });
         document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+
+    if (postopSelected && isKaffahClinic) {
+      const salah = postopMeasure.defs.find((d) => ukurSalah(d, postopMeasure.values[d.code]));
+      if (salah) {
+        toast({ variant: "destructive", title: `${salah.name}: angkanya di luar batas`, description: `${ukurSalah(salah, postopMeasure.values[salah.code])}.` });
+        setOpenSec((prev) => ({ ...prev, objective: true }));
+        setTimeout(() => document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
         return;
       }
     }
@@ -1867,6 +1878,7 @@ if (isCreate) {
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       disabled={sfLocked}
+                      cekBatas={isKaffahClinic}
                       onChange={handlePostopMeasures}
                     />
                   )}

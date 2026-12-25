@@ -1,7 +1,7 @@
 // Uji pengecekan isi SOAP (src/lib/cekSoap.js). Data karangan.
 // Jalankan: node scripts/test-cek-soap.mjs
 import assert from 'node:assert/strict';
-import { cekSoap, isiSegmen, rapikanLubang, tanpaAlasan, temuanSimpan, tulisAlasan, alasanCukup, LUBANG } from '../src/lib/cekSoap.js';
+import { batasAngka, pesanAngka, ukurSalah, cekSoap, isiSegmen, rapikanLubang, tanpaAlasan, temuanSimpan, tulisAlasan, alasanCukup, LUBANG } from '../src/lib/cekSoap.js';
 
 let n = 0;
 const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
@@ -55,6 +55,36 @@ t('segmen bisa dipilih', () => {
 });
 t('angka mustahil', () => {
   ['MMT : 34', '- Kekuatan quadriceps (0-5) : 7', 'NPRS : 12/10', 'SpO2 : 980%', '- Tekanan darah : 80/120 mmHg'].forEach((b) => assert.ok(kode({ objective: `${BAGUS.objective}\n${b}` }).includes('tolak:mustahil'), b));
+});
+t('angka mustahil di tempat lain, dan yang wajar tidak kena', () => {
+  ['MMT : kanan 5, kiri 34', '• Kekuatan otot manual (MMT 0-5): 141 / - (operasi / sehat)', '- Berg Balance : 60/56', '- Suhu : 99 C', '- Nadi : 7 x/menit', '- RR : 180 x/menit', '- Fleksi lutut : 900 derajat', '- BB : 700 kg']
+    .forEach((b) => assert.ok(kode({ objective: `${BAGUS.objective.replace(/^.*\n/, '')}\n${b}` }).includes('tolak:mustahil'), b));
+  ['MMT : 5/5', 'MMT : 4, ROM : 120 derajat', '- Kekuatan otot (0-5) : kanan 5, kiri 4', 'Kekuatan Otot (MMT 0-5)', '- Berg Balance : 45/56', '- Lingkar sendi/segmen (bengkak): 43 / 41 (operasi / sehat)', '- Tidak ditemukan peningkatan suhu lokal.', '- Fleksi lutut : 135 derajat', '- Suhu : 36,5 C']
+    .forEach((b) => assert.deepEqual(kode({ objective: `${BAGUS.objective}\n${b}` }), [], b));
+  assert.ok(kode({ objective: `${BAGUS.objective}\n- Plantarfleksi pergelangan kaki : 140 derajat` }).includes('cek:gerak'));
+  assert.ok(kode({ subjective: `${BAGUS.subjective} Kejadian dialami pada tanggal 5 Oktober 2026.` }, { ...DX, hariIni: '2026-10-03' }).includes('tolak:tanggal'));
+  assert.deepEqual(kode({ subjective: `${BAGUS.subjective} Kejadian dialami pada tanggal 5 Oktober 2026.` }, { ...DX, hariIni: '2026-10-06' }), []);
+});
+t('dosis Plan yang kelebihan nol ditanyakan', () => {
+  const plan = 'Modalitas elektrofisis: TENS (150 menit)';
+  assert.ok(kode({ plan }).includes('cek:dosis'));
+  assert.deepEqual(kode({ plan: 'TENS (2x15 menit)\nBridging (10 kali x tahan 5 detik, 3 set, 2x/hari)' }), []);
+  const soap = { ...BAGUS, plan }, beres = tulisAlasan(soap, temuanSimpan(soap, null, DX), 'memang sengaja lebih lama');
+  assert.equal(beres.plan, plan);
+  assert.deepEqual(temuanSimpan(beres, null, DX), []);
+});
+t('batas di kolom isian', () => {
+  assert.equal(pesanAngka('60', batasAngka('/56', 'Berg Balance')), 'Paling besar 56');
+  assert.equal(pesanAngka('45', batasAngka('/56')), '');
+  assert.equal(pesanAngka('99', batasAngka('C', 'Suhu')), 'Paling besar 45');
+  assert.equal(pesanAngka('', batasAngka('derajat', 'Fleksi lutut')), '');
+  assert.equal(pesanAngka('-5', batasAngka('derajat', 'Ekstensi lutut')), '');
+  assert.equal(pesanAngka('3-4', batasAngka('jam')), '');
+  assert.equal(pesanAngka('7', batasAngka('halaman')), '');
+  const mmt = { code: 'mmt', scale_min: '0', scale_max: '5' };
+  assert.equal(ukurSalah(mmt, { operated: '141', contralateral: '' }), 'Paling besar 5');
+  assert.equal(ukurSalah(mmt, { operated: '4', contralateral: '5' }), '');
+  assert.equal(ukurSalah({ code: 'rom_flex', unit: 'derajat' }, { single: '120' }), '');
 });
 t('angka nyeri bertentangan', () => {
   const s = `**Skala Nyeri (NRS):** 7/10.\n${BAGUS.subjective}`;

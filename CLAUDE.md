@@ -129,6 +129,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Teks buatan aplikasi tidak boleh membuat terapis tertolak: hasil template dan salinan SOAP lama lewat `rapikanLubang`, pilihan "L...." lewat `isiSegmen`.
 - Saat mengedit, temuan yang memang sudah ada di SOAP tersimpan tidak ditagih lagi.
 - Daftar SOAP belum terisi di Laporan Bulanan membuka form SOAP yang sama, supaya tidak ada pintu tanpa pengecekan.
+- Kolom isian angka baru wajib punya batas: `batasAngka` / `pesanAngka` (template), `min` dan `maks` di `IsianAngka` (sesi lanjutan), `ukurSalah` (pengukuran pasca operasi).
 - Uji: `node scripts/test-cek-soap.mjs`.
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Fracture, Post op fracture)

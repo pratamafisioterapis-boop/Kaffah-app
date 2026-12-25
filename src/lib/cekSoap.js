@@ -56,7 +56,7 @@ const RAPIKAN = [
   [/\bwarna dan jumlah(?=\s+[^\s.,;])/gi, 'jumlah'],
   [new RegExp(`(\\bwarna [^.,;\\n]+?) dan jumlah${AKHIR}`, 'gi'), '$1'],
   [/\s+(?:dengan )?posisi per hari\b/gi, ''],
-  [/\s+per hari(?<=\b(?:berulang|berupa|dan|selama|sekitar) per hari)/gi, ''],
+  [/\b(berulang|berupa|dan|selama|sekitar)\s+per hari\b/gi, '$1'],
   [new RegExp(`\\s+dengan (?:kondisi rumah|hasil|warna dan jumlah|banyak|jumlah|posisi)${AKHIR}`, 'gi'), ''],
   [new RegExp(`\\s+(?:berupa|sebanyak|ke arah|pada area|di area|secara|seperti|sekitar|selama|sejak|pada|oleh|saat|dengan|di|ke)${AKHIR}`, 'gi'), ''],
 ];
@@ -78,25 +78,80 @@ export const isiSegmen = (template) => String(template || '')
   .replace(/\s+(?:Th|L|C|T)\s*\.{2,}(?=\s*:)/g, '');
 
 
-// 3. Angka yang tidak mungkin.
+// 3. Angka yang tidak mungkin. Batas yang sama dipakai di kolom isian angka (batasAngka).
+const DESIMAL = '(-?\\d{1,4}(?:[.,]\\d+)?)';
+const keAngka = (s) => Number(String(s).replace(',', '.'));
+const BATAS_LABEL = [ // [label, min, maks, satuan]
+  [/\b(?:RR|Laju napas|Respirasi)\b/i, 4, 80, 'x/menit'],
+  [/\bSuhu\b(?! lokal)/i, 30, 45, '°C'],
+  [/\bNadi\b/i, 20, 250, 'x/menit'],
+  [/\bSpO2\b/i, 50, 100, '%'],
+  [/\b(?:BB|Berat badan)\b/i, 1, 300, 'kg'],
+  [/\b(?:TB|Tinggi badan)\b/i, 30, 230, 'cm'],
+];
+// Lingkup gerak yang masih mungkin pada manusia, sudah dilebihkan. Di luar ini ditanyakan, bukan ditolak.
+const BATAS_GERAK = [
+  [/fleksi lutut/i, 165], [/ekstensi lutut/i, 25], [/(?:fleksi|abduksi)(?: sendi)? bahu/i, 190], [/eksorotasi bahu/i, 115], [/endorotasi bahu/i, 105],
+  [/dorsofleksi(?!.*tangan)/i, 45], [/plantarfleksi/i, 75], [/\binversi/i, 55], [/\beversi/i, 40], [/fleksi hip/i, 145], [/abduksi hip/i, 65], [/fleksi siku/i, 165],
+];
+export const gerakMaks = (label) => BATAS_GERAK.find(([re]) => re.test(String(label || '').replace(/dorsofleksi|plantarfleksi/gi, (x) => ` ${x}`)) )?.[1] ?? 200;
+const SKOR = new Set([5, 9, 10, 12, 28, 56, 80, 100]); // penyebut kuesioner dan skala di template
+
+/** Batas satu kolom angka dari satuan dan labelnya: { min, maks } atau null bila bebas. */
+export const batasAngka = (unit, label = '') => {
+  const u = String(unit || '').trim().toLowerCase(), skor = /^\/\s*(\d+)$/.exec(u);
+  if (skor) return { min: 0, maks: Number(skor[1]) };
+  const khusus = BATAS_LABEL.find(([re]) => re.test(label));
+  if (khusus) return { min: khusus[1], maks: khusus[2] };
+  if (u === 'derajat' || u === '°') return { min: -40, maks: gerakMaks(label) };
+  return { '%': { min: 0, maks: 200 }, mmhg: { min: 20, maks: 300 }, c: { min: 30, maks: 45 }, 'jam per hari': { min: 0, maks: 24 }, jam: { min: 0, maks: 72 }, 'jam/hari': { min: 0, maks: 24 }, 'x/menit': { min: 0, maks: 250 }, cm: { min: 0, maks: 250 }, kg: { min: 0, maks: 300 } }[u] || null;
+};
+/** Pesan bila isian angka di luar batas, atau '' bila wajar. */
+export const pesanAngka = (nilai, batas) => {
+  const s = String(nilai ?? '').trim();
+  if (!s || !batas) return '';
+  if (!/^-?\d+(?:[.,]\d+)?$/.test(s)) return /\d/.test(s) ? '' : 'Isi dengan angka';
+  const n = keAngka(s);
+  return n > batas.maks ? `Paling besar ${batas.maks}` : n < batas.min ? `Paling kecil ${batas.min}` : '';
+};
+
 const angkaMustahil = (teks) => {
   const out = [];
   String(teks || '').split('\n').forEach((b) => {
-    let m = /\bMMT\b[^\d\n]{0,25}(\d{1,3})(?!\s*[-–\d])/i.exec(b);
-    if (m && Number(m[1]) > 5) out.push([m[0], 'Nilai MMT paling besar 5.']);
-    m = /\(\s*0\s*-\s*5\s*\)\s*:\s*(\d{1,3})\b/.exec(b);
-    if (m && Number(m[1]) > 5) out.push([b, 'Kekuatan otot paling besar 5.']);
+    let m;
+    const otot = /\bMMT\b(?!\s*0\s*-\s*5)[^\n]*|\(\s*(?:MMT\s*)?0\s*-\s*5\s*\)[^\n]*/i.exec(b)?.[0].split(/[,;|]\s*(?=(?:ROM|VAS|VDS|NPRS|NRS|spasme|tensi|TD|nyeri)\b)/i)[0];
+    if (otot) {
+      const isi = otot.replace(/\(\s*(?:MMT\s*)?0\s*-\s*5\s*\)/gi, ' : ').replace(/^MMT\b[^\d\n]{0,25}(?=\d)/i, ' : ');
+      const salah = [...isi.matchAll(/(?:kanan|kiri|dextra|sinistra|[:=,])\s*\(?(\d{1,3})(?![\d.]|\s*(?:-|–|kali|x|cm|derajat|detik))/gi)].find((x) => Number(x[1]) > 5);
+      if (salah) out.push([b, 'Kekuatan otot (MMT) paling besar 5.']);
+    }
     const skala = /(?:nyeri|NPRS|NRS|VAS)[^\d\n]{0,30}(\d{1,3})\s*\)?\s*\/\s*10\b/gi;
-    while ((m = skala.exec(b))) if (Number(m[1]) > 10) out.push([m[0], 'Skala nyeri paling besar 10.']);
-    m = /\bSpO2\b[^\d\n]{0,18}(\d{2,3})/i.exec(b);
-    if (m && Number(m[1]) > 100) out.push([m[0], 'SpO2 paling besar 100%.']);
+    let skalaSalah = false;
+    while ((m = skala.exec(b))) if (Number(m[1]) > 10) { out.push([m[0], 'Skala nyeri paling besar 10.']); skalaSalah = true; }
+    // "Berg Balance : 60/56". Pasangan sisi operasi dan sisi sehat ditulis dengan spasi, jadi tidak ikut.
+    const skor = /([\p{L}][^:\n]{1,40}):\s*(\d{1,3})\/(\d{1,3})\b/gu;
+    while (!skalaSalah && (m = skor.exec(b))) if (!/\bTD\b|tekanan darah|tensi|tanggal/i.test(m[1]) && SKOR.has(Number(m[3])) && Number(m[2]) > Number(m[3])) out.push([m[0], `Nilainya paling besar ${m[3]}.`]);
     m = /\b(?:TD|Tekanan darah)\b[^\d\n]{0,12}(\d{2,3})\s*\/\s*(\d{2,3})/i.exec(b);
     if (m && Number(m[1]) <= Number(m[2])) out.push([m[0], 'Angka atas tekanan darah harus lebih besar dari angka bawah.']);
-    m = /:\s*(-?\d{2,4})\s*(?:derajat|°)/i.exec(b);
-    if (m && Math.abs(Number(m[1])) > 200) out.push([b, 'Sudut gerak sendi tidak mungkin lebih dari 200 derajat.']);
+    BATAS_LABEL.forEach(([re, min, maks, unit]) => {
+      const x = new RegExp(`(?:${re.source})\\s*(?:\\([^)\\n]*\\))?\\s*[:=]?\\s*${DESIMAL}(?!\\s*\\/\\s*10)`, 'i').exec(b);
+      if (x && (keAngka(x[1]) < min || keAngka(x[1]) > maks)) out.push([x[0], `Angka ini tidak mungkin. Batasnya ${min} sampai ${maks} ${unit}.`]);
+    });
+    m = new RegExp(`:\\s*${DESIMAL}\\s*(?:derajat|°)`, 'i').exec(b);
+    if (m && Math.abs(keAngka(m[1])) > 200) out.push([b, 'Sudut gerak sendi tidak mungkin lebih dari 200 derajat.']);
+    m = /(\d{1,4})\s*jam per hari/i.exec(b);
+    if (m && Number(m[1]) > 24) out.push([m[0], 'Satu hari hanya 24 jam.']);
+    m = /\bsejak (\d{1,4}) tahun/i.exec(b);
+    if (m && Number(m[1]) > 90) out.push([m[0], 'Lamanya tidak mungkin.']);
   });
   return out;
 };
+const gerakJanggal = (teks) => String(teks || '').split('\n').flatMap((b) => [...b.matchAll(/([\p{L}][\p{L} ()/]{2,60}?)\s*:\s*(-?\d{1,3})\s*(?:derajat|°)/gu)]
+  .filter((m) => Math.abs(Number(m[2])) <= 200 && Math.abs(Number(m[2])) > gerakMaks(m[1])).map((m) => m[0]));
+
+const BULAN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+const tanggalDepan = (teks, hariIni) => (hariIni ? [...String(teks || '').matchAll(/\b(?:dialami|kejadian|cedera|jatuh|tindakan|operasi|terjadi)\b[^.\n]{0,45}?\b(\d{1,2}) (januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember) (20\d\d)/gi)]
+  .find((m) => !/kontrol|rencana|dijadwalkan|akan/i.test(m[0]) && `${m[3]}-${String(BULAN.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}` > hariIni)?.[0] : undefined);
 
 // 4. Nyeri hari ini di Subjective dan Objective.
 const nyeriS = (s) => { const m = /Skala Nyeri(?: *\((?:NRS|NPRS|VAS)\))?\s*:?\**\s*:?\s*(\d{1,2})\s*\/\s*10/i.exec(s || ''); return m ? Number(m[1]) : null; };
@@ -125,10 +180,10 @@ const vitalDari = (o) => {
 
 /**
  * @param soap  { subjective, objective, assessment, plan }
- * @param konteks { labels: nama diagnosa, lalu: SOAP sesi sebelumnya atau null, vital: TTV admin hari ini { sistolik, diastolik, nadi, spo2 } atau null }
+ * @param konteks { labels: nama diagnosa, lalu: SOAP sesi sebelumnya atau null, vital: TTV admin hari ini { sistolik, diastolik, nadi, spo2 } atau null, hariIni: tanggal kunjungan }
  * @returns [{ kode, tingkat: 'tolak' | 'cek', kolom, kutipan, pesan }]
  */
-export const cekSoap = (soap, { labels = [], lalu = null, vital = null } = {}) => {
+export const cekSoap = (soap, { labels = [], lalu = null, vital = null, hariIni = null } = {}) => {
   const hasil = [];
   const tambah = (tingkat, kode, kolom, kutipan, pesan) => hasil.push({ kode, tingkat, kolom, kutipan: kutip(kutipan), pesan });
   const S = String(soap.subjective || ''), O = String(soap.objective || ''), A = String(soap.assessment || ''), P = String(soap.plan || '');
@@ -163,6 +218,13 @@ export const cekSoap = (soap, { labels = [], lalu = null, vital = null } = {}) =
   if (judul) tambah('tolak', 'lubang', 'plan', judul[1], 'Judul ini tidak ada isinya. Lengkapi, atau hapus.');
 
   angkaMustahil(`${O}\n${S}`).forEach(([k, p]) => tambah('tolak', 'mustahil', O.includes(k) ? 'objective' : 'subjective', k, p));
+
+  gerakJanggal(O).forEach((k) => tambah('cek', 'gerak', 'objective', k, 'Sudutnya di luar gerak sendi yang wajar.'));
+  // Dosis terbesar yang pernah ditulis: 30 menit, 30 kali, 5 set, 60 detik. Jauh di atasnya biasanya kelebihan nol.
+  const dosis = [...P.matchAll(/(\d{1,5})\s*(menit|detik|kali|repetisi|set|x)\b/gi)].find((m) => Number(m[1]) > { menit: 90, detik: 600, set: 10 }[m[2].toLowerCase()] || (/kali|repetisi|x/i.test(m[2]) && Number(m[1]) > 100));
+  if (dosis) tambah('cek', 'dosis', 'plan', P.slice(Math.max(0, P.lastIndexOf('\n', dosis.index) + 1, dosis.index - 40), dosis.index + dosis[0].length), 'Dosisnya jauh di atas biasanya.');
+  const depan = tanggalDepan(S, hariIni);
+  if (depan) tambah('tolak', 'tanggal', 'subjective', depan, 'Tanggal kejadiannya setelah hari kunjungan.');
 
   const n = nyeriO(O), ns = nyeriS(S);
   if (n.kini !== null && n.dulu !== null) {
@@ -211,6 +273,8 @@ export const kunciCek = (t) => `${t.kode}|${t.kolom}|${t.kutipan}`;
 
 const CATATAN = /(?:^|\n)Catatan terapis:([^\n]*)/i;
 export const alasanCukup = (alasan) => huruf(alasan) >= 8 && satuSpasi(alasan).split(' ').length >= 2;
+// Plan disusun ulang dari pilihan tindakan, jadi alasannya ditulis di Objective.
+const kolomAlasan = (k) => (k === 'plan' ? 'objective' : k);
 const adaAlasan = (teks) => alasanCukup(CATATAN.exec(String(teks || ''))?.[1] || '');
 /** Alasan milik sesi lalu tidak ikut tersalin ke SOAP baru. */
 export const tanpaAlasan = (teks) => String(teks || '').replace(/(?:^|\n)Catatan terapis:[^\n]*/gi, '').trim();
@@ -220,7 +284,7 @@ export const tanpaAlasan = (teks) => String(teks || '').replace(/(?:^|\n)Catatan
  * dan saat mengedit, yang memang sudah ada di SOAP tersimpan tidak ditagih lagi.
  */
 export const temuanSimpan = (kini, tersimpan, konteks) => {
-  const semua = cekSoap(kini, konteks).filter((t) => t.tingkat === 'tolak' || !adaAlasan(kini[t.kolom]));
+  const semua = cekSoap(kini, konteks).filter((t) => t.tingkat === 'tolak' || !adaAlasan(kini[kolomAlasan(t.kolom)]));
   if (!tersimpan) return semua;
   const lama = new Set(cekSoap(tersimpan, konteks).map(kunciCek));
   return semua.filter((t) => !lama.has(kunciCek(t)));
@@ -231,9 +295,18 @@ export const tulisAlasan = (soap, temuan, alasan) => {
   const teks = satuSpasi(alasan).replace(/\.+$/, '');
   const baris = `Catatan terapis: ${teks.charAt(0).toUpperCase()}${teks.slice(1)}.`;
   const hasil = { ...soap };
-  new Set(temuan.map((t) => t.kolom)).forEach((k) => { hasil[k] = [String(hasil[k] || '').trimEnd(), baris].filter(Boolean).join('\n'); });
+  new Set(temuan.map((t) => kolomAlasan(t.kolom))).forEach((k) => { hasil[k] = [String(hasil[k] || '').trimEnd(), baris].filter(Boolean).join('\n'); });
   return hasil;
 };
 
 /** Tanggal WITA dari cap waktu server. */
 export const tanggalWita = (iso) => (iso ? new Date(new Date(iso).getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10) : '');
+
+/** Pengukuran pasca operasi: pesan bila salah satu sisi di luar batas alatnya, atau ''. */
+export const ukurSalah = (def, v) => {
+  if (!def || !v) return '';
+  const u = String(def.unit || '').toLowerCase();
+  const batas = def.scale_max != null ? { min: Number(def.scale_min ?? 0), maks: Number(def.scale_max) }
+    : u === 'derajat' ? { min: -40, maks: 200 } : u === 'cm' ? { min: 0, maks: /hop/.test(def.code) ? 1000 : 150 } : { min: 0, maks: 2000 };
+  return [v.operated, v.contralateral, v.single].map((x) => pesanAngka(x, batas)).find(Boolean) || '';
+};

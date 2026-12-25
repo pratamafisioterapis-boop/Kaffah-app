@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ClipboardCheck, Minus, Pencil, Plus, RotateCcw, Sparkles, Stethoscope, Wand2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import FunctionalFormDialog from '@/components/therapist/FunctionalFormDialog';
@@ -16,7 +16,11 @@ import {
   splitVariants,
 } from '@/lib/subjectiveTemplate';
 import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
+import { batasAngka, pesanAngka } from '@/lib/cekSoap';
 import { romNormal, spineRegions } from '@/lib/romNormal';
+
+// Menyala di klinik yang mengecek isi SOAP: isian angka di luar batas langsung diberi tahu.
+const CekAngka = createContext(false);
 import './soapDaftar.css';
 
 // ───────────── Isian (tampilan Daftar) ─────────────
@@ -75,8 +79,11 @@ const Lama = ({ value, onChange, name }) => {
   );
 };
 
-const Isian = ({ tok, unit, value, onChange, name }) => (
-  <div className="sd-isi">
+const Isian = ({ tok, unit, value, onChange, name }) => {
+  const cek = useContext(CekAngka);
+  const salah = cek && tok.numeric ? pesanAngka(value, batasAngka(unit, name)) : '';
+  return (
+  <div className="sd-isi flex-wrap">
     <input
       type="text"
       inputMode={tok.numeric ? 'decimal' : 'text'}
@@ -84,11 +91,14 @@ const Isian = ({ tok, unit, value, onChange, name }) => (
       placeholder={tok.numeric ? '0' : tok.label && tok.label !== name ? tok.label : 'isi...'}
       aria-label={unit ? `${name} (${unit})` : name}
       onChange={(e) => onChange(e.target.value)}
-      className="sd-input"
+      aria-invalid={salah ? true : undefined}
+      className={cn('sd-input', salah && '!border-rose-600')}
     />
     {unit && <span className="sd-unit">{unit}</span>}
+    {salah && <span role="alert" className="basis-full text-sm font-semibold text-rose-700">{salah}</span>}
   </div>
-);
+  );
+};
 
 const todayIso = () => {
   const d = new Date();
@@ -427,6 +437,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
   };
 
   return (
+    <CekAngka.Provider value={!!rapikan}>
     <div className={cn('soap-root', embedded ? '' : 'border-b bg-gradient-to-b from-app-soft/70 to-white')}>
       {!embedded && (
       <button
@@ -592,6 +603,7 @@ const SubjectiveTemplateBuilder = ({ templates: rawTemplates, currentText, repla
         onApply={(result) => (formDialog.shared === 'vital' ? setVitalValue : formDialog.shared === 'common' ? setSharedValue : setValue)(formDialog.id, result)}
       />
     </div>
+    </CekAngka.Provider>
   );
 };
 
