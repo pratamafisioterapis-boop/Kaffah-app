@@ -1,8 +1,10 @@
 // Uji jenis operasi dan penentu fase yang dibaca dari diagnosa (src/lib/postop.js).
 // Jalankan: node scripts/test-operasi-diagnosa.mjs
 import assert from 'node:assert/strict';
-import { effectiveProcedureCode, penentuFase } from '../src/lib/postop.js';
+import { effectiveProcedureCode, namaKasusBaru, operasiTerpilih, penentuFase, pilihanOperasi } from '../src/lib/postop.js';
 import { labelDenganBagian } from '../src/lib/bagianDiagnosa.js';
+import { guessRegion, isPostopLabel } from '../src/lib/postopSoap.js';
+import { kelompokTarget } from '../src/lib/targetDiagnosa.js';
 
 const kasus = (nama) => ({ procedure_code: 'other', procedure_name: nama });
 const tulang = (id) => labelDenganBagian('Post op fracture', { 'post op fracture': [{ bagian: id }] }, { klinis: true, sisi: false });
@@ -45,4 +47,29 @@ HARAP.forEach(([nama, kode, penentu]) => {
 });
 // Kode yang dipilih terapis tetap menang atas nama.
 assert.equal(effectiveProcedureCode({ procedure_code: 'tka', procedure_name: 'ACL' }), 'tka');
+
+// Setiap pilihan di SOAP punya kode, penentu fase, dan regio yang benar.
+const REGIO = { 'arthroscopy panggul': 'hip', 'Bankart repair': 'shoulder', 'jahit rotator cuff': 'shoulder', meniscectomy: 'knee', 'jahit meniskus': 'knee' };
+['Post op lumbar', 'Post Arthroscopy'].forEach((l) => {
+  const kode = pilihanOperasi(l).map((x) => {
+    const nama = istilah(l, x);
+    assert.ok(isPostopLabel(nama), nama);
+    assert.ok(penentuFase(kasus(nama)), nama);
+    assert.equal(operasiTerpilih(l, x), x, nama);
+    assert.equal(guessRegion([nama]), REGIO[x] || 'spine', nama);
+    assert.equal(kelompokTarget(nama).kelompok.id, kelompokTarget(l).kelompok.id, nama);
+    return effectiveProcedureCode(kasus(nama));
+  });
+  assert.equal(new Set(kode).size, kode.length, `${l}: dua pilihan berkode sama`);
+});
+assert.equal(operasiTerpilih('Post op lumbar', 'TLIF'), 'fusi lumbal');
+assert.equal(operasiTerpilih('Post op lumbar', ''), null);
+assert.equal(pilihanOperasi('Post op ACL and meniscus'), null);
+// Kasus yang sudah ada ikut diperbarui, kecuali prosedurnya dipilih sendiri atau pilihannya masih kosong.
+const lumbal = 'Post op lumbar';
+assert.equal(namaKasusBaru(kasus(lumbal), lumbal, `${lumbal} (fusi lumbal)`), `${lumbal} (fusi lumbal)`);
+assert.equal(namaKasusBaru(kasus(`${lumbal} (discectomy) + Post Arthroscopy`), lumbal, `${lumbal} (fusi lumbal)`), `${lumbal} (fusi lumbal) + Post Arthroscopy`);
+assert.equal(namaKasusBaru(kasus(`${lumbal} (fusi lumbal)`), lumbal, lumbal), null);
+assert.equal(namaKasusBaru({ ...kasus(lumbal), procedure_code: 'lumbar_fusion' }, lumbal, `${lumbal} (discectomy)`), null);
+assert.equal(namaKasusBaru(kasus('Post op ACL and meniscus'), 'Post op ACL and meniscus', 'x'), null);
 console.log(`ok - ${HARAP.length} diagnosa`);
