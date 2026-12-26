@@ -4,11 +4,10 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
-import { getOperationalOptionsByCategory, getPatientClinicalHistory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
-import { getExerciseImages } from '@/lib/exerciseImages';
 import { buatPdfPasien } from '@/lib/laporanTerapi/buatPdf';
+import { sumberStaf } from '@/lib/laporanTerapi/sumberStaf';
+import { catatManual, unduhLaporan, unggahLaporan } from '@/lib/laporanTerapi/kirim';
 import { BUSINESS } from '@/lib/businessInfo';
-import { isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 
@@ -19,35 +18,6 @@ const toWaNumber = (phone) => {
   return digits.replace(/^0/, '62');
 };
 
-// Data laporan dari akun staf yang sedang masuk (aturan akses klinik berlaku). Bentuknya: sumber di buatPdf.js.
-const sumberStaf = (rec, patient) => ({
-  pasien: async () => (patient?.phone !== undefined && patient?.full_name
-    ? patient
-    : (await supabase.from('patients').select('id, full_name, phone').eq('id', rec.patient_id).maybeSingle()).data),
-  recap: async () => (rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
-    ? (await supabase.from('daily_recaps').select('recap_date, diagnosis').eq('id', rec.daily_recap_id).maybeSingle()).data : null) || rec.daily_recap || null,
-  opsiDiagnosa: async () => (await getOperationalOptionsByCategory('diagnosa')).data,
-  terapis: async () => rec.therapist_name
-    || (rec.created_by && (await supabase.from('physiotherapists').select('name').eq('user_id', rec.created_by).maybeSingle()).data?.name) || '',
-  edukasi: async (kunci) => (await getEducationForDiagnoses(kunci)).data,
-  penjelasan: async (diagnosa) => (await getCaseExplanationForDiagnoses(diagnosa)).data,
-  latihan: async (ids) => (await getPlanExercisesByIds(ids)).data,
-  gambarLatihan: getExerciseImages,
-  riwayat: async () => {
-    const [soap, visits] = await Promise.all([
-      supabase.from('medical_records').select('id, subjective, objective, soap_continuation, created_at, daily_recap_id, aktivitas:plan_data->aktivitas')
-        .eq('patient_id', rec.patient_id).order('created_at', { ascending: false }).limit(200),
-      getPatientClinicalHistory(rec.patient_id),
-    ]);
-    if (soap.error) throw soap.error;
-    if (visits.error) throw visits.error;
-    return { soap: soap.data, kunjungan: visits.data };
-  },
-  setelah: async () => (await supabase.from('soap_setelah_terapi').select('nyeri, utama, sistolik, diastolik, temuan').eq('medical_record_id', rec.id).maybeSingle()).data,
-  vital: async () => (rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
-    ? (await supabase.from('recap_vital_signs').select('systolic, diastolic').eq('recap_id', rec.daily_recap_id).maybeSingle()).data : null),
-});
-
 /**
  * Tombol "PDF Pasien" khusus klinik Kaffah: menyusun laporan terapi dari SOAP yang sudah dibuat,
  * menampilkan pratinjau, lalu mengunduh atau membagikannya ke pasien lewat WhatsApp.
@@ -56,7 +26,7 @@ const sumberStaf = (rec, patient) => ({
 const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', size = 'sm', className = '', variant = 'outline' }) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const [pdf, setPdf] = useState(null); // { blob, fileName, url, phone, patientName, visitLabel }
+  const [pdf, setPdf] = useState(null); // { recordId, blob, fileName, url, phone, patientName, visitLabel }
 
   const build = async () => {
     setBusy(true);
@@ -77,6 +47,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         visitLabel = '';
       }
       setPdf({
+        recordId: rec.id,
         blob,
         fileName,
         url: URL.createObjectURL(blob),
@@ -92,34 +63,12 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
     }
   };
 
-  const download = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(pdf.blob);
-    a.download = pdf.fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
+  const download = () => unduhLaporan(pdf);
 
   const message = pdf
     ? `Halo ${pdf.patientName}, berikut laporan terapi Anda${pdf.visitLabel ? ` tanggal ${pdf.visitLabel}` : ''} dari ${BUSINESS.name}. ` +
       'Mohon dibaca saran dan latihan di dalamnya. Semoga lekas pulih.'
     : '';
-
-  // Alamat blob: hanya berlaku di perangkat pembuatnya; jangan pernah dikirim ke pasien.
-  // Untuk tautan yang bisa dibuka siapa pun, PDF diunggah lalu dibagikan lewat alamat /r/<kode>.
-  const uploadForLink = async () => {
-    const shortId = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
-    const path = `resume-medis/${shortId}.pdf`;
-    const { error } = await supabase.storage
-      .from('invoices')
-      .upload(path, pdf.blob, { contentType: 'application/pdf', upsert: true });
-    if (error) throw new Error(`Upload gagal: ${error.message}`);
-    const fileUrl = supabase.storage.from('invoices').getPublicUrl(path).data.publicUrl;
-    const { origin, hostname } = window.location;
-    return hostname === 'localhost' || hostname === '127.0.0.1' ? fileUrl : `${origin}/r/${shortId}`;
-  };
 
   // Langsung ke WhatsApp pasien (wa.me/<nomor>) berisi pesan + tautan unduh laporan.
   // Tab dibuka lebih dulu secara sinkron agar tidak diblokir popup-blocker setelah proses unggah.
@@ -130,11 +79,13 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
     }
     const tab = window.open('', '_blank');
     try {
-      const shareUrl = await uploadForLink();
+      const { fileUrl, shareUrl } = await unggahLaporan(pdf.blob);
       const text = `${message}\n\nUnduh laporan terapi:\n${shareUrl}`;
       const waUrl = `https://wa.me/${pdf.phone}?text=${encodeURIComponent(text)}`;
       if (tab) tab.location.href = waUrl;
       else window.location.href = waUrl;
+      // Tanda "sudah dikirim" di Daily Recaps; gagal mencatat tidak mengganggu pengiriman.
+      catatManual({ recordId: pdf.recordId, fileUrl, fileName: pdf.fileName }).catch((err) => console.warn('[SoapPatientPdf] catat', err));
     } catch (err) {
       tab?.close();
       console.error('[SoapPatientPdf] share', err);

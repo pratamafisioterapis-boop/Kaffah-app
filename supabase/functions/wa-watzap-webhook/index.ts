@@ -88,7 +88,8 @@ async function recordReminderReply(
   }
 }
 
-// Tombol "Kirim Dokumen" pada template surat_keterangan_fisioterapi / resume_medis_fisioterapi (Kaffah).
+// Tombol "Kirim Dokumen" pada template surat_keterangan_fisioterapi / resume_medis_fisioterapi, dan
+// "Kirim Laporan" pada laporan_terapi_pasien (Kaffah).
 // Klik membuka jendela 24 jam; database lalu mengirim PDF yang menunggu. Mengembalikan true bila klik
 // ini cocok dengan dokumen yang menunggu (asisten AI tidak perlu membalasnya). Kegagalan di sini tidak
 // boleh menggagalkan respons webhook.
@@ -100,7 +101,7 @@ async function recordDocButton(
   try {
     if (msg?.type !== "button") return false;
     const label = String(msg.button?.payload || msg.button?.text || "").trim().toLowerCase();
-    if (label !== "kirim dokumen") return false;
+    if (label !== "kirim dokumen" && label !== "kirim laporan") return false;
     const { data, error } = await admin.rpc("clinical_doc_on_button", {
       p_clinic_id: clinicId,
       p_context_id: msg.context?.id ?? null,

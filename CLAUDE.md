@@ -280,6 +280,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Tata letak di `src/lib/soapPatientPdf.js`, isi yang dihitung dari SOAP di `src/lib/laporanTerapi/isi.js`. Rincian dan aturan di `docs/LAPORAN_TERAPI.md`.
 - Tanpa gradasi dan transparansi (tampil merah muda di sebagian penampil PDF), tanpa nomor rekam medis, dan hanya menampilkan yang tercatat di SOAP.
 - Gambar diagnosa: `src/lib/ilustrasiKasus/gambar.js` lebih dulu, gambar "Normal | sakit" sebagai cadangan. Uji: `node scripts/test-laporan-terapi.mjs`.
+- Admin mengirimnya dari tombol PDF di Daily Recaps (`KirimLaporanDialog.jsx`), dengan status per baris di `clinical_doc_deliveries`. Tertahan selama SOAP-nya ditandai "Perlu diperbaiki". Alur di `docs/LAPORAN_TERAPI.md`. Uji: `node scripts/test-kirim-laporan.mjs`.
 
 ## Ilustrasi kasus di PDF pasien
 

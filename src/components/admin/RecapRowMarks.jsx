@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, Check, Clock, Link2, FileText, HeartPulse } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, Clock, Hourglass, Link2, FileText, HeartPulse, Loader2, Minus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const fmtSent = (iso) =>
@@ -32,6 +32,40 @@ export function PortalStatusButton({ sentAt, onClick, className }) {
         aria-hidden="true"
       />
       <span className="sr-only">{sent ? 'Sudah dikirim' : 'Belum dikirim'}</span>
+    </button>
+  );
+}
+
+const TANDA_LAPORAN = {
+  belum: { Icon: Minus, warna: 'text-slate-400', kata: 'Belum siap' },
+  siap: { Icon: Clock, warna: 'text-amber-500', kata: 'Belum dikirim' },
+  mengirim: { Icon: Loader2, warna: 'text-blue-500 animate-spin', kata: 'Sedang dikirim' },
+  menunggu: { Icon: Hourglass, warna: 'text-amber-500', kata: 'Menunggu pasien' },
+  terkirim: { Icon: Check, warna: 'text-emerald-600', kata: 'Sudah dikirim' },
+  ditahan: { Icon: AlertTriangle, warna: 'text-red-600', kata: 'Perlu diperbaiki', teks: 'PDF ditahan' },
+  gagal: { Icon: X, warna: 'text-red-600', kata: 'Gagal dikirim', teks: 'PDF gagal' },
+};
+
+/** Tombol PDF Laporan Terapi. keadaan: hasil keadaanLaporan (statusKirim.js). Yang belum siap tetap bisa diketuk untuk melihat alasannya. */
+export function LaporanStatusButton({ keadaan, dikirimAt, onClick, className }) {
+  const { Icon, warna, kata, teks } = TANDA_LAPORAN[keadaan.kunci];
+  const belum = keadaan.kunci === 'belum';
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={[keadaan.judul, !belum && fmtSent(dikirimAt)].filter(Boolean).join(' · ')}
+      className={cn(
+        'inline-flex h-7 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border bg-white px-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 min-[1560px]:h-9 min-[1560px]:px-3 min-[1560px]:text-sm',
+        teks ? 'border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400'
+          : belum ? 'border-slate-200 text-slate-400 focus-visible:ring-slate-400'
+            : 'border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400',
+        className
+      )}
+    >
+      {teks || 'PDF'}
+      <Icon className={cn('h-3.5 w-3.5 shrink-0', warna)} strokeWidth={3} aria-hidden="true" />
+      <span className="sr-only">{kata}</span>
     </button>
   );
 }
