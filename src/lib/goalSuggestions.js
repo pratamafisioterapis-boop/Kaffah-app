@@ -88,6 +88,8 @@ const NORMAL = [
   [/fleksi (?:hip|panggul)/i, 115], [/ekstensi (?:hip|panggul)/i, 15], [/abduksi (?:hip|panggul)/i, 40], [/adduksi (?:hip|panggul)/i, 20], [/rotasi (?:hip|panggul)/i, 40],
   [/fleksi (?:lutut|knee)/i, 135],
 ];
+/** Derajat yang masih kurang lurus. Hiperekstensi yang ditulis dengan kata berarti sudah lurus; minus di catatan lama tetap dibaca kurang lurus. */
+export const kurangLurus = (t) => (t.kata ? Math.max(0, t.nilai) : Math.abs(t.nilai));
 const LURUS = /ekstensi (?:lutut|siku|knee|elbow)/i;
 const rapiNama = (l) => l.replace(/^[*•\s]+/, '').replace(/\bflexion?\b|\bflexi\b/gi, 'fleksi').replace(/\bextension\b/gi, 'ekstensi').replace(/\babduction\b/gi, 'abduksi').replace(/\babductors?\b/gi, 'abduktor').replace(/\bextensors?\b/gi, 'ekstensor')
   .replace(/\bexternal rotat(?:ors?|ion)\b/gi, 'eksorotasi').replace(/\binternal rotat(?:ors?|ion)\b/gi, 'endorotasi').replace(/\bdorsi ?fleksi\b/gi, 'dorsofleksi').replace(/\bshoulder\b/gi, 'bahu').replace(/\bknee\b/gi, 'lutut').replace(/\belbow\b/gi, 'siku').replace(/\bhip\b/gi, 'panggul').replace(/\bankle\b/gi, 'pergelangan kaki').replace(/\bwrist\b/gi, 'pergelangan tangan')
@@ -112,8 +114,9 @@ const targetGerak = (temuan, { sesuaiDokter, lewati }) => {
     if (t.jenis === 'angka') {
       const v = t.nilai, normal = NORMAL.find(([re]) => re.test(nama))?.[1];
       if (LURUS.test(nama)) {
-        kurang = Math.abs(v) > 0 && Math.abs(v) <= 60;
-        teks = `${besar(nama.replace(/^ekstensi /i, ''))} dapat lurus penuh (sekarang kurang ${Math.abs(v)}°)`;
+        const k = kurangLurus(t);
+        kurang = k > 0 && k <= 60;
+        teks = `${besar(nama.replace(/^ekstensi /i, ''))} dapat lurus penuh (sekarang kurang ${k}°)`;
       } else {
         kurang = normal !== undefined && v >= 0 && v < normal;
         const sasaran = normal && Math.min(normal, Math.ceil((v + Math.min(40, Math.max(10, (normal - v) / 2))) / 5) * 5);
@@ -273,9 +276,9 @@ const denganHasilUkur = (teks, temuan, objective) => {
   if (berdiri && detik !== null) return detik >= Number(berdiri[1]) ? '' : `Berdiri satu kaki dari ${detik} detik menjadi minimal ${detik < 5 ? Math.min(10, berdiri[1]) : berdiri[1]} detik`;
   const tekuk = /menekuk (?:bertahap sampai )?minimal (\d+)°/.exec(teks) || /menekuk makin mendekati (\d+)°/.exec(teks);
   if (tekuk) {
-    const nilai = (re) => temuan.find((t) => t.unit === 'derajat' && re.test(t.label))?.nilai;
-    const f = nilai(/^fleksi (?:lutut|knee)/i), e = nilai(/^ekstensi (?:lutut|knee)/i);
-    if (f >= Number(tekuk[1]) && (e === 0 || !/lurus/.test(teks))) return '';
+    const cari = (re) => temuan.find((t) => t.unit === 'derajat' && re.test(t.label));
+    const f = cari(/^fleksi (?:lutut|knee)/i)?.nilai, e = cari(/^ekstensi (?:lutut|knee)/i);
+    if (f >= Number(tekuk[1]) && ((e && kurangLurus(e) === 0) || !/lurus/.test(teks))) return '';
   }
   return teks;
 };

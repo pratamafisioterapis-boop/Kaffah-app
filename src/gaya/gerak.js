@@ -40,33 +40,38 @@ export const watch = () => {
   }
 };
 
-// 2. Angka utama menghitung naik.
-const NUM = /^(\D{0,5}?)(\d[\d.]*)(,\d+)?(\D{0,8})$/; const counted = new WeakMap();
+// 2. Angka utama menghitung naik. Nilai antara tidak boleh tertinggal di layar: count() dipanggil tiap ada elemen baru,
+// jadi angka yang sedang bergerak dilewati, bukan dibaca sebagai nilai baru. Uji: node scripts/test-gerak-angka.mjs
+const NUM = /^(\D{0,5}?)(\d[\d.]*)(,\d+)?(\D{0,8})$/; const counted = new WeakMap(), aktif = new WeakMap();
 export const count = () => {
   if (!on()) return; const m = document.querySelector('main'); if (!m) return; const jobs = [];
   for (const el of m.querySelectorAll('.text-xl, .text-2xl, .text-3xl, .text-4xl, .tabular-nums, [class*="text-[2"], [class*="text-[3"]')) {
     if (jobs.length > 24) break; if (el.closest('.tv2-display.hidden')) continue; if (el.childNodes.length > 3 || el.textContent.includes(':') || el.parentElement.textContent.trim().length < 9 && /\d\s*:\s*\d/.test(el.parentElement.textContent) || el.closest('table, button, input, .fixed, [role=dialog]')) continue;
     for (const x of el.childNodes) {
-      if (x.nodeType !== 3) continue; const s = x.nodeValue, k = NUM.exec(s.trim()); if (!k || counted.get(x) === s) continue; counted.set(x, s);
+      if (x.nodeType !== 3) continue; const a = aktif.get(x); if (a && !a.gone && x.nodeValue === a.last) continue; const s = x.nodeValue, k = NUM.exec(s.trim()); if (!k || counted.get(x) === s) continue; counted.set(x, s);
       const whole = +k[2].replace(/\./g, ''); if (whole < 2 || (/^0\d/.test(k[2])) || (/\.\d{1,2}$/.test(k[2]))) continue;
       const r = el.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) continue;
       jobs.push({ x, s, k, whole, dec: k[3]?.length - 1 || 0, dot: k[2].includes('.'), last: s });
     }
   }
   if (!jobs.length) return; const t0 = performance.now(), D = 500;
+  // Layar menulis nilai baru di tengah gerak: nilai itu yang dipakai, walau kebetulan sama dengan angka yang sedang tampil.
+  const ubah = new MutationObserver((ms) => ms.forEach((m) => { const j = jobs.find((v) => v.x === m.target); if (j) j.gone = 1; }));
+  jobs.forEach((j) => { aktif.set(j.x, j); ubah.observe(j.x, { characterData: true }); });
   const tick = (t) => {
     const p = Math.max(0, Math.min(1, (t - t0) / D)), q = 1 - (1 - p) ** 4; let live = 0;
     for (const j of jobs) {
-      if (j.gone || !j.x.isConnected || j.x.nodeValue !== j.last) { j.gone = 1; continue; }
+      if (j.gone || j.x.nodeValue !== j.last) { j.gone = 1; continue; }
       if (p === 1) j.last = j.s;
       else { const v = (j.whole + (j.dec ? +('0.' + j.k[3].slice(1)) : 0)) * q; j.last = j.s.replace(j.k[2] + (j.k[3] || ''), v.toLocaleString('id-ID', { minimumFractionDigits: j.dec, maximumFractionDigits: j.dec, useGrouping: j.dot })); live++; }
       j.x.nodeValue = j.last;
     }
+    ubah.takeRecords(); // tulisan sendiri tidak dihitung
     if (live) requestAnimationFrame(tick);
   };
   // langsung ditulis di frame yang sama supaya angka akhir tidak sempat berkedip
   tick(t0);
-  setTimeout(() => jobs.forEach((j) => { if (!j.gone && j.x.isConnected && j.x.nodeValue === j.last) { j.x.nodeValue = j.s; j.last = j.s; j.gone = 1; } }), D + 400);
+  setTimeout(() => { ubah.disconnect(); jobs.forEach((j) => { if (!j.gone && j.x.nodeValue === j.last) { j.x.nodeValue = j.s; j.last = j.s; } j.gone = 1; }); }, D + 400);
 };
 
 // 3. Kilau halus mengikuti kursor di atas kartu (satu elemen saja, digeser dengan transform).

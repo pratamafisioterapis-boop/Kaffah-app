@@ -37,6 +37,10 @@
 .sd-input::placeholder, .sd-step input::placeholder { color: #64788d; opacity: 1; }
 .sd-unit { flex: none; max-width: 62%; font-size: 14px; color: #4b6077; }
 .sd-lama { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px; }
+.sd-ekstensi { display: grid; gap: 8px; }
+.sd-ekstensi .sd-seg { grid-template-columns: 1.1fr .7fr 1.2fr; }
+.sd-ekstensi .sd-seg > .sd-opt { font-size: 13px; letter-spacing: -.01em; }
+.sd-row[data-susun='ekstensi'] .sd-teks ~ .sd-seg { flex: 1 1 140px; }
 .sd-lama .sd-seg > .sd-opt { padding: 4px 0; font-size: 13px; letter-spacing: -.01em; }
 .sd-step { display: flex; height: 44px; overflow: hidden; border: 1px solid var(--sd-line); border-radius: 11px; background: #fff; }
 .sd-step button { flex: none; width: 40px; display: flex; align-items: center; justify-content: center; background: #edf3f9; color: #2b4158; }

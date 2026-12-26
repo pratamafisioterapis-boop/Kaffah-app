@@ -10,6 +10,9 @@ import { deretUkuran, nilaiAwal, nyeriUtama, SKALA } from '@/lib/ukuranUtama';
 import { cap, fasePemulihan, fmtDate, fmtVal, journeyOf } from './data';
 import { susunSetelah } from '@/lib/setelahTerapi';
 import { kemajuanAktivitas } from '@/lib/aktivitas';
+import { adalahEkstensi, kataEkstensi, kataUbah, ubahEkstensi } from '@/lib/romEkstensi';
+
+const sehatEks = (points) => [...points].reverse().find((p) => p.contra != null)?.contra;
 
 const Tubuh = ({ data }) => {
   const po = data.postop, kini = (data.progress?.history || []).find((x) => x.is_current)?.label;
@@ -99,8 +102,8 @@ const Progres = ({ data, status, muat, ukuran }) => {
       <div className="lajur">
       {po?.restrictions && <section className="k batas"><b className="jdl">Batasan dari dokter atau terapis</b><p className="tks">{po.restrictions}</p></section>}
       {lain.length > 0 && (
-        <section className="k"><b className="jdl">Hasil pengukuran</b>{lain.map((m) => { const q = m.points.filter((p) => p.op != null), a = q[0], z = q[q.length - 1], u = /deraj|deg|°/i.test(m.unit || '') ? '°' : m.scale_max ? ` dari ${m.scale_max}` : m.unit ? ` ${m.unit}` : ''; const beda = Number(z.op) - Number(a.op), baik = m.higher_is_better ? beda > 0 : beda < 0;
-          return <div className="ukur" key={m.code}><span><b>{m.name}</b><i>{fmtDate(z.d)}{z.contra != null && `, sisi sehat ${fmtVal(z.contra)}${u}`}</i></span><span><b>{fmtVal(z.op)}{u}</b>{beda !== 0 && <i className={baik ? 'ok' : 'awas'}>{beda > 0 ? 'Naik' : 'Turun'} {fmtVal(Math.abs(beda))}{u.startsWith(' dari') ? '' : u}</i>}</span></div>; })}</section>
+        <section className="k"><b className="jdl">Hasil pengukuran</b>{lain.map((m) => { const eks = adalahEkstensi(m), q = m.points.filter((p) => p.op != null), a = q[0], z = q[q.length - 1], u = /deraj|deg|°/i.test(m.unit || '') ? '°' : m.scale_max ? ` dari ${m.scale_max}` : m.unit ? ` ${m.unit}` : ''; const beda = Number(z.op) - Number(a.op), baik = eks ? ubahEkstensi(z.op, a.op, sehatEks(m.points))?.better : m.higher_is_better ? beda > 0 : beda < 0, tulis = (n) => (eks ? kataEkstensi(n, '°') : `${fmtVal(n)}${u}`);
+          return <div className="ukur" key={m.code}><span><b>{m.name}</b><i>{fmtDate(z.d)}{z.contra != null && `, sisi sehat ${tulis(z.contra)}`}</i></span><span><b>{cap(tulis(z.op))}</b>{beda !== 0 && eks && <i className={baik ? 'ok' : baik === false ? 'awas' : undefined}>{kataUbah(beda, '°')}</i>}{beda !== 0 && !eks && <i className={baik ? 'ok' : 'awas'}>{beda > 0 ? 'Naik' : 'Turun'} {fmtVal(Math.abs(beda))}{u.startsWith(' dari') ? '' : u}</i>}</span></div>; })}</section>
       )}
       {data.goals?.length > 0 && <section className="k"><b className="jdl">Target terapi</b>{data.goals.map((g) => { const r = g.history || [], naik = r.length > 1 ? g.progress - r[r.length - 2].progress : 0; return <div className="target" key={g.id}><span><b>{g.text}</b><i>{g.progress}%</i></span><u><b style={{ width: `${g.progress}%` }} /></u>{naik > 0 && <i className="ok">Naik {naik} poin sejak sesi lalu</i>}</div>; })}</section>}
       {(pf || j) && <section className="k"><b className="jdl">Fase pemulihan</b>{pf ? <p className="tks">Fase {pf.no} dari {pf.total}{pf.label && `, ${pf.label}`}</p> : <ol className="jalan">{fasePemulihan(ukuran).map(([t, d], i) => <li key={t} className={i < j.idx || j.done ? 'lewat' : i === j.idx ? 'kini' : ''}><b>{t}</b><i>{d}</i></li>)}</ol>}</section>}

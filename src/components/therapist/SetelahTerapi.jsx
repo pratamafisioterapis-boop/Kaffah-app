@@ -70,7 +70,7 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
       p_sistolik: td.sistolik === '' ? null : Number(td.sistolik), p_diastolik: td.diastolik === '' ? null : Number(td.diastolik),
     });
     setSimpan(false);
-    if (error) { toast({ variant: 'destructive', title: 'Hasil setelah terapi gagal disimpan', description: error.message }); return; }
+    if (error) { toast({ variant: 'destructive', title: 'Hasil setelah terapi gagal disimpan', description: /patient_id/.test(error.message) ? 'Pasien belum terdaftar. Simpan lagi setelah admin mendaftarkannya.' : error.message }); return; }
     const { judul, ikon } = kalimatHasil(susunSetelah({ nyeri, utama: isiUtama }, { nyeri: nyeriAwal, utama: lain.map((u) => ({ kunci: u.kunci, dx: u.dx, nilai: utamaAwal[kunciUkuran(u)] ?? null })) }), sesi.diagnosa);
     if (!kabari({ id: `hasil:${sesi.id}`, nada: 'hijau', ikon, judul, isi: `Hasil setelah terapi ${sesi.name} tersimpan`, sesi: sesi.id, depan: true })) toast({ title: 'Hasil setelah terapi disimpan' });
     window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: sesi.patientId } }));

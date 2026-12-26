@@ -1,5 +1,6 @@
 // Pemantauan pasien pasca operasi ortopedi (lintas regio). Lihat docs/POSTOP_MONITOR.md.
 // File ini hanya berisi logika murni (tanpa akses database) supaya mudah diuji.
+import { adalahEkstensi, salahEkstensi } from './romEkstensi.js';
 
 export const REGIONS = [
   { key: 'knee', label: 'Lutut' },
@@ -205,6 +206,7 @@ export const groupMeasuresByCategory = (defs) => {
 // Validasi sederhana nilai input terhadap skala definisi (bila ada). Mengembalikan pesan galat atau null.
 export const validateMeasureValue = (def, value) => {
   if (value === '' || value == null) return 'Isi nilai';
+  if (adalahEkstensi(def)) return salahEkstensi(value) || null;
   const n = Number(value);
   if (!Number.isFinite(n)) return 'Harus angka';
   if (def?.scale_min != null && n < Number(def.scale_min)) return `Minimal ${def.scale_min}`;
@@ -234,7 +236,8 @@ export const latestPair = (series, def) => {
   const operated = last(series.operated);
   const contra = last(series.contralateral);
   const single = last(series.na);
-  const lsi = def?.bilateral && operated && contra
+  // ROM ekstensi bisa 0 atau minus: dibandingkan lewat selisih derajat (romEkstensi.js), bukan persen.
+  const lsi = def?.bilateral && !adalahEkstensi(def) && operated && contra
     ? computeLsi(operated.value, contra.value, def.higher_is_better !== false)
     : null;
   return { operated, contra, single, lsi };

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import { kabari } from '@/lib/kabarPulau';
+import { todayWita } from '@/lib/soapFirst';
 import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
@@ -15,6 +16,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
+import IsianEkstensi from '@/components/therapist/IsianEkstensi';
+import { adalahEkstensi, kataEkstensi } from '@/lib/romEkstensi';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import { Loader2, ArrowLeft, Plus, Trash2, Save, X } from 'lucide-react';
 
@@ -88,7 +91,7 @@ const PostopSession = ({ therapist }) => {
         phases = pickTemplate(tpls || [], ep)?.phases;
       }
       // Fase belum diatur: pakai fase menurut minggu sejak operasi.
-      const key = ep.phase_key || suggestPhaseKey(phases, weeksSince(ep.surgery_date, rc.recap_date || new Date().toISOString().slice(0, 10)));
+      const key = ep.phase_key || suggestPhaseKey(phases, weeksSince(ep.surgery_date, rc.recap_date || todayWita()));
       const ph = (phases || []).find((x) => x.key === key);
       if (ph?.exercises?.length) setPhaseProgram({ label: `fase "${ph.label}"`, items: ph.exercises });
     }
@@ -278,7 +281,7 @@ const PostopSession = ({ therapist }) => {
                 <li key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
                   <span>{defByCode[m.measure_code]?.name || m.measure_code}
                     {sideLabels[m.side] !== '-' && <span className="text-slate-500"> · {sideLabels[m.side]}</span>}
-                    : <b>{fmt(m.value)}</b> {defByCode[m.measure_code]?.unit || ''}
+                    : {adalahEkstensi(m.measure_code) ? <b>{kataEkstensi(m.value)}</b> : <><b>{fmt(m.value)}</b> {defByCode[m.measure_code]?.unit || ''}</>}
                   </span>
                   <Button variant="ghost" size="icon" aria-label="Hapus pengukuran" onClick={() => removeMeasurement(m.id)}>
                     <Trash2 className="h-4 w-4 text-slate-400" />
@@ -300,7 +303,12 @@ const PostopSession = ({ therapist }) => {
           </Select>
           {selectedDef && (
             <div className="flex flex-wrap items-end gap-3">
-              {selectedDef.bilateral ? (
+              {adalahEkstensi(selectedDef) ? (
+                <div className="grid w-full gap-3 sm:grid-cols-2">
+                  <IsianEkstensi label={sideLabels.operated} value={vOp} onChange={setVOp} />
+                  <IsianEkstensi label="Sisi sehat" value={vContra} onChange={setVContra} />
+                </div>
+              ) : selectedDef.bilateral ? (
                 <>
                   <div className="space-y-1"><Label>{sideLabels.operated} {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
                     <Input className="w-32" inputMode="decimal" value={vOp} onChange={(e) => setVOp(e.target.value)} /></div>

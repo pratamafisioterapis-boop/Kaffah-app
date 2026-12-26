@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils';
 import { addDaysIso, shortDate } from '@/lib/simpleMode';
 import { todayWita } from '@/lib/soapFirst';
 import { cleanFreq, DEFAULT_FREQ, sameFreq } from '@/lib/exerciseFreq';
-import { exerciseIdsOf, getCurrentProgram, programItemsOf, saveHomeProgram } from '@/lib/homeProgram';
-import { infoBagian, labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
+import { diagnosaTerakhir, exerciseIdsOf, getCurrentProgram, programItemsOf, saveHomeProgram } from '@/lib/homeProgram';
+import { labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
@@ -56,9 +56,7 @@ const HomeProgramEditor = ({ therapist }) => {
     setLoading(true);
     const [p, d, c] = await Promise.all([
       supabase.from('patients').select('id, clinic_id, full_name, nickname, birth_date, phone, medical_record_number').eq('id', patientId).maybeSingle(),
-      supabase.from('daily_recaps').select('diagnosis_labels')
-        .or(`actual_patient_id.eq.${patientId},and(actual_patient_id.is.null,patient_id.eq.${patientId})`).not('diagnosis_labels', 'is', null)
-        .order('recap_date', { ascending: false }).limit(5),
+      diagnosaTerakhir(patientId),
       getCurrentProgram(patientId),
     ]);
     // Program yang gagal dibaca tidak boleh tampil sebagai "kosong": menyimpan akan menimpa latihan pasien.
@@ -66,14 +64,7 @@ const HomeProgramEditor = ({ therapist }) => {
     setFailed(!!error || !p.data);
     if (error) toast({ variant: 'destructive', title: 'Home program gagal dimuat', description: error.message });
     setPatient(p.data || null);
-    const terakhir = (d.data || []).map((r) => (Array.isArray(r.diagnosis_labels) ? r.diagnosis_labels : []).filter((x) => typeof x === 'string' && x.trim())).find((l) => l.length) || [];
-    // Diagnosa umum: saran latihan mengikuti bagian tubuh yang dipilih di SOAP terakhir.
-    let region = null;
-    if (terakhir.some(infoBagian)) {
-      const { data: soap } = await supabase.from('medical_records').select('diagnosis_region').eq('patient_id', patientId)
-        .not('diagnosis_region', 'is', null).order('created_at', { ascending: false }).limit(1);
-      region = soap?.[0]?.diagnosis_region;
-    }
+    const { diagnosa: terakhir, region } = d;
     setLabels(labelPencarian(terakhir, region));
     setNamaDiagnosa(terakhir.map((l) => labelDenganBagian(l, region)));
     const cur = c.data;

@@ -4,6 +4,7 @@
 // Setiap temuan menyebut kolom, kutipan yang salah, dan apa yang harus dilakukan. Tidak pernah mengusulkan nilai klinis.
 // Aturan baru wajib diuji ke SOAP lama dulu: node scripts/test-cek-soap.mjs
 import { bedaAktivitas, tulisKemampuan } from './aktivitas.js';
+import { adalahEkstensi, salahEkstensi } from './romEkstensi.js';
 
 const huruf = (t) => (String(t || '').match(/\p{L}/gu) || []).length;
 const satuSpasi = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -117,6 +118,7 @@ export const pesanAngka = (nilai, batas) => {
   return n > batas.maks ? `Paling besar ${batas.maks}` : n < batas.min ? `Paling kecil ${batas.min}` : '';
 };
 
+const ARAH_LURUS = '(?:(?:kurang lurus|hiperekstensi)\\s+)?'; // arah ekstensi lutut dan siku (romEkstensi.js)
 const angkaMustahil = (teks) => {
   const out = [];
   String(teks || '').split('\n').forEach((b) => {
@@ -139,7 +141,7 @@ const angkaMustahil = (teks) => {
       const x = new RegExp(`(?:${re.source})\\s*(?:\\([^)\\n]*\\))?\\s*[:=]?\\s*${DESIMAL}(?!\\s*\\/\\s*10)`, 'i').exec(b);
       if (x && (keAngka(x[1]) < min || keAngka(x[1]) > maks)) out.push([x[0], `Angka ini tidak mungkin. Batasnya ${min} sampai ${maks} ${unit}.`]);
     });
-    m = new RegExp(`:\\s*${DESIMAL}\\s*(?:derajat|°)`, 'i').exec(b);
+    m = new RegExp(`:\\s*${ARAH_LURUS}${DESIMAL}\\s*(?:derajat|°)`, 'i').exec(b);
     if (m && Math.abs(keAngka(m[1])) > 200) out.push([b, 'Sudut gerak sendi tidak mungkin lebih dari 200 derajat.']);
     m = /(\d{1,4})\s*jam per hari/i.exec(b);
     if (m && Number(m[1]) > 24) out.push([m[0], 'Satu hari hanya 24 jam.']);
@@ -148,7 +150,7 @@ const angkaMustahil = (teks) => {
   });
   return out;
 };
-const gerakJanggal = (teks) => String(teks || '').split('\n').flatMap((b) => [...b.matchAll(/([\p{L}][\p{L} ()/]{2,60}?)\s*:\s*(-?\d{1,3})\s*(?:derajat|°)/gu)]
+const gerakJanggal = (teks) => String(teks || '').split('\n').flatMap((b) => [...b.matchAll(/([\p{L}][\p{L} ()/]{2,60}?)\s*:\s*(?:(?:kurang lurus|hiperekstensi)\s+)?(-?\d{1,3})\s*(?:derajat|°)/gu)]
   .filter((m) => Math.abs(Number(m[2])) <= 200 && Math.abs(Number(m[2])) > gerakMaks(m[1])).map((m) => m[0]));
 
 const BULAN = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
@@ -314,6 +316,7 @@ export const tulisAlasan = (soap, temuan, alasan) => {
 /** Pengukuran pasca operasi: pesan bila salah satu sisi di luar batas alatnya, atau ''. */
 export const ukurSalah = (def, v) => {
   if (!def || !v) return '';
+  if (adalahEkstensi(def)) return [v.operated, v.contralateral].map(salahEkstensi).find(Boolean) || '';
   const u = String(def.unit || '').toLowerCase();
   const batas = def.scale_max != null ? { min: Number(def.scale_min ?? 0), maks: Number(def.scale_max) }
     : u === 'derajat' ? { min: -40, maks: 200 } : u === 'cm' ? { min: 0, maks: /hop/.test(def.code) ? 1000 : 150 } : { min: 0, maks: 2000 };

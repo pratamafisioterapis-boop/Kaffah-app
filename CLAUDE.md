@@ -67,7 +67,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Target sentuh minimal 40px, tombol utama 48px, jarak antartombol 8px. Jarak memakai kelipatan 8 (`2`, `4`, `6`, `8`).
 - Dialog panjang: `max-h-[90vh] overflow-y-auto`, tombol simpan tetap terjangkau, satu tombol tutup saja.
 
-**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
+**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`. Angka yang menghitung naik (`src/gaya/gerak.js`) wajib berakhir di nilai aslinya walau halaman berubah di tengah gerak. Uji: `node scripts/test-gerak-angka.mjs`.
 
 **Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
 
@@ -167,6 +167,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Menggulir atau memfokus isian di dalam bagian selalu lewat `tuju(id)`, yang membuka bagiannya dulu. `scrollIntoView` langsung tidak bekerja di bagian yang mengecil.
 - Status di judul (`src/lib/statusSoap.js`) memakai pengecekan yang sama dengan `handleSubmit`. Syarat simpan baru ditambahkan juga di `kurangDi`, supaya tidak tertulis "Lengkap" padahal akan ditolak. Uji: `node scripts/test-status-soap.mjs`.
 
+## SOAP pasien guest (belum terdaftar)
+
+- Alamat form selalu lewat `alamatFormSoap` (`src/lib/alamatSoap.js`): guest memakai `guest` di tempat id pasien dan wajib membawa `dailyRecapId`. SOAP tersimpan di recap-nya dengan `patient_id` kosong.
+- Penautan ke pasien hanya lewat recap yang sama, tidak pernah dari nama atau nomor HP. Form tidak mengirim `patient_id` kosong, supaya tautan yang baru dibuat admin tidak terhapus.
+- Tombol yang butuh data pasien (portal, PDF, latihan di klinik) tidak ditampilkan selama guest; yang ditolak saat simpan selalu disebut alasannya.
+
 ## Isian wajib SOAP
 
 - Latihan: minimal satu, atau `plan_data.tanpa_latihan` (alasan, `TanpaLatihan.jsx`). Alasan tidak ikut tersalin ke sesi berikutnya (`planSalinan`). Aturan di `kurangPlan` (`src/lib/planSoap.js`).
@@ -257,7 +263,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Lembar pilih latihan: `PilihLatihan.jsx`, aturan di `src/lib/pilihLatihan.js`. Saran diagnosa paling atas, fase yang terbuka duluan mengikuti nyeri hari ini dengan `bisaFaseNyeri` yang sama seperti tab Saran. Yang sudah dipilih tetap tampil bertanda centang. Uji: `node scripts/test-pilih-latihan.mjs`.
 - Tombol "Video tidak cocok" menulis ke `laporan_media_latihan` lewat `laporkan_media_latihan`; hanya owner Kaffah yang membaca, di Review Video Latihan (`LaporanLatihan.jsx`). Jangan memuat data pasien di sana.
 - Pilihan naik di sesi lanjutan (`src/lib/kenaikan.js`): langkah, batas atas, dan batas nyerinya disetujui pemilik; jangan diubah tanpa persetujuannya. Nyeri 0-3 semua pilihan, 4-6 hanya langkah pertama, 7-10 atau nyeri naik tidak ada. Tidak ada saran untuk patah tulang, tumor, saraf pusat, paru, yang menunggu dokter, dan red flag. Pengingat "dosis sama" tidak muncul untuk peregangan dan gerak pasif. Beban ditulis di ujung dosis ("3 x 10, beban 1 kg") lewat `tulisBeban`. Uji: `node scripts/test-kenaikan.mjs`.
-- Dosis dibaca dan diubah hanya lewat `bacaDosis` / `ubahDosis` (`src/lib/dosis.js`), tombolnya `AturDosis.jsx`. Bentuk yang tidak dikenali tetap diketik, tidak ditebak. Timer pasien (`parseDose`) memakai pembaca yang sama, jadi bentuk baru diuji di keduanya. Uji: `node scripts/test-dosis.mjs`.
+- Dosis dibaca dan diubah hanya lewat `bacaDosis` / `ubahDosis` (`src/lib/dosis.js`), tombolnya `AturDosis.jsx`. Bila angka barunya membuat set dan ulangan tertukar, satuannya ditulis ("7 kali x 3"). Bentuk yang tidak dikenali tetap diketik, tidak ditebak. Timer pasien (`parseDose`) memakai pembaca yang sama, jadi bentuk baru diuji di keduanya. Uji: `node scripts/test-dosis.mjs`.
 - Sesi lanjutan: tiap latihan sesi lalu punya Teruskan, Naikkan, Hentikan (`BarisResep.jsx`). Resep yang sama 3 sesi berturut-turut (`sesiSama`) hanya diingatkan; dosis tidak pernah berubah sendiri.
 
 ## Bagian tubuh pada diagnosa umum (Joint stiffness, Myofascial pain syndrome, Myalgia, DOMS, Strain, Contusion, Fracture, Post op fracture, Avulsion fracture, Post op debridement)
@@ -293,13 +299,25 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Keputusan ditulis satu baris `**Fase rehabilitasi:**` di Assessment lewat `tulisFase`; fitur yang menimpa Assessment memakai `denganFase`. `postop_episodes.phase_key` hanya berubah dari SOAP terbaru.
 - Uji: `node scripts/test-bukti-fase.mjs`.
 
+## Ekstensi lutut dan siku
+
+- Pasca operasi (`rom_ext`): satu angka bertanda di `postop_measurements`: positif kurang lurus, 0 lurus, minus hiperekstensi. Diisi lewat tombol arah (`IsianEkstensi.jsx`), karena keyboard angka HP tidak punya tanda minus. Jangan mengganti dengan kolom angka biasa.
+- Di layar, Objective, portal, dan PDF selalu ditulis dengan kata (`kataEkstensi`, `src/lib/romEkstensi.js`), tidak pernah "-5".
+- Tidak memakai LSI, tetapi selisih derajat. Membaik = makin dekat ke sisi sehat; tanpa sisi sehat, hiperekstensi tidak dinilai.
+- SOAP lain hanya menulis katanya di Objective ("- Ekstensi lutut : hiperekstensi 5 derajat, nyeri Ada"), lewat template (`tok.ekstensi`) dan sesi lanjutan (`UbahEkstensi`). Angka polos di catatan lama dibiarkan dan dibaca kurang lurus; minus lama tidak pasti artinya, jadi arahnya tidak dipilihkan dan perubahannya tidak dinilai.
+- Uji: `node scripts/test-rom-ekstensi.mjs`.
+
 ## Latihan di klinik (tombol Latihan di beranda terapis)
 
 - `src/components/therapist/latihanKlinik/`, dijalankan dari HP terapis, semua klinik. Daftar, lembar latihan, timer, hitung set, dan skala nyerinya komponen portal pasien (`src/pages/portal/air/`); jangan membuat salinannya. Mengubah komponen itu berarti mengubah dua tempat, jadi cek keduanya.
-- Dosis di klinik boleh berbeda dari di rumah. Bawaannya "Klinik saja": tersimpan di `clinic_exercise_doses`, hanya untuk hari itu, tidak menyentuh SOAP, portal, atau PDF. "Klinik dan rumah" lewat `therapist_ubah_dosis_latihan`: SOAP hari ini milik terapis itu selama belum terkunci (termasuk teks Plan), selain itu baris home program baru. SOAP kunjungan lalu dan yang berinvoice tidak pernah diubah.
-- Istirahat antar set latihan repetisi tersimpan sebagai `{ setRest }` saja di pengaturan timer, dibaca lewat `jedaSet` (bawaan 45 detik), berlaku juga di portal. Pengaturan yang berisi `work` milik latihan tahan.
+- Dosis di klinik boleh berbeda dari di rumah. Bawaannya "Klinik saja": tersimpan di `clinic_exercise_doses`, tidak menyentuh SOAP, portal, atau PDF. "Klinik dan rumah" lewat `therapist_ubah_dosis_latihan`: SOAP hari ini milik terapis itu selama belum terkunci (termasuk teks Plan), selain itu baris home program baru. SOAP kunjungan lalu dan yang berinvoice tidak pernah diubah.
+- Dosis klinik sekarang masih berlaku hari itu saja. Tombol tambah dan hapus latihan baru tampil setelah database mengirim `hanya_klinik`.
+- Lembar tambah latihannya sama dengan Plan SOAP: tampilan `PilihLatihan.jsx`, data `useKatalogLatihan`, lembar `LembarPilih.jsx`, latihan buatan klinik `LatihanSendiri.jsx`. Jangan membuat pemilih lain.
+- Istirahat antar set bawaan di klinik: 20 detik untuk isotonik tanpa tahan, 30 detik untuk isometrik dan yang ditahan (`JEDA_ISOTONIK`, `JEDA_TAHAN`), ditetapkan pemilik; jeda antarulangan tidak ikut. Yang diatur terapis selalu menang. Portal pasien memakai bawaannya sendiri (`JEDA_SET`, 45 detik), jadi latihan diberikan ke timer lewat `siapJalan`.
+- Istirahat latihan repetisi yang diatur terapis tersimpan sebagai `{ setRest }` saja di pengaturan timer, dibaca lewat `jedaSet`, berlaku juga di portal. Pengaturan yang berisi `work` milik latihan tahan.
+- Angka dosis digulir (`GulirAngka.jsx`), diterapkan ke teks dosis lewat `ubahDosis` supaya kata lainnya utuh. Beban (sandbag, barbell, kettlebell per 0,5 kg; mini band ringan, sedang, berat) ditulis di ujung dosis lewat `tulisAlat`, misalnya "3 x 10, beban sandbag 2 kg", jadi ikut terbaca di portal, SOAP, dan PDF.
 - Di layar timer klinik dosis tidak bisa digeser; hanya lewat "Ubah dosis", supaya yang tercatat sama dengan yang dijalankan.
-- Hasilnya di `clinic_exercise_sessions` (dosis yang dipakai dan dosis rumah saat itu), terpisah dari kepatuhan home program. Yang dibatalkan ditandai `cancelled_at`, tidak dihapus.
+- Hasilnya di `clinic_exercise_sessions` (dosis yang dipakai dan dosis rumah saat itu; kosong bila latihannya hanya ada di klinik), terpisah dari kepatuhan home program. Yang dibatalkan ditandai `cancelled_at`, tidak dihapus.
 - Aturan murni di `src/lib/latihanKlinik.js`. Uji: `node scripts/test-latihan-klinik.mjs`.
 
 ## Home program (latihan di rumah)

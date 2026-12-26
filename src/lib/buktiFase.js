@@ -1,6 +1,7 @@
 // Bukti klinis untuk naik fase setelah operasi: logika murni (tanpa akses database).
 // Fase naik karena syaratnya terbukti di Objective hari ini; waktu hanya batas paling cepat. Aplikasi mengusulkan, terapis menetapkan.
 // SYARAT disetujui pemilik klinik (26 Des 2026); jangan diubah atau ditambah tanpa persetujuannya. Uji: node scripts/test-bukti-fase.mjs
+import { kataEkstensi } from './romEkstensi.js';
 
 // Diketuk di kartu "Syarat ke Fase 2". lulus: pilihan yang memenuhi syarat.
 export const PEMERIKSAAN = {
@@ -12,6 +13,7 @@ export const PEMERIKSAAN = {
   alat: { nama: 'Alat bantu jalan', pilihan: ['Tidak pakai', 'Pakai'], lulus: ['Tidak pakai'] },
   trendelenburg: { nama: 'Trendelenburg', pilihan: ['Negatif', 'Positif'], lulus: ['Negatif'] },
 };
+// rom_ext bertanda (romEkstensi.js): 0 lurus, positif kurang lurus, minus hiperekstensi; dua yang bukan kurang lurus dianggap penuh.
 // ukur: angka sisi operasi dari Pengukuran, jadi tidak ditanyakan dua kali. minggu: paling cepat, null = tanpa batas.
 const SYARAT = {
   acl_meniscus_repair: { minggu: 6, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 115 } }, cek: ['efusi', 'lag', 'jalan'] },
@@ -55,8 +57,8 @@ export const nilaiSyarat = (kode, { objective = '', nilai = {} } = {}) => {
   return [
     ...Object.entries(s.ukur).map(([k, b]) => {
       const n = angka(nilai[k]?.operated), ada = Number.isFinite(n), lulus = ada && (b.min != null ? n >= b.min : n <= b.maks);
-      const isi = !ada ? '' : k === 'rom_ext' ? (lulus ? 'penuh' : `kurang ${derajat(n)}`) : derajat(n);
-      const ket = k === 'rom_ext' ? 'Harus penuh (0°).' : `Minimal ${derajat(b.min)}.`;
+      const isi = !ada ? '' : k === 'rom_ext' ? kataEkstensi(n, '°') : derajat(n);
+      const ket = k === 'rom_ext' ? 'Harus lurus.' : `Minimal ${derajat(b.min)}.`;
       return { kunci: k, nama: NAMA_UKUR[k], jenis: 'ukur', status: !ada ? 'kosong' : lulus ? 'terpenuhi' : 'belum', isi, ket };
     }),
     ...s.cek.map((k) => ({

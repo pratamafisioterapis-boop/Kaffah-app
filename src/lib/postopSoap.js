@@ -1,4 +1,6 @@
 // SOAP pasien pasca operasi: logika murni (tanpa akses database).
+import { adalahEkstensi, kataEkstensi, selisihEkstensi, ubahEkstensi } from './romEkstensi.js';
+
 // Diagnosa pasca operasi memicu template khusus: data operasi diisi sekali (tabel postop_episodes)
 // dan Objective berupa daftar pengukuran (tabel postop_measurements), bukan template teks.
 
@@ -62,6 +64,12 @@ export const measureLine = (def, entry, prev) => {
   const o = num(entry?.operated);
   const c = num(entry?.contralateral);
   const s = num(entry?.single);
+  if (adalahEkstensi(def)) {
+    const isi = [['operasi', o], ['sehat', c]].filter(([, n]) => Number.isFinite(n)).map(([sisi, n]) => `${sisi} ${kataEkstensi(n)}`);
+    if (!isi.length) return null;
+    if (isi.length === 2) isi.push(`selisih ${fmtNum(selisihEkstensi(o, c))} derajat`);
+    return `${def.name}: ${isi.join(', ')}${Number.isFinite(prev?.operated) ? ` (sebelumnya ${kataEkstensi(prev.operated)})` : ''}`;
+  }
   let line;
   if (def.bilateral) {
     if (!Number.isFinite(o) && !Number.isFinite(c)) return null;
@@ -82,8 +90,9 @@ export const measureLine = (def, entry, prev) => {
   return line;
 };
 
-// Perubahan terhadap nilai sebelumnya: { diff, better } atau null.
-export const measureDelta = (def, current, previous) => {
+// Perubahan terhadap nilai sebelumnya: { diff, better } atau null. sehat hanya dipakai ROM ekstensi.
+export const measureDelta = (def, current, previous, sehat) => {
+  if (adalahEkstensi(def)) return ubahEkstensi(current, previous, sehat);
   const c = num(current);
   if (!Number.isFinite(c) || !Number.isFinite(previous)) return null;
   const diff = Math.round((c - previous) * 100) / 100;

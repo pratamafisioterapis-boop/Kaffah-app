@@ -57,10 +57,11 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
   );
 };
 
-export const BarisLatihan = ({ e, media, buka, ket, onCentang }) => (
+// aksi: pengganti tombol centang (mode hapus di klinik).
+export const BarisLatihan = ({ e, media, buka, ket, onCentang, aksi }) => (
   <div className={`k lat${e.done_today ? ' ok' : ''}`}>
     <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{takaran(e)}</i>{ket}</span></button>
-    <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => onCentang(e, ev.currentTarget.getBoundingClientRect())}><Check size={20} strokeWidth={3} /></button>
+    {aksi || <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => onCentang(e, ev.currentTarget.getBoundingClientRect())}><Check size={20} strokeWidth={3} /></button>}
   </div>
 );
 

@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/customSupabaseClient';
+import { adalahEkstensi, kataEkstensi } from '@/lib/romEkstensi';
 import { latestPair, suggestPhaseKey, formatPhaseWeeks } from '@/lib/postop';
 import { AlertTriangle, Check, ChevronDown, ChevronRight, Dumbbell, Video } from 'lucide-react';
 
@@ -12,6 +13,7 @@ const criterionValue = (c, defByCode, seriesByCode, episode) => {
   const pair = latestPair(seriesByCode[c.m], def);
   if (!pair) return null;
   const parts = [];
+  if (adalahEkstensi(def)) return `${def.name}: ${[pair.operated && `${episode?.episode_type === 'conservative' ? 'cedera' : 'operasi'} ${kataEkstensi(pair.operated.value)}`, pair.contra && `sehat ${kataEkstensi(pair.contra.value)}`].filter(Boolean).join(', ')}`;
   if (pair.operated) parts.push(`${episode?.episode_type === 'conservative' ? 'cedera' : 'operasi'} ${Number(pair.operated.value.toFixed(2))}`);
   if (pair.contra) parts.push(`sehat ${Number(pair.contra.value.toFixed(2))}`);
   if (pair.single) parts.push(`${Number(pair.single.value.toFixed(2))}`);

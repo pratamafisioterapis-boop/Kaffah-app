@@ -6,6 +6,8 @@ import { measuresForRegion, groupMeasuresByCategory, formatSinceSurgery } from '
 import { ukurSalah } from '@/lib/cekSoap';
 import { todayWita } from '@/lib/soapFirst';
 import { getMeasureDefs, getEpisodeMeasurements } from '@/lib/postopSoapApi';
+import IsianEkstensi from '@/components/therapist/IsianEkstensi';
+import { adalahEkstensi, kataEkstensi, kataUbah, selisihEkstensi } from '@/lib/romEkstensi';
 import { latestByMeasure, measureLine, measureDelta, packForWeek, fmtNum } from '@/lib/postopSoap';
 
 const nprsTone = (n) => (n <= 3 ? 'bg-emerald-500 border-emerald-500 text-white' : n <= 6 ? 'bg-amber-500 border-amber-500 text-white' : 'bg-rose-500 border-rose-500 text-white');
@@ -126,7 +128,8 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
         if (!def) return null;
         const v = values[code] || {};
         const h = history?.[code];
-        const dOp = measureDelta(def, def.bilateral ? v.operated : v.single, def.bilateral ? h?.operated : h?.single);
+        const dOp = measureDelta(def, def.bilateral ? v.operated : v.single, def.bilateral ? h?.operated : h?.single, v.contralateral || h?.contralateral);
+        const eks = adalahEkstensi(def);
         const o = numeric(v.operated); const c = numeric(v.contralateral);
         const showGap = def.bilateral && Number.isFinite(o) && Number.isFinite(c);
         const salah = cekBatas ? ukurSalah(def, v) : '';
@@ -135,7 +138,7 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-slate-800">{def.name}</div>
-                {def.unit && !def.scale_max && <div className="text-xs text-slate-500">{def.unit}</div>}
+                {def.unit && !def.scale_max && !eks && <div className="text-xs text-slate-500">{def.unit}</div>}
               </div>
               <button type="button" disabled={disabled} onClick={() => removeMeasure(code)} aria-label={`Hapus ${def.name}`} className="-mr-1 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
             </div>
@@ -148,6 +151,11 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
                     className={cn('h-11 rounded-lg border text-[13px] tabular-nums transition-colors active:scale-[0.97]', numeric(v.single) === n ? cn(nprsTone(n), 'font-semibold') : 'border-slate-200 bg-white text-slate-600')}
                   >{n}</button>
                 ))}
+              </div>
+            ) : eks ? (
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <IsianEkstensi label="Sisi operasi" disabled={disabled} value={v.operated} lalu={h?.operated} onChange={(x) => setField(code, 'operated', x)} />
+                <IsianEkstensi label="Sisi sehat" disabled={disabled} value={v.contralateral} lalu={h?.contralateral} onChange={(x) => setField(code, 'contralateral', x)} />
               </div>
             ) : def.bilateral ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -165,18 +173,19 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
             {salah && <p role="alert" className="mt-1.5 text-sm font-semibold text-rose-700">{salah}</p>}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
               {h && (
-                <span className="inline-flex items-center gap-1.5">
-                  Sesi lalu: <strong className="text-slate-700">{def.bilateral ? `${fmtNum(h.operated)} / ${fmtNum(h.contralateral)}` : fmtNum(h.single)}</strong>
-                  <button type="button" disabled={disabled} onClick={() => reuse(code)} className="rounded-md bg-app-soft px-2 py-0.5 text-app-accent">pakai lagi</button>
+                <span className={eks ? 'leading-6' : 'inline-flex items-center gap-1.5'}>
+                  Sesi lalu: <strong className="text-slate-700">{eks ? [h.operated != null && `operasi ${kataEkstensi(h.operated, '°')}`, h.contralateral != null && `sehat ${kataEkstensi(h.contralateral, '°')}`].filter(Boolean).join(', ') : def.bilateral ? `${fmtNum(h.operated)} / ${fmtNum(h.contralateral)}` : fmtNum(h.single)}</strong>
+                  <button type="button" disabled={disabled} onClick={() => reuse(code)} className={cn(eks && 'ml-1.5 whitespace-nowrap', 'rounded-md bg-app-soft px-2 py-0.5 text-app-accent')}>pakai lagi</button>
                 </span>
               )}
               {dOp && (
                 <span className={cn('font-semibold', dOp.diff === 0 ? 'text-slate-500' : dOp.better === true ? 'text-emerald-700' : dOp.better === false ? 'text-rose-700' : 'text-slate-600')}>
-                  {dOp.diff === 0 ? '= sama seperti sesi lalu' : `${dOp.diff > 0 ? '▲ +' : '▼ −'}${fmtNum(Math.abs(dOp.diff))}${dOp.better === true ? ' membaik' : dOp.better === false ? ' memburuk' : ''}`}
+                  {dOp.diff === 0 ? '= sama seperti sesi lalu' : eks ? `${kataUbah(dOp.diff, '°')}${dOp.better === true ? ', membaik' : dOp.better === false ? ', memburuk' : ''}` : `${dOp.diff > 0 ? '▲ +' : '▼ −'}${fmtNum(Math.abs(dOp.diff))}${dOp.better === true ? ' membaik' : dOp.better === false ? ' memburuk' : ''}`}
                 </span>
               )}
               {showGap && def.category === 'swelling' && <span>Selisih operasi vs sehat: <strong className="text-slate-700">{fmtNum(Math.abs(o - c))} cm</strong></span>}
-              {showGap && def.category !== 'swelling' && def.higher_is_better != null && o !== 0 && c !== 0 && (
+              {showGap && eks && <span>Selisih kedua sisi: <strong className="text-slate-700">{fmtNum(selisihEkstensi(o, c))}°</strong></span>}
+              {showGap && !eks && def.category !== 'swelling' && def.higher_is_better != null && o !== 0 && c !== 0 && (
                 <span>Simetri (LSI): <strong className="text-slate-700">{Math.round((def.higher_is_better ? o / c : c / o) * 100)}%</strong></span>
               )}
             </div>

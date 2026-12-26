@@ -25,6 +25,13 @@ t('syarat yang disetujui pemilik', () => {
   assert.equal(usul('tha', { nyeriJalan: 'Tidak ada', alat: 'Tidak pakai', trendelenburg: 'Negatif' }, {}, { minggu: 1 }), 'naik');
   assert.equal(usul('tha', { nyeriJalan: 'Tidak ada', alat: 'Tidak pakai', trendelenburg: 'Positif' }, {}, { minggu: 141 }), 'tetap');
 });
+t('ekstensi memakai isian tombol arah', () => {
+  const ext = (v) => { const { status, isi } = nilaiSyarat(ACL, { nilai: rom(v, '') })[0]; return `${status}: ${isi}`; };
+  assert.equal(ext('0'), 'terpenuhi: lurus');
+  assert.equal(ext('+5'), 'belum: kurang lurus 5°');
+  assert.equal(ext('-5'), 'terpenuhi: hiperekstensi 5°');
+  ['', '+', '-'].forEach((v) => assert.equal(ext(v), 'kosong: ', v));
+});
 t('waktu hanya batas paling cepat', () => {
   assert.equal(usul(ACL, baik, rom('0', '120'), { minggu: 5 }), 'tunggu');
   assert.equal(usul(ACL, baik, rom('0', '120'), { minggu: null }), 'tunggu');
@@ -67,7 +74,7 @@ t('tidak ditolak pengecekan SOAP dan tidak terbaca sebagai temuan template', () 
 t('keputusan satu baris di Assessment', () => {
   const baris = nilaiSyarat(ACL, { objective: tulisBukti('', { efusi: '1+', lag: 'Ada lag' }), nilai: rom('0', '120') });
   const a = tulisFase('Gangguan mobilitas.', { arah: 'tetap', dari: 1, ke: 1, alasan: '' }, { minggu: 11, baris });
-  assert.equal(a, 'Gangguan mobilitas.\n**Fase rehabilitasi:** Tetap di Fase 1, minggu ke-11. Terpenuhi: ekstensi penuh, fleksi 120°. Belum terpenuhi: efusi (stroke test) 1+, angkat tungkai lurus ada lag. Belum diperiksa: cara jalan.');
+  assert.equal(a, 'Gangguan mobilitas.\n**Fase rehabilitasi:** Tetap di Fase 1, minggu ke-11. Terpenuhi: ekstensi lurus, fleksi 120°. Belum terpenuhi: efusi (stroke test) 1+, angkat tungkai lurus ada lag. Belum diperiksa: cara jalan.');
   const b = tulisFase(a, { arah: 'naik', dari: 1, ke: 2, alasan: 'dokter mengizinkan. ' }, { minggu: 11, baris });
   assert.deepEqual(bacaFase(b), { arah: 'naik', dari: 1, ke: 2, alasan: 'dokter mengizinkan. ' });
   assert.equal(b.match(/Fase rehabilitasi/g).length, 1);
