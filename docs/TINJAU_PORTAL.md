@@ -4,10 +4,13 @@ Owner memeriksa tampilan portal pasien dan PDF Laporan Terapi dari grup Telegram
 
 ## Alur
 
-1. Setiap SOAP mendapat satu kartu di grup setelah hasil setelah terapi terisi (jeda 2 menit), atau 2 jam setelah SOAP dibuat bila belum terisi. Hanya SOAP sejak grup tersambung dan paling lama 24 jam. Pukul 21.00 sampai 07.00 WITA tidak ada kartu.
+1. Setiap SOAP langsung mendapat satu kartu di grup begitu disimpan (pemicu `trg_tinjau_soap` membangunkan `portal-tinjau`; cron 2 menit menjadi cadangan). Hanya SOAP sejak grup tersambung dan paling lama 24 jam. Pukul 21.00 sampai 07.00 WITA kartunya masuk tanpa bunyi.
+   - SOAP sering disimpan di tengah sesi. Bila hasil setelah terapi menyusul atau SOAP diubah, kartu yang sama diperbarui dan menyebut jamnya, tanpa kartu kedua dan tanpa bunyi (Telegram tidak membunyikan pesan yang diubah).
+   - Berlaku juga untuk kartu yang sudah ditandai: tandanya tetap, dengan keterangan "sebelum perubahan di atas".
+   - Pengirimannya terjadi sesudah SOAP tersimpan, dan kesalahannya tidak pernah menggagalkan simpanan terapis.
 2. Tombol **Portal** dan **PDF** membuka `/tinjau` di dalam Telegram. Tampilan portal memakai komponen yang sama dengan `/p/<token>`.
 3. **Oke** atau **Perlu diperbaiki** ditekan di grup atau di halaman review.
-   - *Isi SOAP*: terapisnya mendapat notifikasi di aplikasi beserta catatannya. Kartunya muncul lagi ("SOAP sudah diubah, cek lagi") setelah isi SOAP berubah.
+   - *Isi SOAP*: terapisnya mendapat notifikasi di aplikasi beserta catatannya. Kartu baru muncul ("SOAP sudah diubah, cek lagi") setelah isi SOAP berubah. Hasil setelah terapi yang baru pertama kali diisi tidak dihitung sebagai perbaikan.
    - *Tampilan*: masuk daftar `/perbaikan`.
 4. Perintah di grup: `/pasien <nama atau RM>`, `/perbaikan`, `/tutup` (menutup semua halaman review yang masih terbuka).
 
@@ -28,8 +31,8 @@ Owner memeriksa tampilan portal pasien dan PDF Laporan Terapi dari grup Telegram
 
 | Bagian | Berkas |
 | --- | --- |
-| Tabel dan fungsi database | `supabase/migrations/20261226200000_tinjau_portal.sql` |
-| Jadwal pengiriman kartu | `supabase/migrations/20261226200100_tinjau_portal_cron.sql` |
+| Tabel dan fungsi database | `supabase/migrations/20261226200000_tinjau_portal.sql`, `20261226230000_tinjau_langsung.sql` |
+| Jadwal cadangan | `supabase/migrations/20261226200100_tinjau_portal_cron.sql` |
 | Edge Function | `supabase/functions/portal-tinjau`, bagian murninya `_shared/tinjau.ts` |
 | Pesan dan tombol dari Telegram | `supabase/functions/telegram-webhook` meneruskan ke `portal-tinjau` |
 | Halaman | `src/pages/portal/tinjau` |
