@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { HOMECARE_RE } from "../supabase/functions/_shared/wa_homecare.ts";
 import { arahPesan, lanjutkanPermintaan, masihBerlaku, sudahJeda } from "../supabase/functions/_shared/wa_homecare_alih.ts";
-import { kalender, masihNanti, pilihanHari, rapikanJadwal, sebutJadwal } from "../supabase/functions/_shared/wa_homecare_jadwal.ts";
+import { kalender, masihNanti, penolakanKlinik, pilihanHari, rapikanJadwal, sebutJadwal } from "../supabase/functions/_shared/wa_homecare_jadwal.ts";
 
 let n = 0;
 const t = (nama: string, f: () => void) => { f(); n++; console.log("ok -", nama); };
@@ -70,5 +70,14 @@ t("model hanya dipanggil bila pasien menyebut hari atau jam di sekitar permintaa
   const tr = "[2026-12-10 09:00] Pasien: besok bisa?\n[2026-12-26 20:35] Klinik: besok kami cek\n[2026-12-26 20:36] Pasien: ";
   assert.equal(sebutJadwal(tr + "alamat di jl melati", Date.parse("2026-12-24T00:00:00+08:00")), false);
   assert.equal(sebutJadwal(tr + "klo bsok bisa?", Date.parse("2026-12-24T00:00:00+08:00")), true);
+});
+t("penolakan admin dikenali sampai pasien meminta kunjungan lagi", () => {
+  const awal = "[2026-12-26 20:35] Pasien: klo bsok bisa datang k rumah?\n[2026-12-26 20:52] Klinik: Untuk daerah alamat kk, belum bisa kami jangkau untuk homecarenya ka\n[2026-12-26 20:52] Pasien: owalah ok\n[2026-12-26 20:53] Klinik: Untuk layanan di klinik masih bisa ka";
+  const sejak = Date.parse("2026-12-26T00:00:00+08:00");
+  assert.match(penolakanKlinik(awal, sejak)!, /belum bisa kami jangkau/);
+  assert.equal(penolakanKlinik(awal + "\n[2026-12-26 21:00] Pasien: kalau ke rumah kakak saya di kilo 3 bisa?", sejak), null);
+  assert.equal(penolakanKlinik(awal, Date.parse("2026-12-27T00:00:00+08:00")), null);
+  for (const x of ["mohon maaf untuk saat ini belum bisa melayani homecare ke daerah tsb", "alamatnya di luar jangkauan kami kak"]) assert.ok(penolakanKlinik(`[2026-12-26 20:52] Klinik: ${x}`, sejak), x);
+  for (const x of ["untuk jadwal home care akan kami cek dulu ya kak", "Baik kak, kami tunggu informasi selanjutnya", "besok belum bisa kak, kalau Senin gimana?"]) assert.equal(penolakanKlinik(`[2026-12-26 20:52] Klinik: ${x}`, sejak), null, x);
 });
 console.log(`\n${n} lulus`);

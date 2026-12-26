@@ -443,6 +443,8 @@ tanpa kartu Telegram, karena obrolan home care hanya diingat 2 hari dan "k rumah
 - Saat keluhan dan alamat lengkap, hari/jam yang sudah disebut pasien dibaca sekali (`bacaJadwalDiminta`, aturan di `_shared/wa_homecare_jadwal.ts`) dan tampil di kartu sebagai "Permintaan pasien" dengan tanggal, termasuk pilihan kedua.
   Sesudah Setuju pasien tidak ditanya hari lagi: pesannya "kami bantu cekkan dulu ke terapisnya", tahapnya langsung `approved`, dan kartu yang sama menampilkan pilihan terapis. Hari yang sudah lewat saat Setuju ditekan ditanyakan seperti biasa.
 - Selagi menunggu Setuju, kartu dikirim ulang bila pasien menyebut hari/jam baru atau menulis lagi setelah lebih dari sehari; kartu lama dilepas tombolnya.
+- Admin sudah menolak kunjungannya dari HP (`penolakanKlinik`, mis. "belum bisa kami jangkau"): kartunya menampilkan kalimat itu dengan tombol "Tetap setuju" dan "Tutup tanpa pesan". Dicek saat kartu dibuat DAN saat Setuju / Tidak setuju
+  ditekan, supaya pesan otomatis tidak bertentangan dengan jawaban admin. `{ homecare_tutup: "<id>" }` (token cron) menutup kartu tanpa pesan.
 - Manual: `{ homecare_lanjutkan: "<id permintaan>", kirim?: true }` dengan token cron menaruh kartu untuk permintaan `collecting` yang datanya sudah lengkap di chat. Tanpa `kirim` hanya memperlihatkan isinya. Pasien tidak pernah dikirimi pesan.
 - Uji: `scripts/test-wa-homecare-jadwal.ts`; `uji_ulang` dengan `simulasi.tahap_homecare = "collecting"` dan `simulasi.data_homecare`.
 

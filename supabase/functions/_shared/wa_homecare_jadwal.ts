@@ -2,6 +2,7 @@
 // di kartu Telegram, dan tidak ditanyakan ulang sesudah Setuju. Model hanya menunjuk tanggal dari kalender yang diberikan;
 // tulisan untuk kartu dan pasien disusun di sini supaya selalu memakai tanggal, bukan "besok" yang bergeser artinya.
 // Tanpa jaringan dan tanpa import Deno. Uji: node --experimental-strip-types scripts/test-wa-homecare-jadwal.ts
+import { HOMECARE_RE } from "./wa_homecare.ts";
 import { barisChat } from "./wa_pengaman.ts";
 import { tanpaKutipan } from "./wa_homecare_alih.ts";
 
@@ -59,4 +60,18 @@ export function masihNanti(tanggal: string | null | undefined, jam: string | nul
 export function pilihanHari(ringkasan: string | null | undefined): string | null {
   const m = String(ringkasan || "").match(/^\p{L}+ \d{1,2} \p{L}+( atau \p{L}+ \d{1,2} \p{L}+)+/u);
   return m ? m[0] : null;
+}
+
+const TOLAK_RE = /\b(belum|blm|tidak|tdk|ga|gak|nggak|ngga)\s+(bisa|dapat|mampu)?\s*(kami\s+)?(jangkau|menjangkau|terjangkau|dijangkau)|di\s?luar\s+(jangkauan|area)|\b(belum|blm|tidak|tdk)\s+(bisa|dapat|melayani|menerima)\b[^.?!\n]{0,40}\b(home\s?care|ke\s+(rumah|daerah|alamat))/i;
+/**
+ * Klinik sudah menolak kunjungan home care ini di chat (biasanya admin dari HP, 26 Des 2026: "Untuk daerah alamat kk, belum bisa kami
+ * jangkau"), dan pasien belum meminta kunjungan lagi sesudahnya. Mengembalikan kalimatnya untuk diperlihatkan ke owner.
+ */
+export function penolakanKlinik(transcript: string, sejak: number): string | null {
+  const b = barisChat(transcript).filter((x) => Date.parse(`${x.waktu.replace(" ", "T")}:00+08:00`) >= sejak);
+  for (let i = b.length - 1; i >= 0; i--) {
+    if (b[i].siapa === "pasien" && HOMECARE_RE.test(tanpaKutipan(b[i].teks))) return null;
+    if (b[i].siapa === "klinik" && TOLAK_RE.test(b[i].teks)) return b[i].teks.replace(/\s+/g, " ").slice(0, 200);
+  }
+  return null;
 }
