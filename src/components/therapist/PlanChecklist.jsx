@@ -1,22 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarClock, Check, Timer, Upload, Loader2, Search, X } from 'lucide-react';
+import { CalendarClock, Check, Timer, Upload, Loader2, Search } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { EXERCISE_TYPES } from '@/lib/exerciseTimer';
 import { DEFAULT_FREQ, denganJadwal, freqLabel } from '@/lib/exerciseFreq';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
-import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
-import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
+import { getPlanOptions, getPlanExercisesByIds } from '@/lib/api';
 import AturDosis from '@/components/therapist/AturDosis';
 import PilihLatihan from '@/components/therapist/PilihLatihan';
-import { faseAwal, ototAwal, wilayahAwal } from '@/lib/pilihLatihan';
+import LembarPilih from '@/components/therapist/LembarPilih';
+import LatihanSendiri from '@/components/therapist/LatihanSendiri';
+import { useKatalogLatihan } from '@/hooks/useKatalogLatihan';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
-import { REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
+import { REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, buildPlanText } from '@/data/planModalities';
 import { LihatLatihan, TombolGambar } from '@/components/therapist/MediaLatihan';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import TanpaLatihan from '@/components/therapist/TanpaLatihan';
@@ -31,37 +30,6 @@ import ExerciseTimerConfigDialog from '@/components/therapist/ExerciseTimerConfi
 
 const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, exFreq: {}, notes: '' };
 
-// Di HP, pemilih dibuka sebagai lembar penuh dari bawah: kolom cari langsung terlihat,
-// daftar bisa di-scroll satu lapis, dan tombol "Selesai" selalu terjangkau jempol.
-const PickerSheet = ({ open, onClose, title, count, children }) => (
-  <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-    <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-      <DialogPrimitive.Content
-        aria-describedby={undefined}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        className="fixed inset-x-0 bottom-0 z-[81] flex h-[92dvh] flex-col rounded-t-3xl bg-white shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-2.5 pl-4 pr-2">
-          <div className="min-w-0">
-            <DialogPrimitive.Title className="text-base font-extrabold text-slate-900">{title}</DialogPrimitive.Title>
-            <p className="text-xs text-slate-500">{count > 0 ? `${count} dipilih` : 'Ketuk untuk menambahkan'}</p>
-          </div>
-          <DialogPrimitive.Close aria-label="Tutup" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 active:bg-slate-100">
-            <X className="h-5 w-5" />
-          </DialogPrimitive.Close>
-        </div>
-        <div className="soap-daftar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
-        <div className="border-t border-slate-100 bg-white px-4 pb-[calc(12px+env(safe-area-inset-bottom,0px))] pt-3">
-          <Button type="button" className="h-12 w-full rounded-[16px] text-[15px] font-extrabold" onClick={onClose}>
-            Selesai{count > 0 ? ` · ${count} dipilih` : ''}
-          </Button>
-        </div>
-      </DialogPrimitive.Content>
-    </DialogPrimitive.Portal>
-  </DialogPrimitive.Root>
-);
-
 // Daftar lengkap di balik "... lain": lembar penuh di HP, terbuka di tempat di layar lebar.
 const Lainnya = ({ label, judul, jumlah, open, onToggle, children }) => {
   const isMobile = useIsMobile();
@@ -69,7 +37,7 @@ const Lainnya = ({ label, judul, jumlah, open, onToggle, children }) => {
     <>
       <TombolLain buka={open && !isMobile} onClick={onToggle}>{label}</TombolLain>
       {open && !isMobile && <div className="col-span-full rounded-[11px] bg-[#f3f7fb] p-3">{children}</div>}
-      {isMobile && <PickerSheet open={open} onClose={onToggle} title={judul} count={jumlah}>{children}</PickerSheet>}
+      {isMobile && <LembarPilih open={open} onClose={onToggle} title={judul} count={jumlah}>{children}</LembarPilih>}
     </>
   );
 };
@@ -135,36 +103,18 @@ const ExerciseDetail = ({ ex }) => (
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
 const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, capaian = [], goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false, nyeri = null }) => {
-  // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
-  const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
-  const [loading, setLoading] = useState(false);
+  const { catalog, setCatalog, loading, merged, videoIds, query, setQuery, propsPilih } = useKatalogLatihan(diagnosisLabels, { nyeri, showVideo });
   const [options, setOptions] = useState({ epa: [], manual: [] });
   const [openPicker, setOpenPicker] = useState(null);
-  const [tabFase, setTabFase] = useState(null); // null = mengikuti nyeri hari ini
-  const [gagalMuat, setGagalMuat] = useState(false);
-  const [ulang, setUlang] = useState(0);
   const [aturId, setAturId] = useState(null); // latihan yang dosis dan jadwalnya sedang dibuka
   const [durasiManual, setDurasiManual] = useState(false);
   const [bukaCatatan, setBukaCatatan] = useState(false);
-  const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
   const { userDetails } = useAuth();
   const { toast } = useToast();
   const [showCustom, setShowCustom] = useState(false);
-  const [customForm, setCustomForm] = useState({ n: '', h: '', d: '', mp: [], t: 'isotonic' });
-  const [savingCustom, setSavingCustom] = useState(false);
   const { simple: simpleMode } = useSimpleMode();
   const [programs, setPrograms] = useState([]);
   const [programBusy, setProgramBusy] = useState(false);
-  const [results, setResults] = useState({});
-  const [gagalCari, setGagalCari] = useState(false);
-  // Filter per otot target: otot terpilih manual, regio, jenis latihan, dan cache hasil per otot.
-  const [pickedMuscle, setPickedMuscle] = useState('');
-  const [muscleRegion, setMuscleRegion] = useState(null); // null = mengikuti diagnosa
-  const [muscleCache, setMuscleCache] = useState({}); // otot -> { data, error }
-  const [muscleLoading, setMuscleLoading] = useState(false);
-  const [muscleCounts, setMuscleCounts] = useState({});
-  const [videoIds, setVideoIds] = useState(new Set());
   const [preview, setPreview] = useState(null); // { id, pilih } latihan yang sedang dilihat
   const [timerFor, setTimerFor] = useState(null); // { id, name }
   const [freqFor, setFreqFor] = useState(null); // id latihan yang jadwalnya sedang diatur
@@ -180,15 +130,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     dipilih.forEach((x) => { if (!lama.includes(x)) lama.push(x); });
     return [...awal, ...lama.filter((x) => !awal.includes(x))];
   };
-
-  useEffect(() => {
-    if (!showVideo) return undefined;
-    let alive = true;
-    supabase.from('exercise_video_assets').select('exercise_id').then(({ data: rows }) => {
-      if (alive) setVideoIds(new Set((rows || []).map((r) => r.exercise_id)));
-    });
-    return () => { alive = false; };
-  }, [showVideo]);
 
   // Centang latihan oleh pasien di portal (14 hari terakhir): exercise_id -> { last, count, pain }.
   const [doneLogs, setDoneLogs] = useState({});
@@ -237,25 +178,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     return () => { alive = false; };
   }, []);
 
-  useEffect(() => {
-    const missing = diagnosisLabels.filter((l) => !catalog.fetched.includes(String(l).trim().toLowerCase()));
-    if (missing.length === 0) return undefined;
-    let alive = true;
-    setLoading(true);
-    setGagalMuat(false);
-    getPlanForDiagnoses(missing).catch((error) => ({ error })).then(({ data: res, error }) => {
-      if (!alive) return;
-      if (error) { setGagalMuat(true); setLoading(false); return; }
-      setCatalog((prev) => ({
-        byDiagnosis: { ...prev.byDiagnosis, ...res.byDiagnosis },
-        exercises: { ...prev.exercises, ...res.exercises },
-        fetched: [...new Set([...prev.fetched, ...missing.map((l) => String(l).trim().toLowerCase())])],
-      }));
-      setLoading(false);
-    });
-    return () => { alive = false; };
-  }, [diagnosisLabels, catalog.fetched, ulang]);
-
   // Latihan tambahan tersimpan yang belum ada di katalog (mis. saat membuka rekam medis lama).
   const selectedIds = Object.keys(data.exercises).filter((id) => data.exercises[id]);
   const unknownIds = selectedIds.filter((id) => !catalog.exercises[id]).join(',');
@@ -300,59 +222,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       .then(({ data: rows }) => { if (alive) setPrograms(rows || []); });
     return () => { alive = false; };
   }, [simpleMode, clinicIdForPrograms]);
-
-  // Pencarian exercise di seluruh katalog (debounce).
-  useEffect(() => {
-    if (query.trim().length < 2) { setResults({}); setSearching(false); return undefined; }
-    let alive = true;
-    setSearching(true);
-    const t = setTimeout(() => {
-      searchPlanExercises(query).catch((error) => ({ data: {}, error })).then(({ data: res, error }) => {
-        if (!alive) return;
-        setGagalCari(!!error);
-        setResults(res);
-        setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...res } }));
-        setSearching(false);
-      });
-    }, 250);
-    return () => { alive = false; clearTimeout(t); };
-  }, [query]);
-
-  useEffect(() => {
-    let alive = true;
-    getPlanMuscleCounts().then(({ data: counts }) => { if (alive) setMuscleCounts(counts); });
-    return () => { alive = false; };
-  }, []);
-
-  const merged = useMemo(
-    () => mergePlanPhases(diagnosisLabels, catalog.byDiagnosis),
-    [catalog, diagnosisLabels]
-  );
-  const wilayahDiagnosa = useMemo(() => wilayahAwal(merged.phases, catalog.exercises), [merged, catalog.exercises]);
-
-  // Otot aktif: dikenali dari teks pencarian, atau dipilih lewat chip.
-  const searchText = query.trim();
-  const matchedMuscles = useMemo(() => matchMuscles(searchText), [searchText]);
-  const activeMuscle = searchText.length >= 2
-    ? (matchedMuscles.includes(pickedMuscle) ? pickedMuscle : ototAwal(matchedMuscles, wilayahDiagnosa))
-    : pickedMuscle;
-  const activeCached = activeMuscle ? muscleCache[activeMuscle] : null;
-  useEffect(() => {
-    if (!activeMuscle || muscleCache[activeMuscle]) { setMuscleLoading(false); return undefined; }
-    let alive = true;
-    setMuscleLoading(true);
-    getPlanExercisesByMuscle(activeMuscle).then(({ data: res, error }) => {
-      if (!alive) return;
-      setMuscleCache((prev) => ({ ...prev, [activeMuscle]: { data: res, error } }));
-      if (!error) setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...res } }));
-      setMuscleLoading(false);
-    });
-    return () => { alive = false; };
-  }, [activeMuscle, muscleCache]);
-  const muscleItems = useMemo(() => {
-    const res = activeCached?.data || {};
-    return Object.keys(res).map((id) => ({ id, ex: res[id] }));
-  }, [activeCached]);
 
 
   const emit = (next, extra = {}) => {
@@ -400,26 +269,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     exFreq: denganJadwal(data.exFreq, it.id, it.freq || jadwalLalu(it.id) || catalog.exercises[it.id]?.fr),
   });
 
-  // Exercise buatan sendiri (tidak ada di katalog): disimpan di plan_exercises milik klinik ini,
-  // sehingga ikut muncul di pencarian, program Clinara pasien, dan PDF.
-  const openCustom = (name = '') => { setCustomForm({ n: name, h: '', d: '', mp: [], t: 'isotonic' }); setShowCustom(true); };
-  const saveCustom = async () => {
-    const n = customForm.n.trim();
-    if (!n) { toast({ variant: 'destructive', title: 'Nama latihan wajib diisi' }); return; }
-    if (!userDetails?.clinic_id) { toast({ variant: 'destructive', title: 'Klinik tidak dikenali' }); return; }
-    setSavingCustom(true);
-    const id = `x-${crypto.randomUUID()}`;
-    const row = { id, name: n, grp: 'Tambahan klinik', how_to: customForm.h.trim() || null, dose: customForm.d.trim() || null, clinic_id: userDetails.clinic_id, exercise_type: customForm.t || 'isotonic' };
-    if (customForm.mp.length) row.muscles_primary = customForm.mp; // hanya dikirim bila diisi (kolom baru)
-    const { error } = await supabase.from('plan_exercises').insert(row);
-    setSavingCustom(false);
-    if (error) { toast({ variant: 'destructive', title: 'Latihan gagal disimpan', description: error.message }); return; }
-    const ex = { n, g: row.grp, h: row.how_to, d: row.dose, p: null, c: null, t: row.exercise_type, mp: customForm.mp, ms: [] };
+  // Latihan buatan klinik sendiri langsung terpilih.
+  const pakaiSendiri = (id, ex) => {
     setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, [id]: ex } }));
     emit({ ...data, exercises: { ...data.exercises, [id]: true } }, { [id]: ex });
     setShowCustom(false);
     setQuery('');
-    toast({ title: 'Latihan ditambahkan', description: n });
   };
   const removeExercise = (id) => {
     ingat.current[id] = Object.fromEntries(['exDose', 'exTimer', 'exType', 'exFreq'].map((k) => [k, data[k]?.[id]]));
@@ -501,68 +356,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   // Template fase hanya menampilkan latihan yang belum ada di saran per diagnosa, supaya daftar tidak ganda.
   const coveredIds = new Set(merged.phases.flat());
   const phaseExtra = phaseItems.filter((it) => !coveredIds.has(it.id));
-  const awal = faseAwal(diagnosisLabels.map((l) => catalog.byDiagnosis[String(l).trim().toLowerCase()]?.plan), merged.phases, nyeri);
-  const hasilCari = useMemo(() => Object.keys(results), [results]);
 
-  const formSendiri = showCustom ? (
-    <div className="space-y-2 rounded-app border border-app-accent/40 bg-white p-3">
-      <p className="text-xs font-semibold text-slate-700">Latihan baru (hanya untuk klinik ini)</p>
-      <Input aria-label="Nama latihan" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama latihan" className="h-11 rounded-app-sm text-base" autoFocus />
-      <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base" />
-      <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base" />
-      <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base">
-        {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-      </select>
-      <div className="space-y-1">
-        <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
-        <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-          {ALL_MUSCLES.map((m) => {
-            const on = customForm.mp.includes(m);
-            return (
-              <button key={m} type="button" aria-pressed={on}
-                onClick={() => setCustomForm({ ...customForm, mp: on ? customForm.mp.filter((x) => x !== m) : [...customForm.mp, m] })}
-                className={cn('min-h-[40px] rounded-full border px-3 text-sm', on ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 text-slate-600')}>{m}</button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="min-h-[44px] rounded-app-sm border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50">Batal</button>
-        <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-app-sm bg-app-accent min-h-[44px] px-4 text-sm font-semibold text-white hover:bg-app-accent-hover disabled:opacity-60">
-          {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
-        </button>
-      </div>
-    </div>
-  ) : null;
   const latihanLain = (
     <PilihLatihan
-      adaDiagnosa={diagnosisLabels.length > 0}
-      memuat={loading}
-      gagal={gagalMuat}
-      onUlang={() => setUlang((n) => n + 1)}
-      phases={merged.phases}
-      lib={catalog.exercises}
-      awal={awal}
-      nyeri={nyeri}
+      {...propsPilih}
       template={phaseExtra.length > 0 ? { label: phaseProgram.label, items: phaseExtra.map((it) => ({ ...it, onPilih: () => addPhaseExercise(it) })) } : null}
-      tab={tabFase}
-      onTab={setTabFase}
-      query={query}
-      onQuery={(q) => { setQuery(q); setPickedMuscle(''); }}
-      mencari={searching}
-      hasil={hasilCari}
-      gagalCari={gagalCari}
-      otot={{
-        cocok: matchedMuscles, aktif: activeMuscle, items: muscleItems, angka: muscleCounts, memuat: muscleLoading, gagal: !!activeCached?.error,
-        wilayah: muscleRegion ?? wilayahDiagnosa, onPilih: setPickedMuscle, onWilayah: (r) => { setMuscleRegion(r); setPickedMuscle(''); },
-      }}
       dipilih={data.exercises}
       onTambah={addExercise}
       onLepas={removeExercise}
       onLihat={lihat}
-      adaVideo={(id) => videoIds.has(id)}
-      formSendiri={formSendiri}
-      onSendiri={() => openCustom(query.trim())}
+      formSendiri={showCustom ? <LatihanSendiri nama={query.trim()} onBatal={() => setShowCustom(false)} onSimpan={pakaiSendiri} /> : null}
+      onSendiri={() => setShowCustom(true)}
     />
   );
 
