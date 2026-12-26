@@ -67,8 +67,34 @@ t('kalimat Assessment Fase 2 ke 3 terbaca jelas', () => {
   const baris = nilaiSyarat(ACL, { dari: 2, minggu: 13, objective: tulisBukti('', { efusi: 'Trace', squat: 'Terkontrol', robekan: 'Ya, belum ada izin' }), nilai: { rom_ext: { operated: '0' }, rom_flex: { operated: '128', contralateral: '135' } } });
   assert.equal(tulisFase('', { arah: 'tetap', dari: 2, ke: 2 }, { minggu: 13, baris }), '**Fase rehabilitasi:** Tetap di Fase 2, minggu ke-13. Terpenuhi: ekstensi lurus, fleksi 128° (sisi sehat 135°), efusi (stroke test) trace, mini squat satu kaki terkontrol. Belum terpenuhi: robekan meniskus kompleks belum diizinkan dokter. Belum diperiksa: cara jalan.');
 });
-t('Fase 3 belum punya syarat', () => {
-  [ACL, 'tka', 'tha'].forEach((k) => { assert.equal(syaratFase(k, 3), null); assert.deepEqual(nilaiSyarat(k, { dari: 3 }), []); });
+t('ACL + meniskus Fase 3 ke 4: syarat yang disetujui pemilik', () => {
+  const u = (o = {}) => ({ rom_ext: { operated: '0' }, rom_flex: { operated: '133', contralateral: '140' }, nprs: { single: '1' }, quad_strength: { operated: '320', contralateral: '400' }, ...o });
+  const bukti = { efusi: 'Tidak ada', goyah: 'Tidak ada', squat60: 'Terkontrol', lompat: 'Tanpa nyeri', robekan: 'Bukan' };
+  const a = (b, o, minggu = 22) => usul(ACL, { ...bukti, ...b }, u(o), { dari: 3, minggu });
+  assert.equal(nilaikan(ACL, bukti, u(), { dari: 3, minggu: 22 }).judul, 'Siap naik ke Fase 4');
+  assert.equal(a({}, { rom_flex: { operated: '132', contralateral: '140' } }), 'tetap');
+  assert.equal(a({}, { rom_ext: { operated: '3' } }), 'tetap');
+  assert.equal(a({}, { nprs: { single: '2' } }), 'tetap');
+  assert.equal(a({}, { nprs: { single: '0' } }), 'naik');
+  assert.equal(a({}, { nprs: {} }), 'kosong');
+  assert.equal(a({}, { quad_strength: { operated: '319', contralateral: '400' } }), 'tetap');
+  assert.equal(nilaiSyarat(ACL, { dari: 3, nilai: u({ quad_strength: { operated: '319,9', contralateral: '400' } }) })[3].isi, '79% sisi sehat');
+  assert.equal(nilaiSyarat(ACL, { dari: 3, nilai: u({ quad_strength: { operated: '330', contralateral: '400' } }) })[3].isi, '83% sisi sehat');
+  [{}, { operated: '320' }, { operated: '320', contralateral: '0' }, { contralateral: '400' }].forEach((q) => assert.equal(a({}, { quad_strength: q }), 'kosong', JSON.stringify(q)));
+  [['efusi', '1+'], ['goyah', 'Ada'], ['squat60', 'Lutut jatuh ke dalam'], ['squat60', 'Belum mampu'], ['lompat', 'Nyeri'], ['lompat', 'Belum mampu'], ['robekan', 'Ya, belum ada izin']]
+    .forEach(([k, x]) => assert.equal(a({ [k]: x }), 'tetap', k + x));
+  Object.keys(bukti).forEach((k) => assert.equal(a({ [k]: null }), 'kosong', k));
+  assert.equal(a({ robekan: 'Ya, dokter mengizinkan' }), 'naik');
+  assert.equal(a({ squat60: null, lompat: null, robekan: null }, {}, 21), 'tunggu');
+  assert.equal(a({}, {}, 21), 'tunggu');
+  assert.equal(usul(ACL, bukti, u(), { dari: 3, minggu: 30, bahaya: true }), 'tahan');
+  // Squat 30° dari Fase 2 tidak dianggap sebagai squat 60°.
+  assert.equal(a({ squat60: null, squat: 'Terkontrol' }), 'kosong');
+  const baris = nilaiSyarat(ACL, { dari: 3, minggu: 24, objective: tulisBukti('', bukti), nilai: u({ quad_strength: {} }) });
+  assert.equal(tulisFase('', { arah: 'naik', dari: 3, ke: 4, alasan: 'tes kekuatan di tempat lain' }, { minggu: 24, baris }), '**Fase rehabilitasi:** Naik dari Fase 3 ke Fase 4, minggu ke-24. Terpenuhi: ekstensi lurus, fleksi 133° (sisi sehat 140°), nyeri 1/10, efusi (stroke test) tidak ada, lutut mengunci atau goyah tidak ada, squat satu kaki 60° terkontrol, lompat kecil satu kaki tanpa nyeri, robekan meniskus tidak kompleks. Belum diperiksa: kekuatan quadriceps. Alasan terapis: tes kekuatan di tempat lain');
+});
+t('fase terakhir tidak punya syarat', () => {
+  [[ACL, 4], ['tka', 3], ['tha', 3]].forEach(([k, dari]) => { assert.equal(syaratFase(k, dari), null); assert.deepEqual(nilaiSyarat(k, { dari }), []); });
 });
 t('ekstensi memakai isian tombol arah', () => {
   const ext = (v) => { const { status, isi } = nilaiSyarat(ACL, { nilai: rom(v, '') })[0]; return `${status}: ${isi}`; };
@@ -91,7 +117,9 @@ t('yang belum diperiksa tidak dianggap lulus, red flag menahan', () => {
 t('operasi lain belum punya syarat', () => {
   ['acl_recon', 'meniscus_repair', 'lumbar_fusion', 'other', null, undefined].forEach((k) => { assert.equal(syaratFase(k), null); assert.deepEqual(nilaiSyarat(k), []); });
   assert.deepEqual(kodeUkurFase(ACL), ['rom_ext', 'rom_flex']);
+  assert.deepEqual(kodeUkurFase(ACL, 3), ['rom_ext', 'rom_flex', 'nprs', 'quad_strength']);
   assert.deepEqual(kodeUkurFase('tha'), []);
+  assert.deepEqual(kodeUkurFase('tka', 3), []);
 });
 t('semua pilihan terbaca lagi dari Objective', () => {
   Object.entries(PEMERIKSAAN).forEach(([k, p]) => p.pilihan.forEach((x) => assert.deepEqual(bacaBukti(tulisBukti('Palpasi : hangat', { [k]: x })), { [k]: x })));

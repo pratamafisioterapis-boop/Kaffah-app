@@ -74,7 +74,7 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 ## Template fase (migrasi `20261201120000_postop_templates.sql`)
 - Disimpan global (`clinic_id` NULL), `review_status = 'draft'`. Bentuk `phases`: `[{key,label,weeks,goals,restrictions,criteria:[{t,m?,ref?}]}]`.
 - Jenis operasi dibaca dari diagnosa, tidak ditanyakan lagi: `effectiveProcedureCode` (`src/lib/postop.js`) membaca nama kasus, yang sudah memuat bagian tubuh dan istilahnya. `penentuFase` menentukan apa yang menaikkan fase: kondisi, waktu dan kondisi, atau izin dokter dan kondisi. `null` = diagnosanya belum menyebut operasi yang mana, jangan ditebak. `penentuFase` belum dipakai di layar. Post op lumbar dan Post Arthroscopy menampilkan pilihan "Operasi yang dilakukan" di SOAP (`PilihOperasi.jsx`). Uji: `node scripts/test-operasi-diagnosa.mjs`.
-- **Kartu "Syarat ke Fase 2" dan "Syarat ke Fase 3"** (`KartuFase.jsx`, aturan di `src/lib/buktiFase.js`) muncul di Objective untuk tiga operasi yang syaratnya sudah disetujui pemilik. Dari Fase 1 ke 2:
+- **Kartu "Syarat ke Fase 2", "3", dan "4"** (`KartuFase.jsx`, aturan di `src/lib/buktiFase.js`) muncul di Objective untuk tiga operasi yang syaratnya sudah disetujui pemilik. Dari Fase 1 ke 2:
 
   | Operasi | Paling cepat | Syarat |
   |---|---|---|
@@ -90,7 +90,22 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
   | Ganti sendi lutut | Tanpa batas | Ekstensi penuh, fleksi minimal 120°, bengkak minimal, bangun dari kursi 5 kali tanpa tangan, naik turun tangga bergantian (boleh berpegangan) |
   | Ganti sendi panggul | Tanpa batas | Jalan tanpa nyeri dan tanpa alat, berdiri satu kaki 10 detik (panggul rata, badan tegak), abduktor MMT minimal 4, bangun dari kursi 5 kali tanpa tangan, naik turun tangga bergantian (boleh berpegangan) |
 
-  Mini squat satu kaki dan jenis robekan baru ditanyakan sejak minggu 12 (`tunda`), supaya jahitan tidak dibebani lebih awal. Kekuatan 80% sisi sehat sengaja tidak dipakai di sini: itu syarat kembali beraktivitas (Fase 3 ke 4, belum disusun). Hiperekstensi dianggap lurus penuh. Batas minggu 12 ACL + meniskus dari konsensus meniskus EU-US 2024 (doi 10.1002/ksa.12674, tingkat D); fleksi 120° dibandingkan dengan Bade 2017 (doi 10.1002/acr.23139). Mini squat 30° dan bangun dari kursi 5 kali adalah kesepakatan klinik; selisih 10°, MMT 4, dan tangga berasal dari protokol rumah sakit yang hanya terbaca cuplikannya.
+  Mini squat satu kaki dan jenis robekan baru ditanyakan sejak minggu 12 (`tunda`), supaya jahitan tidak dibebani lebih awal. Kekuatan 80% sisi sehat sengaja tidak dipakai di sini: itu syarat Fase 3 ke 4. Hiperekstensi dianggap lurus penuh. Batas minggu 12 ACL + meniskus dari konsensus meniskus EU-US 2024 (doi 10.1002/ksa.12674, tingkat D); fleksi 120° dibandingkan dengan Bade 2017 (doi 10.1002/acr.23139). Mini squat 30° dan bangun dari kursi 5 kali adalah kesepakatan klinik; selisih 10°, MMT 4, dan tangga berasal dari protokol rumah sakit yang hanya terbaca cuplikannya.
+
+  Dari Fase 3 ke 4 (mulai lari dan lompat), hanya ACL + jahit meniskus, paling cepat minggu 22:
+
+  | Syarat | Lulus bila | Dasar |
+  |---|---|---|
+  | Ekstensi, fleksi | Lurus; minimal 95% sisi sehat | Pedoman Aspetar 2023 (doi 10.1136/bjsports-2022-106158) |
+  | Nyeri (NPRS) | 0-1 | Tinjauan Rambaud 2018 (doi 10.1136/bjsports-2017-098602) |
+  | Kekuatan quadriceps (dinamometer) | Minimal 80% sisi sehat | Aspetar; konsensus meniskus (doi 10.1177/23259671251343088) |
+  | Efusi | Tidak ada atau trace | Aspetar |
+  | Lutut mengunci atau goyah | Tidak ada | Kriteria template fase |
+  | Squat satu kaki 60°, 10 kali | Lutut tidak jatuh ke dalam | Kesepakatan klinik |
+  | Lompat kecil satu kaki, 10 kali | Tanpa nyeri | Aspetar, jumlahnya kesepakatan klinik |
+  | Robekan kompleks, radial, root, atau horizontal | Dokter mengizinkan | Konsensus meniskus |
+
+  Squat, lompat, dan izin dokter baru ditanyakan sejak minggu 22. MMT tidak menggantikan dinamometer; klinik tanpa alat membiarkannya "Belum diperiksa" dan terapis menulis alasan bila tetap naik. Dinamometer genggam bisa meloloskan yang masih lemah (doi 10.1007/s00167-018-5245-3), jadi hasilnya dibaca bersama squat dan lompat. Kembali ke olahraga penuh belum punya syarat di aplikasi. Ganti sendi lutut dan panggul berakhir di Fase 3.
 
   Ekstensi dan fleksi dibaca dari Pengukuran (sisi operasi), sisanya diketuk dan ditulis sebagai blok "Syarat fase:" di Objective. Keputusan terapis satu baris `**Fase rehabilitasi:**` di Assessment (sekaligus riwayatnya) dan mengisi `postop_episodes.phase_key` saat SOAP disimpan. Uji: `node scripts/test-bukti-fase.mjs`.
 - `weeks` hanya perkiraan jadwal (null bila sumber tidak memberi waktu). **Fase aktual ditetapkan manual** (`postop_episodes.phase_key`) berdasarkan kriteria, bukan waktu.
