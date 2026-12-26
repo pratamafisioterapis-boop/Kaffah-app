@@ -284,11 +284,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Hanya Post op lumbar dan Post Arthroscopy yang menampilkan satu ketukan pilihan (`PilihOperasi.jsx`, `PILIHAN_OPERASI`), tidak wajib. Tersimpan sebagai istilah diagnosa dan ikut memperbarui nama kasus yang sudah ada (`namaKasusBaru`).
 - Uji: `node scripts/test-operasi-diagnosa.mjs`.
 
-## ROM ekstensi pasca operasi (`rom_ext`)
+## Ekstensi lutut dan siku
 
-- Satu angka bertanda di `postop_measurements`: positif kurang lurus, 0 lurus, minus hiperekstensi. Diisi lewat tombol arah (`IsianEkstensi.jsx`), karena keyboard angka HP tidak punya tanda minus. Jangan mengganti dengan kolom angka biasa.
+- Pasca operasi (`rom_ext`): satu angka bertanda di `postop_measurements`: positif kurang lurus, 0 lurus, minus hiperekstensi. Diisi lewat tombol arah (`IsianEkstensi.jsx`), karena keyboard angka HP tidak punya tanda minus. Jangan mengganti dengan kolom angka biasa.
 - Di layar, Objective, portal, dan PDF selalu ditulis dengan kata (`kataEkstensi`, `src/lib/romEkstensi.js`), tidak pernah "-5".
 - Tidak memakai LSI, tetapi selisih derajat. Membaik = makin dekat ke sisi sehat; tanpa sisi sehat, hiperekstensi tidak dinilai.
+- SOAP lain hanya menulis katanya di Objective ("- Ekstensi lutut : hiperekstensi 5 derajat, nyeri Ada"), lewat template (`tok.ekstensi`) dan sesi lanjutan (`UbahEkstensi`). Angka polos di catatan lama dibiarkan dan dibaca kurang lurus; minus lama tidak pasti artinya, jadi arahnya tidak dipilihkan dan perubahannya tidak dinilai.
 - Uji: `node scripts/test-rom-ekstensi.mjs`.
 
 ## Latihan di klinik (tombol Latihan di beranda terapis)

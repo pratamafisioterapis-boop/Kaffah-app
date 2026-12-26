@@ -18,6 +18,7 @@ import {
 import { SISI_KELUHAN, tokenSisi } from '@/lib/sisiKeluhan';
 import { groupSections, isRowVisible, sentenceRows } from '@/lib/soapDaftar';
 import { batasAngka, pesanAngka } from '@/lib/cekSoap';
+import { ARAH_EKSTENSI, bacaIsian, salahEkstensi, susunIsian } from '@/lib/romEkstensi';
 import { romNormal, spineRegions } from '@/lib/romNormal';
 
 // Menyala di klinik yang mengecek isi SOAP: isian angka di luar batas langsung diberi tahu.
@@ -102,6 +103,28 @@ const Isian = ({ tok, unit, value, onChange, name }) => {
   );
 };
 
+/** Ekstensi lutut dan siku: arah lewat tombol, derajat tanpa tanda minus (romEkstensi.js). */
+const Ekstensi = ({ value, onChange, name }) => {
+  const { arah, derajat } = bacaIsian(value);
+  const salah = salahEkstensi(value);
+  return (
+    <div className="sd-ekstensi">
+      <div role="group" aria-label={name} className="sd-seg" style={{ '--n': ARAH_EKSTENSI.length }}>
+        {ARAH_EKSTENSI.map((a) => (
+          <button key={a.key} type="button" data-noscale="" aria-pressed={arah === a.key} onClick={() => onChange(arah === a.key ? undefined : susunIsian(a.key, derajat))} className="sd-opt">{a.label}</button>
+        ))}
+      </div>
+      {arah && arah !== 'lurus' && (
+        <div className="sd-isi flex-wrap">
+          <input type="text" inputMode="decimal" value={derajat.replace('.', ',')} placeholder="0" aria-label={`${name} (derajat)`} aria-invalid={salah ? true : undefined} onChange={(e) => onChange(susunIsian(arah, e.target.value))} className={cn('sd-input', salah && '!border-rose-600')} />
+          <span className="sd-unit">derajat</span>
+          {salah && <span role="alert" className="basis-full text-sm font-semibold text-rose-700">{salah}</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const todayIso = () => {
   const d = new Date();
   const pad = (x) => String(x).padStart(2, '0');
@@ -161,12 +184,13 @@ const Kontrol = ({ item, name, store, setter, openForm }) => {
     case 'toggle': return <Centang {...props} />;
     case 'scale': return <Skala {...props} />;
     case 'form': return <Formulir tok={tok} value={props.value} onOpen={(f) => openForm(tok.id, f)} onClear={() => props.onChange(undefined)} />;
-    default: return <Isian {...props} unit={unit} />;
+    default: return tok.ekstensi ? <Ekstensi {...props} /> : <Isian {...props} unit={unit} />;
   }
 };
 
 // Label di kiri dan jawaban di kanan bila muat; selain itu jawaban di bawah label.
 const susunan = (row) => {
+  if (row.items.some((it) => it.tok?.ekstensi)) return 'ekstensi';
   if (row.pain) return 'nyeri';
   const [first] = row.items;
   if (row.items.length > 1 || !row.label || row.label.length + (row.hint || '').length > 58) return 'tumpuk';

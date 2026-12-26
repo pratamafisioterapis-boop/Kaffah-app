@@ -1,5 +1,6 @@
-// ROM ekstensi (kode rom_ext): satu angka bertanda. Positif = masih kurang lurus, 0 = lurus, minus = hiperekstensi.
+// ROM ekstensi lutut dan siku. Pasca operasi (kode rom_ext) tersimpan sebagai satu angka bertanda. Positif = masih kurang lurus, 0 = lurus, minus = hiperekstensi.
 // Terapis memilih arahnya lewat tombol (IsianEkstensi.jsx), dan di mana pun ditampilkan angkanya ditulis dengan kata.
+// SOAP lain hanya menulis katanya di Objective ("- Ekstensi lutut : hiperekstensi 5 derajat"), dibaca lagi lewat bacaKataEkstensi.
 // Isian layar berupa teks: '' kosong, '0' lurus, '+5' kurang lurus, '-5' hiperekstensi; '+' atau '-' = derajatnya belum diisi.
 // Uji: node scripts/test-rom-ekstensi.mjs
 export const adalahEkstensi = (def) => (def?.code ?? def) === 'rom_ext';
@@ -35,6 +36,18 @@ export const kataEkstensi = (n, satuan = ' derajat') => {
   const x = Number(n);
   return x === 0 ? 'lurus' : `${x > 0 ? 'kurang lurus' : 'hiperekstensi'} ${tulis(x)}${satuan}`;
 };
+
+/** Label hasil gerak yang nilainya memakai arah: ekstensi lutut atau siku. Kekuatan dan tes tahanan tidak ikut. */
+export const labelEkstensi = (label) => /^(?:(?:ROM|LGS|gerak)\s+)?(?:(?:aktif|pasif)\s+)?ekstensi\s+(?:sendi\s+)?(?:lutut|siku|knee|elbow)(?:\s+(?:kanan|kiri|dextra|sinistra|aktif|pasif))*$/i.test(String(label || '').trim());
+/** Kebalikan kataEkstensi: "hiperekstensi 5 derajat" -> -5. Angka tanpa kata (catatan lama) -> null, karena arahnya tidak pasti. */
+export const bacaKataEkstensi = (teks) => {
+  const t = String(teks || '').trim();
+  if (/^lurus$/i.test(t)) return 0;
+  const m = /^(kurang lurus|hiperekstensi)\s+(\d+(?:[.,]\d+)?)\s*(?:derajat|°)$/i.exec(t);
+  return m ? (/^h/i.test(m[1]) ? -1 : 1) * angka(m[2]) : null;
+};
+/** Isian layar menjadi angka bertanda, atau null bila kosong, belum lengkap, atau di luar batas. */
+export const angkaIsian = (v) => (bacaIsian(v).arah && !salahEkstensi(v) ? angka(v) + 0 : null);
 
 export const selisihEkstensi = (o, c) => bulat(Math.abs(o - c));
 
