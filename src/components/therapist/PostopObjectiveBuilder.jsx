@@ -18,10 +18,11 @@ const numeric = (v) => (v === '' || v == null ? NaN : Number(String(v).replace('
  * kartuLain: { kode } pengukuran yang diisi di kartu lain (lingkar tungkai), jadi tidak ditawarkan di sini.
  * Yang sudah tersimpan di sesi ini tanpa titik ukur tetap tampil supaya tidak hilang.
  *
+ * wajib: kode yang diminta syarat fase (buktiFase.js), selalu ditampilkan.
  * onChange({ lines, values, defs }): `lines` = baris teks untuk Objective, `values` = isian
  * mentah (disimpan ke postop_measurements oleh form induk setelah SOAP tersimpan).
  */
-const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disabled = false, cekBatas = false, kartuLain = null, sudahDiKartu = () => false, onDefs, onChange }) => {
+const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disabled = false, cekBatas = false, wajib = [], kartuLain = null, sudahDiKartu = () => false, onDefs, onChange }) => {
   const [defs, setDefs] = useState([]);
   const [history, setHistory] = useState(null); // null = belum dimuat
   const [sesiIni, setSesiIni] = useState({}); // SOAP yang dibuka lagi: pengukuran yang sudah tersimpan untuk sesi ini
@@ -58,7 +59,8 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
     seeded.current = true;
     const prevCodes = Object.keys(history).filter((c) => defMap[c] && !(kartuLain && c in kartuLain));
     const tersimpan = Object.keys(sesiIni).filter((c) => defMap[c] && !(kartuLain && c in kartuLain && sudahDiKartu(c)));
-    const codes = tersimpan.length ? tersimpan : prevCodes.length ? prevCodes : pack.codes.filter((c) => available.some((d) => d.code === c));
+    const awal = tersimpan.length ? tersimpan : prevCodes.length ? prevCodes : pack.codes.filter((c) => available.some((d) => d.code === c));
+    const codes = [...awal, ...wajib.filter((c) => defMap[c] && !awal.includes(c))];
     setOrder(codes);
     if (tersimpan.length) {
       const teks = (n) => (n == null ? '' : String(n).replace('.', ','));

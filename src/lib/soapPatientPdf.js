@@ -8,6 +8,7 @@ import { susunLaporan } from '@/lib/laporanTerapi/isi';
 import { JUDUL, saranPasien } from '@/lib/laporanTerapi/saran';
 import { pisahSkala, pisahWajah, SKALA } from '@/lib/ukuranUtama';
 import { cm, GAMBAR, lawan, pisahLingkar } from '@/lib/lingkarTungkai';
+import { tanpaBukti } from '@/lib/buktiFase';
 import { LAMBANG, TULISAN } from '@/lib/laporanTerapi/logo';
 
 // PDF "Laporan Terapi" untuk pasien klinik Kaffah: sampul, kondisi dan hasil pemeriksaan, latihan di rumah, lalu setelah pulang.
@@ -710,7 +711,7 @@ export const generateSoapPatientPDF = (data) => {
     }
   } else {
     // Objective yang diketik bebas: tampilkan apa adanya.
-    const tanpaLingkar = pisahLingkar(record.objective).sisa;
+    const tanpaLingkar = pisahLingkar(tanpaBukti(record.objective)).sisa; // syarat fase untuk terapis, bukan pasien
     const teks = pisahSkala(isi.utama.some((x) => x.u.jenis === 'wajah') ? pisahWajah(tanpaLingkar).sisa : tanpaLingkar).sisa; // ukuran utama sudah tampil di atas
     const blok = parseClinicalText(teks).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
     if (blok.length) { L.h2('Hasil pemeriksaan'); renderBlocks(L, blok); }

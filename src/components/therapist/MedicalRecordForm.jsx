@@ -23,12 +23,15 @@ import { clinicYmd } from '@/lib/clinicTime';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
 import PilihOperasi from '@/components/therapist/PilihOperasi';
+import KartuFase from '@/components/therapist/KartuFase';
+import { useFaseOperasi } from '@/hooks/useFaseOperasi';
+import { bacaBukti, bacaFase, denganFase, kodeUkurFase, nilaiSyarat, perluAlasan, tanpaBukti, tanpaFase, tulisBukti, tulisFase, usulanFase } from '@/lib/buktiFase';
 import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, istilahDari, kunciDiagnosa, labelDenganBagian, labelPencarian, pasangIstilah, regionDisimpan, SISI, templateDenganBagian } from '@/lib/bagianDiagnosa';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
 import { isPostopLabel, guessRegion, applyMeasureBlock, stripMeasureBlock, entriesToRows } from '@/lib/postopSoap';
-import { createEpisodeFromSoap, perbaruiNamaKasus, saveSoapMeasurements } from '@/lib/postopSoapApi';
+import { createEpisodeFromSoap, perbaruiNamaKasus, saveSoapMeasurements, tetapkanFase } from '@/lib/postopSoapApi';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
@@ -91,7 +94,7 @@ import { fetchNprsRequiredDiagnosisIds, checkNprs } from '@/lib/nprsRule';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
-import { namaKasusBaru, operasiTerpilih, pilihanOperasi, weeksSince } from '@/lib/postop';
+import { effectiveProcedureCode, namaKasusBaru, operasiTerpilih, pilihanOperasi, weeksSince } from '@/lib/postop';
 import { id } from 'date-fns/locale';
 
 // daily_recaps.diagnosis bisa berupa array, string JSON, atau string tunggal.
@@ -119,7 +122,7 @@ const pisahTetap = (objective) => {
 };
 // Angka nyeri dan skala lain dari tombol belum membuat Objective terisi, kecuali ukuran utama di sesi lanjutan.
 const isiObjective = (d) => { const o = pisahNyeri(d.objective).sisa; return /(?:^|\n)Update Perkembangan:/i.test(d.subjective || '') ? o : pisahSkala(o).sisa; };
-const terisi = (data, key) => !!String((key === 'objective' ? isiObjective(data) : data[key]) || '').trim();
+const terisi = (data, key) => !!String((key === 'objective' ? isiObjective(data) : key === 'assessment' ? tanpaFase(data[key]) : data[key]) || '').trim();
 
 const KOSONG = [];
 // Bagian SOAP tempat isian layar Sesi lanjutan ditulis.
@@ -530,17 +533,46 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // Tengah patella, 10 cm atas, dan 10 cm bawah juga menjadi pengukuran episode (KODE_POSTOP).
   const ukurPostop = postopSelected ? gabungUkurPostop(postopMeasure.values, formData.objective, { right: 'kanan', left: 'kiri' }[sisiOperasi]) : {};
   const tanggalOperasi = postopEp.episode?.surgery_date || postopEp.draft.surgery_date || null;
+  const mingguOperasi = postopSelected ? weeksSince(tanggalOperasi, String(recapInfo?.recap_date || '').slice(0, 10) || todayWita()) : null;
+  // Fase setelah operasi (buktiFase.js): syaratnya dinilai dari Objective hari ini, keputusan terapis satu baris di Assessment.
+  const kodeOperasi = postopSelected && !postopEp.loading
+    ? effectiveProcedureCode(postopEp.episode || { procedure_name: diagnosisLabels.filter(isPostopLabel).map((l) => labelDenganBagian(l, region)).join(' + ') }) : null;
+  const protokol = useFaseOperasi(kodeOperasi, postopEp.episode);
+  const faseDipilih = bacaFase(formData.assessment);
+  const urutanFase = protokol.fase.findIndex((f) => f.key === postopEp.episode?.phase_key) + 1;
+  const faseKini = faseDipilih?.dari || urutanFase || 1;
+  const barisFase = nilaiSyarat(kodeOperasi, { objective: formData.objective, nilai: ukurPostop });
+  const usulan = usulanFase(kodeOperasi, barisFase, { minggu: mingguOperasi, bahaya: bacaRedFlag(formData.subjective) === 'ada' });
+  // Fase kasus mengikuti SOAP terbaru; menyunting SOAP lama tidak boleh memundurkannya.
+  const soapLama = !!recordId && !!latestRecord && new Date(latestRecord.created_at) > new Date(baselineRef.current?.created_at || 0);
+  const faseDiubah = useRef(false); // fase kasus hanya berubah bila keputusannya disentuh di form ini
+  const tulisKeputusan = (assessment, fase) => tulisFase(assessment, fase, { minggu: mingguOperasi, baris: fase?.dari === 1 ? barisFase : [] });
+  const pilihFase = (fase) => {
+    faseDiubah.current = true;
+    setFormData((prev) => ({ ...prev, assessment: tulisKeputusan(prev.assessment, fase) }));
+  };
+  // Temuan diubah setelah fase ditetapkan: barisnya ikut. Menunggu pengukuran sesi ini selesai dimuat.
+  const barisKeputusan = faseDipilih && !sfLocked && protokol.status === 'siap' && postopMeasure.defs.length > 0
+    ? tulisKeputusan('', { ...faseDipilih, alasan: perluAlasan(faseDipilih.arah, usulan) ? faseDipilih.alasan : '' }) : null;
+  useEffect(() => {
+    if (!barisKeputusan) return;
+    setFormData((prev) => {
+      if (!bacaFase(prev.assessment)) return prev;
+      const assessment = denganFase(tanpaFase(prev.assessment), barisKeputusan);
+      return assessment === prev.assessment ? prev : { ...prev, assessment };
+    });
+  }, [barisKeputusan]);
   const goalSuggestions = useMemo(
     // Sesi lanjutan: S dan O hanya berisi perubahan, jadi temuan kunjungan lalu ikut dibaca untuk saran target.
     () => suggestGoals({
       subjective: formData.subjective || '',
-      objective: formData.objective || '',
+      objective: tanpaBukti(formData.objective),
       subjectiveLalu: (continuation === 'same' && latestRecord?.subjective) || '',
-      objectiveLalu: (continuation === 'same' && latestRecord?.objective) || '',
+      objectiveLalu: (continuation === 'same' && tanpaBukti(latestRecord?.objective)) || '',
       diagnoses: labelsBagian,
-      mingguOperasi: postopSelected ? weeksSince(tanggalOperasi, String(recapInfo?.recap_date || '').slice(0, 10) || todayWita()) : null,
+      mingguOperasi,
     }),
-    [formData.subjective, formData.objective, labelsBagian, continuation, latestRecord, postopSelected, tanggalOperasi, recapInfo?.recap_date],
+    [formData.subjective, formData.objective, labelsBagian, continuation, latestRecord, mingguOperasi],
   );
 
   // Judul resmi kode ICF dimuat dari database sesuai kode yang terdeteksi.
@@ -548,25 +580,29 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   useEffect(() => {
     if (!assessmentAuto) return undefined;
+    const susun = (teks) => setFormData((prev) => {
+      const assessment = denganFase(teks, prev.assessment);
+      return prev.assessment === assessment ? prev : { ...prev, assessment };
+    });
     // Diagnosa terpilih yang punya template Assessment: pakai teks template itu.
     if (assessmentTemplateText) {
-      setFormData((prev) => (prev.assessment === assessmentTemplateText ? prev : { ...prev, assessment: assessmentTemplateText }));
+      susun(assessmentTemplateText);
       return undefined;
     }
     if (isDiagnosisMode) {
       // Satu diagnosa ditulis langsung; lebih dari satu dipisah per baris tanpa nomor.
       const text = labelsBagian.join('\n');
-      setFormData((prev) => (prev.assessment === text ? prev : { ...prev, assessment: text }));
+      susun(text);
       return undefined;
     }
     const timer = setTimeout(() => {
-      const input = { subjective: formData.subjective, objective: formData.objective, diagnoses: labelsBagian };
+      const input = { subjective: formData.subjective, objective: tanpaBukti(formData.objective), diagnoses: labelsBagian };
       const missing = icfCodesOf(analyzeIcf(input)).filter((c) => !(c in icfTitles));
       if (missing.length) {
         getIcfTitles(missing).then(({ data }) => setIcfTitles((prev) => ({ ...prev, ...Object.fromEntries(missing.map((c) => [c, null])), ...data })));
       }
       const text = generateIcfAssessment({ ...input, titles: icfTitles });
-      setFormData((prev) => (prev.assessment === text ? prev : { ...prev, assessment: text }));
+      susun(text);
     }, 500);
     return () => clearTimeout(timer);
   }, [assessmentAuto, assessmentTemplateText, isDiagnosisMode, formData.subjective, formData.objective, labelsBagian, icfTitles]);
@@ -785,6 +821,11 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
           const { error: namaErr } = await perbaruiNamaKasus(episode, nama);
           if (namaErr) throw namaErr;
         }
+      }
+      const keFase = faseDiubah.current && !soapLama && protokol.fase[(bacaFase(formData.assessment)?.ke || 0) - 1]?.key;
+      if (keFase && keFase !== episode.phase_key) {
+        const { error: faseErr } = await tetapkanFase(episode.id, keFase);
+        if (faseErr) throw faseErr;
       }
       const { error: mErr } = await saveSoapMeasurements({
         clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
@@ -1293,7 +1334,7 @@ if (isCreate) {
       // Layar sesi lanjutan mulai dari kosong: S dan O hanya berisi keadaan hari ini.
       subjective: ringkasBaru ? tulisLokasi('', painMap?.titik || []) : copiedSubjective,
       objective: ringkasBaru ? pasangVital('', vitalsLineRef.current) : copiedObjective,
-      assessment: record.assessment || '',
+      assessment: tanpaFase(record.assessment),
       plan: home ? buildPlanText(copiedPlan, [], home.lib) : (record.plan || '').replace(/\n?Latihan: belum diberi \([^\n]*\)/, ''),
       plan_data: copiedPlan,
       pain_map: painMap,
@@ -2199,10 +2240,30 @@ if (isCreate) {
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       cekBatas
+                      wajib={kodeUkurFase(kodeOperasi)}
                       onDefs={(defs) => setPostopMeasure((prev) => ({ ...prev, defs }))}
                       kartuLain={lingkarForm && !lingkarDuaSisi ? KODE_POSTOP : null}
                       sudahDiKartu={(kode) => KODE_POSTOP[kode] in bacaLingkar(formData.objective).nilai}
                       onChange={handlePostopMeasures}
+                    />
+                  )}
+                  {field.key === 'objective' && postopSelected && !postopEp.loading && (
+                    <KartuFase
+                      kode={kodeOperasi}
+                      status={protokol.status}
+                      onUlang={protokol.ulang}
+                      fase={protokol.fase}
+                      kini={faseKini}
+                      ditetapkan={urutanFase > 0}
+                      minggu={mingguOperasi}
+                      baris={barisFase}
+                      usulan={usulan}
+                      pilihan={faseDipilih}
+                      pesanDokter={postopEp.episode?.surgeon_restrictions}
+                      disabled={sfLocked}
+                      soapLama={soapLama}
+                      onBukti={(kunci, isi) => ubahObjective((o) => tulisBukti(o, { ...bacaBukti(o), [kunci]: isi }))}
+                      onPilih={pilihFase}
                     />
                   )}
                   {!(postopSelected && field.key === 'objective') && (field.key === 'subjective' || field.key === 'objective') && templatesOf(field.key).length > 0 && reopenTemplate[field.key] && (
