@@ -5521,6 +5521,7 @@ async function runReplayLog(admin: Admin, clinicId: string, prof: any, log: any,
         pesan, arah: "lanjut", dikenali: isHomecareChat(transcript, pesan) ? "kata" : "bacaan", baca, data: d?.fields ?? null, lengkap: !!d?.complete, balasan: d?.complete ? "" : d?.balasan ?? null,
         kartu: d?.complete ? homecareSummary({ ...d.fields, ...(jadwal ? kolomJadwal(jadwal) : {}), patient_wa_id: "-" }, "Menunggu persetujuan.") : null, jadwal,
         setelah_setuju: d?.complete ? homecareApprovedText(/300\s*(rb|ribu|k)/i.test(transcript), false, jadwal?.ringkasan || "") : null,
+        reply: "", handoff: false, acts: [], tail: transcript.split("\n").slice(-6).join("\n"),
       };
     }
     const arah = pindah ? (mungkinKembali(pesan) && kembaliHomecare(transcript, pesan, baca) ? "kembali_homecare" : "klinik") : arahPesan(transcript, pesan, baca);
