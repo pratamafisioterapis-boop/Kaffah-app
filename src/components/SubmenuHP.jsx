@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Submenu menu HP (owner, admin, super admin): begitu satu grup dipilih, isinya turun ke
@@ -12,57 +12,69 @@ const SubmenuHP = ({ grup, iconMap, pathname, asal = 0, onPilih, onKembali }) =>
   // Tombol grup yang tadi diketuk sudah tersembunyi, jadi fokus dipindah ke submenu.
   useEffect(() => { kotak.current?.focus({ preventScroll: true }); }, []);
 
-  // Menu panjang (klinik yang menunya belum dikelompokkan) dibuat dua kolom supaya tetap rendah.
-  const duaKolom = grup.submenu.length > 5;
+  // Menu panjang (klinik yang menunya belum dikelompokkan): baris lebih rapat supaya tetap rendah.
+  const rapat = grup.submenu.length > 7;
   const Ikon = iconMap[grup.icon] || iconMap.Home;
   const geser = diam ? 0 : Math.max(-200, Math.min(80, asal - window.innerHeight * 0.65));
   const pegas = diam ? { duration: 0.01 } : { type: 'spring', damping: 30, stiffness: 340 };
 
   return (
-    <div onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onKembali(); } }}>
-      <motion.nav
-        ref={kotak}
-        tabIndex={-1}
-        aria-label={grup.label}
-        initial={{ opacity: 0, y: geser }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={pegas}
-        className="lg:hidden fixed inset-x-4 bottom-[84px] z-[80] mx-auto max-w-sm max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain rounded-app-lg bg-white p-2 shadow-2xl outline-none"
-      >
-        <p className="flex items-center gap-2 px-3 pb-1.5 pt-1.5 text-xs font-semibold text-app-muted">
-          <Ikon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {grup.label}
-        </p>
-        <div className={cn('grid gap-1', duaKolom ? 'grid-cols-2' : 'grid-cols-1')}>
-          {grup.submenu.map((sub) => {
-            const aktif = pathname === sub.path;
-            const IkonSub = iconMap[sub.icon] || iconMap.Home;
-            return (
-              <button
-                key={sub.path || sub.label}
-                type="button"
-                aria-current={aktif ? 'page' : undefined}
-                onClick={() => onPilih(sub)}
-                className={cn(
-                  'flex min-h-[48px] w-full min-w-0 items-center rounded-app text-left leading-tight active:bg-app-soft',
-                  duaKolom ? 'gap-2 px-2 text-[13px]' : 'gap-3 px-3 text-[15px]',
-                  aktif ? 'bg-app-soft font-bold text-app-accent' : 'font-medium text-app-ink'
-                )}
-              >
-                <IkonSub className={cn('h-5 w-5 shrink-0', aktif ? 'text-app-accent' : 'text-app-muted')} aria-hidden="true" />
-                <span className="min-w-0 break-words">{sub.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </motion.nav>
+    <div className="lg:hidden" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onKembali(); } }}>
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[79] bg-slate-950/40" />
+      <div className="pointer-events-none fixed inset-x-4 bottom-[88px] z-[80] flex justify-center">
+        <motion.nav
+          ref={kotak}
+          tabIndex={-1}
+          aria-label={grup.label}
+          initial={{ opacity: 0, y: geser }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={pegas}
+          className="pointer-events-auto flex max-h-[calc(100dvh-104px)] w-fit max-w-full flex-col items-end overflow-y-auto overscroll-contain outline-none"
+        >
+          <button type="button" onClick={onKembali} aria-expanded="true" className="flex shrink-0 items-center gap-2">
+            <span className="flex items-center gap-1 whitespace-nowrap rounded-app-sm border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-700 shadow-sm">
+              {grup.label}
+              <ChevronDown className="h-3 w-3 rotate-180" aria-hidden="true" />
+            </span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white shadow-md">
+              <Ikon className="h-[18px] w-[18px] text-slate-600" aria-hidden="true" />
+            </span>
+          </button>
+
+          <div className="relative flex shrink-0 flex-col items-end pt-1">
+            {/* Garis penghubung, segaris dengan tengah ikon grup (44px) */}
+            <span aria-hidden="true" className="absolute inset-y-0 right-[21px] w-0.5 bg-white/50" />
+            {grup.submenu.map((sub) => {
+              const aktif = pathname === sub.path;
+              return (
+                <button
+                  key={sub.path || sub.label}
+                  type="button"
+                  aria-current={aktif ? 'page' : undefined}
+                  onClick={() => onPilih(sub)}
+                  className={cn(
+                    'relative flex shrink-0 items-center gap-2 whitespace-nowrap text-white active:opacity-70',
+                    rapat ? 'min-h-[44px] text-[15px]' : 'min-h-[48px] text-base',
+                    aktif ? 'font-bold' : 'font-medium'
+                  )}
+                >
+                  {sub.label}
+                  <span aria-hidden="true" className="flex w-11 shrink-0 items-center justify-center">
+                    <span className={cn('rounded-full', aktif ? 'h-4 w-4 border-[3px] border-white bg-app-accent' : 'h-2.5 w-2.5 bg-white')} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </motion.nav>
+      </div>
 
       {/* Sebaris dengan tombol tutup, di tengah: pindah grup tanpa menjangkau ke atas. */}
-      <div className="lg:hidden pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center">
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center">
         <button
           type="button"
           onClick={onKembali}
-          className="pointer-events-auto flex h-12 items-center gap-1.5 rounded-full bg-white pl-3.5 pr-5 text-sm font-semibold text-slate-700 shadow-lg active:scale-95"
+          className="pointer-events-auto flex h-12 items-center gap-1.5 rounded-full border border-white/30 bg-white/15 pl-3.5 pr-5 text-sm font-medium text-white active:scale-95"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           Menu lain

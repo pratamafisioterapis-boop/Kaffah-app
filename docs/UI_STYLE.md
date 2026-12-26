@@ -178,7 +178,8 @@ Di akun terapis, hasil simpan dan kabar jadwal tampil di pulau sesi, bukan toast
 ## Submenu di menu HP
 
 Menu HP owner, admin, dan super admin: isi satu grup dibuka oleh `src/components/SubmenuHP.jsx` di tengah bawah layar, terjangkau satu jempol.
-Jangan membukanya di samping grupnya. Lebih dari 5 submenu otomatis dua kolom. Tiap baris minimal 48 px, jalan kembali ("Menu lain") sebaris tombol tutup.
+Bentuknya dipilih pemilik: nama grup di atas, isinya di bawahnya dengan garis dan titik. Jangan diganti panel putih, dan jangan dibuka di samping grupnya.
+Tiap baris minimal 44 px, jalan kembali ("Menu lain") sebaris tombol tutup.
 
 ## Atribut `data-k…`
 
