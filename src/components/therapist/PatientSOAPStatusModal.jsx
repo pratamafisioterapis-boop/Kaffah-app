@@ -14,11 +14,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import SoapPatientPdfButton from './SoapPatientPdfButton';
+import { useKunciPdf } from '@/hooks/useKunciPdf';
 
 const PatientSOAPStatusModal = ({ patient, visits, records, isOpen, onClose, basePath = '/therapist/records' }) => {
   const navigate = useNavigate();
   const { userDetails } = useAuth();
   const isKaffahClinic = userDetails?.clinic_id === KAFFAH_CLINIC_ID;
+
+  const petaKunci = useKunciPdf(isOpen && isKaffahClinic ? visits.flatMap((v) => records.filter((r) => r.daily_recap_id === v.id).map((r) => r.id)) : []);
 
   if (!patient) return null;
 
@@ -114,6 +117,7 @@ const PatientSOAPStatusModal = ({ patient, visits, records, isOpen, onClose, bas
                   <SoapPatientPdfButton
                     record={item.record}
                     patient={patient}
+                    petaKunci={petaKunci}
                     className="h-8 text-xs rounded-app border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                   />
                 )}
