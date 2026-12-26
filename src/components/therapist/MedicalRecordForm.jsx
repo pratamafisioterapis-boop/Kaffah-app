@@ -125,6 +125,17 @@ const BAGIAN_LANJUTAN = { 'lanjutan-kondisi': 'subjective', 'soap-sec-subjective
 const bagianUkuran = (u) => (u.jenis === 'wajah' ? 'objective' : 'subjective'); // letak isiannya di form
 const WARNA_STATUS = { kosong: 'bg-[#FBE6E3] text-[#B03226]', betulkan: 'bg-[#FBE6E3] text-[#B03226]', kurang: 'bg-amber-100 text-amber-900', lengkap: 'bg-[#E2F5EA] text-[#1B7F52]' };
 
+// Judul Lab dan Edukasi, mengecil dengan cara yang sama seperti S/O/A/P.
+const JudulTambahan = ({ judul, ket, buka, onClick }) => (
+  <button type="button" onClick={onClick} aria-expanded={buka} className="flex min-h-[44px] w-full items-center gap-2.5 text-left">
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-sm font-bold text-[#10242F]">{judul}</span>
+      {!buka && <span className="line-clamp-2 text-xs text-[#546A72]">{ket}</span>}
+    </span>
+    <ChevronDown className={`h-4 w-4 shrink-0 text-[#546A72] transition-transform ${buka ? 'rotate-180' : ''}`} aria-hidden="true" />
+  </button>
+);
+
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
   const [searchParams] = useSearchParams();
@@ -2267,21 +2278,23 @@ if (isCreate) {
 
             <div className={`space-y-3 bg-[#F2F6F6] px-3 pb-3 md:px-4 md:pb-4 ${tertutup ? 'hidden' : ''}`}>
             {/* Laboratory & Radiology */}
-            <div className="rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-4">
-              <label className="mb-3 block text-sm font-semibold text-slate-700">Lab dan rontgen</label>
+            <div id="soap-sec-lab" className="scroll-mt-16 rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-1.5">
+              <JudulTambahan judul="Lab dan rontgen" ket={adaLab(formData.lab_radiology_data) ? 'Sudah diisi' : labLalu.length > 0 && !ringkas ? 'Opsional, ada hasil dari sesi sebelumnya' : 'Opsional'} buka={bagianBuka === 'lab'} onClick={() => ketukBagian('lab')} />
+              <div className={bagianBuka === 'lab' ? 'pb-3 pt-2' : 'hidden'}>
               {labLalu.length > 0 && !ringkas && <div className="mb-4 border-b border-slate-200 pb-3"><p className="mb-1.5 text-sm text-slate-600">Dari sesi sebelumnya</p><HasilLab catatan={labLalu} /></div>}
               <LabRadiologyUpload
                 clinicId={userDetails?.clinic_id || therapist?.clinic_id}
                 value={formData.lab_radiology_data}
                 onChange={(lab_radiology_data) => setFormData((prev) => ({ ...prev, lab_radiology_data }))}
               />
+              </div>
             </div>
 
             {/* Edukasi Pasien */}
-            <div className="rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-4">
+            <div id="soap-sec-edukasi" className="scroll-mt-16 rounded-[14px] border border-[#D5E1E2] bg-white px-3.5 py-1.5">
+              <JudulTambahan judul="Edukasi pasien" ket={cuplikan(formData.education) || 'Terisi otomatis setelah diagnosa dipilih'} buka={bagianBuka === 'edukasi'} onClick={() => ketukBagian('edukasi')} />
+              <div className={bagianBuka === 'edukasi' ? 'pb-3 pt-1' : 'hidden'}>
               <div className="flex items-center gap-2 mb-2.5">
-                <span className="w-6 h-6 rounded-app-sm bg-emerald-500 text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm">E</span>
-                <label className="text-sm font-semibold text-emerald-700">Edukasi Pasien</label>
                 <span className="ml-auto flex items-center gap-1.5">
                   {educationAuto ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
@@ -2307,6 +2320,7 @@ if (isCreate) {
                   setFormData({ ...formData, education: e.target.value });
                 }}
               />
+              </div>
             </div>
 
             </div>
