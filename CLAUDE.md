@@ -290,6 +290,15 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Hanya Post op lumbar dan Post Arthroscopy yang menampilkan satu ketukan pilihan (`PilihOperasi.jsx`, `PILIHAN_OPERASI`), tidak wajib. Tersimpan sebagai istilah diagnosa dan ikut memperbarui nama kasus yang sudah ada (`namaKasusBaru`).
 - Uji: `node scripts/test-operasi-diagnosa.mjs`.
 
+## Syarat naik fase setelah operasi
+
+- `src/lib/buktiFase.js`, kartu `KartuFase.jsx` di Objective. Syarat Fase 1 ke 2 hanya untuk ACL + jahit meniskus, ganti sendi lutut, dan ganti sendi panggul, disetujui pemilik; jangan mengubah atau menambah operasi dan fase lain tanpa persetujuannya. Tabelnya di `docs/POSTOP_MONITOR.md`.
+- Hanya temuan hari ini yang dihitung. Belum diperiksa tidak pernah dianggap lulus. Red flag di Subjective berarti tahan dan hubungi dokter. Waktu hanya batas paling cepat, tidak pernah menaikkan fase.
+- Aplikasi mengusulkan, terapis menetapkan; berbeda dari usulan diminta alasan. Hanya mengingatkan, tidak menahan simpan.
+- Ekstensi dan fleksi dibaca dari Pengukuran, jangan dibuat isian kedua. Blok "Syarat fase:" tidak ikut tersalin ke sesi berikutnya dan tidak tampil di PDF pasien (`tanpaBukti`).
+- Keputusan ditulis satu baris `**Fase rehabilitasi:**` di Assessment lewat `tulisFase`; fitur yang menimpa Assessment memakai `denganFase`. `postop_episodes.phase_key` hanya berubah dari SOAP terbaru.
+- Uji: `node scripts/test-bukti-fase.mjs`.
+
 ## Ekstensi lutut dan siku
 
 - Pasca operasi (`rom_ext`): satu angka bertanda di `postop_measurements`: positif kurang lurus, 0 lurus, minus hiperekstensi. Diisi lewat tombol arah (`IsianEkstensi.jsx`), karena keyboard angka HP tidak punya tanda minus. Jangan mengganti dengan kolom angka biasa.

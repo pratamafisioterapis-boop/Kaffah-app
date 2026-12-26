@@ -6,6 +6,7 @@
 // "sebelumnya" selalu dihitung dari catatan sesi lalu; bila tidak ada nilai lama, tidak ditulis.
 
 import { barisLingkar, labelLingkar } from './lingkarTungkai.js';
+import { tanpaBukti } from './buktiFase.js';
 import { bacaKataEkstensi, kataEkstensi, kataUbah, labelEkstensi, ubahEkstensi } from './romEkstensi.js';
 
 const ANGKA = '-?\\d+(?:[.,]\\d+)?';
@@ -334,11 +335,11 @@ export const pasangVital = (objective, isi) => {
 };
 
 /**
- * Objective kunjungan lalu yang boleh disalin: tanpa nyeri, baris "Update Kondisi", lingkar tungkai, dan tanda vital hari itu.
+ * Objective kunjungan lalu yang boleh disalin: tanpa nyeri, baris "Update Kondisi", lingkar tungkai, syarat fase, dan tanda vital hari itu.
  * Semuanya milik kunjungan lalu; bila ikut tersalin, terbaca sebagai keadaan hari ini.
  */
 export const objectiveSalinan = (objective) => {
-  const baris = String(objective || '').split('\n').filter((b) => {
+  const baris = tanpaBukti(objective).split('\n').filter((b) => {
     const p = b.replace(/^\s*[-•]\s*/, '').replace(/^\*\*/, '').trim();
     if (barisLingkar(b) || /^Update Kondisi:/i.test(p) || /^Vital Signs?\b\s*:?\**\s*:?\s*\S/i.test(p)) return false;
     if (/sedangkan pada diagnosa lainnya/i.test(p)) return true;

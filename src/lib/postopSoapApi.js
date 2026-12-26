@@ -34,6 +34,10 @@ export const perbaruiNamaKasus = (episode, nama) => supabase.from('postop_episod
   updated_at: new Date().toISOString(),
 }).eq('id', episode.id);
 
+// Fase yang ditetapkan terapis di SOAP. Tab Saran dan aplikasi pasien membaca kolom yang sama.
+export const tetapkanFase = (episodeId, faseKey) => supabase.from('postop_episodes')
+  .update({ phase_key: faseKey, updated_at: new Date().toISOString() }).eq('id', episodeId);
+
 export const getMeasureDefs = () => supabase.from('postop_measure_defs').select('*').order('name');
 
 export const getEpisodeMeasurements = (episodeId) => supabase.from('postop_measurements')

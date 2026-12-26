@@ -74,6 +74,15 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 ## Template fase (migrasi `20261201120000_postop_templates.sql`)
 - Disimpan global (`clinic_id` NULL), `review_status = 'draft'`. Bentuk `phases`: `[{key,label,weeks,goals,restrictions,criteria:[{t,m?,ref?}]}]`.
 - Jenis operasi dibaca dari diagnosa, tidak ditanyakan lagi: `effectiveProcedureCode` (`src/lib/postop.js`) membaca nama kasus, yang sudah memuat bagian tubuh dan istilahnya. `penentuFase` menentukan apa yang menaikkan fase: kondisi, waktu dan kondisi, atau izin dokter dan kondisi. `null` = diagnosanya belum menyebut operasi yang mana, jangan ditebak. `penentuFase` belum dipakai di layar. Post op lumbar dan Post Arthroscopy menampilkan pilihan "Operasi yang dilakukan" di SOAP (`PilihOperasi.jsx`). Uji: `node scripts/test-operasi-diagnosa.mjs`.
+- **Kartu "Syarat ke Fase 2"** (`KartuFase.jsx`, aturan di `src/lib/buktiFase.js`) muncul di Objective untuk tiga operasi yang syaratnya sudah disetujui pemilik:
+
+  | Operasi | Paling cepat | Syarat |
+  |---|---|---|
+  | ACL + jahit meniskus | Minggu 6 | Ekstensi penuh, fleksi minimal 115°, efusi tidak ada atau trace, angkat tungkai lurus tanpa lag, jalan normal tanpa alat |
+  | Ganti sendi lutut | Tanpa batas | Ekstensi penuh, fleksi minimal 110°, angkat tungkai lurus tanpa lag, jalan normal tanpa alat, bengkak minimal |
+  | Ganti sendi panggul | Tanpa batas | Jalan tanpa nyeri, tanpa alat, tanpa Trendelenburg |
+
+  Ekstensi dan fleksi dibaca dari Pengukuran (sisi operasi), sisanya diketuk dan ditulis sebagai blok "Syarat fase:" di Objective. Keputusan terapis satu baris `**Fase rehabilitasi:**` di Assessment (sekaligus riwayatnya) dan mengisi `postop_episodes.phase_key` saat SOAP disimpan. Uji: `node scripts/test-bukti-fase.mjs`.
 - `weeks` hanya perkiraan jadwal (null bila sumber tidak memberi waktu). **Fase aktual ditetapkan manual** (`postop_episodes.phase_key`) berdasarkan kriteria, bukan waktu.
 - `ref: true` = angka hanya referensi dari satu sumber, belum divalidasi. Restriksi operator (`surgeon_restrictions`) selalu menimpa template.
 - Kombinasi ACL + meniskus: pakai prosedur "Rekonstruksi ACL + repair meniskus"; restriksi awal mengikuti repair meniskus, kriteria lari/lompat mengikuti ACL, selalu pakai yang paling restriktif. Tidak ditemukan studi head-to-head; sumbernya protokol institusi (UVA, UNM, SLU) dan satu review root repair + ACLR.
