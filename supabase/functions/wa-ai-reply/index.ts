@@ -22,6 +22,7 @@ import { KAFFAH_KNOWLEDGE } from "../_shared/wa_ai_knowledge.ts";
 import { FOLLOWUP_DELAY_MS, FOLLOWUP_TEMPLATE_NAME, FOLLOWUP_TEXTS, firstFollowupAt, isDeclineReply, followupTemplateText, followupTextFor, greetingFor, hasScheduleList, isFollowupText, isScheduleOffer, nextFollowupAfter } from "../_shared/wa_followup.ts";
 import { packageReminderScan } from "../_shared/package_reminder_scan.ts";
 import { contactPhone, localPhone, sharedContactHint, sharedContactsFromTranscript, statedPhoneHint, statedPhonesFromTranscript, type ContactMatch, type StatedPhoneMatch } from "../_shared/wa_contact.ts";
+import { hubunganDariChat, pengirimPasti, sebutanHubungan, type Calon } from "../_shared/wa_hubungan.ts";
 import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type LinkedPatient } from "../_shared/wa_linked.ts";
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { aturUsaha, batasSingkat, hanyaHaiku, type Usaha } from "../_shared/ai_model.ts";
@@ -5751,6 +5752,89 @@ async function channelOff(admin: Admin, st: any, messageId: string): Promise<boo
   return data?.channel === "bablast" ? st.ai_bablast_enabled === false : st.ai_watzap_enabled === false;
 }
 
+/** Hubungan tersimpan ("from adalah <relation> dari to") dibaca dari sudut pandang pengirim. */
+function sebutanTersimpan(relation: string, calonFrom: boolean, gender: unknown): string {
+  const l = /^(laki|male|l$|pria)/i.test(String(gender || ""));
+  if (relation === "pasangan") return l ? "suami" : "istri";
+  if (relation === "orang_tua") return calonFrom ? (l ? "bapak" : "ibu") : "anak";
+  return relation;
+}
+
+/** Saat fitur di bawah tayang. */
+const HUBUNGAN_CHAT_SEJAK = Date.parse("2026-12-26T20:00:00+08:00");
+/**
+ * Hubungan keluarga yang disebut pasien di chat ("tanggal lahir nenek saya") dicatat ke grup keluarga. Berjalan untuk
+ * setiap pesan masuk, terpisah dari balasan: tanpa booking pun dicatat, juga saat staf yang membalas. Kode biasa, tanpa
+ * AI, tidak mengirim apa pun ke pasien. Aturan memutuskan ada di _shared/wa_hubungan.ts; khusus Kaffah.
+ * Pesan 30 hari terakhir ikut dibaca karena keluarganya sering baru terdaftar setelah disebut, tetapi sebutan dari
+ * sebelum fitur ini tayang tidak dicatat (persetujuan pemilik hanya untuk pesan baru).
+ */
+async function catatHubunganChat(admin: Admin, conversationId: string) {
+  const { data: conv } = await admin.from("wa_inbox_conversations")
+    .select("id, clinic_id, wa_id, contact_name").eq("id", conversationId).maybeSingle();
+  if (!conv || conv.clinic_id !== KAFFAH_CLINIC_ID || isIgConv(conv) || isThreadsConv(conv)) return;
+  const clinicId = conv.clinic_id as string;
+  const { data: rows } = await admin.from("wa_inbox_messages").select("body, created_at")
+    .eq("conversation_id", conv.id).eq("direction", "in").eq("msg_type", "text")
+    .gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString())
+    .order("created_at", { ascending: false }).limit(200);
+  const pesan = ((rows || []) as any[]).map((m) => ({ at: m.created_at as string, body: nk(m.body) }));
+  if (!pesan.some((m) => Date.parse(m.at) >= HUBUNGAN_CHAT_SEJAK && sebutanHubungan(m.body).length)) return;
+  if (await isTherapistPhone(admin, clinicId, conv.wa_id)) return;
+  const { data: st } = await admin.from("wa_ai_settings").select("ignored_phones").eq("clinic_id", clinicId).maybeSingle();
+  if (isIgnoredPhone(st || {}, conv.wa_id)) return; // nomor admin sendiri
+
+  const nomor = await patientIdsByPhone(admin, clinicId, conv.wa_id);
+  if (!nomor.length) return;
+  const kolom = "id, full_name, nickname, gender, birth_date, referred_by_patient_id";
+  const baca = (saring: (q: any) => any) => selectWithPhoneOwner(kolom, (cols) =>
+    saring(admin.from("patients").select(cols).eq("clinic_id", clinicId).eq("status", "aktif")).limit(50));
+  const diNomor = await baca((q) => q.in("id", nomor));
+  const pengirim = pengirimPasti(diNomor, conv.contact_name);
+  if (!pengirim) return;
+  const { data: grup } = await admin.from("family_members").select("group_id, family_groups!inner(kind)")
+    .eq("clinic_id", clinicId).in("patient_id", nomor).eq("family_groups.kind", "keluarga");
+  const grupIds = [...new Set(((grup || []) as any[]).map((g) => g.group_id))];
+  const { data: anggota } = grupIds.length
+    ? await admin.from("family_members").select("patient_id").in("group_id", grupIds) : { data: [] as any[] };
+  const grupPids = [...new Set(((anggota || []) as any[]).map((a) => a.patient_id as string))].filter((id) => !nomor.includes(id));
+  const perujuk = [...new Set(diNomor.map((p: any) => p.referred_by_patient_id).filter(Boolean))] as string[];
+  const [diGrup, dirujuk, merujuk] = await Promise.all([
+    grupPids.length ? baca((q) => q.in("id", grupPids)) : [],
+    baca((q) => q.in("referred_by_patient_id", nomor)),
+    perujuk.length ? baca((q) => q.in("id", perujuk)) : [],
+  ]);
+  const calon = new Map<string, Calon>();
+  for (const [daftar, asal] of [[diNomor, "nomor"], [diGrup, "grup"], [dirujuk, "rujukan"], [merujuk, "rujukan"]] as [any[], Calon["asal"]][]) {
+    for (const p of daftar) if (!calon.has(p.id)) calon.set(p.id, { ...p, asal });
+  }
+
+  // Hubungan yang sudah tercatat. "teman" dari data rujukan tidak dihitung; penjaganya ada di RPC.
+  const { data: mem } = await admin.from("family_members").select("id, patient_id").eq("clinic_id", clinicId).in("patient_id", [...calon.keys()]);
+  const pidOf = new Map<string, string>(((mem || []) as any[]).map((m) => [m.id, m.patient_id]));
+  const memIds = [...pidOf.keys()];
+  const { data: rel, error: relErr } = memIds.length
+    ? await admin.from("family_relations").select("from_member_id, to_member_id, relation").in("from_member_id", memIds).in("to_member_id", memIds)
+    : { data: [] as any[], error: null };
+  if (relErr) throw new Error(`family_relations: ${relErr.message}`);
+
+  const sudahAda = new Map<string, string>();
+  for (const r of (rel || []) as any[]) {
+    const dari = pidOf.get(r.from_member_id)!, ke = pidOf.get(r.to_member_id)!;
+    if (r.relation === "teman" || r.relation === "kolega") continue;
+    if (ke === pengirim.id) sudahAda.set(dari, sebutanTersimpan(r.relation, true, calon.get(dari)?.gender));
+    else if (dari === pengirim.id) sudahAda.set(ke, sebutanTersimpan(r.relation, false, calon.get(ke)?.gender));
+  }
+  for (const k of hubunganDariChat({ pesan, namaProfil: conv.contact_name, diNomor, calon: [...calon.values()], sudahAda, sejak: HUBUNGAN_CHAT_SEJAK })) {
+    if (!k.catat) continue;
+    const { data, error } = await admin.rpc("family_link_from_chat", {
+      p_clinic_id: clinicId, p_sender_patient_id: k.pengirim.id, p_other_patient_id: k.calon.id, p_relation: k.hubungan,
+    });
+    if (error) console.error("[wa-ai-reply] hubungan dari chat gagal dicatat", error.message);
+    else console.log("[wa-ai-reply] hubungan dari chat", JSON.stringify({ percakapan: conv.id, hubungan: k.hubungan, dasar: k.dasar, hasil: data }));
+  }
+}
+
 /** Terima pesan masuk baru: tentukan apakah AI boleh bertindak, lalu masukkan ke antrean. */
 async function enqueue(admin: Admin, conversationId: string, messageId: string) {
   const { data: conv } = await admin.from("wa_inbox_conversations")
@@ -7169,6 +7253,8 @@ Deno.serve(async (req) => {
     }
   }
   if (!p.conversation_id || !p.message_id) return json({ error: "conversation_id & message_id wajib" }, 400);
+  // Terpisah dari balasan: gagal atau lambat di sini tidak menahan jawaban ke pasien.
+  run(catatHubunganChat(admin, String(p.conversation_id)));
   const w = run(enqueue(admin, String(p.conversation_id), String(p.message_id)));
   if (typeof EdgeRuntime === "undefined") await w;
   return json({ accepted: true }, 202);
