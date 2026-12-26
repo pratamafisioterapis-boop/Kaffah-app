@@ -4,7 +4,8 @@ import { Helmet } from 'react-helmet';
 import { portalApi, loadSession, rememberPortal, saveSession, clearSession } from '@/lib/patientPortal';
 import { clinicWallToDate, setClinicTimezone } from '@/lib/clinicTime';
 import { isHoldExercise } from '@/lib/exerciseTimer';
-import { alamatKlinikLain, detectPlatform, ikonPortal, isStandalone, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
+import { alamatKlinikLain, detectPlatform, ikonPortal, isStandalone, klinikKaffah, requestPersistentStorage, setPortalManifest } from '@/lib/portalPwa';
+import { useCatatAktivitas } from '@/lib/portalCatat';
 import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
@@ -48,7 +49,7 @@ const PilihTautan = () => {
   );
 };
 
-const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) => {
+const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap, onMulai }) => {
   const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(token, session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
   const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(''), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba || !!api.tinjau);
@@ -119,8 +120,8 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
       </main>
       <Menu tab={tab} go={go} home={h} booking={!!data.features?.booking_enabled} tutupi={tutupi} keluar={keluar} teksKeluar={api.coba && !api.tinjau ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'} />
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
-      {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
-        : <HitungSet latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
+      {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onMulai={() => onMulai(timer)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
+        : <HitungSet latihan={timer} media={media} onMulai={() => onMulai(timer)} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
       {skala && <SkalaAir key={skala.untuk} {...skala} onSelesai={usaiSkala} />}
       {waspada && <div className="alas" onClick={() => setWaspada('')}><div className="lapis" role="alertdialog" aria-modal="true" aria-label={`${SKALA[waspada].nama} tinggi`} onClick={(e) => e.stopPropagation()}><b>Hentikan latihan dulu dan kabari {h.therapist ? shortName(h.therapist) : 'terapis'}</b>{waspada === 'sesak' && <p>Kalau sesaknya makin berat, segera ke IGD.</p>}<button type="button" className="tombol" onClick={() => { setWaspada(''); go('chat'); }}>Chat {panggil(h.therapist)}</button><button type="button" className="tipis" onClick={() => setWaspada('')}>Nanti</button></div></div>}
       {kabar && <div className="kabar" role="status">{kabar}</div>}
@@ -176,6 +177,8 @@ const AirPage = ({ coba: uji = false, tinjau = null, bilah = null }) => {
     try { await portalApi.logout(session); } catch { /* tetap keluar di perangkat ini */ }
     clearSession(token); setSession(null); setKet('Anda sudah keluar dari perangkat ini.'); setFase('masuk');
   };
+  // hanya portal asli pasien Kaffah; mode coba dan review owner tidak dicatat
+  const catat = useCatatAktivitas({ aktif: !coba && fase === 'app' && klinikKaffah(branding), token, session }), mulai = useCallback((e) => { catat('mulai', { latihan: e.exercise_id }); }, [catat]);
   const onSiap = useCallback(() => setSiap(true), []), onUsai = useCallback(() => setTirai(false), []);
   const { cara, baruDitunda, tunda } = pasangan, tutupAjakan = useCallback(() => { tunda(); setAjak(false); }, [tunda]);
   // Ajakan pasang muncul sendiri begitu beranda terbuka, sekali per 14 hari; batal bila pasien keburu mengetuk sesuatu.
@@ -191,7 +194,7 @@ const AirPage = ({ coba: uji = false, tinjau = null, bilah = null }) => {
       <Helmet><title>{!coba && branding?.clinic_name ? `${branding.clinic_name} · Clinara` : 'Portal pasien'}</title><meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#ffffff" /></Helmet>
       {bilah}
       {fase === 'muat' && <LayarMuat />}
-      {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} onSiap={onSiap} />}
+      {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} onSiap={onSiap} onMulai={mulai} />}
       {fase === 'app' && ajak && <LembarPasang pasangan={pasangan} branding={branding} ikon={ikonPortal(token, branding)} onTutup={tutupAjakan} />}
       {fase === 'pilih' && <PilihTautan />}
       {(fase === 'masuk' || tirai) && <Masuk branding={branding} notice={ket} masuk={masuk} siap={siap} onUsai={onUsai} alasan={ALASAN} />}

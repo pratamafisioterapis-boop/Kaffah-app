@@ -358,6 +358,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Fungsi `tinjau_*` hanya untuk service_role, satu-satunya pintunya Edge Function `portal-tinjau`. Pesan grup tanpa diagnosa, angka, tanggal lahir, atau tautan portal pasien.
 - Uji: `node scripts/test-tinjau-portal.mjs`.
 
+## Laporan aktivitas portal pasien ke Telegram
+
+- Buka portal, latihan, pasang aplikasi, pesan, dan keluhan pasien Kaffah dikirim ke grup owner (`/grup_portalpasien`). Alur dan batasnya di `docs/LAPORAN_PORTAL.md`.
+- Pencatatan tidak boleh menahan atau menggagalkan aksi pasien: di browser lewat `useCatatAktivitas`, di database pemicunya menelan kesalahan sendiri.
+- Halaman review owner dan mode coba tidak pernah dicatat sebagai aktivitas pasien. Uji: `node scripts/test-laporan-portal.mjs`.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

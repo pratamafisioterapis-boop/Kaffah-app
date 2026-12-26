@@ -5,7 +5,7 @@ import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { APP_DOMAIN, isOnPublicDomain } from '@/lib/domainRouting';
 
 // Data merek portal tidak memuat id klinik; id ada di alamat logonya.
-const klinikKaffah = (b) => (b?.logo_url || '').includes(KAFFAH_CLINIC_ID) || /^kaffah physiotherapy$/i.test((b?.clinic_name || '').trim());
+export const klinikKaffah = (b) => (b?.logo_url || '').includes(KAFFAH_CLINIC_ID) || /^kaffah physiotherapy$/i.test((b?.clinic_name || '').trim());
 
 export const isStandalone = () => {
   try {

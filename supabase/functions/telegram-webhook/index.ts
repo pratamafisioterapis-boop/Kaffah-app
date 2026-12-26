@@ -70,6 +70,7 @@ const HELP = [
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
   "Grup pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis, balasan terapis): ketik /grup_pesanterapis di grupnya.",
   "Grup persetujuan balasan ulasan Google (Setujui/Buat ulang/Lewati): ketik /grup_ulasan di grupnya.",
+  "Grup aktivitas pasien di portal (buka portal, latihan, pasang aplikasi, pesan, keluhan): ketik /grup_portalpasien di grupnya.",
   "Grup review portal dan PDF pasien: ketik /grup_reviewportal di grupnya, lalu /pasien nama, /perbaikan, atau /tutup.",
   "",
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
@@ -615,9 +616,10 @@ async function handleUpdate(update: any) {
     ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
     threads: { route: "threads_engagement", label: "draf komentar Threads engagement (Setujui/Buat ulang/Lewati)" },
     homecare: { route: "homecare", label: "permintaan home care (Setuju/Tidak setuju, pilih terapis dan jam)" },
+    portalpasien: { route: "portal_aktivitas", label: "aktivitas pasien di portal: pesan dan keluhan langsung, buka portal dan latihan dalam satu kartu per pasien per hari" },
     reviewportal: { route: "tinjau_portal", label: "SOAP yang siap dicek, dengan tombol portal dan PDF pasien. Cari pasien: /pasien nama. Daftar perbaikan: /perbaikan" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare|reviewportal)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare|reviewportal|portalpasien)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>
