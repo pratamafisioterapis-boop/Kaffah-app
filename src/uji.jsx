@@ -1,5 +1,6 @@
 // Hanya cabang uji, tidak untuk main. Data karangan.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Home } from 'lucide-react';
@@ -53,4 +54,16 @@ const Uji = () => {
     </TherapistShell>
   );
 };
-ReactDOM.createRoot(document.getElementById('root')).render(<BrowserRouter><AuthProvider><ThemeProvider><Gaya /><Uji /><Toaster /></ThemeProvider></AuthProvider></BrowserRouter>);
+
+// Lebar HP: isi dirender ke dalam iframe selebar itu, jadi vw dan media query ikut lebarnya.
+const Bingkai = ({ lebar, children }) => {
+  const [el, setEl] = useState(null); const [badan, setBadan] = useState(null);
+  useEffect(() => {
+    if (!el) return undefined; const d = el.contentDocument;
+    const salin = () => { d.head.innerHTML = ''; document.querySelectorAll('style, link[rel=stylesheet]').forEach((n) => d.head.append(d.importNode(n, true))); Object.assign(d.documentElement.dataset, document.documentElement.dataset); };
+    salin(); const t = setTimeout(salin, 1500); const r = d.createElement('div'); r.id = 'root'; d.body.append(r); setBadan(r); return () => clearTimeout(t);
+  }, [el]);
+  return <><iframe ref={setEl} title="HP" style={{ width: lebar, height: 640, border: '1px solid red' }} />{badan && createPortal(children, badan)}</>;
+};
+const lebar = Number(new URLSearchParams(window.location.search).get('lebar'));
+ReactDOM.createRoot(document.getElementById('root')).render(<BrowserRouter><AuthProvider><ThemeProvider><Gaya />{lebar ? <Bingkai lebar={lebar}><Uji /></Bingkai> : <Uji />}<Toaster /></ThemeProvider></AuthProvider></BrowserRouter>);
