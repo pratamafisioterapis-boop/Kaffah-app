@@ -1,4 +1,4 @@
-import { bacaDosis } from './dosis.js';
+import { bacaBeban, bacaDosis } from './dosis.js';
 import { sameFreq } from './exerciseFreq.js';
 
 // Cek resep sebelum SOAP disimpan: latihan yang baru, atau yang dosis, tipe, atau jadwalnya berubah dari program sebelumnya.
@@ -19,7 +19,9 @@ const dosisDari = (pd, id, lib) => (pd?.exDose?.[id] || '').trim() || lib?.[id]?
 /** Naik, turun, atau hanya berubah dibanding sesi lalu; null bila sama. */
 export const arahDosis = (kini, lama) => {
   if ((kini || '').trim() === (lama || '').trim()) return null;
-  const a = bacaDosis(kini), b = bacaDosis(lama);
+  const a = bacaDosis(kini), b = bacaDosis(lama), beban = bacaBeban(kini).trim(), dulu = bacaBeban(lama).trim();
+  // Beban baru berarti naik walaupun ulangannya dikurangi; ganti beban tidak ditebak arahnya.
+  if (beban !== dulu) return dulu ? 'ubah' : 'naik';
   if (!a || !b || a.map((x) => x.jenis).join() !== b.map((x) => x.jenis).join()) return 'ubah';
   const beda = a.map((x, i) => x.nilai - b[i].nilai), naik = beda.some((n) => n > 0), turun = beda.some((n) => n < 0);
   return naik === turun ? 'ubah' : naik ? 'naik' : 'turun';

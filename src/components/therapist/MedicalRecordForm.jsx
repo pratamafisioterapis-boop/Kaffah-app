@@ -42,6 +42,7 @@ import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
 import { kurangPlan, planSalinan, rapikanPlan } from '@/lib/planSoap';
 import { bacaRedFlag } from '@/lib/redFlag';
+import { bolehNaik } from '@/lib/kenaikan';
 import { rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
 import { sisiBagian, sisiTitik, tanyaSisi } from '@/lib/sisiKeluhan';
 import KartuAktivitas from '@/components/therapist/KartuAktivitas';
@@ -1384,7 +1385,7 @@ if (isCreate) {
     if (ringkas && vitalsLine) setFormData((prev) => ({ ...prev, objective: pasangVital(prev.objective, vitalsLine) }));
   }, [ringkas, vitalsLine]);
   // Nama dan fase latihan, untuk menyusun ulang teks Plan saat satu tindakan dilewati.
-  const [katalogPlan, setKatalogPlan] = useState({ lib: {}, phases: [], siap: false });
+  const [katalogPlan, setKatalogPlan] = useState({ lib: {}, phases: [], naik: false, siap: false });
   const idLatihan = ringkas ? [...new Set([...exerciseIdsOf(planDasar), ...exerciseIdsOf(formData.plan_data)])].sort().join(',') : '';
   const labelPlan = ringkas ? labelsCari.join('|') : '';
   useEffect(() => {
@@ -1395,7 +1396,8 @@ if (isCreate) {
       const [a, b] = await Promise.all([getPlanForDiagnoses(labelPlan.split('|').filter(Boolean)), getPlanExercisesByIds(ids)]);
       if (!alive) return;
       const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
-      setKatalogPlan({ lib, phases: mergePlanPhases(labelPlan.split('|').filter(Boolean), a.data?.byDiagnosis || {}).phases, siap: ids.every((x) => lib[x]) });
+      const labels = labelPlan.split('|').filter(Boolean), rencana = a.data?.byDiagnosis || {};
+      setKatalogPlan({ lib, phases: mergePlanPhases(labels, rencana).phases, naik: bolehNaik(labels, labels.map((l) => rencana[String(l).trim().toLowerCase()]?.plan)), siap: ids.every((x) => lib[x]) });
     })().catch(() => {});
     return () => { alive = false; };
   }, [ringkas, idLatihan, labelPlan]);
@@ -1800,6 +1802,8 @@ if (isCreate) {
                 planData={formData.plan_data}
                 planDasar={planDasar}
                 planLama={riwayatPlan}
+                bolehNaik={katalogPlan.naik}
+                redFlag={[formData.subjective, latestRecord?.subjective].some((s) => bacaRedFlag(s) === 'ada')}
                 lib={katalogPlan.lib}
                 planSiap={katalogPlan.siap}
                 onPlan={ubahPlan}

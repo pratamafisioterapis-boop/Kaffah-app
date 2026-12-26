@@ -23,6 +23,7 @@ import { GERAK_WAJAH } from '@/lib/ukuranUtama';
 import HasilLab from '@/components/therapist/HasilLab';
 import BarisResep from '@/components/therapist/BarisResep';
 import { arahDosis } from '@/lib/cekResep';
+import { izinNaik } from '@/lib/kenaikan';
 import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
@@ -213,12 +214,13 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) 
  * SOAP sesi lanjutan (diagnosa sama): terapis hanya mengisi yang berubah. S dan O disusun dari isian ini;
  * yang tidak diperiksa tidak ditulis. Semua jawaban hari ini dibaca kembali dari teks Objective, jadi draf
  * dan suntingan di SOAP lengkap tetap sejalan.
+ * bolehNaik dan redFlag: menentukan pilihan naik per latihan (kenaikan.js).
  * lalu: keadaanLalu() dari SOAP satu rangkaian. isi: jawaban yang tidak ada di Objective (ISI_KOSONG).
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
   labels = [], ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planLama = [], planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
+  plan, planDasar, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
@@ -263,6 +265,7 @@ const SesiLanjutan = ({
     setTandaiDurasi(true);
     toast({ variant: 'destructive', title: `Durasi ${kosong.join(', ')} masih kosong` });
   };
+  const izin = izinNaik({ nyeri, lalu: nyeriLalu, boleh: bolehNaik, redFlag });
   const target = Array.isArray(planData?.goals) ? planData.goals : [];
   const adaLatihan = tindakan.some((t) => t.key === 'exercises');
   const latihanAktif = tindakan.some((t) => t.key === 'exercises' && t.aktif);
@@ -371,7 +374,7 @@ const SesiLanjutan = ({
         {editorPlan || (<>
         <div className="space-y-1.5">
           {tindakan.map((t) => (t.key === 'exercises' && planDasar?.exercises?.[t.id] ? (
-            <BarisResep key={t.id} t={t} dasar={planDasar} kini={planData} lama={planLama} lib={lib} onPlan={onPlan} disabled={disabled || !planSiap} />
+            <BarisResep key={t.id} t={t} dasar={planDasar} kini={planData} lama={planLama} izin={izin} lib={lib} onPlan={onPlan} disabled={disabled || !planSiap} />
           ) : (
             <button key={`${t.key}:${t.id}`} type="button" disabled={disabled || !planSiap} aria-pressed={t.aktif} onClick={() => onPlan(ubahTindakan(planDasar, planData, t))}
               className={cn('flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm font-medium', t.aktif ? 'border-app-accent/40 bg-app-soft text-slate-900' : 'border-slate-300 bg-white text-slate-600')}>

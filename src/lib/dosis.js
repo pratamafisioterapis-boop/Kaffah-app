@@ -13,9 +13,15 @@ const BUKAN_DOSIS = [
 ];
 const SATUAN = [['set', /^\s*(?:sets?|seri)\b/i], ['detik', /^\s*(?:detik|dtk)\b/i], ['menit', /^\s*(?:menit|mnt)\b/i], ['ulang', /^\s*(?:kali|repetisi|reps?|napas|langkah|siklus)\b/i]];
 
+// Beban ditulis di ujung dosis: "3 x 10, beban 1 kg". Isinya bebas, jadi tidak ikut dibaca sebagai angka dosis.
+const BEBAN = /, beban (.*)$/i;
+export const bacaBeban = (teks) => BEBAN.exec(String(teks || ''))?.[1] || '';
+export const tanpaBeban = (teks) => String(teks || '').replace(BEBAN, '');
+export const tulisBeban = (teks, beban) => { const b = String(beban || '').trimStart(); return b ? `${tanpaBeban(teks)}, beban ${b}` : tanpaBeban(teks); };
+
 /** [{ jenis, nilai, awal, akhir }] tiap angka dosis di teksnya, atau null. */
 const urai = (teks) => {
-  const asli = String(teks || '');
+  const asli = tanpaBeban(teks);
   const t = BUKAN_DOSIS.reduce((s, re) => s.replace(re, (m) => '.'.repeat(m.length)), asli);
   const angka = [...t.matchAll(/\d+/g)].map((m) => ({ nilai: Number(m[0]), awal: m.index, akhir: m.index + m[0].length }));
   if (!angka.length || angka.length > 3) return null;
@@ -56,8 +62,9 @@ export const bacaDosis = (teks) => {
 };
 
 /** Ganti satu angka tanpa mengubah kalimat lainnya. Set ditambahkan di akhir bila belum tertulis, dan dilepas lagi saat kembali 1. */
-export const ubahDosis = (teks, jenis, nilai) => {
-  const asli = String(teks || ''), angka = urai(asli);
+export const ubahDosis = (teks, jenis, nilai) => tulisBeban(ubahAngka(tanpaBeban(teks), jenis, nilai), bacaBeban(teks));
+const ubahAngka = (asli, jenis, nilai) => {
+  const angka = urai(asli);
   if (!angka) return asli;
   const n = Math.min(MAKS[jenis], Math.max(1, Math.round(nilai)));
   const a = angka.find((x) => x.jenis === jenis);
