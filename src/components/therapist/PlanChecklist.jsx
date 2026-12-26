@@ -12,6 +12,7 @@ import { DEFAULT_FREQ, denganJadwal, freqLabel } from '@/lib/exerciseFreq';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
+import AturDosis from '@/components/therapist/AturDosis';
 import PilihLatihan from '@/components/therapist/PilihLatihan';
 import { faseAwal, ototAwal, wilayahAwal } from '@/lib/pilihLatihan';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
@@ -674,6 +675,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                     <label className="block text-sm font-medium">Dosis
                       <input type="text" value={data.exDose[id] || ''} onChange={(e) => setExDose(id, e.target.value)} placeholder={ex.d || 'Mis. 3 x 10'} aria-label={`Dosis ${ex.n}`} className="sd-input mt-1 font-normal" />
                     </label>
+                    <AturDosis dosis={(data.exDose[id] || '').trim() ? data.exDose[id] : ex.d} onUbah={(t) => setExDose(id, t)} />
                     {simpleMode && !(data.exDose[id] || '').trim() ? <QuickDose onPick={(t) => setExDose(id, t)} /> : null}
                     <TypePicker name={ex.n} value={typeOf(id)} onChange={(t) => setExType(id, t)} />
                     <div className="sd-plan-grid">

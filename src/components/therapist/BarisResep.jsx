@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { arahDosis, BATAS_SAMA, bacaDosis, sesiSama } from '@/lib/cekResep';
+import { arahDosis, BATAS_SAMA, sesiSama } from '@/lib/cekResep';
+import { bacaDosis } from '@/lib/dosis';
 import { ubahTindakan } from '@/lib/sesiLanjutan';
 import { freqLabel } from '@/lib/exerciseFreq';
 import AturDosis from '@/components/therapist/AturDosis';

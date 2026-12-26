@@ -2202,9 +2202,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PlanChecklist.jsx": {
-    "mtime": 1798248597.7633297,
-    "seen": 1798248624.6301262,
-    "ast_hash": "d803898ab144f65c7859b39ca7197be5",
+    "mtime": 1798249552.291114,
+    "seen": 1798249658.8303444,
+    "ast_hash": "f40714b686383dfe0b6c613fdd8bcb26",
     "semantic_hash": ""
   },
   "src/components/therapist/PortalInboxCard.jsx": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798248541.0814352,
-    "seen": 1798248624.6485426,
-    "ast_hash": "96acd6df89b5a3d9df331965901636a8",
+    "mtime": 1798249625.4239435,
+    "seen": 1798249658.861948,
+    "ast_hash": "5c04e9c91b634689f68c5557c07abe9a",
     "semantic_hash": ""
   },
   "INVESTIGATION_REPORT_RM00995.md": {
@@ -7980,9 +7980,9 @@
     "semantic_hash": ""
   },
   "src/lib/exerciseTimer.js": {
-    "mtime": 1798191209.4923327,
-    "seen": 1798235596.2704003,
-    "ast_hash": "46b193c80c1af9373fee33eccdb467f3",
+    "mtime": 1798249552.2914712,
+    "seen": 1798249658.8427851,
+    "ast_hash": "1a269feb8653e24d430af11208c6807b",
     "semantic_hash": ""
   },
   "src/lib/familyData.js": {
@@ -13002,9 +13002,9 @@
     "semantic_hash": ""
   },
   "scripts/test-cek-resep.mjs": {
-    "mtime": 1798247587.1683493,
-    "seen": 1798247851.6438417,
-    "ast_hash": "e39dbe05d73de3c2e738f9f3bff927fd",
+    "mtime": 1798249552.290277,
+    "seen": 1798249658.8171995,
+    "ast_hash": "f30abcec388388920d2aa3213a1d5723",
     "semantic_hash": ""
   },
   "scripts/test-detail-recap.mjs": {
@@ -13074,15 +13074,15 @@
     "semantic_hash": ""
   },
   "src/components/therapist/AturDosis.jsx": {
-    "mtime": 1798247587.1519618,
-    "seen": 1798247851.6526594,
-    "ast_hash": "01570320c22584743c224a26f7271efc",
+    "mtime": 1798249552.2906623,
+    "seen": 1798249658.8289015,
+    "ast_hash": "764f1289ccc0a48eb63b799e048fc425",
     "semantic_hash": ""
   },
   "src/components/therapist/BarisResep.jsx": {
-    "mtime": 1798247587.1825662,
-    "seen": 1798247851.6527326,
-    "ast_hash": "b7a959e6bf2c94ed4bb4f677c7135c45",
+    "mtime": 1798249552.2904935,
+    "seen": 1798249658.8290133,
+    "ast_hash": "998b24867a4695e4f6bd58c5d9c04a61",
     "semantic_hash": ""
   },
   "src/components/therapist/CekResep.jsx": {
@@ -13152,9 +13152,9 @@
     "semantic_hash": ""
   },
   "src/lib/cekResep.js": {
-    "mtime": 1798247587.1519618,
-    "seen": 1798247851.6573455,
-    "ast_hash": "af0c7ca46daaf3ad0258c4c73a6a8995",
+    "mtime": 1798249552.2899227,
+    "seen": 1798249658.8417313,
+    "ast_hash": "f9029fec499a9fe773864413224ffd19",
     "semantic_hash": ""
   },
   "src/lib/detailRecap.js": {
@@ -13323,6 +13323,18 @@
     "mtime": 1798248597.762452,
     "seen": 1798248624.6371663,
     "ast_hash": "40d0d5d6643b5544b5c089182b0f8274",
+    "semantic_hash": ""
+  },
+  "scripts/test-dosis.mjs": {
+    "mtime": 1798249552.297304,
+    "seen": 1798249658.8172798,
+    "ast_hash": "02e6675ae5c5f30c71d607f0a9f65461",
+    "semantic_hash": ""
+  },
+  "src/lib/dosis.js": {
+    "mtime": 1798249492.061386,
+    "seen": 1798249658.8425288,
+    "ast_hash": "fda9dc0c5b9772047e32a29a9e35a0a2",
     "semantic_hash": ""
   },
   "package-lock.json": {

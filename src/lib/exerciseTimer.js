@@ -1,6 +1,8 @@
 // Mengubah teks dosis terapis ("3×10", "10×tahan 5 dtk", "3×30 dtk", "10 mnt") menjadi pengaturan timer
 // bergaya Tabata, lalu menyusun urutan tahapnya. Murni fungsi, mudah diuji.
 
+import { bacaDosis } from './dosis.js';
+
 export const DEFAULT_CFG = { prepare: 5, work: 30, rest: 15, cycles: 3, sets: 1, setRest: 30, cooldown: 0, reps: 0 };
 const SEC_PER_REP = 3;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -48,6 +50,13 @@ export const parseReps = (text) => {
 export const parseDose = (text) => {
   const t = String(text || '').toLowerCase().replace(/\b(kali|repetisi|rep|set)\b/g, ' ').replace(/[x×*]/g, '×').replace(/\s+/g, ' ').trim();
   let m;
+  // Set, ulangan, dan lama tahan menurut satuannya, apa pun urutan tulisannya ("10 kali x tahan 5 detik, 3 set", "45 detik x 3").
+  const isi = Object.fromEntries((bacaDosis(text) || []).map((a) => [a.jenis, a.nilai]));
+  if (isi.detik && isi.ulang) return { ...DEFAULT_CFG, sets: clamp(isi.set, 1, 20), cycles: clamp(isi.ulang, 1, 99), work: clamp(isi.detik, 1, 600), rest: 3 };
+  if (!/×\s*(tahan\s*)?\d+\s*(dtk|detik|s|mnt|menit|min)\b/.test(t)) {
+    if (isi.detik) return { ...DEFAULT_CFG, cycles: isi.set || 1, work: clamp(isi.detik, 1, 600), rest: clamp(Math.round(isi.detik / 2), 10, 60) };
+    if (isi.menit && isi.set) return { ...DEFAULT_CFG, cycles: isi.set, work: clamp(isi.menit, 1, 90) * 60, rest: 60 };
+  }
   // "2 set x 5 repetisi 15 detik", "3 x 10 x tahan 5 detik": set, ulangan, lama tahan.
   if ((m = t.match(/(\d+)(?:\s*×\s*|\s+)(\d+)(?:\s*×\s*|\s+)(?:tahan\s*)?(\d+)\s*(?:dtk|detik|s)\b/))) {
     return { ...DEFAULT_CFG, sets: clamp(+m[1], 1, 20), cycles: clamp(+m[2], 1, 99), work: clamp(+m[3], 1, 600), rest: 3 };
