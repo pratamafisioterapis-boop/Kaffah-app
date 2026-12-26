@@ -299,7 +299,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 ## Syarat naik fase setelah operasi
 
 - `src/lib/buktiFase.js`, kartu `KartuFase.jsx` di Objective. Syarat Fase 1 ke 2 dan Fase 2 ke 3 hanya untuk ACL + jahit meniskus, ganti sendi lutut, dan ganti sendi panggul, Fase 3 ke 4 hanya untuk ACL + jahit meniskus, disetujui pemilik; jangan mengubah atau menambah operasi dan fase lain tanpa persetujuannya. Tabelnya di `docs/POSTOP_MONITOR.md`.
-- Hanya temuan hari ini yang dihitung. Belum diperiksa tidak pernah dianggap lulus; MMT tidak menggantikan dinamometer. Red flag di Subjective berarti tahan dan hubungi dokter. Waktu hanya batas paling cepat, tidak pernah menaikkan fase.
+- Hanya temuan hari ini yang dihitung. Belum diperiksa tidak pernah dianggap lulus; MMT tidak menggantikan dinamometer; tanpa dinamometer dipakai leg extension dengan batas 90%, bukan 80%. Red flag di Subjective berarti tahan dan hubungi dokter. Waktu hanya batas paling cepat, tidak pernah menaikkan fase.
 - Aplikasi mengusulkan, terapis menetapkan; berbeda dari usulan diminta alasan. Hanya mengingatkan, tidak menahan simpan.
 - Ekstensi, fleksi, nyeri, dan kekuatan quadriceps dibaca dari Pengukuran, jangan dibuat isian kedua. Mini squat satu kaki dan jenis robekan meniskus baru ditanyakan sejak minggu 12, squat 60° dan lompat sejak minggu 22 (`tunda`). Blok "Syarat fase:" tidak ikut tersalin ke sesi berikutnya dan tidak tampil di PDF pasien (`tanpaBukti`).
 - Keputusan ditulis satu baris `**Fase rehabilitasi:**` di Assessment lewat `tulisFase`; fitur yang menimpa Assessment memakai `denganFase`. `postop_episodes.phase_key` hanya berubah dari SOAP terbaru.

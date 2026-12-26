@@ -2268,7 +2268,7 @@ if (isCreate) {
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       cekBatas
-                      wajib={kodeUkurFase(kodeOperasi, faseKini)}
+                      wajib={kodeUkurFase(kodeOperasi, faseKini, mingguOperasi)}
                       onDefs={(defs) => setPostopMeasure((prev) => ({ ...prev, defs }))}
                       kartuLain={lingkarForm && !lingkarDuaSisi ? KODE_POSTOP : null}
                       sudahDiKartu={(kode) => KODE_POSTOP[kode] in bacaLingkar(formData.objective).nilai}
