@@ -12,7 +12,7 @@ export const isPostopLabel = (label) => POSTOP_LABEL_RE.test(String(label || '')
 const REGION_RULES = [
   ['knee', /acl|pcl|menisc|menisk|knee|lutut|tka|patell/i],
   ['hip', /hip|panggul|femur|pelvis|tha\b|paha|bokong/i],
-  ['shoulder', /shoulder|bahu|rotator|humerus|klavikula|skapula|lengan atas/i],
+  ['shoulder', /shoulder|bahu|rotator|bankart|humerus|klavikula|skapula|lengan atas/i],
   ['ankle_foot', /atfl|ankle|achilles|akhiles|foot|kaki|tibia|fibula|kalkaneus|tumit|tungkai bawah/i],
   ['spine', /lumbar|spine|disk|disc|vertebra|laminect|punggung|tulang ekor/i],
   ['elbow_hand', /elbow|siku|ulna|radius|wrist|hand|tangan|karpal|tendon|lengan bawah/i],

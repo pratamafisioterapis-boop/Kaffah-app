@@ -22,12 +22,13 @@ import { KAFFAH_CLINIC_ID } from '@/lib/subjectiveTemplate';
 import { clinicYmd } from '@/lib/clinicTime';
 import SearchableSelect from '@/components/ui/searchable-select';
 import PilihBagian from '@/components/therapist/PilihBagian';
+import PilihOperasi from '@/components/therapist/PilihOperasi';
 import { bagianBeda, bagianDari, bagianKurang, denganSisiOperasi, infoBagian, istilahDari, kunciDiagnosa, labelDenganBagian, labelPencarian, pasangIstilah, regionDisimpan, SISI, templateDenganBagian } from '@/lib/bagianDiagnosa';
 import PostopSinceBanner from '@/components/therapist/PostopSinceBanner';
 import PostopEpisodeCard from '@/components/therapist/PostopEpisodeCard';
 import PostopObjectiveBuilder from '@/components/therapist/PostopObjectiveBuilder';
 import { isPostopLabel, guessRegion, applyMeasureBlock, stripMeasureBlock, entriesToRows } from '@/lib/postopSoap';
-import { createEpisodeFromSoap, saveSoapMeasurements } from '@/lib/postopSoapApi';
+import { createEpisodeFromSoap, perbaruiNamaKasus, saveSoapMeasurements } from '@/lib/postopSoapApi';
 import SubjectiveTemplateBuilder from '@/components/therapist/SubjectiveTemplateBuilder';
 import ObjectiveProgressUpdate from '@/components/therapist/ObjectiveProgressUpdate';
 import PlanChecklist from '@/components/therapist/PlanChecklist';
@@ -90,7 +91,7 @@ import { fetchNprsRequiredDiagnosisIds, checkNprs } from '@/lib/nprsRule';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useAssessmentMode } from '@/hooks/useAssessmentMode';
 import { suggestGoals } from '@/lib/goalSuggestions';
-import { weeksSince } from '@/lib/postop';
+import { namaKasusBaru, operasiTerpilih, pilihanOperasi, weeksSince } from '@/lib/postop';
 import { id } from 'date-fns/locale';
 
 // daily_recaps.diagnosis bisa berupa array, string JSON, atau string tunggal.
@@ -518,6 +519,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const labelsBagian = useMemo(() => diagnosisLabels.map((l) => labelDenganBagian(l, region, { klinis: true })), [diagnosisLabels, region]);
   const labelsCari = useMemo(() => (labelsUmum.length ? labelPencarian(diagnosisLabels, region) : diagnosisLabels), [labelsUmum, diagnosisLabels, region]);
   const umumKurang = labelsUmum.find((l) => bagianKurang(region, l) && !(sfLocked && dxAwal.some((d) => diagnosisOptions.find((o) => o.id === d)?.label === l)));
+  const operasiUmum = [...new Set(diagnosisLabels.filter(pilihanOperasi))];
   const idBagian = (label) => `soap-bagian-${kunciDiagnosa(label).replace(/\W+/g, '-')}`;
   // Diagnosa pasca operasi mengganti template: data operasi sekali isi + Objective berupa daftar pengukuran.
   const postopSelected = diagnosisLabels.some(isPostopLabel);
@@ -777,6 +779,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         });
         if (epErr) throw epErr;
         episode = created;
+      } else {
+        const nama = diagnosisLabels.reduce((n, l) => namaKasusBaru({ ...episode, procedure_name: n }, l, labelDenganBagian(l, region)) || n, episode.procedure_name);
+        if (nama !== episode.procedure_name) {
+          const { error: namaErr } = await perbaruiNamaKasus(episode, nama);
+          if (namaErr) throw namaErr;
+        }
       }
       const { error: mErr } = await saveSoapMeasurements({
         clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
@@ -1956,7 +1964,7 @@ if (isCreate) {
                     : 'Maksimal 2 diagnosa, menentukan tagihan.')
                   : 'Tertaut otomatis ke Daily Recap.'}
               </p>
-              {diagnosisLabels.filter((l) => istilahDari(region, l)).map((l) => (
+              {diagnosisLabels.filter((l) => istilahDari(region, l) && operasiTerpilih(l, istilahDari(region, l)) !== istilahDari(region, l)).map((l) => (
                 <div key={l} className="mt-2 flex items-center justify-between gap-2 rounded-[10px] bg-app-soft pl-3 text-sm text-app-ink">
                   <span className="py-2">Tercatat di SOAP: {l} <strong>({istilahDari(region, l)})</strong></span>
                   <button
@@ -1980,6 +1988,18 @@ if (isCreate) {
                 value={bagianDari(region, l)}
                 beda={i === labelsUmum.length - 1 ? bagianBeda(`${formData.subjective}\n${formData.objective}`, region, labelsUmum) : []}
                 onChange={(v) => setFormData((prev) => ({ ...prev, diagnosis_region: { ...prev.diagnosis_region, [kunciDiagnosa(l)]: v } }))}
+              />
+            ))}
+
+            {operasiUmum.map((l) => (
+              <PilihOperasi
+                key={l}
+                judul={operasiUmum.length > 1 ? `Operasi yang dilakukan (${l})` : 'Operasi yang dilakukan'}
+                pilihan={pilihanOperasi(l)}
+                value={operasiTerpilih(l, istilahDari(region, l))}
+                disabled={sfLocked}
+                onChange={(v) => setFormData((prev) => ({ ...prev, diagnosis_region: pasangIstilah(prev.diagnosis_region, l, v) }))}
+                className={isPWA ? 'px-4 py-4' : 'px-6 py-5'}
               />
             ))}
 

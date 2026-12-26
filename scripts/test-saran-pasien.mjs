@@ -22,7 +22,7 @@ const DARURAT = {
   r16: ['otot sangat kencang'], r17: ['sesak', 'nyeri dada', 'kaki makin lemah'], r18: ['demam'], r19: ['pucat', 'demam', 'berubah bentuk'], r20: ['buang air', 'cepat memburuk'], r21: ['buang air', 'selangkangan', 'kaki makin lemah'],
   r22: ['pingsan', 'bengkak cepat', 'sendi lepas'], r23: ['buang air', 'kaki makin lemah', 'demam', 'menapak'], r24: ['demam', 'berubah bentuk'], r25: ['pelo', 'tiba-tiba lemah', 'sakit kepala hebat', 'mata sangat merah', 'penglihatan'],
   r26: ['sesak', 'kejang', 'pelo', 'mencong', 'tiba-tiba lemah', 'sakit kepala hebat', 'demam', 'jatuh'], r27: ['pandangan ganda', 'pelo', 'tiba-tiba lemah', 'sakit kepala hebat', 'pingsan', 'nyeri dada'],
-  r28: ['perdarahan', 'demam', 'cairan berbau', 'betis', 'sesak', 'tidak bisa kencing', 'kencing berdarah'], r29: ['rahang', 'demam', 'terbentur'],
+  r28: ['perdarahan', 'demam', 'cairan berbau', 'betis', 'sesak', 'tidak bisa kencing', 'kencing berdarah'], r29: ['rahang', 'demam', 'terbentur'], r30: ['cepat memburuk', 'pucat'],
 };
 const cek = (ids) => {
   const g = saranPasien(daftar(LAT('peregangan'), UMUM), ids.map((id) => ({ advice: '', red: MERAH[id] })));
@@ -41,6 +41,11 @@ t('semua kalimat tanda di template dikenali', () => {
   const penutup = new Set([...sql.matchAll(/((?:Informasikan kepada|Segera ke (?:dokter|IGD)|Apabila (?:muncul|pusing))\b[^\n'\\]*?\.)(?=['\n\\$])/g)].map((m) => m[1]));
   assert.ok(penutup.size > 35);
   assert.deepEqual([...new Set([...Object.values(MERAH).flat(), ...penutup])].filter((k) => !tandaDikenal(k)), []);
+});
+t('saraf tangan tidak membawa tanda saraf kaki, tanda dari leher tetap ada', () => {
+  const g = saranPasien(daftar(LAT('median nerve glide'), UMUM), [{ advice: '', red: MERAH.r30 }]);
+  assert.equal(g.darurat, 'Rasa lemah yang cepat memburuk atau jari pucat/kebiruan.');
+  assert.deepEqual(g.kabari, ['Keluhan bertambah atau muncul keluhan baru.', 'Tangan terasa kikuk atau jalan jadi sulit.', 'Kesemutan, baal, atau rasa lemah bertambah.', 'Ada luka yang sulit sembuh.']);
 });
 const BANYAK = daftar(
   'Tetap bergerak ringan, dan tunda latihan berat pada area yang nyeri sampai nyerinya mereda.', 'Ubah posisi dan lakukan peregangan ringan setiap 30–60 menit saat duduk atau berdiri lama.',
