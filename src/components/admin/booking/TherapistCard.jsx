@@ -140,11 +140,7 @@ const TherapistCard = ({
     "relative z-30",
 
     // NORMAL
-    "border-slate-300 hover:border-app-accent-bright hover:text-app-accent hover:bg-app-soft",
-
-    // 🔥 HIGHLIGHT
-    (isFullBooked || isNoSchedule) && 
-    "border-app-accent-bright text-app-accent bg-app-soft shadow-md ring-2 ring-app-accent/25 animate-pulse"
+    "border-slate-300 hover:border-app-accent-bright hover:text-app-accent hover:bg-app-soft"
   )}
   aria-label="Booking manual"
   onClick={() => onManualBooking(therapist)}
