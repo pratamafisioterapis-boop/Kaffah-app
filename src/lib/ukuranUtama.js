@@ -189,19 +189,20 @@ export const ukuranTerkini = (u, sesi, feedback) => {
   return s ? { v: s.nilai, dari: 'terapis', at: s.date } : { v: null, dari: 'terapis', at: null };
 };
 
-/** Angka pemeriksaan yang menemani ukuran utama, dari sesi terbaru yang mencatatnya: [{ label, nilai }]. */
+const bacaSatuPendamping = (ukur, pendamping) => {
+  if (pendamping === 'spo2') { const m = /SpO2\s*:?\s*(\d{2,3})\s*%/i.exec(ukur || ''); return m ? [{ label: 'Saturasi oksigen (SpO2)', nilai: `${m[1]}%`, n: Number(m[1]) }] : []; }
+  const hasil = {}; // server (portal_ukur) hanya mengirim baris di bawah judul kekuatan otot
+  String(ukur || '').split('\n').forEach((b) => {
+    const m = /^\s*(?:[-•]\s*)?(?:MMT\s+)?((?:lengan|tungkai) (?:kanan|kiri))\s*:\s*([0-5])([+-]?)/i.exec(b);
+    if (m) hasil[m[1].toLowerCase()] = { label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), nilai: `${m[2]}${m[3]} dari 5`, n: Number(m[2]) + (m[3] === '+' ? 0.3 : m[3] === '-' ? -0.3 : 0) };
+  });
+  return Object.values(hasil);
+};
+/** Angka pemeriksaan yang menemani ukuran utama, dari sesi terbaru yang mencatatnya: [{ label, nilai, awal, naik }]. awal hanya bila berubah. */
 export const bacaPendamping = (sesi, pendamping) => {
   if (!pendamping) return [];
-  for (const e of [...(sesi || [])].reverse()) {
-    if (pendamping === 'spo2') {
-      const m = /SpO2\s*:?\s*(\d{2,3})\s*%/i.exec(e.ukur || '');
-      if (m) return [{ label: 'Saturasi oksigen (SpO2)', nilai: `${m[1]}%` }];
-    } else {
-      const ada = String(e.ukur || '').split('\n').map((b) => /^\s*(?:[-•]\s*)?(?:MMT\s+)?((?:lengan|tungkai) (?:kanan|kiri))\s*:\s*([0-5][+-]?)/i.exec(b)).filter(Boolean);
-      if (ada.length) return ada.map((m) => ({ label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), nilai: `${m[2]} dari 5` }));
-    }
-  }
-  return [];
+  const ada = (sesi || []).map((e) => bacaSatuPendamping(e.ukur, pendamping)).filter((l) => l.length);
+  return (ada.at(-1) || []).map(({ n, ...x }) => { const a = ada.map((l) => l.find((y) => y.label === x.label)).find(Boolean); return { ...x, awal: a.n === n ? '' : a.nilai, naik: Math.sign(n - a.n) }; });
 };
 
 const langkah = (k) => STATUS_AKTIVITAS.findIndex((x) => x.key === k);
@@ -222,12 +223,16 @@ export const kabarUkuran = (u, deret) => {
   return { judul: naik.length ? `${naik.length} gerakan wajah membaik` : turun.length ? `${turun.length} gerakan wajah menurun` : 'Gerak wajah tetap', isi: naik.length ? naik.map((g) => g.label.toLowerCase()).join(', ') : `Sama ${sesi}`, arah: naik.length ? 1 : turun.length ? -1 : 0 };
 };
 
+/** Tinggi 0-1 satu nilai untuk batang kecil: skala apa adanya, kemampuan dan gerak wajah makin tinggi makin baik. */
+export const tinggiUkuran = (u, n) => (u.jenis === 'skala' ? n / 10 : u.jenis === 'aktivitas' ? (langkah(n.status) + 1) / 4 : GERAK_WAJAH.reduce((x, g) => x + (n[g.key] ?? 0), 0) / 15);
+export const gerakTerlihat = (n) => GERAK_WAJAH.filter((g) => n?.[g.key] > 0).length;
+
 /** Isi laporan pasien ({ kunci, nilai }) dalam satu kalimat: "Sesak 3/10", "Berjalan di rumah: sudah lancar", "Gerak wajah: 4 dari 5 sudah bergerak". */
 export const teksUkuran = (x) => {
   if (x?.nilai == null) return '';
   if (SKALA[x.kunci]) return `${SKALA[x.kunci].nama} ${x.nilai}/10`;
   if (x.kunci === 'aktivitas') return `${x.nilai.teks}: ${labelStatus(x.nilai.status).toLowerCase()}`;
-  return x.kunci === 'wajah' ? `Gerak wajah: ${GERAK_WAJAH.filter((g) => x.nilai[g.key] > 0).length} dari 5 sudah bergerak` : '';
+  return x.kunci === 'wajah' ? `Gerak wajah: ${gerakTerlihat(x.nilai)} dari 5 sudah bergerak` : '';
 };
 
 // ── Isian "Setelah terapi" ──

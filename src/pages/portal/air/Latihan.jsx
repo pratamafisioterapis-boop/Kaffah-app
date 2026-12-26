@@ -55,7 +55,8 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
   );
 };
 
-const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => {
+const Latihan = ({ data, status, media, ukuran = [], buka, onSelesai, onBatalkan, muat }) => {
+  const batas = ukuran.find((u) => ['sesak', 'pusing'].includes(u.kunci))?.kunci;
   const p = data.program, kini = untukHariIni(p), lain = (p || []).filter((e) => !kini.includes(e)), selesai = kini.filter((e) => e.done_today).length;
   const pesan = p?.[0]?.program_note, sampai = p?.[0]?.program_until;
   const baris = (e) => (
@@ -66,7 +67,7 @@ const Latihan = ({ data, status, media, buka, onSelesai, onBatalkan, muat }) => 
   );
   return (
     <div className="gl"><div className="kolom daftar">
-      <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila nyeri lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>
+      <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila ${batas ? `${batas} atau nyeri` : 'nyeri'} lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>
       {!p && status.program !== 'gagal' && [0, 1, 2].map((i) => <span key={i} className="rangka" style={{ height: 96 }} />)}
       {status.program === 'gagal' && <section className="k"><p>Latihan belum bisa dimuat. Periksa internet.</p><button type="button" className="tombol" onClick={() => muat('program')}>Coba lagi</button></section>}
       {p && p.length === 0 && <section className="k"><p>Terapis belum memberi latihan.</p></section>}
