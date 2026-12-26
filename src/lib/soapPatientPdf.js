@@ -7,6 +7,7 @@ import { mergeLists } from '@/lib/educationMerge';
 import { findGlossaryEntry } from '@/lib/soapGlossary';
 import { pilahSaran, susunLaporan } from '@/lib/laporanTerapi/isi';
 import { pisahSkala, pisahWajah, SKALA } from '@/lib/ukuranUtama';
+import { cm, GAMBAR, lawan, pisahLingkar } from '@/lib/lingkarTungkai';
 import { LAMBANG, TULISAN } from '@/lib/laporanTerapi/logo';
 
 // PDF "Laporan Terapi" untuk pasien klinik Kaffah: sampul, kondisi dan hasil pemeriksaan, latihan di rumah, lalu setelah pulang.
@@ -122,8 +123,10 @@ const base64 = async (url, tipe) => {
 export const muatAsetLaporan = () => {
   aset ||= Promise.all([
     base64('/laporan-terapi/sampul.jpg', 'Sampul'),
+    // Gambar tungkai hanya pelengkap tabel ukuran: gagal dimuat, laporannya tetap jadi.
+    Promise.all(['kanan', 'kiri'].map((s) => base64(`/laporan-terapi/tungkai-${s}.jpg`, 'Gambar').then((d) => [s, `data:image/jpeg;base64,${d}`]))).then(Object.fromEntries).catch(() => ({})),
     ...Object.entries(HURUF).map(([k, w]) => base64(`/laporan-terapi/HankenGrotesk-${w}.ttf`, 'Huruf').then((d) => [k, d])),
-  ]).then(([sampul, ...huruf]) => ({ sampul: `data:image/jpeg;base64,${sampul}`, huruf: Object.fromEntries(huruf) }))
+  ]).then(([sampul, tungkai, ...huruf]) => ({ sampul: `data:image/jpeg;base64,${sampul}`, tungkai, huruf: Object.fromEntries(huruf) }))
     .catch((err) => { aset = null; throw err; });
   return aset;
 };
@@ -290,12 +293,12 @@ class Layout {
   }
 
   // Tabel tipis: kepala: [judul], lebar: [mm], baris: [[sel]]; sel = teks atau { t, w, color }.
-  tabel(kepala, lebar, baris) {
-    const x = lebar.map((_, i) => MARGIN + lebar.slice(0, i).reduce((a, b) => a + b, 0));
+  tabel(kepala, lebar, baris, x0 = MARGIN) {
+    const x = lebar.map((_, i) => x0 + lebar.slice(0, i).reduce((a, b) => a + b, 0));
     const judul = () => {
       kepala.forEach((t, i) => this.tulis(t, x[i], this.y, 9, { color: MUTED }));
       this.y += 5.4;
-      this.garis();
+      this.garis(this.y, LINE, 0.2, x0);
     };
     if (kepala.length) judul();
     baris.forEach((sel) => {
@@ -304,7 +307,7 @@ class Layout {
       if (this.ensure(h) && kepala.length) judul();
       kol.forEach((k, i) => k.gambar(x[i], this.y + 1.2));
       this.y += h;
-      this.garis();
+      this.garis(this.y, LINE, 0.2, x0);
     });
     this.y += 6;
   }
@@ -474,6 +477,33 @@ const drawKasus = (doc, L, { nama, il, penjelasan: c, pertama, utama }) => {
   if (pmids.length) L.para(`Rujukan ilmiah (PubMed): ${pmids.join(', ')}`, { size: 8, color: MUTED });
 };
 
+// Lingkar tungkai: gambar kaki dengan garis ukurnya, tabel tiap titik, lalu artinya untuk lutut, paha, dan betis.
+const drawLingkar = (doc, L, k, gambar) => {
+  const lebar = 28, s = lebar / GAMBAR.lebar, tinggiGambar = GAMBAR.tinggi * s, adaAwal = k.titik.some((t) => t.awal), adaSehat = !k.dua && k.titik.some((t) => t.kini.sehat != null);
+  L.ensure(8 + Math.max(gambar ? tinggiGambar + 5 : 0, 7.4 * (k.titik.length + 1)) + 12);
+  L.h2(`Ukuran lingkar kaki ${k.sisi}`);
+  const atas = L.y, x0 = gambar ? MARGIN + lebar + 8 : MARGIN;
+  if (gambar) {
+    doc.addImage(gambar, 'JPEG', MARGIN, atas, lebar, tinggiGambar);
+    k.titik.forEach((t) => {
+      const tepi = GAMBAR.tepi[t.jarak], [a, b] = k.sisi === 'kiri' ? [GAMBAR.lebar - tepi[1], GAMBAR.lebar - tepi[0]] : tepi;
+      L.garis(atas + GAMBAR.y(t.jarak) * s, t.jarak ? SKY : DEEP, t.jarak ? 0.5 : 0.8, MARGIN + a * s, MARGIN + b * s);
+    });
+    ['Gambar: Z-Anatomy,', 'BodyParts3D, CC BY-SA 4.0'].forEach((t, i) => L.tulis(t, MARGIN, atas + tinggiGambar + 1 + i * 2.2, 5, { color: MUTED }));
+  }
+  const kolom = [['Titik ukur', 1.3], ...(adaAwal ? [['Awal', 1]] : []), ['Sekarang', 1], ...(adaSehat ? [[`Kaki ${lawan(k.sisi)}`, 1]] : [])], satuan = (KANAN - x0) / kolom.reduce((n, [, w]) => n + w, 0);
+  L.tabel(kolom.map(([t]) => t), kolom.map(([, w]) => w * satuan), k.titik.map((t) => [
+    t.nama, ...(adaAwal ? [{ t: t.awal ? cm(t.awal.nilai) : '-', color: MUTED }] : []), { t: cm(t.kini.nilai), w: 'tebal' }, ...(adaSehat ? [t.kini.sehat == null ? '-' : cm(t.kini.sehat)] : []),
+  ]), x0);
+  if (gambar) L.y = Math.max(L.y, atas + tinggiGambar + 9);
+  k.zona.forEach((z) => {
+    const isi = L.kolom([{ t: `${z.nama}: ${z.judul}. ${z.kalimat}`, tanda: 'butir' }], CONTENT_W);
+    L.ensure(isi.h);
+    L.y = isi.gambar(MARGIN, L.y);
+  });
+  L.y += 5;
+};
+
 const drawSkala = (doc, L, { kini, awal, kunci = 'nyeri' }, pertama) => {
   const { nama, kata } = SKALA[kunci], ujung = kunci === 'nyeri' ? 'Nyeri terberat' : kata[10];
   const h = 27;
@@ -608,7 +638,7 @@ const drawKontak = (doc, L) => {
  * }
  */
 export const generateSoapPatientPDF = (data) => {
-  const { aset: { sampul, huruf }, patient, visitDate, diagnoses = [], record = {}, riwayat = [], kunjungan = null, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, illustrations = {}, setelah = null, vital = null } = data;
+  const { aset: { sampul, huruf, tungkai }, patient, visitDate, diagnoses = [], record = {}, riwayat = [], kunjungan = null, exercises = {}, exerciseImages = {}, education = {}, caseExplanation = {}, illustrations = {}, setelah = null, vital = null } = data;
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
   Object.entries(huruf).forEach(([gaya, isi]) => {
     doc.addFileToVFS(`Hanken-${gaya}.ttf`, isi);
@@ -663,6 +693,8 @@ export const generateSoapPatientPDF = (data) => {
   L.duaKolom([{ judul: 'Keluhan Anda', isi: teksKeluhan.map((t) => ({ t })) }, kanan]);
   if (isi.membaik.length && isi.target.length) L.duaKolom([{ judul: 'Target terapi', isi: daftar(isi.target, 'tujuan') }]);
 
+  isi.lingkar.forEach((k) => drawLingkar(doc, L, k, tungkai?.[k.sisi]));
+
   if (isi.hasil.length) {
     L.h2('Hasil pemeriksaan', { ruang: 18 });
     const nilai = (t) => ({ t, w: 'tebal' });
@@ -678,7 +710,8 @@ export const generateSoapPatientPDF = (data) => {
     }
   } else {
     // Objective yang diketik bebas: tampilkan apa adanya.
-    const teks = pisahSkala(isi.utama.some((x) => x.u.jenis === 'wajah') ? pisahWajah(record.objective).sisa : record.objective).sisa; // ukuran utama sudah tampil di atas
+    const tanpaLingkar = pisahLingkar(record.objective).sisa;
+    const teks = pisahSkala(isi.utama.some((x) => x.u.jenis === 'wajah') ? pisahWajah(tanpaLingkar).sisa : tanpaLingkar).sisa; // ukuran utama sudah tampil di atas
     const blok = parseClinicalText(teks).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
     if (blok.length) { L.h2('Hasil pemeriksaan'); renderBlocks(L, blok); }
   }

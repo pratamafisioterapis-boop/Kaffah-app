@@ -17,6 +17,7 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 - Tanpa nomor rekam medis.
 - Jangan memakai gradasi, transparansi, atau blend mode di PDF: sebagian penampil PDF menggambarnya merah muda. Latar sampul sudah menjadi satu gambar JPEG.
 - Hanya menampilkan yang tercatat di SOAP. Pemeriksaan yang tidak diulang hari ini tidak ikut, dan hasil tanpa arti yang pasti dibiarkan kosong.
+- Lingkar tungkai kasus lutut punya bagian sendiri (gambar kaki, tabel titik, artinya), hanya bila diukur di kunjungan itu; tidak ikut di tabel hasil. Lihat `docs/LINGKAR_LUTUT.md`.
 - Yang tanpa masalah dirangkum dalam satu kalimat "Hasil lain yang normal". Objective yang seluruhnya diketik bebas ditampilkan apa adanya; kalimat bebas (mis. postur) di antara hasil terukur tidak ikut.
 - Sudut normal (`GERAK_NORMAL`) hanya untuk lengan dan tungkai.
 - Riwayat gagal dimuat: laporan tetap jadi, tanpa menyebut urutan kunjungan.

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Activity, Check, ChevronDown, Minus, Pencil, Plus, Ruler } from 'lucide-react';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
@@ -12,6 +12,7 @@ import KartuDermatom from '@/components/therapist/petaNyeri/KartuDermatom';
 import AnamnesisRecorder from '@/components/therapist/AnamnesisRecorder';
 import VoiceDictationButton from '@/components/therapist/VoiceDictationButton';
 import { adalahLingkar, atrofiBelumDiukur, bacaTemuan, kunciTemuan, masihBermasalah, nilaiPerubahan, ringkasTemuan, tulisAngka, tulisTemuan, TUJUAN } from '@/lib/temuanSoap';
+import { labelLingkar } from '@/lib/lingkarTungkai';
 import { bacaKualitatif, daftarTindakan, HOME, ubahTindakan } from '@/lib/sesiLanjutan';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { BarisDurasi, Wajib } from '@/components/therapist/PlanDaftar';
@@ -20,6 +21,8 @@ import KartuAktivitas from '@/components/therapist/KartuAktivitas';
 import { DIAM, HIJAU, MERAH, TOMBOL, TombolNyeri } from '@/components/therapist/TombolNyeri';
 import KartuUkuran from '@/components/therapist/KartuUkuran';
 import { GERAK_WAJAH } from '@/lib/ukuranUtama';
+import IsianAngka from '@/components/therapist/IsianAngka';
+import LingkarTungkai from '@/components/therapist/LingkarTungkai';
 import HasilLab from '@/components/therapist/HasilLab';
 import BarisResep from '@/components/therapist/BarisResep';
 import { arahDosis } from '@/lib/cekResep';
@@ -54,23 +57,6 @@ const Pilihan = ({ label, daftar, nilai, onPilih, disabled, kolom = 3 }) => (
     ))}
   </div>
 );
-
-const baca = (s) => { const t = String(s).trim().replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
-const IsianAngka = ({ nilai, onUbah, className, min = 0, maks = 250, ...props }) => {
-  const { toast } = useToast();
-  const luar = (n) => n !== null && (n < min || n > maks);
-  const [teks, setTeks] = useState(nilai == null ? '' : tulisAngka(nilai));
-  useEffect(() => { setTeks((t) => (baca(t) === (nilai ?? null) ? t : nilai == null ? '' : tulisAngka(nilai))); }, [nilai]);
-  return (
-    <input type="text" inputMode="decimal" value={teks} {...props}
-      onChange={(e) => { const v = e.target.value; setTeks(v); if (!v.trim() || luar(baca(v))) onUbah(null); else if (baca(v) !== null) onUbah(baca(v)); }}
-      onBlur={() => {
-        if (luar(baca(teks))) toast({ variant: 'destructive', title: `Angka ${teks} di luar batas`, description: `Isi antara ${tulisAngka(min)} dan ${tulisAngka(maks)}.` });
-        setTeks(nilai == null ? '' : tulisAngka(nilai));
-      }}
-      className={cn('h-11 w-full min-w-0 border-0 bg-white text-center text-base font-bold tabular-nums text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400 focus:bg-app-soft/50', className)} />
-  );
-};
 
 const Verdik = ({ v }) => (v ? <span className={cn('text-sm font-semibold', WARNA_ARAH[v.arah])}>{v.teks}</span> : null);
 const YA_TIDAK_NYERI = [{ key: false, label: 'Tidak nyeri', nada: HIJAU }, { key: true, label: 'Nyeri', nada: MERAH }];
@@ -182,10 +168,10 @@ const UkurLingkar = ({ onSimpan, onBatal, disabled, lokasi = '', tujuan = null, 
   );
 };
 
-/** Ukur lingkar di Objective pasien baru atau keluhan baru. Bila template mencatat atrofi, ukurannya langsung ditawarkan. */
-export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) => {
+/** Ukur lingkar di Objective pasien baru atau keluhan baru. Bila template mencatat atrofi, ukurannya langsung ditawarkan. lain: kasus lutut, yang tungkainya diukur di LingkarTungkai. */
+export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null, lain = false }) => {
   const [buka, setBuka] = useState(false);
-  const atrofi = atrofiBelumDiukur(objective);
+  const atrofi = lain ? null : atrofiBelumDiukur(objective);
   if (buka) {
     return (
       <div className="mb-3">
@@ -204,7 +190,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) 
     <div className="mb-3 space-y-1.5">
       {atrofi && <p className="text-sm text-slate-700">Kalau ada atrofi, ukur lingkarnya supaya perubahannya terlihat di sesi berikutnya.</p>}
       <button type="button" disabled={disabled} onClick={() => setBuka(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}>
-        <Ruler className="h-4 w-4" aria-hidden="true" /> Ukur lingkar
+        <Ruler className="h-4 w-4" aria-hidden="true" /> {lain ? 'Ukur lingkar bagian lain' : 'Ukur lingkar'}
       </button>
     </div>
   );
@@ -219,7 +205,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) 
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
-  labels = [], ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
+  labels = [], lingkar = null, ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
@@ -242,8 +228,9 @@ const SesiLanjutan = ({
 
   // Yang ditawarkan duluan: yang masih bermasalah di sesi lalu, paling banyak enam. Sisanya di "Temuan lain".
   const gerakWajah = ukuran.some((u) => u.jenis === 'wajah') ? (t) => GERAK_WAJAH.some((g) => g.re.test(t.label)) : () => false; // sudah ditanya di ukuran utama
-  const baruHariIni = Object.values(kini).filter((t) => !dulu[t.key] && !gerakWajah(t));
-  const urut = lalu.temuan.filter((t) => !gerakWajah(t)).sort((a, b) => (b.jenis === 'angka') - (a.jenis === 'angka'));
+  const sendiri = (t) => gerakWajah(t) || (!!lingkar && labelLingkar(t.label)); // punya kartu sendiri di layar ini
+  const baruHariIni = Object.values(kini).filter((t) => !dulu[t.key] && !sendiri(t));
+  const urut = lalu.temuan.filter((t) => !sendiri(t)).sort((a, b) => (b.jenis === 'angka') - (a.jenis === 'angka'));
   const utamaKunci = new Set(urut.filter(masihBermasalah).slice(0, 6).map((t) => t.key));
   const tampil = urut.filter((t) => semua || utamaKunci.has(t.key) || kini[t.key]);
   const adaGerak = lalu.temuan.some((t) => t.unit === 'derajat' || t.pasangan?.[0] === 'penuh' || t.jenis === 'nyeri');
@@ -356,10 +343,12 @@ const SesiLanjutan = ({
         )}
         {ukur
           ? <UkurLingkar disabled={disabled} sisi={sisiTitik(titik)} onBatal={() => setUkur(false)} onSimpan={(t) => { onObjective((o) => tulisTemuan(o, t.key, t, dulu[t.key])); setUkur(false); }} />
-          : <button type="button" disabled={disabled} onClick={() => setUkur(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}><Ruler className="h-4 w-4" /> Ukur lingkar (bengkak atau atrofi)</button>}
+          : <button type="button" disabled={disabled} onClick={() => setUkur(true)} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}><Ruler className="h-4 w-4" /> {lingkar ? 'Ukur lingkar bagian lain' : 'Ukur lingkar (bengkak atau atrofi)'}</button>}
         <p className="text-sm text-slate-600">Yang tidak diperiksa tidak ditulis di SOAP.</p>
         <div className="[&>div]:mb-0"><KartuDermatom badan={badan} objective={objective} nyeri={titik} lalu={raba} disabled={disabled} onChange={(o) => onObjective(() => o)} /></div>
       </Bagian>
+
+      {lingkar && <Bagian id="lanjutan-lingkar" judul="Lingkar lutut" kanan="Opsional"><LingkarTungkai {...lingkar} objective={objective} onObjective={onObjective} disabled={disabled} /></Bagian>}
 
       <Bagian id="lanjutan-home" judul="Home program">
         <Pilihan label="Home program" disabled={disabled} nilai={isi.home} daftar={HOME.map((h) => ({ key: h.key, label: h.key }))} onPilih={(v) => onIsi({ home: v || '' })} />

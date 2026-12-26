@@ -5,6 +5,8 @@
 //   - Lingkar paha kanan (10 cm di atas patella) : 43 cm, kiri 45 cm, tujuan ukur atrofi (sebelumnya 42 cm)
 // "sebelumnya" selalu dihitung dari catatan sesi lalu; bila tidak ada nilai lama, tidak ditulis.
 
+import { barisLingkar, labelLingkar } from './lingkarTungkai.js';
+
 const ANGKA = '-?\\d+(?:[.,]\\d+)?';
 const SATUAN = 'derajat|°|cm|mm|kg|%|detik|repetisi|kali|m\\/detik|meter|m';
 const angka = (s) => Number(String(s).replace(',', '.'));
@@ -206,7 +208,8 @@ export const nilaiPerubahan = (t, lalu) => {
 
 /** Masih bermasalah di sesi lalu, jadi layak ditawarkan duluan. */
 export const masihBermasalah = (t) => (
-  t.jenis === 'angka' ? !(t.skala5 && t.nilai >= 5) && !(/tonus/i.test(t.label) && t.nilai === 0)
+  labelLingkar(t.label) ? false // punya kartu sendiri (LingkarTungkai.jsx)
+    : t.jenis === 'angka' ? !(t.skala5 && t.nilai >= 5) && !(/tonus/i.test(t.label) && t.nilai === 0)
     : t.nyeri === true || (t.jenis === 'pilih' && t.nilai !== t.pasangan[0])
 );
 
@@ -318,13 +321,13 @@ export const pasangVital = (objective, isi) => {
 };
 
 /**
- * Objective kunjungan lalu yang boleh disalin: tanpa nyeri, baris "Update Kondisi", dan tanda vital hari itu.
- * Ketiganya milik kunjungan lalu; bila ikut tersalin, terbaca sebagai keadaan hari ini.
+ * Objective kunjungan lalu yang boleh disalin: tanpa nyeri, baris "Update Kondisi", lingkar tungkai, dan tanda vital hari itu.
+ * Semuanya milik kunjungan lalu; bila ikut tersalin, terbaca sebagai keadaan hari ini.
  */
 export const objectiveSalinan = (objective) => {
   const baris = String(objective || '').split('\n').filter((b) => {
     const p = b.replace(/^\s*[-•]\s*/, '').replace(/^\*\*/, '').trim();
-    if (/^Update Kondisi:/i.test(p) || /^Vital Signs?\b\s*:?\**\s*:?\s*\S/i.test(p)) return false;
+    if (barisLingkar(b) || /^Update Kondisi:/i.test(p) || /^Vital Signs?\b\s*:?\**\s*:?\s*\S/i.test(p)) return false;
     if (/sedangkan pada diagnosa lainnya/i.test(p)) return true;
     if (LABEL_VITAL.test(p) && /\d/.test(p) && p.length < 160) return false;
     return !(/^(?:skala nyeri|nprs|nrs|sesak|pusing|kesemutan|kedutan|lelah)\b/i.test(p) && /\d{1,2}\)?\s*\/\s*10\b/.test(p));

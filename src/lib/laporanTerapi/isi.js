@@ -4,6 +4,7 @@ import { bacaKeluhan, seriSekarang, susunPemeriksaan } from '../ringkasanPasien.
 import { findGlossaryEntry } from '../soapGlossary.js';
 import { susunSetelah } from '../setelahTerapi.js';
 import { kemajuanAktivitas } from '../aktivitas.js';
+import { cm, susunLingkar } from '../lingkarTungkai.js';
 import { GERAK_WAJAH, nilaiAwal, ringkasUkuran } from '../ukuranUtama.js';
 
 const besar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -49,7 +50,7 @@ const PERUBAHAN = { baik: 'Membaik.', tetap: 'Tetap.', buruk: 'Perlu perhatian.'
 /** Baris hasil pemeriksaan hari ini: [{ label, awal, kini, arti, arah, normal }]; normal = tanpa masalah dan tanpa perubahan. Nilai dari kunjungan lalu yang tidak diperiksa lagi tidak ikut. */
 export const susunHasil = (seri) => {
   if (!seri.length) return [];
-  const angka = susunPemeriksaan(seri).filter((b) => !KATA.has(b.key) && b.tanggal === seri[0].created_at);
+  const angka = susunPemeriksaan(seri).filter((b) => !KATA.has(b.key) && !b.lingkar && b.tanggal === seri[0].created_at);
   const kata = susunPemeriksaan(seri.slice(0, 1)).filter((b) => KATA.has(b.key));
   return [...angka, ...kata].map((b) => {
     const arah = b.arah?.arah || '';
@@ -90,13 +91,16 @@ export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah
   // Ukuran utama selain nyeri. Yang sudah tampil di sini tidak diulang di hasil pemeriksaan dan aktivitas.
   const utama = ringkasUkuran(ini.diagnosis, seri), wajah = utama.some((x) => x.u.jenis === 'wajah'), giat = utama.filter((x) => x.u.jenis === 'aktivitas').map((x) => x.kini.teks);
   const hasil = susunHasil(seri).filter((h) => !(wajah && GERAK_WAJAH.some((g) => g.re.test(h.label))));
+  // Lingkar tungkai punya bagian sendiri, hanya titik yang diukur di kunjungan ini.
+  const lingkar = susunLingkar(seri, { hanyaTerakhir: true });
   const membaik = [
     ...utama.flatMap((x) => x.baris).filter((b) => b.arah === 'baik').map((b) => `${b.label}: dari ${b.awal.toLowerCase()} menjadi ${b.kini.toLowerCase()}`),
     ...(nyeri && nyeri.awal !== null && nyeri.kini < nyeri.awal ? [`Nyeri turun dari ${nyeri.awal}/10 menjadi ${nyeri.kini}/10`] : []),
     ...hasil.filter((h) => h.arah === 'baik').map((h) => (h.awal ? `${h.label}: ${tanpaNyeri(h)}` : `${h.label} berkurang`)),
+    ...lingkar.flatMap((k) => k.zona.filter((z) => z.ubah?.arah === 'baik').map((z) => `Lingkar ${z.nama.toLowerCase()} ${k.sisi}: selisih dengan kaki sehat dari ${cm(Math.abs(z.sAwal))} menjadi ${cm(Math.abs(z.s))}`)),
   ].slice(0, 5);
   return {
-    ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, utama, nyeri, hasil, membaik,
+    ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, utama, nyeri, hasil, membaik, lingkar,
     adaAwal: hasil.some((h) => h.awal),
     aktivitas: Array.isArray(ini.plan_data?.aktivitas) ? kemajuanAktivitas([...seri].reverse().map((r) => r.plan_data)).filter((a) => !giat.includes(a.teks)) : [],
     setelah: susunSetelah(setelah, { nyeri: kini, objective: ini.objective, utama: nilaiAwal(setelah?.utama, ini), sistolik: vital?.systolic, diastolik: vital?.diastolic }),

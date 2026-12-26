@@ -4,6 +4,8 @@ import Sendi3D from '@/components/portal/sendi3d/Sendi3D';
 import { bagianKeluhan, bagianTubuh, sisiKiri, ukuranTekuk, warnaNyeri } from '@/components/portal/sendi3d/bagian';
 import { KATA, tinta, warnaAir } from './air';
 import { Pendamping, ProgresUtama } from './Utama';
+import Lingkar, { adaKartuLingkar } from './Lingkar';
+import { KODE_POSTOP } from '@/lib/lingkarTungkai';
 import { deretUkuran, nilaiAwal, nyeriUtama, SKALA } from '@/lib/ukuranUtama';
 import { cap, fasePemulihan, fmtDate, fmtVal, journeyOf } from './data';
 import { susunSetelah } from '@/lib/setelahTerapi';
@@ -75,7 +77,8 @@ const Progres = ({ data, status, muat, ukuran }) => {
   if (!data.progress || data.goals === undefined || data.postop === undefined && status.postop !== 'gagal') return <div className="gl"><div className="kolom"><h1 className="judul">Progres</h1><span className="rangka" style={{ height: 420 }} /><span className="rangka" style={{ height: 220 }} /></div></div>;
   const po = data.postop, e = data.progress.entries || [], catatan = [...e].reverse().filter((x) => x.update), j = journeyOf(data.goals), pf = po?.phase_info;
   const bagian = bagianTubuh(po?.procedure_name), ut = ukuranTekuk(po, bagian);
-  const lain = (po?.measures || []).filter((m) => m !== ut && m.points?.some((p) => p.op != null));
+  const adaLingkar = adaKartuLingkar(e);
+  const lain = (po?.measures || []).filter((m) => m !== ut && !(adaLingkar && m.code in KODE_POSTOP) && m.points?.some((p) => p.op != null));
   const hari = po?.surgery_date ? Math.floor((Date.now() - new Date(`${po.surgery_date}T00:00:00`)) / 86400000) : -1;
   const riwayat = (data.progress.history || []).filter((h) => !h.is_current);
   // layar lebar: catatan ikut kolom kanan bila kolom itu pendek, selain itu menjadi baris sendiri di bawah
@@ -92,7 +95,7 @@ const Progres = ({ data, status, muat, ukuran }) => {
   return (
     <div className="gl"><div className="kolom dua">
       <h1 className="judul">Progres<span>{[data.home?.complaint, hari >= 0 && `${hari < 7 ? `${hari} hari` : `minggu ke-${Math.floor(hari / 7)}`} setelah ${po.episode_type === 'conservative' ? 'cedera' : 'operasi'}`].filter(Boolean).join(', ')}</span></h1>
-      <div className="lajur">{ukuran[0].kunci === 'nyeri' && tubuh}{utama}{ukuran.map((u) => <Pendamping key={`p${u.dx}`} u={u} sesi={e} />)}{ukuran[0].kunci !== 'nyeri' && tubuh}{!nyeriDulu && adaNyeri && <Grafik entries={e} />}{kegiatan}{hasil}</div>
+      <div className="lajur">{ukuran[0].kunci === 'nyeri' && tubuh}{utama}{ukuran.map((u) => <Pendamping key={`p${u.dx}`} u={u} sesi={e} />)}{ukuran[0].kunci !== 'nyeri' && tubuh}{!nyeriDulu && adaNyeri && <Grafik entries={e} />}<Lingkar entries={e} />{kegiatan}{hasil}</div>
       <div className="lajur">
       {po?.restrictions && <section className="k batas"><b className="jdl">Batasan dari dokter atau terapis</b><p className="tks">{po.restrictions}</p></section>}
       {lain.length > 0 && (
