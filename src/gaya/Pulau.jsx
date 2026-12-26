@@ -1,8 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardCheck, PlaneTakeoff, Activity, Dumbbell, Bone } from 'lucide-react';
-import { reminderLevel } from '@/lib/soapReminder';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AlertCircle, CalendarClock, CalendarDays, CalendarPlus, CalendarX, Check, ChevronLeft, ChevronRight, ClipboardCheck, Clock, HeartPulse, PlaneTakeoff, Activity, Dumbbell, Bone, TrendingDown } from 'lucide-react';
+import { fmtClock, reminderLevel } from '@/lib/soapReminder';
+import { ambilKabar, bacaKabar, bedaJadwal, belumHasil, dengarKabar, kabarHilang, kabari, kabarSisa, labelHasil, LAMA_KABAR, letak, pasangPulau, sesiUtama } from '@/lib/kabarPulau';
+import { clinicYmd, getClinicTimezone } from '@/lib/clinicTime';
+import { useAuth } from '@/contexts/SupabaseAuthContext';
+import { supabase } from '@/lib/customSupabaseClient';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import { getAvailableSlots } from '@/lib/api';
 import { nada } from '@/gaya/Dock';
@@ -17,51 +21,124 @@ const pegas = { type: 'spring', bounce: 0.18, duration: 0.5 };
 const jam = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`; };
 const lama = (m) => (m >= 60 ? `${Math.floor(m / 60)}j ${m % 60 ? `${m % 60}m` : ''}`.trim() : `${m} mnt`);
 const inisial = (n) => String(n || 'P').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const letak = (s, now) => (!s.slot ? 'lepas' : now < s.slot.start ? 'nanti' : now <= s.slot.end ? 'jalan' : 'lewat');
+const daftar = (l) => new Intl.ListFormat('id').format(l);
+const hariJam = (t) => { const tz = getClinicTimezone(), d = new Date(t); return `${d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: tz })} ${fmtClock(d)}`; };
+
+const IKON = { cek: Check, turun: TrendingDown, tensi: HeartPulse, booking: CalendarPlus, pindah: CalendarClock, batal: CalendarX, waktu: Clock, gagal: AlertCircle };
+const IsiKabar = ({ k }) => { const I = IKON[k.ikon] || Check; return (<><i><I aria-hidden="true" /></i><span><b>{k.judul}</b>{k.isi && <small>{k.isi}</small>}</span></>); };
+
+// Kabar dari jadwal (booking, batal, pindah, tensi) dan peringatan sisa waktu. Datanya dari pembacaan rutin useTherapistToday, tanpa langganan baru.
+const useKabarJadwal = (today, oleh, therapistId) => {
+  const acuan = useRef(null), diingatkan = useRef(new Set());
+  const { baca, now, sessions, soapActive } = today || {};
+  useEffect(() => {
+    if (!baca) return;
+    const lalu = acuan.current; acuan.current = baca;
+    if (!lalu || lalu.hari !== baca.hari) return;
+    const { kabar, hilang } = bedaJadwal(lalu.list, baca.list, { oleh, jam: fmtClock });
+    kabar.forEach(kabari);
+    const cari = hilang.filter((s) => s.apptId); if (!cari.length) return;
+    (async () => {
+      // Sesi login yang habis membuat semua baris tampak hilang, jadi dipastikan dulu.
+      const { data: masuk } = await supabase.auth.getSession(); if (!masuk?.session) return;
+      const { data, error } = await supabase.from('appointments').select('id, status, appointment_date, therapist_id, action_by').in('id', cari.map((s) => s.apptId));
+      if (error) return;
+      const kini = new Map((data || []).map((a) => [a.id, a]));
+      cari.map((s) => kabarHilang(s, kini.get(s.apptId) || null, { oleh, therapistId, hari: baca.hari, now: Date.now(), ymd: clinicYmd, hariJam, jam: fmtClock })).filter(Boolean).forEach(kabari);
+    })();
+  }, [baca]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (soapActive) kabarSisa(sessions || [], now, diingatkan.current).forEach(kabari); }, [sessions, now, soapActive]);
+};
+
+const adaDialog = () => [...document.querySelectorAll('[role=dialog][data-state=open], [role=alertdialog][data-state=open]')].some((d) => !d.closest('[data-radix-popper-content-wrapper]'));
+// Satu kabar tampil besar 4 detik, bergantian. Menunggu bila layar mati, ada dialog terbuka, atau pulau sedang dibuka.
+const useGiliran = (buka) => {
+  const { antre, merah } = useSyncExternalStore(dengarKabar, bacaKabar); const [kini, setKini] = useState(null); const depan = antre[0];
+  useEffect(() => pasangPulau(), []);
+  useEffect(() => {
+    if (!depan || buka) return undefined;
+    if (kini && !(depan.depan && !kini.depan) && depan.id !== kini.id) return undefined;
+    const coba = () => { if (document.hidden || adaDialog()) return false; setKini(depan); ambilKabar(depan.id); return true; };
+    if (coba()) return undefined;
+    const t = setInterval(() => { if (coba()) clearInterval(t); }, 400); return () => clearInterval(t);
+  }, [depan, kini, buka]);
+  useEffect(() => { if (!kini) return undefined; const t = setTimeout(() => setKini(null), LAMA_KABAR); return () => clearTimeout(t); }, [kini]);
+  useEffect(() => { if (kini?.tetap && !merah.some((k) => k.id === kini.id)) setKini(null); }, [merah, kini]);
+  return { kini: buka ? null : kini, tutup: () => setKini(null), gagal: merah.at(-1) || null };
+};
 
 // Pulau sesi: pil hitam di atas semua halaman terapis. Ketuk untuk membesar, geser antar sesi hari ini.
-export const Pulau = ({ today }) => {
-  const nav = useNavigate(); const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const [sesudah, setSesudah] = useState(null); const ref = useRef(null);
-  const now = today?.now || Date.now(); const rows = today?.sessions || [];
-  const utama = useMemo(() => { const f = (k) => rows.findIndex((s) => letak(s, now) === k && (k !== 'lewat' || (today?.soapActive && !s.soapDone) || statusSetelah(s, now) === 'isi')); return [f('jalan'), f('nanti'), f('lewat')].find((i) => i >= 0) ?? -1; }, [rows, now, today?.soapActive]);
+// Juga tempat kabar (src/lib/kabarPulau.js); bila pilnya tergulir ke luar layar, kabar turun dari tepi atas.
+export const Pulau = ({ today, therapistId }) => {
+  const nav = useNavigate(); const { user } = useAuth(); const diam = useReducedMotion(); const gerak = diam ? { duration: 0 } : pegas;
+  const [buka, setBuka] = useState(false); const [pilih, setPilih] = useState(null); const [ttv, setTtv] = useState(null); const [sesudah, setSesudah] = useState(null); const [terlihat, setTerlihat] = useState(true); const ref = useRef(null); const tempat = useRef(null);
+  const now = today?.now || Date.now(); const rows = today?.sessions || []; const siap = !!today && !today.loading;
+  const { kini, tutup, gagal } = useGiliran(buka); useKabarJadwal(today, user?.id, therapistId);
+  const utama = sesiUtama(rows, now, today?.soapActive);
   useEffect(() => { if (!buka) { setPilih(null); return undefined; } const t = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !ref.current?.contains(e.target)) setBuka(false); }; document.addEventListener('pointerdown', t); document.addEventListener('keydown', t); return () => { document.removeEventListener('pointerdown', t); document.removeEventListener('keydown', t); }; }, [buka]);
-  if (!today || today.loading) return <div className="pl-tempat" />;
-  const i = pilih ?? (utama < 0 ? 0 : utama); const s = rows[i]; const st = s && letak(s, now); const habis = utama < 0;
+  useEffect(() => { if (!siap || !tempat.current) return undefined; const o = new IntersectionObserver((l) => { const e = l.at(-1); setTerlihat(e.isIntersecting && e.boundingClientRect.top > -14); }, { threshold: [0, 0.65, 1] }); o.observe(tempat.current); return () => o.disconnect(); }, [siap]);
+  if (!siap) return <div className="pl-tempat" />;
+  const i = Math.min(pilih ?? (utama < 0 ? 0 : utama), Math.max(0, rows.length - 1)); const s = rows[i]; const st = s && letak(s, now); const habis = utama < 0;
   const sisa = s?.slot ? Math.ceil((st === 'nanti' ? s.slot.start - now : s.slot.end - now) / 60000) : 0;
   const maju = !s?.slot ? 0 : st === 'nanti' ? 0 : st === 'lewat' ? 1 : (now - s.slot.start) / (s.slot.end - s.slot.start);
-  const warna = st === 'nanti' ? '#64a8ff' : s?.soapDone || !today.soapActive ? '#32d074' : { crit: '#ff5a4f', warn: '#ffb340', info: '#ffb340' }[st === 'jalan' ? reminderLevel(sisa) : 'crit'];
-  const kurang = new Intl.ListFormat('id').format(s?.soapMissingParts || []);
-  const ket = !s ? '' : st === 'jalan' ? `sisa ${lama(sisa)}` : st === 'nanti' ? `${lama(sisa)} lagi` : st === 'lewat' ? (today.soapActive && !s.soapDone ? 'SOAP belum' : statusSetelah(s, now) === 'isi' ? 'isi hasil' : 'selesai') : 'tanpa jadwal';
+  const isiHasil = !!s && statusSetelah(s, now) === 'isi'; const merah = !!s && belumHasil(s, now); const tunggak = rows.filter((x) => belumHasil(x, now)); const lain = tunggak.filter((x) => x.id !== s?.id).length;
+  const warna = merah ? '#ff6b61' : st === 'nanti' ? '#64a8ff' : isiHasil ? '#ffb340' : s?.soapDone || !today.soapActive ? '#32d074' : { crit: '#ff5a4f', warn: '#ffb340', info: '#ffb340' }[st === 'jalan' ? reminderLevel(sisa) : 'crit'];
+  const ket = !s ? '' : merah ? labelHasil(s, now) : st === 'jalan' ? `sisa ${lama(sisa)}` : st === 'nanti' ? `${lama(sisa)} lagi` : st === 'lewat' ? (today.soapActive && !s.soapDone ? 'SOAP belum' : 'selesai') : 'tanpa jadwal';
+  const kurang = daftar(s?.soapMissingParts || []);
+  // Ada hasil yang tertinggal: ketukan langsung membuka pasien itu, bukan sesi yang sedang berjalan.
+  const bukaDi = (x) => { const n = rows.findIndex((r) => r.id === x?.id); setPilih(n >= 0 ? n : null); if (rows.length) setBuka(true); };
+  const ketuk = (k) => {
+    tutup(); if (k.ketuk) { k.ketuk(nav); return; }
+    const x = rows.find((r) => r.id === k.sesi); if (!x) return;
+    if (k.ke === 'soap') nav(alamatSoap(x, today.today)); else if (k.ke === 'setelah' && x.recordId) setSesudah(x); else bukaDi(x);
+  };
+  const mode = buka && s ? 'besar' : kini ? 'kabar' : 'kecil'; const melayang = !terlihat && !buka && (kini || gagal);
+  const kecilGagal = (k) => (<><AlertCircle aria-hidden="true" /><b>{k.judul}</b><em>{k.ringkas}</em></>);
   return (
-    <div className="pl-tempat">
-      <motion.div ref={ref} layout transition={pegas} className="pl" data-buka={buka || undefined} style={{ borderRadius: buka ? 32 : 20 }}>
+    <div className="pl-tempat" ref={tempat}>
+      <p className="sr-only" role="status">{kini && !kini.tetap ? `${kini.judul}. ${kini.isi || ''}` : ''}</p>
+      <p className="sr-only" role="alert">{kini?.tetap ? `${kini.judul}. ${kini.isi || ''}` : ''}</p>
+      <motion.div ref={ref} layout transition={gerak} className="pl" data-buka={buka || undefined} data-merah={(mode === 'kecil' && (gagal || merah) ? 'penuh' : mode === 'besar' && merah ? 'tepi' : undefined)} style={{ borderRadius: mode === 'kecil' ? 20 : 32 }}>
         <AnimatePresence mode="popLayout" initial={false}>
-          {!buka ? (
-            <motion.button key="kecil" type="button" className="pl-kecil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} onClick={() => rows.length && setBuka(true)} aria-expanded={false} aria-label={habis ? 'Sesi hari ini' : `Sesi ${s.name}, ${ket}`}>
-              {habis ? (<><Check style={{ color: '#32d074' }} /><b>{rows.length ? 'Semua sesi selesai' : 'Tidak ada sesi hari ini'}</b></>) : (<><i style={{ background: warna }} /><b>{s.name}</b><em style={{ color: warna }}>{ket}</em></>)}
+          {mode === 'kabar' ? (
+            <motion.button key={kini.id} type="button" className="pl-kabar" data-nada={kini.nada} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} onClick={() => ketuk(kini)}><IsiKabar k={kini} /></motion.button>
+          ) : mode === 'kecil' ? (
+            <motion.button key="kecil" type="button" className="pl-kecil" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} onClick={() => (gagal ? ketuk(gagal) : bukaDi(tunggak[0]))} aria-expanded={gagal ? undefined : false}
+              aria-label={gagal ? `${gagal.judul}, ${gagal.ringkas}` : habis ? 'Sesi hari ini' : `Sesi ${s.name}, ${ket}${lain ? `. ${lain} hasil setelah terapi ${merah ? 'lain ' : ''}belum diisi` : ''}`}>
+              {gagal ? kecilGagal(gagal) : habis ? (<><Check style={{ color: '#32d074' }} /><b>{rows.length ? 'Semua sesi selesai' : 'Tidak ada sesi hari ini'}</b></>) : merah ? (<><AlertCircle aria-hidden="true" /><b>{s.name}</b><em>{ket}</em>{lain > 0 && <u>+{lain}</u>}</>) : (<><i style={{ background: warna }} /><b>{s.name}</b><em style={{ color: warna }}>{ket}</em>{lain > 0 && <u>{lain} belum</u>}</>)}
             </motion.button>
           ) : (
-            <motion.div key="besar" className="pl-besar" role="group" aria-label={`Sesi ${i + 1} dari ${rows.length}`} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.08 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>
+            <motion.div key="besar" className="pl-besar" role="group" aria-label={`Sesi ${i + 1} dari ${rows.length}`} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: diam ? 0 : 0.08 } }} exit={{ opacity: 0, transition: { duration: 0.08 } }}>
               <button type="button" className="pl-atas" onClick={() => setBuka(false)} aria-label="Kecilkan">
                 <span className="pl-ava">{inisial(s.name)}</span>
                 <span className="pl-nama"><b>{s.name}</b><small>{s.diagnosis || 'Belum ada diagnosa'}</small></span>
-                <em style={{ color: warna }}>{ket}</em>
+                <em style={{ color: warna }}>{merah ? 'belum lengkap' : ket}</em>
               </button>
-              <div className="pl-garis"><span>{s.slot ? jam(s.slot.start) : '--.--'}</span><u><motion.i initial={false} animate={{ width: `${Math.round(maju * 100)}%` }} transition={pegas} style={{ background: warna }} /></u><span>{s.slot ? jam(s.slot.end) : '--.--'}</span></div>
+              <div className="pl-garis"><span>{s.slot ? jam(s.slot.start) : '--.--'}</span><u><motion.i initial={false} animate={{ width: `${Math.round(maju * 100)}%` }} transition={gerak} style={{ background: warna }} /></u><span>{s.slot ? jam(s.slot.end) : '--.--'}</span></div>
               {today.soapActive && !s.soapDone && kurang && <p>{kurang} belum diisi</p>}
-              {statusSetelah(s, now) === 'isi' && <p>{new Intl.ListFormat('id').format(tagihanSetelah(s, now))} setelah terapi belum diisi</p>}
+              {isiHasil && <p className={merah ? 'pl-belum' : undefined}>{daftar(tagihanSetelah(s, now))} setelah terapi belum diisi</p>}
               {s.vitals && <p className="pl-ttv">{formatVitalsLine(s.vitals)}</p>}
               <div className="pl-aksi">
                 <button type="button" onClick={() => setPilih(Math.max(0, i - 1))} disabled={i === 0} aria-label="Sesi sebelumnya"><ChevronLeft /></button>
-                <button type="button" className="pl-isi" onClick={() => { setBuka(false); nav(alamatSoap(s, today.today)); }}>{labelSoap(s)}</button>
-                {today.ttvActive && !s.hasTtv && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setTtv(s); }}>Isi TTV</button>}
-                {statusSetelah(s, now) === 'isi' && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setSesudah(s); }}>Setelah terapi</button>}
+                <span className="pl-tombol">
+                  <button type="button" className="pl-isi" data-redup={isiHasil || undefined} onClick={() => { setBuka(false); nav(alamatSoap(s, today.today)); }}>{labelSoap(s)}</button>
+                  {today.ttvActive && !s.hasTtv && <button type="button" className="pl-isi" data-redup={isiHasil || undefined} onClick={() => { setBuka(false); setTtv(s); }}>Isi TTV</button>}
+                  {isiHasil && <button type="button" className="pl-isi" onClick={() => { setBuka(false); setSesudah(s); }}>Setelah terapi</button>}
+                </span>
                 <button type="button" onClick={() => setPilih(Math.min(rows.length - 1, i + 1))} disabled={i === rows.length - 1} aria-label="Sesi berikutnya"><ChevronRight /></button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.div>
+      <AnimatePresence>
+        {melayang && (
+          <motion.button key={kini ? kini.id : 'gagal'} type="button" className={`pl-melayang ${kini ? 'pl-kabar' : 'pl-kecil'}`} data-nada={(kini || gagal).nada} data-merah={kini ? undefined : 'penuh'} style={{ x: '-50%' }}
+            initial={diam ? { opacity: 0 } : { opacity: 0, y: -70 }} animate={{ opacity: 1, y: 0 }} exit={diam ? { opacity: 0 } : { opacity: 0, y: -70 }} transition={gerak} onClick={() => ketuk(kini || gagal)}>
+            {kini ? <IsiKabar k={kini} /> : kecilGagal(gagal)}
+          </motion.button>
+        )}
+      </AnimatePresence>
       <IsiTtv sesi={ttv} onTutup={() => setTtv(null)} />
       <DialogSetelahTerapi sesi={sesudah} onTutup={() => setSesudah(null)} />
     </div>);

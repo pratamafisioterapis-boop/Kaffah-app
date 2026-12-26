@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, todayWita, ttvRequiredFor } from '@/lib/soapFirst';
@@ -57,6 +57,11 @@ const normalize = (r, labels, soapRecapIds, ttvByRecap, setelahByRecap) => {
     recapRef: { appointment: r.appointment, start_time: r.start_time },
     slot,
     apptOpen: isApptOpen(r.appointment?.status),
+    // Untuk kabar di pulau sesi (src/lib/kabarPulau.js).
+    apptId: r.appointment?.id || null,
+    oleh: r.appointment?.action_by || null,
+    pindahan: r.appointment?.status === 'rescheduled',
+    homecare: !!r.appointment?.is_homecare,
   };
 };
 
@@ -77,11 +82,16 @@ export const useTherapistToday = (therapistId) => {
   const soapActive = isSoapFirstActiveOn(settings, today);
   const ttvActive = soapActive && !!settings?.ttv_required;
   const [sessions, setSessions] = useState([]);
+  const [baca, setBaca] = useState(null); // pembacaan terakhir yang utuh: { hari, list }, pembanding untuk kabar di pulau sesi
+  const urut = useRef(0), terpasang = useRef(0);
   const [loading, setLoading] = useState(true);
   const now = useNow();
 
   const load = useCallback(async () => {
     if (!therapistId) { setSessions([]); setLoading(false); return; }
+    urut.current += 1;
+    const ke = urut.current;
+    let utuh = true; // semua tabel terbaca; pembacaan yang bolong tidak dipakai sebagai pembanding
     const { data, error } = await supabase
       .from('daily_recaps')
       .select(`
@@ -89,7 +99,7 @@ export const useTherapistToday = (therapistId) => {
         start_time, end_time, soap_completed_at,
         patients!patient_id(full_name),
         actual_patients:patients!actual_patient_id(full_name),
-        appointment:appointments!appointment_id(appointment_date, duration_minutes, status, is_homecare)
+        appointment:appointments!appointment_id(id, appointment_date, duration_minutes, status, is_homecare, action_by)
       `)
       .eq('recap_date', today)
       .eq('therapist_id', therapistId)
@@ -104,10 +114,11 @@ export const useTherapistToday = (therapistId) => {
       const recapIds = (data || []).map((r) => r.id);
       const soapRecapIds = new Map(); // recap -> id SOAP yang sudah lengkap
       if (recapIds.length) {
-        const { data: mrs } = await supabase
+        const { data: mrs, error: e1 } = await supabase
           .from('medical_records')
           .select('id, daily_recap_id, subjective, objective, assessment, plan')
           .in('daily_recap_id', recapIds);
+        if (e1) utuh = false;
         (mrs || []).forEach((m) => {
           if ([m.subjective, m.objective, m.assessment, m.plan].every((v) => String(v || '').trim())) {
             soapRecapIds.set(m.daily_recap_id, m.id);
@@ -116,9 +127,10 @@ export const useTherapistToday = (therapistId) => {
       }
       const ttvByRecap = new Map();
       if (recapIds.length) {
-        const { data: vit } = await supabase.from('recap_vital_signs')
-          .select('recap_id, systolic, diastolic, pulse, spo2, respiration, temperature, weight, height, notes')
+        const { data: vit, error: e2 } = await supabase.from('recap_vital_signs')
+          .select('recap_id, systolic, diastolic, pulse, spo2, respiration, temperature, weight, height, notes, recorded_by')
           .in('recap_id', recapIds);
+        if (e2) utuh = false;
         (vit || []).forEach((v) => ttvByRecap.set(v.recap_id, v));
       }
       const setelahByRecap = new Map();
@@ -129,7 +141,11 @@ export const useTherapistToday = (therapistId) => {
       }
       const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap, setelahByRecap));
       list.sort((a, b) => (a.slot?.start ?? Infinity) - (b.slot?.start ?? Infinity));
+      // Jawaban yang datang terlambat tidak boleh menimpa yang lebih baru.
+      if (ke < terpasang.current) return;
+      terpasang.current = ke;
       setSessions(list);
+      if (utuh) setBaca({ hari: today, list });
     }
     setLoading(false);
   }, [therapistId, today]);
@@ -164,5 +180,5 @@ export const useTherapistToday = (therapistId) => {
     return { ...s, soapMissingParts: parts, soapMissing: missingLabel(parts) };
   }), [sessions, settings]);
 
-  return { sessions: withMissing, loading, soapActive, soapLoaded, ttvActive, now, today, reload: load };
+  return { sessions: withMissing, baca, loading, soapActive, soapLoaded, ttvActive, now, today, reload: load };
 };

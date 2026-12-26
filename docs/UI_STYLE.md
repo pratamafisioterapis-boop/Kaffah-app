@@ -132,6 +132,9 @@ if (!(await confirmAction('Hapus paket ini?'))) return;
 `src/lib/pesanError.js` mengubah pesan teknis menjadi bahasa pengguna dan menambah tombol "Coba lagi" bila sebabnya
 jaringan. Supaya isian salah ditandai di kolomnya, tulis nama label yang sama persis di pesannya.
 
+Di akun terapis, hasil simpan dan kabar jadwal tampil di pulau sesi, bukan toast: `if (!kabari({...})) toast({...})`
+(`src/lib/kabarPulau.js`, aturannya di CLAUDE.md "Kabar di pulau sesi").
+
 ## Empat keadaan
 
 | Keadaan | Pola |

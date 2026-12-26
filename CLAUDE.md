@@ -132,6 +132,16 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Admin: sesi selesai yang ukuran utamanya kosong (`kosongSetelah`, sejak `MULAI_SETELAH`, hanya klinik SOAP-first) diberi garis merah dan tulisan "Setelah terapi kosong" di daftar Daily Recap serta kotak merah di Detail Recap. Admin tidak mengisinya, jadi tidak ada tombol isi.
 - Uji: `node scripts/test-setelah-terapi.mjs`.
 
+## Kabar di pulau sesi
+
+- Pulau di atas akun terapis (`src/gaya/Pulau.jsx`) juga menampilkan kabar: melebar sekitar 4 detik lalu kembali. Aturan murni dan antreannya di `src/lib/kabarPulau.js`. Berlaku di semua klinik.
+- Mengirim kabar dari halaman terapis: `if (!kabari({...})) toast({...})`. `kabari` menjawab `false` bila pulaunya tidak ada (akun lain memakai komponen yang sama), jadi toast cadangannya selalu ditulis. Pesan yang tidak dicakup pulau tetap toast.
+- Warna: hijau berhasil, biru kabar baru, oranye perlu perhatian, merah gagal atau kurang. Merah menetap sampai beres (`cabutKabar`).
+- Ukuran utama setelah terapi masih kosong saat sesi berakhir: pil merah. Bila pasien berikutnya sudah jalan, pil tetap di sesi itu dengan tanda "1 belum". Yang ditagih hanya ditentukan `kurangSetelah`.
+- Kabar dari orang lain (booking hari ini, batal, pindah, tensi dari admin) didapat dari membandingkan dua bacaan jadwal yang lengkap di `useTherapistToday` (tiap 60 detik), bukan realtime. Perubahan oleh terapis itu sendiri tidak dikabarkan.
+- Simpan SOAP gagal karena jaringan boleh diulang dari pulau. Ulangan tidak boleh membuat SOAP kedua: bila ternyata sudah masuk, yang ada diperbarui.
+- Uji: `node scripts/test-kabar-pulau.mjs`.
+
 ## Ukuran utama per kelompok diagnosa
 
 - `src/lib/ukuranUtama.js`: tiap kelompok diagnosa (kelompok yang sama dengan `targetDiagnosa.js`) punya satu ukuran utama: skala 0-10 (nyeri, sesak, pusing, kesemutan, kedutan, lelah), gerak wajah (5 gerakan, 4 tingkat), atau aktivitas (4 keterangan). Yang tidak disebut memakai nyeri. Daftarnya disetujui pemilik klinik; jangan mengubahnya tanpa persetujuannya.

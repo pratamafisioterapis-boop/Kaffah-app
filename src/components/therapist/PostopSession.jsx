@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
+import { kabari } from '@/lib/kabarPulau';
 import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
@@ -226,7 +227,7 @@ const PostopSession = ({ therapist }) => {
     setSaving(false);
     if (result?.error) { toast({ variant: 'destructive', title: 'Gagal menyimpan', description: result.error.message }); return; }
     window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: recap.patient_id } }));
-    toast({ title: 'Sesi tersimpan' });
+    if (!kabari({ id: `soap:${recap.id}`, nada: 'hijau', ikon: 'cek', judul: 'Sesi tersimpan', isi: patient?.full_name, sesi: recap.id, depan: true })) toast({ title: 'Sesi tersimpan' });
     navigate('/therapist/booking');
   };
 

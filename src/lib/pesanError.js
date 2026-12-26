@@ -75,6 +75,9 @@ const keKolom = (pesan) => {
 let tombol = null, kapan = 0;
 if (typeof document !== 'undefined') document.addEventListener('click', (e) => { const b = e.target.closest?.('button, [role=menuitem], [role=switch]'); if (b && !b.closest('[data-k-toast]')) { tombol = b; kapan = Date.now(); } }, true);
 
+/** Jenis sebab sebuah pesan gagal ('jaringan', 'sibuk', 'izin', ...), atau null bila tidak dikenal. */
+export const jenisGalat = (pesan) => SEBAB.find(([re]) => re.test(String(pesan || '')))?.[1] || null;
+
 /** Mengembalikan props toast yang sudah dirapikan, atau null bila pesannya sudah tampil di kolom. */
 export const rapikanPesan = (p) => {
   if (document.documentElement.dataset.kaca !== 'on') return p; // halaman publik: pesan asli
