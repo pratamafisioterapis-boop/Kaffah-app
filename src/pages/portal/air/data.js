@@ -94,19 +94,6 @@ export const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export const hariIni = (d) => clinicYmd(d) === clinicToday();
 export const panggil = (n) => String(n || '').split(',')[0].replace(/^Ft\.?\s*/i, '').trim().split(/\s+/)[0] || 'terapis';
 
-// Edukasi SOAP berupa daftar -> kelompok; bukan daftar = tampil apa adanya. Aturan sama dengan PatientPortalPage.
-const PENANDA = /^\s*[-•*]\s+/;
-export const urai = (teks) => {
-  const baris = String(teks || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  if (!baris.some((l) => PENANDA.test(l))) return null;
-  const g = { lakukan: [], hindari: [], hubungi: [] };
-  baris.map((l) => l.replace(PENANDA, '')).forEach((l) => {
-    if (/^(informasikan|segera|hubungi)\b/i.test(l) || /kesemutan|kelemahan/i.test(l)) g.hubungi.push(l);
-    else if (/^hindari\b/i.test(l)) g.hindari.push(l); else g.lakukan.push(l);
-  });
-  return g;
-};
-
 // Latihan yang dihitung hari ini: yang dijadwalkan, ditambah yang tetap dikerjakan. Server lama tidak mengirim due_today.
 export const untukHariIni = (program) => (program || []).filter((e) => e.due_today !== false || e.done_today);
 export const takaran = (e) => [e.dose, freqLabel(e.freq)].filter(Boolean).join(' · ');

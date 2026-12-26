@@ -2,7 +2,7 @@
 // Jalankan: node scripts/test-laporan-terapi.mjs
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { artiHasil, gerakNormal, pilahSaran, susunLaporan } from '../src/lib/laporanTerapi/isi.js';
+import { artiHasil, gerakNormal, susunLaporan } from '../src/lib/laporanTerapi/isi.js';
 import { GAMBAR_DIAGNOSA, gambarDiagnosa } from '../src/lib/ilustrasiKasus/gambar.js';
 import { infoBagian } from '../src/lib/bagianDiagnosa.js';
 
@@ -50,12 +50,6 @@ t('arti hasil: hanya yang pasti', () => {
   assert.equal(artiHasil({ label: 'Fleksi lumbal', kini: 'terbatas, nyeri' }), 'Gerakan belum penuh dan terasa nyeri.');
   assert.equal(artiHasil({ label: 'Ekstensi lumbal', kini: 'penuh, nyeri' }), '');
   assert.equal(artiHasil({ label: 'Kekuatan abduksi', kini: '4/5' }), 'Normalnya 5/5.');
-});
-t('saran dipilah menjadi lakukan, hindari, dan penutup', () => {
-  const b = (text) => ({ type: 'bullet', text });
-  const r = pilahSaran([b('Latihan setiap hari'), b('Hindari mengangkat beban'), b('Segera hubungi terapis bila nyeri berat')]);
-  assert.deepEqual([r.lakukan, r.hindari, r.penutup], [['Latihan setiap hari'], ['Hindari mengangkat beban'], ['Segera hubungi terapis bila nyeri berat']]);
-  assert.deepEqual(pilahSaran([{ type: 'heading', text: 'Segera kontrol atau ke dokter bila' }, b('Demam')]).bahaya, ['Demam']);
 });
 t('setiap gambar diagnosa ada, dan diagnosa umum tidak punya gambar', () => {
   const folder = new URL('../public/ilustrasi-diagnosa/', import.meta.url);

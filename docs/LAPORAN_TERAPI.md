@@ -6,7 +6,8 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 | Untuk mengubah | Berkas |
 |---|---|
 | Tata letak dan warna | `src/lib/soapPatientPdf.js` |
-| Kunjungan ke berapa, nyeri, hasil dan artinya, pilahan Lakukan / Hindari | `src/lib/laporanTerapi/isi.js` |
+| Kunjungan ke berapa, nyeri, hasil dan artinya | `src/lib/laporanTerapi/isi.js` |
+| Lakukan, Hindari, Kabari kami kalau, Langsung ke dokter atau IGD | `src/lib/laporanTerapi/saran.js` |
 | Data yang diambil | staf: `src/lib/laporanTerapi/sumberStaf.js`; review owner: `sumberTinjau` di `src/pages/portal/tinjau/data.js` |
 | Penyusunan data menjadi PDF | `src/lib/laporanTerapi/buatPdf.js`, `petakan.js` (dipakai keduanya, supaya PDF-nya sama) |
 | Gambar diagnosa dan keterangan bagian merah | `src/lib/ilustrasiKasus/gambar.js`, `public/ilustrasi-diagnosa/` |
@@ -22,6 +23,20 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 - Sudut normal (`GERAK_NORMAL`) hanya untuk lengan dan tungkai.
 - Riwayat gagal dimuat: laporan tetap jadi, tanpa menyebut urutan kunjungan.
 - Font tertanam hanya berisi huruf Latin-1; teks lewat `clean`.
+
+## Saran setelah pulang (`saran.js`)
+
+Dipakai PDF dan "Panduan di rumah" di portal, jadi isinya sama. Meringkas hanya saat ditampilkan, tanpa AI; teks Edukasi di SOAP tidak diubah.
+
+- Paling banyak 4 Lakukan, 3 Hindari, 4 "Kabari kami kalau". Satu topik tampil sekali; latihan di rumah cukup satu kalimat.
+- Tulisan terapis sendiri (kalimat yang tidak ada di template diagnosanya) tampil paling dulu dan tidak dipotong.
+- Larangan dari dokter ("sebelum diizinkan", penyangga, luka) paling atas dan tidak dipotong.
+- **Tanda darurat (`DARURAT`) tidak pernah dibuang karena batas jumlah**, hanya digabung menjadi satu atau dua kalimat. Menghapus atau memindah tanda perlu persetujuan pemilik klinik.
+- Kalimat tanda baru di `education_lists` atau `diagnosis_education.advice` didaftarkan di `TANDA_BAKU`. Yang belum terdaftar tetap tampil apa adanya, dan ujinya gagal.
+- Bahasanya tenang: tanpa merah, tanpa istilah medis, tanpa kata yang menakutkan.
+- Portal mendapat template diagnosanya dari `portal_get_home` (`edukasi_acuan`).
+
+Uji: `node scripts/test-saran-pasien.mjs`.
 
 ## Gambar diagnosa
 

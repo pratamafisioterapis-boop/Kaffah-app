@@ -107,26 +107,3 @@ export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah
     target: goals.map((g) => String(g?.text || '').trim()).filter(Boolean).slice(0, 5),
   };
 };
-
-// ── Saran (Edukasi) menjadi Lakukan dan Hindari ──
-const HINDARI = /^(?:hindari|jangan|tidak boleh|kurangi|batasi)\b/i;
-const PENUTUP = /^(?:informasikan|apabila|segera|bila|jika|hubungi)\b|hubungi|segera/i;
-/** blocks: hasil parseClinicalText(education) -> { lakukan, hindari, penutup, bahaya, lain: [blok] } */
-export const pilahSaran = (blocks) => {
-  const out = { lakukan: [], hindari: [], penutup: [], bahaya: [], lain: [] };
-  let bagian = '';
-  blocks.forEach((b) => {
-    if (b.type === 'heading') {
-      const t = b.text.toLowerCase();
-      bagian = /hindari/.test(t) ? 'hindari' : /segera|dokter/.test(t) ? 'bahaya' : /dilakukan|lakukan/.test(t) ? 'lakukan' : 'lain';
-      if (bagian === 'lain') out.lain.push(b);
-      return;
-    }
-    if (/^EDUKASI PASIEN/.test(b.text || '')) return;
-    if (bagian && b.type !== 'para') { if (bagian === 'lain') out.lain.push(b); else out[bagian].push(b.text ?? `${b.label}: ${b.value}`); return; }
-    if (b.type === 'bullet' || b.type === 'num') { (HINDARI.test(b.text) ? out.hindari : PENUTUP.test(b.text) ? out.penutup : out.lakukan).push(b.text); return; }
-    if (b.type === 'para' && PENUTUP.test(b.text)) { out.penutup.push(b.text); return; }
-    out.lain.push(b);
-  });
-  return out;
-};
