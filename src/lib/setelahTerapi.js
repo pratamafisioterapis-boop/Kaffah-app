@@ -46,6 +46,10 @@ export const kurangSetelah = (diagnosa, setelah) => {
   return ukuranDari(diagnosa).filter((u) => (u.kunci === 'nyeri' ? setelah?.nyeri == null : !terisiUkuran(u, isi[kunciUkuran(u)]))).map(namaUkuran);
 };
 
+/** Untuk admin: ukuran utama yang kosong di sesi yang sudah selesai; [] = tidak ditagih. labels: nama diagnosa recap. */
+export const kosongSetelah = (recap, labels, setelah) => (recap?.end_time && recap.special_type !== 'konsultasi'
+  && String(recap.recap_date || '').slice(0, 10) >= MULAI_SETELAH ? kurangSetelah(labels, setelah) : []);
+
 /** Teks temuan untuk disimpan: [{ kini, awal }] -> baris "- Label : nilai (sebelumnya ...)". */
 export const tulisSetelah = (pasangan) => pasangan.map(({ kini, awal }) => barisTemuan(kini, awal)).filter(Boolean).join('\n');
 

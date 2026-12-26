@@ -110,6 +110,15 @@ Pakai `Badge`: `success`, `warning`, `destructive`, `secondary` (netral), `outli
 - Tombol + dan bar bawah menyingkir otomatis saat dialog terbuka.
 - Hindari dialog di dalam dialog, kecuali konfirmasi dan pemilih tanggal.
 
+### Dialog rincian
+
+Contohnya Detail Recap Harian (`DailyRecapDetailModal.jsx`). Kepala dan kaki tetap, hanya isinya yang bergulir.
+
+- Judul memakai nama pasien, bukan nama layar. Status dan tanggal di bawahnya.
+- Hal yang perlu ditindak paling atas (kotak kuning atau merah), lalu kartu berisi baris label dan nilai. Baris kosong tetap tampil sebagai "Belum ada".
+- Kaki: menu "…" untuk aksi jarang dan hapus, lalu satu tombol utama yang mengikuti langkah berikutnya (`langkahRecap` di `src/lib/detailRecap.js`). Tombolnya baru aktif setelah data termuat, supaya tidak berganti saat hendak ditekan.
+- Baris daftar yang perlu perhatian: `GarisMerah` di tepi kiri ditambah penanda bertulisan (`RecapRowMarks.jsx`).
+
 ## Pesan
 
 ```jsx
