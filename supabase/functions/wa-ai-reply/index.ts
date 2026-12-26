@@ -3525,7 +3525,10 @@ async function runAgent(ctx: Ctx, transcript: string, hint: string, model: strin
   let kosongDicek = false;
   const catatan = (t: string) => {
     usaha = "high"; // giliran perbaikan berpikir lebih dalam
-    messages.push({ role: "user", content: `(catatan sistem, bukan pesan pasien) ${t} Tulis balasan akhir di dalam tag <balasan>.` });
+    const teks = `(catatan sistem, bukan pesan pasien) ${t} Tulis balasan akhir di dalam tag <balasan>.`;
+    // Kadang model menutup giliran sambil memanggil alat: tiap panggilan wajib punya hasil, kalau tidak API menolak (400) dan pasien tidak dibalas.
+    const sisa = [messages[messages.length - 1]?.content].flat().filter((b: any) => b?.type === "tool_use");
+    messages.push({ role: "user", content: sisa.length ? [...sisa.map((b: any) => ({ type: "tool_result", tool_use_id: b.id, content: "Belum dijalankan. Panggil lagi bila masih perlu." })), { type: "text", text: teks }] : teks });
   };
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const m = modelFor(ctx.clinicId, model);
