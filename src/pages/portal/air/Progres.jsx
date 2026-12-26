@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play } from 'lucide-react';
 import Sendi3D from '@/components/portal/sendi3d/Sendi3D';
 import { bagianKeluhan, bagianTubuh, sisiKiri, ukuranTekuk, warnaNyeri } from '@/components/portal/sendi3d/bagian';
 import { KATA, tinta, warnaAir } from './air';
 import { Pendamping, ProgresUtama } from './Utama';
-import { deretUkuran, nilaiAwal, SKALA } from '@/lib/ukuranUtama';
-import { cap, fmtDate, fmtVal, journeyOf, PHASES } from './data';
+import { deretUkuran, nilaiAwal, nyeriUtama, SKALA } from '@/lib/ukuranUtama';
+import { cap, fasePemulihan, fmtDate, fmtVal, journeyOf } from './data';
 import { susunSetelah } from '@/lib/setelahTerapi';
 import { kemajuanAktivitas } from '@/lib/aktivitas';
 
@@ -82,17 +82,17 @@ const Progres = ({ data, status, muat, ukuran }) => {
   const penuh = (po?.restrictions ? 2 : 0) + lain.length + (data.goals?.length || 0) + (pf ? 1 : j ? 4 : 0) > 7;
   const cat = catatan.length > 0 && <section className="k"><b className="jdl">Catatan sesi</b>{catatan.slice(0, semua ? 50 : 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span><p className="tks">{cap(x.update)}</p></div>)}{!semua && catatan.length > 3 && <button type="button" className="tipis" onClick={() => setSemua(true)}>Lihat semua</button>}</section>;
   const sesudah = [...e].reverse().filter((x) => x.vas_after != null || x.utama_after?.length);
-  const hasil = sesudah.length > 0 && <section className="k"><b className="jdl">Sebelum dan setelah terapi</b>{sesudah.slice(0, 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span>{susunSetelah({ nyeri: x.vas_after, temuan: x.after, utama: x.utama_after }, { nyeri: x.vas, utama: nilaiAwal(x.utama_after, { objective: x.ukur, plan_data: { aktivitas: x.aktivitas } }) }).map((b) => <p className="tks" key={b.label}>{b.label}: {b.awal && `${b.awal} menjadi `}<strong>{b.kini}</strong></p>)}</div>)}</section>;
-  const utama = ukuran.map((u) => (u.jenis === 'skala' ? <Grafik key={u.kunci} entries={e} kunci={u.kunci} /> : <ProgresUtama key={`${u.kunci}${u.dx}`} u={u} sesi={e} />));
-  // gambar anatomi dan grafik nyeri: pertama bila nyeri ukuran utamanya, selain itu di bawah dan hanya bila nyerinya memang dicatat
+  const hasil = sesudah.length > 0 && <section className="k"><b className="jdl">Sebelum dan setelah terapi</b>{sesudah.slice(0, 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span>{susunSetelah({ nyeri: x.vas_after, temuan: x.after, utama: x.utama_after }, { nyeri: x.vas, utama: nilaiAwal(x.utama_after, { objective: x.ukur, plan_data: { aktivitas: x.aktivitas } }) }).map((b) => <span className="ub" key={b.label}><b>{b.label}</b><em>{b.awal && b.awal !== b.kini && <><i>{b.awal}</i><ArrowRight size={15} aria-label="menjadi" /></>}<strong className={b.arah === 'baik' ? 'naik' : ''}>{b.kini}</strong></em></span>)}</div>)}</section>;
+  const utama = ukuran.map((u) => (u.jenis === 'skala' ? <Grafik key={u.kunci} entries={e} kunci={u.kunci} /> : <ProgresUtama key={`${u.kunci}${u.dx}`} u={u} sesi={e} feedback={data.feedback} />));
+  // gambar anatomi dan grafik nyeri: pertama bila nyeri ukuran diagnosa pertamanya, selain itu di bawah dan hanya bila nyerinya memang dicatat
   const nyeriDulu = ukuran.some((u) => u.kunci === 'nyeri'), adaNyeri = nyeriDulu || e.some((x) => x.vas > 0), tubuh = (nyeriDulu || ut) && <Tubuh data={data} />;
   const giat = kemajuanAktivitas(e).filter((a) => !ukuran.some((u) => u.jenis === 'aktivitas' && deretUkuran(e, u).at(-1)?.nilai.teks === a.teks));
   const kegiatan = giat.length > 0 && <section className="k"><b className="jdl">Aktivitas sehari-hari</b>{giat.map((a) => <div className="ukur" key={a.teks}><span><b>{cap(a.teks)}</b>{a.awal && <i>{`Awalnya ${a.awal.toLowerCase()}`}</i>}</span><span><b>{a.kini}</b></span></div>)}</section>;
-  const riw = riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>;
+  const riw = riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{nyeriUtama([h.label]) && h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>;
   return (
     <div className="gl"><div className="kolom dua">
       <h1 className="judul">Progres<span>{[data.home?.complaint, hari >= 0 && `${hari < 7 ? `${hari} hari` : `minggu ke-${Math.floor(hari / 7)}`} setelah ${po.episode_type === 'conservative' ? 'cedera' : 'operasi'}`].filter(Boolean).join(', ')}</span></h1>
-      <div className="lajur">{nyeriDulu && tubuh}{utama}{ukuran.map((u) => <Pendamping key={`p${u.dx}`} u={u} sesi={e} />)}{!nyeriDulu && tubuh}{!nyeriDulu && adaNyeri && <Grafik entries={e} />}{kegiatan}{hasil}</div>
+      <div className="lajur">{ukuran[0].kunci === 'nyeri' && tubuh}{utama}{ukuran.map((u) => <Pendamping key={`p${u.dx}`} u={u} sesi={e} />)}{ukuran[0].kunci !== 'nyeri' && tubuh}{!nyeriDulu && adaNyeri && <Grafik entries={e} />}{kegiatan}{hasil}</div>
       <div className="lajur">
       {po?.restrictions && <section className="k batas"><b className="jdl">Batasan dari dokter atau terapis</b><p className="tks">{po.restrictions}</p></section>}
       {lain.length > 0 && (
@@ -100,7 +100,7 @@ const Progres = ({ data, status, muat, ukuran }) => {
           return <div className="ukur" key={m.code}><span><b>{m.name}</b><i>{fmtDate(z.d)}{z.contra != null && `, sisi sehat ${fmtVal(z.contra)}${u}`}</i></span><span><b>{fmtVal(z.op)}{u}</b>{beda !== 0 && <i className={baik ? 'ok' : 'awas'}>{beda > 0 ? 'Naik' : 'Turun'} {fmtVal(Math.abs(beda))}{u.startsWith(' dari') ? '' : u}</i>}</span></div>; })}</section>
       )}
       {data.goals?.length > 0 && <section className="k"><b className="jdl">Target terapi</b>{data.goals.map((g) => { const r = g.history || [], naik = r.length > 1 ? g.progress - r[r.length - 2].progress : 0; return <div className="target" key={g.id}><span><b>{g.text}</b><i>{g.progress}%</i></span><u><b style={{ width: `${g.progress}%` }} /></u>{naik > 0 && <i className="ok">Naik {naik} poin sejak sesi lalu</i>}</div>; })}</section>}
-      {(pf || j) && <section className="k"><b className="jdl">Fase pemulihan</b>{pf ? <p className="tks">Fase {pf.no} dari {pf.total}{pf.label && `, ${pf.label}`}</p> : <ol className="jalan">{PHASES.map(([t, d], i) => <li key={t} className={i < j.idx || j.done ? 'lewat' : i === j.idx ? 'kini' : ''}><b>{t}</b><i>{d}</i></li>)}</ol>}</section>}
+      {(pf || j) && <section className="k"><b className="jdl">Fase pemulihan</b>{pf ? <p className="tks">Fase {pf.no} dari {pf.total}{pf.label && `, ${pf.label}`}</p> : <ol className="jalan">{fasePemulihan(ukuran).map(([t, d], i) => <li key={t} className={i < j.idx || j.done ? 'lewat' : i === j.idx ? 'kini' : ''}><b>{t}</b><i>{d}</i></li>)}</ol>}</section>}
         {!penuh && cat}{!penuh && riw}
       </div>
       {penuh && cat}{penuh && riw}

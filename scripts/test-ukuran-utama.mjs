@@ -120,7 +120,7 @@ uji('pengecekan isi SOAP menerima ukuran utama', () => {
   assert.deepEqual(tolak(soap('**Sesak:** 4/10.', 'Pasien mengeluh sesak sejak dua minggu lalu.')), ['o_skor']);
 });
 uji('kekuatan otot dan SpO2 dari sesi terbaru', () => {
-  assert.deepEqual(bacaPendamping([{ ukur: '- Lengan kiri : 2' }, { ukur: '- Lengan kiri : 4\n- Tungkai kanan : 3+' }, { ukur: null }], 'kekuatan'), [{ label: 'Lengan kiri', nilai: '4 dari 5' }, { label: 'Tungkai kanan', nilai: '3+ dari 5' }]);
+  assert.deepEqual(bacaPendamping([{ ukur: '- Lengan kiri : 2' }, { ukur: '- Lengan kiri : 4\n- Tungkai kanan : 3+' }, { ukur: null }], 'kekuatan'), [{ label: 'Lengan kiri', nilai: '4 dari 5', awal: '2 dari 5', naik: 1 }, { label: 'Tungkai kanan', nilai: '3+ dari 5', awal: '', naik: 0 }]);
   assert.equal(bacaPendamping([{ ukur: 'SpO2 96%' }], 'spo2')[0].nilai, '96%');
 });
 console.log(`${n} lolos`);

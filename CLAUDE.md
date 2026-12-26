@@ -129,6 +129,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Wajib: ukuran utama diagnosanya (lihat di bawah). Nyeri yang bukan ukuran utama, tensi, dan pemeriksaan lain opsional. Sudah lengkap atau belum hanya ditentukan `kurangSetelah(diagnosa, setelah)`. Jangan pernah menulisnya ke Objective: grafik nyeri portal, goal, dan aturan NPRS membaca nyeri SEBELUM terapi dari sana.
 - Temuannya menjadi nilai awal sesi berikutnya (`keadaanLalu`, `sesudah: true`); pembanding nyeri tetap nyeri awal sesi lalu.
 - Tampil di portal (`portal_get_progress`: `vas_after`, `after`), PDF pasien, riwayat SOAP, dan Audit (penanda "Setelah terapi kosong" mulai besoknya).
+- Admin: sesi selesai yang ukuran utamanya kosong (`kosongSetelah`, sejak `MULAI_SETELAH`, hanya klinik SOAP-first) diberi garis merah dan tulisan "Setelah terapi kosong" di daftar Daily Recap serta kotak merah di Detail Recap. Admin tidak mengisinya, jadi tidak ada tombol isi.
 - Uji: `node scripts/test-setelah-terapi.mjs`.
 
 ## Ukuran utama per kelompok diagnosa
@@ -138,6 +139,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Tempat simpan: skala selain nyeri satu baris `**Sesak:** 4/10.` di Objective, gerak wajah baris `- Angkat alis : sedikit bergerak` di Objective, aktivitas di `plan_data.aktivitas`, sesudah terapi di `soap_setelah_terapi.utama`, laporan pasien di `patient_portal_feedback.ukuran`.
 - Portal tidak pernah menerima Objective utuh: hanya baris yang disaring `portal_ukur` (SQL). Baris baru yang perlu dibaca pasien ditambahkan di sana juga. Bentuk isian dijaga `ukuran_sah` (SQL).
 - "Lemah" di SOAP lama bisa berarti sedikit atau hampir penuh, jadi ditampilkan tetapi tidak pernah dibandingkan.
+- Portal: teks yang menyebut nyeri (fase pertama, pilihan keluhan, pertanyaan setelah latihan, batas latihan) mengikuti ukuran utama; daftarnya di `air/data.js`. Kekuatan otot hanya diambil dari bawah judul MMT, karena tonus (Ashworth) memakai nama baris yang sama.
+- Revisi SOAP setelah invoice boleh mengisi dan mengubah ukuran utama.
 - Uji: `node scripts/test-ukuran-utama.mjs`.
 
 ## Isian wajib SOAP

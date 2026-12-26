@@ -38,9 +38,10 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import PageHero from '@/components/shared/PageHero';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
-import { PortalStatusButton, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
+import { GarisMerah, PortalStatusButton, SetelahMark, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
+import { kosongSetelah, MULAI_SETELAH } from '@/lib/setelahTerapi';
 import PaidOnNote from '@/components/shared/PaidOnNote';
 import { clinicShifted } from '@/lib/clinicTime';
 
@@ -463,6 +464,19 @@ end_time: r.end_time,
     if (!done && !(showSoapMark(recap) && ttvRequiredFor(soapFirstSettings, recap))) return null;
     return <TtvMark done={done} className={className} />;
   };
+
+  // Hasil setelah terapi per recap, untuk tanda merah. null = belum termuat, jadi belum ada yang ditandai.
+  const [setelahMap, setSetelahMap] = useState(null);
+  const loadSetelah = useCallback(async (recapList) => {
+    const ids = (recapList || []).filter((r) => r.id && r.end_time && r.recap_date >= MULAI_SETELAH).map((r) => r.id);
+    if (ids.length === 0) { setSetelahMap({}); return; }
+    const { data, error } = await supabase.from('soap_setelah_terapi').select('daily_recap_id, nyeri, utama').in('daily_recap_id', ids);
+    if (error || !isMounted.current) return;
+    setSetelahMap(Object.fromEntries((data || []).map((s) => [s.daily_recap_id, s])));
+  }, []);
+  useEffect(() => { loadSetelah(recaps); }, [recaps, isDetailModalOpen, loadSetelah]);
+  // Hanya di klinik SOAP-first, sama dengan tagihannya ke terapis.
+  const setelahKosong = (recap) => (setelahMap && showSoapMark(recap) ? kosongSetelah(recap, recap.diagnosis, setelahMap[recap.id]) : []);
 
   const getPortalSentAt = (recap) => portalSentMap[getPortalPatient(recap)?.id] || null;
   // SOAP hanya relevan di klinik SOAP-first (soap_completed_at diisi trigger).
@@ -990,14 +1004,16 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
               const isDifferent = recap.actual_patient_id && recap.patient_id && recap.actual_patient_id !== recap.patient_id;
 
               const portalPatient = portalButtonEnabled ? getPortalPatient(recap) : null;
+              const kosong = setelahKosong(recap);
               const tagCls = 'inline-flex items-center rounded-lg px-2 py-0.5 text-xs font-medium';
 
               return (
                 <div
                   key={recap.id}
                   onClick={() => handleRowClick(recap)}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm cursor-pointer active:bg-app-soft transition-colors"
+                  className={cn('relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm cursor-pointer active:bg-app-soft transition-colors', kosong.length > 0 && 'pl-[18px]')}
                 >
+                  {kosong.length > 0 && <GarisMerah />}
                   {/* Header: tanggal (kiri), SOAP + status (kanan) */}
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
                     <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-slate-500">
@@ -1073,11 +1089,14 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        <div className="flex w-fit items-center gap-1.5 rounded-lg bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600">
-                          <Clock className="h-3.5 w-3.5 text-slate-500" />
-                          <span>{formatTime(new Date(recap.start_time))}</span>
-                          <span className="text-slate-400">–</span>
-                          <span>{formatTime(new Date(recap.end_time))}</span>
+                        <div className="flex flex-wrap items-center gap-1.5" onClick={() => handleRowClick(recap)}>
+                          <SetelahMark kosong={kosong} />
+                          <div className="flex w-fit items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600">
+                            <Clock className="h-3.5 w-3.5 text-slate-500" />
+                            <span>{formatTime(new Date(recap.start_time))}</span>
+                            <span className="text-slate-400">–</span>
+                            <span>{formatTime(new Date(recap.end_time))}</span>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
                           {portalPatient && (
@@ -1152,16 +1171,18 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                  const serviceLabel = resolveRecapServiceLabel(recap, optionsMap);
                  const patientTypeLabel = optionsMap[recap.patient_type] || recap.patient_type || '-';
                  const packageLabel = recap.package_type || '-';
+                 const kosong = setelahKosong(recap);
                  
                  return (
                   <motion.tr
                     key={recap.id}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className={cn(idx % 2 === 0 ? "bg-white" : "bg-slate-50", "transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 cursor-pointer hover:bg-transparent")}
+                    className={cn(kosong.length > 0 ? "bg-red-50" : idx % 2 === 0 ? "bg-white" : "bg-slate-50", "transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200 cursor-pointer", kosong.length === 0 && "hover:bg-transparent")}
                     onClick={() => handleRowClick(recap)}
                   >
-                     <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-black font-normal whitespace-normal">
+                     <td className="relative px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center text-black font-normal whitespace-normal">
+  {kosong.length > 0 && <GarisMerah />}
   {(() => {
     const [dow, ...rest] = formatDateIndonesian(recap.date).split(', ');
     return rest.length ? (
@@ -1225,6 +1246,7 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                          )}
                          {showSoapMark(recap) && <SoapMark done={!!recap.soap_completed_at} />}
                          {renderTtvMark(recap)}
+                         <SetelahMark kosong={kosong} className="px-1.5 text-center" />
                        </div>
                      </td>
                      <td className="px-1 py-3 min-[1360px]:px-2 2xl:px-3 text-center" onClick={(e) => e.stopPropagation()}>

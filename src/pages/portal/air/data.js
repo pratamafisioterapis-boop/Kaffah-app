@@ -2,6 +2,7 @@ import { freqLabel } from '@/lib/exerciseFreq';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadDraft, loadSession, portalApi, saveDraft } from '@/lib/patientPortal';
 import { clinicToday, clinicWallToDate, clinicYmd } from '@/lib/clinicTime';
+import { PHASES } from '../design-preview/data';
 
 export * from '../design-preview/data';
 
@@ -73,6 +74,22 @@ export const useMedia = (token, session, items, api) => {
   return useMemo(() => ({ ...m, ulang }), [m, ulang]);
 };
 export const TAG = ['Nyeri saat berjalan', 'Kaku pagi hari', 'Bengkak', 'Nyeri naik tangga', 'Terasa lemah', 'Sulit tidur'];
+// Pilihan keluhan dan contoh cerita mengikuti ukuran utama (ukuranUtama.js); nyeri memakai TAG.
+const TAG_LAIN = {
+  sesak: ['Batuk', 'Banyak dahak', 'Sesak saat berjalan', 'Sesak saat berbaring', 'Cepat lelah', 'Sulit tidur'],
+  pusing: ['Pusing saat bangun', 'Sempoyongan', 'Mual', 'Telinga berdenging', 'Hampir jatuh', 'Sulit tidur'],
+  kesemutan: ['Baal', 'Kesemutan malam hari', 'Genggaman lemah', 'Barang mudah jatuh', 'Terasa terbakar', 'Sulit tidur'],
+  kedutan: ['Mata sering menutup', 'Mata berair', 'Sulit membaca', 'Bertambah saat tegang', 'Sulit tidur'],
+  lelah: ['Cepat lelah', 'Badan lemas', 'Sulit konsentrasi', 'Pegal', 'Sulit tidur'],
+  wajah: ['Mata sulit menutup', 'Mata kering atau berair', 'Minum menetes', 'Bicara kurang jelas', 'Wajah terasa kaku', 'Nyeri belakang telinga'],
+  aktivitas: ['Terasa lemah', 'Kaku', 'Cepat lelah', 'Bengkak', 'Nyeri', 'Hampir jatuh', 'Sulit tidur'],
+};
+const CERITA = { nyeri: 'nyeri setelah menyetir 1 jam', sesak: 'sesak setelah naik tangga', pusing: 'pusing saat menoleh ke kanan', kesemutan: 'jari kesemutan saat mengetik', kedutan: 'berkedut lebih sering saat lelah', lelah: 'lelah setelah berjalan 10 menit', wajah: 'mata perih saat bangun tidur', aktivitas: 'sudah bisa berjalan ke kamar mandi' };
+/** Dua diagnosa: empat pilihan dari masing-masing. */
+export const pilihanKeluhan = (ukuran) => [...new Set(ukuran.flatMap((u) => (TAG_LAIN[u.kunci] || TAG).slice(0, ukuran.length > 1 ? 4 : undefined)))];
+export const contohCerita = (ukuran) => CERITA[ukuran[0]?.kunci] || CERITA.nyeri;
+/** Fase pertama hanya menyebut nyeri bila nyeri memang ukuran utamanya. */
+export const fasePemulihan = (ukuran) => (ukuran.some((u) => u.kunci === 'nyeri') ? PHASES : [['Kurangi keluhan', 'Keluhan berkurang dan gerak terasa aman'], ...PHASES.slice(1)]);
 export const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 export const hariIni = (d) => clinicYmd(d) === clinicToday();
 export const panggil = (n) => String(n || '').split(',')[0].replace(/^Ft\.?\s*/i, '').trim().split(/\s+/)[0] || 'terapis';

@@ -6,7 +6,7 @@ import './masuk.css';
 
 // Layar masuk portal pasien: sapaan (menjelaskan tautan ini aplikasi apa), lalu tanggal lahir. Angka mengisi cincin; bila
 // cocok, cincin melebar dan membuka beranda di belakangnya (siap = beranda sudah punya isi).
-const ISI = [[PlayCircle, 'Latihan di rumah dengan video'], [TrendingUp, 'Nyeri dan kemajuan Anda'], [CalendarDays, 'Jadwal terapi berikutnya'], [MessageCircle, 'Chat dengan terapis Anda']];
+const ISI = [[PlayCircle, 'Latihan di rumah dengan video'], [TrendingUp, 'Kemajuan terapi Anda'], [CalendarDays, 'Jadwal terapi berikutnya'], [MessageCircle, 'Chat dengan terapis Anda']];
 const KELOMPOK = [['Tanggal', 0, 2], ['Bulan', 2, 4], ['Tahun', 4, 8]];
 
 // satu angka: 7 otomatis menjadi 07, angka yang mustahil ditolak sebelum memakai jatah percobaan
