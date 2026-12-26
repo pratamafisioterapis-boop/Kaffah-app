@@ -926,7 +926,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     if (postopSelected) {
       const salah = postopMeasure.defs.find((d) => ukurSalah(d, postopMeasure.values[d.code]));
       if (salah) {
-        toast({ variant: "destructive", title: `${salah.name}: angkanya di luar batas`, description: `${ukurSalah(salah, postopMeasure.values[salah.code])}.` });
+        toast({ variant: "destructive", title: `${salah.name}: periksa isiannya`, description: `${ukurSalah(salah, postopMeasure.values[salah.code])}.` });
         tuju('soap-sec-objective');
         return;
       }

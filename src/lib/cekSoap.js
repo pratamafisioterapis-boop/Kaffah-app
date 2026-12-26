@@ -4,6 +4,7 @@
 // Setiap temuan menyebut kolom, kutipan yang salah, dan apa yang harus dilakukan. Tidak pernah mengusulkan nilai klinis.
 // Aturan baru wajib diuji ke SOAP lama dulu: node scripts/test-cek-soap.mjs
 import { bedaAktivitas, tulisKemampuan } from './aktivitas.js';
+import { adalahEkstensi, salahEkstensi } from './romEkstensi.js';
 
 const huruf = (t) => (String(t || '').match(/\p{L}/gu) || []).length;
 const satuSpasi = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -314,6 +315,7 @@ export const tulisAlasan = (soap, temuan, alasan) => {
 /** Pengukuran pasca operasi: pesan bila salah satu sisi di luar batas alatnya, atau ''. */
 export const ukurSalah = (def, v) => {
   if (!def || !v) return '';
+  if (adalahEkstensi(def)) return [v.operated, v.contralateral].map(salahEkstensi).find(Boolean) || '';
   const u = String(def.unit || '').toLowerCase();
   const batas = def.scale_max != null ? { min: Number(def.scale_min ?? 0), maks: Number(def.scale_max) }
     : u === 'derajat' ? { min: -40, maks: 200 } : u === 'cm' ? { min: 0, maks: /hop/.test(def.code) ? 1000 : 150 } : { min: 0, maks: 2000 };
