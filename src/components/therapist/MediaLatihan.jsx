@@ -10,29 +10,37 @@ import { gambarKecil, mediaLatihan } from '@/lib/gambarLatihan';
 
 export const ALASAN_LAPOR = [['gerakan', 'Gerakan beda dengan nama latihan'], ['cara', 'Beda dengan cara melakukan'], ['rusak', 'Rusak atau tidak jelas']];
 
-/** Gambar kecil latihan. Diketuk untuk melihat video dan caranya. */
-export const TombolGambar = ({ id, nama, video = false, onLihat }) => {
+const Gambar = ({ id, className }) => {
   const [url, setUrl] = useState(null);
   useEffect(() => { let hidup = true; setUrl(null); gambarKecil(id).then((u) => { if (hidup) setUrl(u); }); return () => { hidup = false; }; }, [id]);
-  return (
-    <button type="button" data-noscale="" onClick={onLihat} aria-label={`Lihat ${nama}`} className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-app-sm border border-slate-200 bg-slate-100 text-slate-500">
-      {url ? <img src={url} alt="" loading="lazy" onError={() => setUrl('')} className="h-full w-full object-cover" /> : url === null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Dumbbell className="h-5 w-5" aria-hidden="true" />}
-      {video && <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/80 text-white"><Play className="h-3 w-3 fill-current" aria-hidden="true" /></span>}
-    </button>
-  );
+  if (url) return <img src={url} alt="" loading="lazy" onError={() => setUrl('')} className={cn('absolute inset-0 h-full w-full', className)} />;
+  return url === null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Dumbbell className="h-5 w-5" aria-hidden="true" />;
 };
 
-/** Kartu pilih latihan: gambar untuk melihat, sisanya untuk memilih. */
-export const KartuLatihan = ({ id, nama, ket, video, dipilih = false, onPilih, onLihat, children }) => (
-  <div className={cn('flex items-stretch gap-2 rounded-app border p-2', dipilih ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-white')}>
-    <TombolGambar id={id} nama={nama} video={video} onLihat={onLihat} />
-    <button type="button" data-noscale="" disabled={dipilih} onClick={onPilih} aria-label={dipilih ? `${nama} sudah dipilih` : `Pilih ${nama}`} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-app-sm px-1 text-left hover:bg-app-soft disabled:hover:bg-transparent">
-      <span className="min-w-0">
-        <span className="block break-words text-sm font-medium text-slate-900">{nama}</span>
-        {children}
-        {ket && <span className="mt-0.5 block text-xs text-slate-600">{ket}</span>}
+/** Gambar kecil latihan. Diketuk untuk melihat video dan caranya. */
+export const TombolGambar = ({ id, nama, video = false, onLihat }) => (
+  <button type="button" data-noscale="" onClick={onLihat} aria-label={`Lihat ${nama}`} className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-app-sm border border-slate-200 bg-slate-100 text-slate-500">
+    <Gambar id={id} className="object-cover" />
+    {video && <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/80 text-white"><Play className="h-3 w-3 fill-current" aria-hidden="true" /></span>}
+  </button>
+);
+
+/** Kartu pilih latihan: ketuk gambar untuk melihat video, ketuk sisanya untuk memilih atau melepas. */
+export const KartuLatihan = ({ id, nama, dosis, tanda, video, dipilih = false, onUbah, onLihat }) => (
+  <div className={cn('relative flex flex-col overflow-hidden rounded-app border', dipilih ? 'border-app-accent bg-app-soft' : 'border-slate-200 bg-white')}>
+    <button type="button" data-noscale="" onClick={onLihat} aria-label={`Lihat ${nama}`} className="relative flex aspect-[4/3] w-full items-center justify-center bg-slate-100 text-slate-500">
+      <Gambar id={id} className="object-contain" />
+      {video && <span className="absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-white"><Play className="h-3 w-3 fill-current" aria-hidden="true" /></span>}
+    </button>
+    <button type="button" data-noscale="" aria-pressed={dipilih} aria-label={dipilih ? `Lepas ${nama}` : `Pilih ${nama}`} onClick={onUbah} className="flex min-h-[72px] flex-1 flex-col items-start justify-start px-3 pb-3 pt-2 text-left">
+      <span className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/3] items-end justify-end p-2">
+        <span className={cn('pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border', dipilih ? 'border-app-accent bg-app-accent text-white' : 'border-slate-300 bg-white text-app-accent')}>
+          {dipilih ? <Check className="h-5 w-5" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}
+        </span>
       </span>
-      {dipilih ? <Check className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" /> : <Plus className="h-5 w-5 shrink-0 text-app-accent" aria-hidden="true" />}
+      <span className="block w-full break-words text-sm font-semibold leading-snug text-slate-900">{nama}</span>
+      {dosis && <span className="mt-0.5 block text-sm text-slate-600">{dosis}</span>}
+      {tanda && <span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{tanda}</span>}
     </button>
   </div>
 );

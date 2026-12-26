@@ -1415,6 +1415,7 @@ if (isCreate) {
       goalsEnabled
       patientId={isValidUUID(formData.patient_id) ? formData.patient_id : null}
       showVideo
+      nyeri={postopSelected ? null : currentProgressVas(formData.objective) ?? bacaNyeri(formData)}
       previousGoals={latestGoals}
       previousProgram={latestProgram}
       goalSuggestions={goalSuggestions}

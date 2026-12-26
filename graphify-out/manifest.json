@@ -2154,9 +2154,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MedicalRecordForm.jsx": {
-    "mtime": 1798247834.2717085,
-    "seen": 1798247851.6529396,
-    "ast_hash": "ede71e708b2ab0a03c43bef39db8c461",
+    "mtime": 1798248541.0809717,
+    "seen": 1798248624.6298482,
+    "ast_hash": "4cbdf4119a65ec05a60b96d20589e477",
     "semantic_hash": ""
   },
   "src/components/therapist/MonthlyReportWidget.jsx": {
@@ -2202,9 +2202,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/PlanChecklist.jsx": {
-    "mtime": 1798247636.477428,
-    "seen": 1798247851.6531012,
-    "ast_hash": "a009c243efa5394e58c0419d333936a7",
+    "mtime": 1798248597.7633297,
+    "seen": 1798248624.6301262,
+    "ast_hash": "d803898ab144f65c7859b39ca7197be5",
     "semantic_hash": ""
   },
   "src/components/therapist/PortalInboxCard.jsx": {
@@ -3018,9 +3018,9 @@
     "semantic_hash": ""
   },
   "src/lib/api.js": {
-    "mtime": 1798247384.9254727,
-    "seen": 1798247851.6572707,
-    "ast_hash": "d20e7bc02380279242664fbe27e48413",
+    "mtime": 1798248541.071864,
+    "seen": 1798248624.6350808,
+    "ast_hash": "b2ed68d01d9ca319d80b882fa2822bf9",
     "semantic_hash": ""
   },
   "src/lib/businessInfo.js": {
@@ -4956,9 +4956,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798247636.4931817,
-    "seen": 1798247851.6693878,
-    "ast_hash": "61efb1b908620b99486ed556cab6146d",
+    "mtime": 1798248541.0814352,
+    "seen": 1798248624.6485426,
+    "ast_hash": "96acd6df89b5a3d9df331965901636a8",
     "semantic_hash": ""
   },
   "INVESTIGATION_REPORT_RM00995.md": {
@@ -7773,12 +7773,6 @@
     "mtime": 1798237014.6059678,
     "seen": 1798247851.6528752,
     "ast_hash": "116f2e84c4ae3da244fbc59811cb1e06",
-    "semantic_hash": ""
-  },
-  "src/components/therapist/MuscleExerciseFinder.jsx": {
-    "mtime": 1798247587.1745481,
-    "seen": 1798247851.652967,
-    "ast_hash": "fc62fa342e76efe0f7a96971026a0c72",
     "semantic_hash": ""
   },
   "src/components/therapist/PatientPainFeedbackCard.jsx": {
@@ -13128,9 +13122,9 @@
     "semantic_hash": ""
   },
   "src/components/therapist/MediaLatihan.jsx": {
-    "mtime": 1798247587.1515627,
-    "seen": 1798247851.6529377,
-    "ast_hash": "860d5455e61ab38351852d151542934f",
+    "mtime": 1798248597.7621949,
+    "seen": 1798248624.629846,
+    "ast_hash": "9caddfc5a7efb98624acb3fa19dae3ef",
     "semantic_hash": ""
   },
   "src/components/therapist/SetelahTerapi.jsx": {
@@ -13311,6 +13305,24 @@
     "mtime": 1798247384.9096715,
     "seen": 1798247851.6698744,
     "ast_hash": "4b0568bc6c825f38210d8a434ac90f90",
+    "semantic_hash": ""
+  },
+  "scripts/test-pilih-latihan.mjs": {
+    "mtime": 1798248597.762661,
+    "seen": 1798248624.6183715,
+    "ast_hash": "278da749ae3927e8a5f36f98a3120501",
+    "semantic_hash": ""
+  },
+  "src/components/therapist/PilihLatihan.jsx": {
+    "mtime": 1798248597.7635844,
+    "seen": 1798248624.6301234,
+    "ast_hash": "032711084b0d7bfeafc0bc7abc5d42c4",
+    "semantic_hash": ""
+  },
+  "src/lib/pilihLatihan.js": {
+    "mtime": 1798248597.762452,
+    "seen": 1798248624.6371663,
+    "ast_hash": "40d0d5d6643b5544b5c089182b0f8274",
     "semantic_hash": ""
   },
   "package-lock.json": {

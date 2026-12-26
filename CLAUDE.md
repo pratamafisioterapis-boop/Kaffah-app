@@ -231,6 +231,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 - `CekResep.jsx` dipanggil `handleSubmit` setelah `cekSoap`: satu kartu per latihan baru atau berubah (`perluDicek`, `src/lib/cekResep.js`) berisi video, cara, dosis, dan jadwal. Wajib di semua klinik; latihan yang sama dengan program sebelumnya tidak ditanyakan. Uji: `node scripts/test-cek-resep.mjs`.
 - Gambar dan video latihan di SOAP selalu lewat `MediaLatihan.jsx` (`KartuLatihan`, `TombolGambar`, `LihatLatihan`) dan `src/lib/gambarLatihan.js`: video klinik sendiri, lalu video bawaan, lalu gambar.
+- Lembar pilih latihan: `PilihLatihan.jsx`, aturan di `src/lib/pilihLatihan.js`. Saran diagnosa paling atas, fase yang terbuka duluan mengikuti nyeri hari ini dengan `bisaFaseNyeri` yang sama seperti tab Saran. Yang sudah dipilih tetap tampil bertanda centang. Uji: `node scripts/test-pilih-latihan.mjs`.
 - Tombol "Video tidak cocok" menulis ke `laporan_media_latihan` lewat `laporkan_media_latihan`; hanya owner Kaffah yang membaca, di Review Video Latihan (`LaporanLatihan.jsx`). Jangan memuat data pasien di sana.
 - Sesi lanjutan: tiap latihan sesi lalu punya Teruskan, Naikkan, Hentikan (`BarisResep.jsx`). Resep yang sama 3 sesi berturut-turut (`sesiSama`) hanya diingatkan; dosis tidak pernah berubah sendiri.
 
