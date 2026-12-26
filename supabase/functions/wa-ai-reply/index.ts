@@ -28,7 +28,7 @@ import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFull
 import { aturUsaha, batasSingkat, hanyaHaiku, type Usaha } from "../_shared/ai_model.ts";
 import { balasanHomecareLama, catatanKosong, klinikTerakhir, kutipanTakDikenal, masihBertanya, mintaJadwalBaru, needsResponse, pasienHomecareLama, periksaBalasan, perluDijawab, pesanBelumDibalas, PETUNJUK_KUTIPAN, PETUNJUK_TEMPAT, pilihRumah, tahanSerahTerima, TANYA_TEMPAT_RE, tempatBelumJelas } from "../_shared/wa_pengaman.ts";
 import { arahPesan, kembaliHomecare, lanjutkanPermintaan, masihBerlaku, mungkinKembali, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, SEBUT_KLINIK_RE, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, sudahJeda, TAHAP_BERJALAN, tahapAsal, TANDA_PINDAH, tanpaKutipan, type Arah, type Bacaan } from "../_shared/wa_homecare_alih.ts";
-import { type JadwalDiminta, masihNanti, pilihanHari, rapikanJadwal, sebutJadwal, sistemJadwalDiminta } from "../_shared/wa_homecare_jadwal.ts";
+import { type JadwalDiminta, masihNanti, penolakanKlinik, pilihanHari, rapikanJadwal, sebutJadwal, sistemJadwalDiminta } from "../_shared/wa_homecare_jadwal.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { buangSesiLewat, keteranganSesi, LABEL_DOKUMEN, sesiDari, sesiLewatDisebut, teksKwitansi, teksLaporan, type Sesi } from "../_shared/wa_sesi.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
@@ -2757,10 +2757,14 @@ async function bacaJadwalDiminta(transcript: string, sejak: string | null | unde
 }
 const kolomJadwal = (j: JadwalDiminta) => ({ patient_pref_text: j.ringkasan, patient_pref_day: j.tanggal, patient_pref_time: j.jam });
 
+/** Admin sudah menolak kunjungannya di chat: owner diberi tahu dulu, dan bisa menutup kartunya tanpa pesan apa pun ke pasien. */
+const catatanDitolak = (kalimat: string) => `⚠️ Admin sudah menjawab pasien: "${kalimat}"\nTetap setuju = pasien dikabari bahwa home care bisa.`;
+const TOMBOL_DITOLAK = [[{ text: "✅ Tetap setuju", callback_data: "hc:yy" }], [{ text: "🗂 Tutup tanpa pesan", callback_data: "hc:x" }]];
+
 /** Kartu Setuju / Tidak setuju ke grup home care. Kartu lama (bila ada) dilepas tombolnya supaya hanya satu yang berlaku. */
-async function kirimKartuPersetujuan(admin: Admin, row: any, catatan: string): Promise<number | null> {
+async function kirimKartuPersetujuan(admin: Admin, row: any, catatan: string, ditolak: string | null = null): Promise<number | null> {
   const chat = await homecareChat(admin);
-  const mid = await tgSendKb(homecareSummary(row, catatan), chat, [[
+  const mid = await tgSendKb(homecareSummary(row, ditolak ? catatanDitolak(ditolak) : catatan), chat, ditolak ? TOMBOL_DITOLAK : [[
     { text: "✅ Setuju", callback_data: "hc:y" },
     { text: "❌ Tidak setuju", callback_data: "hc:n" },
   ]]);
@@ -2825,7 +2829,7 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
     const lamaMenunggu = adaKartu && !!open && ctx.now.getTime() - Date.parse(open.updated_at) > 86400_000 && !isClosingStatement(pesan.split("\n").pop() || "");
     if (!adaKartu || berubah || lamaMenunggu) {
       const kutip = pesan.replace(/\s*\n\s*/g, " / ").slice(0, 300);
-      await kirimKartuPersetujuan(admin, row, adaKartu ? `💬 Pasien menulis lagi: "${kutip}"\nMasih menunggu persetujuan.` : "Menunggu persetujuan.");
+      await kirimKartuPersetujuan(admin, row, adaKartu ? `💬 Pasien menulis lagi: "${kutip}"\nMasih menunggu persetujuan.` : "Menunggu persetujuan.", penolakanKlinik(transcript, Date.parse(row.created_at) - 86400_000));
     }
   }
 
@@ -3074,11 +3078,12 @@ async function lanjutkanHomecareManual(admin: Admin, requestId: string, kirim: b
   const patch = { ...data.fields, ...info, ...(jadwal ? kolomJadwal(jadwal) : {}) };
   const baru = { ...row, ...patch };
   const kartu = homecareSummary(baru, "Menunggu persetujuan.");
-  if (!kirim) return { ok: true, dikirim: false, kartu, jadwal, pesan_setelah_setuju: homecareApprovedText(/300\s*(rb|ribu|k|\.000)|rp\s*300/i.test(transcript), await pernahHomecare(admin, baru), jadwal?.ringkasan || "") };
+  const ditolak = penolakanKlinik(transcript, Date.parse(row.created_at) - 86400_000);
+  if (!kirim) return { ok: true, dikirim: false, ditolak, kartu, jadwal, pesan_setelah_setuju: homecareApprovedText(/300\s*(rb|ribu|k|\.000)|rp\s*300/i.test(transcript), await pernahHomecare(admin, baru), jadwal?.ringkasan || "") };
   const { data: klaim } = await admin.from("wa_homecare_requests").update({ ...patch, stage: "waiting_approval", updated_at: new Date().toISOString() })
     .eq("id", row.id).eq("stage", "collecting").select("id");
   if (!klaim?.length) return { ok: false, alasan: "sudah diproses" };
-  const mid = await kirimKartuPersetujuan(admin, baru, "Menunggu persetujuan.").catch((e) => { console.error("[wa-ai-reply] kartu home care manual gagal", e); return null; });
+  const mid = await kirimKartuPersetujuan(admin, baru, "Menunggu persetujuan.", ditolak).catch((e) => { console.error("[wa-ai-reply] kartu home care manual gagal", e); return null; });
   if (!mid) await admin.from("wa_homecare_requests").update({ stage: "collecting" }).eq("id", row.id);
   return { ok: !!mid, dikirim: !!mid, kartu, telegram_message_id: mid };
 }
@@ -3462,9 +3467,27 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     admin.from("wa_homecare_requests").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", row.id);
   const therapistKb = () => homecareTherapistButtons(admin, row);
 
+  // Admin menjawab pasien dari HP selagi kartunya menunggu: jangan sampai pesan otomatis bertentangan dengan jawabannya.
+  if ((data === "hc:y" || data === "hc:n") && row.stage === "waiting_approval") {
+    const { data: c } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
+    const ditolak = c ? await transkripHomecare(admin, c).then((tr) => penolakanKlinik(tr, Date.parse(row.created_at) - 86400_000)).catch(() => null) : null;
+    if (ditolak) {
+      await edit(homecareSummary(row, catatanDitolak(ditolak)), TOMBOL_DITOLAK);
+      await answer("Admin sudah menolak permintaan ini");
+      return true;
+    }
+  }
+  if (data === "hc:x") {
+    if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
+    await setStage({ stage: "cancelled" });
+    await edit(homecareSummary(row, "🗂 Ditutup. Pasien tidak dikirimi pesan."));
+    await answer("Ditutup");
+    return true;
+  }
+
   // Setuju: AI mengabari pasien (bisa dilayani + biaya) dan menanyakan hari/jam yang diinginkan. Terapis dan jam
   // baru dipilih setelah pasien menjawab (pesan Telegram baru dari homecarePatientSchedule).
-  if (data === "hc:y") {
+  if (data === "hc:y" || data === "hc:yy") {
     if (row.stage !== "waiting_approval") { await answer("Sudah diproses."); return true; }
     const { data: conv } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
     if (!conv) { await answer("Percakapan pasien tidak ditemukan."); return true; }
@@ -7411,6 +7434,18 @@ Deno.serve(async (req) => {
     } catch (e) {
       return json({ error: String((e as Error).message || e) }, 500);
     }
+  }
+
+  // Tutup kartu yang masih menunggu persetujuan, tanpa pesan ke pasien (sama dengan tombol "Tutup tanpa pesan"). Token cron yang sama.
+  if (p.homecare_tutup) {
+    const token = req.headers.get("x-cron-token") || "";
+    const { data: sec } = await admin.from("wa_ai_cron_secret").select("token").limit(1).maybeSingle();
+    if (!token || !sec?.token || token !== sec.token) return json({ error: "Forbidden" }, 403);
+    const { data: t } = await admin.from("wa_homecare_requests").update({ stage: "cancelled", updated_at: new Date().toISOString() })
+      .eq("id", String(p.homecare_tutup)).eq("stage", "waiting_approval").select("*").maybeSingle();
+    if (!t) return json({ ok: false, alasan: "tidak sedang menunggu persetujuan" });
+    const ubah = t.telegram_message_id ? await tgCall("editMessageText", { chat_id: await homecareChat(admin), message_id: t.telegram_message_id, text: homecareSummary(t, "🗂 Ditutup. Pasien tidak dikirimi pesan."), disable_web_page_preview: true, reply_markup: { inline_keyboard: [] } }).catch(() => null) : null;
+    return json({ ok: true, kartu_diubah: !!ubah?.ok });
   }
 
   // Uji ulang pesan pasien lama dari log (simulasi murni: tidak menulis booking, tidak mengirim WA/Telegram). Token cron yang sama.
