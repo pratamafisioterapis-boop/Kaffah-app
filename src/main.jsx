@@ -44,7 +44,8 @@ try {
     throw new Error("FATAL: Root element 'root' not found in document.");
   }
 
-  ReactDOM.createRoot(rootElement).render(
+  if (window.location.search.includes('uji-pulau')) import('./uji.jsx');
+  else ReactDOM.createRoot(rootElement).render(
     <>
       <AppointmentStateProvider>
         <App />
