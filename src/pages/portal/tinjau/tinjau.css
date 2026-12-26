@@ -1,0 +1,9 @@
+/* Bilah review owner di atas layar portal pasien. Isi portalnya sendiri tidak diubah, hanya digeser ke bawah lewat --atas. */
+.air:has(>.tj){--atas:calc(env(safe-area-inset-top,0px) + 52px)}
+.air .tj{position:absolute;z-index:44;top:0;left:0;right:0;height:var(--atas);padding:env(safe-area-inset-top,0px) 10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1d1d1f;color:#fff}
+.air .tj>span{font-size:12px;line-height:1.25;text-align:center;color:#c9cbd2;white-space:nowrap}
+.air .tj-seg{display:flex;padding:3px;border-radius:21px;background:#3a3a3f}.air .tj-seg button{min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:650;color:#fff}.air .tj-seg [aria-pressed=true]{background:#fff;color:#1d1d1f}
+.air .tj-h{min-height:42px;padding:0 14px;border-radius:21px;background:var(--a);color:#fff;font-size:14px;line-height:1.1;font-weight:650}.air .tj-h.oke{background:#1a7f43}.air .tj-h.perbaiki{background:#a85800}
+.air .tj-alas{z-index:62;inset:0}.air .tj-c{white-space:pre-line;overflow-wrap:anywhere;max-height:30vh;overflow:auto;margin:0 6px 6px}
+.air .tj-alas .tj-seg.penuh{background:var(--g)}.air .tj-alas .tj-seg.penuh button{flex:1;min-height:40px;color:var(--t)}.air .tj-alas label{margin:4px 6px -4px;font-weight:600}
+.air .tj-pdf{background:#e9ebf0;padding:12px 10px calc(env(safe-area-inset-bottom,0px) + 24px)}.air .tj-pdf>div{max-width:760px;margin-inline:auto}

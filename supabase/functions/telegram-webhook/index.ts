@@ -70,6 +70,7 @@ const HELP = [
   "Grup error sistem (error aplikasi untuk super admin): ketik /grup_errorsistem di grupnya.",
   "Grup pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis, balasan terapis): ketik /grup_pesanterapis di grupnya.",
   "Grup persetujuan balasan ulasan Google (Setujui/Buat ulang/Lewati): ketik /grup_ulasan di grupnya.",
+  "Grup review portal dan PDF pasien: ketik /grup_reviewportal di grupnya, lalu /pasien nama, /perbaikan, atau /tutup.",
   "",
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
   "- Balas pesan draf dengan foto/video untuk melampirkan gambar, atau dengan teks untuk mengganti isinya.",
@@ -218,6 +219,24 @@ async function forwardThreads(update: unknown): Promise<boolean> {
     return !!out?.handled;
   } catch (e) {
     console.error("threads-engagement gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
+// Review portal dan PDF pasien (portal-tinjau): tombol tj:, perintah di grup review, balasan catatan, /start tinjau_...
+// portal-tinjau memeriksa sendiri pengirim dan grupnya. Mengembalikan true bila ditangani.
+async function forwardTinjau(update: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/portal-tinjau`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify({ telegram_update: update }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("portal-tinjau gagal:", (e as Error)?.message || e);
     return false;
   }
 }
@@ -456,6 +475,12 @@ async function handleCallback(cb: any) {
     }
     return;
   }
+  if (String(cb.data ?? "").startsWith("tj:")) {
+    if (!(await forwardTinjau({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
     return;
@@ -564,6 +589,14 @@ async function handleUpdate(update: any) {
       /^\/(?:kata(?:_tambah|_hapus)?|threads_kuota|threads_cari)(?:@\w+)?(?:\s|$)/i.test(msg.text.trim())) {
     if (await forwardThreads({ message: msg })) return;
   }
+  // Review portal dan PDF pasien: /pasien, /perbaikan, /tutup, dan balasan catatan di grup review; tautan "Portal"/"PDF" yang
+  // lewat chat pribadi bot. Balasan ke pesan lain di grup lain tidak diteruskan.
+  if (String(msg.from?.id) === CHAT_ID && (
+    (inGroup && (/^\/(?:pasien|perbaikan|tutup)(?:@\w+)?(?:\s|$)/i.test(msg.text.trim()) ||
+      String(msg.reply_to_message?.text ?? "").startsWith("Balas pesan ini: apa yang perlu diperbaiki"))) ||
+    (inPrivate && /^\/start(?:@\w+)?\s+tinjau_/.test(msg.text.trim())))) {
+    if (await forwardTinjau({ message: msg })) return;
+  }
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
   const ROUTE_CMDS: Record<string, { route: string; label: string }> = {
     feedback: { route: "feedback", label: "notifikasi feedback pasien" },
@@ -582,8 +615,9 @@ async function handleUpdate(update: any) {
     ulasan: { route: "gbp_reviews", label: "persetujuan balasan ulasan Google (Setujui, Buat ulang, Lewati)" },
     threads: { route: "threads_engagement", label: "draf komentar Threads engagement (Setujui/Buat ulang/Lewati)" },
     homecare: { route: "homecare", label: "permintaan home care (Setuju/Tidak setuju, pilih terapis dan jam)" },
+    reviewportal: { route: "tinjau_portal", label: "SOAP yang siap dicek, dengan tombol portal dan PDF pasien. Cari pasien: /pasien nama. Daftar perbaikan: /perbaikan" },
   };
-  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare)(?:@\w+)?\s*$/i);
+  const gm0 = msg.text.trim().match(/^\/grup_(feedback|ambilgudang|stokgudang|izin|booking|followupbooking|pengajuan|waitinglist|cash|laporankeuangan|laporanoperasional|errorsistem|pesanterapis|ulasan|threads|homecare|reviewportal)(?:@\w+)?\s*$/i);
   const gm = gm0 ? { cmd: ROUTE_CMDS[gm0[1].toLowerCase()] } : null;
   if (gm && String(msg.chat?.id) !== CHAT_ID && ["group", "supergroup"].includes(String(msg.chat?.type))) {
     const say = (text: string) =>

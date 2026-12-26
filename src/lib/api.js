@@ -1,4 +1,5 @@
 import { getOptionsMap, invalidateOptionsMapCache } from '@/lib/optionsMapCache';
+import { petakanEdukasi, petakanLatihan, petakanPenjelasan } from '@/lib/laporanTerapi/petakan';
 import { sanitizeSearchTerm } from '@/lib/safeFilter';
 import { supabase } from '@/lib/customSupabaseClient';
 import {
@@ -1350,25 +1351,13 @@ export const getEducationForDiagnoses = async (labels = []) => {
     .in('diagnosis_key', keys);
   if (error) return { data: {}, error };
   const ids = [...new Set((rows || []).flatMap((r) => [r.do_list, r.avoid_list, r.red_list]).filter(Boolean))];
-  let lists = {};
+  let lists = [];
   if (ids.length) {
     const { data: listRows, error: listError } = await supabase.from('education_lists').select('id, items').in('id', ids);
     if (listError) return { data: {}, error: listError };
-    lists = Object.fromEntries((listRows || []).map((l) => [l.id, l.items]));
+    lists = listRows;
   }
-  return {
-    data: Object.fromEntries((rows || []).map((r) => [r.diagnosis_key, {
-      name: r.display_name,
-      advice: r.advice,
-      what: r.what,
-      cause: r.cause,
-      recovery: r.recovery,
-      do: lists[r.do_list] || [],
-      avoid: lists[r.avoid_list] || [],
-      red: lists[r.red_list] || [],
-    }])),
-    error: null,
-  };
+  return { data: petakanEdukasi(rows, lists), error: null };
 };
 // Penjelasan kasus (definisi, penyebab, faktor risiko) per diagnosa dari tabel diagnosis_case_explanation.
 // Hanya baris yang sudah direview terapis (status = 'reviewed') yang dikembalikan, supaya draft
@@ -1383,16 +1372,7 @@ export const getCaseExplanationForDiagnoses = async (labels = []) => {
     .eq('status', 'reviewed')
     .in('diagnosis_key', keys);
   if (error) return { data: {}, error };
-  return {
-    data: Object.fromEntries((rows || []).map((r) => [r.diagnosis_key, {
-      overview: r.overview,
-      mechanism: r.mechanism,
-      causes: r.causes || [],
-      risks: r.risk_factors || [],
-      refs: Array.isArray(r.references_json) ? r.references_json : [],
-    }])),
-    error: null,
-  };
+  return { data: petakanPenjelasan(rows), error: null };
 };
 // Halaman review owner: semua penjelasan kasus + nama/layanan diagnosa.
 export const getCaseExplanationsForReview = async () => {
@@ -1509,7 +1489,7 @@ export const getPlanExercisesByIds = async (ids = []) => {
     .select('id, name, grp, how_to, dose, progression, caution, exercise_type, default_freq')
     .in('id', ids);
   if (error) return { data: {}, error };
-  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, fr: r.default_freq }])), error: null };
+  return { data: petakanLatihan(rows), error: null };
 };
 // Judul resmi kode ICF (WHO) dari tabel icf_codes -> { kode: judul }.
 export const getIcfTitles = async (codes = []) => {

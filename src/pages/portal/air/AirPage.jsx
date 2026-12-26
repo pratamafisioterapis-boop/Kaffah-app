@@ -50,7 +50,7 @@ const PilihTautan = () => {
 const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) => {
   const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(token, session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
-  const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(''), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
+  const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(''), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba || !!api.tinjau);
   const [draf, setDraf] = useDraf(token, `${D}draft-feedback`, { isi: {}, tags: [], msg: '' }), [tulis, setTulis] = useDraf(token, `${D}draft-chat`, ''), [catatanJadwal, setCatatanJadwal] = useDraf(token, `${D}draft-booking-note`, ''), tk = useRef(null), pertama = useRef(true);
   useEffect(() => { muat('home', 'features', 'program', 'goals', 'progress', 'postop', 'feedback'); }, [muat]);
   useEffect(() => { if (tab === 'jad') muat('booking'); if (tab === 'chat' && izinChat) muat('messages'); }, [tab, izinChat, muat]);
@@ -108,7 +108,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   return (
     <>
       <main key={tab} className={`hal h-${tab}`} inert={tutupi ? '' : undefined}>
-        {tab === 'home' && <Beranda data={data} status={status} media={media} ukuran={ukuran} terkini={terkini} simpanUkuran={simpanUkuran} skalaTerbuka={skala?.untuk === 'harian'} go={go} keluar={keluar} coba={api.coba} pasang={pasang} mulaiLatihan={setLembar}
+        {tab === 'home' && <Beranda data={data} status={status} media={media} ukuran={ukuran} terkini={terkini} simpanUkuran={simpanUkuran} skalaTerbuka={skala?.untuk === 'harian'} go={go} keluar={keluar} coba={api.coba && !api.tinjau} pasang={pasang} mulaiLatihan={setLembar}
           bukaSkala={(kunci, dari) => setSkala({ untuk: 'harian', kunci, judul: SKALA[kunci].tanya, awal: terkini({ jenis: 'skala', kunci }).v ?? 0, dari })} />}
         {tab === 'prog' && <Progres data={data} status={status} muat={muat} ukuran={ukuran} />}
         {tab === 'lat' && <Latihan ukuran={ukuran} data={data} status={status} media={media} muat={muat} buka={setLembar} onSelesai={selesaikan} onBatalkan={(e) => tandai(e, false)} />}
@@ -116,25 +116,27 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
         {tab === 'chat' && <Pesan ukuran={ukuran} data={data} status={status} coba={api.coba} izin={izinChat} buka={() => setIzinChat(true)} draf={tulis} setDraf={setTulis} kirim={kirimPesan} />}
         {tab === 'jad' && !tutupJadwal && <Jadwal catatan={catatanJadwal} setCatatan={setCatatanJadwal} data={data} status={status} muat={muat} kembali={() => go('home')} pesan={pesan} />}
       </main>
-      <Menu tab={tab} go={go} home={h} booking={!!data.features?.booking_enabled} tutupi={tutupi} keluar={keluar} teksKeluar={api.coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'} />
+      <Menu tab={tab} go={go} home={h} booking={!!data.features?.booking_enabled} tutupi={tutupi} keluar={keluar} teksKeluar={api.coba && !api.tinjau ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'} />
       {lembar && <LembarLatihan e={data.program?.find((x) => x.exercise_id === lembar.exercise_id) || lembar} media={media} diam={!!(timer || skala)} onTutup={() => setLembar(null)} onTimer={setTimer} onSelesai={(e) => selesaikan(e, null)} onBatalkan={(e) => { tandai(e, false); setLembar(null); }} />}
       {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
         : <HitungSet latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
       {skala && <SkalaAir key={skala.untuk} {...skala} onSelesai={usaiSkala} />}
       {waspada && <div className="alas" onClick={() => setWaspada('')}><div className="lapis" role="alertdialog" aria-modal="true" aria-label={`${SKALA[waspada].nama} tinggi`} onClick={(e) => e.stopPropagation()}><b>Hentikan latihan dulu dan kabari {h.therapist ? shortName(h.therapist) : 'terapis'}</b>{waspada === 'sesak' && <p>Kalau sesaknya makin berat, segera ke IGD.</p>}<button type="button" className="tombol" onClick={() => { setWaspada(''); go('chat'); }}>Chat {panggil(h.therapist)}</button><button type="button" className="tipis" onClick={() => setWaspada('')}>Nanti</button></div></div>}
       {kabar && <div className="kabar" role="status">{kabar}</div>}
-      {api.coba && <span className="coba">Uji coba, tidak ada yang disimpan</span>}
+      {api.coba && !api.tinjau && <span className="coba">Uji coba, tidak ada yang disimpan</span>}
     </>
   );
 };
 
-const AirPage = ({ coba = false }) => {
-  const { token } = useParams(), nav = useNavigate(), pilih = coba && token === 'coba', demo = coba && token === DEMO_TOKEN, [fase, setFase] = useState('muat'), [branding, setBranding] = useState(null), [session, setSession] = useState(null), [ket, setKet] = useState(''), [ulang, setUlang] = useState(0);
+// tinjau: { token, sesi, branding, api, habis, keluar } dari halaman review owner (../tinjau): sesi dan datanya sudah siap, tanpa aksi apa pun.
+const AirPage = ({ coba: uji = false, tinjau = null, bilah = null }) => {
+  const coba = uji || !!tinjau, params = useParams(), token = tinjau ? tinjau.token : params.token, nav = useNavigate(), pilih = coba && token === 'coba', demo = coba && token === DEMO_TOKEN, [fase, setFase] = useState('muat'), [branding, setBranding] = useState(null), [session, setSession] = useState(null), [ket, setKet] = useState(''), [ulang, setUlang] = useState(0);
   const [tirai, setTirai] = useState(false), [siap, setSiap] = useState(false), [ajak, setAjak] = useState(false), pasangan = usePasang(!coba); // tirai: layar masuk masih menutupi beranda
-  const api = useMemo(() => (coba ? apiCoba(demo ? demoApi : portalApi) : portalApi), [coba, demo]);
-  const sesiHabis = useCallback(() => { clearSession(token); setSession(null); setKet('Sesi berakhir. Masukkan tanggal lahir lagi.'); setFase('masuk'); }, [token]);
+  const api = useMemo(() => (tinjau ? tinjau.api : coba ? apiCoba(demo ? demoApi : portalApi) : portalApi), [tinjau, coba, demo]);
+  const sesiHabis = useCallback(() => { if (tinjau) { tinjau.habis(); return; } clearSession(token); setSession(null); setKet('Sesi berakhir. Masukkan tanggal lahir lagi.'); setFase('masuk'); }, [token, tinjau]);
   useEffect(() => {
     let hidup = true; setSession(null); setFase('muat');
+    if (tinjau) { setBranding(tinjau.branding); setSession(tinjau.sesi); setFase('app'); return undefined; }
     if (pilih) { setFase('pilih'); return undefined; }
     if (demo) { setBranding(demoBranding); setSession('demo'); setFase('app'); return undefined; }
     (async () => {
@@ -153,7 +155,7 @@ const AirPage = ({ coba = false }) => {
       } catch { if (hidup) setFase('gagal'); }
     })();
     return () => { hidup = false; };
-  }, [token, demo, pilih, coba, ulang]);
+  }, [token, demo, pilih, coba, ulang, tinjau]);
   // Manifest aplikasi mengikuti tautan ini. Kode serah-terima membuat aplikasi di layar utama (penyimpanannya terpisah di
   // iPhone) langsung masuk tanpa tanggal lahir. Android memakai penyimpanan yang sama dengan Chrome: kode tidak perlu, dan mengganti
   // manifest di sana membatalkan tawaran pasang yang sudah siap.
@@ -173,6 +175,7 @@ const AirPage = ({ coba = false }) => {
   const masuk = async (lahir) => { try { const r = await portalApi.verify(token, lahir); if (r.ok) { saveSession(token, r.session); setSiap(false); setTirai(true); setSession(r.session); setKet(''); setFase('app'); requestPersistentStorage(); } return r; } catch { return { ok: false }; } };
   // Portal asli: sesi di perangkat ini dimatikan di server. Mode coba tidak menyentuh sesi server.
   const keluar = async () => {
+    if (tinjau) { tinjau.keluar(); return; }
     if (coba) { if (!demo) clearSession(token); setSession(null); setKet(''); nav('/p/coba/air'); return; }
     try { await portalApi.logout(session); } catch { /* tetap keluar di perangkat ini */ }
     clearSession(token); setSession(null); setKet('Anda sudah keluar dari perangkat ini.'); setFase('masuk');
@@ -190,6 +193,7 @@ const AirPage = ({ coba = false }) => {
   return (
     <div className="air">
       <Helmet><title>{!coba && branding?.clinic_name ? `${branding.clinic_name} · Clinara` : 'Portal pasien'}</title><meta name="robots" content="noindex,nofollow" /><meta name="theme-color" content="#ffffff" /></Helmet>
+      {bilah}
       {fase === 'muat' && <LayarMuat />}
       {fase === 'app' && session && <Aplikasi key={token} token={token} session={session} api={api} sesiHabis={sesiHabis} keluar={keluar} pasang={pasang} onSiap={onSiap} />}
       {fase === 'app' && ajak && <LembarPasang pasangan={pasangan} branding={branding} ikon={ikonPortal(token, branding)} onTutup={tutupAjakan} />}
