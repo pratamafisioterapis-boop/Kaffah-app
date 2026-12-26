@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { teksUkuran } from '@/lib/ukuranUtama';
 import { fetchTherapistPatientIds } from '@/lib/portalScope';
 import { visibleInterval } from '@/lib/visibleInterval';
 
@@ -43,7 +44,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
     let mq = supabase.from('patient_portal_messages')
       .select('id, patient_id, sender, body, created_at, read_at').order('created_at', { ascending: false }).limit(1000);
     let fq = supabase.from('patient_portal_feedback')
-      .select('id, patient_id, vas, tags, message, status, created_at').order('created_at', { ascending: false }).limit(300);
+      .select('id, patient_id, vas, ukuran, tags, message, status, created_at').order('created_at', { ascending: false }).limit(300);
     if (clinicId) { mq = mq.eq('clinic_id', clinicId); fq = fq.eq('clinic_id', clinicId); }
     const [m, f] = await Promise.all([mq, fq]);
     if (m.error || f.error) {
@@ -214,7 +215,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
             <div key={f.id} className="rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <b className="text-slate-900">{nameOf(patients[f.patient_id])}</b>
-                <Badge className={cn('border-transparent', f.vas >= 6 ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')}>Nyeri {f.vas}/10</Badge>
+                {[[f.ukuran?.nilai, teksUkuran(f.ukuran)], [f.vas, f.vas != null && `Nyeri ${f.vas}/10`]].filter(([, t]) => t).map(([n, t]) => <Badge key={t} className={cn('border-transparent', n >= 6 ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800')}>{t}</Badge>)}
                 <span className="text-xs text-slate-400">{fmtTime(f.created_at)}</span>
                 <span className="flex-1" />
                 {f.status === 'reviewed'

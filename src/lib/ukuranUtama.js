@@ -71,7 +71,6 @@ const UTAMA = {
   dupuytren: a('Meluruskan jari'),
   'achilles-putus': a('Berjalan tanpa alat bantu'),
   // Postur dan bentuk
-  skoliosis: a('Menahan postur tegak sendiri'),
   bungkuk: a('Menahan postur tegak sendiri'),
   'postur-panggul': a('Menahan postur tegak sendiri'),
   'postur-umum': a('Menahan postur tegak sendiri'),
@@ -252,3 +251,37 @@ export const susunUkuran = (kini, awal) => {
 };
 /** Nilai sebelum terapi untuk tiap isian kolom utama, dari SOAP-nya. */
 export const nilaiAwal = (utama, record) => nilaiSoap((Array.isArray(utama) ? utama : []).map((x) => ({ ...x, jenis: SKALA[x.kunci] ? 'skala' : x.kunci })), { ukur: record?.objective, aktivitas: record?.plan_data?.aktivitas });
+
+/** Baris gerak wajah dipisah dari Objective, untuk fitur yang menimpa teksnya: { baris, sisa }. Yang tercatat "lemah" ikut utuh. */
+export const pisahWajah = (objective) => {
+  const t = String(objective || ''), wajah = (b) => { const m = /^\s*(?:[-•]\s*)?([^:]{3,40}?)\s*:/.exec(b); return /^\s*Gerak Otot Wajah\s*:?\s*$/i.test(b) || (!!m && GERAK_WAJAH.some((g) => g.re.test(m[1]))); };
+  if (!bacaWajah(t)) return { baris: '', sisa: t };
+  const l = t.split('\n');
+  return { baris: l.filter(wajah).join('\n'), sisa: l.filter((b) => !wajah(b)).join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+};
+
+/**
+ * Ukuran utama selain nyeri yang belum terisi di SOAP. sesi, dasar: { ukur, aktivitas }.
+ * dasar = SOAP tersimpan yang sedang diedit: yang memang kosong sejak awal tidak ditagih. null = SOAP baru, semuanya wajib.
+ */
+export const kurangUkuran = (ukuran, sesi, dasar = null) => {
+  const ada = (x) => { const isi = nilaiSoap(ukuran, x); return new Set(ukuran.filter((u) => isi.some((i) => kunciUkuran({ ...u, dx: i.dx, kunci: i.kunci, jenis: SKALA[i.kunci] ? 'skala' : i.kunci }) === kunciUkuran(u) && terisiUkuran(u, i.nilai))).map(kunciUkuran)); };
+  const kini = ada(sesi), dulu = dasar ? ada(dasar) : null;
+  return ukuran.filter((u) => u.kunci !== 'nyeri' && !kini.has(kunciUkuran(u)) && (!dulu || dulu.has(kunciUkuran(u))));
+};
+/** Nilai terakhir satu ukuran dari rangkaian SOAP terbaru lebih dulu; hasil setelah terapi didahulukan. rangkaian: [{ objective, plan_data, setelah }] */
+export const nilaiLalu = (u, rangkaian) => {
+  for (const r of rangkaian || []) {
+    const s = [r.setelah].flat()[0]?.utama, x = (Array.isArray(s) ? s : []).find((i) => i.kunci === u.kunci && samaDx(i.dx, u.dx));
+    const n = x?.nilai ?? nilaiSoap([u], { ukur: r.objective, aktivitas: r.plan_data?.aktivitas })[0]?.nilai ?? null;
+    if (n !== null) return { nilai: n, sesudah: !!x };
+  }
+  return null;
+};
+/** Awal dan sekarang tiap ukuran utama selain nyeri, untuk PDF dan resume. seri: SOAP terbaru lebih dulu; hari ini harus tercatat. */
+export const ringkasUkuran = (labels, seri) => ukuranDari(labels).filter((u) => u.kunci !== 'nyeri').flatMap((u) => {
+  const l = [...(seri || [])].reverse().map((r) => nilaiSoap([u], { ukur: r.objective, aktivitas: r.plan_data?.aktivitas })[0]?.nilai ?? null);
+  const kini = l.at(-1) ?? null, awal = l.slice(0, -1).find((n) => n !== null) ?? null;
+  if (kini === null) return [];
+  return [{ u, kini, awal, baris: susunUkuran({ kunci: u.kunci, dx: u.dx, nilai: kini }, awal === null ? null : { nilai: awal }) }];
+});

@@ -4,7 +4,7 @@ import Sendi3D from '@/components/portal/sendi3d/Sendi3D';
 import { bagianKeluhan, bagianTubuh, sisiKiri, ukuranTekuk, warnaNyeri } from '@/components/portal/sendi3d/bagian';
 import { KATA, tinta, warnaAir } from './air';
 import { Pendamping, ProgresUtama } from './Utama';
-import { deretUkuran, SKALA } from '@/lib/ukuranUtama';
+import { deretUkuran, nilaiAwal, SKALA } from '@/lib/ukuranUtama';
 import { cap, fmtDate, fmtVal, journeyOf, PHASES } from './data';
 import { susunSetelah } from '@/lib/setelahTerapi';
 import { kemajuanAktivitas } from '@/lib/aktivitas';
@@ -81,8 +81,8 @@ const Progres = ({ data, status, muat, ukuran }) => {
   // layar lebar: catatan ikut kolom kanan bila kolom itu pendek, selain itu menjadi baris sendiri di bawah
   const penuh = (po?.restrictions ? 2 : 0) + lain.length + (data.goals?.length || 0) + (pf ? 1 : j ? 4 : 0) > 7;
   const cat = catatan.length > 0 && <section className="k"><b className="jdl">Catatan sesi</b>{catatan.slice(0, semua ? 50 : 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span><p className="tks">{cap(x.update)}</p></div>)}{!semua && catatan.length > 3 && <button type="button" className="tipis" onClick={() => setSemua(true)}>Lihat semua</button>}</section>;
-  const sesudah = [...e].reverse().filter((x) => x.vas_after != null);
-  const hasil = sesudah.length > 0 && <section className="k"><b className="jdl">Sebelum dan setelah terapi</b>{sesudah.slice(0, 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span>{susunSetelah({ nyeri: x.vas_after, temuan: x.after }, { nyeri: x.vas }).map((b) => <p className="tks" key={b.label}>{b.label}: {b.awal && `${b.awal} menjadi `}<strong>{b.kini}</strong></p>)}</div>)}</section>;
+  const sesudah = [...e].reverse().filter((x) => x.vas_after != null || x.utama_after?.length);
+  const hasil = sesudah.length > 0 && <section className="k"><b className="jdl">Sebelum dan setelah terapi</b>{sesudah.slice(0, 3).map((x) => <div className="cat" key={x.no}><span>Sesi {x.no}, {fmtDate(x.date)}</span>{susunSetelah({ nyeri: x.vas_after, temuan: x.after, utama: x.utama_after }, { nyeri: x.vas, utama: nilaiAwal(x.utama_after, { objective: x.ukur, plan_data: { aktivitas: x.aktivitas } }) }).map((b) => <p className="tks" key={b.label}>{b.label}: {b.awal && `${b.awal} menjadi `}<strong>{b.kini}</strong></p>)}</div>)}</section>;
   const utama = ukuran.map((u) => (u.jenis === 'skala' ? <Grafik key={u.kunci} entries={e} kunci={u.kunci} /> : <ProgresUtama key={`${u.kunci}${u.dx}`} u={u} sesi={e} />));
   // gambar anatomi dan grafik nyeri: pertama bila nyeri ukuran utamanya, selain itu di bawah dan hanya bila nyerinya memang dicatat
   const nyeriDulu = ukuran.some((u) => u.kunci === 'nyeri'), adaNyeri = nyeriDulu || e.some((x) => x.vas > 0), tubuh = (nyeriDulu || ut) && <Tubuh data={data} />;

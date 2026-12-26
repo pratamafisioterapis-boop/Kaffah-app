@@ -12,7 +12,8 @@ import { GERAK_WAJAH, kunciUkuran, namaUkuran, nilaiSoap, terisiUkuran, ukuranDa
 import { bacaTemuan, masihBermasalah } from '@/lib/temuanSoap';
 import { fmtClock } from '@/lib/soapReminder';
 import { periksaSetelah, statusSetelah, susunSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
-import { BarisTemuan, TombolNyeri } from './SesiLanjutan';
+import { BarisTemuan } from './SesiLanjutan';
+import { TombolNyeri } from './TombolNyeri';
 import IsianUkuran, { teksAwal } from './IsianUkuran';
 import { Wajib } from './PlanDaftar';
 

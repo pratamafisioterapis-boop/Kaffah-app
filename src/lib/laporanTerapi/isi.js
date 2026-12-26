@@ -4,6 +4,7 @@ import { bacaKeluhan, seriSekarang, susunPemeriksaan } from '../ringkasanPasien.
 import { findGlossaryEntry } from '../soapGlossary.js';
 import { susunSetelah } from '../setelahTerapi.js';
 import { kemajuanAktivitas } from '../aktivitas.js';
+import { GERAK_WAJAH, nilaiAwal, ringkasUkuran } from '../ukuranUtama.js';
 
 const besar = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 const KATA = new Set(['tenderness', 'spasm', 'swelling', 'neuro']);
@@ -86,16 +87,19 @@ export const susunLaporan = ({ riwayat = [], kunjungan = [], goals = [], setelah
   const pertama = ada[ada.length - 1];
   const nyeri = kini === null ? null : { kini, awal: pertama && pertama !== ini ? pertama.nyeri : null };
 
-  const hasil = susunHasil(seri);
+  // Ukuran utama selain nyeri. Yang sudah tampil di sini tidak diulang di hasil pemeriksaan dan aktivitas.
+  const utama = ringkasUkuran(ini.diagnosis, seri), wajah = utama.some((x) => x.u.jenis === 'wajah'), giat = utama.filter((x) => x.u.jenis === 'aktivitas').map((x) => x.kini.teks);
+  const hasil = susunHasil(seri).filter((h) => !(wajah && GERAK_WAJAH.some((g) => g.re.test(h.label))));
   const membaik = [
+    ...utama.flatMap((x) => x.baris).filter((b) => b.arah === 'baik').map((b) => `${b.label}: dari ${b.awal.toLowerCase()} menjadi ${b.kini.toLowerCase()}`),
     ...(nyeri && nyeri.awal !== null && nyeri.kini < nyeri.awal ? [`Nyeri turun dari ${nyeri.awal}/10 menjadi ${nyeri.kini}/10`] : []),
     ...hasil.filter((h) => h.arah === 'baik').map((h) => (h.awal ? `${h.label}: ${tanpaNyeri(h)}` : `${h.label} berkurang`)),
   ].slice(0, 5);
   return {
-    ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, nyeri, hasil, membaik,
+    ke, label: !kunjungan ? '' : ke > 1 ? `Kunjungan ke-${ke}` : pernah ? 'Kunjungan pertama untuk keluhan ini' : 'Kunjungan pertama', keluhan, utama, nyeri, hasil, membaik,
     adaAwal: hasil.some((h) => h.awal),
-    aktivitas: Array.isArray(ini.plan_data?.aktivitas) ? kemajuanAktivitas([...seri].reverse().map((r) => r.plan_data)) : [],
-    setelah: susunSetelah(setelah, { nyeri: kini, objective: ini.objective, sistolik: vital?.systolic, diastolik: vital?.diastolic }),
+    aktivitas: Array.isArray(ini.plan_data?.aktivitas) ? kemajuanAktivitas([...seri].reverse().map((r) => r.plan_data)).filter((a) => !giat.includes(a.teks)) : [],
+    setelah: susunSetelah(setelah, { nyeri: kini, objective: ini.objective, utama: nilaiAwal(setelah?.utama, ini), sistolik: vital?.systolic, diastolik: vital?.diastolic }),
     target: goals.map((g) => String(g?.text || '').trim()).filter(Boolean).slice(0, 5),
   };
 };

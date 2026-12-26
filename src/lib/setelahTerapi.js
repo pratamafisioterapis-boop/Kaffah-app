@@ -33,6 +33,16 @@ export const periksaSetelah = ({ ukuran = ukuranDari([]), nilai = {}, nyeri, sis
   return s <= d ? 'Tensi atas harus lebih besar dari tensi bawah' : null;
 };
 
+/**
+ * Nama ukuran utama yang belum terisi setelah terapi; [] = lengkap. Satu-satunya pemeriksa "sudah lengkap", juga untuk admin.
+ * diagnosa: [label]; setelah: baris tabelnya atau null. Baris tanpa kolom utama diisi dari versi lama yang hanya menanyakan nyeri.
+ */
+export const kurangSetelah = (diagnosa, setelah) => {
+  if (setelah && setelah.utama == null && setelah.nyeri != null) return [];
+  const isi = Object.fromEntries((Array.isArray(setelah?.utama) ? setelah.utama : []).map((x) => [kunciUkuran({ ...x, jenis: x.kunci }), x.nilai]));
+  return ukuranDari(diagnosa).filter((u) => (u.kunci === 'nyeri' ? setelah?.nyeri == null : !terisiUkuran(u, isi[kunciUkuran(u)]))).map(namaUkuran);
+};
+
 /** Teks temuan untuk disimpan: [{ kini, awal }] -> baris "- Label : nilai (sebelumnya ...)". */
 export const tulisSetelah = (pasangan) => pasangan.map(({ kini, awal }) => barisTemuan(kini, awal)).filter(Boolean).join('\n');
 

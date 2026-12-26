@@ -17,19 +17,17 @@ import GoalTreatment from '@/components/therapist/GoalTreatment';
 import { BarisDurasi, Wajib } from '@/components/therapist/PlanDaftar';
 import TanpaLatihan from '@/components/therapist/TanpaLatihan';
 import KartuAktivitas from '@/components/therapist/KartuAktivitas';
+import { DIAM, HIJAU, MERAH, TOMBOL, TombolNyeri } from '@/components/therapist/TombolNyeri';
+import KartuUkuran from '@/components/therapist/KartuUkuran';
+import { GERAK_WAJAH } from '@/lib/ukuranUtama';
 import HasilLab from '@/components/therapist/HasilLab';
 import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
-const TOMBOL = 'min-h-[44px] rounded-xl border px-2 text-sm font-semibold leading-tight transition-colors active:scale-[0.98] disabled:opacity-60';
-const DIAM = 'border-slate-300 bg-white text-slate-800 hover:border-app-accent/50 hover:bg-app-soft';
 const BIRU = 'border-app-accent bg-app-accent text-white';
-const HIJAU = 'border-emerald-700 bg-emerald-700 text-white';
 const ABU = 'border-slate-600 bg-slate-600 text-white';
-const MERAH = 'border-rose-700 bg-rose-700 text-white';
 const WARNA_ARAH = { baik: 'text-emerald-700', buruk: 'text-rose-700', tetap: 'text-slate-600', netral: 'text-slate-600' };
 const NADA = { better: HIJAU, same: ABU, worse: MERAH };
-const nadaNyeri = (n) => (n <= 3 ? HIJAU : n <= 6 ? 'border-amber-700 bg-amber-700 text-white' : MERAH);
 const tanggal = (v) => { try { return format(new Date(v), 'd MMM', { locale: localeId }); } catch { return ''; } };
 
 const Bagian = ({ id, judul, label = judul, kanan, children }) => (
@@ -50,15 +48,6 @@ const Pilihan = ({ label, daftar, nilai, onPilih, disabled, kolom = 3 }) => (
     {daftar.map((o) => (
       <button key={String(o.key)} type="button" disabled={disabled} aria-pressed={nilai === o.key} onClick={() => onPilih(nilai === o.key ? null : o.key)}
         className={cn(TOMBOL, nilai === o.key ? (o.nada || BIRU) : DIAM)}>{o.label}</button>
-    ))}
-  </div>
-);
-
-/** Skala nyeri 0-10; ketuk lagi untuk mengosongkan. */
-export const TombolNyeri = ({ label, nilai, onPilih, disabled }) => (
-  <div role="group" aria-label={`${label}, 0 sampai 10`} className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
-    {Array.from({ length: 11 }, (_, n) => (
-      <button key={n} type="button" disabled={disabled} aria-pressed={nilai === n} aria-label={`Nyeri ${n}`} onClick={() => onPilih(nilai === n ? null : n)} className={cn(TOMBOL, 'px-0 tabular-nums', nilai === n ? nadaNyeri(n) : DIAM)}>{n}</button>
     ))}
   </div>
 );
@@ -226,7 +215,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) 
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
-  labels = [], planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
+  labels = [], ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
   plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
@@ -248,8 +237,9 @@ const SesiLanjutan = ({
   const setTemuan = (t) => (baru) => onObjective((o) => tulisTemuan(o, t.key, baru, dulu[t.key]));
 
   // Yang ditawarkan duluan: yang masih bermasalah di sesi lalu, paling banyak enam. Sisanya di "Temuan lain".
-  const baruHariIni = Object.values(kini).filter((t) => !dulu[t.key]);
-  const urut = [...lalu.temuan].sort((a, b) => (b.jenis === 'angka') - (a.jenis === 'angka'));
+  const gerakWajah = ukuran.some((u) => u.jenis === 'wajah') ? (t) => GERAK_WAJAH.some((g) => g.re.test(t.label)) : () => false; // sudah ditanya di ukuran utama
+  const baruHariIni = Object.values(kini).filter((t) => !dulu[t.key] && !gerakWajah(t));
+  const urut = lalu.temuan.filter((t) => !gerakWajah(t)).sort((a, b) => (b.jenis === 'angka') - (a.jenis === 'angka'));
   const utamaKunci = new Set(urut.filter(masihBermasalah).slice(0, 6).map((t) => t.key));
   const tampil = urut.filter((t) => semua || utamaKunci.has(t.key) || kini[t.key]);
   const adaGerak = lalu.temuan.some((t) => t.unit === 'derajat' || t.pasangan?.[0] === 'penuh' || t.jenis === 'nyeri');
@@ -274,6 +264,14 @@ const SesiLanjutan = ({
   const adaLatihan = tindakan.some((t) => t.key === 'exercises');
   const latihanAktif = tindakan.some((t) => t.key === 'exercises' && t.aktif);
 
+  // Aktivitas naik ke atas bila menjadi ukuran utama salah satu keluhannya.
+  const aktivitasUtama = ukuran.some((u) => u.jenis === 'aktivitas');
+  const bagianAktivitas = (
+    <Bagian id="lanjutan-aktivitas" judul={aktivitasUtama ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu'} kanan={aktivitasUtama ? null : 'Opsional'}>
+      <KartuAktivitas labels={labels} planData={planData} lalu={planLalu} utama={(l) => ukuran.find((u) => u.jenis === 'aktivitas' && u.dx === l)?.aktivitas} tandai={tandaiUkuran} disabled={disabled} onUbah={onAktivitas} />
+    </Bagian>
+  );
+
   return (
     <div id="sesi-lanjutan" className="space-y-2 border-b border-slate-200 bg-[#E6EEF1] pb-2">
       <div className="flex items-start gap-2 bg-app-soft px-4 py-3 text-sm text-slate-800 sm:px-6">
@@ -284,6 +282,11 @@ const SesiLanjutan = ({
         </div>
         {onTtv && <button type="button" onClick={onTtv} className={cn(TOMBOL, 'shrink-0 px-3', DIAM, 'text-app-accent-hover')}>{vitalsLine ? 'Betulkan' : 'Isi TTV'}</button>}
       </div>
+
+      {ukuran.some((u) => u.jenis !== 'aktivitas') && (
+        <div className="space-y-5 bg-white px-4 py-4 sm:px-6"><KartuUkuran ukuran={ukuran} objective={objective} onObjective={onObjective} lalu={ukuranLalu} tandai={tandaiUkuran} disabled={disabled} /></div>
+      )}
+      {aktivitasUtama && bagianAktivitas}
 
       <Bagian id="lanjutan-nyeri" judul="Nyeri sekarang" kanan={nyeriLalu !== null ? `Sesi lalu ${nyeriLalu}/10${nyeriSesudah !== null ? `, setelah terapi ${nyeriSesudah}/10` : ''}` : nyeriWajib ? null : 'Opsional'}>
         {jalan.deret.length > 1 && (
@@ -318,9 +321,7 @@ const SesiLanjutan = ({
         )}
       </Bagian>
 
-      <Bagian id="lanjutan-aktivitas" judul="Aktivitas yang terganggu" kanan="Opsional">
-        <KartuAktivitas labels={labels} planData={planData} lalu={planLalu} disabled={disabled} onUbah={onAktivitas} />
-      </Bagian>
+      {!aktivitasUtama && bagianAktivitas}
 
       {labLalu.length > 0 && <Bagian id="lanjutan-lab" judul="Lab dan rontgen"><HasilLab catatan={labLalu} /></Bagian>}
 
