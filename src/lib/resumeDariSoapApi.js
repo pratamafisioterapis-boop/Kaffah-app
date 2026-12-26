@@ -9,7 +9,7 @@ import { susunResume } from '@/lib/resumeDariSoap';
 export const ambilResumeDariSoap = async (patientId, sampai) => {
   const [soap, opsi] = await Promise.all([
     supabase.from('medical_records')
-      .select('id, subjective, objective, plan_data, soap_continuation, created_at, daily_recap_id, daily_recap:daily_recaps (recap_date, diagnosis, therapist_id), setelah:soap_setelah_terapi (nyeri, sistolik, diastolik, temuan)')
+      .select('id, subjective, objective, plan_data, soap_continuation, created_at, daily_recap_id, daily_recap:daily_recaps (recap_date, diagnosis, therapist_id), setelah:soap_setelah_terapi (nyeri, utama, sistolik, diastolik, temuan)')
       .eq('patient_id', patientId).order('created_at', { ascending: false }).limit(100),
     getDiagnosisOptions(),
   ]);

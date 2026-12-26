@@ -45,6 +45,8 @@ import { bacaRedFlag } from '@/lib/redFlag';
 import { rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
 import { sisiBagian, sisiTitik, tanyaSisi } from '@/lib/sisiKeluhan';
 import KartuAktivitas from '@/components/therapist/KartuAktivitas';
+import KartuUkuran, { idUkuran } from '@/components/therapist/KartuUkuran';
+import { kurangUkuran, namaUkuran, nilaiLalu, nyeriUtama, pisahSkala, pisahWajah, templateTanpaWajah, ukuranDari, ukuranUtama } from '@/lib/ukuranUtama';
 import HasilLab, { adaLab } from '@/components/therapist/HasilLab';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
@@ -101,14 +103,15 @@ const SEC_HINT = {
   plan: 'Modalitas, latihan, target',
 };
 
-// Baris yang ditulis tombol (nyeri, rasa raba) berdiri sendiri di Objective: { baris, sisa }.
+// Baris yang ditulis tombol (nyeri, ukuran utama, rasa raba) berdiri sendiri di Objective: { baris, sisa }.
 const pisahTetap = (objective) => {
   const nyeri = pisahNyeri(objective);
-  const raba = pisahDermatom(nyeri.sisa);
-  return { baris: [nyeri.baris, raba.baris].filter(Boolean).join('\n'), sisa: raba.sisa };
+  const skala = pisahSkala(nyeri.sisa), wajah = pisahWajah(skala.sisa), raba = pisahDermatom(wajah.sisa);
+  return { baris: [nyeri.baris, skala.baris, wajah.baris, raba.baris].filter(Boolean).join('\n'), sisa: raba.sisa };
 };
-// Angka nyeri dari tombol belum membuat Objective terisi.
-const terisi = (data, key) => !!String((key === 'objective' ? pisahNyeri(data[key]).sisa : data[key]) || '').trim();
+// Angka nyeri dan skala lain dari tombol belum membuat Objective terisi, kecuali ukuran utama di sesi lanjutan.
+const isiObjective = (d) => { const o = pisahNyeri(d.objective).sisa; return /(?:^|\n)Update Perkembangan:/i.test(d.subjective || '') ? o : pisahSkala(o).sisa; };
+const terisi = (data, key) => !!String((key === 'objective' ? isiObjective(data) : data[key]) || '').trim();
 
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
@@ -410,7 +413,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     .filter(Boolean)
     .join('\n\n');
   const objectiveTemplates = dxTemplate
-    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen(templateTanpaNyeri((ttvWajib ? templateTanpaVital : String)(isiBagian(d, templateCache[d].objective)))) } : null))
+    .map((d) => (templateCache[d]?.objective ? { key: kunciTemplate(d), label: templateCache[d].label, template: isiSegmen((ukuranUtama(templateCache[d].label).jenis === 'wajah' ? templateTanpaWajah : String)(templateTanpaNyeri((ttvWajib ? templateTanpaVital : String)(isiBagian(d, templateCache[d].objective))))) } : null))
     .filter((t) => t?.template);
 
   // Sisi keluhan ditanyakan sekali di sini. Bila sudah diketahui dari bagian tubuh, Data operasi, atau gambar, tidak ditanyakan lagi.
@@ -900,6 +903,15 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       return;
     }
 
+    if (ukuranBelum.length > 0) {
+      const u = ukuranBelum[0], bagian = u.jenis === 'wajah' ? 'objective' : 'subjective';
+      setTandaiPlan(true);
+      setOpenSec((prev) => ({ ...prev, [bagian]: true }));
+      toast({ variant: "destructive", title: `${namaUkuran(u)} belum ${u.jenis === 'wajah' ? 'lengkap' : 'diisi'}`, description: "Ini ukuran utama untuk diagnosa pasien." });
+      setTimeout(() => document.getElementById(tempatUkuran(u))?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      return;
+    }
+
     if (redKurang) {
       setTandaiPlan(true);
       setOpenSec((prev) => ({ ...prev, subjective: true }));
@@ -1313,7 +1325,7 @@ if (isCreate) {
   const nrsDari = (r) => previousVas(r?.objective) ?? nrsFromSubjective(r?.subjective);
   const riwayatNyeri = useMemo(() => (ringkas ? rangkaian.map((r) => ({ nyeri: nrsDari(r), tanggal: r.created_at })) : []), [ringkas, rangkaian]);
   const lastNrs = ringkas ? (rangkaian.map(nrsDari).find((n) => n !== null) ?? null) : nrsDari(latestRecord);
-  const nrsRequired = isContinuing && !postopSelected && lastNrs !== null;
+  const nrsRequired = isContinuing && !postopSelected && lastNrs !== null && nyeriUtama(diagnosisLabels);
   const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
   // Aturan wajib NPRS per diagnosa (hanya bila owner menyalakan nprs_required).
   const nprsRule = checkNprs({
@@ -1400,7 +1412,15 @@ if (isCreate) {
     const baris = buildProgressLine({ vas: nyeri, prevVas: lastNrs, states: {} });
     return lama ? `${baris.replace(/\.$/, '')}, ${lama.charAt(0).toLowerCase()}${lama.slice(1)}` : baris;
   };
+  // Ukuran utama selain nyeri (ukuranUtama.js) wajib di SOAP baru. Saat mengedit, yang memang kosong di SOAP tersimpan tidak ditagih.
+  const ukuran = postopSelected || !diagnosisLabels.length ? [] : ukuranDari(diagnosisLabels).filter((u) => u.kunci !== 'nyeri');
+  const ukuranBaru = tambahan ? ukuran.filter((u) => dxTemplate.map(labelDx).includes(u.dx)) : ukuran, ukuranLama = tambahan ? ukuran.filter((u) => !ukuranBaru.includes(u)) : ukuran;
+  const ukuranBelum = kurangUkuran(ukuran, { ukur: formData.objective, aktivitas: formData.plan_data?.aktivitas }, recordId ? { ukur: baselineRef.current?.objective, aktivitas: baselineRef.current?.plan_data?.aktivitas } : null);
+  const ukuranLalu = (u) => nilaiLalu(u, ringkas ? rangkaian : []);
+  const aktivitasUtama = (l) => ukuran.find((u) => u.jenis === 'aktivitas' && u.dx === l)?.aktivitas;
+  const tempatUkuran = (u) => (u.jenis !== 'aktivitas' ? idUkuran(u) : ringkas && ukuranLama.includes(u) ? 'lanjutan-aktivitas' : 'ukuran-aktivitas');
   const kurangRingkas = ringkas ? kurangLanjutan({
+    ukuranKurang: ukuranBelum.map((u) => ({ id: tempatUkuran(u), teks: namaUkuran(u).toLowerCase() })), ukuranIsi: ukuran.some((u) => u.jenis !== 'aktivitas' && !ukuranBelum.includes(u)),
     isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data,
   }) : [];
   // Skrining red flag wajib untuk pasien baru dan keluhan baru. SOAP lama yang memang tanpa skrining tidak ditagih.
@@ -1725,6 +1745,9 @@ if (isCreate) {
                 raba={raba}
                 riwayatNyeri={riwayatNyeri}
                 labels={tambahan ? prevDiagnosisLabels : diagnosisLabels}
+                ukuran={ukuranLama}
+                ukuranLalu={ukuranLalu}
+                tandaiUkuran={tandaiPlan}
                 planLalu={latestRecord?.plan_data}
                 onAktivitas={setAktivitas}
                 labLalu={labLalu}
@@ -2104,10 +2127,15 @@ if (isCreate) {
                       onPain={(n) => setFormData((prev) => ({ ...prev, ...tulisNyeri(prev, n) }))}
                     />
                   )}
+                  {(!ringkas || tambahan) && ['subjective', 'objective'].includes(field.key) && ukuranBaru.some((u) => u.jenis === (field.key === 'objective' ? 'wajah' : 'skala')) && (
+                    <div className="mb-3 space-y-4">
+                      <KartuUkuran ukuran={ukuranBaru.filter((u) => u.jenis === (field.key === 'objective' ? 'wajah' : 'skala'))} objective={formData.objective} onObjective={ubahObjective} tandai={tandaiPlan} disabled={sfLocked} />
+                    </div>
+                  )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dxTemplate.map(labelDx).some(Boolean) && (
-                    <div className="mb-3">
-                      <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">Aktivitas yang terganggu (opsional)</div>
-                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} disabled={sfLocked} onUbah={setAktivitas} />
+                    <div id="ukuran-aktivitas" className="mb-3 scroll-mt-20">
+                      <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">{ukuranBaru.some((u) => u.jenis === 'aktivitas') ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu (opsional)'}</div>
+                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} utama={aktivitasUtama} tandai={tandaiPlan} disabled={sfLocked} onUbah={setAktivitas} />
                     </div>
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (
@@ -2220,6 +2248,7 @@ if (isCreate) {
                   if (ringkas) kurang.splice(0, kurang.length, ...kurang.filter((k) => !['Subjective', 'Objective', 'Plan'].includes(k)), ...kurangRingkas.map((k) => k.teks));
                   else if (nrsMissing) kurang.unshift('NRS hari ini');
                   else if (nprsRule.missing) kurang.push('Nyeri hari ini');
+                  if (!ringkas) kurang.push(...ukuranBelum.map((u) => namaUkuran(u).toLowerCase()));
                   if (!ringkas && redKurang) kurang.push('skrining red flag');
                   if (!ringkas && terisi(formData, 'plan')) kurang.push(...sisaPlan.map((k) => k.teks));
                   if (!kurang.length) return 'Semua lengkap';

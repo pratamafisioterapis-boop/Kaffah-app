@@ -327,7 +327,7 @@ export const objectiveSalinan = (objective) => {
     if (/^Update Kondisi:/i.test(p) || /^Vital Signs?\b\s*:?\**\s*:?\s*\S/i.test(p)) return false;
     if (/sedangkan pada diagnosa lainnya/i.test(p)) return true;
     if (LABEL_VITAL.test(p) && /\d/.test(p) && p.length < 160) return false;
-    return !(/^(?:skala nyeri|nprs|nrs)\b/i.test(p) && /\d{1,2}\)?\s*\/\s*10\b/.test(p));
+    return !(/^(?:skala nyeri|nprs|nrs|sesak|pusing|kesemutan|kedutan|lelah)\b/i.test(p) && /\d{1,2}\)?\s*\/\s*10\b/.test(p));
   });
   // Judul yang isinya habis ikut dibuang.
   return baris.filter((b, i) => {

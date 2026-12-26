@@ -10,6 +10,7 @@ import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
 import { getar } from './air';
 import SkalaAir from './SkalaAir';
+import { SKALA, ukuranDari, ukuranTerkini } from '@/lib/ukuranUtama';
 import Masuk from './Masuk';
 import { BarisPasang, LembarPasang, usePasang } from './Pasang';
 import Menu from './Menu';
@@ -31,6 +32,9 @@ import './lebar.css';
 const ALASAN = { invalid: 'Tautan ini tidak dikenali. Minta tautan baru ke klinik Anda.', locked: 'Tautan terkunci karena terlalu banyak salah tanggal lahir. Hubungi klinik untuk membukanya.', disabled: 'Akses ke tautan ini sedang dinonaktifkan. Hubungi klinik Anda.', expired: 'Tautan ini sudah kedaluwarsa. Minta tautan baru ke klinik Anda.' };
 const TAB = ['home', 'prog', 'lat', 'kel', 'chat', 'jad'];
 // data yang disegarkan setiap tab dibuka
+const NYERI = { jenis: 'skala', kunci: 'nyeri', dx: '' };
+// skala tinggi yang perlu segera dikabarkan ke terapis
+const WASPADA = ['nyeri', 'sesak', 'pusing'];
 const SEGAR = { home: ['home', 'goals', 'feedback', 'program'], prog: ['progress', 'goals', 'postop'], lat: ['program'], kel: ['feedback'] };
 
 const PilihTautan = () => {
@@ -46,7 +50,7 @@ const PilihTautan = () => {
 const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) => {
   const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(token, session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
-  const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(false), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
+  const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(''), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
   const [draf, setDraf] = useDraf(token, `${D}draft-feedback`, { vas: null, tags: [], msg: '' }), [tulis, setTulis] = useDraf(token, `${D}draft-chat`, ''), [catatanJadwal, setCatatanJadwal] = useDraf(token, `${D}draft-booking-note`, ''), tk = useRef(null), pertama = useRef(true);
   useEffect(() => { muat('home', 'features', 'program', 'goals', 'progress', 'postop', 'feedback'); }, [muat]);
   useEffect(() => { if (tab === 'jad') muat('booking'); if (tab === 'chat' && izinChat) muat('messages'); }, [tab, izinChat, muat]);
@@ -60,18 +64,20 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   const h = data.home, siap = !!h || status.home === 'gagal';
   useEffect(() => { if (siap) onSiap(); }, [siap, onSiap]);
 
-  // nyeri terbaru: laporan pasien bila ada dan lebih baru dari sesi terapis; selain itu catatan terapis
-  const nyeri = useMemo(() => {
-    const f = (data.feedback || []).filter((x) => x.vas != null).sort((a, b) => new Date(b.at) - new Date(a.at))[0], s = [...(data.progress?.entries || [])].reverse().find((e) => e.vas != null);
-    if (f && (!s || new Date(f.at) >= new Date(s.date))) return { v: f.vas, dari: 'pasien', at: f.at };
-    if (s) return { v: s.vas, dari: 'terapis', at: s.date };
-    return { v: h?.vas_latest ?? null, dari: 'terapis', at: null };
-  }, [data.feedback, data.progress, h]);
+  // ukuran utama mengikuti diagnosa (ukuranUtama.js). Nilainya: laporan pasien bila lebih baru dari sesi terapis
+  const ukuran = useMemo(() => ukuranDari(h?.diagnosa), [h?.diagnosa]);
+  const terkini = useCallback((u) => {
+    const x = ukuranTerkini(u, data.progress?.entries, data.feedback);
+    return x.v == null && u.kunci === 'nyeri' ? { ...x, v: h?.vas_latest ?? null } : x;
+  }, [data.feedback, data.progress, h?.vas_latest]);
+  const nyeri = terkini(NYERI);
 
-  const lapor = async (vas, tags, message) => {
-    try { await api.submitFeedback(session, vas, tags, message); } catch (e) { if (e.sessionInvalid) sesiHabis(); else beri(alasan(e, 'Laporan gagal dikirim')); return false; }
-    setData((d) => ({ ...d, feedback: [{ at: new Date().toISOString(), vas, tags, message }, ...(d.feedback || [])] })); if (!api.coba) muat('feedback'); return true;
+  const lapor = async (vas, tags, message, ukuranIsi = null) => {
+    try { await api.submitFeedback(session, vas, tags, message, ukuranIsi); } catch (e) { if (e.sessionInvalid) sesiHabis(); else beri(alasan(e, 'Laporan gagal dikirim')); return false; }
+    setData((d) => ({ ...d, feedback: [{ at: new Date().toISOString(), vas, tags, message, ukuran: ukuranIsi }, ...(d.feedback || [])] })); if (!api.coba) muat('feedback'); return true;
   };
+  const isiUkuran = (u, nilai) => (u.kunci === 'nyeri' ? null : { kunci: u.kunci, dx: u.dx, nilai });
+  const simpanUkuran = async (u, nilai) => { const ok = await lapor(u.kunci === 'nyeri' ? nilai : null, [], '', isiUkuran(u, nilai)); if (ok) beri('Sudah dicatat'); return ok; };
   const tandai = async (e, done, detik = null, fb = null, set = null) => {
     try { await api.logExercise(session, e.exercise_id, done, detik, fb, set); } catch (x) { if (x.sessionInvalid) sesiHabis(); else beri(alasan(x, 'Latihan gagal disimpan')); return; }
     setData((d) => ({ ...d, program: d.program.map((x) => (x.exercise_id === e.exercise_id ? { ...x, done_today: done } : x)) }));
@@ -81,8 +87,8 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   const usaiSkala = async (r) => {
     const s = skala; setSkala(null);
     if (s.untuk === 'latihan') { setTimer(null); setLembar(null); await tandai(s.e, true, s.detik, r ? { pain: r.v, note: r.catatan } : null, s.set); }
-    else if (s.untuk === 'harian' && r) { if (await lapor(r.v, [], '')) beri('Skala nyeri dicatat'); } else if (r) setDraf((d) => ({ ...d, vas: r.v }));
-    if (r && r.v > 5) setWaspada(true);
+    else if (s.untuk === 'harian' && r) await simpanUkuran(ukuran.find((u) => u.kunci === s.kunci) || { ...NYERI, kunci: s.kunci }, r.v); else if (r) setDraf((d) => ({ ...d, vas: r.v }));
+    if (r && r.v > 5 && WASPADA.includes(s.kunci || 'nyeri')) setWaspada(s.kunci || 'nyeri');
   };
   const kirimPesan = async (isi) => {
     try { await api.sendMessage(session, isi); } catch (e) { if (e.sessionInvalid) sesiHabis(); return alasan(e, 'Pesan belum terkirim. Coba lagi.'); }
@@ -95,11 +101,11 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   return (
     <>
       <main key={tab} className={`hal h-${tab}`} inert={tutupi ? '' : undefined}>
-        {tab === 'home' && <Beranda data={data} status={status} media={media} nyeri={nyeri} skalaTerbuka={skala?.untuk === 'harian'} go={go} keluar={keluar} coba={api.coba} pasang={pasang} mulaiLatihan={setLembar}
-          bukaSkala={(dari) => setSkala({ untuk: 'harian', judul: 'Seberapa nyeri Anda sekarang?', awal: nyeri.v ?? 0, dari })} />}
-        {tab === 'prog' && <Progres data={data} status={status} muat={muat} />}
+        {tab === 'home' && <Beranda data={data} status={status} media={media} ukuran={ukuran} terkini={terkini} simpanUkuran={simpanUkuran} skalaTerbuka={skala?.untuk === 'harian'} go={go} keluar={keluar} coba={api.coba} pasang={pasang} mulaiLatihan={setLembar}
+          bukaSkala={(kunci, dari) => setSkala({ untuk: 'harian', kunci, judul: SKALA[kunci].tanya, awal: terkini({ jenis: 'skala', kunci }).v ?? 0, dari })} />}
+        {tab === 'prog' && <Progres data={data} status={status} muat={muat} ukuran={ukuran} />}
         {tab === 'lat' && <Latihan data={data} status={status} media={media} muat={muat} buka={setLembar} onSelesai={selesaikan} onBatalkan={(e) => tandai(e, false)} />}
-        {tab === 'kel' && <Keluhan data={data} draf={draf} setDraf={setDraf} kirim={lapor} bukaSkala={(dari) => setSkala({ untuk: 'keluhan', judul: 'Seberapa nyeri Anda sekarang?', awal: draf.vas ?? 0, dari })} />}
+        {tab === 'kel' && <Keluhan data={data} ukuran={ukuran} draf={draf} setDraf={setDraf} kirim={(vas, tags, msg, u) => lapor(u && u.kunci !== 'nyeri' ? null : vas, tags, msg, u && isiUkuran(u, vas))} bukaSkala={(kunci, dari) => setSkala({ untuk: 'keluhan', kunci, judul: SKALA[kunci].tanya, awal: draf.vas ?? 0, dari })} />}
         {tab === 'chat' && <Pesan data={data} status={status} coba={api.coba} izin={izinChat} buka={() => setIzinChat(true)} draf={tulis} setDraf={setTulis} kirim={kirimPesan} />}
         {tab === 'jad' && !tutupJadwal && <Jadwal catatan={catatanJadwal} setCatatan={setCatatanJadwal} data={data} status={status} muat={muat} kembali={() => go('home')} pesan={pesan} />}
       </main>
@@ -108,7 +114,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
       {timer && (isHoldExercise(timer.exercise_type, timer.dose, timer.timer) ? <TimerAir latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik) => selesaikan(timer, null, detik)} />
         : <HitungSet latihan={timer} media={media} onTutup={() => setTimer(null)} onSelesai={(detik, set) => selesaikan(timer, null, detik, set)} />)}
       {skala && <SkalaAir key={skala.untuk} {...skala} onSelesai={usaiSkala} />}
-      {waspada && <div className="alas" onClick={() => setWaspada(false)}><div className="lapis" role="alertdialog" aria-modal="true" aria-label="Nyeri tinggi" onClick={(e) => e.stopPropagation()}><b>Hentikan latihan dulu dan kabari {h.therapist ? shortName(h.therapist) : 'terapis'}</b><button type="button" className="tombol" onClick={() => { setWaspada(false); go('chat'); }}>Chat {panggil(h.therapist)}</button><button type="button" className="tipis" onClick={() => setWaspada(false)}>Nanti</button></div></div>}
+      {waspada && <div className="alas" onClick={() => setWaspada('')}><div className="lapis" role="alertdialog" aria-modal="true" aria-label={`${SKALA[waspada].nama} tinggi`} onClick={(e) => e.stopPropagation()}><b>Hentikan latihan dulu dan kabari {h.therapist ? shortName(h.therapist) : 'terapis'}</b>{waspada === 'sesak' && <p>Kalau sesaknya makin berat, segera ke IGD.</p>}<button type="button" className="tombol" onClick={() => { setWaspada(''); go('chat'); }}>Chat {panggil(h.therapist)}</button><button type="button" className="tipis" onClick={() => setWaspada('')}>Nanti</button></div></div>}
       {kabar && <div className="kabar" role="status">{kabar}</div>}
       {api.coba && <span className="coba">Uji coba, tidak ada yang disimpan</span>}
     </>

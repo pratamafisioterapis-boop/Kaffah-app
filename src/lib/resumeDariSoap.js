@@ -3,6 +3,7 @@
 import { bacaKeluhan, bacaPerhatian, seriSekarang } from './ringkasanPasien.js';
 import { keadaanLalu, masihBermasalah, ringkasTemuan } from './temuanSoap.js';
 import { kemajuanAktivitas } from './aktivitas.js';
+import { GERAK_WAJAH, ringkasUkuran } from './ukuranUtama.js';
 
 const ADA_KELUHAN = /datang dengan|datang untuk|mengeluh|keluhan utama/i;
 const PERKEMBANGAN = /(?:^|\n)Update Perkembangan:\s*([^\n]+)/i;
@@ -12,14 +13,16 @@ const besar = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const unik = (l) => [...new Set(l.filter(Boolean))];
 
 const tensi = (v) => (v?.systolic && v?.diastolic ? `${v.systolic}/${v.diastolic}` : '');
-const pemeriksaan = (seri, vital) => {
+const pemeriksaan = (seri, vital, labels) => {
   const kini = seri[0], sesudah = [kini.setelah].flat()[0];
   const { temuan, kualitatif } = keadaanLalu(seri);
+  const utama = ringkasUkuran(labels, seri), wajah = utama.some((x) => x.u.jenis === 'wajah');
   const nyeri = seri.filter((r) => r.nyeri !== null && r.nyeri !== undefined), awal = nyeri.at(-1);
   const baris = [
     tensi(vital) && `TD ${tensi(vital)} mmHg${vital.pulse ? `, nadi ${vital.pulse} x/menit` : ''}${vital.spo2 ? `, SpO2 ${Number(vital.spo2)}%` : ''}`,
-    nyeri.length > 0 && `Nyeri (NPRS): ${nyeri[0].nyeri}/10${awal !== nyeri[0] ? `, awal ${awal.nyeri}/10` : ''}${sesudah ? `, setelah terapi ${sesudah.nyeri}/10` : ''}`,
-    ...[...temuan].sort((a, b) => masihBermasalah(b) - masihBermasalah(a)).slice(0, 14).map((t) => `${t.label}: ${ringkasTemuan(t)}`),
+    ...utama.filter((x) => x.u.jenis !== 'aktivitas').flatMap((x) => x.baris).map((b) => `${b.label}: ${b.kini.toLowerCase()}${b.awal && b.awal !== b.kini ? `, awal ${b.awal.toLowerCase()}` : ''}`),
+    nyeri.length > 0 && `Nyeri (NPRS): ${nyeri[0].nyeri}/10${awal !== nyeri[0] ? `, awal ${awal.nyeri}/10` : ''}${sesudah?.nyeri != null ? `, setelah terapi ${sesudah.nyeri}/10` : ''}`,
+    ...temuan.filter((t) => !(wajah && GERAK_WAJAH.some((g) => g.re.test(t.label)))).sort((a, b) => masihBermasalah(b) - masihBermasalah(a)).slice(0, 14).map((t) => `${t.label}: ${ringkasTemuan(t)}`),
     ...Object.entries(kualitatif).filter(([, k]) => k.ada).map(([key, k]) => `${NAMA_NARASI[key]}: ${k.lalu || 'ada'}${k.lokasi ? `, ${k.lokasi}` : ''}`),
     ...kemajuanAktivitas([...seri].reverse().map((r) => r.plan_data)).map((a) => `${besar(a.teks)}: ${a.kini.toLowerCase()}${a.awal && a.naik ? `, awal ${a.awal.toLowerCase()}` : ''}`),
   ].filter(Boolean);
@@ -61,7 +64,7 @@ export const susunResume = ({ records, vital = null, latihan = {}, label = (x) =
     tanggal: kini.tanggal, terapis: kini.terapis || null,
     isi: {
       anamnesa: unik([...utama, ...bacaPerhatian(sumber.subjective).map(titik), kabar && kini !== sumber ? `Perkembangan terakhir: ${titik(kabar)}` : '']).join(' '),
-      pemeriksaan_fisik: pemeriksaan(seri, vital),
+      pemeriksaan_fisik: pemeriksaan(seri, vital, nama.map(([, n]) => n)),
       diagnosa_id: nama.map(([id]) => id), diagnosa: nama.map(([, n]) => n).join(', '),
       ...program(seri, latihan),
       blood_pressure: tensi(vital), ...Object.fromEntries([['pulse', 'pulse'], ['respiration', 'respiration'], ['spo2', 'spo2'], ['temperature', 'temperature'], ['weight', 'weight'], ['height', 'height']].map(([a, b]) => [a, vital?.[b] == null ? '' : String(Number(vital[b]))])),

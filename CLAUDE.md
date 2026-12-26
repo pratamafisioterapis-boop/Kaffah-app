@@ -126,10 +126,19 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 ## Setelah terapi
 
 - Hasil pemeriksaan sesudah terapi ada di tabel `soap_setelah_terapi` (satu per SOAP), diisi dari kartu di beranda terapis (`SetelahTerapi.jsx`) atau pulau sesi, juga setelah invoice terbit, tanpa revisi. Aturan murni di `src/lib/setelahTerapi.js`. Berlaku di semua klinik; notifikasinya hanya klinik SOAP-first (`ingatkan_setelah_terapi`, cron).
-- Nyeri wajib, tensi dan pemeriksaan lain opsional. Jangan pernah menulisnya ke Objective: grafik nyeri portal, goal, dan aturan NPRS membaca nyeri SEBELUM terapi dari sana.
+- Wajib: ukuran utama diagnosanya (lihat di bawah). Nyeri yang bukan ukuran utama, tensi, dan pemeriksaan lain opsional. Sudah lengkap atau belum hanya ditentukan `kurangSetelah(diagnosa, setelah)`. Jangan pernah menulisnya ke Objective: grafik nyeri portal, goal, dan aturan NPRS membaca nyeri SEBELUM terapi dari sana.
 - Temuannya menjadi nilai awal sesi berikutnya (`keadaanLalu`, `sesudah: true`); pembanding nyeri tetap nyeri awal sesi lalu.
 - Tampil di portal (`portal_get_progress`: `vas_after`, `after`), PDF pasien, riwayat SOAP, dan Audit (penanda "Setelah terapi kosong" mulai besoknya).
 - Uji: `node scripts/test-setelah-terapi.mjs`.
+
+## Ukuran utama per kelompok diagnosa
+
+- `src/lib/ukuranUtama.js`: tiap kelompok diagnosa (kelompok yang sama dengan `targetDiagnosa.js`) punya satu ukuran utama: skala 0-10 (nyeri, sesak, pusing, kesemutan, kedutan, lelah), gerak wajah (5 gerakan, 4 tingkat), atau aktivitas (4 keterangan). Yang tidak disebut memakai nyeri. Daftarnya disetujui pemilik klinik; jangan mengubahnya tanpa persetujuannya.
+- Ukuran utama tampil paling besar di portal (`air/Utama.jsx`) dan PDF, wajib di SOAP baru, dan wajib di "Setelah terapi". Nyeri menjadi tambahan. SOAP lama yang diedit tidak ditagih (`kurangUkuran`). Aturan `requires_nprs` tetap berlaku sendiri.
+- Tempat simpan: skala selain nyeri satu baris `**Sesak:** 4/10.` di Objective, gerak wajah baris `- Angkat alis : sedikit bergerak` di Objective, aktivitas di `plan_data.aktivitas`, sesudah terapi di `soap_setelah_terapi.utama`, laporan pasien di `patient_portal_feedback.ukuran`.
+- Portal tidak pernah menerima Objective utuh: hanya baris yang disaring `portal_ukur` (SQL). Baris baru yang perlu dibaca pasien ditambahkan di sana juga. Bentuk isian dijaga `ukuran_sah` (SQL).
+- "Lemah" di SOAP lama bisa berarti sedikit atau hampir penuh, jadi ditampilkan tetapi tidak pernah dibandingkan.
+- Uji: `node scripts/test-ukuran-utama.mjs`.
 
 ## Isian wajib SOAP
 

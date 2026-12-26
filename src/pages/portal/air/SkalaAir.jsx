@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
-import { KATA, buatAir, getar, tenang, tinta, warnaAir } from './air';
+import { buatAir, getar, tenang, tinta, warnaAir } from './air';
+import { SKALA } from '@/lib/ukuranUtama';
 
 // Wajah yang berubah dari tenang ke kesakitan; membuat angka langsung terbaca sebagai nyeri.
 export const Wajah = ({ n, ukuran = 60 }) => {
@@ -17,17 +18,18 @@ export const Wajah = ({ n, ukuran = 60 }) => {
 };
 
 // Penggaris 0-10 mendatar: angka yang dipilih ditandai, ujungnya diberi arti.
-export const Penggaris = ({ n }) => (
+export const Penggaris = ({ n, kunci = 'nyeri' }) => (
   <span className="pgr" aria-hidden="true">
-    <span className="pgr-a">{KATA.map((_, i) => <i key={i} className={i === n ? 'on' : i < (n ?? -1) ? 'lewat' : ''}>{i}</i>)}</span>
-    <span className="pgr-k"><span>Tidak nyeri</span><span>Tak tertahankan</span></span>
+    <span className="pgr-a">{SKALA[kunci].kata.map((_, i) => <i key={i} className={i === n ? 'on' : i < (n ?? -1) ? 'lewat' : ''}>{i}</i>)}</span>
+    <span className="pgr-k"><span>{SKALA[kunci].kata[0]}</span><span>{SKALA[kunci].kata[10]}</span></span>
   </span>
 );
 
 const BAWAH = 158, atas = (H) => (H < 680 ? 122 : 212); // layar pendek: judul lebih kecil, tangga mulai lebih atas
 
 // Skala nyeri layar penuh. dari: kotak asal (DOMRect) supaya tumbuh dari tempat yang diketuk.
-const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', catatan = false, onSelesai }) => {
+const SkalaAir = ({ judul, kunci = 'nyeri', awal = 0, dari, batal = 'Batal', simpan = 'Simpan', catatan = false, onSelesai }) => {
+  const { kata: KATA, judul: nama } = SKALA[kunci];
   const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), seret = useRef(null), nilai = useRef(awal), air = useRef(null);
   const [v, setV] = useState(awal), [buka, setBuka] = useState(false), [h, setH] = useState(0), [isi, setIsi] = useState(null);
   const y = (n, H = akar.current?.clientHeight || 800) => H - BAWAH - (n / 10) * (H - BAWAH - atas(H));
@@ -66,14 +68,14 @@ const SkalaAir = ({ judul, awal = 0, dari, batal = 'Batal', simpan = 'Simpan', c
   return (
     <div ref={akar} className={`skala${buka ? ' buka' : ''}${h && h < 680 ? ' pendek' : ''}${h && h < 440 ? ' mini' : ''}`} role="dialog" aria-modal="true" aria-label={judul} tabIndex={-1} onKeyDown={tombol} style={{ color: tinta(v) }}>
       <svg className="skala-air" aria-hidden="true"><path ref={p2} opacity=".45" /><path ref={p1} /></svg>
-      <div className="skala-sentuh" role="slider" tabIndex={0} aria-label="Skala nyeri" aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={`${v} dari 10, ${KATA[v]}`}
+      <div className="skala-sentuh" role="slider" tabIndex={0} aria-label={nama} aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={`${v} dari 10, ${KATA[v]}`}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); ikut(e); }} onPointerMove={(e) => { if (seret.current != null) ikut(e); }} onPointerUp={lepas} onPointerCancel={lepas}>
         {h > 0 && <div className="tangga" aria-hidden="true">{KATA.map((_, i) => <span key={i} className={i === v ? 'on' : ''} style={{ top: y(i, h) }}><i />{i}</span>)}</div>}
-        <span className="ujung" style={{ top: y(10, h) }} aria-hidden="true">Tak tertahankan</span>
-        <span className="ujung" style={{ top: y(0, h) }} aria-hidden="true">Tidak nyeri</span>
+        <span className="ujung" style={{ top: y(10, h) }} aria-hidden="true">{KATA[10]}</span>
+        <span className="ujung" style={{ top: y(0, h) }} aria-hidden="true">{KATA[0]}</span>
         <div className="besar" aria-hidden="true"><Wajah n={v} ukuran={60} /><span className="besar-a"><b>{v}</b><span>dari 10</span></span><span className="besar-k">{KATA[v]}</span></div>
       </div>
-      <div className="skala-atas"><div><span>Skala nyeri</span><h1>{judul}</h1></div><button type="button" onClick={() => tutup(null)}>{batal}</button></div>
+      <div className="skala-atas"><div><span>{nama}</span><h1>{judul}</h1></div><button type="button" onClick={() => tutup(null)}>{batal}</button></div>
       <div className="skala-bawah">
         {catatan && (isi == null ? <button type="button" className="tambah" onClick={() => setIsi('')}>Tambah catatan</button>
           : <input value={isi} maxLength={500} autoFocus onChange={(e) => setIsi(e.target.value)} aria-label="Catatan untuk terapis" placeholder="Misalnya: terasa tertarik" />)}

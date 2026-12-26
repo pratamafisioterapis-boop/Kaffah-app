@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CalendarPlus, ChevronDown, ChevronRight, Play } from 'lucide-react';
-import { KATA, buatAir, tinta, warnaAir } from './air';
+import { buatAir, tinta, warnaAir } from './air';
 import { Penggaris, Wajah } from './SkalaAir';
+import { HeroUtama, SkalaKecil, sumberNilai, TrenUtama } from './Utama';
+import { deretUkuran, SKALA } from '@/lib/ukuranUtama';
 import { kalimat } from './semangat';
 import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, takaran, untukHariIni, urai } from './data';
 
@@ -37,11 +39,11 @@ const Pulau = ({ program, media, mulai, sembunyi }) => {
   );
 };
 
-const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba, pasang }) => {
+const Beranda = ({ data, status, media, ukuran, terkini, simpanUkuran, bukaSkala, skalaTerbuka, go, mulaiLatihan, keluar, coba, pasang }) => {
   const h = data.home, g = data.goals, gulung = useRef(null), p1 = useRef(null), p2 = useRef(null), hero = useRef(null), acuan = useRef({});
   const kini = untukHariIni(data.program), total = data.program ? kini.length : h.program_total || 0, selesai = data.program ? kini.filter((e) => e.done_today).length : h.program_done_today || 0;
   const adaProgram = total > 0 || data.program?.length > 0;
-  const n = nyeri.v, fase = data.postop?.phase_info?.no ? null : journeyOf(g), pf = data.postop?.phase_info;
+  const [u, ...lain] = ukuran, kini1 = terkini(u), skala = u.jenis === 'skala' ? SKALA[u.kunci] : null, n = skala ? kini1.v : null, fase = data.postop?.phase_info?.no ? null : journeyOf(g), pf = data.postop?.phase_info;
   acuan.current = { n: n ?? 0 };
   const latar = useRef(null), [turun, setTurun] = useState(false);
   useLayoutEffect(() => {
@@ -56,9 +58,11 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
   }, []);
   useEffect(() => { const e = gulung.current; let t; const f = () => { e.dataset.g = '1'; setTurun(e.scrollTop > 24); clearTimeout(t); t = setTimeout(() => { delete e.dataset.g; }, 120); }; e.addEventListener('scroll', f, { passive: true }); return () => { e.removeEventListener('scroll', f); clearTimeout(t); }; }, []);
 
-  const seri = (data.progress?.entries || []).filter((x) => x.vas != null).slice(-8), awal = seri[0]?.vas, akhir = seri[seri.length - 1]?.vas;
+  const entri = data.progress?.entries, seri = deretUkuran(entri, u);
+  // nyeri tetap bisa diisi sebagai tambahan bila bukan ukuran utama
+  const tambahan = ukuran.some((x) => x.kunci === 'nyeri') ? lain : [...lain, { jenis: 'skala', kunci: 'nyeri', dx: '' }];
   const janji = h.next_appointment;
-  const semangat = kalimat({ n, selesai, total, seri: seri.map((x) => x.vas), beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
+  const semangat = kalimat({ n, selesai, total, seri: skala ? seri.map((x) => x.nilai) : [], nama: skala?.nama, beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
   return (
     <>
       <div className="latar" ref={latar} aria-hidden="true"><svg className="skala-air"><path ref={p2} opacity=".45" /><path ref={p1} /></svg></div>
@@ -66,12 +70,14 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
       <div className="gl" ref={gulung}><div className="kolom beranda">
         <h1 className="salam">{greeting()}, {h.first_name}</h1>
         <p className="semangat">{semangat}</p>
-        <button type="button" ref={hero} className="hero" style={{ color: tinta(n ?? 0), visibility: skalaTerbuka ? 'hidden' : undefined }} onClick={(e) => bukaSkala(e.currentTarget.getBoundingClientRect())} aria-label={n == null ? 'Skala nyeri belum diisi. Ketuk untuk mengisi' : `Skala nyeri ${n} dari 10, ${KATA[n]}. Ketuk untuk mengubah`}>
-          <span className="hero-j"><b>Skala nyeri Anda</b><span>{n == null ? 'Belum diisi' : `${nyeri.dari === 'terapis' ? 'Dicatat terapis' : hariIni(nyeri.at) ? 'Diisi hari ini' : `Diisi ${fmtDate(nyeri.at)}`}`}</span></span>
-          {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={46} /><span>{KATA[n]}</span></span></span>}
-          <Penggaris n={n} />
-          <span className="hero-t">{hariIni(nyeri.at || 0) && nyeri.dari !== 'terapis' ? 'Ubah skala nyeri' : 'Isi nyeri hari ini'}</span>
-        </button>
+        {skala ? (
+          <button type="button" ref={hero} className="hero" style={{ color: tinta(n ?? 0), visibility: skalaTerbuka ? 'hidden' : undefined }} onClick={(e) => bukaSkala(u.kunci, e.currentTarget.getBoundingClientRect())} aria-label={n == null ? `${skala.judul} belum diisi. Ketuk untuk mengisi` : `${skala.judul} ${n} dari 10, ${skala.kata[n]}. Ketuk untuk mengubah`}>
+            <span className="hero-j"><b>{skala.judul} Anda</b><span>{sumberNilai(kini1)}</span></span>
+            {n != null && <span className="hero-n"><b>{n}</b><span className="per">dari 10</span><span className="hero-w"><Wajah n={n} ukuran={46} /><span>{skala.kata[n]}</span></span></span>}
+            <Penggaris n={n} kunci={u.kunci} />
+            <span className="hero-t">{hariIni(kini1.at || 0) && kini1.dari !== 'terapis' ? `Ubah ${skala.judul.toLowerCase()}` : `Isi ${skala.nama.toLowerCase()} hari ini`}</span>
+          </button>
+        ) : <HeroUtama ref={hero} u={u} terkini={kini1} onSimpan={(v) => simpanUkuran(u, v)} />}
         <div className="kisi">
           <button type="button" className="k kotak" onClick={() => go('lat')}>{total ? <><Cincin selesai={selesai} total={total} /><b>Latihan hari ini</b></> : <><span className="ik-b"><Play size={22} fill="currentColor" /></span><b>{adaProgram ? 'Tidak ada latihan hari ini' : 'Belum ada latihan'}</b></>}</button>
           {janji ? (
@@ -81,9 +87,9 @@ const Beranda = ({ data, status, media, nyeri, bukaSkala, skalaTerbuka, go, mula
           )}
         </div>
         <div className="lajur">
-        {seri.length > 1 && (
-          <button type="button" className="k tren" onClick={() => go('prog')}><span><b>{awal > akhir ? `Nyeri turun ${awal - akhir} poin` : awal < akhir ? `Nyeri naik ${akhir - awal} poin` : 'Nyeri tetap'}</b><i>Dari {awal} ke {akhir} dalam {seri.length} sesi</i></span><span className="batang" aria-hidden="true">{seri.map((x, i) => <u key={x.no} className={i === seri.length - 1 ? 'on' : ''} style={{ height: 5 + x.vas * 4.6 }} />)}</span></button>
-        )}
+        <TrenUtama u={u} deret={seri} onBuka={() => go('prog')} />
+        {tambahan.map((x) => (x.jenis === 'skala' ? <SkalaKecil key={x.kunci} u={x} terkini={terkini(x)} onBuka={(e) => bukaSkala(x.kunci, e.currentTarget.getBoundingClientRect())} />
+          : <HeroUtama key={`${x.kunci}${x.dx}`} kartu u={x} terkini={terkini(x)} onSimpan={(v) => simpanUkuran(x, v)} />))}
         {(pf || fase) && (
           <button type="button" className="k fase" onClick={() => go('prog')}>
             <span className="jd"><b>{pf ? pf.label || `Fase ${pf.no}` : PHASES[fase.idx][0]}</b><i>Fase {pf ? pf.no : fase.idx + 1} dari {pf ? pf.total : 4}</i></span>

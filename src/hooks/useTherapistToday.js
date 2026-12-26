@@ -44,6 +44,7 @@ const normalize = (r, labels, soapRecapIds, ttvByRecap, setelahByRecap) => {
     patientId: r.actual_patient_id || r.patient_id || null,
     name: r.actual_patients?.full_name || r.patients?.full_name || r.full_name || r.guest_name || 'Pasien',
     diagnosis: firstDiagnosis(r.diagnosis, labels),
+    diagnosa: diagnosisIds(r.diagnosis).map((d) => labels[d] || (UUID_RE.test(d) ? '' : String(d))).filter(Boolean),
     startedAt: r.start_time || null,
     endedAt: r.end_time || null,
     soapDone: !!r.soap_completed_at,
@@ -123,7 +124,7 @@ export const useTherapistToday = (therapistId) => {
       const setelahByRecap = new Map();
       if (soapRecapIds.size) {
         const { data: st } = await supabase.from('soap_setelah_terapi')
-          .select('daily_recap_id, nyeri, sistolik, diastolik, temuan').in('daily_recap_id', [...soapRecapIds.keys()]);
+          .select('daily_recap_id, nyeri, utama, sistolik, diastolik, temuan').in('daily_recap_id', [...soapRecapIds.keys()]);
         (st || []).forEach((x) => setelahByRecap.set(x.daily_recap_id, x));
       }
       const list = (data || []).map((r) => normalize(r, labels, soapRecapIds, ttvByRecap, setelahByRecap));

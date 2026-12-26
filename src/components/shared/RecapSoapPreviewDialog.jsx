@@ -24,7 +24,7 @@ const RecapSoapPreviewDialog = ({ open, onOpenChange, recapId, patientName }) =>
     setRecord(null);
     supabase
       .from('medical_records')
-      .select('subjective, objective, assessment, plan, id, created_at, lab_radiology_data, setelah:soap_setelah_terapi(nyeri, sistolik, diastolik, temuan)')
+      .select('subjective, objective, assessment, plan, id, created_at, lab_radiology_data, setelah:soap_setelah_terapi(nyeri, utama, sistolik, diastolik, temuan)')
       .eq('daily_recap_id', recapId)
       .order('created_at', { ascending: false })
       .limit(1)

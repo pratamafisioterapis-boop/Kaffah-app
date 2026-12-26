@@ -6,6 +6,7 @@ import { BUSINESS } from '@/lib/businessInfo';
 import { mergeLists } from '@/lib/educationMerge';
 import { findGlossaryEntry } from '@/lib/soapGlossary';
 import { pilahSaran, susunLaporan } from '@/lib/laporanTerapi/isi';
+import { pisahSkala, pisahWajah, SKALA } from '@/lib/ukuranUtama';
 import { LAMBANG, TULISAN } from '@/lib/laporanTerapi/logo';
 
 // PDF "Laporan Terapi" untuk pasien klinik Kaffah: sampul, kondisi dan hasil pemeriksaan, latihan di rumah, lalu setelah pulang.
@@ -473,11 +474,12 @@ const drawKasus = (doc, L, { nama, il, penjelasan: c, pertama, utama }) => {
   if (pmids.length) L.para(`Rujukan ilmiah (PubMed): ${pmids.join(', ')}`, { size: 8, color: MUTED });
 };
 
-const drawNyeri = (doc, L, { kini, awal }, pertama) => {
+const drawSkala = (doc, L, { kini, awal, kunci = 'nyeri' }, pertama) => {
+  const { nama, kata } = SKALA[kunci], ujung = kunci === 'nyeri' ? 'Nyeri terberat' : kata[10];
   const h = 27;
   const top = L.pita(h);
-  const [satu, dua] = awal === null ? ['Nyeri hari ini', `${kini} dari 10`]
-    : kini === awal ? ['Nyeri masih', `${kini} dari 10`] : [kini < awal ? 'Nyeri turun dari' : 'Nyeri naik dari', `${awal} menjadi ${kini}`];
+  const [satu, dua] = awal === null ? [`${nama} hari ini`, `${kini} dari 10`]
+    : kini === awal ? [`${nama} masih`, `${kini} dari 10`] : [kini < awal ? `${nama} turun dari` : `${nama} naik dari`, `${awal} menjadi ${kini}`];
   L.tulis(satu, MARGIN, top + 4.5, 14, { w: 'tebal', color: DEEP });
   L.tulis(dua, MARGIN, top + 10.6, 14, { w: 'tebal', color: DEEP });
   L.tulis(pertama ? 'Titik awal untuk kunjungan berikutnya' : 'Skala 0 sampai 10', MARGIN, top + 18, 9, { color: MUTED });
@@ -491,8 +493,8 @@ const drawNyeri = (doc, L, { kini, awal }, pertama) => {
     if (n !== kini && n !== awal) { doc.setFillColor(172, 197, 220); doc.circle(px(n), y, 0.7, 'F'); }
     L.tulis(String(n), px(n), y + 3.4, 8, { align: 'center', color: MUTED });
   }
-  L.tulis('Tidak nyeri', px(0), y + 7.6, 8, { color: MUTED });
-  L.tulis('Nyeri terberat', px(10) + 2, y + 7.6, 8, { color: MUTED, align: 'right' });
+  L.tulis(kata[0], px(0), y + 7.6, 8, { color: MUTED });
+  L.tulis(ujung, px(10) + 2, y + 7.6, 8, { color: MUTED, align: 'right' });
   const titik = (n, isi) => {
     doc.setDrawColor(...(isi ? SOFT : MUTED));
     doc.setLineWidth(0.6);
@@ -637,16 +639,21 @@ export const generateSoapPatientPDF = (data) => {
     drawKasus(doc, L, { nama, il, penjelasan: caseExplanation[kunci], pertama, utama: i === 0 });
   });
 
-  if (isi.nyeri) drawNyeri(doc, L, isi.nyeri, pertama);
+  const tabelUbah = (judul, baris) => {
+    L.h2(judul, { ruang: 18 });
+    if (baris.some((b) => b.awal)) L.tabel(['', 'Awal', 'Sekarang'], [66, 56, 56], baris.map((b) => [b.label, { t: b.awal || '-', color: MUTED }, { t: b.kini, w: 'tebal' }]));
+    else L.tabel([], [84, 94], baris.map((b) => [b.label, { t: b.kini, w: 'tebal' }]));
+  };
+  // Ukuran utama diagnosanya lebih dulu, nyeri menyusul sebagai tambahan.
+  isi.utama.forEach((x) => (x.u.jenis === 'skala' ? drawSkala(doc, L, { kini: x.kini, awal: x.awal, kunci: x.u.kunci }, pertama) : tabelUbah(x.u.jenis === 'wajah' ? 'Gerak wajah' : 'Kemampuan utama', x.baris)));
+  if (isi.nyeri) drawSkala(doc, L, isi.nyeri, pertama);
   if (isi.setelah.length) {
     L.h2('Sebelum dan setelah terapi hari ini', { ruang: 18 });
     L.tabel(['', 'Sebelum', 'Setelah'], [84, 47, 47], isi.setelah.map((b) => [b.label, { t: b.awal || '-', color: MUTED }, { t: b.kini, w: 'tebal' }]));
   }
 
   if (isi.aktivitas.length) {
-    L.h2('Aktivitas sehari-hari', { ruang: 18 });
-    if (isi.aktivitas.some((a) => a.awal)) L.tabel(['', 'Awal', 'Sekarang'], [66, 56, 56], isi.aktivitas.map((a) => [a.teks, { t: a.awal || '-', color: MUTED }, { t: a.kini, w: 'tebal' }]));
-    else L.tabel([], [84, 94], isi.aktivitas.map((a) => [a.teks, { t: a.kini, w: 'tebal' }]));
+    tabelUbah('Aktivitas sehari-hari', isi.aktivitas.map((a) => ({ ...a, label: a.teks })));
   }
 
   const { kabar, isi: keluhan, sejak } = isi.keluhan;
@@ -671,7 +678,8 @@ export const generateSoapPatientPDF = (data) => {
     }
   } else {
     // Objective yang diketik bebas: tampilkan apa adanya.
-    const blok = parseClinicalText(record.objective).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
+    const teks = pisahSkala(isi.utama.some((x) => x.u.jenis === 'wajah') ? pisahWajah(record.objective).sisa : record.objective).sisa; // ukuran utama sudah tampil di atas
+    const blok = parseClinicalText(teks).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
     if (blok.length) { L.h2('Hasil pemeriksaan'); renderBlocks(L, blok); }
   }
 
