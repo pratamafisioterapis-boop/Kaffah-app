@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
 import './index.css';
 import { AppointmentStateProvider } from '@/contexts/AppointmentStateContext';
-import { isStaleChunkError, reloadForStaleChunk } from '@/lib/staleChunk';
+import { isStaleChunkError, reloadForStaleChunk, sedangMenyiapkan } from '@/lib/staleChunk';
 
 // Jaring pengaman terakhir untuk chunk usang pasca-deploy (lihat lib/staleChunk.js):
 // Vite memicu 'vite:preloadError' saat preload chunk gagal; error import dinamis
@@ -14,7 +14,7 @@ window.addEventListener('vite:preloadError', (event) => {
   // dan file mana yang gagal dimuat tidak pernah terlihat. Tanpa preventDefault,
   // error asli (nama file / pesan) dilempar ke lazyRetry dan tampil di layar error.
   try { console.error('vite:preloadError', event.payload); } catch { /* ignore */ }
-  reloadForStaleChunk('vite-preload-error');
+  if (!sedangMenyiapkan()) reloadForStaleChunk('vite-preload-error');
 });
 window.addEventListener('unhandledrejection', (event) => {
   if (isStaleChunkError(event.reason)) reloadForStaleChunk('stale-chunk-rejection');

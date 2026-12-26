@@ -25,6 +25,20 @@ const readImpersonationOrigin = () => {
   }
 };
 
+// Buka lagi sesi akun asal (owner / super admin). Bila token akun yang sedang dibuka kebetulan
+// sedang diperbarui, setSession menjawab dengan sesi akun itu tanpa error; ulangi sekali.
+const pulihkanAsal = async (origin) => {
+  for (let i = 0; i < 2; i++) {
+    const { data, error } = await supabase.auth.setSession({
+      access_token: origin.access_token,
+      refresh_token: origin.refresh_token,
+    });
+    if (error) throw error;
+    if (!origin.admin_email || data?.session?.user?.email === origin.admin_email) return;
+  }
+  throw new Error('Akun asal belum terbuka. Coba lagi.');
+};
+
 // Bungkus panggilan Supabase dengan batas waktu supaya `loading` tidak
 // tersangkut selamanya kalau getSession()/query hang tanpa resolve atau reject
 // (mis. IndexedDB terkunci di PWA, service worker basi, atau koneksi lambat).
@@ -446,11 +460,7 @@ export const AuthProvider = ({ children }) => {
       const existingOrigin = readImpersonationOrigin();
       const isOwnerHop = existingOrigin?.origin_role === 'owner';
       if (isOwnerHop) {
-        const { error: restoreError } = await supabase.auth.setSession({
-          access_token: existingOrigin.access_token,
-          refresh_token: existingOrigin.refresh_token,
-        });
-        if (restoreError) throw restoreError;
+        await pulihkanAsal(existingOrigin);
       }
       const { data: currentSessionData } = await supabase.auth.getSession();
       const originSession = currentSessionData?.session;
@@ -509,10 +519,8 @@ export const AuthProvider = ({ children }) => {
         setIsSwitching(false);
         return { error: new Error("Tidak ada sesi super admin tersimpan.") };
       }
-      const { error } = await supabase.auth.setSession({
-        access_token: origin.access_token,
-        refresh_token: origin.refresh_token,
-      });
+      // Gagal = asalnya tetap tersimpan, supaya masih bisa kembali di percobaan berikutnya.
+      await pulihkanAsal(origin);
       // Hopped from an impersonated owner (super admin -> owner -> terapis):
       // going back lands on the owner, still impersonated by the super admin.
       if (origin.parent) {
@@ -522,7 +530,6 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem(IMPERSONATION_ORIGIN_KEY);
         setImpersonationOrigin(null);
       }
-      if (error) throw error;
       return { error: null };
     } catch (error) {
       console.error("[AuthContext] Stop impersonation error:", error);

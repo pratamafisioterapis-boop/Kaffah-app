@@ -5,6 +5,7 @@ import { Users, Loader2, Crown, Search } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
+import { siapkanHalaman } from '@/lib/staleChunk';
 
 // Topbar "Pindah akun" for the super admin: jump into any owner's account.
 // From there the owner's own switcher still reaches admin / terapis.
@@ -84,7 +85,7 @@ const SuperAdminAccountSwitcher = () => {
   const handleSwitch = async (owner) => {
     setSwitchingId(owner.id);
     // Unduh kode dashboard owner sambil menunggu sesi remote dibuat.
-    import('@/pages/OwnerDashboard').catch(() => {});
+    siapkanHalaman(() => import('@/pages/OwnerDashboard'));
     const { error } = await impersonateUser(owner.id);
     setSwitchingId(null);
     if (error) {
