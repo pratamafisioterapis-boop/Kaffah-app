@@ -4,6 +4,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { createMedicalRecord, updateMedicalRecord } from '@/lib/api';
 import { kabari } from '@/lib/kabarPulau';
+import { todayWita } from '@/lib/soapFirst';
 import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
 import {
   REGIONS, LATERALITY_OPTIONS, sideLabelsFor, formatPostopAge, weeksSince,
@@ -88,7 +89,7 @@ const PostopSession = ({ therapist }) => {
         phases = pickTemplate(tpls || [], ep)?.phases;
       }
       // Fase belum diatur: pakai fase menurut minggu sejak operasi.
-      const key = ep.phase_key || suggestPhaseKey(phases, weeksSince(ep.surgery_date, rc.recap_date || new Date().toISOString().slice(0, 10)));
+      const key = ep.phase_key || suggestPhaseKey(phases, weeksSince(ep.surgery_date, rc.recap_date || todayWita()));
       const ph = (phases || []).find((x) => x.key === key);
       if (ph?.exercises?.length) setPhaseProgram({ label: `fase "${ph.label}"`, items: ph.exercises });
     }
