@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/customSupabaseClient';
+import { infoBagian, labelPencarian } from '@/lib/bagianDiagnosa';
 
 // Home program terapis. Program yang berlaku = yang terakhir diatur: home program atau SOAP.
 // Aturannya ada di server: patient_exercise_plan (supabase/migrations/20261224140000_home_program.sql).
@@ -33,3 +34,17 @@ export const listHomeProgramPatients = async (therapistId, search) => {
 export const withHomeProgram = (planData, program) => ({
   ...(planData || {}), ...Object.fromEntries(EXERCISE_KEYS.map((k) => [k, program?.plan_data?.[k] || {}])),
 });
+
+// Diagnosa rekap terakhir yang berisi, dan bagian tubuh yang dipilih di SOAP terakhir: { diagnosa, region }. Diagnosa umum butuh bagiannya.
+export const diagnosaTerakhir = async (patientId) => {
+  const { data } = await supabase.from('daily_recaps').select('diagnosis_labels')
+    .or(`actual_patient_id.eq.${patientId},and(actual_patient_id.is.null,patient_id.eq.${patientId})`).not('diagnosis_labels', 'is', null)
+    .order('recap_date', { ascending: false }).limit(5);
+  const diagnosa = (data || []).map((r) => (Array.isArray(r.diagnosis_labels) ? r.diagnosis_labels : []).filter((x) => typeof x === 'string' && x.trim())).find((l) => l.length) || [];
+  if (!diagnosa.some(infoBagian)) return { diagnosa, region: null };
+  const { data: soap } = await supabase.from('medical_records').select('diagnosis_region').eq('patient_id', patientId)
+    .not('diagnosis_region', 'is', null).order('created_at', { ascending: false }).limit(1);
+  return { diagnosa, region: soap?.[0]?.diagnosis_region };
+};
+/** Label untuk mencari saran latihan diagnosanya. */
+export const labelDiagnosaTerakhir = (patientId) => diagnosaTerakhir(patientId).then((d) => labelPencarian(d.diagnosa, d.region));

@@ -63,13 +63,20 @@ export const bacaDosis = (teks) => {
 
 /** Ganti satu angka tanpa mengubah kalimat lainnya. Set ditambahkan di akhir bila belum tertulis, dan dilepas lagi saat kembali 1. */
 export const ubahDosis = (teks, jenis, nilai) => tulisBeban(ubahAngka(tanpaBeban(teks), jenis, nilai), bacaBeban(teks));
+// "10 x 3" yang ulangannya turun ke 7 akan terbaca 7 set x 3 ulangan. Satuannya ditulis supaya set dan ulangan tidak tertukar.
+const tegaskan = (teks, maksud) => {
+  const angka = urai(teks);
+  if (!angka || angka.every((x) => maksud[x.jenis] === x.nilai)) return teks;
+  const a = angka[0], jenis = ['ulang', 'set'].find((j) => maksud[j] === a.nilai && j !== a.jenis);
+  return jenis ? `${teks.slice(0, a.akhir)} ${jenis === 'set' ? 'set' : 'kali'}${teks.slice(a.akhir)}` : teks;
+};
 const ubahAngka = (asli, jenis, nilai) => {
   const angka = urai(asli);
   if (!angka) return asli;
   const n = Math.min(MAKS[jenis], Math.max(1, Math.round(nilai)));
   const a = angka.find((x) => x.jenis === jenis);
   if (jenis === 'set' && n === 1 && TAMBAHAN.test(asli.trimEnd()) && urai(pisahTambahan(asli))?.some((x) => x.jenis === 'ulang')) return pisahTambahan(asli);
-  if (a) return asli.slice(0, a.awal) + n + asli.slice(a.akhir);
+  if (a) return tegaskan(asli.slice(0, a.awal) + n + asli.slice(a.akhir), Object.fromEntries(angka.map((x) => [x.jenis, x === a ? n : x.nilai])));
   if (jenis !== 'set' || n === 1) return asli;
   const t = asli.trimEnd();
   return `${t}${/,|tahan|detik/i.test(t) ? ',' : ' x'} ${n} set`;
