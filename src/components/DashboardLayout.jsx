@@ -154,6 +154,7 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [fabExpandedParent, setFabExpandedParent] = useState(null);
+  const [fabTampil, setFabTampil] = useState(null); // submenu yang terlihat: { idx, asal }, juga selama meluncur kembali
   const fabGrupRef = useRef(null); // tombol grup yang terakhir diketuk di menu HP
   const fabKembaliRef = useRef(false);
   const [scrolled, setScrolled] = useState(false);
@@ -291,15 +292,21 @@ const isPWA =
       .filter(Boolean);
   }, [finalNavItems, role, menuSearchQuery]);
 
-  // Grup yang submenunya sedang terbuka di menu HP.
-  const fabGrup = fabExpandedParent === null ? null : (finalNavItems[fabExpandedParent]?.submenu?.length ? finalNavItems[fabExpandedParent] : null);
+  // Grup yang submenunya terlihat di menu HP, dan apakah sedang terbuka (bukan meluncur kembali).
+  const fabGrup = fabTampil && finalNavItems[fabTampil.idx]?.submenu?.length ? finalNavItems[fabTampil.idx] : null;
+  const fabSubBuka = !!fabGrup && fabExpandedParent === fabTampil.idx;
+
+  // Kelas untuk isi daftar selama submenu terbuka: memudar lalu tidak bisa diketuk; kembali langsung bisa.
+  const fabPudar = fabSubBuka
+    ? 'invisible opacity-0 transition-[opacity,visibility] duration-100 ease-out motion-reduce:transition-none'
+    : 'transition-opacity duration-200 ease-out motion-reduce:transition-none';
 
   // Kembali dari submenu: fokus pulang ke grup yang tadi diketuk.
   useEffect(() => {
-    if (fabExpandedParent !== null || !fabKembaliRef.current) return;
+    if (fabTampil !== null || !fabKembaliRef.current) return;
     fabKembaliRef.current = false;
-    fabGrupRef.current?.focus({ preventScroll: true });
-  }, [fabExpandedParent]);
+    if (isFabOpen) fabGrupRef.current?.focus({ preventScroll: true });
+  }, [fabTampil, isFabOpen]);
 
   // Keep only the submenu that contains the current route expanded;
   // collapse it when navigating to a page outside any submenu (e.g. Overview).
@@ -639,7 +646,7 @@ const isPWA =
             )}
           </AnimatePresence>
 
-        <div className={cn("lg:hidden fixed right-4 bottom-6 z-[80] flex flex-col items-end gap-3", fabGrup && "pointer-events-none")}>
+        <div className={cn("lg:hidden fixed right-4 bottom-6 z-[80] flex flex-col items-end gap-3", fabSubBuka && "pointer-events-none")}>
           <AnimatePresence>
             {isFabOpen && (
               <motion.div
@@ -648,11 +655,7 @@ const isPWA =
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
                 transition={{ duration: 0.18 }}
-                className={cn(
-                  "flex flex-col items-end gap-3 max-h-[calc(100dvh-8rem)] overflow-y-auto pr-1 pb-1",
-                  // Tetap terpasang supaya posisi gulirnya sama saat kembali dari submenu.
-                  fabGrup && "invisible"
-                )}
+                className="flex flex-col items-end gap-3 max-h-[calc(100dvh-8rem)] overflow-y-auto pr-1 pb-1"
               >
                 {finalNavItems.map((item, idx) => {
                   const Icon = iconMap[item.icon] || Home;
@@ -663,12 +666,14 @@ const isPWA =
                   const isExpanded = fabExpandedParent === idx;
 
                   return (
-                    <div key={idx} className="flex flex-col items-end gap-2 shrink-0 w-full">
+                    // Grup yang diketuk digantikan SubmenuHP di tempat yang sama; yang lain memudar.
+                    <div key={idx} className={cn("flex flex-col items-end gap-2 shrink-0 w-full", fabGrup && fabTampil.idx === idx ? "invisible" : fabPudar)}>
                       <button
                         aria-expanded={hasSubmenu ? isExpanded : undefined}
                         onClick={(e) => {
                           if (hasSubmenu) {
                             fabGrupRef.current = e.currentTarget;
+                            setFabTampil({ idx, asal: e.currentTarget.getBoundingClientRect().top });
                             setFabExpandedParent(idx);
                             return;
                           }
@@ -702,13 +707,13 @@ const isPWA =
                 })}
 
                 {/* Pemisah + Tombol Logout */}
-                <div className="w-full h-px bg-slate-200 my-0.5" />
+                <div className={cn("w-full h-px shrink-0 bg-slate-200 my-0.5", fabPudar)} />
                 <button
                   onClick={() => {
                     setIsFabOpen(false);
                     handleLogout();
                   }}
-                  className="flex items-center gap-2 shrink-0"
+                  className={cn("flex items-center gap-2 shrink-0", fabPudar)}
                 >
                   <span className="text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap bg-white text-red-500 border-red-200">
                     Keluar Aplikasi
@@ -723,6 +728,7 @@ const isPWA =
 
           <button
             onClick={() => {
+              if (!isFabOpen) setFabTampil(null);
               setIsFabOpen(prev => !prev);
               setFabExpandedParent(null);
             }}
@@ -739,24 +745,32 @@ const isPWA =
           </button>
         </div>
 
-        {isFabOpen && fabGrup && (
-          <SubmenuHP
-            key={fabExpandedParent}
-            grup={fabGrup}
-            iconMap={iconMap}
-            pathname={location.pathname}
-            asal={fabGrupRef.current?.getBoundingClientRect().top}
-            onPilih={(sub) => {
-              if (sub.onClick) { sub.onClick(); } else { navigate(sub.path); }
-              setIsFabOpen(false);
-              setFabExpandedParent(null);
-            }}
-            onKembali={() => {
-              fabKembaliRef.current = true;
-              setFabExpandedParent(null);
-            }}
-          />
-        )}
+        <AnimatePresence>
+          {isFabOpen && (
+            <motion.div key="fab-sub" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="lg:hidden relative z-[80]">
+              {fabGrup && (
+                <SubmenuHP
+                  key={fabTampil.idx}
+                  grup={fabGrup}
+                  iconMap={iconMap}
+                  pathname={location.pathname}
+                  asal={fabTampil.asal}
+                  buka={fabSubBuka}
+                  onPilih={(sub) => {
+                    if (sub.onClick) { sub.onClick(); } else { navigate(sub.path); }
+                    setIsFabOpen(false);
+                  }}
+                  onKembali={() => {
+                    fabKembaliRef.current = true;
+                    setFabExpandedParent(null);
+                  }}
+                  onBuka={() => setFabExpandedParent(fabTampil.idx)}
+                  onSelesai={() => setFabTampil(null)}
+                />
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
         </>
       )}
     </div>
