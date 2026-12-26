@@ -40,7 +40,7 @@ Daftar `UMUM` di `supabase/functions/_shared/portal_bot.ts`: kompres dingin dan 
 | --- | --- |
 | Saringan, fakta, perintah AI, pemeriksaan, kartu | `supabase/functions/_shared/portal_bot.ts` |
 | Antrean, Telegram, AI | `supabase/functions/portal-bot` |
-| Tabel, pemicu, fungsi, cron | `supabase/migrations/20261226370000_bot_portal.sql` |
+| Tabel, pemicu, fungsi, cron | `supabase/migrations/20261226380000_bot_portal.sql` |
 | Tombol `pb:`, `/botportal`, balasan Ubah | `supabase/functions/telegram-webhook` meneruskan ke `portal-bot` |
 | Tanda otomatis | `src/pages/portal/air/Pesan.jsx`, `src/components/shared/PatientPortalInbox.jsx` |
 
@@ -50,6 +50,6 @@ Uji: `node --experimental-strip-types scripts/test-bot-portal.mjs`. Putusan AI s
 
 1. Merge ke `main`, lalu deploy `portal-bot` dan `telegram-webhook` dari `main`. Sebelum migrasi, bot belum menerima apa pun.
 2. Uji putusan AI lewat `uji`.
-3. Migrasi `20261226370000_bot_portal.sql`. Hanya pesan sesudah itu yang disiapkan jawabannya.
+3. Migrasi `20261226380000_bot_portal.sql`. Hanya pesan sesudah itu yang disiapkan jawabannya.
 
 Mematikan: `/botportal mati`.
