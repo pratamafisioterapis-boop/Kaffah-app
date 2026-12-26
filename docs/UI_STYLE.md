@@ -177,9 +177,9 @@ Di akun terapis, hasil simpan dan kabar jadwal tampil di pulau sesi, bukan toast
 
 ## Submenu di menu HP
 
-Menu HP owner, admin, dan super admin: isi satu grup dibuka oleh `src/components/SubmenuHP.jsx` di tengah bawah layar, terjangkau satu jempol.
-Bentuknya dipilih pemilik: nama grup di atas, isinya di bawahnya dengan garis dan titik. Jangan diganti panel putih, dan jangan dibuka di samping grupnya.
-Tiap baris minimal 44 px, jalan kembali ("Menu lain") sebaris tombol tutup.
+Menu HP owner, admin, dan super admin: grup yang diketuk meluncur ke tepat di atas tombol tutup dan isinya terbuka di sana (`src/components/SubmenuHP.jsx`).
+Posisi dan bentuknya dipilih pemilik: rapat kanan, ikon sejajar tombol X, garis dan titik. Jangan diketengahkan dan jangan diganti panel.
+Geraknya hanya `transform` dan `opacity` (280 ms), bisa ditekan sejak awal dan bisa disela. Tiap baris minimal 44 px, "Menu lain" di kiri tombol tutup.
 
 ## Atribut `data-k…`
 
