@@ -1414,19 +1414,19 @@ export const getPlanForDiagnoses = async (labels = []) => {
   if (keys.length === 0) return { data: { byDiagnosis: {}, exercises: {} }, error: null };
   const { data: plans, error } = await supabase
     .from('diagnosis_exercise_plans')
-    .select('diagnosis_key, display_name, phase1, phase2, phase3, phase4, caution')
+    .select('diagnosis_key, display_name, service, phase1, phase2, phase3, phase4, caution')
     .in('diagnosis_key', keys);
   if (error) return { data: { byDiagnosis: {}, exercises: {} }, error };
-  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3, p.phase4 || []], c: p.caution }]));
+  const byDiagnosis = Object.fromEntries((plans || []).map((p) => [p.diagnosis_key, { n: p.display_name, f: [p.phase1, p.phase2, p.phase3, p.phase4 || []], c: p.caution, plan: { diagnosis_key: p.diagnosis_key, service: p.service, caution: p.caution } }]));
   const ids = [...new Set((plans || []).flatMap((p) => [...p.phase1, ...p.phase2, ...p.phase3, ...(p.phase4 || [])]))];
   let exercises = {};
   if (ids.length) {
     const { data: rows, error: exError } = await supabase
       .from('plan_exercises')
-      .select('id, name, grp, how_to, dose, progression, caution, exercise_type, default_freq')
+      .select('id, name, grp, how_to, dose, progression, caution, exercise_type, default_freq, muscles_primary, muscles_secondary')
       .in('id', ids);
     if (exError) return { data: { byDiagnosis, exercises }, error: exError };
-    exercises = Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, fr: r.default_freq }]));
+    exercises = Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, fr: r.default_freq, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }]));
   }
   return { data: { byDiagnosis, exercises }, error: null };
 };
@@ -1436,12 +1436,12 @@ export const searchPlanExercises = async (query = '') => {
   if (!q) return { data: {}, error: null };
   const { data: rows, error } = await supabase
     .from('plan_exercises')
-    .select('id, name, grp, how_to, dose, progression, caution, exercise_type, default_freq')
+    .select('id, name, grp, how_to, dose, progression, caution, exercise_type, default_freq, muscles_primary, muscles_secondary')
     .or(`name.ilike.%${q}%,grp.ilike.%${q}%`)
     .order('name', { ascending: true })
     .limit(20);
   if (error) return { data: {}, error };
-  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, fr: r.default_freq }])), error: null };
+  return { data: Object.fromEntries((rows || []).map((r) => [r.id, { n: r.name, g: r.grp, h: r.how_to, d: r.dose, p: r.progression, c: r.caution, t: r.exercise_type, fr: r.default_freq, mp: r.muscles_primary || [], ms: r.muscles_secondary || [] }])), error: null };
 };
 // Exercise yang melatih satu otot (utama atau pendukung), dari kolom muscles_primary / muscles_secondary.
 // Hasil: { id: { n, g, h, d, p, c, mp, ms } }. Bila kolom belum ada (migrasi belum jalan) hasilnya kosong + error.

@@ -61,9 +61,10 @@ export const BarisDurasi = ({ nama, nilai, onUbah, tandai = false, disabled = fa
 };
 
 /** Satu latihan satu baris. Dosis, jadwal, timer, dan video ada di balik panah. */
-export const BarisLatihan = ({ nama, ket, tanda, aktif, onKetuk, buka, onBuka, children }) => (
+export const BarisLatihan = ({ nama, ket, tanda, gambar, aktif, onKetuk, buka, onBuka, children }) => (
   <li className="sd-latihan">
     <div className="flex items-stretch gap-2">
+      {gambar}
       <button type="button" data-noscale="" aria-pressed={aktif} onClick={onKetuk} className="sd-centang min-w-0 flex-1">
         <span aria-hidden="true">{aktif && <Check className="h-3.5 w-3.5" />}</span>
         <div className="min-w-0 flex-1">

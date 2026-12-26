@@ -7,6 +7,8 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import LaporanLatihan from '@/components/owner/LaporanLatihan';
+import { LihatLatihan } from '@/components/therapist/MediaLatihan';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 
 const BUCKET = 'exercise-videos';
@@ -18,6 +20,8 @@ const OwnerExerciseReviews = () => {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [latihan, setLatihan] = useState({});
+  const [dilihat, setDilihat] = useState(null); // latihan yang dilaporkan terapis
   const [active, setActive] = useState(null);
   const [videoUrl, setVideoUrl] = useState(null);
 
@@ -31,6 +35,7 @@ const OwnerExerciseReviews = () => {
       const err = rv.error || ex.error;
       if (err) toast({ variant: 'destructive', title: 'Gagal memuat review latihan', description: err.message });
       const byId = Object.fromEntries((ex.data || []).map((e) => [e.id, e]));
+      setLatihan(byId);
       setRows((rv.data || []).filter((r) => byId[r.exercise_id]).map((r) => ({ ...byId[r.exercise_id], ...r })));
       setLoading(false);
     })();
@@ -60,6 +65,8 @@ const OwnerExerciseReviews = () => {
   return (
     <div className="space-y-4">
       <Helmet><title>Hasil Review Video Latihan</title></Helmet>
+      <LaporanLatihan latihan={latihan} onLihat={(e) => setDilihat({ id: e.id, nama: e.name, cara: e.how_to, dosis: e.dose })} />
+      <LihatLatihan latihan={dilihat} onTutup={() => setDilihat(null)} />
       <div className="rounded-app-lg border border-slate-200 bg-white p-4 space-y-3">
         <h1 className="text-lg font-semibold text-slate-900">Hasil Review Video Latihan ({rows.length})</h1>
         <div className="relative">

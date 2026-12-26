@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarClock, Check, ChevronDown, Film, Timer, Upload, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { CalendarClock, Check, Timer, Upload, Loader2, Search, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Input } from '@/components/ui/input';
@@ -13,9 +12,11 @@ import { DEFAULT_FREQ, denganJadwal, freqLabel } from '@/lib/exerciseFreq';
 import ExerciseFreqPicker from '@/components/therapist/ExerciseFreqPicker';
 import { getPlanForDiagnoses, getPlanOptions, getPlanExercisesByIds, searchPlanExercises, getPlanExercisesByMuscle, getPlanMuscleCounts } from '@/lib/api';
 import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
-import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
+import PilihLatihan from '@/components/therapist/PilihLatihan';
+import { faseAwal, ototAwal, wilayahAwal } from '@/lib/pilihLatihan';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
-import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
+import { REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
+import { LihatLatihan, TombolGambar } from '@/components/therapist/MediaLatihan';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import TanpaLatihan from '@/components/therapist/TanpaLatihan';
 import { BarisDurasi, BarisLatihan, Judul, Pilihan, TombolLain, Wajib } from '@/components/therapist/PlanDaftar';
@@ -26,13 +27,6 @@ import { useSimpleMode } from '@/hooks/useSimpleMode';
 import ExerciseProgramBar, { QuickDose } from '@/components/therapist/ExerciseProgramBar';
 import ClinicExerciseVideoDialog from '@/components/therapist/ClinicExerciseVideoDialog';
 import ExerciseTimerConfigDialog from '@/components/therapist/ExerciseTimerConfigDialog';
-
-const VIDEO_BUCKET = 'exercise-videos';
-
-// Penanda ada/tidaknya video latihan (hanya ditampilkan jika fitur video aktif untuk klinik).
-const VideoTag = ({ has }) => (has
-  ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"><Film className="h-3 w-3" /> Ada video</span>
-  : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"><VideoOff className="h-3 w-3" /> Belum ada video</span>);
 
 const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, exFreq: {}, notes: '' };
 
@@ -136,15 +130,18 @@ const ExerciseDetail = ({ ex }) => (
  *   Tidak ada yang terpilih sendiri; daftar lengkap ada di balik "... lain".
  * tandai: durasi dan target yang belum diisi diberi tanda merah (menyala setelah simpan ditolak).
  * defaultFreq: jadwal utama (halaman Home Program); latihan tanpa jadwal sendiri mengikutinya.
+ * nyeri: nyeri hari ini (0-10 atau null), menentukan fase yang terbuka duluan.
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false, nyeri = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState({ epa: [], manual: [] });
   const [openPicker, setOpenPicker] = useState(null);
-  const [openPhase, setOpenPhase] = useState(0);
+  const [tabFase, setTabFase] = useState(null); // null = mengikuti nyeri hari ini
+  const [gagalMuat, setGagalMuat] = useState(false);
+  const [ulang, setUlang] = useState(0);
   const [aturId, setAturId] = useState(null); // latihan yang dosis dan jadwalnya sedang dibuka
   const [durasiManual, setDurasiManual] = useState(false);
   const [bukaCatatan, setBukaCatatan] = useState(false);
@@ -159,15 +156,15 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [programs, setPrograms] = useState([]);
   const [programBusy, setProgramBusy] = useState(false);
   const [results, setResults] = useState({});
+  const [gagalCari, setGagalCari] = useState(false);
   // Filter per otot target: otot terpilih manual, regio, jenis latihan, dan cache hasil per otot.
   const [pickedMuscle, setPickedMuscle] = useState('');
-  const [muscleRegion, setMuscleRegion] = useState('Pinggul');
-  const [muscleType, setMuscleType] = useState('Semua');
+  const [muscleRegion, setMuscleRegion] = useState(null); // null = mengikuti diagnosa
   const [muscleCache, setMuscleCache] = useState({}); // otot -> { data, error }
   const [muscleLoading, setMuscleLoading] = useState(false);
   const [muscleCounts, setMuscleCounts] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
-  const [preview, setPreview] = useState(null); // { id, name, url }
+  const [preview, setPreview] = useState(null); // { id, pilih } latihan yang sedang dilihat
   const [timerFor, setTimerFor] = useState(null); // { id, name }
   const [freqFor, setFreqFor] = useState(null); // id latihan yang jadwalnya sedang diatur
   const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
@@ -228,14 +225,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   }, [ownClinicId]);
   const onVideoChanged = (id, has) => setOwnVideoIds((cur) => { const n = new Set(cur); if (has) n.add(id); else n.delete(id); return n; });
 
-  const openPreview = async (id, name) => {
-    setPreview({ id, name, url: null });
-    const { data: asset } = await supabase.from('exercise_video_assets').select('storage_path').eq('exercise_id', id).maybeSingle();
-    const { data: signed } = asset ? await supabase.storage.from(VIDEO_BUCKET).createSignedUrl(asset.storage_path, 1800) : { data: null };
-    setPreview((cur) => (cur?.id === id ? { ...cur, url: signed?.signedUrl || '' } : cur));
-  };
-  const videoTag = (id) => (showVideo ? <VideoTag has={videoIds.has(id)} /> : null);
-
+  // Lihat video dan cara satu latihan; pilih = cara menambahkannya bila belum dipilih.
+  const lihat = (id, pilih) => setPreview({ id, pilih });
   useEffect(() => {
     let alive = true;
     getPlanOptions().then(({ data: opts }) => alive && setOptions({
@@ -250,8 +241,10 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     if (missing.length === 0) return undefined;
     let alive = true;
     setLoading(true);
-    getPlanForDiagnoses(missing).then(({ data: res }) => {
+    setGagalMuat(false);
+    getPlanForDiagnoses(missing).catch((error) => ({ error })).then(({ data: res, error }) => {
       if (!alive) return;
+      if (error) { setGagalMuat(true); setLoading(false); return; }
       setCatalog((prev) => ({
         byDiagnosis: { ...prev.byDiagnosis, ...res.byDiagnosis },
         exercises: { ...prev.exercises, ...res.exercises },
@@ -260,7 +253,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [diagnosisLabels, catalog.fetched]);
+  }, [diagnosisLabels, catalog.fetched, ulang]);
 
   // Latihan tambahan tersimpan yang belum ada di katalog (mis. saat membuka rekam medis lama).
   const selectedIds = Object.keys(data.exercises).filter((id) => data.exercises[id]);
@@ -313,8 +306,9 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     let alive = true;
     setSearching(true);
     const t = setTimeout(() => {
-      searchPlanExercises(query).then(({ data: res }) => {
+      searchPlanExercises(query).catch((error) => ({ data: {}, error })).then(({ data: res, error }) => {
         if (!alive) return;
+        setGagalCari(!!error);
         setResults(res);
         setCatalog((prev) => ({ ...prev, exercises: { ...prev.exercises, ...res } }));
         setSearching(false);
@@ -329,11 +323,17 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     return () => { alive = false; };
   }, []);
 
+  const merged = useMemo(
+    () => mergePlanPhases(diagnosisLabels, catalog.byDiagnosis),
+    [catalog, diagnosisLabels]
+  );
+  const wilayahDiagnosa = useMemo(() => wilayahAwal(merged.phases, catalog.exercises), [merged, catalog.exercises]);
+
   // Otot aktif: dikenali dari teks pencarian, atau dipilih lewat chip.
   const searchText = query.trim();
   const matchedMuscles = useMemo(() => matchMuscles(searchText), [searchText]);
   const activeMuscle = searchText.length >= 2
-    ? (matchedMuscles.includes(pickedMuscle) ? pickedMuscle : (matchedMuscles[0] || ''))
+    ? (matchedMuscles.includes(pickedMuscle) ? pickedMuscle : ototAwal(matchedMuscles, wilayahDiagnosa))
     : pickedMuscle;
   const activeCached = activeMuscle ? muscleCache[activeMuscle] : null;
   useEffect(() => {
@@ -353,10 +353,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
     return Object.keys(res).map((id) => ({ id, ex: res[id] }));
   }, [activeCached]);
 
-  const merged = useMemo(
-    () => mergePlanPhases(diagnosisLabels, catalog.byDiagnosis),
-    [catalog, diagnosisLabels]
-  );
 
   const emit = (next, extra = {}) => {
     const all = { ...catalog.exercises, ...extra };
@@ -501,152 +497,72 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   };
 
   const togglePicker = (name) => setOpenPicker((cur) => (cur === name ? null : name));
-  const totalExercises = merged.phases.reduce((n, ids) => n + ids.length, 0);
   // Template fase hanya menampilkan latihan yang belum ada di saran per diagnosa, supaya daftar tidak ganda.
   const coveredIds = new Set(merged.phases.flat());
   const phaseExtra = phaseItems.filter((it) => !coveredIds.has(it.id));
-  const searchIds = Object.keys(results).filter((id) => !data.exercises[id] && !(activeMuscle && muscleCache[activeMuscle]?.data?.[id]));
-  const searchMode = query.trim().length >= 2;
+  const awal = faseAwal(diagnosisLabels.map((l) => catalog.byDiagnosis[String(l).trim().toLowerCase()]?.plan), merged.phases, nyeri);
+  const hasilCari = useMemo(() => Object.keys(results), [results]);
 
-  const latihanLain = (
-    <div className="space-y-3">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-        <Input value={query} onChange={(e) => { setQuery(e.target.value); setPickedMuscle(''); setMuscleType('Semua'); }} placeholder="Cari nama latihan atau otot..." aria-label="Cari nama latihan atau otot" className={CARI} />
-      </div>
-      {showCustom ? (
-        <div className="space-y-2 rounded-app border border-app-accent/40 bg-white p-3">
-          <p className="text-xs font-semibold text-slate-700">Latihan baru (hanya untuk klinik ini)</p>
-          <Input aria-label="Nama latihan" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama latihan" className="h-11 rounded-app-sm text-base" autoFocus />
-          <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base" />
-          <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base" />
-          <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base">
-            {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-          <div className="space-y-1">
-            <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
-            <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-              {ALL_MUSCLES.map((m) => {
-                const on = customForm.mp.includes(m);
-                return (
-                  <button key={m} type="button" aria-pressed={on}
-                    onClick={() => setCustomForm({ ...customForm, mp: on ? customForm.mp.filter((x) => x !== m) : [...customForm.mp, m] })}
-                    className={cn('min-h-[40px] rounded-full border px-3 text-sm', on ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 text-slate-600')}>{m}</button>
-                );
-              })}
-            </div>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="min-h-[44px] rounded-app-sm border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50">Batal</button>
-            <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-app-sm bg-app-accent min-h-[44px] px-4 text-sm font-semibold text-white hover:bg-app-accent-hover disabled:opacity-60">
-              {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" onClick={() => openCustom(query.trim())} className="inline-flex min-h-[40px] items-center gap-1.5 text-left text-sm font-semibold text-app-accent-hover hover:underline">
-          <Plus className="h-3.5 w-3.5" /> Tidak ada di daftar? Tambah latihan sendiri
-        </button>
-      )}
-      <MuscleExerciseFinder
-        searchMode={searchMode}
-        matched={matchedMuscles}
-        active={activeMuscle}
-        onPick={setPickedMuscle}
-        region={muscleRegion}
-        onRegion={(r) => { setMuscleRegion(r); setPickedMuscle(''); setMuscleType('Semua'); }}
-        type={muscleType}
-        onType={setMuscleType}
-        items={muscleItems}
-        counts={muscleCounts}
-        loading={muscleLoading}
-        error={activeCached?.error}
-        selected={data.exercises}
-        onAdd={addExercise}
-        videoTag={videoTag}
-      />
-      {searchMode ? (
-        <div className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto">
-          {activeMuscle && searchIds.length > 0 && <p className="text-xs font-semibold text-slate-700">Cocok dengan nama latihan</p>}
-          {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}
-          {!searching && searchIds.length === 0 && !activeMuscle && <p className="text-xs text-slate-500">Tidak ada latihan yang cocok.</p>}
-          {searchIds.map((id) => (
-            <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-800">{results[id].n}</span>
-                <span className="block text-xs text-slate-500">{[results[id].g, results[id].d].filter(Boolean).join(' · ')}</span>
-                {videoTag(id)}
-              </span>
-              <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-            </button>
-          ))}
-        </div>
-      ) : activeMuscle ? null : (
-        <div className="space-y-2">
-          {loading && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Memuat daftar latihan...</div>}
-          {diagnosisLabels.length === 0 && <p className="text-xs text-slate-500">Pilih diagnosa atau cari latihan.</p>}
-          {!loading && diagnosisLabels.length > 0 && totalExercises === 0 && phaseItems.length === 0 && <p className="text-xs text-slate-500">Belum ada saran untuk diagnosa ini.</p>}
-          {phaseExtra.length > 0 && (() => {
-            const avail = phaseExtra.filter((it) => catalog.exercises[it.id] && !data.exercises[it.id]);
+  const formSendiri = showCustom ? (
+    <div className="space-y-2 rounded-app border border-app-accent/40 bg-white p-3">
+      <p className="text-xs font-semibold text-slate-700">Latihan baru (hanya untuk klinik ini)</p>
+      <Input aria-label="Nama latihan" value={customForm.n} onChange={(e) => setCustomForm({ ...customForm, n: e.target.value })} placeholder="Nama latihan" className="h-11 rounded-app-sm text-base" autoFocus />
+      <Textarea aria-label="Cara melakukan" value={customForm.h} onChange={(e) => setCustomForm({ ...customForm, h: e.target.value })} placeholder="Cara melakukan (opsional)" rows={2} className="rounded-app-sm text-base" />
+      <Input aria-label="Dosis" value={customForm.d} onChange={(e) => setCustomForm({ ...customForm, d: e.target.value })} placeholder="Dosis, mis. 3 x 10 atau 10 x tahan 5 detik (opsional)" className="h-11 rounded-app-sm text-base" />
+      <select value={customForm.t || 'isotonic'} onChange={(e) => setCustomForm({ ...customForm, t: e.target.value })} aria-label="Tipe latihan" className="h-11 w-full rounded-app-sm border border-slate-200 bg-white px-2 text-base">
+        {EXERCISE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+      </select>
+      <div className="space-y-1">
+        <p className="text-[11px] font-semibold text-slate-600">Otot target (opsional)</p>
+        <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+          {ALL_MUSCLES.map((m) => {
+            const on = customForm.mp.includes(m);
             return (
-              <div className="rounded-app border border-sky-200 bg-white">
-                <p className="px-3 py-2 text-sm font-semibold text-slate-700">
-                  Template {phaseProgram.label}
-                  <span className="ml-2 text-xs font-normal text-slate-500">{phaseExtra.length - avail.length}/{phaseExtra.length}</span>
-                </p>
-                <ul className="space-y-1.5 px-2 pb-2">
-                  {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
-                  {avail.map((it) => (
-                    <li key={it.id}>
-                      <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
-                          <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
-                          {videoTag(it.id)}
-                        </span>
-                        <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })()}
-          {merged.phases.map((ids, i) => {
-            const avail = ids.filter((id) => catalog.exercises[id] && !data.exercises[id]);
-            if (!ids.length) return null;
-            return (
-              <div key={PHASE_TITLES[i]} className="rounded-app border border-slate-200 bg-white">
-                <button type="button" onClick={() => setOpenPhase(openPhase === i ? -1 : i)} className="flex w-full items-center justify-between px-3 py-2 text-left">
-                  <span className="text-sm font-semibold text-slate-700">{PHASE_TITLES[i]}</span>
-                  <span className="flex items-center gap-2 text-xs text-slate-500">
-                    {ids.length - avail.length}/{ids.length}
-                    <ChevronDown className={cn('h-4 w-4 transition-transform', openPhase === i && 'rotate-180')} />
-                  </span>
-                </button>
-                {openPhase === i && (
-                  <ul className="space-y-1.5 px-2 pb-2">
-                    {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan fase ini sudah dipilih.</li>}
-                    {avail.map((id) => (
-                      <li key={id}>
-                        <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium text-slate-800">{catalog.exercises[id].n}</span>
-                            <span className="block text-xs text-slate-500">{catalog.exercises[id].d}</span>
-                            {videoTag(id)}
-                          </span>
-                          <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <button key={m} type="button" aria-pressed={on}
+                onClick={() => setCustomForm({ ...customForm, mp: on ? customForm.mp.filter((x) => x !== m) : [...customForm.mp, m] })}
+                className={cn('min-h-[40px] rounded-full border px-3 text-sm', on ? 'border-app-accent bg-app-accent text-white' : 'border-slate-200 text-slate-600')}>{m}</button>
             );
           })}
         </div>
-      )}
+      </div>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={() => setShowCustom(false)} disabled={savingCustom} className="min-h-[44px] rounded-app-sm border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50">Batal</button>
+        <button type="button" onClick={saveCustom} disabled={savingCustom} className="inline-flex items-center gap-1 rounded-app-sm bg-app-accent min-h-[44px] px-4 text-sm font-semibold text-white hover:bg-app-accent-hover disabled:opacity-60">
+          {savingCustom && <Loader2 className="h-3 w-3 animate-spin" />} Simpan dan pilih
+        </button>
+      </div>
     </div>
+  ) : null;
+  const latihanLain = (
+    <PilihLatihan
+      adaDiagnosa={diagnosisLabels.length > 0}
+      memuat={loading}
+      gagal={gagalMuat}
+      onUlang={() => setUlang((n) => n + 1)}
+      phases={merged.phases}
+      lib={catalog.exercises}
+      awal={awal}
+      nyeri={nyeri}
+      template={phaseExtra.length > 0 ? { label: phaseProgram.label, items: phaseExtra.map((it) => ({ ...it, onPilih: () => addPhaseExercise(it) })) } : null}
+      tab={tabFase}
+      onTab={setTabFase}
+      query={query}
+      onQuery={(q) => { setQuery(q); setPickedMuscle(''); }}
+      mencari={searching}
+      hasil={hasilCari}
+      gagalCari={gagalCari}
+      otot={{
+        cocok: matchedMuscles, aktif: activeMuscle, items: muscleItems, angka: muscleCounts, memuat: muscleLoading, gagal: !!activeCached?.error,
+        wilayah: muscleRegion ?? wilayahDiagnosa, onPilih: setPickedMuscle, onWilayah: (r) => { setMuscleRegion(r); setPickedMuscle(''); },
+      }}
+      dipilih={data.exercises}
+      onTambah={addExercise}
+      onLepas={removeExercise}
+      onLihat={lihat}
+      adaVideo={(id) => videoIds.has(id)}
+      formSendiri={formSendiri}
+      onSendiri={() => openCustom(query.trim())}
+    />
   );
 
   const adaSaran = (saran || []).filter((g) => g.epa.length + g.manual.length + g.exercises.length > 0);
@@ -746,6 +662,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                 <BarisLatihan
                   key={id}
                   nama={ex.n}
+                  gambar={<TombolGambar id={id} nama={ex.n} video={videoIds.has(id)} onLihat={() => lihat(id, () => addExercise(id))} />}
                   ket={[(on && data.exDose[id]) || ex.d, on && (data.exFreq?.[id] || defaultFreq) && freqLabel(freq)].filter(Boolean).join(' · ')}
                   tanda={on && doneLogs[id] ? <span className="mt-1 block"><DoneTag log={doneLogs[id]} today={todayIso} /></span> : null}
                   aktif={on}
@@ -762,7 +679,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                     <div className="sd-plan-grid">
                       <button type="button" data-noscale="" onClick={() => setFreqFor(freqFor === id ? null : id)} aria-expanded={freqFor === id} aria-label={`Jadwal ${ex.n}: ${freqLabel(freq)}`} className="sd-opt gap-1.5"><CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />{freqLabel(freq)}</button>
                       {typeOf(id) === 'isometric' && <button type="button" data-noscale="" onClick={() => setTimerFor({ id, name: ex.n })} className="sd-opt gap-1.5"><Timer className="h-4 w-4 shrink-0" aria-hidden="true" />{data.exTimer?.[id] ? 'Timer diatur' : 'Atur timer'}</button>}
-                      {showVideo && videoIds.has(id) && <button type="button" data-noscale="" onClick={() => openPreview(id, ex.n)} className="sd-opt gap-1.5"><Film className="h-4 w-4 shrink-0" aria-hidden="true" />Lihat video</button>}
                       {ownClinicId && <button type="button" data-noscale="" onClick={() => setClinicVideo({ id, name: ex.n })} className="sd-opt gap-1.5"><Upload className="h-4 w-4 shrink-0" aria-hidden="true" />{ownVideoIds.has(id) ? 'Video klinik' : 'Unggah video'}</button>}
                     </div>
                     {freqFor === id && (
@@ -797,16 +713,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       <ExerciseTimerConfigDialog exercise={timerFor} dose={timerFor ? data.exDose[timerFor.id] : ''} value={timerFor ? data.exTimer?.[timerFor.id] : null}
         onSave={(cfg) => { setExTimer(timerFor.id, cfg); setTimerFor(null); }} onClose={() => setTimerFor(null)} />
       <ClinicExerciseVideoDialog exercise={clinicVideo} onClose={() => setClinicVideo(null)} onChanged={onVideoChanged} />
-      <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>{preview?.name}</DialogTitle></DialogHeader>
-          {preview?.url
-            ? <video src={preview.url} controls autoPlay playsInline className="w-full rounded-lg bg-black" />
-            : <div className="flex h-40 items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-500">
-                {preview?.url === '' ? 'Video tidak dapat dimuat.' : <><Loader2 className="h-4 w-4 animate-spin" /> Memuat video…</>}
-              </div>}
-        </DialogContent>
-      </Dialog>
+      <LihatLatihan
+        latihan={preview && catalog.exercises[preview.id] ? { id: preview.id, nama: catalog.exercises[preview.id].n, cara: catalog.exercises[preview.id].h, perhatian: catalog.exercises[preview.id].c, dosis: data.exDose[preview.id] || catalog.exercises[preview.id].d } : null}
+        dipilih={!!(preview && data.exercises[preview.id])}
+        onPilih={() => { preview.pilih(); setPreview(null); }}
+        onTutup={() => setPreview(null)}
+      />
 
       {goalsEnabled && (
         <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} tandai={tandai} onChange={(goals) => emit({ ...data, goals })} />

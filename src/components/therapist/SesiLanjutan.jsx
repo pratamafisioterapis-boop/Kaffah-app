@@ -21,6 +21,8 @@ import { DIAM, HIJAU, MERAH, TOMBOL, TombolNyeri } from '@/components/therapist/
 import KartuUkuran from '@/components/therapist/KartuUkuran';
 import { GERAK_WAJAH } from '@/lib/ukuranUtama';
 import HasilLab from '@/components/therapist/HasilLab';
+import BarisResep from '@/components/therapist/BarisResep';
+import { arahDosis } from '@/lib/cekResep';
 import { durasiSah, tanpaDurasi } from '@/lib/planSoap';
 import { perjalananNyeri } from '@/lib/perjalananNyeri';
 
@@ -216,7 +218,7 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null }) 
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
   labels = [], ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
+  plan, planDasar, planLama = [], planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
@@ -251,7 +253,8 @@ const SesiLanjutan = ({
 
   const tindakan = useMemo(() => daftarTindakan(planDasar, planData, lib), [planDasar, planData, lib]);
   const planOk = !!plan && isi.planOk === plan;
-  const planBerubah = tindakan.some((t) => !t.aktif) || tindakan.some((t) => (t.key === 'exercises' ? !planDasar?.exercises?.[t.id] : !planDasar?.[t.key]?.includes(t.id)));
+  const planBerubah = tindakan.some((t) => !t.aktif) || tindakan.some((t) => (t.key === 'exercises' ? !planDasar?.exercises?.[t.id] : !planDasar?.[t.key]?.includes(t.id)))
+    || Object.keys(planDasar?.exercises || {}).some((id) => planData?.exercises?.[id] && arahDosis(planData.exDose?.[id] || lib?.[id]?.d, planDasar.exDose?.[id] || lib?.[id]?.d));
   // Durasi yang belum ada di Plan sesi lalu diisi di sini; barisnya tetap tampil supaya bisa dibetulkan.
   const perluDurasi = (planData?.epa || []).filter((n) => !durasiSah(planDasar?.dose?.[n]));
   const konfirmasi = () => {
@@ -367,13 +370,15 @@ const SesiLanjutan = ({
       <Bagian id="lanjutan-tindakan" judul="Tindakan hari ini" kanan={tindakan.length > 0 && !editorPlan ? 'Ketuk untuk melewati' : null}>
         {editorPlan || (<>
         <div className="space-y-1.5">
-          {tindakan.map((t) => (
+          {tindakan.map((t) => (t.key === 'exercises' && planDasar?.exercises?.[t.id] ? (
+            <BarisResep key={t.id} t={t} dasar={planDasar} kini={planData} lama={planLama} lib={lib} onPlan={onPlan} disabled={disabled || !planSiap} />
+          ) : (
             <button key={`${t.key}:${t.id}`} type="button" disabled={disabled || !planSiap} aria-pressed={t.aktif} onClick={() => onPlan(ubahTindakan(planDasar, planData, t))}
               className={cn('flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm font-medium', t.aktif ? 'border-app-accent/40 bg-app-soft text-slate-900' : 'border-slate-300 bg-white text-slate-600')}>
               <span className={cn('min-w-0 break-words', !t.aktif && 'line-through')}>{t.nama || 'Latihan'}</span>
               <span className="shrink-0">{t.key === 'exercises' ? (t.aktif ? 'Diberikan' : 'Dihentikan') : t.aktif ? 'Dilakukan' : 'Dilewati'}</span>
             </button>
-          ))}
+          )))}
           {!tindakan.length && plan && <p className="whitespace-pre-line rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800">{plan}</p>}
           {planData?.notes?.trim() && tindakan.length > 0 && <p className="whitespace-pre-line text-sm text-slate-600">Catatan untuk pasien: {planData.notes.trim()}</p>}
           {adaLatihan && <p className="text-sm text-slate-600">Latihan yang dihentikan juga hilang dari latihan di rumah pasien.</p>}
