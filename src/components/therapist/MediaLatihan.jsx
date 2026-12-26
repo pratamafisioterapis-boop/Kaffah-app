@@ -25,22 +25,24 @@ export const TombolGambar = ({ id, nama, video = false, onLihat }) => (
   </button>
 );
 
-/** Kartu pilih latihan: ketuk gambar untuk melihat video, ketuk sisanya untuk memilih atau melepas. */
+/** Kartu pilih latihan: ketuk gambar untuk melihat video, ketuk sisanya untuk memilih atau melepas. Centang di bawah gambar, supaya gerakannya tidak tertutup. */
 export const KartuLatihan = ({ id, nama, dosis, tanda, video, dipilih = false, onUbah, onLihat }) => (
   <div className={cn('relative flex flex-col overflow-hidden rounded-app border', dipilih ? 'border-app-accent bg-app-soft' : 'border-slate-200 bg-white')}>
-    <button type="button" data-noscale="" onClick={onLihat} aria-label={`Lihat ${nama}`} className="relative flex aspect-[4/3] w-full items-center justify-center bg-slate-100 text-slate-500">
+    <button type="button" data-noscale="" onClick={onLihat} aria-label={`Lihat ${nama}`} className="relative flex aspect-[4/3] w-full items-center justify-center bg-white text-slate-500">
       <Gambar id={id} className="object-contain" />
       {video && <span className="absolute bottom-2 left-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900/80 text-white"><Play className="h-3 w-3 fill-current" aria-hidden="true" /></span>}
     </button>
-    <button type="button" data-noscale="" aria-pressed={dipilih} aria-label={dipilih ? `Lepas ${nama}` : `Pilih ${nama}`} onClick={onUbah} className="flex min-h-[72px] flex-1 flex-col items-start justify-start px-3 pb-3 pt-2 text-left">
-      <span className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[4/3] items-end justify-end p-2">
-        <span className={cn('pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border', dipilih ? 'border-app-accent bg-app-accent text-white' : 'border-slate-300 bg-white text-app-accent')}>
-          {dipilih ? <Check className="h-5 w-5" aria-hidden="true" /> : <Plus className="h-5 w-5" aria-hidden="true" />}
+    <button type="button" data-noscale="" aria-pressed={dipilih} aria-label={dipilih ? `Lepas ${nama}` : `Pilih ${nama}`} onClick={onUbah} className="flex min-h-[72px] flex-1 flex-col items-stretch px-3 pb-2.5 pt-2 text-left">
+      <span className="block w-full break-words text-sm font-semibold leading-snug text-slate-900">{nama}</span>
+      <span className="mt-auto flex w-full items-end justify-between gap-2 pt-1">
+        <span className="min-w-0 flex-1">
+          {dosis && <span className="block break-words text-sm leading-snug text-slate-600">{dosis}</span>}
+          {tanda && <span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{tanda}</span>}
+        </span>
+        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-full', dipilih ? 'bg-app-accent text-white' : 'bg-app-soft text-app-accent')}>
+          {dipilih ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
         </span>
       </span>
-      <span className="block w-full break-words text-sm font-semibold leading-snug text-slate-900">{nama}</span>
-      {dosis && <span className="mt-0.5 block text-sm text-slate-600">{dosis}</span>}
-      {tanda && <span className="mt-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{tanda}</span>}
     </button>
   </div>
 );

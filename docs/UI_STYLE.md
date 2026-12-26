@@ -177,7 +177,8 @@ Di akun terapis, hasil simpan dan kabar jadwal tampil di pulau sesi, bukan toast
 
 ## Atribut `data-k…`
 
-Boleh ditulis sendiri: `data-kseg`, `data-kchips`, `data-noscale` (tombol tidak mengecil saat ditekan).
+Boleh ditulis sendiri: `data-kseg`, `data-kchips`, `data-noscale` (tombol tidak mengecil saat ditekan),
+`data-kikon` (kisi ikon menu HP di dalam lembar bawah; hanya untuk menu, bukan daftar pilihan).
 Dipasang otomatis oleh `kaca.js` / `gerak.js`, jangan ditulis manual: `data-kt`, `data-kpanel`, `data-krow`, `data-kbar`,
 `data-kdock`, `data-ksheet`, `data-kd`.
 
