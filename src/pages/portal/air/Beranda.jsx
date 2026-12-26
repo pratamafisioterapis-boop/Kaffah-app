@@ -3,9 +3,9 @@ import { CalendarPlus, ChevronDown, ChevronRight, Play } from 'lucide-react';
 import { buatAir, tinta, warnaAir } from './air';
 import { Penggaris, Wajah } from './SkalaAir';
 import { HeroUtama, SkalaKecil, sumberNilai, TrenUtama } from './Utama';
-import { deretUkuran, SKALA } from '@/lib/ukuranUtama';
+import { deretUkuran, kabarUkuran, SKALA } from '@/lib/ukuranUtama';
 import { kalimat } from './semangat';
-import { cap, daysUntil, fmtDate, fmtTime, greeting, hariIni, journeyOf, PHASES, shortName, takaran, untukHariIni, urai } from './data';
+import { cap, daysUntil, fasePemulihan, fmtDate, fmtTime, greeting, hariIni, journeyOf, shortName, takaran, untukHariIni, urai } from './data';
 
 const KELILING = 2 * Math.PI * 46;
 export const Cincin = ({ selesai, total }) => (
@@ -62,7 +62,7 @@ const Beranda = ({ data, status, media, ukuran, terkini, simpanUkuran, bukaSkala
   // nyeri tetap bisa diisi sebagai tambahan bila bukan ukuran utama
   const tambahan = ukuran.some((x) => x.kunci === 'nyeri') ? lain : [...lain, { jenis: 'skala', kunci: 'nyeri', dx: '' }];
   const janji = h.next_appointment;
-  const semangat = kalimat({ n, selesai, total, seri: skala ? seri.map((x) => x.nilai) : [], nama: skala?.nama, beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
+  const semangat = kalimat({ n, selesai, total, seri: skala ? seri.map((x) => x.nilai) : [], nama: skala?.nama, kabar: skala ? null : kabarUkuran(u, seri), beruntun: h.streak_days, sesi: janji && hariIni(janji.appointment_date) && new Date(janji.appointment_date) > new Date() ? fmtTime(janji.appointment_date) : null });
   return (
     <>
       <div className="latar" ref={latar} aria-hidden="true"><svg className="skala-air"><path ref={p2} opacity=".45" /><path ref={p1} /></svg></div>
@@ -87,12 +87,12 @@ const Beranda = ({ data, status, media, ukuran, terkini, simpanUkuran, bukaSkala
           )}
         </div>
         <div className="lajur">
-        <TrenUtama u={u} deret={seri} onBuka={() => go('prog')} />
+        <TrenUtama u={u} deret={seri} sesi={entri} onBuka={() => go('prog')} />
         {tambahan.map((x) => (x.jenis === 'skala' ? <SkalaKecil key={x.kunci} u={x} terkini={terkini(x)} onBuka={(e) => bukaSkala(x.kunci, e.currentTarget.getBoundingClientRect())} />
           : <HeroUtama key={`${x.kunci}${x.dx}`} kartu u={x} terkini={terkini(x)} onSimpan={(v) => simpanUkuran(x, v)} />))}
         {(pf || fase) && (
           <button type="button" className="k fase" onClick={() => go('prog')}>
-            <span className="jd"><b>{pf ? pf.label || `Fase ${pf.no}` : PHASES[fase.idx][0]}</b><i>Fase {pf ? pf.no : fase.idx + 1} dari {pf ? pf.total : 4}</i></span>
+            <span className="jd"><b>{pf ? pf.label || `Fase ${pf.no}` : fasePemulihan(ukuran)[fase.idx][0]}</b><i>Fase {pf ? pf.no : fase.idx + 1} dari {pf ? pf.total : 4}</i></span>
             <span className="ruas" aria-hidden="true">{Array.from({ length: pf ? pf.total : 4 }, (_, i) => <u key={i}><b style={{ width: pf ? `${i < pf.no ? 100 : 0}%` : `${i < fase.idx ? 100 : i === fase.idx ? fase.pct : 0}%` }} /></u>)}</span>
           </button>
         )}

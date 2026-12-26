@@ -139,6 +139,8 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Tempat simpan: skala selain nyeri satu baris `**Sesak:** 4/10.` di Objective, gerak wajah baris `- Angkat alis : sedikit bergerak` di Objective, aktivitas di `plan_data.aktivitas`, sesudah terapi di `soap_setelah_terapi.utama`, laporan pasien di `patient_portal_feedback.ukuran`.
 - Portal tidak pernah menerima Objective utuh: hanya baris yang disaring `portal_ukur` (SQL). Baris baru yang perlu dibaca pasien ditambahkan di sana juga. Bentuk isian dijaga `ukuran_sah` (SQL).
 - "Lemah" di SOAP lama bisa berarti sedikit atau hampir penuh, jadi ditampilkan tetapi tidak pernah dibandingkan.
+- Portal: teks yang menyebut nyeri (fase pertama, pilihan keluhan, pertanyaan setelah latihan, batas latihan) mengikuti ukuran utama; daftarnya di `air/data.js`. Kekuatan otot hanya diambil dari bawah judul MMT, karena tonus (Ashworth) memakai nama baris yang sama.
+- Revisi SOAP setelah invoice boleh mengisi dan mengubah ukuran utama.
 - Uji: `node scripts/test-ukuran-utama.mjs`.
 
 ## Isian wajib SOAP

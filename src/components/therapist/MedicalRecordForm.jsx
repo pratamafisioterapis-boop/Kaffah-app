@@ -2129,13 +2129,13 @@ if (isCreate) {
                   )}
                   {(!ringkas || tambahan) && ['subjective', 'objective'].includes(field.key) && ukuranBaru.some((u) => u.jenis === (field.key === 'objective' ? 'wajah' : 'skala')) && (
                     <div className="mb-3 space-y-4">
-                      <KartuUkuran ukuran={ukuranBaru.filter((u) => u.jenis === (field.key === 'objective' ? 'wajah' : 'skala'))} objective={formData.objective} onObjective={ubahObjective} tandai={tandaiPlan} disabled={sfLocked} />
+                      <KartuUkuran ukuran={ukuranBaru.filter((u) => u.jenis === (field.key === 'objective' ? 'wajah' : 'skala'))} objective={formData.objective} onObjective={ubahObjective} tandai={tandaiPlan} />
                     </div>
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dxTemplate.map(labelDx).some(Boolean) && (
                     <div id="ukuran-aktivitas" className="mb-3 scroll-mt-20">
                       <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">{ukuranBaru.some((u) => u.jenis === 'aktivitas') ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu (opsional)'}</div>
-                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} utama={aktivitasUtama} tandai={tandaiPlan} disabled={sfLocked} onUbah={setAktivitas} />
+                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} utama={aktivitasUtama} tandai={tandaiPlan} onUbah={setAktivitas} />
                     </div>
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (

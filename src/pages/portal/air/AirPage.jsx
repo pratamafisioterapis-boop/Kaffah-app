@@ -10,7 +10,7 @@ import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
 import { getar } from './air';
 import SkalaAir from './SkalaAir';
-import { SKALA, ukuranDari, ukuranTerkini } from '@/lib/ukuranUtama';
+import { kunciUkuran, SKALA, teksUkuran, ukuranDari, ukuranTerkini } from '@/lib/ukuranUtama';
 import Masuk from './Masuk';
 import { BarisPasang, LembarPasang, usePasang } from './Pasang';
 import Menu from './Menu';
@@ -51,7 +51,7 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   const { data, status, muat, setData } = useData(session, sesiHabis, api), media = useMedia(token, session, data.program, api), D = api.coba ? 'air-' : ''; // draf mode coba terpisah dari milik pasien
   const [tabIsi, setTab] = useDraf(token, `${D}tab`, 'home'), tab = TAB.includes(tabIsi) ? tabIsi : { fb: 'kel', book: 'jad' }[tabIsi] || 'home';
   const [skala, setSkala] = useState(null), [lembar, setLembar] = useState(null), [timer, setTimer] = useState(null), [waspada, setWaspada] = useState(''), [kabar, setKabar] = useState(''), [izinChat, setIzinChat] = useState(!api.coba);
-  const [draf, setDraf] = useDraf(token, `${D}draft-feedback`, { vas: null, tags: [], msg: '' }), [tulis, setTulis] = useDraf(token, `${D}draft-chat`, ''), [catatanJadwal, setCatatanJadwal] = useDraf(token, `${D}draft-booking-note`, ''), tk = useRef(null), pertama = useRef(true);
+  const [draf, setDraf] = useDraf(token, `${D}draft-feedback`, { isi: {}, tags: [], msg: '' }), [tulis, setTulis] = useDraf(token, `${D}draft-chat`, ''), [catatanJadwal, setCatatanJadwal] = useDraf(token, `${D}draft-booking-note`, ''), tk = useRef(null), pertama = useRef(true);
   useEffect(() => { muat('home', 'features', 'program', 'goals', 'progress', 'postop', 'feedback'); }, [muat]);
   useEffect(() => { if (tab === 'jad') muat('booking'); if (tab === 'chat' && izinChat) muat('messages'); }, [tab, izinChat, muat]);
   // Hanya di portal asli: data disegarkan saat pindah tab, beranda tiap 30 detik (lencana chat), chat tiap 8 detik.
@@ -70,7 +70,6 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
     const x = ukuranTerkini(u, data.progress?.entries, data.feedback);
     return x.v == null && u.kunci === 'nyeri' ? { ...x, v: h?.vas_latest ?? null } : x;
   }, [data.feedback, data.progress, h?.vas_latest]);
-  const nyeri = terkini(NYERI);
 
   const lapor = async (vas, tags, message, ukuranIsi = null) => {
     try { await api.submitFeedback(session, vas, tags, message, ukuranIsi); } catch (e) { if (e.sessionInvalid) sesiHabis(); else beri(alasan(e, 'Laporan gagal dikirim')); return false; }
@@ -78,16 +77,24 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
   };
   const isiUkuran = (u, nilai) => (u.kunci === 'nyeri' ? null : { kunci: u.kunci, dx: u.dx, nilai });
   const simpanUkuran = async (u, nilai) => { const ok = await lapor(u.kunci === 'nyeri' ? nilai : null, [], '', isiUkuran(u, nilai)); if (ok) beri('Sudah dicatat'); return ok; };
+  // Satu laporan memuat nyeri dan satu ukuran lain; ukuran kedua dikirim lebih dulu sendiri supaya keluhan dan ceritanya tetap satu laporan.
+  const kirimKeluhan = async (daftar, tags, msg) => {
+    const vas = daftar.find((x) => x.u.kunci === 'nyeri')?.nilai ?? null, [satu, ...sisa] = daftar.filter((x) => x.u.kunci !== 'nyeri');
+    for (const x of sisa) { if (!await lapor(null, [], '', isiUkuran(x.u, x.nilai))) return false; setDraf((d) => ({ ...d, isi: { ...(d.isi || {}), [kunciUkuran(x.u)]: null } })); }
+    return lapor(vas, tags, msg, satu ? isiUkuran(satu.u, satu.nilai) : null);
+  };
   const tandai = async (e, done, detik = null, fb = null, set = null) => {
     try { await api.logExercise(session, e.exercise_id, done, detik, fb, set); } catch (x) { if (x.sessionInvalid) sesiHabis(); else beri(alasan(x, 'Latihan gagal disimpan')); return; }
     setData((d) => ({ ...d, program: d.program.map((x) => (x.exercise_id === e.exercise_id ? { ...x, done_today: done } : x)) }));
     getar(done ? [12, 40, 12] : 8); beri(done ? 'Latihan dicatat selesai' : 'Tanda selesai dibatalkan'); if (!api.coba) muat('program', 'home');
   };
-  const selesaikan = (e, dari, detik = null, set = null) => setSkala({ untuk: 'latihan', judul: e.title.length > 28 ? 'Nyeri setelah latihan ini?' : `Nyeri setelah ${e.title}?`, awal: nyeri.v ?? 0, dari, batal: 'Lewati', catatan: true, e, detik, set });
+  // Setelah latihan ditanya skala utamanya (misalnya sesak); nyeri bila ukuran utamanya bukan skala. Yang bukan nyeri masuk ke catatan untuk terapis.
+  const skalaLatihan = ukuran.find((u) => u.jenis === 'skala') || NYERI;
+  const selesaikan = (e, dari, detik = null, set = null) => setSkala({ untuk: 'latihan', kunci: skalaLatihan.kunci, judul: `${SKALA[skalaLatihan.kunci].nama} setelah ${e.title.length > 28 ? 'latihan ini' : e.title}?`, awal: terkini(skalaLatihan).v ?? 0, dari, batal: 'Lewati', catatan: true, e, detik, set });
   const usaiSkala = async (r) => {
     const s = skala; setSkala(null);
-    if (s.untuk === 'latihan') { setTimer(null); setLembar(null); await tandai(s.e, true, s.detik, r ? { pain: r.v, note: r.catatan } : null, s.set); }
-    else if (s.untuk === 'harian' && r) await simpanUkuran(ukuran.find((u) => u.kunci === s.kunci) || { ...NYERI, kunci: s.kunci }, r.v); else if (r) setDraf((d) => ({ ...d, vas: r.v }));
+    if (s.untuk === 'latihan') { setTimer(null); setLembar(null); await tandai(s.e, true, s.detik, !r ? null : s.kunci === 'nyeri' ? { pain: r.v, note: r.catatan } : { pain: null, note: [teksUkuran({ kunci: s.kunci, nilai: r.v }), r.catatan].filter(Boolean).join('. ') }, s.set); }
+    else if (s.untuk === 'harian' && r) await simpanUkuran(ukuran.find((u) => u.kunci === s.kunci) || { ...NYERI, kunci: s.kunci }, r.v); else if (r) setDraf((d) => ({ ...d, isi: { ...(d.isi || {}), [s.kunci]: r.v } }));
     if (r && r.v > 5 && WASPADA.includes(s.kunci || 'nyeri')) setWaspada(s.kunci || 'nyeri');
   };
   const kirimPesan = async (isi) => {
@@ -104,9 +111,9 @@ const Aplikasi = ({ token, session, api, keluar, sesiHabis, pasang, onSiap }) =>
         {tab === 'home' && <Beranda data={data} status={status} media={media} ukuran={ukuran} terkini={terkini} simpanUkuran={simpanUkuran} skalaTerbuka={skala?.untuk === 'harian'} go={go} keluar={keluar} coba={api.coba} pasang={pasang} mulaiLatihan={setLembar}
           bukaSkala={(kunci, dari) => setSkala({ untuk: 'harian', kunci, judul: SKALA[kunci].tanya, awal: terkini({ jenis: 'skala', kunci }).v ?? 0, dari })} />}
         {tab === 'prog' && <Progres data={data} status={status} muat={muat} ukuran={ukuran} />}
-        {tab === 'lat' && <Latihan data={data} status={status} media={media} muat={muat} buka={setLembar} onSelesai={selesaikan} onBatalkan={(e) => tandai(e, false)} />}
-        {tab === 'kel' && <Keluhan data={data} ukuran={ukuran} draf={draf} setDraf={setDraf} kirim={(vas, tags, msg, u) => lapor(u && u.kunci !== 'nyeri' ? null : vas, tags, msg, u && isiUkuran(u, vas))} bukaSkala={(kunci, dari) => setSkala({ untuk: 'keluhan', kunci, judul: SKALA[kunci].tanya, awal: draf.vas ?? 0, dari })} />}
-        {tab === 'chat' && <Pesan data={data} status={status} coba={api.coba} izin={izinChat} buka={() => setIzinChat(true)} draf={tulis} setDraf={setTulis} kirim={kirimPesan} />}
+        {tab === 'lat' && <Latihan ukuran={ukuran} data={data} status={status} media={media} muat={muat} buka={setLembar} onSelesai={selesaikan} onBatalkan={(e) => tandai(e, false)} />}
+        {tab === 'kel' && <Keluhan data={data} ukuran={ukuran} terkini={terkini} draf={draf} setDraf={setDraf} kirim={kirimKeluhan} bukaSkala={(kunci, dari) => setSkala({ untuk: 'keluhan', kunci, judul: SKALA[kunci].tanya, awal: draf.isi?.[kunci] ?? 0, dari })} />}
+        {tab === 'chat' && <Pesan ukuran={ukuran} data={data} status={status} coba={api.coba} izin={izinChat} buka={() => setIzinChat(true)} draf={tulis} setDraf={setTulis} kirim={kirimPesan} />}
         {tab === 'jad' && !tutupJadwal && <Jadwal catatan={catatanJadwal} setCatatan={setCatatanJadwal} data={data} status={status} muat={muat} kembali={() => go('home')} pesan={pesan} />}
       </main>
       <Menu tab={tab} go={go} home={h} booking={!!data.features?.booking_enabled} tutupi={tutupi} keluar={keluar} teksKeluar={api.coba ? 'Keluar dari halaman uji' : 'Keluar dari perangkat ini'} />
