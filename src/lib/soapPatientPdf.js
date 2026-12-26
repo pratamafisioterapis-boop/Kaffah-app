@@ -3,9 +3,9 @@ import { jsPDF } from 'jspdf';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
 import { BUSINESS } from '@/lib/businessInfo';
-import { mergeLists } from '@/lib/educationMerge';
 import { findGlossaryEntry } from '@/lib/soapGlossary';
-import { pilahSaran, susunLaporan } from '@/lib/laporanTerapi/isi';
+import { susunLaporan } from '@/lib/laporanTerapi/isi';
+import { JUDUL, saranPasien } from '@/lib/laporanTerapi/saran';
 import { pisahSkala, pisahWajah, SKALA } from '@/lib/ukuranUtama';
 import { cm, GAMBAR, lawan, pisahLingkar } from '@/lib/lingkarTungkai';
 import { LAMBANG, TULISAN } from '@/lib/laporanTerapi/logo';
@@ -729,23 +729,23 @@ export const generateSoapPatientPDF = (data) => {
   }
 
   // ── Setelah pulang ──
-  const saran = pilahSaran(parseClinicalText(record.education));
-  const adaSaran = saran.lakukan.length || saran.hindari.length || saran.lain.length || saran.penutup.length;
-  const lakukan = adaSaran ? saran.lakukan : mergeLists(eduList.map((e) => e.do || []));
-  const hindari = adaSaran ? saran.hindari : mergeLists(eduList.map((e) => e.avoid || []));
-  const bahaya = mergeLists([saran.bahaya, ...eduList.map((e) => e.red || [])]);
+  const saran = saranPasien(record.education, eduList);
   const tindakan = [...(planData?.epa || []), ...(planData?.manual || [])]
     .map((nama) => [{ t: nama, w: 'tebal' }, (planData.dose?.[nama] || '').trim(), findGlossaryEntry(nama)?.lay || '']);
 
   L.bagian('Setelah pulang');
   L.garis(L.y - 2, DEEP, 0.25);
   L.y += 4;
-  L.duaKolom([lakukan.length && { judul: 'Lakukan', isi: daftar(lakukan, 'ok') }, hindari.length && { judul: 'Hindari', isi: daftar(hindari, 'jangan') }]);
-  if (saran.lain.length) renderBlocks(L, saran.lain);
-  saran.penutup.forEach((t) => L.para(t));
+  L.duaKolom([saran.lakukan.length && { judul: JUDUL.lakukan, isi: daftar(saran.lakukan, 'ok') }, saran.hindari.length && { judul: JUDUL.hindari, isi: daftar(saran.hindari, 'jangan') }]);
+  if (saran.lain.length) renderBlocks(L, parseClinicalText(saran.lain.join('\n')));
 
-  if (bahaya.length) {
-    const k = L.kolom([{ t: 'Segera hubungi kami atau dokter bila', size: 14, w: 'tebal', color: RED, after: 2 }, ...daftar(bahaya, 'jangan')], CONTENT_W);
+  if (saran.kabari.length || saran.darurat) {
+    const k = L.kolom([
+      saran.kabari.length && { t: JUDUL.kabari, size: 14, w: 'tebal', color: DEEP, after: 2 },
+      ...daftar(saran.kabari, 'butir').map((b, i, semua) => (saran.darurat && i === semua.length - 1 ? { ...b, after: 4 } : b)),
+      saran.darurat && { t: JUDUL.darurat, w: 'tebal', color: DEEP, after: 0.6 },
+      { t: saran.darurat, after: 0 },
+    ], CONTENT_W);
     const top = L.pita(k.h + 12);
     k.gambar(MARGIN, top + 6);
     L.y = top + k.h + 19;

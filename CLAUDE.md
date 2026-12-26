@@ -302,6 +302,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 ## PDF Laporan Terapi untuk pasien (Kaffah)
 
 - Tata letak di `src/lib/soapPatientPdf.js`, isi yang dihitung dari SOAP di `src/lib/laporanTerapi/isi.js`. Rincian dan aturan di `docs/LAPORAN_TERAPI.md`.
+- Lakukan, Hindari, dan kapan menghubungi klinik diringkas `src/lib/laporanTerapi/saran.js`, dipakai PDF dan portal. Tanda darurat di sana tidak boleh hilang; mengubahnya perlu persetujuan pemilik. Uji: `node scripts/test-saran-pasien.mjs`.
 - Tanpa gradasi dan transparansi (tampil merah muda di sebagian penampil PDF), tanpa nomor rekam medis, dan hanya menampilkan yang tercatat di SOAP.
 - Gambar diagnosa: `src/lib/ilustrasiKasus/gambar.js` lebih dulu, gambar "Normal | sakit" sebagai cadangan. Uji: `node scripts/test-laporan-terapi.mjs`.
 - Admin mengirimnya dari tombol PDF di Daily Recaps (`KirimLaporanDialog.jsx`), dengan status per baris di `clinical_doc_deliveries`. Portal dan PDF di sana terkunci sampai pemilik menekan Oke di grup Telegram (`kunciOke`, `tinjau_belum_oke`). Alur di `docs/LAPORAN_TERAPI.md`. Uji: `node scripts/test-kirim-laporan.mjs`.

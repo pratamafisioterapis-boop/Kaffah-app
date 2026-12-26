@@ -5,19 +5,23 @@ import { Penggaris, Wajah } from './SkalaAir';
 import { HeroUtama, SkalaKecil, sumberNilai, TrenUtama } from './Utama';
 import { deretUkuran, kabarUkuran, SKALA } from '@/lib/ukuranUtama';
 import { kalimat } from './semangat';
-import { cap, daysUntil, fasePemulihan, fmtDate, fmtTime, greeting, hariIni, journeyOf, shortName, takaran, untukHariIni, urai } from './data';
+import { cap, daysUntil, fasePemulihan, fmtDate, fmtTime, greeting, hariIni, journeyOf, shortName, takaran, untukHariIni } from './data';
+import { JUDUL, saranPasien } from '@/lib/laporanTerapi/saran';
 
 const KELILING = 2 * Math.PI * 46;
 export const Cincin = ({ selesai, total }) => (
   <span className="cincin"><svg viewBox="0 0 112 112" role="img" aria-label={`${selesai} dari ${total} latihan selesai`}><circle cx="56" cy="56" r="46" /><circle className="isi" cx="56" cy="56" r="46" style={{ strokeDasharray: KELILING, strokeDashoffset: KELILING * (1 - (total ? selesai / total : 0)) }} /></svg><b>{selesai}/{total}</b></span>
 );
 
-const Panduan = ({ teks }) => {
-  const [buka, setBuka] = useState(false), g = urai(teks);
+// Isinya sama dengan bagian "Setelah pulang" di PDF pasien.
+const Panduan = ({ teks, acuan }) => {
+  const [buka, setBuka] = useState(false), g = saranPasien(teks, acuan);
   return (
     <section className="k panduan">
       <button type="button" className="jd" aria-expanded={buka} onClick={() => setBuka((b) => !b)}><b>Panduan di rumah</b><ChevronDown size={20} style={{ transform: buka ? 'rotate(180deg)' : undefined }} /></button>
-      {buka && (g ? [['Lakukan', 'ok', g.lakukan], ['Hindari', 'awas', g.hindari], ['Hubungi terapis bila', 'bahaya', g.hubungi]].filter((x) => x[2].length).map(([j, c, l]) => <div key={j} className={`pd ${c}`}><h3>{j}</h3><ul>{l.map((t, i) => <li key={i}>{cap(t)}</li>)}</ul></div>) : <p className="ket tks">{teks}</p>)}
+      {buka && [['lakukan', 'ok'], ['hindari', 'awas'], ['kabari', 'kabar']].filter(([b]) => g[b].length).map(([b, c]) => <div key={b} className={`pd ${c}`}><h3>{JUDUL[b]}</h3><ul>{g[b].map((t) => <li key={t}>{t}</li>)}</ul></div>)}
+      {buka && g.darurat && <div className="pd kabar"><h3>{JUDUL.darurat}</h3><p>{g.darurat}</p></div>}
+      {buka && g.lain.length > 0 && <p className="ket tks">{g.lain.join('\n')}</p>}
     </section>
   );
 };
@@ -103,7 +107,7 @@ const Beranda = ({ data, status, media, ukuran, terkini, simpanUkuran, bukaSkala
         </div>
         <div className="lajur">
         {h.latest_note && <section className="k"><b className="jdl">Catatan untuk pasien</b><p className="tks">{h.latest_note}</p>{h.therapist && <p className="ket">Dari {shortName(h.therapist)}</p>}</section>}
-        {h.latest_education && <Panduan teks={h.latest_education} />}
+        {h.latest_education && <Panduan teks={h.latest_education} acuan={h.edukasi_acuan} />}
         {status.program === 'gagal' && <p className="ket">Sebagian data belum bisa dimuat. Periksa internet.</p>}
         {pasang}
         </div>
