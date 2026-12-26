@@ -364,6 +364,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pencatatan tidak boleh menahan atau menggagalkan aksi pasien: di browser lewat `useCatatAktivitas`, di database pemicunya menelan kesalahan sendiri.
 - Halaman review owner dan mode coba tidak pernah dicatat sebagai aktivitas pasien. Uji: `node scripts/test-laporan-portal.mjs`.
 
+## Bot penjawab pesan portal pasien
+
+- Pesan pasien atau keluarganya di portal Kaffah disiapkan jawabannya oleh bot, dan owner menekan **Kirim** di grup Telegram aktivitas portal. Alur, pengetahuan umum, dan setelan (`/botportal tombol|otomatis|mati`) di `docs/BOT_PORTAL.md`.
+- Mode `tombol`: tidak satu pun masuk ke portal tanpa tombol itu, termasuk kabar "diteruskan ke terapis". Jalannya hanya `portal_bot_kirim`; jangan menambah jalan lain.
+- Tanda genting, obat, diagnosis, keluhan bertambah, jadwal, dan biaya ditangkap `saring` tanpa AI dan selalu ke orang. Mengendurkannya perlu persetujuan owner.
+- Bahasa jawaban santai dan tidak menakuti (arahan owner 26 Des 2026): tanpa dokter, IGD, atau daftar tanda bahaya. Penulisnya bisa keluarga: sebut nama panggilan pasien, jangan "Anda".
+- Bahannya hanya yang tampil di portal pasien itu. Uji: `node --experimental-strip-types scripts/test-bot-portal.mjs`.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

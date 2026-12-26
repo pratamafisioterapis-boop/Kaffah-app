@@ -14,7 +14,7 @@ const Pesan = ({ data, ukuran, status, coba, buka, izin, draf, setDraf, kirim })
       <div className="gl chat-i" ref={kotak}>
         {coba && !izin ? <section className="k"><p>Membuka chat akan menandai pesan terapis sebagai sudah dibaca pasien ini.</p><button type="button" className="tombol" onClick={buka}>Tampilkan chat asli</button></section>
           : !m ? <p className="ket">{status.messages === 'gagal' ? 'Chat belum bisa dimuat.' : 'Memuat'}</p> : m.length === 0 ? <p className="ket tengah">Belum ada pesan.</p>
-            : m.map((x, i) => { const h = fmtDate(x.at, { weekday: 'long', day: 'numeric', month: 'short' }), baru = h !== hari; hari = h; return <React.Fragment key={i}>{baru && <span className="chat-h">{h}</span>}<div className={`gb ${x.sender === 'patient' ? 'saya' : ''}`}>{x.body}<i>{fmtTime(x.at)}</i></div></React.Fragment>; })}
+            : m.map((x, i) => { const h = fmtDate(x.at, { weekday: 'long', day: 'numeric', month: 'short' }), baru = h !== hari; hari = h; return <React.Fragment key={i}>{baru && <span className="chat-h">{h}</span>}<div className={`gb ${x.sender === 'patient' ? 'saya' : ''}`}>{x.otomatis && <em>Asisten Kaffah, jawaban otomatis</em>}{x.body}<i>{fmtTime(x.at)}</i></div></React.Fragment>; })}
       </div>
       {galat && <p className="galat" role="alert">{galat}</p>}
       <div className="cepat">{[`${ukuran?.[0]?.jenis === 'skala' ? SKALA[ukuran[0].kunci].nama : 'Keluhan'} bertambah`, 'Tanya soal latihan', 'Minta ubah jadwal'].map((q) => <button type="button" key={q} onClick={() => kirimkan(null, q)}>{q}</button>)}</div>
