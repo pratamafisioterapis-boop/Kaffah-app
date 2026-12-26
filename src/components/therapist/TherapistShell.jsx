@@ -135,7 +135,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
               {groups.map((g) => (
                 <div key={g.name}>
                   <p className="mx-1 mb-2 mt-4 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-app-muted">{g.name}</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div data-kikon="" className="grid grid-cols-2 gap-2">
                     {g.items.map((item, idx) => {
                       const Icon = iconFor(item);
                       const active = isActive(item);
