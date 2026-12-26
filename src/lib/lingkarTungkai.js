@@ -145,11 +145,12 @@ export const pengingatLingkar = (rows, kini = Date.now()) => {
 };
 
 // ── Kasus lutut ──
-const KELOMPOK_LUTUT = new Set(['lutut-oa', 'lutut-depan', 'lutut-tendon', 'lutut-meniskus', 'lutut-ligamen', 'lutut-samping', 'op-acl', 'op-meniskus', 'op-lutut-ganti']);
+const KELOMPOK_LUTUT = new Set(['lutut-oa', 'lutut-depan', 'lutut-tendon', 'lutut-meniskus', 'lutut-ligamen', 'lutut-samping', 'bentuk-lutut', 'op-acl', 'op-meniskus', 'op-lutut-ganti']);
+const DIAGNOSA_LUTUT = new Set(['fracture patella']); // kelompok targetnya mencakup patah tulang di luar lutut
 const BAGIAN_LUTUT = new Set(['lutut', 'patella', 'eminensia-tibia', 'tuberositas-tibia']);
 /** Apakah salah satu diagnosa ini kasus lutut. region: medical_records.diagnosis_region; regio: postop_episodes.region. */
 export const kasusLutut = (labels, region = null, regio = null) => regio === 'knee' || (labels || []).some((l) => (
-  bagianDari(region, l).some((x) => BAGIAN_LUTUT.has(x.bagian)) || KELOMPOK_LUTUT.has(kelompokTarget(l)?.kelompok?.id)));
+  bagianDari(region, l).some((x) => BAGIAN_LUTUT.has(x.bagian)) || DIAGNOSA_LUTUT.has(String(l || '').trim().toLowerCase()) || KELOMPOK_LUTUT.has(kelompokTarget(l)?.kelompok?.id)));
 
 // ── Pasca operasi ──
 // Titik yang juga dicatat sebagai pengukuran episode, supaya grafik dan syarat naik fase tetap jalan.
