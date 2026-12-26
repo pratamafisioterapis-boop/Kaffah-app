@@ -56,6 +56,7 @@ await t('AI rusak, diam tanpa alasan, atau balasan ngawur: diteruskan, tidak per
   for (const x of [new Error('putus'), 'bukan json', { keputusan: 'apa' }, { keputusan: 'diam' }]) assert.equal((await putuskan(bahan('latihannya berapa kali?'), ai(x))).keputusan, 'teruskan');
   assert.equal((await putuskan(bahan('latihan apa?', { kebanyakan: true }), ai(new Error('x')))).alasan, 'pesannya sudah banyak hari ini');
   assert.equal((await putuskan(bahan('latihan apa?', { genting_terbuka: true }), ai(new Error('x')))).keputusan, 'teruskan');
+  assert.equal((await putuskan(bahan('kakinya sudah boleh menapak belum?', { data: { ...DATA, postop: { procedure_name: 'ACL' } } }), ai(new Error('x')))).alasan, 'batasan setelah operasi');
   assert.equal((await putuskan(bahan(['cara latihan?', 'oh iya tadi jatuh']), ai(new Error('x')))).golongan, 'mendesak');
 });
 await t('yang tidak boleh ada di jawaban', () => {
