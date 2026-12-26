@@ -168,7 +168,7 @@ const TherapistShell = ({ navItems, iconMap, userName, clinicInfo, clinicId, onL
 
       {/* Tab bar bawah (HP) */}
       {hideTabs ? null : sport ? (
-        <nav className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom,0px))] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
+        <nav className="fixed inset-x-3 bottom-[var(--jarak-dok)] z-[60] mx-auto flex max-w-md items-center justify-around gap-1 rounded-[28px] border border-app-border bg-white p-2 shadow-[0_14px_36px_-10px_rgba(21,35,28,0.35)] lg:hidden" aria-label="Menu utama">
           {[...tabs.map((item) => ({ item, key: item.path })), { item: null, key: 'more' }].map(({ item, key }) => {
             const active = item ? isActive(item) : menuOpen;
             const Icon = item ? iconFor(item) : MoreHorizontal;

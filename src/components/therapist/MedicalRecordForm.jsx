@@ -2292,7 +2292,7 @@ if (isCreate) {
             </div>
 
             {/* Submit */}
-            <div className={`sticky ${filledByAdmin ? 'bottom-0' : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))]'} z-20 flex items-center gap-2 border-t border-[#D5E1E2] bg-white px-3.5 py-2.5 lg:bottom-0 lg:pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(16,36,47,0.06)]`}>
+            <div className={`sticky ${filledByAdmin ? 'bottom-0' : 'bottom-[calc(60px+var(--jarak-dok))]'} z-20 flex items-center gap-2 border-t border-[#D5E1E2] bg-white px-3.5 py-2.5 lg:bottom-0 lg:pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_12px_rgba(16,36,47,0.06)]`}>
               <button
                 type="button"
                 className="h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-[#546A72] hover:bg-slate-100"

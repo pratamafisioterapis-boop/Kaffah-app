@@ -168,12 +168,12 @@ html[data-kaca='on'] [data-radix-popper-content-wrapper] :is([role='option'], [r
 html[data-kaca='on'] li[role='status'][data-state] { border-radius: 22px; -webkit-backdrop-filter: var(--k-blur); backdrop-filter: var(--k-blur); box-shadow: var(--k-edge), var(--k-float); }
 
 /* ---------- HP: tombol menu dan bar bawah terapis ---------- */
-html[data-kaca='on'] nav[data-kdock] { inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)) !important; border: 0 !important; border-radius: 32px !important; padding: 5px 6px !important; align-items: center !important; background: rgb(255 255 255/.52) !important; -webkit-backdrop-filter: var(--kl, ) blur(14px) saturate(185%); backdrop-filter: var(--kl, ) blur(14px) saturate(185%); box-shadow: var(--k-edge), inset 0 0 14px rgb(255 255 255/.55), var(--k-float) !important; }
+html[data-kaca='on'] nav[data-kdock] { inset: auto 12px var(--jarak-dok) !important; border: 0 !important; border-radius: 32px !important; padding: 5px 6px !important; align-items: center !important; background: rgb(255 255 255/.52) !important; -webkit-backdrop-filter: var(--kl, ) blur(14px) saturate(185%); backdrop-filter: var(--kl, ) blur(14px) saturate(185%); box-shadow: var(--k-edge), inset 0 0 14px rgb(255 255 255/.55), var(--k-float) !important; }
 html[data-kaca='on'] nav[data-kdock] button > span.absolute { inset: 1px 2px !important; width: auto !important; height: auto !important; border-radius: 26px !important; background: rgb(var(--app-accent-rgb)/.13) !important; }
 html[data-kaca='on'] nav[data-kdock] button.rounded-full { margin-top: 0 !important; border: 0 !important; height: 52px !important; width: 52px !important; box-shadow: inset 0 1px 0 rgb(255 255 255/.55), 0 8px 18px -6px rgb(11 111 164/.6) !important; }
 html[data-kaca='on'] [data-ksheet] { border-radius: 34px 34px 0 0 !important; background: rgb(250 253 255/.84) !important; -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
 
-html[data-kaca='on'] nav.fixed.bottom-0.grid-cols-5, html[data-kaca='on'] .rotasi-bottomnav { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 30px; padding: 5px; background: rgb(255 255 255/.56); -webkit-backdrop-filter: blur(14px) saturate(185%); backdrop-filter: blur(14px) saturate(185%); box-shadow: var(--k-edge), var(--k-float); }
+html[data-kaca='on'] nav.fixed.bottom-0.grid-cols-5, html[data-kaca='on'] .rotasi-bottomnav { left: 12px; right: 12px; bottom: var(--jarak-dok); border: 0; border-radius: 30px; padding: 5px; background: rgb(255 255 255/.56); -webkit-backdrop-filter: blur(14px) saturate(185%); backdrop-filter: blur(14px) saturate(185%); box-shadow: var(--k-edge), var(--k-float); }
 html[data-kaca='on'] nav.fixed.bottom-0.grid-cols-5 a { border-radius: 24px; }
 html[data-kaca='on'] .rotasi-bottomnav { background: rgb(15 23 42/.8); box-shadow: inset 0 1px 0 rgb(255 255 255/.2), var(--k-float); }
 @media (max-width:899px) { html[data-kaca='on'] nav.nav[role='tablist'] { margin: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)); padding: 5px; border: 0; border-radius: 32px; background: rgb(255 255 255/.56); -webkit-backdrop-filter: blur(14px) saturate(185%); backdrop-filter: blur(14px) saturate(185%); box-shadow: var(--k-edge), var(--k-float); } }
@@ -577,6 +577,8 @@ html[data-kaca='on'] body:not([data-kmenu]) { pointer-events: auto !important; }
 
 /* Isian tanggal di kolom sempit (HP): ikon kalender tetap di dalam kotaknya */
 @media (max-width: 639px) { html[data-kaca='on'] input[type='date'] { min-width: 0; padding-inline: 10px !important; } html[data-kaca='on'] input[type='date']::-webkit-calendar-picker-indicator { margin-inline-start: 2px; } }
+/* iPhone dan iPad tidak menulis apa pun di isian tanggal yang kosong, jadi kotaknya tampak rusak. Browser lain menampilkan contoh tanggalnya sendiri. */
+@supports (-webkit-touch-callout: none) { html[data-kaca='on'] input[type='date'][value=''] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='20'%3E%3Ctext y='15' font-family='-apple-system,system-ui,sans-serif' font-size='14' fill='%2364748b'%3EPilih tanggal%3C/text%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 14px center !important; } }
 /* ---------- Beranda terapis: ukuran widget, ikon, dan lencana mengikuti lebar layar ---------- */
 .pw-kontrol svg { width: 23px; height: 23px; }
 @media (min-width:700px) {
