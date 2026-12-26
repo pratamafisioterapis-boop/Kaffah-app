@@ -67,7 +67,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Target sentuh minimal 40px, tombol utama 48px, jarak antartombol 8px. Jarak memakai kelipatan 8 (`2`, `4`, `6`, `8`).
 - Dialog panjang: `max-h-[90vh] overflow-y-auto`, tombol simpan tetap terjangkau, satu tombol tutup saja.
 
-**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`.
+**Gerak** sudah otomatis (halaman, dialog, tab, angka). Bila perlu gerak baru: 150-300ms, hanya `transform` dan `opacity`, tanpa menahan klik, dan mati pada `prefers-reduced-motion`. Angka yang menghitung naik (`src/gaya/gerak.js`) wajib berakhir di nilai aslinya walau halaman berubah di tengah gerak. Uji: `node scripts/test-gerak-angka.mjs`.
 
 **Setiap layar punya empat keadaan:** memuat, kosong, gagal, berisi.
 
