@@ -93,6 +93,20 @@ t('ACL + meniskus Fase 3 ke 4: syarat yang disetujui pemilik', () => {
   const baris = nilaiSyarat(ACL, { dari: 3, minggu: 24, objective: tulisBukti('', bukti), nilai: u({ quad_strength: {} }) });
   assert.equal(tulisFase('', { arah: 'naik', dari: 3, ke: 4, alasan: 'tes kekuatan di tempat lain' }, { minggu: 24, baris }), '**Fase rehabilitasi:** Naik dari Fase 3 ke Fase 4, minggu ke-24. Terpenuhi: ekstensi lurus, fleksi 133° (sisi sehat 140°), nyeri 1/10, efusi (stroke test) tidak ada, lutut mengunci atau goyah tidak ada, squat satu kaki 60° terkontrol, lompat kecil satu kaki tanpa nyeri, robekan meniskus tidak kompleks. Belum diperiksa: kekuatan quadriceps. Alasan terapis: tes kekuatan di tempat lain');
 });
+t('kekuatan tanpa dinamometer: leg extension minimal 90%', () => {
+  const kuat = (nilai, minggu = 22) => { const { status, isi, ket, tunda } = nilaiSyarat(ACL, { dari: 3, minggu, nilai })[3]; return { status, isi, ket, tunda }; };
+  const kg = (operated, contralateral) => ({ leg_extension: { operated, contralateral } }), dino = (operated, contralateral) => ({ quad_strength: { operated, contralateral } });
+  assert.deepEqual([kuat(kg('36', '40')).status, kuat(kg('36', '40')).isi], ['terpenuhi', '90% sisi sehat (leg extension)']);
+  assert.deepEqual([kuat(kg('35,9', '40')).status, kuat(kg('35,9', '40')).isi, kuat(kg('35,9', '40')).ket], ['belum', '89% sisi sehat (leg extension)', 'Minimal 90% sisi sehat.']);
+  for (let sehat = 10; sehat <= 1000; sehat += 10) assert.equal(kuat(kg(String((sehat * 9) / 10), String(sehat))).status, 'terpenuhi', String(sehat));
+  // Dinamometer yang lengkap selalu didahulukan; yang baru terisi satu sisi tidak.
+  assert.equal(kuat({ ...dino('300', '400'), ...kg('40', '40') }).status, 'belum');
+  assert.equal(kuat({ ...dino('320', '400'), ...kg('20', '40') }).isi, '80% sisi sehat');
+  assert.equal(kuat({ ...dino('320', ''), ...kg('36', '40') }).status, 'terpenuhi');
+  [{}, kg('36', ''), kg('', '40'), kg('36', '0'), { mmt: { operated: '5', contralateral: '5' } }].forEach((x) => assert.equal(kuat(x).status, 'kosong', JSON.stringify(x)));
+  assert.deepEqual([kuat({}, 21).tunda, kuat({}, 21).ket, kuat({}).tunda], [true, '', false]);
+  assert.equal(kuat(kg('36', '40'), 21).status, 'terpenuhi');
+});
 t('fase terakhir tidak punya syarat', () => {
   [[ACL, 4], ['tka', 3], ['tha', 3]].forEach(([k, dari]) => { assert.equal(syaratFase(k, dari), null); assert.deepEqual(nilaiSyarat(k, { dari }), []); });
 });
@@ -117,7 +131,8 @@ t('yang belum diperiksa tidak dianggap lulus, red flag menahan', () => {
 t('operasi lain belum punya syarat', () => {
   ['acl_recon', 'meniscus_repair', 'lumbar_fusion', 'other', null, undefined].forEach((k) => { assert.equal(syaratFase(k), null); assert.deepEqual(nilaiSyarat(k), []); });
   assert.deepEqual(kodeUkurFase(ACL), ['rom_ext', 'rom_flex']);
-  assert.deepEqual(kodeUkurFase(ACL, 3), ['rom_ext', 'rom_flex', 'nprs', 'quad_strength']);
+  assert.deepEqual(kodeUkurFase(ACL, 3, 22), ['rom_ext', 'rom_flex', 'nprs', 'leg_extension']);
+  [21, null].forEach((m) => assert.deepEqual(kodeUkurFase(ACL, 3, m), ['rom_ext', 'rom_flex', 'nprs']));
   assert.deepEqual(kodeUkurFase('tha'), []);
   assert.deepEqual(kodeUkurFase('tka', 3), []);
 });

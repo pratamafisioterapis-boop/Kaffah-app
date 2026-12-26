@@ -99,13 +99,14 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
   | Ekstensi, fleksi | Lurus; minimal 95% sisi sehat | Pedoman Aspetar 2023 (doi 10.1136/bjsports-2022-106158) |
   | Nyeri (NPRS) | 0-1 | Tinjauan Rambaud 2018 (doi 10.1136/bjsports-2017-098602) |
   | Kekuatan quadriceps (dinamometer) | Minimal 80% sisi sehat | Aspetar; konsensus meniskus (doi 10.1177/23259671251343088) |
+  | Tanpa dinamometer: leg extension | Minimal 90% sisi sehat | Kesepakatan klinik; dilebihkan dibanding dinamometer (doi 10.2519/jospt.2017.6651) |
   | Efusi | Tidak ada atau trace | Aspetar |
   | Lutut mengunci atau goyah | Tidak ada | Kriteria template fase |
   | Squat satu kaki 60°, 10 kali | Lutut tidak jatuh ke dalam | Kesepakatan klinik |
   | Lompat kecil satu kaki, 10 kali | Tanpa nyeri | Aspetar, jumlahnya kesepakatan klinik |
   | Robekan kompleks, radial, root, atau horizontal | Dokter mengizinkan | Konsensus meniskus |
 
-  Squat, lompat, dan izin dokter baru ditanyakan sejak minggu 22. MMT tidak menggantikan dinamometer; klinik tanpa alat membiarkannya "Belum diperiksa" dan terapis menulis alasan bila tetap naik. Dinamometer genggam bisa meloloskan yang masih lemah (doi 10.1007/s00167-018-5245-3), jadi hasilnya dibaca bersama squat dan lompat. Kembali ke olahraga penuh belum punya syarat di aplikasi. Ganti sendi lutut dan panggul berakhir di Fase 3.
+  Kekuatan, squat, lompat, dan izin dokter baru ditanyakan sejak minggu 22. Leg extension (`leg_extension`): satu kaki, lutut 90 sampai 45 derajat, beban terberat yang sanggup diangkat 10 kali, bila dokter mengizinkan. Penelitiannya memakai beban satu kali angkat; 10 kali dipilih klinik supaya lebih ringan. Bila keduanya terisi, dinamometer yang dipakai. MMT tidak menggantikan dinamometer; klinik tanpa kedua alat membiarkannya "Belum diperiksa" dan terapis menulis alasan bila tetap naik. Dinamometer genggam bisa meloloskan yang masih lemah (doi 10.1007/s00167-018-5245-3), jadi hasilnya dibaca bersama squat dan lompat. Kembali ke olahraga penuh belum punya syarat di aplikasi. Ganti sendi lutut dan panggul berakhir di Fase 3.
 
   Ekstensi dan fleksi dibaca dari Pengukuran (sisi operasi), sisanya diketuk dan ditulis sebagai blok "Syarat fase:" di Objective. Keputusan terapis satu baris `**Fase rehabilitasi:**` di Assessment (sekaligus riwayatnya) dan mengisi `postop_episodes.phase_key` saat SOAP disimpan. Uji: `node scripts/test-bukti-fase.mjs`.
 - `weeks` hanya perkiraan jadwal (null bila sumber tidak memberi waktu). **Fase aktual ditetapkan manual** (`postop_episodes.phase_key`) berdasarkan kriteria, bukan waktu.
