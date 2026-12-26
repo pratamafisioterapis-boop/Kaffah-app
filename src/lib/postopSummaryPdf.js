@@ -2,6 +2,7 @@
 import { supabase } from '@/lib/customSupabaseClient';
 import { getCurrentProgram, programItemsOf } from '@/lib/homeProgram';
 import { freqLabel } from '@/lib/exerciseFreq';
+import { adalahEkstensi, kataEkstensi, kataUbah, selisihEkstensi } from '@/lib/romEkstensi';
 import { latestPair, formatPostopAge, sideLabelsFor, episodeWords } from '@/lib/postop';
 
 const ACCENT = [11, 111, 164];
@@ -106,6 +107,13 @@ export const buildPostopSummaryPdf = async (opts) => {
       const pair = latestPair(s, def);
       const unit = def.unit ? ` ${def.unit}` : '';
       const delta = first && last && main.length > 1 ? last.value - first.value : null;
+      if (adalahEkstensi(def)) return [
+        def.name,
+        first ? `${kataEkstensi(first.value)}\n${dmy(first.date)}` : '-',
+        last ? `${kataEkstensi(last.value)}\n${dmy(last.date)}` : '-',
+        delta == null ? '-' : kataUbah(delta),
+        pair?.contra ? `${sideLabels.contralateral}: ${kataEkstensi(pair.contra.value)}${pair.operated ? `\nSelisih ${fmtNum(selisihEkstensi(pair.operated.value, pair.contra.value))} derajat` : ''}` : '-',
+      ];
       return [
         def.name,
         first ? `${fmtNum(first.value)}${unit}\n${dmy(first.date)}` : '-',
@@ -145,7 +153,7 @@ export const buildPostopSummaryPdf = async (opts) => {
       doc.setFillColor(...ACCENT);
       pts.forEach((p, k) => doc.circle(px(k), py(p.value), 0.9, 'F'));
       doc.setLineWidth(0.2); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED);
-      doc.text(`${fmtNum(vals[0])} ke ${fmtNum(vals[vals.length - 1])}${def.unit ? ` ${def.unit}` : ''}`, x0 + boxW - 3, gy + 5, { align: 'right' });
+      if (!adalahEkstensi(def)) doc.text(`${fmtNum(vals[0])} ke ${fmtNum(vals[vals.length - 1])}${def.unit ? ` ${def.unit}` : ''}`, x0 + boxW - 3, gy + 5, { align: 'right' });
       if (col === 1 || i === codes.length - 1) y += boxH + 4;
     });
     if (codes.length % 2 === 1 && codes.length > 0) { /* baris terakhir sudah dimajukan */ }

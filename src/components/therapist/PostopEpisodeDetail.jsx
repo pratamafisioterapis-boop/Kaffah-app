@@ -24,6 +24,8 @@ import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell,
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
+import IsianEkstensi from '@/components/therapist/IsianEkstensi';
+import { adalahEkstensi, kataEkstensi } from '@/lib/romEkstensi';
 import PostopPhasePanel from '@/components/therapist/PostopPhasePanel';
 import PostopExerciseTab from '@/components/therapist/PostopExerciseTab';
 import PostopScheduleVisitDialog from '@/components/therapist/PostopScheduleVisitDialog';
@@ -61,6 +63,7 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
   const hasContra = series.contralateral.length > 0;
   const hasSingle = series.na.length > 0;
   const unit = def.unit || '';
+  const eks = adalahEkstensi(def);
   return (
     <Card className="space-y-2 rounded-[24px] border-app-border bg-white p-4">
       <div className="flex items-start justify-between gap-2">
@@ -78,8 +81,8 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
         )}
       </div>
       <div className="text-sm text-slate-600">
-        {pair?.operated && <span>Operasi: <b>{fmtNum(pair.operated.value)}</b> {unit}</span>}
-        {pair?.contra && <span className="ml-3">Sehat: <b>{fmtNum(pair.contra.value)}</b> {unit}</span>}
+        {pair?.operated && <span>Operasi: <b>{eks ? kataEkstensi(pair.operated.value) : fmtNum(pair.operated.value)}</b> {eks ? '' : unit}</span>}
+        {pair?.contra && <span className="ml-3">Sehat: <b>{eks ? kataEkstensi(pair.contra.value) : fmtNum(pair.contra.value)}</b> {eks ? '' : unit}</span>}
         {pair?.single && <span><b>{fmtNum(pair.single.value)}</b> {unit}</span>}
       </div>
       {pair?.lsi != null && (
@@ -94,7 +97,7 @@ export const MeasureTrendCard = ({ def, series, episode = null }) => {
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis dataKey="date" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} domain={['auto', 'auto']} />
-              <Tooltip />
+              <Tooltip formatter={eks ? (n) => kataEkstensi(n) : undefined} />
               {(hasContra || hasSingle) && <Legend wrapperStyle={{ fontSize: 11 }} />}
               {series.operated.length > 0 && (
                 <Line type="monotone" dataKey="operated" name={sideLabels.operated} stroke="#005bbd" strokeWidth={2} dot connectNulls />
@@ -479,7 +482,12 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
         </div>
         {selectedDef && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {selectedDef.bilateral ? (
+            {adalahEkstensi(selectedDef) ? (
+              <div className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+                <IsianEkstensi label={sideLabelsFor(episode).operated} value={vOp} onChange={setVOp} />
+                <IsianEkstensi label="Sisi sehat" value={vContra} onChange={setVContra} />
+              </div>
+            ) : selectedDef.bilateral ? (
               <>
                 <div className="space-y-1">
                   <Label>{sideLabelsFor(episode).operated} {selectedDef.unit ? `(${selectedDef.unit})` : ''}</Label>
@@ -542,7 +550,7 @@ const PostopEpisodeDetail = ({ episodeId, therapist, userId, onBack }) => {
                   <TableCell>{m.measured_at}</TableCell>
                   <TableCell>{defByCode[m.measure_code]?.name || m.measure_code}</TableCell>
                   <TableCell>{sideLabelsFor(episode)[m.side]}</TableCell>
-                  <TableCell>{fmtNum(m.value)} {defByCode[m.measure_code]?.unit || ''}</TableCell>
+                  <TableCell>{adalahEkstensi(m.measure_code) ? kataEkstensi(m.value) : `${fmtNum(m.value)} ${defByCode[m.measure_code]?.unit || ''}`}</TableCell>
                   <TableCell className="max-w-[16rem] truncate">{m.notes}</TableCell>
                   <TableCell>
                     <Button variant="ghost" size="icon" onClick={() => deleteMeasurement(m.id)} aria-label="Hapus">
