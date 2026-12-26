@@ -431,8 +431,20 @@ aturan arahnya ada di `_shared/wa_homecare_alih.ts` (diuji `scripts/test-wa-home
 - **diam**: penutup, menunda, dan urusan jadwal selagi menunggu: seperti sebelumnya.
 - Tulisan pasien menang atas bacaan model. Model hanya boleh mengarahkan ke klinik bila kata klinik memang ada di pesan pasien atau pesan klinik terakhir, supaya jadwal home care tidak terbooking di klinik.
 - Berlaku di semua tahap: `collecting` (hanya pindah ke klinik; sisanya intake), `waiting_approval`, `schedule_requested`, `approved`, `therapist_asked`, `schedule_asked`. Di `approved` dan `therapist_asked`
-  pesan baru dulu membuat permintaan dobel; sekarang hanya dikabarkan ke grup. Permintaan yang tidak bergerak 14 hari (2 hari untuk data yang belum disetujui) tidak lagi menangkap pesan.
+  pesan baru dulu membuat permintaan dobel; sekarang hanya dikabarkan ke grup. Permintaan yang tidak bergerak 14 hari tidak lagi menangkap pesan.
 - Uji tanpa mengirim: `uji_ulang` dengan `simulasi.tahap_homecare` (stage, atau `pindah_klinik:<stage>`).
+
+## Home care: pasien kembali beberapa hari kemudian, dan hari yang sudah disebut (26 Des 2026)
+Kasus: keluhan sudah tercatat, pasien bilang "nanti saya kabari", lalu 57 jam kemudian menulis "klo bsok bisa datang k rumah?", "klo nda senin juga tidak masalah", dan alamatnya. Chatnya dilempar ke admin
+tanpa kartu Telegram, karena obrolan home care hanya diingat 2 hari dan "k rumah" tidak dikenali.
+- `HOMECARE_RE` mengenali "k rumah", "krumah", "k rmh", "krmh", "kermh", "dtg ke rumah", "home service". "Di rumah" yang disingkat ("drmh") hanya bersama terapi/fisio/pijat/visit, karena pasien klinik sering menulisnya untuk hal lain.
+- Permintaan `collecting` / `waiting_approval` berlaku 14 hari dan dilanjutkan dengan data yang sudah tercatat. Sesudah 2 hari (`sudahJeda`), pesan yang tidak menyebut home care dibaca model dulu dan hanya dilanjutkan bila jelas soal
+  kunjungan ke rumah (`lanjutkanPermintaan`). Sapaan, pertanyaan umum, pindah ke klinik, dan nomor yang sejak itu punya jadwal klinik (`keKlinikSejak`) tetap dilayani agent biasa. Lebih dari 14 hari: permintaan baru.
+- Saat keluhan dan alamat lengkap, hari/jam yang sudah disebut pasien dibaca sekali (`bacaJadwalDiminta`, aturan di `_shared/wa_homecare_jadwal.ts`) dan tampil di kartu sebagai "Permintaan pasien" dengan tanggal, termasuk pilihan kedua.
+  Sesudah Setuju pasien tidak ditanya hari lagi: pesannya "kami bantu cekkan dulu ke terapisnya", tahapnya langsung `approved`, dan kartu yang sama menampilkan pilihan terapis. Hari yang sudah lewat saat Setuju ditekan ditanyakan seperti biasa.
+- Selagi menunggu Setuju, kartu dikirim ulang bila pasien menyebut hari/jam baru atau menulis lagi setelah lebih dari sehari; kartu lama dilepas tombolnya.
+- Manual: `{ homecare_lanjutkan: "<id permintaan>", kirim?: true }` dengan token cron menaruh kartu untuk permintaan `collecting` yang datanya sudah lengkap di chat. Tanpa `kirim` hanya memperlihatkan isinya. Pasien tidak pernah dikirimi pesan.
+- Uji: `scripts/test-wa-homecare-jadwal.ts`; `uji_ulang` dengan `simulasi.tahap_homecare = "collecting"` dan `simulasi.data_homecare`.
 
 ## Follow-up jadwal: pemicu dan pengaman (23 Des 2026)
 - Pemicu (`isScheduleOffer` di `_shared/wa_followup.ts`) hanya pesan yang benar-benar menawarkan slot: daftar dua jam atau lebih, kata slot/tersedia/masih kosong, atau satu jam yang ditanyakan. Pesan keterlambatan ("sedikit terlambat dari jadwal jam 12.00") dan jam tutup tidak lagi memicu. Janji "bila ada jadwal kosong" tanpa jam juga tidak.

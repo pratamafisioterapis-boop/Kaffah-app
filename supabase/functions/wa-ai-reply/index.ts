@@ -27,7 +27,8 @@ import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type 
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { aturUsaha, batasSingkat, hanyaHaiku, type Usaha } from "../_shared/ai_model.ts";
 import { balasanHomecareLama, catatanKosong, klinikTerakhir, kutipanTakDikenal, masihBertanya, mintaJadwalBaru, needsResponse, pasienHomecareLama, periksaBalasan, perluDijawab, pesanBelumDibalas, PETUNJUK_KUTIPAN, PETUNJUK_TEMPAT, pilihRumah, tahanSerahTerima, TANYA_TEMPAT_RE, tempatBelumJelas } from "../_shared/wa_pengaman.ts";
-import { arahPesan, kembaliHomecare, masihBerlaku, mungkinKembali, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, SEBUT_KLINIK_RE, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, TAHAP_BERJALAN, tahapAsal, TANDA_PINDAH, tanpaKutipan, type Arah, type Bacaan } from "../_shared/wa_homecare_alih.ts";
+import { arahPesan, kembaliHomecare, lanjutkanPermintaan, masihBerlaku, mungkinKembali, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, SEBUT_KLINIK_RE, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, sudahJeda, TAHAP_BERJALAN, tahapAsal, TANDA_PINDAH, tanpaKutipan, type Arah, type Bacaan } from "../_shared/wa_homecare_alih.ts";
+import { type JadwalDiminta, masihNanti, pilihanHari, rapikanJadwal, sebutJadwal, sistemJadwalDiminta } from "../_shared/wa_homecare_jadwal.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { buangSesiLewat, keteranganSesi, LABEL_DOKUMEN, sesiDari, sesiLewatDisebut, teksKwitansi, teksLaporan, type Sesi } from "../_shared/wa_sesi.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
@@ -83,7 +84,7 @@ const SILENT_HANDOFF_NOTE = "(tidak dibalas AI; diserahkan ke admin)";
 const nk = (t: unknown) => String(t ?? "").normalize("NFKC");
 
 /** Pengandaian untuk uji_ulang: waktu pesan pasien, isinya, jadwal tambahan yang belum mulai, atau sesi tanpa catatan datang. */
-type SimulasiSesi = { waktu?: string; pesan?: string; jadwal_lain?: string; tanpa_rekap?: boolean; tahap_homecare?: string };
+type SimulasiSesi = { waktu?: string; pesan?: string; jadwal_lain?: string; tanpa_rekap?: boolean; tahap_homecare?: string; data_homecare?: { complaint?: string; address?: string; patient_name?: string } };
 
 type Ctx = {
   admin: Admin;
@@ -2713,21 +2714,8 @@ Output HANYA satu objek JSON, tanpa teks lain:
 {"nama_pemesan":"","hubungan":"","nama_pasien":"","keluhan":"","alamat":"","balasan":""}
 Isi field data dengan data dari riwayat chat (kosong "" bila belum ada). "balasan" adalah pesan WhatsApp untuk pasien.`;
 
-async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | null> {
-  if (ctx.mode !== "live") return null;
-  // Admin sudah menyatakan home care penuh hari ini: jangan dibilang tersedia. Serahkan diam ke admin (null).
-  if (homecareFullOnDay(transcript, witaIsoDay())) {
-    console.log("[wa-ai-reply] home care penuh menurut admin hari ini: diserahkan tanpa balasan");
-    return null;
-  }
-  const admin = ctx.admin;
-  const { data: st } = await admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
-  if (!st?.homecare_intake_enabled) return null;
-
-  const { data: open } = await admin.from("wa_homecare_requests").select("*")
-    .eq("conversation_id", ctx.conv.id).in("stage", ["collecting", "waiting_approval"])
-    .order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const registered = await homecareRegisteredPatients(admin, ctx.clinicId, ctx.conv.wa_id);
+/** Keluhan, alamat, dan nama dari chat, digabung dengan yang sudah tercatat. Tidak menulis apa pun; dipakai juga uji ulang. */
+async function bacaDataHomecare(ctx: Ctx, transcript: string, open: any, registered: any[]): Promise<{ fields: Record<string, string | null>; complete: boolean; balasan: string } | null> {
   const known = (open
     ? `Data yang sudah tercatat: nama_pemesan=${open.requester_name ?? ""}, hubungan=${open.relation ?? ""}, nama_pasien=${open.patient_name ?? ""}, keluhan=${open.complaint ?? ""}, alamat=${open.address ?? ""}`
     : "Belum ada data home care yang tercatat.")
@@ -2752,6 +2740,59 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
   // Nama pasien tetap dibutuhkan untuk catatan dan booking tamu: pakai nama yang disebut, nama kontak WA, atau label umum.
   if (!fields.patient_name) fields.patient_name = fields.requester_name || String(ctx.conv.contact_name || "").trim().slice(0, 200) || null;
   const complete = !!(fields.complaint && fields.address);
+  return { fields, complete, balasan: String(parsed.balasan ?? "").trim() };
+}
+
+/** Hari/jam kunjungan yang sudah disebut pasien di chat sekitar permintaan ini. Null bila belum ada atau bacaan gagal. */
+async function bacaJadwalDiminta(transcript: string, sejak: string | null | undefined, kini: number): Promise<JadwalDiminta | null> {
+  if (!sebutJadwal(transcript, (sejak ? Date.parse(sejak) : kini) - 86400_000)) return null;
+  try {
+    const raw = await claudeText(sistemJadwalDiminta(kini), `CHAT:\n${transcript.slice(-5000)}`, 200);
+    const j = raw.match(/\{[\s\S]*\}/);
+    return j ? rapikanJadwal(JSON.parse(j[0]), kini) : null;
+  } catch (e) {
+    console.error("[wa-ai-reply] baca jadwal home care yang diminta", e);
+    return null;
+  }
+}
+const kolomJadwal = (j: JadwalDiminta) => ({ patient_pref_text: j.ringkasan, patient_pref_day: j.tanggal, patient_pref_time: j.jam });
+
+/** Kartu Setuju / Tidak setuju ke grup home care. Kartu lama (bila ada) dilepas tombolnya supaya hanya satu yang berlaku. */
+async function kirimKartuPersetujuan(admin: Admin, row: any, catatan: string): Promise<number | null> {
+  const chat = await homecareChat(admin);
+  const mid = await tgSendKb(homecareSummary(row, catatan), chat, [[
+    { text: "✅ Setuju", callback_data: "hc:y" },
+    { text: "❌ Tidak setuju", callback_data: "hc:n" },
+  ]]);
+  if (!mid) return null;
+  await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
+  if (row.telegram_message_id) {
+    await tgCall("editMessageText", { chat_id: chat, message_id: row.telegram_message_id, text: homecareSummary(row, "🔁 Diganti kartu yang lebih baru di bawah."), disable_web_page_preview: true, reply_markup: { inline_keyboard: [] } })
+      .catch((e: unknown) => console.error("[wa-ai-reply] ganti kartu home care lama gagal", e));
+  }
+  return mid;
+}
+
+async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | null> {
+  if (ctx.mode !== "live") return null;
+  // Admin sudah menyatakan home care penuh hari ini: jangan dibilang tersedia. Serahkan diam ke admin (null).
+  if (homecareFullOnDay(transcript, witaIsoDay())) {
+    console.log("[wa-ai-reply] home care penuh menurut admin hari ini: diserahkan tanpa balasan");
+    return null;
+  }
+  const admin = ctx.admin;
+  const { data: st } = await admin.from("wa_ai_settings").select("homecare_intake_enabled").eq("clinic_id", ctx.clinicId).maybeSingle();
+  if (!st?.homecare_intake_enabled) return null;
+
+  // Permintaan yang sudah lebih dari 14 hari tidak disambung: keluhan dan alamatnya bisa sudah berbeda.
+  const { data: terbuka } = await admin.from("wa_homecare_requests").select("*")
+    .eq("conversation_id", ctx.conv.id).in("stage", ["collecting", "waiting_approval"])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const open: any = terbuka && masihBerlaku(terbuka, ctx.now.getTime()) ? terbuka : null;
+  const registered = await homecareRegisteredPatients(admin, ctx.clinicId, ctx.conv.wa_id);
+  const data = await bacaDataHomecare(ctx, transcript, open, registered);
+  if (!data) return null;
+  const { fields, complete } = data;
 
   // Pasien lama: tautkan ke data pasien dan catat terapis sebelumnya serta info home care terakhir.
   const returning = open?.patient_id ? {} : await homecareReturningInfo(admin, registered, fields.patient_name);
@@ -2770,20 +2811,28 @@ async function homecareIntake(ctx: Ctx, transcript: string): Promise<string | nu
     row = { ...row, ...fields, ...returning, stage };
   }
 
-  // Ringkasan ke grup Telegram home care dengan tombol Setuju/Tidak setuju, sekali saat data lengkap.
-  if (row.stage === "waiting_approval" && !row.telegram_message_id) {
-    const chat = (await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID")) || Deno.env.get("TELEGRAM_CHAT_ID");
-    const mid = await tgSendKb(homecareSummary(row, "Menunggu persetujuan."), chat, [[
-      { text: "✅ Setuju", callback_data: "hc:y" },
-      { text: "❌ Tidak setuju", callback_data: "hc:n" },
-    ]]);
-    if (mid) await admin.from("wa_homecare_requests").update({ telegram_message_id: mid }).eq("id", row.id);
+  // Ringkasan ke grup Telegram home care dengan tombol Setuju/Tidak setuju saat data lengkap, dengan hari/jam yang sudah disebut
+  // pasien. Dikirim lagi hanya bila pasien menyebut hari/jam baru, atau menulis lagi setelah kartunya lebih dari sehari menunggu.
+  if (row.stage === "waiting_approval") {
+    const pesan = pesanPasien(transcript, "");
+    const adaKartu = !!row.telegram_message_id;
+    const jadwal = await bacaJadwalDiminta(transcript, row.created_at, ctx.now.getTime());
+    const berubah = !!jadwal && (jadwal.tanggal !== row.patient_pref_day || (jadwal.jam || null) !== (row.patient_pref_time || null) || (!!row.patient_pref_day && jadwal.ringkasan !== row.patient_pref_text));
+    if (berubah) {
+      await admin.from("wa_homecare_requests").update(kolomJadwal(jadwal!)).eq("id", row.id);
+      row = { ...row, ...kolomJadwal(jadwal!) };
+    }
+    const lamaMenunggu = adaKartu && !!open && ctx.now.getTime() - Date.parse(open.updated_at) > 86400_000 && !isClosingStatement(pesan.split("\n").pop() || "");
+    if (!adaKartu || berubah || lamaMenunggu) {
+      const kutip = pesan.replace(/\s*\n\s*/g, " / ").slice(0, 300);
+      await kirimKartuPersetujuan(admin, row, adaKartu ? `💬 Pasien menulis lagi: "${kutip}"\nMasih menunggu persetujuan.` : "Menunggu persetujuan.");
+    }
   }
 
   // Keluhan dan alamat lengkap: AI diam (permintaan owner 21 Des 2026); pasien dikabari lewat jadwal setelah owner setuju.
   // "" = diam tanpa serah-terima, supaya balasan YA pasien atas jadwal nanti tetap diproses AI.
   if (row.stage === "waiting_approval") return "";
-  const balasan = String(parsed.balasan ?? "").trim();
+  const { balasan } = data;
   if (!balasan) return null;
   // Pagar terakhir: bila model tetap menyatakan home care bisa/tersedia, ganti dengan balasan yang hanya meminta data.
   if (homecareClaimsAvailable(balasan)) {
@@ -2996,6 +3045,44 @@ async function homecareChat(admin: Admin): Promise<string | undefined> {
   return (await groupChatFor(admin, "homecare", "TELEGRAM_HOMECARE_CHAT_ID")) || Deno.env.get("TELEGRAM_CHAT_ID") || undefined;
 }
 
+/** Riwayat chat pasien seperti yang dibaca agent (inbox dan balasan admin). */
+async function transkripHomecare(admin: Admin, conv: any): Promise<string> {
+  const { data: hist } = await admin.from("wa_inbox_messages")
+    .select("direction, body, msg_type, created_at, reply_to_wa_message_id").eq("conversation_id", conv.id).neq("status", "failed")
+    .order("created_at", { ascending: false }).limit(20);
+  for (const h of hist || []) h.body = nk(h.body);
+  return await buildTranscript(admin, conv.clinic_id, conv.wa_id, hist || [], "text");
+}
+
+/**
+ * Lanjutkan permintaan home care yang datanya sudah lengkap di chat tetapi kartunya belum terkirim (dipanggil manual dengan token
+ * cron). kirim = false: hanya memperlihatkan isinya. TIDAK PERNAH mengirim pesan ke pasien; bila datanya belum lengkap, tidak ada
+ * yang ditulis.
+ */
+async function lanjutkanHomecareManual(admin: Admin, requestId: string, kirim: boolean) {
+  const { data: row } = await admin.from("wa_homecare_requests").select("*").eq("id", requestId).maybeSingle();
+  if (!row || row.stage !== "collecting") return { ok: false, alasan: `permintaan tidak ditemukan atau tahapnya ${row?.stage}` };
+  const { data: conv } = await admin.from("wa_inbox_conversations").select("*").eq("id", row.conversation_id).maybeSingle();
+  if (!conv) return { ok: false, alasan: "percakapan tidak ditemukan" };
+  const transcript = await transkripHomecare(admin, conv);
+  const ctx = { admin, clinicId: row.clinic_id, conv, mode: "simulate", now: new Date(), actions: [], handoff: null } as unknown as Ctx;
+  const registered = await homecareRegisteredPatients(admin, row.clinic_id, conv.wa_id);
+  const data = await bacaDataHomecare(ctx, transcript, row, registered);
+  if (!data?.complete) return { ok: false, alasan: "keluhan atau alamat belum lengkap", data: data?.fields ?? null };
+  const jadwal = await bacaJadwalDiminta(transcript, row.created_at, Date.now());
+  const info = row.patient_id ? {} : await homecareReturningInfo(admin, registered, data.fields.patient_name);
+  const patch = { ...data.fields, ...info, ...(jadwal ? kolomJadwal(jadwal) : {}) };
+  const baru = { ...row, ...patch };
+  const kartu = homecareSummary(baru, "Menunggu persetujuan.");
+  if (!kirim) return { ok: true, dikirim: false, kartu, jadwal, pesan_setelah_setuju: homecareApprovedText(/300\s*(rb|ribu|k|\.000)|rp\s*300/i.test(transcript), await pernahHomecare(admin, baru), jadwal?.ringkasan || "") };
+  const { data: klaim } = await admin.from("wa_homecare_requests").update({ ...patch, stage: "waiting_approval", updated_at: new Date().toISOString() })
+    .eq("id", row.id).eq("stage", "collecting").select("id");
+  if (!klaim?.length) return { ok: false, alasan: "sudah diproses" };
+  const mid = await kirimKartuPersetujuan(admin, baru, "Menunggu persetujuan.").catch((e) => { console.error("[wa-ai-reply] kartu home care manual gagal", e); return null; });
+  if (!mid) await admin.from("wa_homecare_requests").update({ stage: "collecting" }).eq("id", row.id);
+  return { ok: !!mid, dikirim: !!mid, kartu, telegram_message_id: mid };
+}
+
 /** Kirim pesan ke nomor (pasien atau terapis): teks biasa bila jendela 24 jam terbuka, template bila tertutup. */
 async function sendHomecareTo(admin: Admin, clinicId: string, phone: string, text: string, template: string, params: Record<string, string>): Promise<{ ok: boolean; via: string; error?: string }> {
   const waId = normalizePhone(phone);
@@ -3035,7 +3122,7 @@ async function askTherapistFor(admin: Admin, row: any): Promise<{ ok: boolean; e
   const { data: t } = await admin.from("physiotherapists").select("id, name, phone").eq("id", row.therapist_id).maybeSingle();
   if (!t?.phone) return { ok: false, error: "terapis belum punya nomor WhatsApp" };
   // Hari yang diminta pasien ikut di kolom jam (template homecare_cek_terapis tidak punya parameter hari).
-  const jam = `${row.chosen_time}${row.patient_pref_day ? ` (pasien ingin ${homecareDayLabel(row.patient_pref_day)})` : ""}`;
+  const jam = `${row.chosen_time}${row.patient_pref_day ? ` (pasien ingin ${pilihanHari(row.patient_pref_text) || homecareDayLabel(row.patient_pref_day)})` : ""}`;
   const text = `Halo ${t.name}, ada permintaan home care.\nKeluhan: ${row.complaint}\nAlamat: ${row.address}\nJam yang kami tawarkan: ${jam}\nApakah Anda bisa? Mohon balas dengan hari yang tersedia.`;
   const r = await sendHomecareTo(admin, row.clinic_id, String(t.phone), text, HOMECARE_TPL_THERAPIST,
     { nama_terapis: String(t.name), keluhan: String(row.complaint), alamat: String(row.address), jam });
@@ -3150,9 +3237,11 @@ async function bookHomecare(ctx: Ctx, row: any, chat: string | undefined): Promi
 }
 
 /** Pesan ke pasien saat owner menyetujui home care. priceSaid: klinik sudah menyebut harga di chat. */
-function homecareApprovedText(priceSaid: boolean, lama = false): string {
+function homecareApprovedText(priceSaid: boolean, lama = false, jadwal = ""): string {
+  if (lama && jadwal) return `Baik kak, untuk home care-nya bisa kami bantu lagi ya 😊 Untuk jadwal ${jadwal}, kami bantu cekkan dulu ke terapisnya ya kak. Nanti kami kabari kembali 🙏`;
   if (lama) return "Baik kak, untuk home care-nya bisa kami bantu lagi ya 😊 Kakak berkenan dijadwalkan di hari dan jam berapa? Agar bisa kami cocokkan dengan jadwal terapisnya 🙏";
-  const ask = "Kakak berkenan dijadwalkan di hari dan jam berapa? Agar bisa kami cek ketersediaan jadwal terapisnya 🙏";
+  // Harinya sudah disebut pasien sebelum disetujui: tidak ditanya ulang.
+  const ask = jadwal ? `Untuk jadwal ${jadwal}, kami bantu cekkan dulu ke terapisnya ya kak. Nanti kami kabari kembali 🙏` : "Kakak berkenan dijadwalkan di hari dan jam berapa? Agar bisa kami cek ketersediaan jadwal terapisnya 🙏";
   return priceSaid
     ? `Untuk kondisi pasien yang kakak sampaikan, kami bisa melayani home care ke alamat tersebut ya kak 😊 Biayanya seperti info sebelumnya, ${HOMECARE_PRICE} per sesi sudah termasuk semuanya, termasuk biaya perjalanan. ${ask}`
     : `Untuk kondisi pasien yang kakak sampaikan, kami bisa melayani home care ke alamat tersebut ya kak 😊\n\nBiayanya ${HOMECARE_PRICE} per sesi, sudah termasuk pemeriksaan fisik, konsultasi, terapi, dan biaya perjalanan ke lokasi.\n\n${ask}`;
@@ -3175,6 +3264,7 @@ type AlurHomecare =
   | { arah: "klinik" | "tanya"; row: any; pesan: string }
   | { arah: "balas"; reply: string; handoff?: string }
   | { arah: "diam" }
+  | { arah: "lanjut" } // permintaan lama yang belum lengkap/disetujui dilanjutkan pasien: intake
   | null; // tidak ada permintaan berjalan, atau tahap itu ditangani jalur biasa (intake)
 
 /**
@@ -3223,7 +3313,10 @@ async function alurHomecareBerjalan(ctx: Ctx, transcript: string, lastBody: stri
     if (j) return { arah: "balas", ...j };
   }
   // Selagi data dikumpulkan, intake yang membalas; di sini hanya dicek apakah pasien pindah ke klinik.
-  if (row.stage === "collecting" && !SEBUT_KLINIK_RE.test(pesan) && !pasienPilihKlinik(transcript)) return null;
+  // Permintaan yang jeda lebih dari 2 hari: bila pesannya sendiri tidak menyebut home care, isinya dibaca dulu (lihat sudahJeda).
+  const jeda = sudahJeda(row, ctx.now.getTime());
+  if (jeda && (isClosingStatement(tanpaKutipan(lastBody)) || (!isHomecareChat(transcript, pesan) && await keKlinikSejak(ctx, row.created_at)))) return null;
+  if (row.stage === "collecting" && !SEBUT_KLINIK_RE.test(pesan) && !pasienPilihKlinik(transcript) && (!jeda || isHomecareChat(transcript, pesan))) return null;
 
   baca ??= await bacaPesanHomecare(ctx, row.stage, transcript, pesan);
   const arah: Arah = arahPesan(transcript, pesan, baca ?? null);
@@ -3232,6 +3325,7 @@ async function alurHomecareBerjalan(ctx: Ctx, transcript: string, lastBody: stri
     await tutupKarenaKlinik(admin, row, kutip, chat);
     return { arah, row, pesan };
   }
+  if (jeda && lanjutkanPermintaan(row.stage, arah, baca ?? null) && !(row.stage === "waiting_approval" && arah === "jawab")) return { arah: "lanjut" };
   if (row.stage === "collecting") return null;
   if (arah === "jawab") return { arah: "tanya", row, pesan };
 
@@ -3260,6 +3354,17 @@ async function alurHomecareBerjalan(ctx: Ctx, transcript: string, lastBody: stri
   }
   await telegramSafe(`💬 ${nama} menulis lagi selagi home care-nya diproses${row.stage === "therapist_asked" && row.therapist_name ? ` (sudah ditanyakan ke ${row.therapist_name})` : ""}: ${kutip}\nAI diam; mohon dibalas manual bila perlu: https://wa.me/${row.patient_wa_id}`, chat);
   return { arah: "diam" };
+}
+
+/** Nomor ini sudah membuat jadwal di klinik (bukan home care) sesudah permintaan home care-nya. */
+async function keKlinikSejak(ctx: Ctx, sejak: string): Promise<boolean> {
+  const pids = await patientIdsByPhone(ctx.admin, ctx.clinicId, ctx.conv.wa_id).catch(() => []);
+  const dasar = () => ctx.admin.from("appointments").select("id, is_homecare").eq("clinic_id", ctx.clinicId).neq("status", "cancelled").gt("created_at", sejak).limit(10);
+  const hasil = await Promise.all([
+    dasar().ilike("guest_phone", `%${String(ctx.conv.wa_id).slice(-9)}`),
+    ...(pids.length ? [dasar().in("patient_id", pids)] : []),
+  ]);
+  return hasil.some((x: any) => (x.data || []).some((a: any) => !a.is_homecare));
 }
 
 /** Pasien beralih ke klinik: permintaan home care ditutup (bisa dibuka lagi), tombolnya dilepas, dan grup dikabari. */
@@ -3372,12 +3477,26 @@ async function handleHomecareCallback(admin: Admin, cb: any): Promise<boolean> {
     const { data: ins } = await admin.from("wa_inbox_messages").select("body").eq("conversation_id", row.conversation_id)
       .eq("direction", "in").gte("created_at", new Date(new Date(row.created_at).getTime() - 86400_000).toISOString()).limit(30);
     const lama = await pernahHomecare(admin, row) && !(ins || []).some((m: any) => /biaya|harga|tarif|\bprice|berapa\s+(per|satu|1)?\s*sesi|\bbayar\w*\s+berapa/i.test(String(m.body || "")));
+    // Hari yang sudah disebut pasien (di kartu, atau di chat selagi menunggu Setuju) tidak ditanyakan lagi.
+    const kini = Date.now();
+    let jadwal: JadwalDiminta | null = row.patient_pref_day && masihNanti(row.patient_pref_day, row.patient_pref_time, kini)
+      ? { tanggal: row.patient_pref_day, jam: row.patient_pref_time, ringkasan: pilihanHari(row.patient_pref_text) ? row.patient_pref_text : `${homecareDayLabel(row.patient_pref_day)}${row.patient_pref_time ? `, jam ${String(row.patient_pref_time).slice(0, 5).replace(":", ".")}` : ""}` }
+      : null;
+    jadwal ??= await transkripHomecare(admin, conv).then((tr) => bacaJadwalDiminta(tr, row.created_at, kini)).catch(() => null);
+    const kbTerapis = jadwal ? await therapistKb() : [];
     try {
-      await sendText(admin, row.clinic_id, conv, homecareApprovedText(priceSaid, lama), lastIn?.channel === "bablast" ? "bablast" : "waba");
+      await sendText(admin, row.clinic_id, conv, homecareApprovedText(priceSaid, lama, jadwal?.ringkasan || ""), lastIn?.channel === "bablast" ? "bablast" : "waba");
     } catch (e) {
       console.error("[wa-ai-reply] kirim persetujuan home care gagal", e);
       await answer("Pesan ke pasien gagal terkirim");
       await telegramSafe(`⚠️ Pesan persetujuan home care ke ${row.patient_name || "pasien"} GAGAL terkirim (${String((e as Error)?.message || e).slice(0, 150)}). Kemungkinan sudah lewat 24 jam sejak pesan terakhir pasien. Mohon kabari pasien manual: https://wa.me/${row.patient_wa_id}`, chatId);
+      return true;
+    }
+    if (jadwal) {
+      const baru = { ...row, ...kolomJadwal(jadwal) };
+      await setStage({ stage: "approved", ...kolomJadwal(jadwal), therapist_id: null, therapist_name: null, chosen_time: null, homecare_time_type: null });
+      await edit(homecareSummary(baru, `✅ Disetujui. Pasien sudah dikabari (bisa dilayani${lama ? "" : ", biaya Rp300.000"}) dan jadwalnya sedang dicek.\n${kbTerapis.length ? "Pilih terapis:" : "⚠️ Belum ada terapis home care yang aktif. Mohon ditindaklanjuti manual."}`), kbTerapis);
+      await answer("Disetujui, pilih terapis");
       return true;
     }
     await setStage({ stage: "schedule_requested" });
@@ -5391,6 +5510,19 @@ async function runReplayLog(admin: Admin, clinicId: string, prof: any, log: any,
     const pesan = pesanPasien(transcript, body);
     const pindah = tahapAsal({ stage: "cancelled", error: simulasi.tahap_homecare });
     const baca = pindah && !mungkinKembali(pesan) ? null : await bacaPesanHomecare(ctx, pindah ? "schedule_requested" : simulasi.tahap_homecare, transcript, pesan);
+    const tahap = simulasi.tahap_homecare;
+    const catatan = simulasi.data_homecare || {};
+    const lanjut = !pindah && (tahap === "collecting" || tahap === "waiting_approval") &&
+      (isHomecareChat(transcript, pesan) || lanjutkanPermintaan(tahap, arahPesan(transcript, pesan, baca), baca)) && arahPesan(transcript, pesan, baca) !== "klinik";
+    if (lanjut && tahap === "collecting") {
+      const d = await bacaDataHomecare(ctx, transcript, catatan, []);
+      const jadwal = d?.complete ? await bacaJadwalDiminta(transcript, null, at.getTime()) : null;
+      return {
+        pesan, arah: "lanjut", dikenali: isHomecareChat(transcript, pesan) ? "kata" : "bacaan", baca, data: d?.fields ?? null, lengkap: !!d?.complete, balasan: d?.complete ? "" : d?.balasan ?? null,
+        kartu: d?.complete ? homecareSummary({ ...d.fields, ...(jadwal ? kolomJadwal(jadwal) : {}), patient_wa_id: "-" }, "Menunggu persetujuan.") : null, jadwal,
+        setelah_setuju: d?.complete ? homecareApprovedText(/300\s*(rb|ribu|k)/i.test(transcript), false, jadwal?.ringkasan || "") : null,
+      };
+    }
     const arah = pindah ? (mungkinKembali(pesan) && kembaliHomecare(transcript, pesan, baca) ? "kembali_homecare" : "klinik") : arahPesan(transcript, pesan, baca);
     const balas = arah === "klinik" || arah === "jawab"
       ? await jawabDiAlurHomecare(ctx, arah === "klinik" ? "klinik" : "tanya", pindah || simulasi.tahap_homecare, transcript, hint, pesan, !!known) : "";
@@ -6997,7 +7129,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
       if (hc?.arah === "diam") {
         return await finish({ outcome: "skipped", skip_reason: "homecare_jadwal_pasien_diteruskan", planned_actions: [...ctx.actions, { type: "homecare_jadwal_pasien" }] });
       }
-      const hcLama = hc || viaIg || viaThreads ? null : await homecareLamaMintaJadwal(ctx, transcript, pesan).catch((e) => { console.error("[wa-ai-reply] home care lama", e); return null; });
+      const hcLama = (hc && hc.arah !== "lanjut") || viaIg || viaThreads ? null : await homecareLamaMintaJadwal(ctx, transcript, pesan).catch((e) => { console.error("[wa-ai-reply] home care lama", e); return null; });
       if (hcLama) {
         reply = hcLama;
       } else if (hc?.arah === "balas") {
@@ -7006,7 +7138,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
           ctx.handoff = { reason: hc.handoff, priority: "normal" };
           ctx.actions.push({ type: "handoff", ...ctx.handoff });
         }
-      } else if (hc) {
+      } else if (hc && hc.arah !== "lanjut") {
         const fast = hc.arah === "klinik"
           ? await lightReply(transcript, pesan, msg.msg_type, await senderGuessFor(admin, clinicId, conv.wa_id, conv.contact_name, transcript), clinicId, admin, conv.wa_id)
           : { handled: false, reply: "" };
@@ -7017,7 +7149,7 @@ async function handleInbound(admin: Admin, conversationId: string, messageId: st
         if (hc.arah === "tanya" && (ctx.handoff || !reply.trim())) {
           await telegramSafe(`💬 ${hc.row.patient_name || "Pasien"} (home care) bertanya: "${pesan.replace(/\s*\n\s*/g, " / ").slice(0, 300)}"\nAI belum bisa menjawab; mohon dibalas manual: https://wa.me/${hc.row.patient_wa_id}`, await homecareChat(admin));
         }
-      } else if (isHomecareChat(transcript, pesan) || (!viaIg && !viaThreads && !pasienPilihKlinik(transcript) && await isReturningHomecareAsk(ctx, pesan))) {
+      } else if (hc || isHomecareChat(transcript, pesan) || (!viaIg && !viaThreads && !pasienPilihKlinik(transcript) && await isReturningHomecareAsk(ctx, pesan))) {
         const intake = viaIg || viaThreads ? null : await homecareIntake(ctx, transcript).catch((e) => { console.error("[wa-ai-reply] intake home care", e); return null; });
         if (intake === "") {
           return await finish({ outcome: "skipped", skip_reason: "homecare_menunggu_persetujuan", planned_actions: [...ctx.actions, { type: "homecare_intake" }] });
@@ -7267,9 +7399,22 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Permintaan home care yang datanya sudah lengkap di chat tetapi kartunya belum terkirim. Isi: { homecare_lanjutkan: "<id permintaan>",
+  // kirim?: true }. Tanpa kirim hanya memperlihatkan kartunya. Pasien tidak pernah dikirimi pesan. Token cron yang sama.
+  if (p.homecare_lanjutkan) {
+    const token = req.headers.get("x-cron-token") || "";
+    const { data: sec } = await admin.from("wa_ai_cron_secret").select("token").limit(1).maybeSingle();
+    if (!token || !sec?.token || token !== sec.token) return json({ error: "Forbidden" }, 403);
+    try {
+      return json(await lanjutkanHomecareManual(admin, String(p.homecare_lanjutkan), p.kirim === true));
+    } catch (e) {
+      return json({ error: String((e as Error).message || e) }, 500);
+    }
+  }
+
   // Uji ulang pesan pasien lama dari log (simulasi murni: tidak menulis booking, tidak mengirim WA/Telegram). Token cron yang sama.
   // Isi: { uji_ulang: true, log_ids: [maks 4], pengaman?: false untuk pembanding tanpa pengaman,
-  //        simulasi?: { waktu?, pesan?, jadwal_lain?, tanpa_rekap?, tahap_homecare? } untuk mengandaikan jam pesan, jadwal, atau tahap
+  //        simulasi?: { waktu?, pesan?, jadwal_lain?, tanpa_rekap?, tahap_homecare?, data_homecare? } untuk mengandaikan jam pesan, jadwal, atau tahap
   //        permintaan home care (stage, atau "pindah_klinik:<stage>"; lihat SimulasiSesi) }.
   if (p.uji_ulang) {
     const token = req.headers.get("x-cron-token") || "";

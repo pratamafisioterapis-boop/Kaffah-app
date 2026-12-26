@@ -6,8 +6,9 @@
 // lalu menyerahkan ke admin untuk mengecek jadwal. Bila admin sudah menyatakan home care penuh
 // pada hari itu, agent tidak boleh mengatakan tersedia.
 
-/** Penanda percakapan home care. "dirumah"/"rmh" ikut karena pasien sering menulis begitu (kasus Selvinia 22 Des 2026). */
-export const HOMECARE_RE = /home\s?care|homecare|home\s?visit|(datang|dateng|kunjung\w*|visit|panggil\w*|ke)\s*(ke\s*)?rumah(?!\s*sakit)|\bkerumah(?!\s*sakit)|\bdi\s?rumah(?!\s*sakit)|\b(ke|di)\s?rmh\b|(terapi|fisio|pijat)\s+di\s+rumah|terapis\s+(yang\s+)?(datang|ke)/i;
+/** Penanda percakapan home care. "dirumah"/"rmh" ikut karena pasien sering menulis begitu (kasus Selvinia 22 Des 2026),
+ *  begitu juga "k rumah", "krmh", "kermh" (26 Des 2026). */
+export const HOMECARE_RE = /home?\s?(care|service|visit)|(datang|dateng|dtg|dtng|kunjung\w*|visit|panggil\w*|ke)\s*(ke?\s*)?rumah(?!\s*sakit)|\bk(e|r)?\s?(rumah|rmh|rmah|rumh)(?!\s*sakit)(?!\w*\s*sakit)|\bdi\s?rumah(?!\s*sakit)|\b(ke|di)\s?rmh\b|(terapi|fisio\w*|pijat|visit)\s+di?\s?(rumah|rmh)(?!\s*sakit)|terapis\s+(yang\s+)?(datang|ke)/i;
 
 /** Admin menyatakan home care penuh / habis / tidak bisa hari itu. */
 const HOMECARE_WORD_RE = /home\s?care|homecare|home\s?visit/i;

@@ -24,9 +24,21 @@ export function tahapAsal(row: { stage?: string; error?: string | null } | null 
 export function masihBerlaku(row: { stage: string; error?: string | null; updated_at?: string | null; created_at?: string | null }, kini: number): boolean {
   const umur = (kini - Date.parse(String(row.updated_at || row.created_at || ""))) / 86400_000;
   if (!Number.isFinite(umur)) return false;
-  if (tahapAsal(row)) return umur <= 7;
-  // Data baru dikumpulkan / menunggu persetujuan: sama dengan batas 2 hari di isHomecareChat.
-  return umur <= (row.stage === "collecting" || row.stage === "waiting_approval" ? 2 : 14);
+  return umur <= (tahapAsal(row) ? 7 : 14);
+}
+
+/**
+ * Permintaan yang belum disetujui dan sudah lebih dari 2 hari tidak disentuh. Pasien sering kembali beberapa hari kemudian
+ * ("nanti saya kabari") lalu langsung menulis alamat atau hari; isinya dibaca dulu, tidak otomatis dianggap home care.
+ */
+export function sudahJeda(row: { stage: string; updated_at?: string | null; created_at?: string | null }, kini: number): boolean {
+  return (row.stage === "collecting" || row.stage === "waiting_approval") && kini - Date.parse(String(row.updated_at || row.created_at || "")) > 2 * 86400_000;
+}
+
+/** Sesudah jeda: pesan ini melanjutkan permintaan home care? Hari/jam tanpa tempat hanya cukup bila datanya sudah lengkap. */
+export function lanjutkanPermintaan(stage: string, arah: Arah, baca: Bacaan | null): boolean {
+  if (arah === "klinik" || !baca || baca.tempat === "klinik") return false;
+  return baca.tempat === "rumah" || (stage === "waiting_approval" && arah === "jadwal");
 }
 
 const LAIN_KLINIK = "(?!\\s+(gigi|hewan|kecantikan|mata|kandungan|bersalin|umum|kulit|anak))";

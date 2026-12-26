@@ -109,7 +109,8 @@ t("tahap asal dan masa berlaku permintaan", () => {
   assert.equal(tahapAsal(r("cancelled", "", "pindah_klinik:schedule_requested")), "schedule_requested");
   assert.equal(tahapAsal(r("cancelled", "")), null);
   assert.equal(tahapAsal(r("approved", "", "pindah_klinik:approved")), null);
-  assert.equal(masihBerlaku(r("waiting_approval", "2026-12-23T11:00:00Z"), kini), false);
+  assert.equal(masihBerlaku(r("waiting_approval", "2026-12-23T11:00:00Z"), kini), true);
+  assert.equal(masihBerlaku(r("waiting_approval", "2026-12-11T11:00:00Z"), kini), false);
   assert.equal(masihBerlaku(r("schedule_requested", "2026-12-23T11:00:00Z"), kini), true);
   assert.equal(masihBerlaku(r("schedule_requested", "2026-12-01T11:00:00Z"), kini), false);
   assert.equal(masihBerlaku(r("cancelled", "2026-12-18T11:00:00Z", "pindah_klinik:approved"), kini), false);
