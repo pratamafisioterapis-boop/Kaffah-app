@@ -35,10 +35,18 @@ export function sudahJeda(row: { stage: string; updated_at?: string | null; crea
   return (row.stage === "collecting" || row.stage === "waiting_approval") && kini - Date.parse(String(row.updated_at || row.created_at || "")) > 2 * 86400_000;
 }
 
-/** Sesudah jeda: pesan ini melanjutkan permintaan home care? Hari/jam tanpa tempat hanya cukup bila datanya sudah lengkap. */
-export function lanjutkanPermintaan(stage: string, arah: Arah, baca: Bacaan | null): boolean {
+const ALAMAT_RE = /\balamat|\bj(l|ln)\b|(^|\bdi?\s)jalan\s+\w|\bperum(ahan|nas)?\b|\bblok\b|\b(gg|gang)\b|\brt\s?\.?\s?\d|share ?loc|\bmaps\b|patokan|\b(km|kilo)\s?\.?\s?\d/im;
+const TANYA_ALAMAT_RE = /alamat(nya)?\b[^.\n]{0,25}\b(di\s?mana|dimna|dmn[a]?|mana)\b|\b(di\s?mana|dmn[a]?)\b[^.\n]{0,15}\balamat/i;
+/**
+ * Sesudah jeda: pesan ini melanjutkan permintaan home care? Bacaan model saja tidak cukup, karena ia cenderung meneruskan topik lama
+ * ("besok jam 10 ada fisio wanita?" untuk keluhan lain di klinik): pesannya sendiri harus menyebut home care atau alamat. Selain itu
+ * agent biasa yang menjawab, dan ia menanyakan "di klinik atau di rumah?" bila tempatnya belum jelas. Bila datanya sudah lengkap
+ * (menunggu Setuju), hari/jam sudah cukup untuk memperbarui kartunya.
+ */
+export function lanjutkanPermintaan(stage: string, arah: Arah, baca: Bacaan | null, pesan: string): boolean {
   if (arah === "klinik" || !baca || baca.tempat === "klinik") return false;
-  return baca.tempat === "rumah" || (stage === "waiting_approval" && arah === "jadwal");
+  if (stage === "waiting_approval" && arah === "jadwal") return true;
+  return baca.tempat === "rumah" && (HOMECARE_RE.test(pesan) || (ALAMAT_RE.test(pesan) && !TANYA_ALAMAT_RE.test(pesan)));
 }
 
 const LAIN_KLINIK = "(?!\\s+(gigi|hewan|kecantikan|mata|kandungan|bersalin|umum|kulit|anak))";

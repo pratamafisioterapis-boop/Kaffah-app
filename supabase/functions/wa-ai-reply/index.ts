@@ -3325,7 +3325,7 @@ async function alurHomecareBerjalan(ctx: Ctx, transcript: string, lastBody: stri
     await tutupKarenaKlinik(admin, row, kutip, chat);
     return { arah, row, pesan };
   }
-  if (jeda && lanjutkanPermintaan(row.stage, arah, baca ?? null) && !(row.stage === "waiting_approval" && arah === "jawab")) return { arah: "lanjut" };
+  if (jeda && lanjutkanPermintaan(row.stage, arah, baca ?? null, pesan) && !(row.stage === "waiting_approval" && arah === "jawab")) return { arah: "lanjut" };
   if (row.stage === "collecting") return null;
   if (arah === "jawab") return { arah: "tanya", row, pesan };
 
@@ -5513,7 +5513,7 @@ async function runReplayLog(admin: Admin, clinicId: string, prof: any, log: any,
     const tahap = simulasi.tahap_homecare;
     const catatan = simulasi.data_homecare || {};
     const lanjut = !pindah && (tahap === "collecting" || tahap === "waiting_approval") &&
-      (isHomecareChat(transcript, pesan) || lanjutkanPermintaan(tahap, arahPesan(transcript, pesan, baca), baca)) && arahPesan(transcript, pesan, baca) !== "klinik";
+      (isHomecareChat(transcript, pesan) || lanjutkanPermintaan(tahap, arahPesan(transcript, pesan, baca), baca, pesan)) && arahPesan(transcript, pesan, baca) !== "klinik";
     if (lanjut && tahap === "collecting") {
       const d = await bacaDataHomecare(ctx, transcript, catatan, []);
       const jadwal = d?.complete ? await bacaJadwalDiminta(transcript, null, at.getTime()) : null;

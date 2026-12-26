@@ -29,13 +29,19 @@ t("umur permintaan: 2 hari lebih masih berlaku tetapi dibaca dulu, lebih dari 14
 t("sesudah jeda: alamat rumah melanjutkan, pesan klinik atau tanpa petunjuk tidak", () => {
   const tr = "[2026-12-20 11:42] Klinik: Boleh minta alamat lengkap tempat kunjungan home care-nya kak?\n[2026-12-26 20:36] Pasien: alamat kami di perumahan melati blok B2";
   const b = { tempat: "rumah", jelas: false, isi: "lain" };
-  assert.equal(lanjutkanPermintaan("collecting", arahPesan(tr, "alamat kami di perumahan melati blok B2", b), b), true);
+  assert.equal(lanjutkanPermintaan("collecting", arahPesan(tr, "alamat kami di perumahan melati blok B2", b), b, "alamat kami di perumahan melati blok B2"), true);
   const k = "[2026-12-20 11:42] Klinik: Boleh minta alamat lengkap tempat kunjungan home care-nya kak?\n[2026-12-26 20:36] Pasien: kalau saya datang ke klinik besok bisa?";
   const bk = { tempat: "rumah", jelas: true, isi: "jadwal" };
-  assert.equal(lanjutkanPermintaan("collecting", arahPesan(k, "kalau saya datang ke klinik besok bisa?", { ...bk, tempat: "klinik" }), { ...bk, tempat: "klinik" }), false);
-  assert.equal(lanjutkanPermintaan("collecting", "jadwal", { tempat: "", jelas: true, isi: "jadwal" }), false); // "besok ada jadwal?": tempatnya ditanyakan
-  assert.equal(lanjutkanPermintaan("waiting_approval", "jadwal", { tempat: "", jelas: true, isi: "jadwal" }), true);
-  assert.equal(lanjutkanPermintaan("collecting", "diam", null), false);
+  assert.equal(lanjutkanPermintaan("collecting", arahPesan(k, "kalau saya datang ke klinik besok bisa?", { ...bk, tempat: "klinik" }), { ...bk, tempat: "klinik" }, "kalau saya datang ke klinik besok bisa?"), false);
+  const rumah = { tempat: "rumah", jelas: true, isi: "jadwal" };
+  for (const x of ["halo kak", "kak besok ada jadwal jam 4 sore?", "utk saya yg nyeri pergelangan tangan, besok jam 10 ada fisio wanita kak?", "alamatnya di mana ya kak", "sudah bisa jalan pelan kak"]) {
+    assert.equal(lanjutkanPermintaan("collecting", "jadwal", rumah, x), false, x); // tempatnya ditanyakan agent biasa
+  }
+  for (const x of ["jadi ya kak, di jl melati no 5 rt 3", "Jalan patriot rt 10 no 18", "Km 14 rt 24", "besok bisa k rumah?", "alamatnya perumahan melati"]) {
+    assert.equal(lanjutkanPermintaan("collecting", "diam", rumah, x), true, x);
+  }
+  assert.equal(lanjutkanPermintaan("waiting_approval", "jadwal", { ...rumah, tempat: "" }, "besok jadi kak?"), true);
+  assert.equal(lanjutkanPermintaan("collecting", "diam", null, "alamat"), false);
 });
 t("kalender memakai WITA", () => {
   assert.match(kalender(KINI), /^2026-12-26 = Sabtu 26 Desember \(hari ini\)\n2026-12-27 = Minggu 27 Desember \(besok\)/);
