@@ -278,6 +278,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Diagnosa dobel disembunyikan lewat `DIAGNOSA_DIGANTI`, sama seperti diagnosa per tulang.
 - Uji: `node scripts/test-cari-diagnosa.mjs`; daftar diagnosa di dalamnya diperbarui bila diagnosa ditambah.
 
+## Jenis operasi dari diagnosa pasca operasi
+
+- Jenis operasi dan penentu naik fase dibaca dari diagnosa (`effectiveProcedureCode`, `penentuFase` di `src/lib/postop.js`), tidak ditanyakan ke terapis. `null` = diagnosanya belum menyebut operasi yang mana; jangan ditebak.
+- Hanya Post op lumbar dan Post Arthroscopy yang menampilkan satu ketukan pilihan (`PilihOperasi.jsx`, `PILIHAN_OPERASI`), tidak wajib. Tersimpan sebagai istilah diagnosa dan ikut memperbarui nama kasus yang sudah ada (`namaKasusBaru`).
+- Uji: `node scripts/test-operasi-diagnosa.mjs`.
+
 ## Latihan di klinik (tombol Latihan di beranda terapis)
 
 - `src/components/therapist/latihanKlinik/`, dijalankan dari HP terapis, semua klinik. Daftar, lembar latihan, timer, hitung set, dan skala nyerinya komponen portal pasien (`src/pages/portal/air/`); jangan membuat salinannya. Mengubah komponen itu berarti mengubah dua tempat, jadi cek keduanya.

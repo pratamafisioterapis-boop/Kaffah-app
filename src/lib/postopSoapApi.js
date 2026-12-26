@@ -27,6 +27,13 @@ export const createEpisodeFromSoap = async ({ clinicId, therapistId, patientId, 
   }).select('*').single();
 };
 
+// Operasi yang baru dipilih di SOAP (mis. "fusi lumbal" untuk Post op lumbar) ikut ke kasus yang sudah ada.
+export const perbaruiNamaKasus = (episode, nama) => supabase.from('postop_episodes').update({
+  procedure_name: nama,
+  region: episode.region === 'other' ? guessRegion([nama]) : episode.region,
+  updated_at: new Date().toISOString(),
+}).eq('id', episode.id);
+
 export const getMeasureDefs = () => supabase.from('postop_measure_defs').select('*').order('name');
 
 export const getEpisodeMeasurements = (episodeId) => supabase.from('postop_measurements')
