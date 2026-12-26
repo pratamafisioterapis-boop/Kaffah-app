@@ -66,9 +66,22 @@ export const extractHonorific = (nickname) => {
 };
 
 // Kalimat dipecah pendek (satu ide per baris) supaya rapi di balon chat HP yang sempit.
-export const buildWhatsAppMessage = ({ patientName, honorific, clinicName, url, now }) => {
+// Kaffah memakai teks pendek yang disetujui pemiliknya; klinik lain tetap memakai teks panjang.
+export const buildWhatsAppMessage = ({ clinicId, patientName, honorific, clinicName, url, now }) => {
   const clinic = clinicName || 'klinik kami';
   const you = honorific || 'Anda';
+  if (clinicId === KAFFAH_CLINIC_ID) {
+    return [
+      `Selamat ${greetingByHour(now)}, ${patientName} 🙏`,
+      '',
+      `Perkembangan terapi dan latihan rumah ${you} bisa dilihat di sini:`,
+      url,
+      '',
+      `Masuknya pakai tanggal lahir ${you} (DD-MM-YYYY). Kalau ada keluhan setelah sesi, kabari kami ya.`,
+      '',
+      `*${clinic}*`,
+    ].join('\n');
+  }
   return [
     `Selamat ${greetingByHour(now)}, ${patientName} 🙏`,
     '',
@@ -95,8 +108,8 @@ export const buildWhatsAppMessage = ({ patientName, honorific, clinicName, url, 
 
 // Pakai api.whatsapp.com/send langsung, bukan wa.me: wa.me hanya mengalihkan ke alamat ini dan
 // pada pengalihan itu emoji di sebagian WhatsApp (mis. Desktop) berubah menjadi "�".
-export const buildWhatsAppLink = ({ phone, patientName, honorific, clinicName, url, now }) => {
-  const text = buildWhatsAppMessage({ patientName, honorific, clinicName, url, now });
+export const buildWhatsAppLink = ({ clinicId, phone, patientName, honorific, clinicName, url, now }) => {
+  const text = buildWhatsAppMessage({ clinicId, patientName, honorific, clinicName, url, now });
   const number = toWhatsAppNumber(phone);
   return `https://api.whatsapp.com/send?${number ? `phone=${number}&` : ''}text=${encodeURIComponent(text)}`;
 };
