@@ -1,7 +1,7 @@
 // Review portal dan PDF pasien dari grup Telegram "review", tanpa tanggal lahir (docs/TINJAU_PORTAL.md). Hanya klinik Kaffah.
 //
 // Pemanggilan (verify_jwt = false, diperiksa sendiri):
-//  - header x-internal-secret: { action: "tick" } dari cron (kirim SOAP yang siap dicek), { telegram_update } dari telegram-webhook
+//  - header x-internal-secret: { action: "tick" } dari SOAP yang baru disimpan dan cron (kirim dan perbarui kartu), { telegram_update } dari telegram-webhook
 //    (tombol tj:, /pasien, /perbaikan, /tutup, balasan catatan, /start tinjau_...). Hanya akun owner (TELEGRAM_CHAT_ID).
 //  - halaman /tinjau di dalam Telegram: { aksi: "masuk", kode, init_data } menukar tanda masuk Telegram milik owner dengan sesi
 //    30 menit untuk satu SOAP, lalu { aksi: "portal" | "booking" | "media" | "pdf" | "acuan" | "tandai", sesi, ... }.
@@ -64,8 +64,8 @@ const kirimKartu = async (chat: string, k: Kartu, senyap = false) => {
   return !!r.ok;
 };
 const perbaruiKartu = async (k: Kartu, tombol?: Baris) => {
-  if (!k.chat_id || !k.message_id) return;
-  await tg("editMessageText", { chat_id: k.chat_id, message_id: k.message_id, text: kartuTeks(k), reply_markup: tombol ?? tombolKartu(await bot(), k) });
+  if (!k.chat_id || !k.message_id) return null;
+  return await tg("editMessageText", { chat_id: k.chat_id, message_id: k.message_id, text: kartuTeks(k), reply_markup: tombol ?? tombolKartu(await bot(), k) });
 };
 
 const kirimAntrean = async () => {
@@ -74,7 +74,15 @@ const kirimAntrean = async () => {
   const jam = (new Date().getUTCHours() + 8) % 24; // WITA
   let terkirim = 0;
   for (const k of (await rpc("tinjau_antre", { p_batas: 10 })) as Kartu[]) if (await kirimKartu(chat, k, jam >= 21 || jam < 7)) terkirim++;
-  return { terkirim };
+  // Hasil setelah terapi atau perubahan SOAP yang menyusul: kartu yang sama ditulis ulang. Gagal sementara dicoba lagi nanti;
+  // penolakan tetap (pesannya sudah dihapus, isinya sama) tidak diulang.
+  let diperbarui = 0;
+  for (const k of (await rpc("tinjau_perubahan", { p_batas: 10 })) as (Kartu & { tampil_soap: string; tampil_setelah: string | null })[]) {
+    const r = await perbaruiKartu(k);
+    if (r?.ok) diperbarui++;
+    if (r?.ok || r?.error_code === 400) await rpc("tinjau_diperbarui", { p_id: k.id, p_soap: k.tampil_soap, p_setelah: k.tampil_setelah });
+  }
+  return { terkirim, diperbarui };
 };
 
 const tanganiTombol = async (cb: Baris) => {

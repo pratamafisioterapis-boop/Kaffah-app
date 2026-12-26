@@ -30,10 +30,14 @@ await t('tanda masuk lewat 5 menit, dari masa depan, atau tanpa waktu ditolak', 
   assert.equal(await penggunaDari(tanda(isi({ auth_date: 'x' })), TOKEN, KINI), null);
 });
 await t('pesan grup: hanya siapa dan kapan', () => {
-  assert.equal(kartuTeks(kartu()), '🔎 Siap dicek\nSari Contoh\nRina Contoh · sesi ke-5 · Sab 26 Des, 10.00');
+  assert.equal(kartuTeks(kartu({ setelah: false })), '🔎 Siap dicek\nSari Contoh\nRina Contoh · sesi ke-5 · Sab 26 Des, 10.00\nHasil setelah terapi belum diisi');
   assert.match(kartuTeks(kartu({ setelah: false, tautan: false })), /Hasil setelah terapi belum diisi\nPasien belum punya tautan portal aktif$/);
-  assert.equal(kartuTeks(kartu({ status: 'perbaiki', jenis: 'soap', catatan: 'Target belum pas', ditandai: '2026-12-26 11.05' })), '✏️ Perlu diperbaiki: isi SOAP\nSari Contoh\nRina Contoh · sesi ke-5 · Sab 26 Des, 10.00\n\nCatatan: Target belum pas\n\nDicek Sab 26 Des, 11.05');
+  assert.equal(kartuTeks(kartu({ status: 'perbaiki', jenis: 'soap', catatan: 'Target belum pas', ditandai: '2026-12-26 11.05' })), '✏️ Perlu diperbaiki: isi SOAP\nSari Contoh\nRina Contoh · sesi ke-5 · Sab 26 Des, 10.00\nHasil setelah terapi diisi\n\nCatatan: Target belum pas\n\nDicek Sab 26 Des, 11.05');
   assert.match(kartuTeks(kartu({ revisi: 1, catatan: 'Target belum pas' })), /^🔁 SOAP sudah diubah, cek lagi/);
+});
+await t('kartu yang diperbarui menyebut apa yang berubah dan kapan', () => {
+  assert.match(kartuTeks(kartu({ setelah_at: '2026-12-26 10.34', soap_diubah: '2026-12-27 08.05' })), /10\.00\nHasil setelah terapi diisi 10\.34\nSOAP diubah Min 27 Des, 08\.05$/);
+  assert.match(kartuTeks(kartu({ status: 'oke', setelah_at: '2026-12-26 11.10', berubah: true, ditandai: '2026-12-26 11.05' })), /Dicek Sab 26 Des, 11\.05, sebelum perubahan di atas$/);
 });
 await t('tombol: tautan hanya membuka bot, dan muat di batas Telegram', () => {
   assert.equal(tautan({ username: 'contoh_bot', app: true }, 'p', KODE), `https://t.me/contoh_bot?startapp=p_${KODE}`);

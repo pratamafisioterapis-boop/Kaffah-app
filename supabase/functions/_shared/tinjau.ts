@@ -5,6 +5,7 @@ export type Kartu = {
   id: string; kode: string; status: "menunggu" | "oke" | "perbaiki"; jenis: "soap" | "tampilan" | null; catatan: string | null; revisi: number;
   chat_id: string | null; message_id: number | null; nama: string; terapis: string | null; tanggal: string; jam: string; sesi_ke: number;
   setelah: boolean; tautan: boolean; ditandai: string | null;
+  setelah_at?: string | null; soap_diubah?: string | null; berubah?: boolean; // waktu "YYYY-MM-DD HH.MM"; berubah = isinya berubah sesudah ditandai
 };
 export type Bot = { username: string; app: boolean };
 
@@ -25,14 +26,17 @@ export const kartuTeks = (k: Kartu) => {
     : k.status === "perbaiki" ? `✏️ Perlu diperbaiki: ${JENIS[k.jenis ?? "soap"]}`
     : k.revisi > 0 ? "🔁 SOAP sudah diubah, cek lagi" : "🔎 Siap dicek";
   const [hari, jam] = (k.ditandai ?? "").split(" ");
+  // Kartu yang sama diperbarui bila isinya menyusul atau berubah, jadi waktunya disebut.
+  const pukul = (x: string) => { const [h, j] = x.split(" "); return h === k.tanggal ? j : `${tanggal(h)}, ${j}`; };
   return [
     kepala,
     k.nama,
     [k.terapis, `sesi ke-${k.sesi_ke}`, `${tanggal(k.tanggal)}, ${k.jam}`].filter(Boolean).join(" · "),
-    ...(k.setelah ? [] : ["Hasil setelah terapi belum diisi"]),
+    k.setelah ? `Hasil setelah terapi diisi${k.setelah_at ? ` ${pukul(k.setelah_at)}` : ""}` : "Hasil setelah terapi belum diisi",
+    ...(k.soap_diubah ? [`SOAP diubah ${pukul(k.soap_diubah)}`] : []),
     ...(k.tautan ? [] : ["Pasien belum punya tautan portal aktif"]),
     ...(k.catatan ? ["", `Catatan: ${k.catatan}`] : []),
-    ...(jam ? ["", `Dicek ${tanggal(hari)}, ${jam}`] : []),
+    ...(jam ? ["", `Dicek ${tanggal(hari)}, ${jam}${k.berubah ? ", sebelum perubahan di atas" : ""}`] : []),
   ].join("\n");
 };
 
