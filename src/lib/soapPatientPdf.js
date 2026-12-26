@@ -6,7 +6,7 @@ import { BUSINESS } from '@/lib/businessInfo';
 import { mergeLists } from '@/lib/educationMerge';
 import { findGlossaryEntry } from '@/lib/soapGlossary';
 import { pilahSaran, susunLaporan } from '@/lib/laporanTerapi/isi';
-import { SKALA } from '@/lib/ukuranUtama';
+import { pisahSkala, pisahWajah, SKALA } from '@/lib/ukuranUtama';
 import { LAMBANG, TULISAN } from '@/lib/laporanTerapi/logo';
 
 // PDF "Laporan Terapi" untuk pasien klinik Kaffah: sampul, kondisi dan hasil pemeriksaan, latihan di rumah, lalu setelah pulang.
@@ -678,7 +678,8 @@ export const generateSoapPatientPDF = (data) => {
     }
   } else {
     // Objective yang diketik bebas: tampilkan apa adanya.
-    const blok = parseClinicalText(record.objective).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
+    const teks = pisahSkala(isi.utama.some((x) => x.u.jenis === 'wajah') ? pisahWajah(record.objective).sisa : record.objective).sisa; // ukuran utama sudah tampil di atas
+    const blok = parseClinicalText(teks).filter((b) => !/^Update Kondisi/i.test(b.label || ''));
     if (blok.length) { L.h2('Hasil pemeriksaan'); renderBlocks(L, blok); }
   }
 
