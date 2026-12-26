@@ -59,7 +59,7 @@ const PageSEO = ({ title, description, path = '/', schema = [] }) => {
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:site_name" content={BUSINESS.name} />
-      <meta property="og:image" content={`${BUSINESS.url}/logo512.png`} />
+      <meta property="og:image" content={`${BUSINESS.url}/kaffah-app-512.png`} />
       <meta property="og:locale" content="id_ID" />
       <meta name="twitter:card" content="summary" />
       <meta name="twitter:title" content={title} />
