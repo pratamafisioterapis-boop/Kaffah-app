@@ -88,7 +88,7 @@ export const bedaJadwal = (lama, baru, { oleh, jam }) => {
       return;
     }
     if (s.slot && d.slot && s.slot.start !== d.slot.start && !sendiri(s)) kabar.push({ id: `pindah:${s.id}:${pukul}`, nada: 'oranye', ikon: 'pindah', judul: `${s.name} pindah ke ${pukul}`, isi: `Sebelumnya ${jam(d.slot.start)}`, sesi: s.id });
-    if (s.hasTtv && !d.hasTtv && s.vitals?.recorded_by !== oleh) kabar.push({ id: `ttv:${s.id}`, nada: 'biru', ikon: 'tensi', judul: 'Tensi sudah diisi admin', isi: [s.name, s.vitals?.systolic && s.vitals?.diastolic && `${s.vitals.systolic}/${s.vitals.diastolic}`].filter(Boolean).join(', '), sesi: s.id });
+    if (s.hasTtv && !d.hasTtv && !(oleh && s.vitals?.recorded_by === oleh)) kabar.push({ id: `ttv:${s.id}`, nada: 'biru', ikon: 'tensi', judul: 'Tensi sudah diisi admin', isi: [s.name, s.vitals?.systolic && s.vitals?.diastolic && `${s.vitals.systolic}/${s.vitals.diastolic}`].filter(Boolean).join(', '), sesi: s.id });
   });
   if (booking.length > 2) kabar.push({ id: `booking:${booking.map((b) => b.sesi).join()}`, nada: 'biru', ikon: 'booking', judul: `${booking.length} booking baru hari ini`, isi: booking.map((b) => b.pukul).filter(Boolean).join(', '), sesi: booking[0].sesi });
   else kabar.push(...booking);
