@@ -20,7 +20,7 @@ const Panduan = ({ teks, acuan }) => {
     <section className="k panduan">
       <button type="button" className="jd" aria-expanded={buka} onClick={() => setBuka((b) => !b)}><b>Panduan di rumah</b><ChevronDown size={20} style={{ transform: buka ? 'rotate(180deg)' : undefined }} /></button>
       {buka && [['lakukan', 'ok'], ['hindari', 'awas'], ['kabari', 'kabar']].filter(([b]) => g[b].length).map(([b, c]) => <div key={b} className={`pd ${c}`}><h3>{JUDUL[b]}</h3><ul>{g[b].map((t) => <li key={t}>{t}</li>)}</ul></div>)}
-      {buka && g.darurat && <div className="pd kabar"><h3>{JUDUL.darurat}</h3><p className="ket">{g.darurat}</p></div>}
+      {buka && g.darurat && <div className="pd kabar"><h3>{JUDUL.darurat}</h3><p>{g.darurat}</p></div>}
       {buka && g.lain.length > 0 && <p className="ket tks">{g.lain.join('\n')}</p>}
     </section>
   );
