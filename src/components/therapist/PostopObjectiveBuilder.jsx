@@ -72,6 +72,12 @@ const PostopObjectiveBuilder = ({ episode, region, surgeryDate, recapId, disable
     } else onDefs?.(defs); // titik di kartu lain bisa tersimpan walau daftar ini tidak diisi
   }, [defs, history, defMap, pack, available, sesiIni]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fase kasusnya selesai dimuat belakangan: pengukuran yang diminta fase itu ditambahkan.
+  const kunciWajib = wajib.join();
+  useEffect(() => {
+    if (seeded.current) setOrder((prev) => [...prev, ...wajib.filter((c) => defMap[c] && !prev.includes(c))]);
+  }, [kunciWajib]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Teks lama hasil salinan SOAP sebelumnya dibuang: blok pengukuran selalu dari isian sesi ini.
   useEffect(() => {
     onChange?.({ lines: [], values: {}, defs, reset: true });

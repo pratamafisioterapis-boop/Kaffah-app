@@ -16,6 +16,9 @@ export const PEMERIKSAAN = {
   squat: { nama: 'Mini squat satu kaki 30°, 5 kali', pilihan: ['Terkontrol', 'Lutut jatuh ke dalam', 'Belum mampu'], lulus: ['Terkontrol'], singkat: 'mini squat satu kaki' },
   robekan: { nama: 'Robekan kompleks, radial, root, atau horizontal', pilihan: ['Bukan', 'Ya, dokter mengizinkan', 'Ya, belum ada izin'], lulus: ['Bukan', 'Ya, dokter mengizinkan'], singkat: 'jenis robekan meniskus',
     kalimat: { Bukan: 'robekan meniskus tidak kompleks', 'Ya, dokter mengizinkan': 'robekan meniskus kompleks dengan izin dokter', 'Ya, belum ada izin': 'robekan meniskus kompleks belum diizinkan dokter' } },
+  goyah: { nama: 'Lutut mengunci atau goyah', pilihan: ['Tidak ada', 'Ada'], lulus: ['Tidak ada'] },
+  squat60: { nama: 'Squat satu kaki 60°, 10 kali', pilihan: ['Terkontrol', 'Lutut jatuh ke dalam', 'Belum mampu'], lulus: ['Terkontrol'], singkat: 'squat satu kaki 60°' },
+  lompat: { nama: 'Lompat kecil satu kaki, 10 kali', pilihan: ['Tanpa nyeri', 'Nyeri', 'Belum mampu'], lulus: ['Tanpa nyeri'], singkat: 'lompat kecil satu kaki' },
   satuKaki: { nama: 'Berdiri satu kaki 10 detik', pilihan: ['Panggul rata dan badan tegak', 'Panggul turun', 'Badan miring', 'Belum mampu'], lulus: ['Panggul rata dan badan tegak'] },
   abduktor: { nama: 'Kekuatan abduktor (MMT)', pilihan: ['0', '1', '2', '3', '4', '5'], lulus: ['4', '5'], ket: 'Minimal 4.' },
   kursi: { nama: 'Bangun dari kursi 5 kali', pilihan: ['Tanpa bantuan tangan', 'Dibantu tangan', 'Belum mampu'], lulus: ['Tanpa bantuan tangan'] },
@@ -23,12 +26,16 @@ export const PEMERIKSAAN = {
 };
 // rom_ext bertanda (romEkstensi.js): 0 lurus, positif kurang lurus, minus hiperekstensi; dua yang bukan kurang lurus dianggap penuh.
 // SYARAT[operasi][fase sekarang] = syarat naik ke fase berikutnya. ukur: angka sisi operasi dari Pengukuran, jadi tidak ditanyakan dua kali
-// (selisih: paling banyak sekian derajat di bawah sisi sehat). minggu: paling cepat, null = tanpa batas.
+// (selisih: paling banyak sekian derajat di bawah sisi sehat; persen: paling sedikit sekian persen sisi sehat). minggu: paling cepat, null = tanpa batas.
 // tunda: baru diperiksa sejak minggu itu, karena membebani jahitan atau belum menentukan.
 const SYARAT = {
   acl_meniscus_repair: {
     1: { minggu: 6, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 115 } }, cek: ['efusi', 'lag', 'jalan'] },
     2: { minggu: 12, ukur: { rom_ext: { maks: 0 }, rom_flex: { selisih: 10 } }, cek: ['efusi', 'jalan', 'squat', 'robekan'], tunda: ['squat', 'robekan'] },
+    3: {
+      minggu: 22, ukur: { rom_ext: { maks: 0 }, rom_flex: { persen: 95 }, nprs: { maks: 1 }, quad_strength: { persen: 80 } },
+      cek: ['efusi', 'goyah', 'squat60', 'lompat', 'robekan'], tunda: ['squat60', 'lompat', 'robekan'],
+    },
   },
   tka: {
     1: { minggu: null, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 110 } }, cek: ['lag', 'jalan', 'bengkak'] },
@@ -39,12 +46,18 @@ const SYARAT = {
     2: { minggu: null, ukur: {}, cek: ['nyeriJalan', 'alat', 'satuKaki', 'abduktor', 'kursi', 'tangga'] },
   },
 };
-const NAMA_UKUR = { rom_ext: 'Ekstensi', rom_flex: 'Fleksi' };
+// nama di kartu, sebutannya di Pengukuran, dan cara menulis angkanya.
+const UKUR = {
+  rom_ext: { nama: 'Ekstensi', isian: 'ROM ekstensi' },
+  rom_flex: { nama: 'Fleksi', isian: 'ROM fleksi' },
+  nprs: { nama: 'Nyeri', isian: 'Nyeri' },
+  quad_strength: { nama: 'Kekuatan quadriceps', isian: 'Kekuatan quadriceps' },
+};
 
 /** Syarat naik dari fase `dari` ke fase berikutnya untuk satu kode operasi, atau null bila belum disetujui pemilik. */
 export const syaratFase = (kode, dari = 1) => SYARAT[kode]?.[dari] || null;
-/** Pengukuran yang dipakai syarat di fase mana pun. */
-export const kodeUkurFase = (kode) => [...new Set(Object.values(SYARAT[kode] || {}).flatMap((s) => Object.keys(s.ukur)))];
+/** Pengukuran yang dipakai syarat naik dari fase `dari`. */
+export const kodeUkurFase = (kode, dari = 1) => Object.keys(syaratFase(kode, dari)?.ukur || {});
 
 // ── Objective ──
 const JUDUL = 'Syarat fase:';
@@ -84,13 +97,16 @@ export const nilaiSyarat = (kode, { dari = 1, objective = '', nilai = {}, minggu
   const bukti = bacaBukti(objective);
   return [
     ...Object.entries(s.ukur).map(([k, b]) => {
-      const n = angka(nilai[k]?.operated), sehat = angka(nilai[k]?.contralateral), banding = b.selisih != null;
-      const ada = Number.isFinite(n) && (!banding || Number.isFinite(sehat));
-      const lulus = ada && (banding ? sehat - n <= b.selisih : b.min != null ? n >= b.min : n <= b.maks);
-      const isi = !ada ? '' : k === 'rom_ext' ? kataEkstensi(n, '°') : banding ? `${derajat(n)} (sisi sehat ${derajat(sehat)})` : derajat(n);
-      const ket = [k === 'rom_ext' ? 'Harus lurus.' : banding ? `Selisih paling banyak ${derajat(b.selisih)} dari sisi sehat.` : `Minimal ${derajat(b.min)}.`,
-        !ada && `Isi ROM ${NAMA_UKUR[k].toLowerCase()}${banding ? ' kedua sisi' : ''} di Pengukuran.`].filter(Boolean).join(' ');
-      return { kunci: k, nama: NAMA_UKUR[k], jenis: 'ukur', status: !ada ? 'kosong' : lulus ? 'terpenuhi' : 'belum', isi, ket };
+      const n = angka(nilai[k]?.[k === 'nprs' ? 'single' : 'operated']), sehat = angka(nilai[k]?.contralateral), banding = b.selisih != null || b.persen != null;
+      const ada = Number.isFinite(n) && (!banding || sehat > 0);
+      const persen = (n / sehat) * 100;
+      const lulus = ada && (b.persen != null ? persen >= b.persen : banding ? sehat - n <= b.selisih : b.min != null ? n >= b.min : n <= b.maks);
+      const isi = !ada ? '' : k === 'rom_ext' ? kataEkstensi(n, '°') : k === 'nprs' ? `${n}/10`
+        : k === 'quad_strength' ? `${lulus ? Math.round(persen) : Math.floor(persen)}% sisi sehat` : banding ? `${derajat(n)} (sisi sehat ${derajat(sehat)})` : derajat(n);
+      const batas = k === 'rom_ext' ? 'Harus lurus.' : k === 'nprs' ? `Paling tinggi ${b.maks}/10.` : b.persen != null ? `Minimal ${b.persen}% sisi sehat.`
+        : banding ? `Selisih paling banyak ${derajat(b.selisih)} dari sisi sehat.` : `Minimal ${derajat(b.min)}.`;
+      const ket = [batas, !ada && `Isi ${UKUR[k].isian}${banding ? ' kedua sisi' : ''} di Pengukuran.`].filter(Boolean).join(' ');
+      return { kunci: k, nama: UKUR[k].nama, jenis: 'ukur', status: !ada ? 'kosong' : lulus ? 'terpenuhi' : 'belum', isi, ket };
     }),
     ...s.cek.map((k) => ({
       kunci: k, nama: PEMERIKSAAN[k].nama, jenis: 'cek', isi: bukti[k] || '', ket: PEMERIKSAAN[k].ket || '',
