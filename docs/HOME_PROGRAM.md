@@ -20,7 +20,7 @@ Tombol **Latihan** di beranda terapis. Terapis memilih berlakunya:
 
 | Pilihan | Tersimpan di | Portal | SOAP | PDF |
 | --- | --- | --- | --- | --- |
-| Klinik saja (bawaan) | `clinic_exercise_doses`, hanya hari itu | tetap | tetap | tetap |
+| Klinik saja (bawaan) | `clinic_exercise_doses`, sampai diubah lagi atau dosis rumah diatur lebih baru | tetap | tetap | tetap |
 | Klinik dan rumah, SOAP hari ini belum berinvoice | `plan_data` dan teks Plan SOAP itu | ikut | ikut | ikut |
 | Klinik dan rumah, SOAP hari ini belum ada, sudah berinvoice, atau milik terapis lain | home program baru | ikut | tetap | tetap |
 

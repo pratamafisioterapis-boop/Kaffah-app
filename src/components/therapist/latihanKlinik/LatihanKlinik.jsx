@@ -119,8 +119,6 @@ const LatihanKlinik = ({ patient, onClose }) => {
   };
 
   const tertutup = !!(e || skala || hasil || tambah || buang), mode = modeHapus && daftar.length > 0;
-  // Database yang belum punya fungsi tambah dan hapus tidak mengirim hanya_klinik: tombolnya belum ditampilkan.
-  const bisaAtur = daftar.some((x) => x.hanya_klinik !== undefined);
   return createPortal(
     <div className="air lk" role="dialog" aria-modal="true" aria-label={`Latihan sesi ${patient.name}`}>
       <main className="hal" inert={tertutup ? '' : undefined}>
@@ -128,9 +126,9 @@ const LatihanKlinik = ({ patient, onClose }) => {
           <h1 className="judul">Latihan di klinik<span>{patient.name}</span></h1>
           {!program && !gagal && [0, 1, 2].map((i) => <span key={i} className="rangka" style={{ height: 96 }} />)}
           {gagal && !program && <section className="k"><p>Latihan belum bisa dimuat. Periksa internet.</p><button type="button" className="tombol" onClick={muat}>Coba lagi</button></section>}
-          {program && !daftar.length && <section className="k"><p>Belum ada latihan. Tambahkan di Plan SOAP atau Home Program.</p></section>}
+          {program && !daftar.length && <section className="k"><p>Belum ada latihan.</p><button type="button" className="tombol" onClick={() => setTambah(true)}><Plus size={20} />Tambah latihan</button></section>}
           {daftar.length > 0 && <section className="k lat-r"><Cincin selesai={selesai} total={daftar.length} /><b>{selesai === daftar.length ? 'Latihan sesi ini selesai' : `${daftar.length - selesai} latihan lagi di sesi ini`}</b></section>}
-          {bisaAtur && <div className="lk-aksi">{mode ? <button type="button" className="tombol" onClick={() => setModeHapus(false)}>Selesai menghapus</button> : <>
+          {daftar.length > 0 && <div className="lk-aksi">{mode ? <button type="button" className="tombol" onClick={() => setModeHapus(false)}>Selesai menghapus</button> : <>
             <button type="button" className="tipis" onClick={() => setTambah(true)}><Plus size={19} strokeWidth={2.4} />Tambah latihan</button><button type="button" className="tipis" onClick={() => setModeHapus(true)}><Minus size={19} strokeWidth={2.4} />Hapus</button></>}</div>}
           {daftar.map((x) => <BarisLatihan key={x.exercise_id} e={x.percobaan || x.hanya_klinik ? { ...x, freq: null } : x} media={media} buka={(y) => setLembar(y.exercise_id)} onCentang={(_, dari) => (x.done_today ? batalkan(x) : tanyaNyeri(x, dari))}
             aksi={mode && <button type="button" className="lk-buang" disabled={kirim} aria-label={`Hapus ${x.title}`} onClick={() => mintaHapus(x)}><Trash2 size={20} /></button>}
@@ -140,7 +138,7 @@ const LatihanKlinik = ({ patient, onClose }) => {
       </main>
       {e && <LembarLatihan e={e} media={media} diam={!!(timer || skala || hasil || ubah || buang)} onTutup={() => { if (!timer && !ubah && !skala && !hasil && !buang) setLembar(null); }} onTimer={() => setTimer(true)} onSelesai={(x) => tanyaNyeri(x, null)} onBatalkan={batalkan}>
         <section className="k lk-dos"><span><b>{e.dose || 'Belum ada dosis'}</b>{istirahat(e) && <i>{istirahat(e)} antarset</i>}<i>{e.hanya_klinik ? 'Hanya di klinik hari ini' : e.beda ? `Dosis klinik. Di rumah ${[e.rumah.dose || 'tanpa dosis', freqLabel(e.freq)].filter(Boolean).join(' · ')}` : ['Sama dengan dosis di rumah', freqLabel(e.freq)].filter(Boolean).join(', ')}</i></span>
-          <button type="button" onClick={() => setUbah(true)}><SlidersHorizontal size={17} />Dosis dan beban</button>{bisaAtur && <button type="button" className="lk-buang" disabled={kirim} aria-label="Hapus latihan" onClick={() => mintaHapus(e)}><Trash2 size={19} /></button>}</section>
+          <button type="button" onClick={() => setUbah(true)}><SlidersHorizontal size={17} />Dosis dan beban</button><button type="button" className="lk-buang" disabled={kirim} aria-label="Hapus latihan" onClick={() => mintaHapus(e)}><Trash2 size={19} /></button></section>
         {e.last_clinic && <Terakhir x={e.last_clinic} />}
       </LembarLatihan>}
       {e && timer && (pakaiTimer(e)
