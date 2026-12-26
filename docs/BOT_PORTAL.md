@@ -5,7 +5,7 @@ Pertanyaan pasien atau keluarganya di chat portal (`/p/<token>`) disiapkan jawab
 ## Alur
 
 1. Pasien mengirim pesan. Pemicu `trg_portal_bot` memasukkannya ke antrean; pesan beruntun digabung (menunggu 25 detik sesudah pesan terakhir).
-2. **Saringan tanpa AI** (`saring`): tanda genting, keluhan bertambah atau baru, obat, diagnosis, pemeriksaan, operasi, kesembuhan, pijat, kehamilan langsung ke terapis; ubah jadwal dan biaya ke admin.
+2. **Saringan tanpa AI** (`saring`): tanda genting, keluhan bertambah atau baru, obat, diagnosis, pemeriksaan, operasi, kesembuhan, pijat, kehamilan langsung ke terapis; ubah jadwal dan biaya ke admin. Pasien pascaoperasi yang menanyakan menapak, menekuk, alat bantu, atau kompres juga ke terapis.
 3. Sisanya dibaca Haiku bersama data yang memang tampil di portal pasien itu (`tinjau_sebagai_pasien`: catatan sesi, target, latihan rumah, edukasi, jadwal) dan pengetahuan umum di bawah. Hasilnya: jawab, tanya balik, teruskan, atau diam (ucapan terima kasih).
 4. Jawabannya diperiksa dua kali: oleh kode (angka harus ada di data, tanpa kata yang menakuti, tanpa "Anda", tanpa hubungan keluarga, tanpa obat, harga, tautan, janji sembuh) dan oleh pemeriksaan AI kedua. Tidak lolos setelah sekali perbaikan, atau AI gagal: diteruskan ke terapis.
 5. Kartunya masuk ke grup aktivitas portal (`/grup_portalpasien`), membalas kabar pesan yang sama, jadi pertanyaannya tidak diulang.

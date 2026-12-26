@@ -207,6 +207,8 @@ export const putuskan = async (b: Bahan, tanya: Tanya): Promise<Putusan> => {
   if (!teks || b.pesan.every(penutup)) return { keputusan: "diam", golongan: null, alasan: "ucapan penutup", jawaban: null, sumber: [] };
   if (b.genting_terbuka) return teruskan("terapis", "keluhan sebelumnya belum dijawab terapis");
   if (b.kebanyakan) return teruskan("terapis", "pesannya sudah banyak hari ini");
+  // Sesudah operasi, izin menapak, menekuk, atau melepas alat berubah dari minggu ke minggu: terapis yang menjawab, bukan catatan.
+  if (b.data?.postop && /napak|tapak|\bjalan|berjalan|tongkat|walker|kruk|penyangga|brace|bidai|gips|tekuk|beban|setir|nyetir|motor|mobil|lepas|kompres/.test(ratakan(teks))) return teruskan("terapis", "batasan setelah operasi");
   if (teks.length > 3000) return teruskan("terapis", "pesannya panjang");
   const fakta = susunFakta(b.data), bahan = bahanAi({ ...b, fakta });
   let catatan = "";
