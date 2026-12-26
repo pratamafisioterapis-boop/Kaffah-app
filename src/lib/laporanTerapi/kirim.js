@@ -1,6 +1,7 @@
 // Mengirim PDF Laporan Terapi ke WhatsApp pasien (klinik Kaffah). Jalurnya dipilih server (laporan_pdf_kirim):
 // PDF langsung dalam 24 jam, template Meta di luar itu, atau manual lewat tautan bila template belum aktif.
 import { supabase } from '@/lib/customSupabaseClient';
+import { kunciOke } from './statusKirim';
 
 /** Mengunggah PDF dengan nama acak -> { fileUrl, shareUrl }. Alamat blob hanya hidup di perangkat pembuatnya; jangan dikirim ke pasien. */
 export const unggahLaporan = async (blob) => {
@@ -28,6 +29,13 @@ export const bacaStatusLaporan = async (recapIds) => {
   const { data, error } = await supabase.rpc('laporan_pdf_status', { p_recap_ids: recapIds });
   if (error) throw error;
   return Object.fromEntries((data || []).map((d) => [d.recap_id, d]));
+};
+
+/** Untuk tombol PDF di halaman SOAP: { [record_id]: alasan terkunci | null }. */
+export const bacaKunciPdf = async (recordIds) => {
+  const { data, error } = await supabase.rpc('laporan_pdf_kunci', { p_record_ids: recordIds });
+  if (error) throw error;
+  return Object.fromEntries((data || []).map((d) => [d.record_id, kunciOke({ baris: d })]));
 };
 
 const panggil = async ({ recordId, fileUrl, fileName }, manual) => {

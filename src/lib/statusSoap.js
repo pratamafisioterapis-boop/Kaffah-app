@@ -19,5 +19,5 @@ export const statusBagian = ({ terisi, kurang = [], temuan = [] }) => {
   return { kode: 'lengkap', pesan: '', tanpaIsi: false };
 };
 
-/** Isi bagian dalam satu baris, untuk judul bagian yang mengecil. */
-export const cuplikan = (teks) => String(teks || '').replace(/\*\*/g, '').split('\n').map((b) => b.replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean).join(' · ').slice(0, 160);
+/** Isi bagian dalam satu baris, untuk judul bagian yang mengecil. Baris yang hanya judul ("Palpasi :") dilewati. */
+export const cuplikan = (teks) => String(teks || '').replace(/\*\*/g, '').split('\n').map((b) => b.replace(/^\s*[-•]\s*/, '').trim()).filter((b) => b && !/:$/.test(b)).join(' · ').slice(0, 160);

@@ -27,6 +27,7 @@ t('yang hanya perlu alasan tidak menahan status', () => assert.equal(statusBagia
 t('lengkap bila semua pengecekan lolos', () => ['subjective', 'objective', 'assessment', 'plan'].forEach((k) => assert.equal(status({ subjective: S, objective: O, assessment: 'Nyeri lutut', plan: 'TENS 15 menit' }, k).kode, 'lengkap', k)));
 t('cuplikan satu baris tanpa tanda tebal dan butir', () => {
   assert.equal(cuplikan('**Lokasi nyeri:** lutut kanan\n\n- Fleksi : 110 derajat'), 'Lokasi nyeri: lutut kanan · Fleksi : 110 derajat');
+  assert.equal(cuplikan('Palpasi :\n- Nyeri tekan lutut'), 'Nyeri tekan lutut');
   assert.equal(cuplikan(null), '');
 });
 console.log(`${n} uji lolos`);

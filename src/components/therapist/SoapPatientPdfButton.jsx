@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { FileDown, Loader2, Download, Send } from 'lucide-react';
+import { FileDown, Loader2, Download, Lock, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
 import { buatPdfPasien } from '@/lib/laporanTerapi/buatPdf';
 import { sumberStaf } from '@/lib/laporanTerapi/sumberStaf';
-import { catatManual, unduhLaporan, unggahLaporan } from '@/lib/laporanTerapi/kirim';
+import { bacaKunciPdf, catatManual, unduhLaporan, unggahLaporan } from '@/lib/laporanTerapi/kirim';
+import { useKunciPdf } from '@/hooks/useKunciPdf';
 import { BUSINESS } from '@/lib/businessInfo';
 import { format } from 'date-fns';
 import { id as idLocale } from 'date-fns/locale';
@@ -21,16 +22,31 @@ const toWaNumber = (phone) => {
 /**
  * Tombol "PDF Pasien" khusus klinik Kaffah: menyusun laporan terapi dari SOAP yang sudah dibuat,
  * menampilkan pratinjau, lalu mengunduh atau membagikannya ke pasien lewat WhatsApp.
+ * Terkunci sampai owner menekan Oke di grup Telegram (docs/LAPORAN_TERAPI.md).
  * record: baris medical_records (butuh id, patient_id, daily_recap_id, created_by, ...).
+ * petaKunci: hasil useKunciPdf untuk daftar berisi banyak SOAP; tanpa itu tombol membacanya sendiri.
  */
-const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', size = 'sm', className = '', variant = 'outline' }) => {
+const SoapPatientPdfButton = ({ record, patient = null, petaKunci = null, label = 'PDF Pasien', size = 'sm', className = '', variant = 'outline' }) => {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [pdf, setPdf] = useState(null); // { recordId, blob, fileName, url, phone, patientName, visitLabel }
 
+  const sendiri = useKunciPdf(petaKunci ? [] : [record.id]);
+  const kunci = (petaKunci || sendiri)[record.id]; // undefined = belum termuat
+
+  // Dicek lagi saat ditekan: SOAP bisa saja baru diubah sejak layar terakhir dibaca.
+  const masihTerkunci = async () => {
+    const alasan = (await bacaKunciPdf([record.id]))[record.id];
+    if (alasan === null) return false;
+    setPdf(null);
+    toast({ title: 'PDF terkunci', description: alasan || 'Status review belum terbaca. Coba lagi.' });
+    return true;
+  };
+
   const build = async () => {
     setBusy(true);
     try {
+      if (await masihTerkunci()) return;
       // Selalu pakai SOAP yang sudah tersimpan; bila baris yang diberikan belum lengkap, muat ulang dari database.
       let rec = record;
       if (rec.subjective === undefined && rec.id) {
@@ -79,6 +95,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
     }
     const tab = window.open('', '_blank');
     try {
+      if (await masihTerkunci()) { tab?.close(); return; }
       const { fileUrl, shareUrl } = await unggahLaporan(pdf.blob);
       const text = `${message}\n\nUnduh laporan terapi:\n${shareUrl}`;
       const waUrl = `https://wa.me/${pdf.phone}?text=${encodeURIComponent(text)}`;
@@ -96,9 +113,9 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
 
   return (
     <>
-      <Button type="button" variant={variant} size={size} className={className} onClick={(e) => { e.stopPropagation(); build(); }} disabled={busy}>
-        {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <FileDown className="mr-1 h-3 w-3" />}
-        {label}
+      <Button type="button" variant={variant} size={size} className={className} onClick={(e) => { e.stopPropagation(); build(); }} disabled={busy || kunci !== null} title={kunci || undefined}>
+        {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : kunci ? <Lock className="mr-1 h-3 w-3" /> : <FileDown className="mr-1 h-3 w-3" />}
+        {!kunci ? label : kunci.startsWith('Perlu diperbaiki') ? 'Perlu diperbaiki' : 'Menunggu Oke'}
       </Button>
       <PdfPreviewModal
         open={!!pdf}
