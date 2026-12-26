@@ -71,6 +71,7 @@ const HELP = [
   "Grup pesan pasien ke terapis (titipan, keluhan pasca terapi, pertanyaan klinis, balasan terapis): ketik /grup_pesanterapis di grupnya.",
   "Grup persetujuan balasan ulasan Google (Setujui/Buat ulang/Lewati): ketik /grup_ulasan di grupnya.",
   "Grup aktivitas pasien di portal (buka portal, latihan, pasang aplikasi, pesan, keluhan): ketik /grup_portalpasien di grupnya.",
+  "Bot penjawab pesan portal (jawabannya masuk ke grup aktivitas portal, menunggu tombol Kirim): /botportal tombol, /botportal otomatis, atau /botportal mati.",
   "Grup review portal dan PDF pasien: ketik /grup_reviewportal di grupnya, lalu /pasien nama, /perbaikan, atau /tutup.",
   "",
   "Posting IG & Threads: draf dikirim tiap pagi dengan tombol Setujui/Lewati; yang disetujui tayang di jam ramai.",
@@ -238,6 +239,24 @@ async function forwardTinjau(update: unknown): Promise<boolean> {
     return !!out?.handled;
   } catch (e) {
     console.error("portal-tinjau gagal:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
+// Bot penjawab pesan portal pasien (portal-bot): tombol pb:, balasan kalimat pengganti, dan /botportal. portal-bot memeriksa
+// sendiri pengirim dan grupnya. Mengembalikan true bila ditangani.
+async function forwardPortalBot(update: unknown): Promise<boolean> {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/portal-bot`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-internal-secret": SECRET! },
+      body: JSON.stringify({ telegram_update: update }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const out = await r.json().catch(() => ({}));
+    return !!out?.handled;
+  } catch (e) {
+    console.error("portal-bot gagal:", (e as Error)?.message || e);
     return false;
   }
 }
@@ -482,6 +501,12 @@ async function handleCallback(cb: any) {
     }
     return;
   }
+  if (String(cb.data ?? "").startsWith("pb:")) {
+    if (!(await forwardPortalBot({ callback_query: cb }))) {
+      await tg("answerCallbackQuery", { callback_query_id: cb.id, text: "Gagal memproses. Coba lagi." });
+    }
+    return;
+  }
   if (String(cb.data ?? "").startsWith("iz:")) {
     await handleIzinCallback(cb);
     return;
@@ -597,6 +622,11 @@ async function handleUpdate(update: any) {
       String(msg.reply_to_message?.text ?? "").startsWith("Balas pesan ini: apa yang perlu diperbaiki"))) ||
     (inPrivate && /^\/start(?:@\w+)?\s+tinjau_/.test(msg.text.trim())))) {
     if (await forwardTinjau({ message: msg })) return;
+  }
+  // Bot portal pasien: kalimat pengganti yang diminta tombol Ubah, dan /botportal.
+  if (String(msg.from?.id) === CHAT_ID && (inGroup || inPrivate) && (/^\/botportal(?:@\w+)?(?:\s|$)/i.test(msg.text.trim()) ||
+      String(msg.reply_to_message?.text ?? "").startsWith("Balas pesan ini dengan kalimat untuk"))) {
+    if (await forwardPortalBot({ message: msg })) return;
   }
   // Pemisahan grup notifikasi: owner mengetik /grup_<nama> di grup tujuan.
   const ROUTE_CMDS: Record<string, { route: string; label: string }> = {

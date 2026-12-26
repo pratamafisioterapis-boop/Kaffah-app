@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2, Send, ArrowLeft, MessageCircle, ClipboardList, Check } from 'lucide-react';
+import { Loader2, Send, ArrowLeft, MessageCircle, ClipboardList, Check, Bot } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
@@ -42,7 +42,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
 
   const load = useCallback(async () => {
     let mq = supabase.from('patient_portal_messages')
-      .select('id, patient_id, sender, body, created_at, read_at').order('created_at', { ascending: false }).limit(1000);
+      .select('*').order('created_at', { ascending: false }).limit(1000);
     let fq = supabase.from('patient_portal_feedback')
       .select('id, patient_id, vas, ukuran, tags, message, status, created_at').order('created_at', { ascending: false }).limit(300);
     if (clinicId) { mq = mq.eq('clinic_id', clinicId); fq = fq.eq('clinic_id', clinicId); }
@@ -166,7 +166,7 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
                         <b className="flex-1 min-w-0 truncate text-slate-900">{nameOf(patients[t.patient_id])}</b>
                         {t.unread > 0 && <span className="rounded-full bg-red-500 px-2 text-xs text-white">{t.unread}</span>}
                       </div>
-                      <p className="truncate text-sm text-slate-500">{t.last.sender === 'therapist' ? 'Anda: ' : ''}{t.last.body}</p>
+                      <p className="truncate text-sm text-slate-500">{t.last.otomatis ? 'Bot: ' : t.last.sender === 'therapist' ? 'Anda: ' : ''}{t.last.body}</p>
                       <p className="text-xs text-slate-400">{fmtTime(t.last.created_at)}</p>
                     </button>
                   </li>
@@ -185,7 +185,8 @@ const PatientPortalInboxContent = ({ therapistId = null }) => {
                 <div ref={boxRef} className="flex-1 space-y-2 overflow-y-auto p-4 max-h-[440px]">
                   {thread.map((m) => (
                     <div key={m.id} className={cn('max-w-[80%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap break-words',
-                      m.sender === 'therapist' ? 'ml-auto bg-app-accent text-white' : 'bg-slate-100 text-slate-900')}>
+                      m.otomatis ? 'ml-auto border border-app-border bg-app-soft text-slate-900' : m.sender === 'therapist' ? 'ml-auto bg-app-accent text-white' : 'bg-slate-100 text-slate-900')}>
+                      {m.otomatis && <span className="mb-0.5 flex items-center gap-1 text-xs font-semibold text-app-accent"><Bot className="h-3.5 w-3.5" /> Asisten Kaffah</span>}
                       {m.body}
                       <span className="block text-[10px] opacity-70 mt-1">{fmtTime(m.created_at)}</span>
                     </div>
