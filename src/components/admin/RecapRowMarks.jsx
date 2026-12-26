@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Clock, Link2, FileText, HeartPulse } from 'lucide-react';
+import { AlertCircle, Check, Clock, Link2, FileText, HeartPulse } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const fmtSent = (iso) =>
@@ -73,3 +73,20 @@ export function TtvMark({ done, className }) {
     </span>
   );
 }
+
+/** Penanda merah: sesi selesai, ukuran utama setelah terapi belum diisi. kosong: nama ukurannya; [] = tidak tampil. */
+export function SetelahMark({ kosong, className }) {
+  if (!kosong?.length) return null;
+  return (
+    <span
+      title={`Belum diisi: ${new Intl.ListFormat('id').format(kosong)}`}
+      className={cn('inline-flex items-center gap-1 rounded-lg bg-red-100 px-2 py-1 text-xs font-semibold leading-tight text-red-700', className)}
+    >
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      Setelah terapi kosong
+    </span>
+  );
+}
+
+/** Garis merah di tepi kiri kartu atau baris. Induknya wajib `relative`. */
+export const GarisMerah = () => <span className="absolute inset-y-0 left-0 w-1 bg-red-600" aria-hidden="true" />;

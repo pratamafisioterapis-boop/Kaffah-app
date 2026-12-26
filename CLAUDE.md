@@ -129,6 +129,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Wajib: ukuran utama diagnosanya (lihat di bawah). Nyeri yang bukan ukuran utama, tensi, dan pemeriksaan lain opsional. Sudah lengkap atau belum hanya ditentukan `kurangSetelah(diagnosa, setelah)`. Jangan pernah menulisnya ke Objective: grafik nyeri portal, goal, dan aturan NPRS membaca nyeri SEBELUM terapi dari sana.
 - Temuannya menjadi nilai awal sesi berikutnya (`keadaanLalu`, `sesudah: true`); pembanding nyeri tetap nyeri awal sesi lalu.
 - Tampil di portal (`portal_get_progress`: `vas_after`, `after`), PDF pasien, riwayat SOAP, dan Audit (penanda "Setelah terapi kosong" mulai besoknya).
+- Admin: sesi selesai yang ukuran utamanya kosong (`kosongSetelah`, sejak `MULAI_SETELAH`, hanya klinik SOAP-first) diberi garis merah dan tulisan "Setelah terapi kosong" di daftar Daily Recap serta kotak merah di Detail Recap. Admin tidak mengisinya, jadi tidak ada tombol isi.
 - Uji: `node scripts/test-setelah-terapi.mjs`.
 
 ## Ukuran utama per kelompok diagnosa
