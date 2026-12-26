@@ -35,6 +35,9 @@
 
     --radius: 0.5rem;
 
+    /* Jarak menu bawah yang mengambang dari tepi layar. iPhone tanpa tombol: 20px (garis geser tetap bebas), HP lain: 12px. */
+    --jarak-dok: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px));
+
     /* Per-clinic design tokens (defaults = default theme; see ThemeContext.applyThemeVars).
        Channels are space-separated RGB so Tailwind opacity modifiers work: bg-app-accent/10. */
     --app-radius: 0.75rem;

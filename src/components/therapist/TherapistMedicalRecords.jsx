@@ -326,6 +326,7 @@ const paginatedList = sortedList.slice(
             value={selectedDate}
             onChange={(e) => { setSelectedDate(e.target.value); setPeriodOffset(0); }}
             disabled={loading || isSearchMode}
+            aria-label="Pilih tanggal"
             title="Lihat periode yang berisi tanggal ini"
           />
           {selectedDate && (
