@@ -52,6 +52,8 @@ for (const v of VARIANTS) {
       /<meta property="og:image" content="[^"]*" \/>(?:\s*\n\s*<meta property="og:image:(?:width|height)" content="\d+" \/>)*/,
       `<meta property="og:image" content="${img}" />\n    <meta property="og:image:width" content="1200" />\n    <meta property="og:image:height" content="630" />`,
     ],
+    // Manifest umum membuka /login. Dibuang supaya HP tidak sempat memakainya; skrip di index.html memasang manifest tautan ini.
+    [/[ \t]*<link rel="manifest" href="[^"]*" \/>\n/, ''],
     [/<meta name="twitter:card" content="[^"]*" \/>/, '<meta name="twitter:card" content="summary_large_image" />'],
     [/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${img}" />`],
   ];

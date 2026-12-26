@@ -137,8 +137,12 @@
       (function () {
         var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,128})\/?$/);
         if (!m) return;
+        // Di shell portal tag manifest umum (start_url /login) sudah dibuang oleh tools/generate-portal-shell.js.
         var link = document.querySelector('link[rel="manifest"]');
-        if (link) link.href = '/api/portal-manifest?t=' + m[1];
+        var baru = !link;
+        if (baru) { link = document.createElement('link'); link.rel = 'manifest'; }
+        link.href = '/api/portal-manifest?t=' + m[1];
+        if (baru) document.head.appendChild(link);
         window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__clinaraBip = e; });
       })();
     </script>
