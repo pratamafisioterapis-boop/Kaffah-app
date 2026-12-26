@@ -2049,7 +2049,7 @@ if (isCreate) {
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="text-sm font-bold text-[#10242F]">{field.label}</span>
-                        <span className="truncate text-xs text-[#546A72]">
+                        <span className="line-clamp-2 text-xs text-[#546A72]">
                           {bagianBuka === field.key ? SEC_HINT[field.key]
                             : (field.key === 'subjective' && adaRekaman && 'Rekaman belum dimasukkan') || statusSoap[field.key].pesan || cuplikan(formData[field.key]) || SEC_HINT[field.key]}
                         </span>
