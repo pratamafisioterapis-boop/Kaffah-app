@@ -91,6 +91,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Pemilik disapa "Pak Adi"/"Bapak" (`sapa` di `lokal.js`); tulis jawaban dengan "Anda", gantinya otomatis.
 - Tidak paham = bilang tidak paham. Jangan menebak. Semua perubahan jadwal wajib berakhir dengan "Setuju, ubah, atau batal?" (`PILIH` di `aksi.js`, diucapkan atau diketuk), dan sesi yang sudah berjalan, dibayar, atau punya invoice ditolak.
 
+## Pindah akun (owner, super admin)
+
+- Menyiapkan kode halaman sebelum dibuka selalu lewat `siapkanHalaman` (`src/lib/staleChunk.js`), bukan `import(...).catch()`: sesudah ada versi baru, unduhan yang gagal memuat ulang halaman dan ketukan pertama hilang.
+- Kembali ke akun asal lewat `pulihkanAsal` (`SupabaseAuthContext.jsx`): sesi yang terbuka dicocokkan dengan email asalnya, dan asalnya baru dilepas sesudah berhasil.
+- Uji: `node scripts/test-pindah-akun.mjs`.
+
 ## SOAP berlaku sama di semua klinik
 
 - Semua klinik memakai alur dan form SOAP yang sama (`MedicalRecordForm.jsx`). Jangan membuat cabang per klinik; perubahan SOAP dirasakan terapis semua klinik, jadi uji juga ke SOAP klinik lain.

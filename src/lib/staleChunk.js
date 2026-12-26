@@ -77,6 +77,16 @@ export const reloadForStaleChunk = (reason = 'stale-chunk') => {
   return true;
 };
 
+// Unduhan awal (menyiapkan halaman yang mungkin dibuka) hanya mempercepat. Bila gagal karena ada
+// versi baru, halaman yang sedang dipakai tidak boleh dimuat ulang; halaman tujuannya mengurus
+// sendiri lewat lazyRetry saat benar-benar dibuka.
+let unduhanAwal = 0;
+export const siapkanHalaman = (muat) => {
+  unduhanAwal += 1;
+  return muat().catch(() => {}).finally(() => { unduhanAwal -= 1; });
+};
+export const sedangMenyiapkan = () => unduhanAwal > 0;
+
 export const SKIP_SPLASH_KEY = 'skip-splash-once';
 
 // Dibaca sekali saat aplikasi dimuat; true bila halaman ini hasil reload otomatis.

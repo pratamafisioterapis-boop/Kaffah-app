@@ -6,6 +6,7 @@ import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import { siapkanHalaman } from '@/lib/staleChunk';
 
 const ADMIN_ROLES = ['admin'];
 const THERAPIST_ROLES = ['therapist', 'physiotherapist'];
@@ -90,8 +91,8 @@ const OwnerAccountSwitcher = ({ clinicId }) => {
   // Siapkan kode dashboard tujuan begitu dropdown dibuka.
   useEffect(() => {
     if (!open) return;
-    import('@/pages/AdminDashboard').catch(() => {});
-    import('@/pages/TherapistDashboard').catch(() => {});
+    siapkanHalaman(() => import('@/pages/AdminDashboard'));
+    siapkanHalaman(() => import('@/pages/TherapistDashboard'));
   }, [open]);
 
   useEffect(() => {
@@ -133,7 +134,7 @@ const OwnerAccountSwitcher = ({ clinicId }) => {
   const handleSwitch = async (acc) => {
     setSwitchingId(acc.id);
     // Unduh kode dashboard tujuan sambil menunggu sesi remote dibuat.
-    (ADMIN_ROLES.includes(acc.role) ? import('@/pages/AdminDashboard') : import('@/pages/TherapistDashboard')).catch(() => {});
+    siapkanHalaman(() => (ADMIN_ROLES.includes(acc.role) ? import('@/pages/AdminDashboard') : import('@/pages/TherapistDashboard')));
     const { error } = await impersonateUser(acc.id);
     setSwitchingId(null);
     if (error) {
