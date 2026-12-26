@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/customSupabaseClient';
 import { fetchClinicRow } from '@/lib/clinicRow';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
@@ -22,7 +22,6 @@ import { POSTOP_HIDDEN_PATHS, arrangeNavItems } from '@/lib/navItems';
 import { isLightLoadModeEnabled, LIGHT_LOAD_ALLOWED_PATHS } from '@/lib/lightLoadMode';
 import DashboardTopbar from '@/components/DashboardTopbar';
 import TherapistShell from '@/components/therapist/TherapistShell';
-import SubmenuHP from '@/components/SubmenuHP';
 import { preloadHeroImages } from '@/lib/preloadHeroImages';
 import { useClinicSetting } from '@/lib/clinicSettings';
 import { isOnInboxDomain } from '@/lib/domainRouting';
@@ -154,9 +153,6 @@ const DashboardLayout = ({ children, navItems = [], role, userName: userNameProp
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isFabOpen, setIsFabOpen] = useState(false);
   const [fabExpandedParent, setFabExpandedParent] = useState(null);
-  const [fabTampil, setFabTampil] = useState(null); // submenu yang terlihat: { idx, asal }, juga selama meluncur kembali
-  const fabGrupRef = useRef(null); // tombol grup yang terakhir diketuk di menu HP
-  const fabKembaliRef = useRef(false);
   const [scrolled, setScrolled] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState({});
   const [menuSearchQuery, setMenuSearchQuery] = useState('');
@@ -291,22 +287,6 @@ const isPWA =
       })
       .filter(Boolean);
   }, [finalNavItems, role, menuSearchQuery]);
-
-  // Grup yang submenunya terlihat di menu HP, dan apakah sedang terbuka (bukan meluncur kembali).
-  const fabGrup = fabTampil && finalNavItems[fabTampil.idx]?.submenu?.length ? finalNavItems[fabTampil.idx] : null;
-  const fabSubBuka = !!fabGrup && fabExpandedParent === fabTampil.idx;
-
-  // Kelas untuk isi daftar selama submenu terbuka: memudar lalu tidak bisa diketuk; kembali langsung bisa.
-  const fabPudar = fabSubBuka
-    ? 'invisible opacity-0 transition-[opacity,visibility] duration-100 ease-out motion-reduce:transition-none'
-    : 'transition-opacity duration-200 ease-out motion-reduce:transition-none';
-
-  // Kembali dari submenu: fokus pulang ke grup yang tadi diketuk.
-  useEffect(() => {
-    if (fabTampil !== null || !fabKembaliRef.current) return;
-    fabKembaliRef.current = false;
-    if (isFabOpen) fabGrupRef.current?.focus({ preventScroll: true });
-  }, [fabTampil, isFabOpen]);
 
   // Keep only the submenu that contains the current route expanded;
   // collapse it when navigating to a page outside any submenu (e.g. Overview).
@@ -646,7 +626,7 @@ const isPWA =
             )}
           </AnimatePresence>
 
-        <div className={cn("lg:hidden fixed right-4 bottom-6 z-[80] flex flex-col items-end gap-3", fabSubBuka && "pointer-events-none")}>
+        <div className="lg:hidden fixed right-4 bottom-6 z-[80] flex flex-col items-end gap-3">
           <AnimatePresence>
             {isFabOpen && (
               <motion.div
@@ -666,21 +646,27 @@ const isPWA =
                   const isExpanded = fabExpandedParent === idx;
 
                   return (
-                    // Grup yang diketuk digantikan SubmenuHP di tempat yang sama; yang lain memudar.
-                    <div key={idx} className={cn("flex flex-col items-end gap-2 shrink-0 w-full", fabGrup && fabTampil.idx === idx ? "invisible" : fabPudar)}>
+                    <div key={idx} className="flex flex-col items-end gap-2 shrink-0 w-full">
                       <button
                         aria-expanded={hasSubmenu ? isExpanded : undefined}
                         onClick={(e) => {
                           if (hasSubmenu) {
-                            fabGrupRef.current = e.currentTarget;
-                            setFabTampil({ idx, asal: e.currentTarget.getBoundingClientRect().top });
-                            setFabExpandedParent(idx);
+                            setFabExpandedParent(isExpanded ? null : idx);
+                            if (!isExpanded) {
+                              // Setelah submenu selesai terbuka, geser daftar agar semua isinya terlihat.
+                              const grup = e.currentTarget.parentElement;
+                              const diam = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                              setTimeout(() => grup.scrollIntoView({ block: 'nearest', behavior: diam ? 'auto' : 'smooth' }), 200);
+                            }
                             return;
                           }
                           if (item.onClick) { item.onClick(); } else { navigate(item.path); }
                           setIsFabOpen(false);
                         }}
-                        className="flex items-center gap-2 shrink-0 self-end"
+                        className={cn(
+                          "flex items-center gap-2 shrink-0 self-end transition-opacity",
+                          fabExpandedParent !== null && !isExpanded && "opacity-60"
+                        )}
                       >
                         <span className={cn(
                           "text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap flex items-center gap-1",
@@ -690,7 +676,7 @@ const isPWA =
                         )} style={isActive ? { background: 'var(--app-accent, #2563eb)', borderColor: 'var(--app-accent, #2563eb)' } : undefined}>
                           {item.label}
                           {hasSubmenu && (
-                            <ChevronDown className="w-3 h-3" />
+                            <ChevronDown className={cn("w-3 h-3 transition-transform", isExpanded && "rotate-180")} />
                           )}
                         </span>
                         <span className={cn(
@@ -702,18 +688,61 @@ const isPWA =
                           <Icon className={cn("w-4 h-4", isActive ? "text-white" : "text-slate-600")} />
                         </span>
                       </button>
+
+                      {hasSubmenu && (
+                        <AnimatePresence>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.15 }}
+                              className="relative flex flex-col items-end overflow-hidden self-end"
+                            >
+                              {/* Garis penghubung, segaris dengan tengah ikon menu induk (40px) */}
+                              <span aria-hidden="true" className="absolute right-[19px] inset-y-0 w-0.5 bg-white/50" />
+                              {item.submenu.map((sub, subIdx) => {
+                                const isSubActive = location.pathname === sub.path;
+                                return (
+                                  <button
+                                    key={subIdx}
+                                    aria-current={isSubActive ? 'page' : undefined}
+                                    onClick={() => {
+                                      if (sub.onClick) { sub.onClick(); } else { navigate(sub.path); }
+                                      setIsFabOpen(false);
+                                      setFabExpandedParent(null);
+                                    }}
+                                    className={cn(
+                                      "relative flex items-center gap-2 min-h-[40px] shrink-0 text-sm text-white whitespace-nowrap",
+                                      isSubActive ? "font-bold" : "font-medium"
+                                    )}
+                                  >
+                                    {sub.label}
+                                    <span aria-hidden="true" className="w-10 flex items-center justify-center shrink-0">
+                                      <span className={cn(
+                                        "rounded-full",
+                                        isSubActive ? "w-4 h-4 border-[3px] border-white bg-app-accent" : "w-2.5 h-2.5 bg-white"
+                                      )} />
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      )}
                     </div>
                   );
                 })}
 
                 {/* Pemisah + Tombol Logout */}
-                <div className={cn("w-full h-px shrink-0 bg-slate-200 my-0.5", fabPudar)} />
+                <div className="w-full h-px bg-slate-200 my-0.5" />
                 <button
                   onClick={() => {
                     setIsFabOpen(false);
                     handleLogout();
                   }}
-                  className={cn("flex items-center gap-2 shrink-0", fabPudar)}
+                  className="flex items-center gap-2 shrink-0"
                 >
                   <span className="text-xs font-medium px-2.5 py-1.5 rounded-app-sm shadow-sm border whitespace-nowrap bg-white text-red-500 border-red-200">
                     Keluar Aplikasi
@@ -728,7 +757,6 @@ const isPWA =
 
           <button
             onClick={() => {
-              if (!isFabOpen) setFabTampil(null);
               setIsFabOpen(prev => !prev);
               setFabExpandedParent(null);
             }}
@@ -736,7 +764,7 @@ const isPWA =
             aria-expanded={isFabOpen}
             data-kfab={isFabOpen ? "buka" : ""}
             className={cn(
-              "w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform shrink-0 pointer-events-auto",
+              "w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-transform shrink-0",
               isFabOpen ? "bg-slate-900 rotate-45" : ""
             )}
             style={!isFabOpen ? { background: 'var(--app-accent, #2563eb)' } : undefined}
@@ -744,33 +772,6 @@ const isPWA =
             <Plus className="w-5 h-5 text-white" />
           </button>
         </div>
-
-        <AnimatePresence>
-          {isFabOpen && (
-            <motion.div key="fab-sub" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="lg:hidden relative z-[80]">
-              {fabGrup && (
-                <SubmenuHP
-                  key={fabTampil.idx}
-                  grup={fabGrup}
-                  iconMap={iconMap}
-                  pathname={location.pathname}
-                  asal={fabTampil.asal}
-                  buka={fabSubBuka}
-                  onPilih={(sub) => {
-                    if (sub.onClick) { sub.onClick(); } else { navigate(sub.path); }
-                    setIsFabOpen(false);
-                  }}
-                  onKembali={() => {
-                    fabKembaliRef.current = true;
-                    setFabExpandedParent(null);
-                  }}
-                  onBuka={() => setFabExpandedParent(fabTampil.idx)}
-                  onSelesai={() => setFabTampil(null)}
-                />
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
         </>
       )}
     </div>

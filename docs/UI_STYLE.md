@@ -175,12 +175,6 @@ Di akun terapis, hasil simpan dan kabar jadwal tampil di pulau sesi, bukan toast
 - Ukuran: judul bagian `text-lg font-semibold`, isi `text-sm`, keterangan `text-xs text-slate-500`. Tidak lebih kecil dari 11px.
 - Rupiah `Rp 1.500.000`, jam `14:30` (sama dengan kalender booking), tanggal dalam bahasa Indonesia. Tanggal dan jam selalu dari zona klinik (`src/lib/clinicTime.js`).
 
-## Submenu di menu HP
-
-Menu HP owner, admin, dan super admin: grup yang diketuk meluncur ke tepat di atas tombol tutup dan isinya terbuka di sana (`src/components/SubmenuHP.jsx`).
-Posisi dan bentuknya dipilih pemilik: rapat kanan, ikon sejajar tombol X, garis dan titik. Jangan diketengahkan dan jangan diganti panel.
-Geraknya hanya `transform` dan `opacity` (280 ms), bisa ditekan sejak awal dan bisa disela. Tiap baris minimal 44 px, "Menu lain" di kiri tombol tutup.
-
 ## Atribut `data-k…`
 
 Boleh ditulis sendiri: `data-kseg`, `data-kchips`, `data-noscale` (tombol tidak mengecil saat ditekan),
