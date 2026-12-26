@@ -42,6 +42,10 @@ const TAK_KE_KLINIK_RE = /\b((tidak|tdk|gak?|ngg?ak?|ngga|belum|blm|jangan|bukan
 /** Menyebut klinik sama sekali (juga "alamat kliniknya", "terapis dari klinik"); belum tentu ingin ke klinik. */
 export const SEBUT_KLINIK_RE = /\bklinik(nya)?\b|\bkaffah\b|\bke\s?sana\b|\b(ke|di)\s*(tempat|tmpt|tmpat)/i;
 
+/** Buang kutipan pesan klinik ("(membalas pesan: ...)"): isinya tulisan klinik, bukan maksud pasien. */
+export const tanpaKutipan = (teks: string) =>
+  teks.replace(/\((membalas pesan: "[^\n]*?"|membalas sebuah pesan klinik sebelumnya)\)\s*/g, "").trim();
+
 export type Tempat = { tempat: "klinik" | "rumah" | ""; dari: "pasien" | "klinik" | "" };
 
 /** Satu pesan pasien: tempat yang ia maksud, bila jelas dari kata-katanya. */
@@ -66,7 +70,7 @@ export function tempatTerakhir(transcript: string): Tempat {
   const hasil = (x: Tempat): Tempat => dariKlinik && !(x.tempat === "klinik") ? { tempat: "klinik", dari: "klinik" } : x;
   for (let i = b.length - 1; i >= 0; i--) {
     if (jam(b[i].waktu) < batas) break;
-    const t = b[i].teks.replace(/^\((membalas pesan: "[\s\S]*?"|membalas sebuah pesan klinik sebelumnya)\)\s*/, "");
+    const t = tanpaKutipan(b[i].teks);
     if (b[i].siapa === "pasien") {
       const p = tempatPesan(t);
       if (p === "campur") return hasil({ tempat: "", dari: "" });

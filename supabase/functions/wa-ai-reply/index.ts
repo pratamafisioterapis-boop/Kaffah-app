@@ -27,7 +27,7 @@ import { fitsRelation, linkedByName, linkedPatientHint, mentionedRelation, type 
 import { HOMECARE_RE, HOMECARE_SAFE_REPLY, homecareClaimsAvailable, homecareFullOnDay, witaIsoDay } from "../_shared/wa_homecare.ts";
 import { aturUsaha, batasSingkat, hanyaHaiku, type Usaha } from "../_shared/ai_model.ts";
 import { balasanHomecareLama, catatanKosong, klinikTerakhir, kutipanTakDikenal, masihBertanya, mintaJadwalBaru, needsResponse, pasienHomecareLama, periksaBalasan, perluDijawab, pesanBelumDibalas, PETUNJUK_KUTIPAN, PETUNJUK_TEMPAT, pilihRumah, tahanSerahTerima, TANYA_TEMPAT_RE, tempatBelumJelas } from "../_shared/wa_pengaman.ts";
-import { arahPesan, kembaliHomecare, masihBerlaku, mungkinKembali, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, SEBUT_KLINIK_RE, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, TAHAP_BERJALAN, tahapAsal, TANDA_PINDAH, type Arah, type Bacaan } from "../_shared/wa_homecare_alih.ts";
+import { arahPesan, kembaliHomecare, masihBerlaku, mungkinKembali, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, SEBUT_KLINIK_RE, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, TAHAP_BERJALAN, tahapAsal, TANDA_PINDAH, tanpaKutipan, type Arah, type Bacaan } from "../_shared/wa_homecare_alih.ts";
 import { isLateNotice } from "../_shared/wa_late.ts";
 import { buangSesiLewat, keteranganSesi, LABEL_DOKUMEN, sesiDari, sesiLewatDisebut, teksKwitansi, teksLaporan, type Sesi } from "../_shared/wa_sesi.ts";
 import { relayTherapistChoice } from "../_shared/wa_relay_therapist.ts";
@@ -2685,7 +2685,7 @@ function isHomecareChat(transcript: string, lastBody = ""): boolean {
   });
 }
 /** Semua pesan pasien sejak balasan klinik terakhir; pasien sering memecah satu maksud menjadi beberapa pesan. */
-const pesanPasien = (transcript: string, lastBody: string) => pesanBelumDibalas(transcript) || lastBody;
+const pesanPasien = (transcript: string, lastBody: string) => tanpaKutipan(pesanBelumDibalas(transcript)) || lastBody;
 function homecareHandoff(ctx: Ctx) {
   ctx.handoff = { reason: "Percakapan home care: diserahkan ke admin (AI tidak menjawab)", priority: "normal" };
   ctx.actions.push({ type: "handoff", ...ctx.handoff });

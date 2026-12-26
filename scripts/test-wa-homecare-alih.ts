@@ -2,7 +2,7 @@
 // Jalankan: node --experimental-strip-types scripts/test-wa-homecare-alih.ts
 // Nama dan alamat di sini fiktif; kasus mengikuti chat nyata 21 sampai 26 Des 2026.
 import assert from "node:assert/strict";
-import { arahPesan, kembaliHomecare, masihBerlaku, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, tahapAsal, tempatTerakhir, type Bacaan } from "../supabase/functions/_shared/wa_homecare_alih.ts";
+import { arahPesan, kembaliHomecare, masihBerlaku, pasienPilihKlinik, petunjukKlinik, petunjukTanyaHomecare, sebutBiayaHomecareBaru, sistemBacaan, soalBacaan, tahapAsal, tanpaKutipan, tempatTerakhir, type Bacaan } from "../supabase/functions/_shared/wa_homecare_alih.ts";
 import { pesanBelumDibalas } from "../supabase/functions/_shared/wa_pengaman.ts";
 
 let n = 0;
@@ -89,6 +89,13 @@ t("menjawab pertanyaan 'di klinik atau di rumah?'", () => {
   const q: [string, "P" | "K", string] = ["10:00", "K", "Untuk jadwal paginya, mau terapi di klinik atau di rumah seperti sebelumnya, Pak?"];
   assert.equal(tempatTerakhir(chat(q, ["10:05", "P", "klinik kak"])).tempat, "klinik");
   assert.equal(tempatTerakhir(chat(q, ["10:05", "P", "rumah kak"])).tempat, "rumah");
+});
+t("kutipan pesan klinik bukan maksud pasien", () => {
+  const x = '(membalas pesan: "Untuk home care (terapi di rumah) biayanya Rp300.000 ya kak") kalau ke klinik berapa?';
+  assert.equal(tanpaKutipan(x), "kalau ke klinik berapa?");
+  assert.equal(tanpaKutipan("(membalas sebuah pesan klinik sebelumnya) Ok. Jam 5"), "Ok. Jam 5");
+  assert.equal(pasienPilihKlinik(chat(...awal, ["19:45", "P", x])), true);
+  assert.equal(pasienPilihKlinik(chat(["10:00", "P", '(membalas pesan: "silakan datang ke klinik kak") baik kak'])), false);
 });
 t("obrolan klinik yang sudah lewat beberapa hari tidak ikut menentukan", () => {
   assert.equal(pasienPilihKlinik(chat(["2026-12-10 09:00", "P", "saya mau ke klinik kak"], ["19:45", "P", "besok lanjut terapi ya"])), false);
