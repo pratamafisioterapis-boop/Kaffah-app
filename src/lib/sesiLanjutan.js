@@ -6,7 +6,8 @@ import { pisahDermatom } from '@/lib/petaTubuh/dermatom';
 import { freqLabel } from '@/lib/exerciseFreq';
 import { kurangPlan } from '@/lib/planSoap';
 
-export const ISI_KOSONG = { kondisi: '', pemicu: '', catatan: '', home: '', planOk: '' };
+// planOk: teks Plan saat tindakan bawaannya dikonfirmasi. bawaan: Plan setelah saran atau Plan lama dimasukkan.
+export const ISI_KOSONG = { kondisi: '', pemicu: '', catatan: '', home: '', planOk: '', bawaan: null };
 export const HOME = [{ key: 'Rutin', teks: 'rutin' }, { key: 'Kadang', teks: 'kadang-kadang' }, { key: 'Belum', teks: 'belum dikerjakan' }];
 
 const satuBaris = (s) => { const t = String(s || '').replace(/\s*\n+\s*/g, ' ').trim().replace(/\.+$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -76,8 +77,8 @@ export const ubahTindakan = (dasar, kini, t) => {
 };
 
 /** Yang masih kurang sebelum SOAP sesi lanjutan boleh disimpan: [{ id, teks }]. id = bagian layar. */
-/** ukuranKurang: ukuran utama selain nyeri yang belum terisi: [{ id, teks }]; ukuranIsi: ada yang sudah terisi. */
-export const kurangLanjutan = ({ ukuranKurang = [], ukuranIsi = false, isi, nyeriWajib, nyeri, objective, plan, planData }) => {
+/** bawaan: tindakannya belum diubah terapis (tindakanBawaan), jadi perlu dikonfirmasi. ukuranKurang: ukuran utama selain nyeri yang belum terisi: [{ id, teks }]; ukuranIsi: ada yang sudah terisi. */
+export const kurangLanjutan = ({ ukuranKurang = [], ukuranIsi = false, isi, nyeriWajib, nyeri, objective, plan, planData, bawaan }) => {
   const diperiksa = ukuranIsi || nyeri !== null || Object.keys(bacaKualitatif(objective)).length > 0 || bacaTemuan(objective).length > 0 || !!pisahDermatom(objective).baris;
   const sisaPlan = kurangPlan(planData);
   const bagian = (id, ke) => sisaPlan.filter((k) => k.id === id).map((k) => ({ id: ke, teks: k.teks }));
@@ -90,7 +91,7 @@ export const kurangLanjutan = ({ ukuranKurang = [], ukuranIsi = false, isi, nyer
     !String(plan || '').trim() && { id: 'lanjutan-tindakan', teks: 'minimal satu tindakan' },
     ...bagian('durasi', 'lanjutan-tindakan'),
     ...bagian('latihan', 'lanjutan-tindakan'),
-    !!String(plan || '').trim() && isi.planOk !== plan && { id: 'lanjutan-tindakan', teks: 'konfirmasi tindakan' },
+    !!String(plan || '').trim() && bawaan && !isi.planOk && { id: 'lanjutan-konfirmasi', teks: 'konfirmasi tindakan' },
     ...bagian('target', 'lanjutan-target'),
   ].filter(Boolean);
 };

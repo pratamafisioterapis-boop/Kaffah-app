@@ -216,12 +216,13 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null, la
  * yang tidak diperiksa tidak ditulis. Semua jawaban hari ini dibaca kembali dari teks Objective, jadi draf
  * dan suntingan di SOAP lengkap tetap sejalan.
  * bolehNaik dan redFlag: menentukan pilihan naik per latihan (kenaikan.js).
+ * bawaan: tindakannya belum diubah terapis (tindakanBawaan), jadi masih perlu dikonfirmasi.
  * lalu: keadaanLalu() dari SOAP satu rangkaian. isi: jawaban yang tidak ada di Objective (ISI_KOSONG).
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
   labels = [], lingkar = null, ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, cerita = [], aktivitasWajib = [], onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, capaian = [], onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
+  plan, planDasar, bawaan = true, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, capaian = [], onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
@@ -258,7 +259,7 @@ const SesiLanjutan = ({
   const sisa = urut.length - tampil.length + itemLain.filter((it) => !itemTampil.includes(it)).length;
 
   const tindakan = useMemo(() => daftarTindakan(planDasar, planData, lib), [planDasar, planData, lib]);
-  const planOk = !!plan && isi.planOk === plan;
+  const planOk = !!plan && !!isi.planOk;
   const planBerubah = tindakan.some((t) => !t.aktif) || tindakan.some((t) => (t.key === 'exercises' ? !planDasar?.exercises?.[t.id] : !planDasar?.[t.key]?.includes(t.id)))
     || Object.keys(planDasar?.exercises || {}).some((id) => planData?.exercises?.[id] && arahDosis(planData.exDose?.[id] || lib?.[id]?.d, planDasar.exDose?.[id] || lib?.[id]?.d));
   // Durasi yang belum ada di Plan sesi lalu diisi di sini; barisnya tetap tampil supaya bisa dibetulkan.
@@ -403,9 +404,15 @@ const SesiLanjutan = ({
         <button type="button" disabled={disabled} aria-expanded={!!editorPlan} onClick={() => { onEditorPlan(!editorPlan); document.getElementById('lanjutan-tindakan')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={cn(TOMBOL, 'flex w-full items-center justify-center gap-1.5', DIAM, 'text-app-accent-hover')}>
           {editorPlan ? 'Selesai mengubah' : <><Pencil className="h-4 w-4" /> Tambah atau ubah tindakan</>}
         </button>
-        <button type="button" disabled={disabled || !plan} aria-pressed={planOk} onClick={konfirmasi} className={cn(TOMBOL, 'flex min-h-[48px] w-full items-center justify-center gap-1.5', planOk ? BIRU : 'border-app-accent bg-white text-app-accent-hover')}>
-          {planOk ? <><Check className="h-4 w-4" /> Tindakan sudah dikonfirmasi</> : planBerubah ? 'Konfirmasi tindakan yang diubah' : 'Sama seperti sesi lalu'}
-        </button>
+        {/* Tindakan yang sudah diubah terapis tidak perlu dikonfirmasi. */}
+        {!!plan && bawaan && (
+          <div id="lanjutan-konfirmasi" className="space-y-1.5">
+            {tandaiPlan && !planOk && <p className="text-sm font-semibold text-rose-700">Tekan bila memang ini yang dilakukan hari ini.</p>}
+            <button type="button" disabled={disabled} aria-pressed={planOk} onClick={konfirmasi} className={cn(TOMBOL, 'flex min-h-[48px] w-full items-center justify-center gap-1.5', planOk ? BIRU : tandaiPlan ? 'border-rose-600 bg-rose-50 text-rose-700' : 'border-app-accent bg-white text-app-accent-hover')}>
+              {planOk ? <><Check className="h-4 w-4" /> Tindakan sudah dikonfirmasi</> : planBerubah ? 'Konfirmasi tindakan ini' : 'Sama seperti sesi lalu'}
+            </button>
+          </div>
+        )}
       </Bagian>
 
       <Bagian id="lanjutan-target" judul={<>Target terapi <Wajib /></>} label="Target terapi">
