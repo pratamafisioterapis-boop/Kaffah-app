@@ -161,6 +161,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Revisi SOAP setelah invoice boleh mengisi dan mengubah ukuran utama.
 - Uji: `node scripts/test-ukuran-utama.mjs`.
 
+## Bagian S/O/A/P yang mengecil
+
+- Hanya satu bagian terbuka (`bagianBuka` di `MedicalRecordForm.jsx`), di semua ukuran layar. Bagian lain disembunyikan dengan CSS, jangan dilepas: isian, template, dan rekaman yang belum dimasukkan ada di dalamnya.
+- Menggulir atau memfokus isian di dalam bagian selalu lewat `tuju(id)`, yang membuka bagiannya dulu. `scrollIntoView` langsung tidak bekerja di bagian yang mengecil.
+- Status di judul (`src/lib/statusSoap.js`) memakai pengecekan yang sama dengan `handleSubmit`. Syarat simpan baru ditambahkan juga di `kurangDi`, supaya tidak tertulis "Lengkap" padahal akan ditolak. Uji: `node scripts/test-status-soap.mjs`.
+
 ## Isian wajib SOAP
 
 - Latihan: minimal satu, atau `plan_data.tanpa_latihan` (alasan, `TanpaLatihan.jsx`). Alasan tidak ikut tersalin ke sesi berikutnya (`planSalinan`). Aturan di `kurangPlan` (`src/lib/planSoap.js`).
