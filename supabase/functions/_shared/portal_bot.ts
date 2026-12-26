@@ -17,6 +17,7 @@ const SINGKATAN: [RegExp, string][] = [
 export const ratakan = (teks: string) => {
   let t = ` ${String(teks ?? "").normalize("NFKC").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ")} `;
   for (const [re, ganti] of SINGKATAN) t = t.replace(re, ganti);
+  t = t.replace(/kompres(?:nya)?(?: dengan| pakai)?(?: air)? (?:hangat|panas|dingin|es)\b/g, "kompres"); // "kompres hangat" bukan "bengkak dan hangat"
   return t.replace(/\b(?:tidak|tanpa|bukan|belum|takut) (?:ada |sampai |lagi |pernah |merasa |terasa )?(?:sesak(?: napas)?|demam|meriang|pusing|pingsan|kejang|jatuh|bengkak|nyeri dada|kesemutan|kebas|baal|lemas|luka|obat|berdarah)\b/g, " ");
 };
 
@@ -43,7 +44,7 @@ const SARINGAN: [Golongan, string, RegExp][] = [
   ["terapis", "soal kesembuhan", /(?:kapan|berapa lama|berapa kali|bisa)[^.?!]{0,30}(?:sembuh|pulih|normal)|(?:sembuh|pulih)[^.?!]{0,15}(?:kapan|berapa|tidak ya|total)/],
   ["terapis", "kehamilan", /\bhamil|menyusui/],
   ["terapis", "soal pijat atau urut", /\bpijat|\bpijit|\burut|\bdiurut|\bkerok/],
-  ["jadwal", "minta ubah atau batal jadwal", /(?:ubah|ganti|pindah|undur|mundur|maju|geser|batal|cancel|reschedule|re-schedule)[^.?!]{0,25}(?:jadwal|jam|hari|tanggal|terapi|sesi)|(?:jadwal|terapi|sesi)[^.?!]{0,25}(?:diubah|diganti|dipindah|diundur|dimajukan|dibatalkan|dibatalin|batal|cancel)|(?:tidak (?:bisa|jadi) (?:datang|hadir|terapi))/],
+  ["jadwal", "minta ubah atau batal jadwal", /\b(?:di|me|men|mem|meng|nge)?(?:ubah|ganti|pindah|undur|mundur|maju|geser|batal|cancel|reschedule|re-schedule)(?:kan|in|nya)?\b[^.?!]{0,25}(?:jadwal|jam|hari|tanggal|terapi|sesi)|(?:jadwal|terapi|sesi)[^.?!]{0,25}\b(?:di)?(?:ubah|ganti|pindah|undur|mundur|maju|geser|batal|cancel)(?:kan|in)?\b|tidak (?:bisa|jadi) (?:datang|hadir|terapi)/],
   ["admin", "soal biaya atau paket", /\bbayar|pembayaran|\bharga|\bbiaya|\btarif|\bpaket|\brefund|kwitansi|kuitansi|invoice|\btransfer\b|\bqris|\bbpjs|asuransi|\bsurat\b/],
   ["admin", "keluhan layanan", /komplain|kecewa|pelayanan|tidak profesional|marah|\bkasar\b/],
 ];
@@ -133,9 +134,9 @@ PILIH SATU KEPUTUSAN
 - "diam": hanya ucapan terima kasih, salam penutup, atau pesan uji.
 
 ATURAN JAWABAN
-- Hanya dari FAKTA. Jangan menambah angka, saran, sebab, atau larangan yang tidak tertulis. FAKTA khusus pasien (S, L, E, O, K) didahulukan dari pengetahuan umum (U). Bila bertentangan, pilih "teruskan".
+- Hanya dari FAKTA. Jangan menambah angka, saran, sebab, sisi tubuh (kiri atau kanan), atau larangan yang tidak tertulis di FAKTA yang dipakai. Dosis "3 x 10" berarti 3 set, 10 kali tiap set. FAKTA khusus pasien (S, L, E, O, K) didahulukan dari pengetahuan umum (U). Bila bertentangan, pilih "teruskan".
 - Sebut pasien dengan NAMA PANGGILAN persis seperti tertulis, mis. "untuk Ibu Sari" atau "lutut Ibu Sari". Jangan menebak siapa yang menulis: jangan pakai "Anda" atau "kamu", dan jangan menyebut hubungan keluarga (nenek, anak, suami), walau penulisnya menyebutnya. Sapa penulis dengan "kak".
-- Bahasa santai, hangat, pendek: 2 sampai 4 kalimat, seperti staf klinik mengetik di chat. Langsung ke jawabannya. Tanpa daftar, tanpa tanda bintang, tanpa emoji, tanpa tanda pisah panjang.
+- Bahasa santai, hangat, pendek: 2 sampai 4 kalimat, seperti staf klinik mengetik di chat. Langsung ke jawabannya, jangan dibuka dengan "Kak," atau "Untuk"; sisipkan "kak" di tengah kalimat dan "ya" seperlunya, mis. "Boleh kak, ..." atau "Latihannya 3 set kak, ...". Tanpa daftar, tanpa tanda bintang, tanpa emoji, tanpa tanda pisah panjang.
 - Jangan menakuti. JANGAN menyebut dokter, IGD, rumah sakit, bahaya, waspada, atau daftar tanda bahaya. Boleh ditutup paling banyak satu kalimat ringan, mis. "Kalau bengkaknya bertambah, kabari kami ya, nanti kami bantu cek."
 - Jangan menjanjikan sembuh. Jangan mengaku sudah mengerjakan sesuatu (menjadwalkan, menghubungi, menyampaikan).
 - Kamu bukan manusia dan bukan terapis. Bila ditanya siapa yang menjawab, katakan jujur sesuai U7.

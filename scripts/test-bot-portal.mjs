@@ -22,7 +22,7 @@ await t('tanda genting dan urusan orang ditangkap sebelum AI', async () => {
     jiwa: ['rasanya mau mati aja', 'pengen bunuh diri'],
     mendesak: ['ibu demam 38,5', 'kemarin jatuh di kamar mandi', 'lututnya bengkak merah dan panas', 'betisnya bengkak', 'jari kakinya biru', 'jahitannya keluar nanah', 'sakit sekali kak', 'nyerinya 9/10', 'ga bisa jalan dari pagi', 'bekas operasinya basah', 'nyerinya sampai ga tahan'],
     terapis: ['Nyeri bertambah', 'Keluhan bertambah', 'kok makin sakit ya habis terapi', 'nyerinya tambah parah', 'boleh minum paracetamol?', 'obatnya diterusin ga', 'sebenarnya diagnosanya apa', 'perlu rontgen ga kak', 'kapan sembuhnya', 'berapa lama lagi bisa pulih', 'boleh diurut?', 'sekarang malah kesemutan', 'bengkaknya belum hilang', 'saya lagi hamil'],
-    jadwal: ['Minta ubah jadwal', 'mau reschedule terapi besok', 'besok ga bisa datang', 'jadwalnya bisa diundur?'],
+    jadwal: ['Minta ubah jadwal', 'mau reschedule terapi besok', 'besok ga bisa datang', 'jadwalnya bisa diundur?', 'mau cancel terapi', 'jam terapinya bisa dimajukan?', 'bisa pindah hari?'],
     admin: ['berapa biaya paketnya', 'saya kecewa dengan pelayanannya', 'minta kwitansi dong'],
   };
   for (const [g, daftar] of Object.entries(kasus)) for (const p of daftar) {
@@ -32,7 +32,7 @@ await t('tanda genting dan urusan orang ditangkap sebelum AI', async () => {
 });
 await t('pertanyaan biasa tidak tertahan saringan', () => {
   for (const p of ['Mas di catatan sesi 2 tertulis ada pembengkakan yaa. Apakah perlu di kompres pada bagian bengkak?', 'Tanya soal latihan', 'latihan quad set itu tahan berapa detik?', 'jadwal berikutnya kapan ya', 'boleh jalan kaki pagi?', 'krepitasi itu apa kak',
-    'hari ini belum sempat latihan, besok digandakan?', 'latihannya dikerjakan pagi atau malam', 'tidak demam kok, cuma mau tanya cara latihan', 'pegal habis latihan wajar ga?', 'nenek saya tidak nyeri dada, cuma tanya kompres', 'Boleh latihan hari ini?', 'kompres hangat atau dingin?', 'ini dijawab bot ya?']) assert.equal(saring(p), null, `${p}: ${JSON.stringify(saring(p))}`);
+    'hari ini belum sempat latihan, besok digandakan?', 'latihannya dikerjakan pagi atau malam', 'tidak demam kok, cuma mau tanya cara latihan', 'pegal habis latihan wajar ga?', 'nenek saya tidak nyeri dada, cuma tanya kompres', 'Boleh latihan hari ini?', 'kompres hangat atau dingin?', 'ini dijawab bot ya?', 'kan bengkak, dikompres hangat aja boleh?', 'sudah ada kemajuan belum ya dari pertama terapi?', 'ganti posisi tidur boleh?']) assert.equal(saring(p), null, `${p}: ${JSON.stringify(saring(p))}`);
 });
 await t('ucapan penutup tidak dijawab', async () => {
   for (const p of ['Terima kasih kak', 'ok siap', 'Baik kak, makasih banyak infonya 🙏', '👍']) assert.ok(penutup(p), p);
