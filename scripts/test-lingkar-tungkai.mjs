@@ -85,8 +85,8 @@ t('pengingat: belum pernah diukur, sudah 2 minggu, berhenti bila seimbang', () =
   assert.equal(pengingatLingkar([sesi('2026-12-01', rata), sesi('2026-11-10', A)], kini).jenis, 'ulang');
 });
 t('kasus lutut dikenali dari diagnosa, bagian tubuh, dan regio operasi', () => {
-  ['Knee Osteoarthritis', 'ACL Injury', 'Meniscus Lesion', 'Post Op ACL Reconstruction', 'Post Joint Replacement (Knee)'].forEach((d) => assert.ok(kasusLutut([d]), d));
-  ['Frozen Shoulder', 'Low Back Pain', 'Ankle Sprain', 'Post Joint Replacement (Hip)', 'Joint Stiffness', '', null].forEach((d) => assert.ok(!kasusLutut([d]), String(d)));
+  ['Knee Osteoarthritis', 'ACL Injury', 'Meniscus Lesion', 'Post Op ACL Reconstruction', 'Post Joint Replacement (Knee)', 'Fracture patella', 'Genu valgum', 'Genu varum'].forEach((d) => assert.ok(kasusLutut([d]), d));
+  ['Frozen Shoulder', 'Low Back Pain', 'Ankle Sprain', 'Post Joint Replacement (Hip)', 'Joint Stiffness', 'Fracture metatarsal', 'Fracture of neck of femur', 'Avulsion fracture', '', null].forEach((d) => assert.ok(!kasusLutut([d]), String(d)));
   assert.ok(kasusLutut(['Joint Stiffness'], { 'joint stiffness': [{ bagian: 'lutut', sisi: 'kanan' }] }));
   assert.ok(!kasusLutut(['Joint Stiffness'], { 'joint stiffness': [{ bagian: 'bahu', sisi: 'kanan' }] }));
   assert.ok(kasusLutut(['Post Arthroscopy'], null, 'knee'));

@@ -1,6 +1,6 @@
 # Lingkar tungkai pada kasus lutut
 
-Berlaku untuk semua kasus lutut, operasi dan non operasi, di semua klinik. Aturan murni di `src/lib/lingkarTungkai.js`,
+Berlaku untuk semua kasus lutut, operasi dan non operasi, di semua klinik. Termasuk patah tempurung lutut dan bentuk lutut X atau O; daftarnya di `kasusLutut`. Aturan murni di `src/lib/lingkarTungkai.js`,
 kartu terapis `src/components/therapist/LingkarTungkai.jsx`. Disetujui pemilik klinik 26 Desember 2026.
 
 ## SOP mengukur
