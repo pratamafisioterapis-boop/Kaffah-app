@@ -6,6 +6,7 @@ import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, todayWita } from '@/lib/soapFirst';
 import { visibleInterval } from '@/lib/visibleInterval';
 import { getClinicTimezone } from '@/lib/clinicTime';
+import { alamatFormSoap } from '@/lib/alamatSoap';
 
 const fmtClock = (v) => {
   try { return new Date(v).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: getClinicTimezone() }); } catch { return '-'; }
@@ -60,13 +61,13 @@ const SoapPendingBanner = ({ therapistId = null, role = 'therapist' }) => {
           // yang benar-benar diterapi. Tampilkan dan buka SOAP atas nama pasien sebenarnya.
           const name = r.actual_patients?.full_name || r.full_name || r.guest_name || 'Pasien';
           const soapPatientId = r.actual_patient_id || r.patient_id;
-          const canOpen = role === 'therapist' && soapPatientId;
+          const canOpen = role === 'therapist';
           return (
             <button
               key={r.id}
               type="button"
               disabled={!canOpen}
-              onClick={() => canOpen && navigate(`/therapist/records/new/${soapPatientId}?date=${today}&dailyRecapId=${r.id}`)}
+              onClick={() => canOpen && navigate(alamatFormSoap({ patientId: soapPatientId, recapId: r.id, hari: today }))}
               className={`w-full flex items-center justify-between rounded-xl bg-white px-3 py-2 text-left text-sm border border-[#F2A93B]/40 ${canOpen ? 'hover:bg-[#FDF0D8]' : 'cursor-default'}`}
             >
               <span className="font-medium text-slate-800">{name}</span>

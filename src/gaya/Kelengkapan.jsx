@@ -7,8 +7,9 @@ import RecapVitalsDialog from '@/components/shared/RecapVitalsDialog';
 import { formatVitalsLine } from '@/lib/recapVitals';
 import { fmtClock } from '@/lib/soapReminder';
 import { todayWita } from '@/lib/soapFirst';
+import { alamatFormSoap } from '@/lib/alamatSoap';
 
-export const alamatSoap = (s, hari) => (s?.patientId ? `/therapist/records/new/${s.patientId}?date=${hari}&dailyRecapId=${s.id}` : '/therapist/records');
+export const alamatSoap = (s, hari) => (s?.id ? alamatFormSoap({ patientId: s.patientId, recapId: s.id, hari }) : '/therapist/records');
 // SOAP dan diagnosa sudah ada (TTV boleh menyusul) = tidak perlu diisi lagi.
 export const labelSoap = (s) => (s.soapDone || (s.soapWritten && s.hasDiagnosis) ? 'Lihat SOAP' : 'Isi SOAP');
 

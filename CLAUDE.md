@@ -167,6 +167,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Menggulir atau memfokus isian di dalam bagian selalu lewat `tuju(id)`, yang membuka bagiannya dulu. `scrollIntoView` langsung tidak bekerja di bagian yang mengecil.
 - Status di judul (`src/lib/statusSoap.js`) memakai pengecekan yang sama dengan `handleSubmit`. Syarat simpan baru ditambahkan juga di `kurangDi`, supaya tidak tertulis "Lengkap" padahal akan ditolak. Uji: `node scripts/test-status-soap.mjs`.
 
+## SOAP pasien guest (belum terdaftar)
+
+- Alamat form selalu lewat `alamatFormSoap` (`src/lib/alamatSoap.js`): guest memakai `guest` di tempat id pasien dan wajib membawa `dailyRecapId`. SOAP tersimpan di recap-nya dengan `patient_id` kosong.
+- Penautan ke pasien hanya lewat recap yang sama, tidak pernah dari nama atau nomor HP. Form tidak mengirim `patient_id` kosong, supaya tautan yang baru dibuat admin tidak terhapus.
+- Tombol yang butuh data pasien (portal, PDF, latihan di klinik) tidak ditampilkan selama guest; yang ditolak saat simpan selalu disebut alasannya.
+
 ## Isian wajib SOAP
 
 - Latihan: minimal satu, atau `plan_data.tanpa_latihan` (alasan, `TanpaLatihan.jsx`). Alasan tidak ikut tersalin ke sesi berikutnya (`planSalinan`). Aturan di `kurangPlan` (`src/lib/planSoap.js`).

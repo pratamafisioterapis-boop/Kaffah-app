@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { differenceInCalendarDays } from 'date-fns';
 import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setDailyRecapEndTime } from '@/lib/api';
 import { formatTime } from '@/lib/dateFormatHelpers';
@@ -12,6 +13,7 @@ import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { Tanda } from './RingkasanPasien';
 import { ambilSoapPasien, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
 import { tandaSingkat } from '@/lib/ringkasanPasien';
+import { alamatFormSoap } from '@/lib/alamatSoap';
 
 // Membawa komponen portal pasien; dimuat saat tombol Latihan ditekan supaya beranda tetap ringan.
 const LatihanKlinik = React.lazy(lazyRetry(() => import('./latihanKlinik/LatihanKlinik'), 'LatihanKlinik'));
@@ -43,7 +45,8 @@ const getPatientRM = (recap) =>
 
 const getPatientId = (recap) => recap.actual_patient_id || recap.patient_id || null;
 
-const getPatientKey = (recap) => getPatientId(recap) || recap.guest_name || recap.id;
+// Guest dikenali dari recap-nya, bukan namanya: dua guest bisa bernama sama.
+const getPatientKey = (recap) => getPatientId(recap) || recap.id;
 
 const getDiagnosisList = (recap) => {
   if (Array.isArray(recap.diagnosis)) return recap.diagnosis.filter(Boolean);
@@ -80,6 +83,7 @@ const formatLastVisitGap = (lastDateStr, todayStr) => {
 // cross-therapist diagnosis + SOAP history.
 const TherapistTodayPatientHistory = ({ therapist }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [recaps, setRecaps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
@@ -241,19 +245,19 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
 
             const stripe = sessionRecap?.end_time ? 'bg-[#1E8A5F]' : sessionRecap?.start_time ? 'bg-[#F2A93B]' : 'bg-[#DCE7EE]';
 
+            const bukaKartu = () => (p.patientId
+              ? setSelectedPatient({ id: p.patientId, name: p.name, rm: p.rm })
+              : navigate(alamatFormSoap({ recapId: sessionRecap.id, hari: todayISO })));
+
             return (
               <div key={p.key} className="relative overflow-hidden rounded-[14px] border border-app-border bg-white py-1 pl-1 transition hover:-translate-y-0.5">
               <span className={cn('absolute inset-y-0 left-0 w-1', stripe)} aria-hidden="true" />
               <div
                 role="button"
-                tabIndex={p.patientId ? 0 : -1}
-                aria-disabled={!p.patientId}
-                onClick={() => p.patientId && setSelectedPatient({ id: p.patientId, name: p.name, rm: p.rm })}
-                onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && p.patientId) { e.preventDefault(); setSelectedPatient({ id: p.patientId, name: p.name, rm: p.rm }); } }}
-                className={cn(
-                  'w-full flex items-center gap-3 px-2 py-3 rounded-app text-left transition-colors',
-                  p.patientId ? 'hover:bg-slate-50 cursor-pointer' : 'opacity-60 cursor-not-allowed'
-                )}
+                tabIndex={0}
+                onClick={bukaKartu}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bukaKartu(); } }}
+                className="w-full flex items-center gap-3 px-2 py-3 rounded-app text-left transition-colors hover:bg-slate-50 cursor-pointer"
               >
                 <div className="tv2-display w-10 h-10 rounded-xl bg-app-soft flex items-center justify-center text-app-accent font-extrabold text-[13.5px] shrink-0">
                   {p.name.charAt(0).toUpperCase()}
@@ -273,7 +277,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1 mt-1">
-                    <span className="text-xs text-slate-500">{p.rm}</span>
+                    <span className="text-xs text-slate-500">{p.patientId ? p.rm : 'Belum terdaftar'}</span>
                     {usingFallback && (
                       <span className="text-xs text-slate-500 italic">riwayat:</span>
                     )}
@@ -287,11 +291,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                     )}
                   </div>
                 </div>
-                {p.patientId ? (
-                  <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-                ) : (
-                  <span className="text-xs text-slate-500 shrink-0">Pasien Baru</span>
-                )}
+                <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
               </div>
               {ringkas && (
                 <div className="space-y-2 px-2 pb-3">
@@ -330,6 +330,17 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                       <span className="font-sans text-emerald-600 font-semibold ml-1">Selesai</span>
                     </div>
                   )}
+                </div>
+              )}
+              {!p.patientId && (
+                <div className="flex px-2 pb-2">
+                  <button
+                    type="button"
+                    onClick={bukaKartu}
+                    className="h-10 flex-1 text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                  >
+                    <ClipboardList className="w-3 h-3 mr-1.5" />SOAP
+                  </button>
                 </div>
               )}
               {p.patientId && (
