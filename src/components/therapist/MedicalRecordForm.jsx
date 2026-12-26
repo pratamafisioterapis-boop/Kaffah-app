@@ -294,7 +294,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   useEffect(() => {
     // Strict check for patient ID from params
-    if (paramPatientId && paramPatientId !== 'select') {
+    if (paramPatientId && !['select', 'guest'].includes(paramPatientId)) {
         const validation = validatePatientId(paramPatientId, 'MedicalRecordForm Param Check');
         if (validation.valid) {
             setFormData(prev => ({ ...prev, patient_id: paramPatientId }));
@@ -358,6 +358,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   // Diagnosa disimpan di daily_recaps (satu sumber) sehingga otomatis tampil
   // di Daily Recaps admin/owner, dan sebaliknya yang diisi admin tampil di sini.
   const linkedRecapId = formData.daily_recap_id || dailyRecapId;
+  // Pasien guest: kunjungannya belum tertaut ke data pasien. SOAP tersimpan di recap-nya dan ikut ke pasien setelah admin mendaftarkan (server).
+  const pasienRecap = recapInfo ? recapInfo.actual_patient_id || recapInfo.patient_id : null;
+  const guest = !isValidUUID(formData.patient_id) && !!recapInfo && !pasienRecap;
+  const tanpaPasien = !formData.patient_id && !guest;
+  useEffect(() => {
+    if (paramPatientId === 'guest' && isValidUUID(pasienRecap)) navigate(`${basePath}/new/${pasienRecap}${location.search}`, { replace: true });
+  }, [paramPatientId, pasienRecap]);
 
   useEffect(() => {
     getDiagnosisOptions().then(({ data }) => setDiagnosisOptions(data || []));
@@ -368,7 +375,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     if (!linkedRecapId || !isValidUUID(linkedRecapId)) return;
     supabase
       .from('daily_recaps')
-      .select('diagnosis, recap_date, invoice_created_at, soap_completed_at, package_tracking_id, package_tracking:package_tracking_id(package_name), bypass_package_id, amount, amount_original, start_time, created_at, appointment:appointments!appointment_id(appointment_date, is_homecare)')
+      .select('patient_id, actual_patient_id, guest_name, diagnosis, recap_date, invoice_created_at, soap_completed_at, package_tracking_id, package_tracking:package_tracking_id(package_name), bypass_package_id, amount, amount_original, start_time, created_at, appointment:appointments!appointment_id(appointment_date, is_homecare, guest_gender)')
       .eq('id', linkedRecapId)
       .maybeSingle()
       .then(({ data }) => {
@@ -490,12 +497,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const [patientGender, setPatientGender] = useState(undefined); // undefined = belum terbaca
   useEffect(() => {
     setPatientGender(undefined);
+    if (guest) { setPatientGender(normalizeGender(recapInfo.appointment?.guest_gender) || null); return undefined; }
     if (!isValidUUID(formData.patient_id)) return undefined;
     let cancelled = false;
     supabase.from('patients').select('gender').eq('id', formData.patient_id).maybeSingle()
       .then(({ data }) => { if (!cancelled) setPatientGender(normalizeGender(data?.gender)); });
     return () => { cancelled = true; };
-  }, [formData.patient_id]);
+  }, [formData.patient_id, guest]);
   const painMarks = formData.pain_map?.titik || [];
   const painBody = (painMarks.length > 0 && formData.pain_map.badan) || (patientGender === 'L' ? 'pria' : 'wanita');
   const ubahTitik = (titik) => setFormData((prev) => ({
@@ -658,7 +666,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
     // Isi form SOAP
     setFormData({
-      patient_id: data.patient_id,
+      patient_id: data.patient_id || (isValidUUID(paramPatientId) ? paramPatientId : ''),
       daily_recap_id: data.daily_recap_id || null,
       subjective: data.subjective || '',
       objective: data.objective || '',
@@ -796,7 +804,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
   };
 
-  const namaPasien = patients.find((p) => p.id === formData.patient_id)?.full_name || '';
+  const namaPasien = guest ? recapInfo.guest_name || 'Pasien baru' : patients.find((p) => p.id === formData.patient_id)?.full_name || '';
 
   const submitRevision = async () => {
     if (reviseReason.trim().length < 5) {
@@ -886,8 +894,16 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     if (sibukRef.current) return;
     
     // Strict Validation before submit
-    if (handleUndefinedPatientId(formData.patient_id, 'FormSubmit')) {
+    if (paramPatientId === 'guest' && !recapInfo) {
+      toast({ variant: "destructive", title: "Data kunjungan masih dimuat", description: "Tunggu sebentar lalu simpan lagi." });
+      return;
+    }
+    if (!guest && handleUndefinedPatientId(formData.patient_id, 'FormSubmit')) {
         return;
+    }
+    if (guest && postopSelected) {
+      toast({ variant: "destructive", title: "Pasien belum terdaftar", description: "Diagnosa pasca operasi baru bisa disimpan setelah admin mendaftarkan pasien." });
+      return;
     }
     
     if (linkedRecapId && isValidUUID(linkedRecapId) && diagnosis.length === 0) {
@@ -1111,6 +1127,8 @@ if (isCreate) {
        }
 
        if (!isCreate && !payload.daily_recap_id) delete payload.daily_recap_id;
+       // Guest: tautan ke pasien diisi server. Jangan mengirim kosong, supaya tautan yang baru dibuat admin tidak terhapus.
+       if (!payload.patient_id) delete payload.patient_id;
 
        let result;
        if (recordId && isValidUUID(recordId)) {
@@ -1748,7 +1766,7 @@ if (isCreate) {
         <CardContent className="p-0">
           <form onSubmit={handleSubmit} noValidate>
             {(() => {
-              const pn = patients.find((x) => x.id === formData.patient_id)?.full_name;
+              const pn = namaPasien;
               if (!pn) return null;
               const ini = pn.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
               const pkg = recapInfo?.package_tracking?.package_name;
@@ -1757,9 +1775,9 @@ if (isCreate) {
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-accent text-[13px] font-extrabold text-white">{ini}</div>
                   <div className="min-w-0">
                     <b className="block truncate text-sm text-[#10242F]">{pn}</b>
-                    <small className="text-xs text-[#546A72]">{[pkg || 'Non-paket', isContinuing ? 'Kunjungan lanjutan' : (latestRecord ? null : 'Kunjungan pertama')].filter(Boolean).join(' · ')}</small>
+                    <small className="text-xs text-[#546A72]">{[guest && 'Belum terdaftar', pkg || 'Non-paket', isContinuing ? 'Kunjungan lanjutan' : (latestRecord ? null : 'Kunjungan pertama')].filter(Boolean).join(' · ')}</small>
                   </div>
-                  {isKaffahClinic && recordId && isValidUUID(recordId) && (
+                  {isKaffahClinic && !guest && recordId && isValidUUID(recordId) && (
                     <SoapPatientPdfButton
                       record={{ id: recordId, patient_id: formData.patient_id }}
                       className="ml-auto h-9 shrink-0 gap-1 rounded-lg border-app-accent/30 px-2.5 text-xs text-app-accent hover:bg-white"
@@ -1768,6 +1786,9 @@ if (isCreate) {
                 </div>
               );
             })()}
+            {guest && (
+              <p role="status" className="border-b border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900 sm:px-6">SOAP bisa disimpan sekarang. Masuk ke rekam medis setelah admin mendaftarkan pasien.</p>
+            )}
             {offerDraft && (
               <div role="alert" className={`${isPWA ? 'px-4 py-3' : 'px-6 py-4'} border-b bg-amber-50 space-y-2`}>
                 <p className="text-sm text-amber-900">
@@ -1809,7 +1830,7 @@ if (isCreate) {
             {!postopSelected && <PostopSinceBanner patientId={formData.patient_id} className="px-4 pt-4 sm:px-6" />}
 
             {/* Nama Pasien (disembunyikan bila nama sudah tampil di header pasien) */}
-            <div className={`${isPWA ? 'px-4 py-4' : 'px-4 py-4 sm:px-6 sm:py-5'} border-b bg-white ${patients.some((x) => x.id === formData.patient_id) ? 'hidden' : ''}`}>
+            <div className={`${isPWA ? 'px-4 py-4' : 'px-4 py-4 sm:px-6 sm:py-5'} border-b bg-white ${guest || patients.some((x) => x.id === formData.patient_id) ? 'hidden' : ''}`}>
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Nama Pasien</label>
               <SearchableSelect
                 options={patientOptions}
@@ -1887,7 +1908,7 @@ if (isCreate) {
                 badan={painBody}
                 titik={painMarks}
                 titikDiubah={titikDiubah}
-                titikTerkunci={sfLocked || !formData.patient_id || (painMarks.length === 0 && patientGender === undefined)}
+                titikTerkunci={sfLocked || tanpaPasien || (painMarks.length === 0 && patientGender === undefined)}
                 onTitik={(titik) => { setTitikDiubah(true); ubahTitik(titik); }}
                 plan={formData.plan}
                 planData={formData.plan_data}
@@ -2034,6 +2055,9 @@ if (isCreate) {
               />
             ))}
 
+            {postopSelected && guest && (
+              <p role="alert" className="border-b bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:px-6">Diagnosa pasca operasi baru bisa disimpan setelah admin mendaftarkan pasien. Isian ini tetap tersimpan sebagai draf di HP ini.</p>
+            )}
             {postopSelected && isValidUUID(formData.patient_id) && (
               <PostopEpisodeCard patientId={formData.patient_id} disabled={sfLocked} onChange={setPostopEp} />
             )}
@@ -2223,26 +2247,36 @@ if (isCreate) {
                     </div>
                   )}
                   {!ringkas && field.key === 'subjective' && (
+                    <>
+                    {guest && painMarks.length === 0 && (
+                      <div className="mb-2 flex items-center gap-2 text-sm text-slate-600" role="group" aria-label="Gambar tubuh">
+                        Gambar tubuh:
+                        {[['L', 'Pria'], ['P', 'Wanita']].map(([k, l]) => (
+                          <button key={k} type="button" aria-pressed={(patientGender === 'L') === (k === 'L')} onClick={() => setPatientGender(k)} className={`h-10 rounded-full border px-4 text-sm ${(patientGender === 'L') === (k === 'L') ? 'border-app-accent bg-app-accent font-semibold text-white' : 'border-slate-200 bg-white text-slate-700'}`}>{l}</button>
+                        ))}
+                      </div>
+                    )}
                     <KartuLokasiNyeri
                       badan={painBody}
                       titik={painMarks}
-                      disabled={!formData.patient_id || (painMarks.length === 0 && patientGender === undefined)}
+                      disabled={tanpaPasien || (painMarks.length === 0 && patientGender === undefined)}
                       onChange={ubahTitik}
                     />
+                    </>
                   )}
                   {!ringkas && field.key === 'objective' && (
                     <KartuDermatom
                       badan={painBody}
                       objective={formData.objective}
                       nyeri={painMarks}
-                      disabled={!formData.patient_id}
+                      disabled={tanpaPasien}
                       onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
                     />
                   )}
                   {lingkarForm && field.key === 'objective' && !(postopSelected && postopEp.loading) && (
                     <section aria-label="Lingkar lutut" className="mb-3 rounded-xl border border-slate-200 bg-white p-3">
                       <h4 className="mb-2.5 text-sm font-semibold text-slate-900">Lingkar lutut (opsional)</h4>
-                      <LingkarTungkai {...propLingkar} sisi={sisi} objective={formData.objective} onObjective={ubahObjective} disabled={!formData.patient_id || sfLocked} />
+                      <LingkarTungkai {...propLingkar} sisi={sisi} objective={formData.objective} onObjective={ubahObjective} disabled={tanpaPasien || sfLocked} />
                     </section>
                   )}
                   {(!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
@@ -2251,7 +2285,7 @@ if (isCreate) {
                       sisi={sisi}
                       objective={formData.objective}
                       onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
-                      disabled={!formData.patient_id}
+                      disabled={tanpaPasien}
                     />
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && (

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fmtClock, pickReminder } from '@/lib/soapReminder';
+import { alamatFormSoap } from '@/lib/alamatSoap';
 
 const LEVEL_STYLE = {
   info: { bar: 'bg-[#E0F0F8] border-[#DCE7EE]', icon: 'bg-[#0B6FA4] text-white', fill: 'bg-[#0B6FA4]', btn: 'bg-[#0B6FA4] hover:brightness-110 text-white', sub: 'text-[#53697A]' },
@@ -33,9 +34,7 @@ const SoapSessionReminder = ({ today }) => {
     : `Isi SOAP ${firstName} sebelum sesi berakhir`;
   const extra = !soapWritten && others.length ? ` · ${othersText} juga belum diisi${ttvNote(others)}` : '';
   const sisa = remainingMin > 0 ? `sisa ${remainingMin} menit` : 'waktu sesi sudah habis';
-  const open = () => navigate(session.patientId
-    ? `/therapist/records/new/${session.patientId}?date=${today.today}&dailyRecapId=${session.id}`
-    : '/therapist/records');
+  const open = () => navigate(alamatFormSoap({ patientId: session.patientId, recapId: session.id, hari: today.today }));
 
   return (
     <div role="status" className={cn('relative mb-4 flex items-center gap-[11px] overflow-hidden rounded-[14px] border px-3.5 py-[9px] lg:px-6 lg:py-2.5', style.bar)}>

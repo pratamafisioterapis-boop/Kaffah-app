@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { createMedicalRecord, getTherapistSoapLockStatus, getMedicalRecords } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { alamatFormSoap } from '@/lib/alamatSoap';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 
 /**
@@ -74,6 +75,7 @@ const MonthlyReportWidget = ({ therapistId, therapistUserId }) => {
           patient_type,
           actual_patient_id,
           patient_id,
+          guest_name,
           recap_date,
           service_type,
           actual_patient:patients!actual_patient_id ( id, full_name, medical_record_number ),
@@ -147,7 +149,8 @@ const MonthlyReportWidget = ({ therapistId, therapistUserId }) => {
             recap_date: r.recap_date,
             service_type: r.service_type,
             patient_id: r.actual_patient_id || r.patient_id,
-            patient_name: r.actual_patient?.full_name || r.main_patient?.full_name || 'Pasien Tidak Diketahui',
+            patient_name: r.actual_patient?.full_name || r.main_patient?.full_name || r.guest_name || 'Pasien Tidak Diketahui',
+            guest_name: r.guest_name,
             medical_record_number: r.actual_patient?.medical_record_number || r.main_patient?.medical_record_number || '-',
           }));
         setUnfilledRecaps(unfilledDetail);
@@ -177,8 +180,8 @@ const handleOpenSoapModal = () => {
 
   const handleSelectRecap = (recap) => {
     // Satu pintu isi SOAP, supaya diagnosa dan pengecekan isinya ikut berlaku.
-    if (recap.patient_id) {
-      navigate(`/therapist/records/new/${recap.patient_id}?date=${recap.recap_date}&dailyRecapId=${recap.id}`);
+    if (recap.patient_id || recap.guest_name) {
+      navigate(alamatFormSoap({ patientId: recap.patient_id, recapId: recap.id, hari: recap.recap_date }));
       return;
     }
     setSelectedRecap(recap);
