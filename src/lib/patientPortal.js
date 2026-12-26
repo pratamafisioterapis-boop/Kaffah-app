@@ -104,7 +104,7 @@ export const buildWhatsAppLink = ({ phone, patientName, honorific, clinicName, u
 export const getLiveLink = async (patientId) => {
   const { data, error } = await supabase
     .from('patient_portal_links')
-    .select('id, status, failed_attempts, last_opened_at, sent_at, sent_via, created_at')
+    .select('id, status, failed_attempts, last_opened_at, sent_at, sent_via, created_at, expires_at')
     .eq('patient_id', patientId)
     .neq('status', 'revoked')
     .maybeSingle();
@@ -133,6 +133,44 @@ export const setLinkStatus =async (linkId, status) => {
 export const markLinkSent = async (linkId, via = 'whatsapp') => {
   const { error } = await supabase.rpc('portal_mark_link_sent', { p_link_id: linkId, p_via: via });
   if (error) throw error;
+};
+
+// Barcode portal untuk dipindai pasien di depan terapis. Pasien yang belum punya tautan langsung dibuatkan; tautan yang
+// terkunci, dinonaktifkan, atau perlu diganti hanya dilaporkan, supaya tautan yang sudah dipegang pasien tidak mati diam-diam.
+// Hasil: { status: 'siap' | 'tanpaLahir' | 'locked' | 'disabled' | 'perluBaru', url, linkId }.
+const siapkanBarcode = async (patientId, buatBaru) => {
+  const { data: pasien, error } = await supabase.from('patients')
+    .select('birth_date, clinics:clinic_id(id, subdomain, custom_domain, custom_domain_status)').eq('id', patientId).maybeSingle();
+  if (error) throw error;
+  // Tanpa data klinik alamatnya bisa salah domain, jadi lebih baik gagal daripada menampilkan barcode yang keliru.
+  if (!pasien?.clinics) throw new Error('Data pasien tidak ditemukan.');
+  if (!pasien.birth_date) return { status: 'tanpaLahir' };
+  const link = await getLiveLink(patientId);
+  if (!link || buatBaru) {
+    const baru = await createLink(patientId);
+    return { status: 'siap', url: buildPortalUrl(baru.token, pasien.clinics), linkId: baru.link_id };
+  }
+  if (link.status !== 'active') return { status: link.status, linkId: link.id };
+  const habis = link.expires_at && new Date(link.expires_at).getTime() <= Date.now();
+  const token = habis ? null : await getLinkToken(link.id);
+  if (!token) return { status: 'perluBaru', linkId: link.id };
+  return { status: 'siap', url: buildPortalUrl(token, pasien.clinics), linkId: link.id };
+};
+
+// Satu pasien satu permintaan: dua permintaan bersamaan bisa membuat dua tautan, dan yang tampil justru yang sudah mati.
+const barcodeBerjalan = new Map();
+export const ambilBarcodePortal = (patientId, { buatBaru = false } = {}) => {
+  const ada = barcodeBerjalan.get(patientId);
+  if (ada) return ada;
+  const janji = siapkanBarcode(patientId, buatBaru).finally(() => barcodeBerjalan.delete(patientId));
+  barcodeBerjalan.set(patientId, janji);
+  return janji;
+};
+
+// QR dibuat di browser; tautannya tidak dikirim ke layanan luar.
+export const gambarQr = async (url) => {
+  const m = await import('qrcode');
+  return (m.default || m).toDataURL(url, { width: 640, margin: 2, errorCorrectionLevel: 'M' });
 };
 
 // ---- Pasien (tanpa login) ------------------------------------------------

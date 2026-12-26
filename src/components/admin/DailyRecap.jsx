@@ -434,12 +434,12 @@ end_time: r.end_time,
     if (ids.length === 0) { setPortalSentMap({}); return; }
     const { data, error } = await supabase
       .from('patient_portal_links')
-      .select('patient_id, sent_at')
+      .select('patient_id, sent_at, last_opened_at')
       .in('patient_id', ids)
       .neq('status', 'revoked')
-      .not('sent_at', 'is', null);
+      .or('sent_at.not.is.null,last_opened_at.not.is.null'); // dibuka lewat barcode terapis = sudah sampai ke pasien
     if (error || !isMounted.current) return; // fitur portal belum aktif: semua tampil "belum dikirim"
-    setPortalSentMap(Object.fromEntries((data || []).map((l) => [l.patient_id, l.sent_at])));
+    setPortalSentMap(Object.fromEntries((data || []).map((l) => [l.patient_id, l.sent_at || l.last_opened_at])));
   }, []);
 
   useEffect(() => { loadPortalSent(recaps); }, [recaps, loadPortalSent]);

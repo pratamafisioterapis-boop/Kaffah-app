@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { supabase } from '@/lib/customSupabaseClient';
 import {
-  buildPortalUrl, buildWhatsAppLink, toWhatsAppNumber, createLink, getLinkToken, getLiveLink, extractHonorific, markLinkSent, patientDisplayName, setLinkStatus,
+  buildPortalUrl, buildWhatsAppLink, toWhatsAppNumber, createLink, getLinkToken, getLiveLink, extractHonorific, gambarQr, markLinkSent, patientDisplayName, setLinkStatus,
 } from '@/lib/patientPortal';
 
 const STATUS_LABEL = {
@@ -72,8 +72,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
   useEffect(() => {
     if (!showQr || !fresh?.url) return undefined;
     let cancelled = false;
-    import('qrcode')
-      .then((m) => (m.default || m).toDataURL(fresh.url, { width: 640, margin: 2, errorCorrectionLevel: 'M' }))
+    gambarQr(fresh.url)
       .then((src) => { if (!cancelled) setQrSrc(src); })
       .catch(() => { if (!cancelled) toast({ variant: 'destructive', title: 'Gagal membuat barcode' }); });
     return () => { cancelled = true; };

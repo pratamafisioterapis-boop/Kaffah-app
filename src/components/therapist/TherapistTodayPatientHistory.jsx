@@ -4,9 +4,11 @@ import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setD
 import { formatTime } from '@/lib/dateFormatHelpers';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell, ClipboardList } from 'lucide-react';
+import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell, ClipboardList, QrCode } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
 import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
+import BarcodePortal from './BarcodePortal';
+import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { Tanda } from './RingkasanPasien';
 import { ambilSoapPasien, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
 import { tandaSingkat } from '@/lib/ringkasanPasien';
@@ -79,6 +81,8 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
   const [loading, setLoading] = useState(true);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [exercisePatient, setExercisePatient] = useState(null);
+  const [portalPatient, setPortalPatient] = useState(null);
+  const portalEnabled = usePortalEnabled();
   // patientId -> { lastVisitDate, fallbackDiagnosis, ringkas }
   const [enrichment, setEnrichment] = useState({});
   const [actionLoadingId, setActionLoadingId] = useState(null);
@@ -343,6 +347,16 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
                   >
                     <Dumbbell className="w-3 h-3 mr-1.5" />Latihan
                   </button>
+                  {portalEnabled && (
+                    <button
+                      type="button"
+                      aria-label={`Barcode portal ${p.name}`}
+                      onClick={() => setPortalPatient({ id: p.patientId, name: p.name })}
+                      className="h-10 flex-1 text-xs font-medium text-app-accent border border-app-accent/30 hover:bg-app-soft rounded-app-sm inline-flex items-center justify-center"
+                    >
+                      <QrCode className="w-3 h-3 mr-1.5" />Portal
+                    </button>
+                  )}
                 </div>
               )}
               </div>
@@ -353,6 +367,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
 
 
       <ClinicExerciseSessionDialog open={!!exercisePatient} onClose={() => setExercisePatient(null)} patient={exercisePatient} />
+      <BarcodePortal pasien={portalPatient} onTutup={() => setPortalPatient(null)} />
 
       <PatientClinicalHistoryDrawer
         isOpen={!!selectedPatient}

@@ -18,11 +18,12 @@ import {
   Table, TableHeader, TableRow, TableHead, TableBody, TableCell
 } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
+import BarcodePortal from './BarcodePortal';
 import DatePicker from '@/components/DatePicker';
 import {
   Search, Loader2, Users, CalendarRange, Stethoscope,
   ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight,
-  RefreshCcw, History, Dumbbell
+  RefreshCcw, History, Dumbbell, QrCode
 } from 'lucide-react';
 
 const QUICK_FILTERS = [
@@ -100,10 +101,16 @@ const TherapistPatientHistory = ({ therapist }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const portalEnabled = usePortalEnabled();
-  const homeProgramButton = (r, className = '') => {
+  const [portalPatient, setPortalPatient] = useState(null);
+  const tombolPasien = (r, className = '') => {
     const pid = r.actual_patient_id || r.patient_id;
     if (!portalEnabled || !pid) return null;
-    return <Button variant="outline" className={cn('h-10', className)} onClick={() => navigate(`/therapist/home-program/${pid}`)}><Dumbbell className="mr-1.5 h-4 w-4" />Home program</Button>;
+    return (
+      <div className={cn('flex gap-2', className)}>
+        <Button variant="outline" className="h-10 flex-1" onClick={() => navigate(`/therapist/home-program/${pid}`)}><Dumbbell className="mr-1.5 h-4 w-4" />Home program</Button>
+        <Button variant="outline" className="h-10 flex-1" aria-label={`Barcode portal ${getPatientName(r)}`} onClick={() => setPortalPatient({ id: pid, name: getPatientName(r) })}><QrCode className="mr-1.5 h-4 w-4" />Portal</Button>
+      </div>
+    );
   };
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -382,7 +389,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                     </span>
                   ))}
                 </div>
-                {homeProgramButton(r, 'mt-3 w-full')}
+                {tombolPasien(r, 'mt-3')}
               </div>
             );
           })}
@@ -403,7 +410,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                     <div className="flex items-center gap-1">Tipe Pasien {renderSortIcon('patient_type')}</div>
                   </TableHead>
                   <TableHead>Diagnosa</TableHead>
-                  {portalEnabled && <TableHead className="w-[170px]"><span className="sr-only">Home program</span></TableHead>}
+                  {portalEnabled && <TableHead className="w-[270px]"><span className="sr-only">Home program dan portal</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -450,7 +457,7 @@ const TherapistPatientHistory = ({ therapist }) => {
                           </div>
                         )}
                       </TableCell>
-                      {portalEnabled && <TableCell>{homeProgramButton(r)}</TableCell>}
+                      {portalEnabled && <TableCell>{tombolPasien(r)}</TableCell>}
                     </TableRow>
                   );
                 })}
@@ -473,6 +480,7 @@ const TherapistPatientHistory = ({ therapist }) => {
           </Button>
         </div>
       )}
+      <BarcodePortal pasien={portalPatient} onTutup={() => setPortalPatient(null)} />
     </div>
   );
 };
