@@ -3,7 +3,7 @@ import { buildSteps, parseDose, sanitizeTimerCfg, totalSeconds } from '@/lib/exe
 import { useIsyarat, useLayarNyala } from './isyarat';
 import { GETAR } from './suara';
 
-// Jalannya timer latihan: aturan tahap dan layar tetap menyala sama dengan ExerciseTimer.jsx (latihan di klinik); bunyi dan getar di isyarat.js dan suara.js.
+// Jalannya timer latihan: aturan tahap dan layar tetap menyala sama dengan ExerciseTimer.jsx (portal lama); bunyi dan getar di isyarat.js dan suara.js.
 export const NAMA_TAHAP = { prepare: 'Bersiap', work: 'Lakukan', rest: 'Istirahat', setrest: 'Istirahat antarset', cooldown: 'Pendinginan' };
 
 export const useTimer = ({ dose, timerCfg }) => {

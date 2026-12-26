@@ -104,10 +104,18 @@ export const fmtClock = (sec) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
-// Pengaturan timer dari terapis (JSON dari server): ambil hanya angka wajar, sisanya pakai bawaan.
+// Istirahat antar set latihan repetisi. Terapis bisa mengubahnya; tersimpan sebagai { setRest } saja di pengaturan timer latihan itu.
+// Pengaturan yang berisi `work` milik latihan tahan (sebagian resep pernah berganti tipe), jadi tidak dipakai di sini.
+export const JEDA_SET = 45;
+export const jedaSet = (timerCfg) => {
+  const n = Number(timerCfg?.setRest);
+  return timerCfg?.setRest != null && timerCfg.work == null && Number.isFinite(n) ? clamp(Math.round(n), 0, 300) : JEDA_SET;
+};
+
+// Pengaturan timer dari terapis (JSON dari server): ambil hanya angka wajar, sisanya pakai bawaan. Tanpa `work` bukan pengaturan timer.
 const LIMITS = { prepare: [0, 60], work: [1, 3600], rest: [0, 300], cycles: [1, 99], sets: [1, 20], setRest: [0, 300], cooldown: [0, 300], reps: [0, 100] };
 export const sanitizeTimerCfg = (raw) => {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || raw.work == null) return null;
   const out = { ...DEFAULT_CFG };
   let any = false;
   Object.entries(LIMITS).forEach(([k, [lo, hi]]) => {

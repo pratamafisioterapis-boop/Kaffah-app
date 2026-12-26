@@ -263,6 +263,15 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Diagnosa dobel disembunyikan lewat `DIAGNOSA_DIGANTI`, sama seperti diagnosa per tulang.
 - Uji: `node scripts/test-cari-diagnosa.mjs`; daftar diagnosa di dalamnya diperbarui bila diagnosa ditambah.
 
+## Latihan di klinik (tombol Latihan di beranda terapis)
+
+- `src/components/therapist/latihanKlinik/`, dijalankan dari HP terapis, semua klinik. Daftar, lembar latihan, timer, hitung set, dan skala nyerinya komponen portal pasien (`src/pages/portal/air/`); jangan membuat salinannya. Mengubah komponen itu berarti mengubah dua tempat, jadi cek keduanya.
+- Dosis di klinik boleh berbeda dari di rumah. Bawaannya "Klinik saja": tersimpan di `clinic_exercise_doses`, hanya untuk hari itu, tidak menyentuh SOAP, portal, atau PDF. "Klinik dan rumah" lewat `therapist_ubah_dosis_latihan`: SOAP hari ini milik terapis itu selama belum terkunci (termasuk teks Plan), selain itu baris home program baru. SOAP kunjungan lalu dan yang berinvoice tidak pernah diubah.
+- Istirahat antar set latihan repetisi tersimpan sebagai `{ setRest }` saja di pengaturan timer, dibaca lewat `jedaSet` (bawaan 45 detik), berlaku juga di portal. Pengaturan yang berisi `work` milik latihan tahan.
+- Di layar timer klinik dosis tidak bisa digeser; hanya lewat "Ubah dosis", supaya yang tercatat sama dengan yang dijalankan.
+- Hasilnya di `clinic_exercise_sessions` (dosis yang dipakai dan dosis rumah saat itu), terpisah dari kepatuhan home program. Yang dibatalkan ditandai `cancelled_at`, tidak dihapus.
+- Aturan murni di `src/lib/latihanKlinik.js`. Uji: `node scripts/test-latihan-klinik.mjs`.
+
 ## Home program (latihan di rumah)
 
 - Latihan yang dilihat pasien = yang terakhir diatur terapis, home program atau SOAP. Selalu lewat `patient_exercise_plan` (server) atau `getCurrentProgram` (`src/lib/homeProgram.js`), jangan membaca SOAP terakhir langsung. Rincian di `docs/HOME_PROGRAM.md`.

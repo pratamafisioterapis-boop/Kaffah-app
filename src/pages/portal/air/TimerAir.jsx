@@ -23,7 +23,8 @@ export const Media = ({ latihan, media, jalan, putar }) => {
   return <span className="tm-kosong">{!latihan.has_video ? 'Belum ada contoh gerakan' : url === undefined ? 'Memuat video' : 'Video belum bisa diputar'}</span>;
 };
 
-const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
+// onUbah: di klinik dosis hanya diubah lewat "Ubah dosis", supaya yang tercatat sama dengan yang dijalankan. Layar atur tinggal menampilkannya.
+const TimerAir = ({ latihan, media, onTutup, onSelesai, onUbah = null }) => {
   const T = useTimer({ dose: latihan.dose, timerCfg: latihan.timer }); const { cfg, setCfg, kini, layar } = T;
   const latar = useLatar(latihan, media), kelas = latar.kartu ? ' kartu' : '';
   const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), acuan = useRef(null), selesai = useRef(onSelesai); selesai.current = onSelesai;
@@ -63,12 +64,13 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai }) => {
         <>
           <div className="tm-isi">
             <div className={`tm-media${kelas}`}><Media latihan={latihan} media={media} jalan putar /></div>
-            <div className="tm-cepat">{(latihan.dose || latihan.timer) && <button type="button" aria-pressed={sesuai} onClick={() => setCfg(T.awal)}>Sesuai terapis</button>}{CEPAT.map(([l, c]) => <button type="button" key={l} aria-pressed={!sesuai && Object.entries(c).every(([k, v]) => cfg[k] === v)} onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}</div>
+            {!onUbah && <div className="tm-cepat">{(latihan.dose || latihan.timer) && <button type="button" aria-pressed={sesuai} onClick={() => setCfg(T.awal)}>Sesuai terapis</button>}{CEPAT.map(([l, c]) => <button type="button" key={l} aria-pressed={!sesuai && Object.entries(c).every(([k, v]) => cfg[k] === v)} onClick={() => setCfg((x) => ({ ...x, ...c }))}>{l}</button>)}</div>}
             <div className="k tm-baris">
-              {ISIAN.slice(0, lain ? 7 : 4).map(([k, l, lo, hi, d, detik]) => (
+              {onUbah && ISIAN.filter(([k]) => ({ rest: cfg.cycles > 1, setRest: cfg.sets > 1, prepare: false, cooldown: cfg.cooldown > 0 }[k] ?? true)).map(([k, l, , , , detik]) => <div key={k}><span>{l}</span><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b></div>)}
+              {!onUbah && ISIAN.slice(0, lain ? 7 : 4).map(([k, l, lo, hi, d, detik]) => (
                 <div key={k}><span>{l}</span><button type="button" aria-label={`Kurangi ${l}`} {...tombol(-1, d, k, lo, hi)}><Minus size={17} strokeWidth={2.6} /></button><b>{detik ? fmtClock(cfg[k]) : cfg[k]}</b><button type="button" aria-label={`Tambah ${l}`} {...tombol(1, d, k, lo, hi)}><Plus size={17} strokeWidth={2.6} /></button></div>
               ))}
-              {!lain && <button type="button" className="tm-lain" onClick={() => setLain(true)}>Pengaturan lain</button>}
+              {onUbah ? <button type="button" className="tm-lain" onClick={onUbah}>Ubah dosis</button> : !lain && <button type="button" className="tm-lain" onClick={() => setLain(true)}>Pengaturan lain</button>}
             </div>
           </div>
           <footer><button type="button" className="tombol" onClick={T.mulai}><Play size={20} fill="currentColor" />Mulai, {lama(T.total)}</button></footer>

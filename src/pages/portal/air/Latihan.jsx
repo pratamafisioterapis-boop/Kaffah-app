@@ -24,7 +24,8 @@ const Video = ({ url, poster, judul, diam, gagal }) => {
   );
 };
 
-export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onBatalkan }) => {
+// children: bagian tambahan di bawah nama latihan (dosis di klinik, src/components/therapist/latihanKlinik).
+export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onBatalkan, children }) => {
   const [i, setI] = useState(0), latar = useLatar(e, media); const id = e.exercise_id, url = media.urls[id], g = media.images[id] || [], langkah = toSteps(e.how_to), tahan = isHoldExercise(e.exercise_type, e.dose, e.timer);
   useEffect(() => { const f = (ev) => ev.key === 'Escape' && onTutup(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [onTutup]);
   // Gambar tahap berikutnya diunduh lebih dulu, jadi langsung tampil saat digeser.
@@ -41,7 +42,8 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
         </div>
         <button type="button" className="tutup" onClick={onTutup} aria-label="Tutup"><X size={22} /></button>
         <div className="lajur">
-        <h1 className="judul">{e.title}<span>{takaran(e)}</span></h1>
+        <h1 className="judul">{e.title}<span>{children ? null : takaran(e)}</span></h1>
+        {children}
         {e.how_to && (langkah ? <ol className="langkah">{langkah.map((x, k) => <li key={k}>{x}</li>)}</ol> : <p className="tks">{e.how_to}</p>)}
         {e.caution && <section className="k batas"><b className="jdl">Perhatian</b><p className="tks">{e.caution}</p></section>}
         {e.progression && <section className="k"><b className="jdl">Jika sudah terasa ringan</b><p className="tks">{e.progression}</p></section>}
@@ -55,16 +57,18 @@ export const LembarLatihan = ({ e, media, diam, onTutup, onTimer, onSelesai, onB
   );
 };
 
+export const BarisLatihan = ({ e, media, buka, ket, onCentang }) => (
+  <div className={`k lat${e.done_today ? ' ok' : ''}`}>
+    <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{takaran(e)}</i>{ket}</span></button>
+    <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => onCentang(e, ev.currentTarget.getBoundingClientRect())}><Check size={20} strokeWidth={3} /></button>
+  </div>
+);
+
 const Latihan = ({ data, status, media, ukuran = [], buka, onSelesai, onBatalkan, muat }) => {
   const batas = ukuran.find((u) => ['sesak', 'pusing'].includes(u.kunci))?.kunci;
   const p = data.program, kini = untukHariIni(p), lain = (p || []).filter((e) => !kini.includes(e)), selesai = kini.filter((e) => e.done_today).length;
   const pesan = p?.[0]?.program_note, sampai = p?.[0]?.program_until;
-  const baris = (e) => (
-    <div key={e.exercise_id} className={`k lat${e.done_today ? ' ok' : ''}`}>
-      <button type="button" className="lat-b" onClick={() => buka(e)}><Gambar e={e} media={media} /><span><b>{e.title}</b><i>{takaran(e)}</i></span></button>
-      <button type="button" className="centang" aria-pressed={!!e.done_today} aria-label={`Tandai ${e.title} selesai`} onClick={(ev) => (e.done_today ? onBatalkan(e) : onSelesai(e, ev.currentTarget.getBoundingClientRect()))}><Check size={20} strokeWidth={3} /></button>
-    </div>
-  );
+  const baris = (e) => <BarisLatihan key={e.exercise_id} e={e} media={media} buka={buka} onCentang={(x, dari) => (x.done_today ? onBatalkan(x) : onSelesai(x, dari))} />;
   return (
     <div className="gl"><div className="kolom daftar">
       <h1 className="judul">Latihan<span>{p?.length ? `Berhenti bila ${batas ? `${batas} atau nyeri` : 'nyeri'} lebih dari 5, lalu kabari ${panggil(data.home?.therapist)}.` : ''}</span></h1>

@@ -14,3 +14,15 @@ Yang **terakhir diatur** terapis: home program (`patient_home_programs`) atau SO
 - `day` (kali sehari) hanya petunjuk; centang tetap satu per latihan per hari.
 - Tanpa `exFreq` = setiap hari, sama seperti sebelumnya.
 - Latihan yang baru dipilih mendapat jadwal bawaan `plan_exercises.default_freq` lewat `denganJadwal` (kosong = setiap hari 1x). "Pakai program terakhir" dan resep lama tidak diubah.
+
+## Dosis yang diubah saat sesi di klinik
+Tombol **Latihan** di beranda terapis. Terapis memilih berlakunya:
+
+| Pilihan | Tersimpan di | Portal | SOAP | PDF |
+| --- | --- | --- | --- | --- |
+| Klinik saja (bawaan) | `clinic_exercise_doses`, hanya hari itu | tetap | tetap | tetap |
+| Klinik dan rumah, SOAP hari ini belum berinvoice | `plan_data` dan teks Plan SOAP itu | ikut | ikut | ikut |
+| Klinik dan rumah, SOAP hari ini belum ada, sudah berinvoice, atau milik terapis lain | home program baru | ikut | tetap | tetap |
+
+- SOAP yang disimpan sesudahnya mengalahkan home program hari itu, sama seperti aturan di atas. Form SOAP yang dibuka setelah dosis diubah sudah berisi dosis baru.
+- SOAP yang berubah memperbarui kartu review di Telegram; tanda Oke tidak hilang.
