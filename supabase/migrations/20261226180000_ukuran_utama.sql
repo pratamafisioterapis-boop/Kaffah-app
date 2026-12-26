@@ -95,7 +95,7 @@ as $function$
      from regexp_split_to_table(coalesce(p_objective, ''), E'\n') with ordinality t(b, n)
      where b ~* '^\s*([-•]\s*)?((meng)?angkat alis|mengerutkan dahi|menutup mata|tersenyum|mengemb[au]ngkan pipi|mencucu|bersiul)\s*:'
         or b ~* '^\s*\*\*(Sesak|Pusing|Kesemutan|Kedutan|Lelah):\*\*\s*\d{1,2}/10'
-        or b ~* '^\s*([-•]\s*)?(MMT|kekuatan)[^:]{0,40}(lengan|tungkai)[^:]{0,30}:\s*\(?\d'),
+        or b ~* '^\s*([-•]\s*)?(MMT\s+)?(lengan|tungkai)\s+(kanan|kiri)\s*:\s*[0-5][+-]?(\s*/\s*5)?\s*$'),
     substring(p_objective from '(?i)Borg(?: dyspnea)?\s*:\s*\(?\d{1,2}\)?\s*/\s*10'),
     substring(p_objective from '(?i)SpO2\s*:?\s*\d{2,3}\s*%')), '')
 $function$;

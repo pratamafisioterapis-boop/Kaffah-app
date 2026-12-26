@@ -3,7 +3,6 @@
 // Tiga bentuk saja: skala 0-10, gerak wajah (5 gerakan), dan aktivitas (4 keterangan, aktivitas.js).
 // Kelompok yang tidak disebut di sini memakai nyeri. Isinya diperiksa pemilik klinik; jangan mengubah tanpa persetujuannya.
 import { kelompokTarget } from './targetDiagnosa.js';
-import { bacaTemuan } from './temuanSoap.js';
 import { labelStatus, STATUS_AKTIVITAS } from './aktivitas.js';
 
 /** Skala 0-10, 0 selalu yang terbaik. baris: awal baris di Objective ("**Sesak:** 4/10."). kata: 11 keterangan untuk 0-10. */
@@ -198,8 +197,8 @@ export const bacaPendamping = (sesi, pendamping) => {
       const m = /SpO2\s*:?\s*(\d{2,3})\s*%/i.exec(e.ukur || '');
       if (m) return [{ label: 'Saturasi oksigen (SpO2)', nilai: `${m[1]}%` }];
     } else {
-      const ada = bacaTemuan(e.ukur).filter((x) => x.jenis === 'angka' && x.skala5 && /lengan|tungkai/i.test(x.label));
-      if (ada.length) return ada.map((x) => { const l = x.label.replace(/^(?:MMT|kekuatan otot|kekuatan)\s+/i, ''); return { label: l.charAt(0).toUpperCase() + l.slice(1), nilai: `${x.nilai} dari 5` }; });
+      const ada = String(e.ukur || '').split('\n').map((b) => /^\s*(?:[-•]\s*)?(?:MMT\s+)?((?:lengan|tungkai) (?:kanan|kiri))\s*:\s*([0-5][+-]?)/i.exec(b)).filter(Boolean);
+      if (ada.length) return ada.map((m) => ({ label: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), nilai: `${m[2]} dari 5` }));
     }
   }
   return [];

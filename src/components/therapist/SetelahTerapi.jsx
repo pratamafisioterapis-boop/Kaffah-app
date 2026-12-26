@@ -11,7 +11,7 @@ import { bacaNyeri } from '@/lib/nyeriSoap';
 import { GERAK_WAJAH, kunciUkuran, namaUkuran, nilaiSoap, terisiUkuran, ukuranDari } from '@/lib/ukuranUtama';
 import { bacaTemuan, masihBermasalah } from '@/lib/temuanSoap';
 import { fmtClock } from '@/lib/soapReminder';
-import { periksaSetelah, statusSetelah, susunSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
+import { periksaSetelah, statusSetelah, susunSetelah, tagihanSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
 import { BarisTemuan } from './SesiLanjutan';
 import { TombolNyeri } from './TombolNyeri';
 import IsianUkuran, { teksAwal } from './IsianUkuran';
@@ -167,7 +167,7 @@ const KartuSetelahTerapi = ({ today, className }) => {
               <p className="break-words text-sm font-semibold text-slate-900">{s.name}</p>
               <p className="text-sm text-slate-600">
                 {s.st === 'sudah' ? [...susunSetelah(s.setelah).filter((b) => b.label !== 'Tekanan darah').slice(0, 1).map((b) => `${b.label} ${b.kini.toLowerCase()}`), tensi(s.setelah) && `${tensi(s.setelah)} mmHg`].filter(Boolean).join(', ')
-                  : s.st === 'isi' ? 'Hasil setelah terapi belum diisi' : `Diisi menjelang pukul ${fmtClock(waktuSetelah(s) + 20 * 60000)}`}
+                  : s.st === 'isi' ? `${new Intl.ListFormat('id').format(tagihanSetelah(s, now))} setelah terapi belum diisi` : `Diisi menjelang pukul ${fmtClock(waktuSetelah(s) + 20 * 60000)}`}
               </p>
             </div>
             <Button type="button" variant={s.st === 'isi' ? 'default' : 'outline'} className="h-11 shrink-0" aria-label={`${s.st === 'sudah' ? 'Ubah' : 'Isi'} hasil ${s.name}`} onClick={() => setBuka(s)}>{s.st === 'sudah' ? 'Ubah' : 'Isi hasil'}</Button>

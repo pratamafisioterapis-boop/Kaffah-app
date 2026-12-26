@@ -16,7 +16,10 @@ export const waktuSetelah = (s) => {
   return Number.isNaN(mulai) ? 0 : mulai + (soapDurationMin(s.recapRef?.appointment?.duration_minutes) - MENIT_SEBELUM_AKHIR) * 60000;
 };
 /** 'isi' = sudah waktunya dan kosong, 'nanti' = sesi masih jauh dari selesai, 'sudah', atau null (SOAP belum ditulis). */
-export const statusSetelah = (s, now) => (!s.soapWritten || !s.recordId ? null : s.setelah ? 'sudah' : now >= waktuSetelah(s) ? 'isi' : 'nanti');
+export const statusSetelah = (s, now) => (!s.soapWritten || !s.recordId ? null : s.setelah && !kurangSetelah(s.diagnosa, s.setelah).length ? 'sudah' : now >= waktuSetelah(s) ? 'isi' : 'nanti');
+
+/** Nama ukuran utama yang sudah waktunya diisi tetapi masih kosong, untuk peringatan; [] = aman. */
+export const tagihanSetelah = (s, now) => (statusSetelah(s, now) === 'isi' ? kurangSetelah(s.diagnosa, s.setelah) : []);
 
 export const tensi = (x) => (x?.sistolik && x?.diastolik ? `${x.sistolik}/${x.diastolik}` : '');
 

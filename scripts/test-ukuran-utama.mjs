@@ -1,8 +1,8 @@
 // Uji ukuran utama per diagnosa: node scripts/test-ukuran-utama.mjs
 import assert from 'node:assert/strict';
 import { bacaSkala, bacaWajah, bedaWajah, LEMAH, templateTanpaWajah, deretUkuran, kelompokUkuran, nyeriUtama, pisahSkala, SKALA, tulisSkala, tulisWajah, ukuranDari, ukuranUtama } from '../src/lib/ukuranUtama.js';
-import { kurangUkuran, nilaiLalu, pisahWajah, ringkasUkuran, teksUkuran } from '../src/lib/ukuranUtama.js';
-import { kurangSetelah, periksaSetelah, susunSetelah } from '../src/lib/setelahTerapi.js';
+import { bacaPendamping, kurangUkuran, nilaiLalu, pisahWajah, ringkasUkuran, teksUkuran } from '../src/lib/ukuranUtama.js';
+import { kurangSetelah, periksaSetelah, statusSetelah, susunSetelah, tagihanSetelah } from '../src/lib/setelahTerapi.js';
 import { cekSoap } from '../src/lib/cekSoap.js';
 import { daftarKelompok } from '../src/lib/targetDiagnosa.js';
 
@@ -94,6 +94,14 @@ uji('setelah terapi: yang wajib ukuran utamanya', () => {
   const b = susunSetelah({ nyeri: null, utama: [{ kunci: 'sesak', dx: 'Pneumonia', nilai: 2 }] }, { utama: [{ kunci: 'sesak', dx: 'Pneumonia', nilai: 5 }] });
   assert.deepEqual(b, [{ label: 'Sesak', awal: '5/10', kini: '2/10', arah: 'baik' }]);
 });
+uji('tagihan di pulau sesi', () => {
+  const s = { soapWritten: true, recordId: '1', diagnosa: ['Pneumonia'], endedAt: '2026-12-26T02:00:00Z', setelah: null }, t = new Date('2026-12-26T03:00:00Z').getTime();
+  assert.deepEqual(tagihanSetelah(s, t), ['Sesak']);
+  assert.deepEqual(tagihanSetelah(s, t - 7200000), []); // belum waktunya
+  assert.deepEqual(tagihanSetelah({ ...s, soapWritten: false }, t), []);
+  assert.deepEqual(tagihanSetelah({ ...s, setelah: { nyeri: 1, utama: [] } }, t), ['Sesak']);
+  assert.equal(statusSetelah({ ...s, setelah: { nyeri: null, utama: [{ kunci: 'sesak', dx: 'Pneumonia', nilai: 0 }] } }, t), 'sudah');
+});
 uji('nilai sesi lalu dan ringkasan awal sampai sekarang', () => {
   const [u] = ukuranDari(['Pneumonia']);
   const seri = [{ objective: '**Sesak:** 3/10.' }, { objective: '' }, { objective: '**Sesak:** 7/10.', setelah: { utama: [{ kunci: 'sesak', dx: 'Pneumonia', nilai: 6 }] } }];
@@ -110,5 +118,9 @@ uji('pengecekan isi SOAP menerima ukuran utama', () => {
   assert.deepEqual(tolak(soap('**Sesak:** 4/10.')), []);
   assert.deepEqual(tolak(soap(tulisSemua('', WAJAH))), []);
   assert.deepEqual(tolak(soap('**Sesak:** 4/10.', 'Pasien mengeluh sesak sejak dua minggu lalu.')), ['o_skor']);
+});
+uji('kekuatan otot dan SpO2 dari sesi terbaru', () => {
+  assert.deepEqual(bacaPendamping([{ ukur: '- Lengan kiri : 2' }, { ukur: '- Lengan kiri : 4\n- Tungkai kanan : 3+' }, { ukur: null }], 'kekuatan'), [{ label: 'Lengan kiri', nilai: '4 dari 5' }, { label: 'Tungkai kanan', nilai: '3+ dari 5' }]);
+  assert.equal(bacaPendamping([{ ukur: 'SpO2 96%' }], 'spo2')[0].nilai, '96%');
 });
 console.log(`${n} lolos`);
