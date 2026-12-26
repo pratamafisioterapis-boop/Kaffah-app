@@ -1,4 +1,4 @@
-Gambar .webp di folder pria/ dan wanita/ dan src/lib/petaTubuh/peta.js berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+Gambar .webp di folder pria/ dan wanita/, tungkai.webp, ../laporan-terapi/tungkai-kanan.jpg dan tungkai-kiri.jpg, dan src/lib/petaTubuh/peta.js berlisensi Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
 https://creativecommons.org/licenses/by-sa/4.0/
 
 Sumber:
@@ -9,3 +9,4 @@ Sumber:
 
 Perubahan: lapisan kulit digambar menjadi tampak depan, belakang, dan telapak kaki; mata ditutup, diberi pakaian dan rambut,
 lengan model wanita diputar agar telapak menghadap depan.
+tungkai.webp dan tungkai-*.jpg dipotong dari pria/depan.webp (lihat docs/LINGKAR_LUTUT.md).

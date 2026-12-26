@@ -18,6 +18,9 @@ for (let i = 0; i < 14; i += 1) {
 }
 const vas = [7, 7, 6, 6, 5, 5, 4, 3];
 const updates = ['Nyeri naik tangga, ROM fleksi terbatas.', 'Mulai latihan penguatan paha depan. Nyeri berkurang.', 'Nyeri saat berjalan jauh menurun.', 'ROM membaik, tidak ada bengkak.', 'Latihan keseimbangan ditambahkan.', 'Nyeri hanya muncul sore hari.', 'Tangga 2 lantai tanpa jeda.', 'Siap naik beban latihan.'];
+// Lingkar tungkai diukur tiap beberapa sesi: [10 cm atas, tengah patella, 10 cm bawah], kaki kanan dirawat.
+const lingkar = (k, s) => ['paha kanan (10 cm di atas tengah patella)', 'lutut kanan (tengah patella)', 'betis kanan (10 cm di bawah tengah patella)'].map((l, i) => `- Lingkar ${l} : ${String(k[i]).replace('.', ',')} cm, kiri ${String(s[i]).replace('.', ',')} cm`).join('\n');
+const LINGKAR = { 0: lingkar([45.5, 42.5, 37], [47.5, 39, 37]), 3: lingkar([46, 41, 36.5], [47.5, 39, 37]), 6: lingkar([46.5, 40, 36.5], [47.5, 39, 37]) };
 const week = Array.from({ length: 7 }, (_, i) => { const d = day(i - ((new Date().getDay() + 6) % 7)); return { date: iso(d), done: i < ((new Date().getDay() + 6) % 7), today: i === (new Date().getDay() + 6) % 7 }; });
 
 const D = {
@@ -31,7 +34,7 @@ const D = {
   },
   features: { booking_enabled: true },
   progress: {
-    entries: vas.map((v, i) => ({ no: i + 1, date: iso(day(-49 + i * 7)), vas: v, update: updates[i] })),
+    entries: vas.map((v, i) => ({ no: i + 1, date: iso(day(-49 + i * 7)), vas: v, update: updates[i], ukur: LINGKAR[i] || null })),
     history: [
       { no: 1, label: 'Osteoartritis lutut kanan', started_on: iso(day(-120)), ended_on: iso(day(-60)), sessions: 5, vas_first: 8, vas_last: 6, is_current: false },
       { no: 2, label: 'Tendinopati patella kanan', started_on: iso(day(-49)), ended_on: iso(day(-1)), sessions: 8, vas_first: 7, vas_last: 3, is_current: true, onset_date: iso(day(-84)), onset_exact: false },

@@ -123,6 +123,14 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jalur mana pun yang menyalin Objective memakai `objectiveSalinan`: nyeri, "Update Kondisi", dan tanda vital milik kunjungan lalu.
 - Uji: `node scripts/test-temuan-soap.mjs` dan `node scripts/test-anamnesis-story.mjs`.
 
+## Lingkar tungkai di kasus lutut
+
+- Tujuh titik dari tengah patella, tiap 5 cm sampai 15 cm ke atas dan ke bawah, semua opsional (`LingkarTungkai.jsx`, aturan di `src/lib/lingkarTungkai.js`). SOP dan cara menilai di `docs/LINGKAR_LUTUT.md`.
+- Satu titik satu baris di Objective, selalu lewat `tulisLingkar` / `bacaLingkar`. Bentuk barisnya juga dibaca `portal_ukur` (SQL).
+- Batas menilai (1 cm, 1,7 cm, betis 3 cm) dan pengingat 14 hari disetujui pemilik; jangan diubah tanpa persetujuannya. Hanya mengingatkan, tidak menahan simpan.
+- Pasca operasi: tiga titik ikut menjadi pengukuran episode (`KODE_POSTOP`). Bagian tubuh lain tetap memakai `KartuLingkar`.
+- Uji: `node scripts/test-lingkar-tungkai.mjs`.
+
 ## Setelah terapi
 
 - Hasil pemeriksaan sesudah terapi ada di tabel `soap_setelah_terapi` (satu per SOAP), diisi dari kartu di beranda terapis (`SetelahTerapi.jsx`) atau pulau sesi, juga setelah invoice terbit, tanpa revisi. Aturan murni di `src/lib/setelahTerapi.js`. Berlaku di semua klinik; notifikasinya hanya klinik SOAP-first (`ingatkan_setelah_terapi`, cron).

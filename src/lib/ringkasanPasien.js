@@ -1,6 +1,7 @@
 // Ringkasan pasien di beranda terapis: dibaca dari SOAP yang sudah ada, tidak menyimpan apa pun.
 // Kalimat ditampilkan apa adanya; yang tidak dikenali tidak ditebak.
 import { bacaTemuan, keadaanLalu, masihBermasalah, nilaiPerubahan, rangkaianBerjalan, ringkasTemuan } from './temuanSoap.js';
+import { cm, labelLingkar, susunLingkar } from './lingkarTungkai.js';
 
 const JEDA_MAKS = 60 * 86400000;
 const KOSONG = /\.{4,}|…/;
@@ -101,18 +102,23 @@ export const susunPemeriksaan = (seri) => {
   const { temuan, kualitatif } = keadaanLalu(seri);
   const pertama = new Map();
   [...seri].reverse().forEach((r) => bacaTemuan(r.objective).forEach((t) => { if (!pertama.has(t.key)) pertama.set(t.key, { t, r }); }));
-  const angka = temuan.filter((t) => !BUKAN_PEMERIKSAAN.test(t.label)).map((t) => {
+  const angka = temuan.filter((t) => !BUKAN_PEMERIKSAAN.test(t.label) && !labelLingkar(t.label)).map((t) => {
     const a = pertama.get(t.key);
     const lama = a && a.r.created_at !== t.tanggal ? a.t : null;
     const kini = ringkasTemuan(t);
     return { key: t.key, label: t.label.replace(/^MMT\b/, 'Kekuatan otot'), awal: lama ? ringkasTemuan(lama) : '', kini, arah: lama ? nilaiPerubahan(t, lama) : null, masalah: masihBermasalah(t), derajat: t.unit === 'derajat', polos: t.jenis === 'angka' && !t.unit && !t.skala5, tanggal: t.tanggal, usang: t.usang };
   });
+  // Tujuh titik lingkar tungkai diringkas menjadi lutut, paha, dan betis.
+  const lingkar = susunLingkar(seri).flatMap((k) => k.zona.map((z) => ({
+    key: `lingkar:${k.sisi}:${z.jarak}`, label: `Lingkar ${z.nama.toLowerCase()} ${k.sisi}${z.jarak ? ` (${z.titik})` : ''}`, awal: z.awal ? cm(z.awal.nilai) : '', kini: cm(z.kini.nilai), arah: z.ubah,
+    masalah: z.keadaan !== 'seimbang', lingkar: true, tanggal: z.kini.tanggal, usang: z.kini.tanggal !== seri[0]?.created_at,
+  })));
   const kata = Object.entries(KUALITATIF).filter(([k]) => kualitatif[k]?.ada || kualitatif[k]?.lalu).map(([k, [label, arah]]) => {
     const q = kualitatif[k];
     return { key: k, label, singkat: `${label} ${q.lalu || 'ada'}`, awal: '', kini: q.lokasi ? besar(q.lokasi) : q.ada ? 'Ada' : 'Tidak ada', arah: q.lalu ? { arah: arah[q.lalu], teks: TEKS_ARAH[arah[q.lalu]] } : null, masalah: q.ada !== false };
   });
   const nilai = (b) => (b.masalah ? 0 : 2) + (b.derajat ? 0 : 1) - (b.arah && b.arah.arah !== 'tetap' ? 0.5 : 0);
-  return [...angka, ...kata].sort((x, y) => nilai(x) - nilai(y));
+  return [...angka, ...lingkar, ...kata].sort((x, y) => nilai(x) - nilai(y));
 };
 
 /**

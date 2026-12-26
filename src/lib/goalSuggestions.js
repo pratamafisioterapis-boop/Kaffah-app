@@ -159,8 +159,11 @@ const targetTonus = (temuan) => {
 const targetLingkar = (temuan) => temuan.filter((t) => adalahLingkar(t) && t.tujuan && t.banding?.nilai != null && t.nilai != null).map((t) => {
   const beda = Math.round((t.tujuan === 'bengkak' ? t.nilai - t.banding.nilai : t.banding.nilai - t.nilai) * 10) / 10;
   if (beda < 1) return '';
-  return `${t.tujuan === 'bengkak' ? 'Bengkak' : 'Otot yang mengecil'} membaik: selisih ${kecil(t.label.replace(/\s*\([^)]*\)/g, ''))} dengan sisi sehat turun dari ${String(beda).replace('.', ',')} cm menjadi <1 cm`;
-}).filter(Boolean).slice(0, 2);
+  const nama = kecil(t.label.replace(/\s*\([^)]*\)/g, ''));
+  return { nama, beda, teks: `${t.tujuan === 'bengkak' ? 'Bengkak' : 'Otot yang mengecil'} membaik: selisih ${nama} dengan sisi sehat turun dari ${String(beda).replace('.', ',')} cm menjadi <1 cm` };
+}).filter(Boolean)
+  // Beberapa titik ukur di bagian yang sama cukup satu target: yang selisihnya paling besar.
+  .filter((t, _, a) => t === a.filter((x) => x.nama === t.nama).reduce((x, y) => (y.beda > x.beda ? y : x))).map((t) => t.teks).slice(0, 2);
 
 const cariAngka = (sumber, re) => { for (const o of sumber) { const m = re.exec(o || ''); if (m) return Number(m[1].replace(',', '.')); } return null; };
 const targetUkuran = (objective, icf) => {

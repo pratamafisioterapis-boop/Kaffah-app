@@ -51,6 +51,8 @@ import { kurangUkuran, namaUkuran, nilaiLalu, nyeriUtama, pisahSkala, pisahWajah
 import HasilLab, { adaLab } from '@/components/therapist/HasilLab';
 import { simpanLamaSoap, useLamaSoap } from '@/lib/lamaSoap';
 import { bacaPerkembangan, ISI_KOSONG, kurangLanjutan, tulisPerkembangan } from '@/lib/sesiLanjutan';
+import LingkarTungkai from '@/components/therapist/LingkarTungkai';
+import { adaLingkar, bacaLingkar, gabungUkurPostop, kasusLutut, KODE_POSTOP, pisahLingkar } from '@/lib/lingkarTungkai';
 import { adaVital, keadaanLalu, objectiveSalinan, pasangVital, rangkaianBerjalan, templateTanpaVital } from '@/lib/temuanSoap';
 import AutoGrowTextarea from '@/components/therapist/AutoGrowTextarea';
 import { PROGRESS_LINE_RE, applyProgressLine, buildProgressLine, currentProgressVas, previousVas } from '@/components/therapist/ObjectiveProgressUpdate';
@@ -106,15 +108,17 @@ const SEC_HINT = {
   plan: 'Modalitas, latihan, target',
 };
 
-// Baris yang ditulis tombol (nyeri, ukuran utama, rasa raba) berdiri sendiri di Objective: { baris, sisa }.
+// Baris yang ditulis tombol (nyeri, ukuran utama, lingkar tungkai, rasa raba) berdiri sendiri di Objective: { baris, sisa }.
 const pisahTetap = (objective) => {
   const nyeri = pisahNyeri(objective);
-  const skala = pisahSkala(nyeri.sisa), wajah = pisahWajah(skala.sisa), raba = pisahDermatom(wajah.sisa);
-  return { baris: [nyeri.baris, skala.baris, wajah.baris, raba.baris].filter(Boolean).join('\n'), sisa: raba.sisa };
+  const skala = pisahSkala(nyeri.sisa), wajah = pisahWajah(skala.sisa), lingkar = pisahLingkar(wajah.sisa), raba = pisahDermatom(lingkar.sisa);
+  return { baris: [nyeri.baris, skala.baris, wajah.baris, lingkar.baris, raba.baris].filter(Boolean).join('\n'), sisa: raba.sisa };
 };
 // Angka nyeri dan skala lain dari tombol belum membuat Objective terisi, kecuali ukuran utama di sesi lanjutan.
 const isiObjective = (d) => { const o = pisahNyeri(d.objective).sisa; return /(?:^|\n)Update Perkembangan:/i.test(d.subjective || '') ? o : pisahSkala(o).sisa; };
 const terisi = (data, key) => !!String((key === 'objective' ? isiObjective(data) : data[key]) || '').trim();
+
+const KOSONG = [];
 
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
@@ -490,6 +494,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     setPostopMeasure({ values, defs });
     setFormData((prev) => ({ ...prev, objective: reset ? stripMeasureBlock(prev.objective) : applyMeasureBlock(prev.objective, lines) }));
   };
+  // Tengah patella, 10 cm atas, dan 10 cm bawah juga menjadi pengukuran episode (KODE_POSTOP).
+  const ukurPostop = postopSelected ? gabungUkurPostop(postopMeasure.values, formData.objective, { right: 'kanan', left: 'kiri' }[sisiOperasi]) : {};
   const tanggalOperasi = postopEp.episode?.surgery_date || postopEp.draft.surgery_date || null;
   const goalSuggestions = useMemo(
     // Sesi lanjutan: S dan O hanya berisi perubahan, jadi temuan kunjungan lalu ikut dibaca untuk saran target.
@@ -634,7 +640,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       record_type: data.record_type || 'SOAP'
     });
 
-    baselineRef.current = { subjective: data.subjective || '', objective: data.objective || '', assessment: data.assessment || '', plan: data.plan || '', plan_data: data.plan_data || null, education: data.education || '' };
+    baselineRef.current = { subjective: data.subjective || '', objective: data.objective || '', assessment: data.assessment || '', plan: data.plan || '', plan_data: data.plan_data || null, education: data.education || '', created_at: data.created_at, soap_continuation: data.soap_continuation };
 
     // Pastikan dropdown memiliki data pasien yang sedang diedit
     if (data.patient) {
@@ -743,7 +749,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       }
       const { error: mErr } = await saveSoapMeasurements({
         clinicId, episodeId: episode.id, recapId: linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null,
-        defs: postopMeasure.defs, values: postopMeasure.values, userId: authUser?.id, date: dateParam || String(recapInfo?.recap_date || '').slice(0, 10) || undefined,
+        defs: postopMeasure.defs, values: ukurPostop, userId: authUser?.id, date: dateParam || String(recapInfo?.recap_date || '').slice(0, 10) || undefined,
       });
       if (mErr) throw mErr;
     } catch (postopErr) {
@@ -869,7 +875,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         toast({ variant: "destructive", title: "Tanggal operasi di masa depan", description: "Periksa kembali tanggal operasi." });
         return;
       }
-      if (entriesToRows(postopMeasure.defs, postopMeasure.values).length === 0) {
+      if (entriesToRows(postopMeasure.defs, ukurPostop).length === 0 && !adaLingkar(formData.objective)) {
         toast({ variant: "destructive", title: "Pengukuran belum diisi", description: "Isi minimal satu pengukuran di Objective." });
         document.getElementById('soap-sec-objective')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
@@ -1368,7 +1374,7 @@ if (isCreate) {
     subjective: formData.subjective,
     objective: formData.objective,
     postopSelected,
-    postopRows: postopSelected ? entriesToRows(postopMeasure.defs, postopMeasure.values) : [],
+    postopRows: postopSelected ? entriesToRows(postopMeasure.defs, ukurPostop) : [],
   });
 
   // ── Layar sesi lanjutan ──
@@ -1430,6 +1436,18 @@ if (isCreate) {
       {...lain}
     />
   );
+  // Lingkar tungkai ditawarkan di kasus lutut. Sesi lanjutan memakai kartunya di layar itu, jadi tidak muncul dua kali.
+  const idLuar = tambahan ? prevDiagnosis : diagnosis;
+  const lingkarSesi = kasusLutut(idLuar.map(labelDx), region, postopSelected ? postopEp.episode?.region : null);
+  const lingkarForm = ringkas ? tambahan && !lingkarSesi && kasusLutut(dxTemplate.map(labelDx), region) : lingkarSesi;
+  const dasarEdit = recordId ? baselineRef.current : null;
+  const riwayatLingkar = useMemo(() => {
+    if (dasarEdit) return dasarEdit.soap_continuation === 'different' ? [] : rangkaian.filter((r) => new Date(r.created_at) < new Date(dasarEdit.created_at));
+    return isContinuing ? rangkaian : [];
+  }, [dasarEdit, isContinuing, rangkaian]);
+  const propLingkar = { userId: authUser?.id, riwayat: lingkarSesi ? riwayatLingkar : KOSONG, ingatkan: !recordId };
+  const lingkarDuaSisi = sisiOperasi === 'bilateral';
+
   // Hasil rekam anamnesis: ceritanya ke catatan; jawaban yang belum diisi terapis ikut terisi, yang sudah dipilih tidak ditimpa.
   const pakaiCerita = (text, hasil) => {
     const kondisi = !isiLanjutan.kondisi && hasil?.status ? hasil.status : '';
@@ -1777,6 +1795,7 @@ if (isCreate) {
                 onObjective={ubahObjective}
                 isi={isiLanjutan}
                 onIsi={ubahIsi}
+                lingkar={lingkarSesi ? { ...propLingkar, sisi: tambahan ? null : sisi } : null}
                 lalu={lalu}
                 raba={raba}
                 riwayatNyeri={riwayatNyeri}
@@ -2100,6 +2119,9 @@ if (isCreate) {
                       surgeryDate={postopEp.episode?.surgery_date || postopEp.draft.surgery_date}
                       recapId={linkedRecapId && isValidUUID(linkedRecapId) ? linkedRecapId : null}
                       cekBatas
+                      onDefs={(defs) => setPostopMeasure((prev) => ({ ...prev, defs }))}
+                      kartuLain={lingkarForm && !lingkarDuaSisi ? KODE_POSTOP : null}
+                      sudahDiKartu={(kode) => KODE_POSTOP[kode] in bacaLingkar(formData.objective).nilai}
                       onChange={handlePostopMeasures}
                     />
                   )}
@@ -2137,8 +2159,15 @@ if (isCreate) {
                       onChange={(objective) => setFormData((prev) => ({ ...prev, objective }))}
                     />
                   )}
+                  {lingkarForm && field.key === 'objective' && !(postopSelected && postopEp.loading) && (
+                    <section aria-label="Lingkar lutut" className="mb-3 rounded-xl border border-slate-200 bg-white p-3">
+                      <h4 className="mb-2.5 text-sm font-semibold text-slate-900">Lingkar lutut (opsional)</h4>
+                      <LingkarTungkai {...propLingkar} sisi={sisi} objective={formData.objective} onObjective={ubahObjective} disabled={!formData.patient_id || sfLocked} />
+                    </section>
+                  )}
                   {(!ringkas || tambahan) && !postopSelected && field.key === 'objective' && (
                     <KartuLingkar
+                      lain={lingkarForm}
                       sisi={sisi}
                       objective={formData.objective}
                       onObjective={(fn) => setFormData((prev) => ({ ...prev, objective: fn(prev.objective) }))}
