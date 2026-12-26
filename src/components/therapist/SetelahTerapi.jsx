@@ -11,6 +11,7 @@ import { bacaNyeri } from '@/lib/nyeriSoap';
 import { GERAK_WAJAH, kunciUkuran, namaUkuran, nilaiSoap, terisiUkuran, ukuranDari } from '@/lib/ukuranUtama';
 import { bacaTemuan, masihBermasalah } from '@/lib/temuanSoap';
 import { fmtClock } from '@/lib/soapReminder';
+import { kabari, kalimatHasil } from '@/lib/kabarPulau';
 import { periksaSetelah, statusSetelah, susunSetelah, tagihanSetelah, tensi, tulisSetelah, waktuSetelah } from '@/lib/setelahTerapi';
 import { BarisTemuan } from './SesiLanjutan';
 import { TombolNyeri } from './TombolNyeri';
@@ -63,13 +64,15 @@ export const DialogSetelahTerapi = ({ sesi, onTutup }) => {
     if (salah) { toast({ variant: 'destructive', title: salah }); return; }
     setSimpan(true);
     const temuan = tulisSetelah([...awal.filter((t) => kini[t.key]).map((t) => ({ kini: kini[t.key], awal: t })), ...lepas.map((t) => ({ kini: t }))]);
+    const isiUtama = lain.map((u) => ({ kunci: u.kunci, dx: u.dx, nilai: utama[kunciUkuran(u)] })).filter((x, i) => terisiUkuran(lain[i], x.nilai));
     const { error } = await supabase.rpc('simpan_setelah_terapi', {
-      p_record_id: sesi.recordId, p_nyeri: nyeri, p_utama: lain.map((u) => ({ kunci: u.kunci, dx: u.dx, nilai: utama[kunciUkuran(u)] })).filter((x, i) => terisiUkuran(lain[i], x.nilai)), p_temuan: temuan || null,
+      p_record_id: sesi.recordId, p_nyeri: nyeri, p_utama: isiUtama, p_temuan: temuan || null,
       p_sistolik: td.sistolik === '' ? null : Number(td.sistolik), p_diastolik: td.diastolik === '' ? null : Number(td.diastolik),
     });
     setSimpan(false);
     if (error) { toast({ variant: 'destructive', title: 'Hasil setelah terapi gagal disimpan', description: error.message }); return; }
-    toast({ title: 'Hasil setelah terapi disimpan' });
+    const { judul, ikon } = kalimatHasil(susunSetelah({ nyeri, utama: isiUtama }, { nyeri: nyeriAwal, utama: lain.map((u) => ({ kunci: u.kunci, dx: u.dx, nilai: utamaAwal[kunciUkuran(u)] ?? null })) }), sesi.diagnosa);
+    if (!kabari({ id: `hasil:${sesi.id}`, nada: 'hijau', ikon, judul, isi: `Hasil setelah terapi ${sesi.name} tersimpan`, sesi: sesi.id, depan: true })) toast({ title: 'Hasil setelah terapi disimpan' });
     window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: sesi.patientId } }));
     onTutup();
   };

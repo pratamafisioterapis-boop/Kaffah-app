@@ -69,6 +69,8 @@ import { isiSegmen, ukurSalah, NAMA_KOLOM, rapikanLubang, tanpaAlasan, temuanSim
 import { bacaNyeri, pisahNyeri, tanpaNyeriSubjective, templateTanpaNyeri, tulisNyeri } from '@/lib/nyeriSoap';
 import { loadFontStylesheet } from '@/lib/loadFont';
 import '@/components/therapist/soapForm.css';
+import { cabutKabar, kabari } from '@/lib/kabarPulau';
+import { jenisGalat } from '@/lib/pesanError';
 import { soapDraftKey, loadSoapDraft, saveSoapDraft, clearSoapDraft, hasSoapContent, draftDiffers } from '@/lib/soapDraft';
 import LabRadiologyUpload from '@/components/therapist/LabRadiologyUpload';
 import SOAPHistoryModal from '@/components/therapist/SOAPHistoryModal';
@@ -202,6 +204,10 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const draftRef = useRef(null);
   const baselineRef = useRef(null); // isi record yang baru dimuat dari server (mode edit)
   const savedRef = useRef(false);
+  // Gagal simpan karena jaringan: pulau sesi tetap merah sampai tersimpan, ketukannya mengulang simpan dari sini.
+  const idGagal = `gagal:${draftKey}`;
+  const kirimRef = useRef(null), sibukRef = useRef(false), gagalSejak = useRef(null);
+  useEffect(() => () => { kirimRef.current = null; }, []); // form ditutup: ketukan membuka formnya lagi
   useEffect(() => { loadFontStylesheet('plus-jakarta-sans', 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap'); }, []);
   const [formData, setFormData] = useState({
     patient_id: (paramPatientId !== 'select' && isValidUUID(paramPatientId)) ? paramPatientId : '',
@@ -744,6 +750,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
   };
 
+  const namaPasien = patients.find((p) => p.id === formData.patient_id)?.full_name || '';
+
   const submitRevision = async () => {
     if (reviseReason.trim().length < 5) {
       toast({ variant: "destructive", title: "Alasan wajib diisi", description: "Tulis alasan revisi minimal 5 karakter." });
@@ -761,7 +769,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
         reason: reviseReason.trim(),
       });
       await simpanUkuranPostop();
-      toast({ title: "Revisi tersimpan", description: hasil.billing_note ? "Admin diminta mengecek tagihannya. Invoice tidak berubah." : undefined });
+      if (hasil.billing_note || !kabari({ id: `soap:${linkedRecapId}`, nada: 'hijau', ikon: 'cek', judul: 'Revisi SOAP tersimpan', isi: namaPasien, sesi: linkedRecapId, depan: true })) toast({ title: "Revisi tersimpan", description: hasil.billing_note ? "Admin diminta mengecek tagihannya. Invoice tidak berubah." : undefined });
+      cabutKabar(idGagal);
       setReviseOpen(false);
       savedRef.current = true;
       window.dispatchEvent(new CustomEvent('medical-record-updated', { detail: { patientId: formData.patient_id } }));
@@ -826,6 +835,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   const handleSubmit = async (e, forcedChoice) => {
     e?.preventDefault?.();
+    if (sibukRef.current) return;
     
     // Strict Validation before submit
     if (handleUndefinedPatientId(formData.patient_id, 'FormSubmit')) {
@@ -1016,6 +1026,8 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     }
 
     setLoading(true);
+    sibukRef.current = true;
+    const mulaiSimpan = Date.now();
     try {
        const cleanData = isiSimpan();
 
@@ -1057,6 +1069,13 @@ if (isCreate) {
          result = await updateMedicalRecord(recordId, payload);
        } else {
          result = await createMedicalRecord(payload);
+         // Percobaan sebelumnya bisa sudah sampai ke server walaupun jawabannya putus. SOAP itu yang diperbarui, bukan dibuat lagi.
+         if (result.error && gagalSejak.current) {
+           const { data: masuk } = await supabase.from('medical_records').select('id').eq('daily_recap_id', payload.daily_recap_id)
+             .eq('created_by', therapist.user_id).gte('created_at', new Date(gagalSejak.current).toISOString()).maybeSingle();
+           const { created_at: _lewati, ...perbarui } = payload;
+           if (masuk) result = await updateMedicalRecord(masuk.id, perbarui);
+         }
        }
 
        if (result.error) throw result.error;
@@ -1105,7 +1124,9 @@ if (isCreate) {
          detail: { patientId: formData.patient_id }
        }));
 
-       toast({ title: recordId ? "Rekam medis diperbarui" : "Rekam medis disimpan" });
+       const hariIni = String(recapInfo?.recap_date || '').slice(0, 10) === todayWita();
+       cabutKabar(idGagal);
+       if (!kabari({ id: `soap:${linkedRecapId}`, nada: 'hijau', ikon: 'cek', judul: recordId ? 'SOAP diperbarui' : 'SOAP tersimpan', isi: [namaPasien, isCreate && hariIni && 'lanjut isi setelah terapi'].filter(Boolean).join(', '), sesi: linkedRecapId, ke: isCreate ? 'setelah' : undefined, depan: true })) toast({ title: recordId ? "Rekam medis diperbarui" : "Rekam medis disimpan" });
 
        // SOAP ini yang membuat jumlah SOAP belum diisi turun di bawah ambang
        // batas -> jadwal baru saja terbuka kembali. Beri tahu terapis
@@ -1133,11 +1154,20 @@ if (isCreate) {
          }));
        }, 300);
     } catch (err) {
-       toast({ variant: "destructive", title: "Gagal", description: err.message });
+       const jenis = err.isNetworkError ? 'jaringan' : jenisGalat(err.message);
+       const alamat = `${location.pathname}${location.search}`;
+       if (jenis === 'jaringan' || jenis === 'sibuk') gagalSejak.current = gagalSejak.current || mulaiSimpan;
+       if (!['jaringan', 'sibuk'].includes(jenis) || !kabari({
+         id: idGagal, nada: 'merah', ikon: 'gagal', tetap: true, depan: true, judul: 'SOAP belum tersimpan', ringkas: 'coba lagi',
+         isi: `${jenis === 'jaringan' ? 'Internet putus' : 'Server sibuk'}, ketuk untuk coba lagi`,
+         ketuk: (ke) => (kirimRef.current ? kirimRef.current(null, forcedChoice) : ke(alamat)), // form sudah ditutup: dibuka lagi, isiannya ada di draf
+       })) toast({ variant: "destructive", title: "Gagal", description: err.message });
     } finally {
+       sibukRef.current = false;
        setLoading(false);
     }
   };
+  kirimRef.current = handleSubmit;
 
   // Kunjungan sebelumnya (terbaru) untuk pasien ini; tombol Riwayat/Salin hanya muncul bila ada.
   useEffect(() => {
@@ -1508,6 +1538,7 @@ if (isCreate) {
     return () => {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('pagehide', flush);
+      flush(); // pindah halaman sebelum jeda 600 ms lewat
     };
   }, []);
   const restoreDraft = () => {
@@ -1536,6 +1567,7 @@ if (isCreate) {
   };
   const discardDraft = () => {
     clearSoapDraft(draftKey);
+    cabutKabar(idGagal);
     setPendingDraft(null);
   };
   // TTV satu catatan bersama admin; di hari kunjungan bisa diisi atau dibetulkan dari sini.
@@ -2231,6 +2263,7 @@ if (isCreate) {
                 onClick={() => {
                   savedRef.current = true;
                   clearSoapDraft(draftKey);
+                  cabutKabar(idGagal);
                   if (window.history.length > 1) {
                     navigate(-1);
                   } else {

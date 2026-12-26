@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import DashboardLayout from '@/components/DashboardLayout';
 const TherapistPatients = React.lazy(lazyRetry(() => import('@/components/therapist/TherapistPatients'), 'TherapistPatients'));
@@ -46,6 +46,12 @@ import { useTherapistToday } from '@/hooks/useTherapistToday';
 import { useSimpleMode } from '@/hooks/useSimpleMode';
 import { Pulau } from '@/gaya/Pulau';
 const ClinicDecreesViewer = React.lazy(lazyRetry(() => import('@/pages/shared/ClinicDecreesViewer'), 'ClinicDecreesViewer'));
+
+// Pindah ke SOAP pasien lain (mis. lewat pulau sesi) selalu membuka form baru, supaya isian pasien sebelumnya tidak ikut.
+const FormSoap = (props) => {
+  const { patientId } = useParams(); const { search } = useLocation();
+  return <MedicalRecordForm key={`${patientId}:${new URLSearchParams(search).get('dailyRecapId') || ''}`} {...props} />;
+};
 
 const TherapistDashboard = () => {
   const { user, signOut } = useAuth();
@@ -186,7 +192,7 @@ const TherapistDashboard = () => {
         <title>Therapist Dashboard - Kaffah System Care</title>
         <meta name="description" content="Therapist dashboard" />
       </Helmet>
-      <DashboardLayout navItems={navItems} role="therapist" userName={therapistProfile.name} topSlot={<Pulau today={today} />}>
+      <DashboardLayout navItems={navItems} role="therapist" userName={therapistProfile.name} topSlot={<Pulau today={today} therapistId={therapistProfile.id} />}>
         <NewDecreeBanner to="/therapist/decrees" />
         <React.Suspense fallback={<PageSkeleton />}>
         <Routes>
@@ -203,7 +209,7 @@ const TherapistDashboard = () => {
           <Route path="/home-program/:patientId" element={<HomeProgramEditor therapist={therapistProfile} />} />
           <Route path="/appointments" element={<TherapistPatientHistory therapist={therapistProfile} />} />
           <Route path="/records" element={<TherapistMedicalRecords therapist={therapistProfile} />} />
-          <Route path="/records/new/:patientId" element={<MedicalRecordForm therapist={therapistProfile} />} />
+          <Route path="/records/new/:patientId" element={<FormSoap therapist={therapistProfile} />} />
           {therapistFillsMedicalRecords && <Route path="/medical-records" element={<MedicalRecordsManagement />} />}
           {canRequestLeave && <Route path="/leave" element={<TherapistLeaveRequests therapist={therapistProfile} />} />}
           {canRequestSoapTemplates && <Route path="/soap-templates" element={<SubjectiveTemplateManager requestMode requesterName={therapistProfile.name} therapistId={therapistProfile.id} />} />}
