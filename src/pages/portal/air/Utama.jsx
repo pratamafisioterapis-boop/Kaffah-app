@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { GERAK_WAJAH, kataWajah, SKALA, TINGKAT_WAJAH, bacaPendamping, bedaWajah, deretUkuran, gerakTerlihat, kabarUkuran, namaUkuran, tinggiUkuran, ukuranTerkini, wajahLengkap } from '@/lib/ukuranUtama';
-import { labelStatus, STATUS_AKTIVITAS } from '@/lib/aktivitas';
+import { labelStatus, STATUS_AKTIVITAS, ukuranNyata } from '@/lib/aktivitas';
 import { tinta, warnaAir } from './air';
 import { cap, fmtDate, hariIni } from './data';
 
@@ -46,7 +46,7 @@ export const HeroUtama = React.forwardRef(({ u, terkini, onSimpan, kartu = false
       {isi && kosong && <span className="hero-s">{wajah ? 'Coba di depan cermin, lalu pilih seberapa jauh bergeraknya.' : 'Bagaimana kemampuan Anda hari ini?'}</span>}
       {isi ? (wajah ? <Wajah5 nilai={isi} onPilih={setUbah} /> : <Pilihan teks={teks} status={isi.status} onPilih={(status) => setUbah({ teks, status })} />)
         : wajah ? <>{!kosong && <span className="hero-n kata"><b>{gerakTerlihat(terkini.v)}</b><span className="per">dari 5 gerakan sudah terlihat</span></span>}<Wajah5 nilai={terkini.v} /></>
-          : <><span className="ak-n">{kosong ? 'Belum dinilai' : labelStatus(terkini.v.status)}</span><Tangga nama={teks} nilai={kosong ? null : urutan(terkini.v.status)} daftar={AKT} ujung /></>}
+          : <><span className="ak-n">{kosong ? 'Belum dinilai' : labelStatus(terkini.v.status)}</span>{!kosong && ukuranNyata(terkini.v) && <span className="hero-s">{ukuranNyata(terkini.v)}</span>}<Tangga nama={teks} nilai={kosong ? null : urutan(terkini.v.status)} daftar={AKT} ujung /></>}
       {isi ? <span className={batal ? 'dua-t' : 'satu-t'}>{batal && <button type="button" className="hero-t" onClick={() => setUbah(null)}>Batal</button>}<button type="button" className="hero-t inti" disabled={!lengkap(u, isi) || sibuk} onClick={simpan}>{sibuk ? 'Mengirim' : 'Simpan'}</button></span>
         : <button type="button" className="hero-t" onClick={() => setUbah(wajah ? {} : { teks })}>{wajah ? 'Isi sambil bercermin' : 'Isi kemampuan hari ini'}</button>}
     </section>
@@ -85,7 +85,7 @@ const GrafikTahap = ({ deret }) => {
   const garis = n.map((k, i) => { if (!i) return `M${X(0)} ${Y(k)}`; const m = (X(i - 1) + X(i)) / 2; return `C${m} ${Y(n[i - 1])} ${m} ${Y(k)} ${X(i)} ${Y(k)}`; }).join('');
   return (
     <>
-      <div className="graf-n kata"><span><b>{AKT[n[s]]}</b><i>Sesi {p[s].no}, {fmtDate(p[s].date)}{naik > 0 && s === p.length - 1 ? `. Awalnya ${AKT[n[0]].toLowerCase()}` : ''}</i></span></div>
+      <div className="graf-n kata"><span><b>{AKT[n[s]]}</b>{ukuranNyata(p[s].nilai) && <i>{ukuranNyata(p[s].nilai)}</i>}<i>Sesi {p[s].no}, {fmtDate(p[s].date)}{naik > 0 && s === p.length - 1 ? `. Awalnya ${AKT[n[0]].toLowerCase()}` : ''}</i></span></div>
       {p.length > 1 ? (
         <div className="graf tahap4">
           <span className="graf-y" aria-hidden="true">{['Lancar', 'Sulit', 'Dibantu', 'Belum'].map((x) => <i key={x}>{x}</i>)}</span>

@@ -3,6 +3,7 @@
 //   tingkat 'cek'   : janggal tapi bisa benar, terapis membetulkan atau menulis alasannya.
 // Setiap temuan menyebut kolom, kutipan yang salah, dan apa yang harus dilakukan. Tidak pernah mengusulkan nilai klinis.
 // Aturan baru wajib diuji ke SOAP lama dulu: node scripts/test-cek-soap.mjs
+import { bedaAktivitas, tulisKemampuan } from './aktivitas.js';
 
 const huruf = (t) => (String(t || '').match(/\p{L}/gu) || []).length;
 const satuSpasi = (t) => String(t || '').replace(/\s+/g, ' ').trim();
@@ -180,7 +181,7 @@ const vitalDari = (o) => {
 };
 
 /**
- * @param soap  { subjective, objective, assessment, plan }
+ * @param soap  { subjective, objective, assessment, plan, plan_data (aktivitas) }
  * @param konteks { labels: nama diagnosa, lalu: SOAP sesi sebelumnya atau null, vital: TTV admin hari ini { sistolik, diastolik, nadi, spo2 } atau null, hariIni: tanggal kunjungan }
  * @returns [{ kode, tingkat: 'tolak' | 'cek', kolom, kutipan, pesan }]
  */
@@ -240,6 +241,15 @@ export const cekSoap = (soap, { labels = [], lalu = null, vital = null, hariIni 
   const status = /Update Perkembangan:\s*(Membaik|Memburuk|Tetap)/i.exec(S)?.[1]?.toLowerCase();
   if (status === 'membaik' && n.arah === 'naik dari') tambah('cek', 'arah_nyeri', 'subjective', `Membaik, ${n.teks}`, 'Kondisi ditulis membaik, tapi nyerinya naik.');
   if (status === 'memburuk' && n.arah === 'turun dari') tambah('cek', 'arah_nyeri', 'subjective', `Memburuk, ${n.teks}`, 'Kondisi ditulis memburuk, tapi nyerinya turun.');
+
+  // Kondisi umum dibanding ukuran aktivitas hari ini dan sesi lalu.
+  const giat = (Array.isArray(soap.plan_data?.aktivitas) ? soap.plan_data.aktivitas : []).filter((a) => a?.status).map((a) => {
+    const dulu = (Array.isArray(lalu?.plan_data?.aktivitas) ? lalu.plan_data.aktivitas : []).find((x) => x?.dx === a.dx && x.status);
+    return { d: bedaAktivitas(dulu, a), teks: dulu ? `${a.teks}: ${[dulu, a].map((x) => (x.ukur || tulisKemampuan(x)).toLowerCase()).join(' jadi ')}` : '' };
+  });
+  const naik = giat.find((x) => x.d > 0), turun = giat.find((x) => x.d < 0);
+  if (status === 'memburuk' && naik && !turun) tambah('cek', 'arah_aktivitas', 'subjective', `Memburuk, ${naik.teks}`, 'Kondisi ditulis memburuk, tapi aktivitasnya membaik.');
+  if (status === 'membaik' && turun && !naik) tambah('cek', 'arah_aktivitas', 'subjective', `Membaik, ${turun.teks}`, 'Kondisi ditulis membaik, tapi aktivitasnya menurun.');
 
   if (/\b(?:wheezing|ronkhi)\b[^.\n]{0,25}\(\+\)/i.test(O) && /tanpa suara (?:napas )?tambahan/i.test(O)) tambah('cek', 'bertentangan', 'objective', 'wheezing/ronkhi (+) dan tanpa suara tambahan', 'Dua hasil auskultasi bertentangan.');
 

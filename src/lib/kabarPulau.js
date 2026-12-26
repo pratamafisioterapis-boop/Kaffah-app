@@ -65,7 +65,7 @@ export const kalimatHasil = (baris, diagnosa) => {
     return { judul: naik ? `${naik} gerakan wajah membaik` : 'Hasil gerak wajah tersimpan', ikon: 'cek' };
   }
   if (!b) return { judul: 'Hasil setelah terapi tersimpan', ikon: 'cek' };
-  if (u.jenis === 'aktivitas') return { judul: `${b.label}: ${b.kini.toLowerCase()}`, ikon: 'cek' };
+  if (u.jenis === 'aktivitas') return { judul: `${b.label}: ${b.kini.replace(/ \(.*\)$/, '').toLowerCase()}`, ikon: 'cek' };
   if (!b.awal) return { judul: `${b.label} ${angka(b.kini)}`, ikon: 'cek' };
   return { judul: b.arah === 'tetap' ? `${b.label} tetap ${angka(b.kini)}` : `${b.label} ${angka(b.awal)} jadi ${angka(b.kini)}`, ikon: b.arah === 'baik' ? 'turun' : 'cek' };
 };

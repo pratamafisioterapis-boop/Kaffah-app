@@ -152,7 +152,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 
 ## Ukuran utama per kelompok diagnosa
 
-- `src/lib/ukuranUtama.js`: tiap kelompok diagnosa (kelompok yang sama dengan `targetDiagnosa.js`) punya satu ukuran utama: skala 0-10 (nyeri, sesak, pusing, kesemutan, kedutan, lelah), gerak wajah (5 gerakan, 4 tingkat), atau aktivitas (4 keterangan). Yang tidak disebut memakai nyeri. Daftarnya disetujui pemilik klinik; jangan mengubahnya tanpa persetujuannya.
+- `src/lib/ukuranUtama.js`: tiap kelompok diagnosa (kelompok yang sama dengan `targetDiagnosa.js`) punya satu ukuran utama: skala 0-10 (nyeri, sesak, pusing, kesemutan, kedutan, lelah), gerak wajah (5 gerakan, 4 tingkat), atau aktivitas (ukuran konkret di `ukurAktivitas.js`). Yang tidak disebut memakai nyeri. Daftarnya disetujui pemilik klinik; jangan mengubahnya tanpa persetujuannya.
 - Ukuran utama tampil paling besar di portal (`air/Utama.jsx`) dan PDF, wajib di SOAP baru, dan wajib di "Setelah terapi". Nyeri menjadi tambahan. SOAP lama yang diedit tidak ditagih (`kurangUkuran`). Aturan `requires_nprs` tetap berlaku sendiri.
 - Tempat simpan: skala selain nyeri satu baris `**Sesak:** 4/10.` di Objective, gerak wajah baris `- Angkat alis : sedikit bergerak` di Objective, aktivitas di `plan_data.aktivitas`, sesudah terapi di `soap_setelah_terapi.utama`, laporan pasien di `patient_portal_feedback.ukuran`.
 - Portal tidak pernah menerima Objective utuh: hanya baris yang disaring `portal_ukur` (SQL). Baris baru yang perlu dibaca pasien ditambahkan di sana juga. Bentuk isian dijaga `ukuran_sah` (SQL).
@@ -177,7 +177,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 ## Sisi, aktivitas, lab
 
 - Sisi keluhan ditanyakan sekali di bawah Diagnosa, atau diambil dari bagian tubuh, Data operasi, atau gambar tubuh (`src/lib/sisiKeluhan.js`). Di template, pilihan "(kanan/kiri)" ikut terpilih saat kalimatnya diisi dan tetap bisa diganti. Kalimat yang hanya berisi pertanyaan sisi tidak diisi otomatis, karena mengisinya berarti menyatakan pemeriksaannya positif.
-- Kemajuan aktivitas: satu per diagnosa di `plan_data.aktivitas`, empat keterangan tanpa angka (`src/lib/aktivitas.js`, `KartuAktivitas.jsx`), terbawa ke sesi berikutnya. Saat simpan ditulis sebagai baris `**Aktivitas:**` di Subjective. Tampil di portal dan PDF.
+- Kemajuan aktivitas: satu per diagnosa di `plan_data.aktivitas` (`src/lib/aktivitas.js`, `KartuAktivitas.jsx`). Terapis menjawab pertanyaan konkret (`src/lib/ukurAktivitas.js`, `PilihUkur.jsx`), empat keterangan untuk pasien dihitung dari jawabannya. Jangan mengembalikan pilihan langsung keempat keterangan itu.
+- Pertanyaan, batas, dan arti tiap pilihan di `ukurAktivitas.js` adalah isi klinis yang diperiksa pemilik. Aktivitas baru di target atau contoh wajib punya ukuran di sana.
+- Yang disebut pasien di Subjective ditawarkan lebih dulu (`aktivitasDariKeluhan`).
+- Ke sesi berikutnya hanya nama aktivitasnya yang terbawa (`salinanAktivitas`). Jawaban sesi lalu ditampilkan, jawaban hari ini wajib dipilih (`aktivitasKurang`). SOAP lama yang diedit tidak ditagih.
+- Kondisi yang ditulis memburuk padahal aktivitasnya membaik, atau sebaliknya, ditanyakan lagi saat simpan (`arah_aktivitas` di `cekSoap.js`).
+- Saat simpan ditulis sebagai baris `**Aktivitas:**` di Subjective. Tampil di portal dan PDF beserta ukurannya.
 - `plan_data.notes` adalah "Catatan untuk pasien": terbaca pasien di portal dan PDF, jangan dipakai untuk catatan internal.
 - Lab dan rontgen (`lab_radiology_data`) tampil di riwayat, pratinjau admin, dan SOAP berikutnya lewat `HasilLab.jsx`.
 - Uji: `node scripts/test-sisi-keluhan.mjs`, `node scripts/test-aktivitas.mjs`.
@@ -226,6 +231,10 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Wajib sebelum simpan: durasi setiap modalitas dan minimal satu target terapi (`kurangPlan`). Durasi manual therapy dan latihan tidak wajib. SOAP lama yang diedit tidak ditagih untuk yang memang sudah kosong.
 - Target tersimpan di `plan_data.goals`, tidak ikut di teks Plan. Tampil juga di klinik yang belum memakai aplikasi pasien, jadi jangan disembunyikan lagi lewat pengaturan portal.
 - Saran target (`src/lib/goalSuggestions.js`): target khas diagnosa dari `src/lib/targetDiagnosa.js` paling atas, lalu target dari temuan S/O. Diagnosa baru wajib dimasukkan ke salah satu kelompok di sana. Isi klinisnya diperiksa pemilik; pasca operasi mengikuti minggu sejak operasi, dan geraknya tidak pernah melewati batas dokter bedah.
+- Persen target dihitung dari hasil periksa (`src/lib/capaianTarget.js`): nyeri memakai angka saat pasien datang, bukan setelah terapi; memburuk berarti persennya turun. Yang tidak punya ukuran dipilih terapis: Belum 0, Sebagian 50, Hampir 80, Tercapai 100. Jangan mengembalikan penggeser persen.
+- Koreksi terapis disimpan sebagai `cara: 'koreksi'` dengan `hitung` (angka sistem), dan bertahan selama hasil periksanya sama. `progress` selalu bilangan bulat 0-100 karena dibaca SQL portal.
+- Persen hanya ditulis saat SOAP itu disimpan. SOAP lama tidak pernah dihitung ulang; `plan_data` ikut menentukan sidik pemeriksaan portal dan PDF.
+- Kalimat target baru yang berisi angka perlu polanya di `capaianTarget.js`. Uji: `node scripts/test-capaian-target.mjs`.
 - Yang ditulis tidak ada, sudah normal, atau hanya hasil tes ligamen tidak boleh menjadi target. Uji: `node scripts/test-target-diagnosa.mjs`.
 - Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Mengubah tindakan membatalkan konfirmasinya.
 - Latihan pasca operasi (`PostopSession.jsx`) dan home program memakai `PlanChecklist` tanpa modalitas dan target.
