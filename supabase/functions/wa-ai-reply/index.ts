@@ -5761,7 +5761,7 @@ function sebutanTersimpan(relation: string, calonFrom: boolean, gender: unknown)
 }
 
 /** Saat fitur di bawah tayang. */
-const HUBUNGAN_CHAT_SEJAK = Date.parse("2026-12-26T20:00:00+08:00");
+const HUBUNGAN_CHAT_SEJAK = Date.parse("2026-12-26T19:40:00+08:00");
 /**
  * Hubungan keluarga yang disebut pasien di chat ("tanggal lahir nenek saya") dicatat ke grup keluarga. Berjalan untuk
  * setiap pesan masuk, terpisah dari balasan: tanpa booking pun dicatat, juga saat staf yang membalas. Kode biasa, tanpa
