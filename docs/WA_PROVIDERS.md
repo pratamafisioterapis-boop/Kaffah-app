@@ -36,6 +36,7 @@ Setiap klinik punya baris sendiri di `wa_settings` (kredensial WABA) dan `wa_ai_
 | Reminder terapi, konfirmasi booking, reschedule/cancel | SQL function di `supabase/migrations/` (`net.http_post` ke `api.watzap.id`), terbaru: `20261120100000_reminder_button_reply.sql`; edge `whatsapp-scheduler`, `send-whatsapp`, `process-booking-whatsapp-now` |
 | Invoice / kwitansi PDF | `20261122220000_kaffah_invoice_template_fallback.sql` (+ `20261127100000_invoice_wa_verify_delivery.sql` untuk cek terkirim) |
 | Dokumen klinis (resume medis, surat keterangan) | `20261122230000_kaffah_clinical_doc_delivery.sql`, `src/lib/clinicalDocWhatsApp.js` |
+| PDF Laporan Terapi dari Daily Recaps | `20261226250000_laporan_pdf_daily_recap.sql` (rel yang sama dengan dokumen klinis; saklar template `wa_settings.laporan_template_aktif`), `src/lib/laporanTerapi/kirim.js`, `src/components/admin/KirimLaporanDialog.jsx` |
 | Feedback pasca-terapi | `20261125160000_kaffah_feedback_wa_auto.sql` |
 | Follow-up manual dari admin (tombol kirim) | `src/lib/whatsappFollowUpService.js` (`sendViaWatzap`) |
 | Isi/teks template pesan | UI Pengaturan → WhatsApp → Template (`WhatsAppMessagePreview.jsx`, `src/components/whatsapp/`) |

@@ -38,7 +38,10 @@ import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID, PRAXIS_CLINIC_ID } from '@/lib/clinicIds';
 import PageHero from '@/components/shared/PageHero';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
-import { GarisMerah, PortalStatusButton, SetelahMark, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
+import KirimLaporanDialog from '@/components/admin/KirimLaporanDialog';
+import { bacaStatusLaporan } from '@/lib/laporanTerapi/kirim';
+import { keadaanLaporan } from '@/lib/laporanTerapi/statusKirim';
+import { GarisMerah, LaporanStatusButton, PortalStatusButton, SetelahMark, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
 import { kosongSetelah, MULAI_SETELAH } from '@/lib/setelahTerapi';
@@ -477,6 +480,42 @@ end_time: r.end_time,
   useEffect(() => { loadSetelah(recaps); }, [recaps, isDetailModalOpen, loadSetelah]);
   // Hanya di klinik SOAP-first, sama dengan tagihannya ke terapis.
   const setelahKosong = (recap) => (setelahMap && showSoapMark(recap) ? kosongSetelah(recap, recap.diagnosis, setelahMap[recap.id]) : []);
+
+  // PDF Laporan Terapi (Kaffah): status kirim per recap. Recap yang belum ada di sini belum termuat, tombolnya belum tampil; null = SOAP belum ada.
+  const [laporanMap, setLaporanMap] = useState({});
+  const [laporanRecap, setLaporanRecap] = useState(null);
+  const loadLaporan = useCallback(async (recapList) => {
+    const ids = (recapList || []).map((r) => r.id).filter(Boolean);
+    if (!portalButtonEnabled || ids.length === 0) return;
+    try {
+      const status = await bacaStatusLaporan(ids);
+      if (isMounted.current) setLaporanMap(Object.fromEntries(ids.map((id) => [id, status[id] || null])));
+    } catch (err) {
+      console.error('[DailyRecap] status PDF', err);
+    }
+  }, [portalButtonEnabled]);
+  useEffect(() => { loadLaporan(recaps); }, [recaps, isDetailModalOpen, loadLaporan]);
+  // Yang masih berjalan berubah di server (balasan Watzap, pasien menekan tombol), jadi dibaca ulang.
+  const laporanBerjalan = Object.values(laporanMap).some((l) => ['mengirim', 'mengirim_dokumen', 'menunggu_tombol'].includes(l?.status));
+  useEffect(() => {
+    if (!laporanBerjalan) return undefined;
+    const jeda = setInterval(() => { if (!document.hidden) loadLaporan(recaps); }, 30000);
+    return () => clearInterval(jeda);
+  }, [laporanBerjalan, recaps, loadLaporan]);
+
+  const handleLaporan = (recap, keadaan) => {
+    if (keadaan.kunci !== 'belum' && keadaan.kunci !== 'ditahan') { setLaporanRecap(recap); return; }
+    toast({ title: 'PDF belum bisa dikirim', description: keadaan.judul });
+    // Terapis mungkin baru saja melengkapinya.
+    loadSetelah(recaps);
+    loadLaporan(recaps);
+  };
+  const renderLaporan = (recap, className) => {
+    const baris = laporanMap[recap.id];
+    if (baris === undefined || !showSoapMark(recap) || !getPortalPatient(recap)) return null;
+    const keadaan = keadaanLaporan({ recap, kosong: setelahKosong(recap), baris });
+    return <LaporanStatusButton className={className} keadaan={keadaan} dikirimAt={baris?.dikirim_at} onClick={() => handleLaporan(recap, keadaan)} />;
+  };
 
   const getPortalSentAt = (recap) => portalSentMap[getPortalPatient(recap)?.id] || null;
   // SOAP hanya relevan di klinik SOAP-first (soap_completed_at diisi trigger).
@@ -1098,16 +1137,17 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                             <span>{formatTime(new Date(recap.end_time))}</span>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 [&>*:only-child]:col-span-2">
+                        <div className="flex flex-wrap gap-2">
                           {portalPatient && (
                             <PortalStatusButton
-                              className="h-11 rounded-xl text-sm"
+                              className="h-11 w-auto flex-auto rounded-xl px-2 text-sm"
                               sentAt={getPortalSentAt(recap)}
                               onClick={() => setPortalPatient(portalPatient)}
                             />
                           )}
+                          {renderLaporan(recap, 'h-11 w-auto flex-auto rounded-xl px-2 text-sm')}
                           <InvoiceStatusButton
-                            className="h-11 rounded-xl text-sm"
+                            className="h-11 w-auto flex-auto rounded-xl px-2 text-sm"
                             recap={recap}
                             onClick={() => {
                               setSelectedInvoiceData(recap);
@@ -1284,6 +1324,7 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
         onClick={() => setPortalPatient(getPortalPatient(recap))}
       />
     )}
+    {renderLaporan(recap)}
   </div>
 </td>
                   </motion.tr>
@@ -1322,6 +1363,11 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
         patient={portalPatient}
         onClose={() => setPortalPatient(null)}
         onSent={() => loadPortalSent(recaps)}
+      />
+      <KirimLaporanDialog
+        recap={laporanRecap}
+        onClose={() => setLaporanRecap(null)}
+        onChanged={() => loadLaporan(recaps)}
       />
       <InvoiceModal
   isOpen={invoiceModalOpen}

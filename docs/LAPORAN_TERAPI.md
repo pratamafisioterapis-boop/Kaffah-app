@@ -7,7 +7,7 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 |---|---|
 | Tata letak dan warna | `src/lib/soapPatientPdf.js` |
 | Kunjungan ke berapa, nyeri, hasil dan artinya, pilahan Lakukan / Hindari | `src/lib/laporanTerapi/isi.js` |
-| Data yang diambil | staf: `sumberStaf` di `src/components/therapist/SoapPatientPdfButton.jsx`; review owner: `sumberTinjau` di `src/pages/portal/tinjau/data.js` |
+| Data yang diambil | staf: `src/lib/laporanTerapi/sumberStaf.js`; review owner: `sumberTinjau` di `src/pages/portal/tinjau/data.js` |
 | Penyusunan data menjadi PDF | `src/lib/laporanTerapi/buatPdf.js`, `petakan.js` (dipakai keduanya, supaya PDF-nya sama) |
 | Gambar diagnosa dan keterangan bagian merah | `src/lib/ilustrasiKasus/gambar.js`, `public/ilustrasi-diagnosa/` |
 | Latar sampul, huruf, logo | `public/laporan-terapi/`, `src/lib/laporanTerapi/logo.js` |
@@ -29,5 +29,22 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 - Diagnosa umum tanpa bagian tubuh (strain, contusion, myalgia, ...) sengaja tanpa gambar. Bila terapis memilih bagian tubuhnya, gambarnya diambil dari kunci `<diagnosa> <id bagian>`; bagian baru di `bagianDiagnosa.js` wajib punya baris itu.
 - Sengaja tanpa gambar juga: diagnosa yang tidak menunjuk satu bagian tubuh (frailty, autoimun) atau sensitif (tumor, luka bakar, amputasi).
 - Mengganti gambar: timpa JPEG 760x760 dengan nama yang sama, lalu cocokkan keterangan bagian merahnya.
+
+## Mengirim dari Daily Recaps
+
+Tombol **PDF** di tiap baris Daily Recaps (admin dan owner) membuka pratinjau, lalu mengirimnya ke pasien.
+
+| Tanda | Arti |
+|---|---|
+| Abu-abu | SOAP belum ada, sesi belum selesai, atau ukuran utama setelah terapi masih kosong |
+| Jam kuning | Siap, belum dikirim |
+| Jam pasir | Template terkirim, menunggu pasien menekan "Kirim Laporan" |
+| Centang hijau | Terkirim, atau WhatsApp sudah dibuka untuk kirim manual |
+| PDF ditahan | Ditandai "Perlu diperbaiki" di grup review (`portal_tinjauan`); terbuka lagi setelah SOAP diubah atau ditandai Oke |
+| PDF gagal | Ditolak WhatsApp, atau tombolnya tidak ditekan 7 hari |
+
+- Jalurnya dipilih server (`laporan_pdf_kirim`): chat ke nomor Watzap dalam 23 jam = PDF langsung; di luar itu template `laporan_terapi_pasien`; selama `wa_settings.laporan_template_aktif` mati, hanya kirim manual lewat tautan `/r/<kode>`.
+- Pasien dan nomornya diambil server dari SOAP. Tidak ada yang terkirim tanpa tombol ditekan admin.
+- Aturan tanda: `src/lib/laporanTerapi/statusKirim.js`. Uji: `node scripts/test-kirim-laporan.mjs`.
 
 Uji: `node scripts/test-laporan-terapi.mjs`.
