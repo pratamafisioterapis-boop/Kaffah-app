@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { differenceInCalendarDays } from 'date-fns';
 import { getDailyRecaps, getPatientClinicalHistory, setDailyRecapStartTime, setDailyRecapEndTime } from '@/lib/api';
 import { formatTime } from '@/lib/dateFormatHelpers';
@@ -6,12 +6,15 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ChevronRight, CalendarCheck, Clock, Play, Square, Dumbbell, ClipboardList, QrCode } from 'lucide-react';
 import PatientClinicalHistoryDrawer from './PatientClinicalHistoryDrawer';
-import ClinicExerciseSessionDialog from './ClinicExerciseSessionDialog';
+import { lazyRetry } from '@/lib/lazyRetry';
 import BarcodePortal from './BarcodePortal';
 import { usePortalEnabled } from '@/hooks/usePortalEnabled';
 import { Tanda } from './RingkasanPasien';
 import { ambilSoapPasien, ringkasDariKunjungan } from '@/lib/ringkasanPasienApi';
 import { tandaSingkat } from '@/lib/ringkasanPasien';
+
+// Membawa komponen portal pasien; dimuat saat tombol Latihan ditekan supaya beranda tetap ringan.
+const LatihanKlinik = React.lazy(lazyRetry(() => import('./latihanKlinik/LatihanKlinik'), 'LatihanKlinik'));
 
 const TYPE_COLOR_PALETTE = [
   'bg-slate-50 text-slate-700 border-slate-200',
@@ -366,7 +369,7 @@ const TherapistTodayPatientHistory = ({ therapist }) => {
       )}
 
 
-      <ClinicExerciseSessionDialog open={!!exercisePatient} onClose={() => setExercisePatient(null)} patient={exercisePatient} />
+      {exercisePatient && <Suspense fallback={null}><LatihanKlinik key={exercisePatient.id} patient={exercisePatient} onClose={() => setExercisePatient(null)} /></Suspense>}
       <BarcodePortal pasien={portalPatient} onTutup={() => setPortalPatient(null)} />
 
       <PatientClinicalHistoryDrawer

@@ -30,11 +30,11 @@ const loadPrefs = () => {
 const savePrefs = (p) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* abaikan */ } };
 
 // Timer latihan bergaya Tabata. Pengaturan terisi dari dosis terapis; video contoh gerakan tampil di atas.
-const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, images, done, onClose, onDone, onVideoError, clinicMode, feedbackOnly }) => {
+const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, images, done, onClose, onDone, onVideoError }) => {
   const initial = useMemo(() => sanitizeTimerCfg(timerCfg) || parseDose(dose), [dose, timerCfg]);
   const [cfg, setCfg] = useState(initial);
   const [running, setRunning] = useState(false);
-  const [screen, setScreen] = useState(feedbackOnly ? 'done' : 'setup');
+  const [screen, setScreen] = useState('setup');
   const [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(0);
   const [prefs, setPrefs] = useState(loadPrefs);
@@ -46,7 +46,6 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
   const [marked, setMarked] = useState(!!done);
   const [pain, setPain] = useState(null);
   const [note, setNote] = useState('');
-  const [quality, setQuality] = useState(null);
   const steps = useMemo(() => buildSteps(cfg), [cfg]);
   const endAt = useRef(0);
   const pausedMs = useRef(0);
@@ -281,13 +280,13 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
       {screen === 'done' && (
         <div className="tmc-done">
           <div className="tmc-check"><Check size={78} strokeWidth={3} /></div>
-          <h2>{feedbackOnly ? title : 'Latihan selesai'}</h2>
-          <p>{feedbackOnly ? 'Catat hasil latihan di sesi ini.' : clinicMode ? 'Catat hasil latihan di sesi ini.' : 'Kerja bagus. Bila tidak ada nyeri berlebih, tandai latihan ini selesai.'}</p>
-          {!feedbackOnly && <div className="tmc-sum">
+          <h2>Latihan selesai</h2>
+          <p>Kerja bagus. Bila tidak ada nyeri berlebih, tandai latihan ini selesai.</p>
+          <div className="tmc-sum">
             <div><b className="num">{fmtClock(total)}</b><span>Total waktu</span></div>
             <div><b className="num">{cfg.sets}</b><span>Sets</span></div>
             <div><b className="num">{cfg.cycles}</b><span>Cycles</span></div>
-          </div>}
+          </div>
           {onDone && !marked && (
             <div className="tmc-fb">
               <div className="tmc-fb-h">Bagaimana rasa nyerinya? <em>(opsional)</em></div>
@@ -298,23 +297,12 @@ const ExerciseTimer = ({ title, dose, timerCfg, hasVideo, videoUrl, poster, imag
                 ))}
               </div>
               <div className="tmc-nrs-l"><span>Tidak nyeri</span><span>Nyeri hebat</span></div>
-              {clinicMode && (
-                <>
-                  <div className="tmc-fb-h" style={{ marginTop: 10 }}>Kualitas gerakan <em>(opsional)</em></div>
-                  <div className="tmc-nrs" style={{ gridTemplateColumns: '1fr 1fr' }} role="group" aria-label="Kualitas gerakan">
-                    {[['good', 'Baik'], ['needs_correction', 'Perlu koreksi']].map(([k, l]) => (
-                      <button key={k} type="button" className={quality === k ? 'on' : ''} aria-pressed={quality === k}
-                        onClick={() => setQuality(quality === k ? null : k)}>{l}</button>
-                    ))}
-                  </div>
-                </>
-              )}
-              <textarea aria-label="Catatan sesi" value={note} maxLength={500} rows={2} placeholder={clinicMode ? 'Catatan sesi (opsional), misal: kompensasi pinggul' : 'Catatan untuk terapis (opsional), misal: lutut terasa tarikan'}
+              <textarea aria-label="Catatan sesi" value={note} maxLength={500} rows={2} placeholder="Catatan untuk terapis (opsional), misal: lutut terasa tarikan"
                 onChange={(e) => setNote(e.target.value)} />
             </div>
           )}
-          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(Math.round(activeMs.current / 1000), { pain, note: note.trim(), quality }); setMarked(true); onClose(); }}>{clinicMode ? 'Simpan hasil' : 'Tandai selesai'}</button>}
-          {!feedbackOnly && <button className="tmc-alt" onClick={() => { setScreen('setup'); setRunning(false); }}>Ulangi / ubah pengaturan</button>}
+          {onDone && !marked && <button className="tmc-go" onClick={async () => { await onDone(Math.round(activeMs.current / 1000), { pain, note: note.trim() }); setMarked(true); onClose(); }}>Tandai selesai</button>}
+          <button className="tmc-alt" onClick={() => { setScreen('setup'); setRunning(false); }}>Ulangi / ubah pengaturan</button>
           <button className="tmc-alt" onClick={onClose}>Tutup</button>
         </div>
       )}

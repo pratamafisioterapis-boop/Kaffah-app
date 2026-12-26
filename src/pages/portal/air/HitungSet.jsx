@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Play, Vibrate, Volume2, VolumeX, X } from 'lucide-react';
-import { fmtClock, parseReps } from '@/lib/exerciseTimer';
+import { fmtClock, JEDA_SET, jedaSet, parseReps } from '@/lib/exerciseTimer';
 import { buatAir } from './air';
 import { useIsyarat, useLayarNyala } from './isyarat';
 import { useLatar } from './latar';
@@ -8,13 +8,13 @@ import { GETAR } from './suara';
 import { Media, TINTA, WARNA } from './TimerAir';
 
 // Latihan repetisi: pasien bergerak dengan temponya sendiri dan mengetuk tiap set selesai; hanya istirahat antarset yang dihitung.
-const ISTIRAHAT = 45, BATAS_FASE = 300; // satu set lebih dari 5 menit berarti HP ditinggal, jadi tidak ikut dihitung
+const BATAS_FASE = 300; // satu set lebih dari 5 menit berarti HP ditinggal, jadi tidak ikut dihitung
 
 const HitungSet = ({ latihan, media, onTutup, onSelesai }) => {
-  const [dosis] = useState(() => parseReps(latihan.dose)), { sets, reps, waktu } = dosis;
+  const [dosis] = useState(() => parseReps(latihan.dose)), { sets, reps, waktu } = dosis, [jeda] = useState(() => jedaSet(latihan.timer) || (dosis.sets ? 0 : JEDA_SET)); // tanpa jumlah set, tombol selesai ada di layar istirahat
   const [fase, setFase] = useState('gerak'), [ke, setKe] = useState(1), [sisa, setSisa] = useState(0), [tanya, setTanya] = useState(false);
   const { pilihan, ubahPilihan, bunyi, getarkan } = useIsyarat(), latar = useLatar(latihan, media);
-  const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), acuan = useRef(null), akhir = useRef(0), penuh = useRef(ISTIRAHAT), mulai = useRef(Date.now()), detik = useRef(0), tik = useRef(-1);
+  const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), acuan = useRef(null), akhir = useRef(0), penuh = useRef(jeda), mulai = useRef(Date.now()), detik = useRef(0), tik = useRef(-1);
   const istirahat = fase === 'istirahat', selesai = istirahat ? ke : ke - 1; // set yang sudah dikerjakan
   useLayarNyala(fase !== 'selesai');
   acuan.current = { fase, ke };
@@ -42,7 +42,8 @@ const HitungSet = ({ latihan, media, onTutup, onSelesai }) => {
   const ketuk = (f) => () => { if (Date.now() - mulai.current > 500) f(); };
   const setSelesai = () => {
     if (sets && ke >= sets) { akhiri(ke); return; }
-    akhir.current = Date.now() + ISTIRAHAT * 1000; penuh.current = ISTIRAHAT; tik.current = -1; setSisa(ISTIRAHAT);
+    if (!jeda) { setBaru(ke + 1); return; }
+    akhir.current = Date.now() + jeda * 1000; penuh.current = jeda; tik.current = -1; setSisa(jeda);
     pindah('istirahat', ke); bunyi('setrest'); getarkan(GETAR.setrest);
   };
   const tambah = () => { akhir.current += 15000; penuh.current = Math.max(penuh.current, (akhir.current - Date.now()) / 1000); setSisa((akhir.current - Date.now()) / 1000); };

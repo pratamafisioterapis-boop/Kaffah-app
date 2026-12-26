@@ -9,6 +9,7 @@ import { DEMO_TOKEN, demoApi, demoBranding } from '../design-preview/demoData';
 import { LayarMuat } from '@/gaya/merkuri/Merkuri';
 import { alasan, apiCoba, panggil, shortName, useData, useDraf, useMedia } from './data';
 import { getar } from './air';
+import { useKunciLayar } from './layar';
 import SkalaAir from './SkalaAir';
 import { kunciUkuran, SKALA, teksUkuran, ukuranDari, ukuranTerkini } from '@/lib/ukuranUtama';
 import Masuk from './Masuk';
@@ -166,12 +167,7 @@ const AirPage = ({ coba: uji = false, tinjau = null, bilah = null }) => {
     if (session) { rememberPortal(token); if (!isStandalone() && !detectPlatform().android) portalApi.issueHandoff(session).then((h) => { if (hidup && h) setPortalManifest({ ...dasar, handoff: h }); }).catch(() => {}); }
     return () => { hidup = false; };
   }, [coba, branding, token, session]);
-  // tinggi layar yang benar-benar terlihat (bilah alamat HP bergeser)
-  useEffect(() => {
-    const r = document.documentElement, f = () => { r.style.setProperty('--ah', `${Math.round(window.visualViewport?.height || window.innerHeight)}px`); if (window.scrollY) window.scrollTo(0, 0); };
-    f(); window.addEventListener('resize', f); window.visualViewport?.addEventListener('resize', f); r.classList.add('air-kunci');
-    return () => { window.removeEventListener('resize', f); window.visualViewport?.removeEventListener('resize', f); r.classList.remove('air-kunci'); r.style.removeProperty('--ah'); };
-  }, []);
+  useKunciLayar();
   const masuk = async (lahir) => { try { const r = await portalApi.verify(token, lahir); if (r.ok) { saveSession(token, r.session); setSiap(false); setTirai(true); setSession(r.session); setKet(''); setFase('app'); requestPersistentStorage(); } return r; } catch { return { ok: false }; } };
   // Portal asli: sesi di perangkat ini dimatikan di server. Mode coba tidak menyentuh sesi server.
   const keluar = async () => {
