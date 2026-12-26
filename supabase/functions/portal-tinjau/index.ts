@@ -40,7 +40,8 @@ const tg = async (metode: string, isi: Baris): Promise<Baris> => {
 };
 let botnya: Bot | null = null, botAt = 0;
 const bot = async (): Promise<Bot> => {
-  if (!botnya || Date.now() - botAt > 600_000) {
+  // Belum ada Mini App: ditanyakan lagi tiap 30 detik, supaya tombol langsung aktif begitu diatur di BotFather.
+  if (!botnya || Date.now() - botAt > (botnya.app ? 600_000 : 30_000)) {
     const r = await tg("getMe", {});
     if (!r.ok) throw new Error("Bot Telegram tidak menjawab");
     botnya = { username: r.result.username, app: !!r.result.has_main_web_app }; botAt = Date.now();
@@ -50,7 +51,8 @@ const bot = async (): Promise<Bot> => {
 const grup = async () => String((await db.from("telegram_group_routes").select("chat_id").eq("route", "tinjau_portal").maybeSingle()).data?.chat_id ?? "");
 
 const kirimKartu = async (chat: string, k: Kartu, senyap = false) => {
-  const isi = { text: kartuTeks(k), reply_markup: tombolKartu(await bot(), k), disable_notification: senyap,
+  const b = await bot();
+  const isi = { text: kartuTeks(k), reply_markup: tombolKartu(b, k), disable_notification: senyap,
     ...(k.revisi > 0 && k.message_id && k.chat_id === chat ? { reply_parameters: { message_id: k.message_id, allow_sending_without_reply: true } } : {}) };
   let r = await tg("sendMessage", { chat_id: chat, ...isi });
   // Grup biasa yang berubah menjadi supergroup berganti nomor.
@@ -61,11 +63,25 @@ const kirimKartu = async (chat: string, k: Kartu, senyap = false) => {
     r = await tg("sendMessage", { chat_id: chat, ...isi });
   }
   await rpc("tinjau_terkirim", { p_id: k.id, p_chat: r.ok ? chat : null, p_message: r.ok ? r.result.message_id : null });
+  if (r.ok) await db.from("portal_tinjauan").update({ tombol_langsung: b.app }).eq("id", k.id);
   return !!r.ok;
 };
 const perbaruiKartu = async (k: Kartu, tombol?: Baris) => {
   if (!k.chat_id || !k.message_id) return null;
   return await tg("editMessageText", { chat_id: k.chat_id, message_id: k.message_id, text: kartuTeks(k), reply_markup: tombol ?? tombolKartu(await bot(), k) });
+};
+
+// Kartu yang terkirim sebelum Mini App bot diatur: tombolnya diganti sekali menjadi yang membuka halaman langsung di atas grup.
+const gantiTombol = async () => {
+  const b = await bot();
+  if (!b.app) return;
+  const { data } = await db.from("portal_tinjauan").select("id").eq("tombol_langsung", false).not("message_id", "is", null)
+    .gt("created_at", new Date(Date.now() - 7 * 86400_000).toISOString()).order("created_at", { ascending: false }).limit(10);
+  for (const { id } of data ?? []) {
+    const k = await rpc("tinjau_kartu", { p_id: id }) as Kartu;
+    const r = await tg("editMessageReplyMarkup", { chat_id: k.chat_id, message_id: k.message_id, reply_markup: tombolKartu(b, k) });
+    if (r.ok || r.error_code === 400) await db.from("portal_tinjauan").update({ tombol_langsung: true }).eq("id", id);
+  }
 };
 
 const kirimAntrean = async () => {
@@ -82,6 +98,7 @@ const kirimAntrean = async () => {
     if (r?.ok) diperbarui++;
     if (r?.ok || r?.error_code === 400) await rpc("tinjau_diperbarui", { p_id: k.id, p_soap: k.tampil_soap, p_setelah: k.tampil_setelah });
   }
+  await gantiTombol();
   return { terkirim, diperbarui };
 };
 

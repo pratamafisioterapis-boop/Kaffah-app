@@ -31,7 +31,7 @@ Owner memeriksa tampilan portal pasien dan PDF Laporan Terapi dari grup Telegram
 
 | Bagian | Berkas |
 | --- | --- |
-| Tabel dan fungsi database | `supabase/migrations/20261226200000_tinjau_portal.sql`, `20261226230000_tinjau_langsung.sql` |
+| Tabel dan fungsi database | `supabase/migrations/20261226200000_tinjau_portal.sql`, `20261226230000_tinjau_langsung.sql`, `20261226240000_tinjau_tombol_grup.sql` |
 | Jadwal cadangan | `supabase/migrations/20261226200100_tinjau_portal_cron.sql` |
 | Edge Function | `supabase/functions/portal-tinjau`, bagian murninya `_shared/tinjau.ts` |
 | Pesan dan tombol dari Telegram | `supabase/functions/telegram-webhook` meneruskan ke `portal-tinjau` |
@@ -43,6 +43,6 @@ Owner memeriksa tampilan portal pasien dan PDF Laporan Terapi dari grup Telegram
 2. Merge ke `main`, lalu deploy `portal-tinjau` dan `telegram-webhook` dari `main`.
 3. Migrasi `20261226200100` (cron tiap 2 menit; diam selama grup belum tersambung).
 4. Buat grup, tambahkan bot, ketik `/grup_reviewportal` di grup itu.
-5. Opsional: di BotFather, Bot Settings, Configure Mini App, isi `https://kaffahphysio.id/tinjau`. Tanpa ini tombol grup membuka chat pribadi bot dulu.
+5. Di BotFather: bot Kaffah, Bot Settings, Configure Mini App, isi `https://kaffahphysio.id/tinjau`. Tombol Portal dan PDF lalu membuka halaman langsung di atas grup, dan kartu 7 hari terakhir ikut diganti tombolnya paling lama 2 menit kemudian. Selama belum diatur, tombolnya membuka chat pribadi bot dulu (Telegram tidak mengizinkan bot memasang tombol halaman di grup tanpa pengaturan ini).
 
 Uji: `node scripts/test-tinjau-portal.mjs`.
