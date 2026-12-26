@@ -415,8 +415,24 @@ Daftar preset ada di dua tempat yang harus sama kuncinya: `HANDOVER_PRESETS` di 
 ## Home care: setelah owner Setuju (21 Des 2026)
 Migrasi `20261221100000_homecare_patient_schedule.sql` (stage `schedule_requested`, kolom `patient_pref_text/day/time`).
 1. Tombol **Setuju** (`hc:y`) tidak lagi langsung memilih terapis. AI mengirim WA ke pasien (`homecareApprovedText`): bisa dilayani, biaya Rp300.000 per sesi termasuk pemeriksaan, konsultasi, terapi, dan perjalanan (versi "seperti info sebelumnya" bila klinik sudah menyebut 300rb di chat), lalu menanyakan hari dan jam yang diinginkan. Stage `schedule_requested`. Gagal kirim (mis. lewat 24 jam) → owner dikabari di Telegram, stage tetap `waiting_approval`.
-2. Jawaban pasien dibaca `homecarePatientSchedule` (model cepat). AI diam ke pasien. Jelas → stage `approved`, pesan Telegram BARU berisi "🗓 Pasien ingin: ..." dan tombol terapis (`telegram_message_id` pindah ke pesan itu). Tidak jelas → hanya dikabarkan ke grup.
+2. Jawaban pasien dibaca `alurHomecareBerjalan` (lihat bagian berikutnya). Hari/jam home care: AI diam ke pasien. Jelas → stage `approved`, pesan Telegram BARU berisi "🗓 Pasien ingin: ..." dan tombol terapis (`telegram_message_id` pindah ke pesan itu). Tidak jelas → hanya dikabarkan ke grup.
 3. Pilih terapis → pilih jam: jam permintaan pasien ditambahkan dan ditandai 🙋. Lalu tipe waktu, lalu WA ke terapis (hari permintaan pasien ikut di parameter `jam` template `homecare_cek_terapis`). Selanjutnya sama: terapis bisa → konfirmasi ke pasien → YA → booking.
+
+## Home care: pasien menulis hal lain selagi permintaannya berjalan (26 Des 2026)
+Kasus: sesudah disetujui, pasien menulis tiga pesan ("kalau kami yang datang ke klinik", "ada daftar biayanya", "biayanya"). Hanya pesan terakhir yang dibaca,
+tidak ada hari/jam, jadi AI diam. Sekarang `alurHomecareBerjalan` (`wa-ai-reply`) membaca SEMUA pesan sejak balasan klinik terakhir (`pesanBelumDibalas`) dan
+aturan arahnya ada di `_shared/wa_homecare_alih.ts` (diuji `scripts/test-wa-homecare-alih.ts`):
+- **klinik**: pasien bertanya atau pindah ke terapi di klinik. Agent biasa yang menjawab (biaya, jadwal, booking klinik). Permintaan home care ditutup: stage `cancelled`,
+  kolom `error` = `pindah_klinik:<tahap asal>`, tombol Telegramnya dilepas, dan grup home care dikabari. Sesudah itu "besok jam 4" berarti jadwal klinik, juga bila jawaban
+  di antaranya ditulis admin (`tempatTerakhir`). Bila pasien meminta home care lagi dalam 7 hari, permintaan yang sama dibuka lagi tanpa persetujuan ulang bila tadinya sudah disetujui.
+- **jadwal**: hari/jam home care tetap ke Telegram, AI diam. Pertanyaan yang ikut ditulis tampil sebagai "Pesan lengkapnya".
+- **jawab**: pertanyaan lain dijawab agent, permintaan tetap berjalan. Selama itu alat jadwal dan booking klinik terkunci (`ctx.homecareBerjalan`). Sebelum owner Setuju, balasan yang
+  menjanjikan home care ditahan; biaya home care yang belum pernah disebut klinik juga ditahan (`sebutBiayaHomecareBaru`). Yang tidak bisa dijawab dikabarkan ke grup.
+- **diam**: penutup, menunda, dan urusan jadwal selagi menunggu: seperti sebelumnya.
+- Tulisan pasien menang atas bacaan model. Model hanya boleh mengarahkan ke klinik bila kata klinik memang ada di pesan pasien atau pesan klinik terakhir, supaya jadwal home care tidak terbooking di klinik.
+- Berlaku di semua tahap: `collecting` (hanya pindah ke klinik; sisanya intake), `waiting_approval`, `schedule_requested`, `approved`, `therapist_asked`, `schedule_asked`. Di `approved` dan `therapist_asked`
+  pesan baru dulu membuat permintaan dobel; sekarang hanya dikabarkan ke grup. Permintaan yang tidak bergerak 14 hari (2 hari untuk data yang belum disetujui) tidak lagi menangkap pesan.
+- Uji tanpa mengirim: `uji_ulang` dengan `simulasi.tahap_homecare` (stage, atau `pindah_klinik:<stage>`).
 
 ## Follow-up jadwal: pemicu dan pengaman (23 Des 2026)
 - Pemicu (`isScheduleOffer` di `_shared/wa_followup.ts`) hanya pesan yang benar-benar menawarkan slot: daftar dua jam atau lebih, kata slot/tersedia/masih kosong, atau satu jam yang ditanyakan. Pesan keterlambatan ("sedikit terlambat dari jadwal jam 12.00") dan jam tutup tidak lagi memicu. Janji "bila ada jadwal kosong" tanpa jam juga tidak.
