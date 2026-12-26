@@ -40,11 +40,14 @@ Tombol **PDF** di tiap baris Daily Recaps (admin dan owner) membuka pratinjau, l
 | Jam kuning | Siap, belum dikirim |
 | Jam pasir | Template terkirim, menunggu pasien menekan "Kirim Laporan" |
 | Centang hijau | Terkirim, atau WhatsApp sudah dibuka untuk kirim manual |
-| PDF ditahan | Ditandai "Perlu diperbaiki" di grup review (`portal_tinjauan`); terbuka lagi setelah SOAP diubah atau ditandai Oke |
+| Gembok | Menunggu pemilik menekan Oke di grup Telegram Review SOAP; tombolnya mati |
+| PDF ditahan | Ditandai "Perlu diperbaiki" di grup review (`portal_tinjauan`); tombolnya mati sampai ditandai Oke |
 | PDF gagal | Ditolak WhatsApp, atau tombolnya tidak ditekan 7 hari |
 
 - Jalurnya dipilih server (`laporan_pdf_kirim`): chat ke nomor Watzap dalam 23 jam = PDF langsung; di luar itu template `laporan_terapi_pasien`; selama `wa_settings.laporan_template_aktif` mati, hanya kirim manual lewat tautan `/r/<kode>`.
 - Pasien dan nomornya diambil server dari SOAP. Tidak ada yang terkirim tanpa tombol ditekan admin.
+- **Tunggu Oke** (`kunciOke`, di server `tinjau_belum_oke`): Portal dan PDF sesi sejak 26 Des 2026 terkunci sampai SOAP-nya ditandai Oke, juga sebelum SOAP-nya ada. Portal mengikuti sesi di baris itu. Yang sudah dikirim tetap bisa dibuka. Hanya berlaku di Daily Recaps; tombol di halaman SOAP, daftar pasien, dan barcode terapis tidak dikunci.
+- SOAP yang diubah setelah Oke tetap Oke; kartunya di grup diperbarui dan menyebut perubahannya.
 - Aturan tanda: `src/lib/laporanTerapi/statusKirim.js`. Uji: `node scripts/test-kirim-laporan.mjs`.
 
 Uji: `node scripts/test-laporan-terapi.mjs`.

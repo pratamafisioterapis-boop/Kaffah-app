@@ -9,19 +9,28 @@ const STATUS = {
   kedaluwarsa: ['gagal', 'Pasien tidak menekan tombol dalam 7 hari'],
 };
 
+export const MULAI_OKE = '2026-12-26'; // sesi sebelum grup review tersambung tidak punya kartu, jadi tidak dikunci
+
+/** Alasan Portal dan PDF satu sesi belum boleh dikirim, atau null. baris: undefined = belum termuat, null = SOAP belum ada. */
+export const kunciOke = ({ recap, baris }) => {
+  if (baris) return baris.ditahan ? `Perlu diperbaiki: ${baris.ditahan}` : baris.menunggu_oke ? 'Menunggu Oke Pak Adi di Telegram' : null;
+  if (String(recap?.recap_date || '').slice(0, 10) < MULAI_OKE) return null;
+  return baris === null ? 'Menunggu SOAP, lalu Oke Pak Adi di Telegram' : 'Memuat status review';
+};
+
 /**
- * baris: hasil laporan_pdf_status, undefined = SOAP belum ada. kosong: ukuran setelah terapi yang belum diisi (kosongSetelah).
- * Hasil: { kunci: 'belum' | 'ditahan' | 'siap' | 'mengirim' | 'menunggu' | 'terkirim' | 'gagal', judul }. 'belum' dan 'ditahan' tidak bisa dikirim.
+ * baris: hasil laporan_pdf_status, kosong = SOAP belum ada. kosong: ukuran setelah terapi yang belum diisi (kosongSetelah).
+ * Hasil: { kunci: 'belum' | 'ditahan' | 'kunci' | 'siap' | 'mengirim' | 'menunggu' | 'terkirim' | 'gagal', judul }. 'belum', 'ditahan', dan 'kunci' tidak bisa dikirim.
  */
 export const keadaanLaporan = ({ recap, kosong = [], baris }) => {
   if (!baris) return { kunci: 'belum', judul: 'SOAP belum diisi' };
-  if (baris.ditahan) return { kunci: 'ditahan', judul: `Perlu diperbaiki: ${baris.ditahan}` };
-  if (STATUS[baris.status]) {
-    const [kunci, judul] = STATUS[baris.status];
-    return { kunci, judul };
-  }
+  const [kunci, judul] = STATUS[baris.status] || [];
+  const tunggu = kunciOke({ recap, baris });
+  if (kunci && !(kunci === 'gagal' && tunggu)) return { kunci, judul }; // yang sudah dikirim tetap bisa dibuka
+  if (baris.ditahan) return { kunci: 'ditahan', judul: tunggu };
   if (!recap?.end_time) return { kunci: 'belum', judul: 'Sesi belum selesai' };
   if (kosong.length) return { kunci: 'belum', judul: `Setelah terapi belum diisi: ${new Intl.ListFormat('id').format(kosong)}` };
+  if (tunggu) return { kunci: 'kunci', judul: tunggu };
   return { kunci: 'siap', judul: 'PDF belum dikirim' };
 };
 

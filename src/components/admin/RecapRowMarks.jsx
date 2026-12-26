@@ -1,37 +1,42 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, Check, Clock, Hourglass, Link2, FileText, HeartPulse, Loader2, Minus, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, Clock, Hourglass, Link2, FileText, HeartPulse, Loader2, Lock, Minus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const fmtSent = (iso) =>
   iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 
+const MATI = 'cursor-not-allowed border-slate-200 text-slate-400 hover:bg-white';
+
 /**
  * Tombol Portal dengan penanda tautan sudah dikirim (centang hijau) atau belum
- * (jam kuning). Bentuknya sama dengan InvoiceStatusButton agar sejajar.
+ * (jam kuning). kunci: alasan belum boleh dikirim (kunciOke), tombolnya mati. Bentuknya sama dengan InvoiceStatusButton agar sejajar.
  */
-export function PortalStatusButton({ sentAt, onClick, className }) {
+export function PortalStatusButton({ sentAt, kunci = null, onClick, className }) {
   const sent = !!sentAt;
-  const Icon = sent ? Check : Clock;
-  const title = sent ? `Tautan portal terkirim ${fmtSent(sentAt)}` : 'Tautan portal belum dikirim';
+  const terkunci = !sent && !!kunci; // yang sudah dikirim tetap bisa dibuka
+  const Icon = sent ? Check : terkunci ? Lock : Clock;
+  const title = sent ? `Tautan portal terkirim ${fmtSent(sentAt)}` : terkunci ? kunci : 'Tautan portal belum dikirim';
 
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={terkunci}
       title={title}
       className={cn(
         'inline-flex h-7 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border border-green-200 bg-white px-1 text-xs font-medium text-green-700 transition-colors hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400 min-[1560px]:h-9 min-[1560px]:px-3 min-[1560px]:text-sm',
+        terkunci && MATI,
         className
       )}
     >
       <Link2 className="hidden h-3.5 w-3.5 shrink-0 min-[1560px]:block" aria-hidden="true" />
       Portal
       <Icon
-        className={cn('h-3.5 w-3.5 shrink-0', sent ? 'text-emerald-600' : 'text-amber-500')}
+        className={cn('h-3.5 w-3.5 shrink-0', sent ? 'text-emerald-600' : terkunci ? 'text-slate-400' : 'text-amber-500')}
         strokeWidth={3}
         aria-hidden="true"
       />
-      <span className="sr-only">{sent ? 'Sudah dikirim' : 'Belum dikirim'}</span>
+      <span className="sr-only">{sent ? 'Sudah dikirim' : terkunci ? kunci : 'Belum dikirim'}</span>
     </button>
   );
 }
@@ -42,6 +47,7 @@ const TANDA_LAPORAN = {
   mengirim: { Icon: Loader2, warna: 'text-blue-500 animate-spin', kata: 'Sedang dikirim' },
   menunggu: { Icon: Hourglass, warna: 'text-amber-500', kata: 'Menunggu pasien' },
   terkirim: { Icon: Check, warna: 'text-emerald-600', kata: 'Sudah dikirim' },
+  kunci: { Icon: Lock, warna: 'text-slate-400', kata: 'Menunggu Oke Pak Adi' },
   ditahan: { Icon: AlertTriangle, warna: 'text-red-600', kata: 'Perlu diperbaiki', teks: 'PDF ditahan' },
   gagal: { Icon: X, warna: 'text-red-600', kata: 'Gagal dikirim', teks: 'PDF gagal' },
 };
@@ -50,16 +56,20 @@ const TANDA_LAPORAN = {
 export function LaporanStatusButton({ keadaan, dikirimAt, onClick, className }) {
   const { Icon, warna, kata, teks } = TANDA_LAPORAN[keadaan.kunci];
   const belum = keadaan.kunci === 'belum';
+  const terkunci = keadaan.kunci === 'kunci' || keadaan.kunci === 'ditahan';
   return (
     <button
       type="button"
       onClick={onClick}
-      title={[keadaan.judul, !belum && fmtSent(dikirimAt)].filter(Boolean).join(' · ')}
+      disabled={terkunci}
+      title={[keadaan.judul, !belum && !terkunci && fmtSent(dikirimAt)].filter(Boolean).join(' · ')}
       className={cn(
         'inline-flex h-7 w-full min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border bg-white px-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 min-[1560px]:h-9 min-[1560px]:px-3 min-[1560px]:text-sm',
         teks ? 'border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400'
           : belum ? 'border-slate-200 text-slate-400 focus-visible:ring-slate-400'
             : 'border-slate-300 text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-400',
+        keadaan.kunci === 'kunci' && MATI,
+        keadaan.kunci === 'ditahan' && 'cursor-not-allowed hover:bg-white',
         className
       )}
     >

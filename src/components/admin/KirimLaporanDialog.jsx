@@ -10,7 +10,7 @@ import { BUSINESS } from '@/lib/businessInfo';
 import { toWhatsAppNumber } from '@/lib/patientPortal';
 import { buatPdfPasien } from '@/lib/laporanTerapi/buatPdf';
 import { bacaStatusLaporan, catatManual, kirimOtomatis, unduhLaporan, unggahLaporan } from '@/lib/laporanTerapi/kirim';
-import { pesanLaporan } from '@/lib/laporanTerapi/statusKirim';
+import { kunciOke, pesanLaporan } from '@/lib/laporanTerapi/statusKirim';
 import { sumberStaf } from '@/lib/laporanTerapi/sumberStaf';
 
 /**
@@ -35,7 +35,6 @@ const KirimLaporanDialog = ({ recap, onClose, onChanged }) => {
       try {
         const status = (await bacaStatusLaporan([recapId]))[recapId];
         if (!status) throw new Error('SOAP belum diisi.');
-        if (status.ditahan) throw new Error(`SOAP perlu diperbaiki: ${status.ditahan}`);
         const { data: rec, error } = await supabase.from('medical_records').select('*').eq('id', status.record_id).single();
         if (error) throw error;
         const { blob, fileName, pasien, visitDate } = await buatPdfPasien(rec, sumberStaf(rec, null));
@@ -49,6 +48,7 @@ const KirimLaporanDialog = ({ recap, onClose, onChanged }) => {
           tanggal: format(new Date(`${visitDate}T00:00:00`), 'd MMMM yyyy', { locale: idLocale }),
           status,
         });
+        if (kunciOke({ baris: status })) return;
         // Diunggah lebih dulu supaya WhatsApp terbuka seketika saat diketuk dan tautannya pasti sudah bisa dibuka pasien.
         const hasil = await unggahLaporan(blob);
         if (!batal) setBerkas(hasil);
@@ -98,7 +98,8 @@ const KirimLaporanDialog = ({ recap, onClose, onChanged }) => {
     }
   };
 
-  const jalur = pdf?.phone ? pdf.status.jalur : null;
+  const tunggu = pdf && kunciOke({ recap, baris: pdf.status }); // sudah pernah dikirim, tetapi belum boleh dikirim lagi
+  const jalur = pdf?.phone && !tunggu ? pdf.status.jalur : null;
   const waUrl = pdf && berkas && jalur
     ? `https://api.whatsapp.com/send?phone=${pdf.phone}&text=${encodeURIComponent(pesanLaporan({ tanggal: pdf.tanggal, url: berkas.shareUrl, klinik: BUSINESS.name }))}`
     : null;
@@ -113,7 +114,7 @@ const KirimLaporanDialog = ({ recap, onClose, onChanged }) => {
       title="Laporan Terapi untuk Pasien"
       footer={pdf && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!jalur && <p className="mr-auto text-sm text-red-600">Nomor HP pasien kosong atau salah.</p>}
+          {!jalur && <p className={`mr-auto text-sm ${tunggu ? 'text-slate-600' : 'text-red-600'}`}>{tunggu || 'Nomor HP pasien kosong atau salah.'}</p>}
           {hanyaManual && <p className="mr-auto text-sm text-slate-600">Pasien belum chat dalam 24 jam, jadi kirim manual.</p>}
           <Button type="button" variant="outline" className="rounded-app" onClick={() => unduhLaporan(pdf)}>
             <Download className="mr-1.5 h-4 w-4" /> Unduh
