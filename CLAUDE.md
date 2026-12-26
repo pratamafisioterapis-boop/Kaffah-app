@@ -269,6 +269,12 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Jangan mengganti isi (nama, gerakan, video) sebuah kode latihan: kodenya dipakai `diagnosis_exercise_plans` dan resep pasien. Gerakan lain = kode baru. Nama, cara melakukan, gambar, dan video satu kode harus gerakan yang sama.
 - Kode latihan yang pernah berganti isi, jangan dipakai lagi untuk arti lamanya di rencana diagnosa baru: chin tuck `RO01` (bukan `CX01`), eksorotasi band `BA01` (bukan `SH08`), endorotasi band `RT01` (bukan `SH09`), step-down `SX18` (bukan `KN06`), abduksi hip band `CW01` (bukan `HP11`).
 
+## Barcode portal di akun terapis
+
+- Tombol "Portal" di kartu "Pasien hari ini" dan Riwayat Pasien membuka `BarcodePortal.jsx`; hanya tampil bila portal aktif di klinik (`usePortalEnabled`).
+- Tautannya lewat `ambilBarcodePortal` (`src/lib/patientPortal.js`): pasien tanpa tautan langsung dibuatkan. Tautan yang masih hidup tidak pernah diganti diam-diam, karena yang lama langsung mati di HP pasien.
+- QR dibuat di browser (`gambarQr`), jangan memakai layanan luar.
+
 ## PDF Laporan Terapi untuk pasien (Kaffah)
 
 - Tata letak di `src/lib/soapPatientPdf.js`, isi yang dihitung dari SOAP di `src/lib/laporanTerapi/isi.js`. Rincian dan aturan di `docs/LAPORAN_TERAPI.md`.
