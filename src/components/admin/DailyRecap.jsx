@@ -40,7 +40,7 @@ import PageHero from '@/components/shared/PageHero';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import KirimLaporanDialog from '@/components/admin/KirimLaporanDialog';
 import { bacaStatusLaporan } from '@/lib/laporanTerapi/kirim';
-import { keadaanLaporan, kunciOke } from '@/lib/laporanTerapi/statusKirim';
+import { keadaanLaporan, kunciOke, perluOke } from '@/lib/laporanTerapi/statusKirim';
 import { GarisMerah, LaporanStatusButton, PortalStatusButton, SetelahMark, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
@@ -496,8 +496,8 @@ end_time: r.end_time,
   }, [portalButtonEnabled]);
   useEffect(() => { loadLaporan(recaps); }, [recaps, isDetailModalOpen, loadLaporan]);
   const kunciRecap = (recap) => (portalButtonEnabled ? kunciOke({ recap, baris: laporanMap[recap.id] }) : null);
-  // Oke dari Telegram, balasan Watzap, dan tombol yang ditekan pasien terjadi di server, jadi dibaca ulang selama ada yang ditunggu.
-  const adaDitunggu = recaps.some((r) => kunciRecap(r) || ['mengirim', 'mengirim_dokumen', 'menunggu_tombol'].includes(laporanMap[r.id]?.status));
+  // Oke dari Telegram, SOAP yang diubah setelah Oke, balasan Watzap, dan tombol yang ditekan pasien terjadi di server, jadi dibaca ulang berkala.
+  const adaDitunggu = recaps.some((r) => (portalButtonEnabled && perluOke(r)) || kunciRecap(r) || ['mengirim', 'mengirim_dokumen', 'menunggu_tombol'].includes(laporanMap[r.id]?.status));
   useEffect(() => {
     if (!adaDitunggu) return undefined;
     const jeda = setInterval(() => { if (!document.hidden) { loadLaporan(recaps); loadSetelah(recaps); } }, 30000);
