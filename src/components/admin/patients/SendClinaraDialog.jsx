@@ -122,7 +122,7 @@ const SendClinaraDialog = ({ patient, onClose, onSent }) => {
   }, msg);
 
   const wa = fresh && patient
-    ? buildWhatsAppLink({ phone: patient.phone, patientName: patientDisplayName(patient), honorific: extractHonorific(patient.nickname), clinicName, url: fresh.url })
+    ? buildWhatsAppLink({ clinicId: userDetails?.clinic_id, phone: patient.phone, patientName: patientDisplayName(patient), honorific: extractHonorific(patient.nickname), clinicName, url: fresh.url })
     : null;
   const hasPhone = Boolean(toWhatsAppNumber(patient?.phone));
   const st = link ? STATUS_LABEL[link.status] : null;
