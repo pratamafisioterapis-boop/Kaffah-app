@@ -50,8 +50,8 @@ const replacements = [
   [/<meta property="og:url" content="https:\/\/kaffahphysio\.id\/" \/>/, '<meta property="og:url" content="https://clinara.id/" />'],
   [/<meta property="og:title" content="Kaffah Physiotherapy - Klinik Fisioterapi Terpercaya di Balikpapan" \/>/, '<meta property="og:title" content="Clinara — Better Care. Smarter Management." />'],
   [/<meta property="og:description" content="Klinik fisioterapi di Batu Ampar[^"]*" \/>/, '<meta property="og:description" content="Platform manajemen layanan kesehatan untuk klinik dan pusat terapi." />'],
-  [/<meta property="og:image" content="https:\/\/kaffahphysio\.id\/logo512\.png" \/>\s*\n\s*<meta property="og:image:width" content="512" \/>\s*\n\s*<meta property="og:image:height" content="512" \/>/, `<meta property="og:image" content="${CLINARA_APP_ICON_ABSOLUTE_URL}" />`],
-  [/<meta name="twitter:image" content="https:\/\/kaffahphysio\.id\/logo512\.png" \/>/, `<meta name="twitter:image" content="${CLINARA_APP_ICON_ABSOLUTE_URL}" />`],
+  [/<meta property="og:image" content="https:\/\/kaffahphysio\.id\/kaffah-app-512\.png" \/>\s*\n\s*<meta property="og:image:width" content="512" \/>\s*\n\s*<meta property="og:image:height" content="512" \/>/, `<meta property="og:image" content="${CLINARA_APP_ICON_ABSOLUTE_URL}" />`],
+  [/<meta name="twitter:image" content="https:\/\/kaffahphysio\.id\/kaffah-app-512\.png" \/>/, `<meta name="twitter:image" content="${CLINARA_APP_ICON_ABSOLUTE_URL}" />`],
 ];
 
 let missed = [];
