@@ -40,10 +40,11 @@ import { useSaranPlan } from '@/hooks/useSaranPlan';
 import { terapkanSaran } from '@/lib/saranSesi';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
-import { kurangPlan, planSalinan, rapikanPlan } from '@/lib/planSoap';
+import { kurangPlan, planSalinan, rapikanPlan, targetSah } from '@/lib/planSoap';
 import { bacaRedFlag } from '@/lib/redFlag';
 import { bolehNaik } from '@/lib/kenaikan';
-import { rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
+import { aktivitasKurang, rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
+import { susunTarget } from '@/lib/capaianTarget';
 import { sisiBagian, sisiTitik, tanyaSisi } from '@/lib/sisiKeluhan';
 import KartuAktivitas from '@/components/therapist/KartuAktivitas';
 import KartuUkuran, { idUkuran } from '@/components/therapist/KartuUkuran';
@@ -135,6 +136,8 @@ const JudulTambahan = ({ judul, ket, buka, onClick }) => (
     <ChevronDown className={`h-4 w-4 shrink-0 text-[#546A72] transition-transform ${buka ? 'rotate-180' : ''}`} aria-hidden="true" />
   </button>
 );
+
+const soapTarget = (r) => ({ objective: r.objective, nyeri: bacaNyeri(r), aktivitas: r.plan_data?.aktivitas, goals: r.plan_data?.goals });
 
 const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledByAdmin = false }) => {
   const { patientId: paramPatientId } = useParams();
@@ -740,7 +743,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
 
   // Bagian tubuh dan istilah milik diagnosa yang sudah dilepas tidak ikut disimpan.
   const isiSimpan = () => {
-    const plan_data = rapikanAktivitas(rapikanPlan(formData.plan_data), diagnosisLabels);
+    const plan_data = rapikanAktivitas(rapikanPlan(capaian.length ? { ...formData.plan_data, goals: capaian.map((x) => x.goal) } : formData.plan_data), diagnosisLabels);
     return {
     ...formData, plan_data,
     subjective: tulisAktivitas(formData.subjective, plan_data),
@@ -953,6 +956,13 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
       setTandaiPlan(true);
       toast({ variant: "destructive", title: `${namaUkuran(u)} belum ${u.jenis === 'wajah' ? 'lengkap' : 'diisi'}`, description: "Ini ukuran utama untuk diagnosa pasien." });
       tuju(tempatUkuran(u), 'center');
+      return;
+    }
+
+    if (lebihBelum.length > 0) {
+      setTandaiPlan(true);
+      toast({ variant: "destructive", title: "SOAP belum lengkap", description: `Kurang: ${lebihBelum.map((k) => k.teks).join(', ')}.` });
+      tuju(lebihBelum[0].id);
       return;
     }
 
@@ -1449,6 +1459,7 @@ if (isCreate) {
       previousGoals={latestGoals}
       previousProgram={latestProgram}
       goalSuggestions={goalSuggestions}
+      capaian={capaian}
       saran={!postopSelected && diagnosis.length > 0 ? saranGrup : undefined}
       tandai={tandaiPlan}
       onChange={(plan_data, plan, names) => {
@@ -1467,6 +1478,16 @@ if (isCreate) {
     if (dasarEdit) return dasarEdit.soap_continuation === 'different' ? [] : rangkaian.filter((r) => new Date(r.created_at) < new Date(dasarEdit.created_at));
     return isContinuing ? rangkaian : [];
   }, [dasarEdit, isContinuing, rangkaian]);
+  // Persen target dihitung dari hasil periksa (capaianTarget.js) dan baru ditulis saat SOAP ini disimpan.
+  const riwayatTarget = useMemo(() => riwayatLingkar.map(soapTarget), [riwayatLingkar]);
+  const goals = formData.plan_data?.goals, giat = formData.plan_data?.aktivitas;
+  const capaian = useMemo(() => susunTarget(goals, { kini: soapTarget({ subjective: formData.subjective, objective: formData.objective, plan_data: { aktivitas: giat } }), riwayat: riwayatTarget, tersimpan: dasarEdit && soapTarget(dasarEdit) }),
+    [goals, giat, formData.subjective, formData.objective, riwayatTarget, dasarEdit]);
+  const lanjutBaru = isContinuing && !recordId;
+  const targetBelum = lanjutBaru ? capaian.filter((x) => x.perlu && targetSah(x.goal)) : [];
+  const aktivitasWajib = lanjutBaru ? aktivitasKurang(null, latestRecord?.plan_data, diagnosisLabels) : [];
+  const aktivitasBelum = lanjutBaru ? aktivitasKurang(formData.plan_data, latestRecord?.plan_data, diagnosisLabels) : [];
+  const ceritaPasien = [formData.subjective, ...(isContinuing ? rangkaian.map((r) => r.subjective) : [])];
   const propLingkar = { userId: authUser?.id, riwayat: lingkarSesi ? riwayatLingkar : KOSONG, ingatkan: !recordId };
   const lingkarDuaSisi = sisiOperasi === 'bilateral';
 
@@ -1497,6 +1518,11 @@ if (isCreate) {
     ukuranKurang: ukuranBelum.map((u) => ({ id: tempatUkuran(u), teks: namaUkuran(u).toLowerCase(), bagian: bagianUkuran(u) })), ukuranIsi: ukuran.some((u) => u.jenis !== 'aktivitas' && !ukuranBelum.includes(u)),
     isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data,
   }) : [];
+  const lebihBelum = [
+    ...(aktivitasBelum.some((l) => !ukuranBelum.some((u) => u.jenis === 'aktivitas' && u.dx === l)) ? [{ id: ringkas ? 'lanjutan-aktivitas' : 'ukuran-aktivitas', teks: 'aktivitas hari ini', bagian: 'subjective' }] : []),
+    ...(targetBelum.length ? [{ id: ringkas ? 'lanjutan-target' : 'soap-sec-plan', teks: targetBelum.length > 1 ? `capaian ${targetBelum.length} target` : 'capaian target', bagian: 'plan' }] : []),
+  ];
+  if (ringkas) kurangRingkas.push(...lebihBelum);
   // Skrining red flag wajib untuk pasien baru dan keluhan baru. SOAP lama yang memang tanpa skrining tidak ditagih.
   const redWajib = recordId ? !!bacaRedFlag(baselineRef.current?.subjective) : !isContinuing || tambahan;
   const redKurang = redWajib && !bacaRedFlag(formData.subjective);
@@ -1513,6 +1539,7 @@ if (isCreate) {
     assessment: [],
     plan: ringkas ? [] : sisaPlan.map((k) => k.teks),
   };
+  if (!ringkas) lebihBelum.forEach((k) => kurangDi[k.bagian].push(k.teks));
   if (ringkas) kurangRingkas.forEach((k) => { const b = k.bagian || BAGIAN_LANJUTAN[k.id]; if (b) kurangDi[b].push(k.teks); });
   const ukurDiLuarBatas = postopSelected ? postopMeasure.defs.map((d) => [d, ukurSalah(d, postopMeasure.values[d.code])]).filter(([, x]) => x).map(([d, x]) => ({ kode: 'ukur', tingkat: 'tolak', kolom: 'objective', pesan: `${d.name}: ${x}` })) : [];
   const statusSoap = Object.fromEntries(Object.keys(kurangDi).map((k) => [k, statusBagian({
@@ -1839,6 +1866,8 @@ if (isCreate) {
                 ukuranLalu={ukuranLalu}
                 tandaiUkuran={tandaiPlan}
                 planLalu={latestRecord?.plan_data}
+                cerita={ceritaPasien}
+                aktivitasWajib={aktivitasWajib}
                 onAktivitas={setAktivitas}
                 labLalu={labLalu}
                 nyeriLalu={lastNrs}
@@ -1864,6 +1893,7 @@ if (isCreate) {
                 editorPlan={ubahTindakanBuka ? isianPlan({ goalsEnabled: false }) : null}
                 onEditorPlan={setUbahTindakanBuka}
                 saranTarget={goalSuggestions}
+                capaian={capaian}
                 onTarget={ubahTarget}
                 tandaiPlan={tandaiPlan}
                 onCerita={pakaiCerita}
@@ -2232,8 +2262,8 @@ if (isCreate) {
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dxTemplate.map(labelDx).some(Boolean) && (
                     <div id="ukuran-aktivitas" className="mb-3 scroll-mt-20">
-                      <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">{ukuranBaru.some((u) => u.jenis === 'aktivitas') ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu (opsional)'}</div>
-                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} utama={aktivitasUtama} tandai={tandaiPlan} onUbah={setAktivitas} />
+                      <div className="mb-1.5 text-xs font-bold tracking-wide text-[#546A72]">{ukuranBaru.some((u) => u.jenis === 'aktivitas') ? 'Kemampuan sekarang' : `Aktivitas yang terganggu${aktivitasWajib.length ? '' : ' (opsional)'}`}</div>
+                      <KartuAktivitas labels={dxTemplate.map(labelDx).filter(Boolean)} planData={formData.plan_data} lalu={isContinuing ? latestRecord?.plan_data : null} cerita={ceritaPasien} wajib={aktivitasWajib} utama={aktivitasUtama} tandai={tandaiPlan} onUbah={setAktivitas} />
                     </div>
                   )}
                   {(!ringkas || tambahan) && field.key === 'subjective' && dikteBuka && (

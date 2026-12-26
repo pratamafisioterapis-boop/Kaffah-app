@@ -205,8 +205,8 @@ export const KartuLingkar = ({ objective, onObjective, disabled, sisi = null, la
  */
 const SesiLanjutan = ({
   objective, onObjective, isi, onIsi, lalu, raba, riwayatNyeri, nyeriLalu = null, nyeriSesudah = null, nyeriWajib = false, vitalsLine = '', onTtv = null, sesiKe = null,
-  labels = [], lingkar = null, ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
-  plan, planDasar, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
+  labels = [], lingkar = null, ukuran = [], ukuranLalu = null, tandaiUkuran = false, planLalu = null, cerita = [], aktivitasWajib = [], onAktivitas, labLalu = [], badan, titik, onTitik, titikTerkunci = false, titikDiubah = false,
+  plan, planDasar, planLama = [], bolehNaik = false, redFlag = false, planData, lib, planSiap, onPlan, editorPlan = null, onEditorPlan, saranTarget, capaian = [], onTarget, tandaiPlan = false, onCerita, onRekaman, storageKey = null, disabled = false,
 }) => {
   const [semua, setSemua] = useState(false);
   const [ukur, setUkur] = useState(false);
@@ -235,8 +235,10 @@ const SesiLanjutan = ({
   const tampil = urut.filter((t) => semua || utamaKunci.has(t.key) || kini[t.key]);
   const adaGerak = lalu.temuan.some((t) => t.unit === 'derajat' || t.pasangan?.[0] === 'penuh' || t.jenis === 'nyeri');
   const adaOtot = lalu.temuan.some((t) => t.skala5);
-  const itemUtama = ITEMS.filter((it) => lalu.kualitatif[it.key]?.ada);
-  const itemLain = ITEMS.filter((it) => !itemUtama.includes(it) && !(it.key === 'rom' && adaGerak) && !(it.key === 'strength' && adaOtot));
+  // "Fungsi / aktivitas harian" sudah terjawab lebih rinci di kartu aktivitas.
+  const item = ITEMS.filter((it) => it.key !== 'function' || kualitatif.function || !planData?.aktivitas?.length);
+  const itemUtama = item.filter((it) => lalu.kualitatif[it.key]?.ada);
+  const itemLain = item.filter((it) => !itemUtama.includes(it) && !(it.key === 'rom' && adaGerak) && !(it.key === 'strength' && adaOtot));
   const itemTampil = [...itemUtama, ...itemLain.filter((it) => semua || kualitatif[it.key])];
   const sisa = urut.length - tampil.length + itemLain.filter((it) => !itemTampil.includes(it)).length;
 
@@ -260,8 +262,8 @@ const SesiLanjutan = ({
   // Aktivitas naik ke atas bila menjadi ukuran utama salah satu keluhannya.
   const aktivitasUtama = ukuran.some((u) => u.jenis === 'aktivitas');
   const bagianAktivitas = (
-    <Bagian id="lanjutan-aktivitas" judul={aktivitasUtama ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu'} kanan={aktivitasUtama ? null : 'Opsional'}>
-      <KartuAktivitas labels={labels} planData={planData} lalu={planLalu} utama={(l) => ukuran.find((u) => u.jenis === 'aktivitas' && u.dx === l)?.aktivitas} tandai={tandaiUkuran} disabled={disabled} onUbah={onAktivitas} />
+    <Bagian id="lanjutan-aktivitas" judul={aktivitasUtama ? 'Kemampuan sekarang' : 'Aktivitas yang terganggu'} kanan={aktivitasUtama || aktivitasWajib.length > 0 ? null : 'Opsional'}>
+      <KartuAktivitas labels={labels} planData={planData} lalu={planLalu} cerita={cerita} wajib={aktivitasWajib} utama={(l) => ukuran.find((u) => u.jenis === 'aktivitas' && u.dx === l)?.aktivitas} tandai={tandaiUkuran} disabled={disabled} onUbah={onAktivitas} />
     </Bagian>
   );
 
@@ -391,9 +393,9 @@ const SesiLanjutan = ({
         </button>
       </Bagian>
 
-      <Bagian id="lanjutan-target" judul={<>Target terapi <Wajib /></>} label="Target terapi" kanan={target.length > 0 ? 'Perbarui yang tercapai' : null}>
+      <Bagian id="lanjutan-target" judul={<>Target terapi <Wajib /></>} label="Target terapi">
         <div className="soap-daftar">
-          <GoalTreatment judul={false} goals={target} suggestions={saranTarget} tandai={tandaiPlan} disabled={disabled} onChange={onTarget} />
+          <GoalTreatment judul={false} goals={target} capaian={capaian} suggestions={saranTarget} tandai={tandaiPlan} disabled={disabled} onChange={onTarget} />
         </div>
       </Bagian>
     </div>

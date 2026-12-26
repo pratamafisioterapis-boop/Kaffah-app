@@ -77,8 +77,8 @@ const targetNyeri = (n, tempat) => {
 
 // ───────────────────────── Lingkup gerak ─────────────────────────
 
-const GERAK = /fleksi|ekstensi|abduksi|adduksi|rotasi|pronasi|supinasi|inversi|eversi|deviasi|gerak|\bROM\b/i;
-const BUKAN_GERAK = /kekuatan|resisted|memprovokasi|end-?feel|stres|nyeri|tonus|fleksibilitas|sensasi|kontraksi|lag\b|kapsuler|abnormal|pasif terbatas/i;
+export const GERAK = /fleksi|ekstensi|abduksi|adduksi|rotasi|pronasi|supinasi|inversi|eversi|deviasi|gerak|\bROM\b/i;
+export const BUKAN_GERAK = /kekuatan|resisted|memprovokasi|end-?feel|stres|nyeri|tonus|fleksibilitas|sensasi|kontraksi|lag\b|kapsuler|abnormal|pasif terbatas/i;
 // Batas gerak yang sudah dianggap penuh (derajat). Urut: yang lebih khusus dulu.
 const NORMAL = [
   [/dorso ?-?fleksi/i, 20], [/plantar ?-?fleksi/i, 45], [/inversi/i, 30], [/eversi/i, 15], [/pronasi|supinasi/i, 80],
@@ -92,8 +92,8 @@ const LURUS = /ekstensi (?:lutut|siku|knee|elbow)/i;
 const rapiNama = (l) => l.replace(/^[*•\s]+/, '').replace(/\bflexion?\b|\bflexi\b/gi, 'fleksi').replace(/\bextension\b/gi, 'ekstensi').replace(/\babduction\b/gi, 'abduksi').replace(/\babductors?\b/gi, 'abduktor').replace(/\bextensors?\b/gi, 'ekstensor')
   .replace(/\bexternal rotat(?:ors?|ion)\b/gi, 'eksorotasi').replace(/\binternal rotat(?:ors?|ion)\b/gi, 'endorotasi').replace(/\bdorsi ?fleksi\b/gi, 'dorsofleksi').replace(/\bshoulder\b/gi, 'bahu').replace(/\bknee\b/gi, 'lutut').replace(/\belbow\b/gi, 'siku').replace(/\bhip\b/gi, 'panggul').replace(/\bankle\b/gi, 'pergelangan kaki').replace(/\bwrist\b/gi, 'pergelangan tangan')
   .replace(/^(panggul|lutut|bahu|siku) (fleksi|ekstensi|abduksi|eksorotasi|endorotasi|abduktor|ekstensor)\b/i, '$2 $1').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
-const rapiGerak = (l) => kecil(rapiNama(l).replace(/^gerak (?:aktif |pasif )?sendi\s+/i, '').replace(/^gerak\s+/i, '').replace(/\bterbatas\b\s*/i, '').replace(/^ROM\s*/i, 'sendi ')).trim();
-const DAERAH = [[/servikal|leher/i, 'leher', 'servikal'], [/torakal|punggung atas/i, 'punggung atas', 'torakal'], [/lumbal|pinggang/i, 'pinggang', 'lumbal']];
+export const rapiGerak = (l) => kecil(rapiNama(l).replace(/^gerak (?:aktif |pasif )?sendi\s+/i, '').replace(/^gerak\s+/i, '').replace(/\bterbatas\b\s*/i, '').replace(/^ROM\s*/i, 'sendi ')).trim();
+export const DAERAH = [[/servikal|leher/i, 'leher', 'servikal'], [/torakal|punggung atas/i, 'punggung atas', 'torakal'], [/lumbal|pinggang/i, 'pinggang', 'lumbal']];
 
 const targetGerak = (temuan, { sesuaiDokter, lewati }) => {
   const biasa = [], menyeluruh = new Map();
@@ -140,14 +140,13 @@ const targetGerak = (temuan, { sesuaiDokter, lewati }) => {
 
 // ───────────────────────── Kekuatan, tonus, ukuran ─────────────────────────
 
+/** Nama otot seperti yang tertulis di target kekuatan. */
+export const namaKuat = (label) => (kecil(rapiNama(label.replace(/^(?:kekuatan|MMT)\s*/i, '')).replace(/\b(otot) \d\b/i, '$1')) || 'otot')
+  .replace(/^face$/i, 'otot wajah').replace(/^otot miotom terkait/i, 'otot yang lemah').replace(/^ekstensor ibu jari$/i, 'ekstensor ibu jari kaki');
 const targetKuat = (temuan) => temuan
   .filter((t) => t.jenis === 'angka' && t.skala5 && t.nilai >= 0 && t.nilai < 5 && Number.isInteger(t.nilai) && !/tonus|ashworth/i.test(t.label))
   .sort((a, b) => a.nilai - b.nilai).slice(0, 3)
-  .map((t) => {
-    const nama = (kecil(rapiNama(t.label.replace(/^(?:kekuatan|MMT)\s*/i, '')).replace(/\b(otot) \d\b/i, '$1')) || 'otot')
-      .replace(/^face$/i, 'otot wajah').replace(/^otot miotom terkait/i, 'otot yang lemah').replace(/^ekstensor ibu jari$/i, 'ekstensor ibu jari kaki');
-    return `Kekuatan ${nama} bertambah dari ${t.nilai}/5 menjadi ${t.nilai + 1}/5`;
-  });
+  .map((t) => `Kekuatan ${namaKuat(t.label)} bertambah dari ${t.nilai}/5 menjadi ${t.nilai + 1}/5`);
 
 const targetTonus = (temuan) => {
   const kaku = temuan.filter((t) => t.jenis === 'angka' && /^tonus/i.test(t.label) && t.nilai >= 2 && t.nilai <= 4).sort((a, b) => b.nilai - a.nilai);
@@ -156,16 +155,18 @@ const targetTonus = (temuan) => {
   return [`Kekakuan otot ${anggota.length ? `${gabung(anggota)} ` : ''}berkurang (Ashworth ${kaku[0].nilai} menjadi ≤${kaku[0].nilai - 1})`];
 };
 
-const targetLingkar = (temuan) => temuan.filter((t) => adalahLingkar(t) && t.tujuan && t.banding?.nilai != null && t.nilai != null).map((t) => {
-  const beda = Math.round((t.tujuan === 'bengkak' ? t.nilai - t.banding.nilai : t.banding.nilai - t.nilai) * 10) / 10;
-  if (beda < 1) return '';
-  const nama = kecil(t.label.replace(/\s*\([^)]*\)/g, ''));
+/** Selisih lingkar dengan sisi sehat: { nama, beda } atau null bila sisi sehat atau tujuannya tidak dicatat. */
+export const bedaLingkar = (t) => (adalahLingkar(t) && t.tujuan && t.banding?.nilai != null && t.nilai != null
+  ? { nama: kecil(t.label.replace(/\s*\([^)]*\)/g, '')), beda: Math.round((t.tujuan === 'bengkak' ? t.nilai - t.banding.nilai : t.banding.nilai - t.nilai) * 10) / 10 } : null);
+const targetLingkar = (temuan) => temuan.map((t) => {
+  const { nama, beda } = bedaLingkar(t) || {};
+  if (!(beda >= 1)) return '';
   return { nama, beda, teks: `${t.tujuan === 'bengkak' ? 'Bengkak' : 'Otot yang mengecil'} membaik: selisih ${nama} dengan sisi sehat turun dari ${String(beda).replace('.', ',')} cm menjadi <1 cm` };
 }).filter(Boolean)
   // Beberapa titik ukur di bagian yang sama cukup satu target: yang selisihnya paling besar.
   .filter((t, _, a) => t === a.filter((x) => x.nama === t.nama).reduce((x, y) => (y.beda > x.beda ? y : x))).map((t) => t.teks).slice(0, 2);
 
-const cariAngka = (sumber, re) => { for (const o of sumber) { const m = re.exec(o || ''); if (m) return Number(m[1].replace(',', '.')); } return null; };
+export const cariAngka = (sumber, re) => { for (const o of sumber) { const m = re.exec(o || ''); if (m) return Number(m[1].replace(',', '.')); } return null; };
 const targetUkuran = (objective, icf) => {
   const out = [];
   const berg = cariAngka(objective, /Berg(?: Balance(?: Scale)?)?\s*:\s*\(?(\d{1,2})\)?\s*\/\s*56/i), tug = cariAngka(objective, /\bTUG\s*:\s*\(?(\d{1,3}(?:[.,]\d+)?)\)?\s*detik/i), jalan = cariAngka(objective, /\b6MWT\s*:\s*\(?(\d{2,3})\)?\s*m\b/i);
@@ -183,7 +184,7 @@ const targetUkuran = (objective, icf) => {
 
 // Hanya tes yang memancing nyeri atau kesemutan. Tes ligamen, robekan, dan tanda bahaya tidak menjadi target:
 // hasilnya tidak berubah dengan terapi atau urusan dokter.
-const TES_NYERI = [
+export const TES_NYERI = [
   [/^(?:crossed )?slr\b|^bragard/i, 'SLR'], [/slump/i, 'Slump'], [/femoral nerve/i, 'Femoral nerve stretch'], [/spurling/i, 'Spurling'], [/\bultt/i, 'ULTT'], [/kemp/i, 'Kemp'], [/^fair\b|piriformis stretch|pace|freiberg/i, 'FAIR'], [/faber/i, 'FABER'], [/fadir/i, 'FADIR'],
   [/neer/i, 'Neer'], [/hawkins/i, 'Hawkins-Kennedy'], [/painful arc/i, 'Painful arc'], [/empty can|full can/i, 'Empty can'], [/^speed/i, 'Speed'], [/yergason/i, 'Yergason'], [/finkelstein|^what test/i, 'Finkelstein'], [/cozen/i, 'Cozen'], [/^mill\b/i, 'Mill'], [/maudsley/i, 'Maudsley'], [/golfer/i, "Golfer's elbow"],
   [/windlass/i, 'Windlass'], [/patellar grind|clarke/i, 'Patellar grind'], [/phalen/i, 'Phalen'], [/^tinel/i, 'Tinel'], [/carpal compression/i, 'Carpal compression'], [/noble/i, 'Noble'], [/metatarsal squeeze|mulder/i, 'Metatarsal squeeze'], [/elbow flexion test/i, 'Elbow flexion'],

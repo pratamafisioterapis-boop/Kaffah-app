@@ -118,5 +118,13 @@ t('alasan terapis, dan SOAP lama yang diedit', () => {
   assert.deepEqual(temuanSimpan({ ...soap, plan: `${soap.plan}\nCatatan: kompres es` }, soap, DX), []);
   assert.equal(temuanSimpan({ ...sesudah, subjective: 'tes' }, sesudah, DX)[0].kode, 'asal');
 });
+t('kondisi memburuk tapi aktivitas membaik ditanyakan, dan sebaliknya', () => {
+  const pd = (tingkat, ukur) => ({ aktivitas: [{ dx: 'low back pain', teks: 'Duduk lama', status: 'sulit', ukur, tingkat, dari: 3 }] });
+  const A = pd(0, 'Di bawah 10 menit'), B = pd(1, '10 sampai 30 menit');
+  const isi = (kata, plan_data) => ({ subjective: `${BAGUS.subjective}\nUpdate Perkembangan: ${kata}.`, objective: BAGUS.objective.replace(/\nUpdate Kondisi[^\n]*/, ''), plan_data });
+  const ada = (kata, kini, dulu) => kode(isi(kata, kini), { ...DX, lalu: { ...LALU, plan_data: dulu } }).includes('cek:arah_aktivitas');
+  assert.ok(ada('memburuk', B, A)); assert.ok(ada('membaik', A, B));
+  assert.ok(!ada('membaik', B, A)); assert.ok(!ada('memburuk', A, B)); assert.ok(!ada('memburuk', A, A)); assert.ok(!ada('memburuk', B, null));
+});
 assert.ok(LUBANG.every(([re]) => !re.global));
 console.log(`${n} uji lulus`);

@@ -72,4 +72,10 @@ t('sesi lanjutan: saran target nyeri memakai angka hari ini saja', () => {
   assert.ok(s.some((x) => /dari 4\/10/.test(x)));
   assert.ok(!s.some((x) => /dari 6\/10/.test(x)));
 });
+t('salinan sesi lalu: jawaban aktivitas dan cara menghitung target tidak ikut', () => {
+  const lalu = { epa: ['TENS'], goals: [{ ...target[0], progress: 80, cara: 'koreksi', hitung: 67 }], aktivitas: [{ dx: 'low back pain', teks: 'Duduk lama', status: 'sulit', ukur: '10 sampai 30 menit', tingkat: 1, dari: 3 }] };
+  const asli = structuredClone(lalu);
+  assert.deepEqual(planSalinan(lalu), { epa: ['TENS'], goals: [{ ...target[0], progress: 80 }], aktivitas: [{ dx: 'low back pain', teks: 'Duduk lama', status: '' }] });
+  assert.deepEqual(lalu, asli);
+});
 console.log(`${n} uji lolos`);
