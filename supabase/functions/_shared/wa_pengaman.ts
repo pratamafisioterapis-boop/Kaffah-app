@@ -3,14 +3,16 @@
 // hasilnya berupa catatan yang dikembalikan ke model supaya ia memperbaiki sendiri SATU kali sebelum pesan dikirim.
 // Uji: node --experimental-strip-types scripts/test-wa-pengaman.ts
 import { HOMECARE_RE } from "./wa_homecare.ts";
+import { catatanSesiLewat, LABEL_DOKUMEN, sesiLewatDisebut, type Sesi } from "./wa_sesi.ts";
 
 export type Baris = { siapa: "pasien" | "klinik"; teks: string; waktu: string };
 
-/** Pecah transkrip "[YYYY-MM-DD HH:MM] Pasien: ..." menjadi pesan utuh (pesan bisa beberapa baris). */
+/** Pecah transkrip "[YYYY-MM-DD HH:MM] Pasien: ..." menjadi pesan utuh (pesan bisa beberapa baris). PDF laporan/kwitansi
+ *  otomatis dilewati: ia bukan jawaban klinik, jadi pertanyaan sebelum PDF itu tetap terhitung belum dibalas. */
 export function barisChat(transcript: string): Baris[] {
   return String(transcript || "").split(/\n(?=\[\d{4}-\d{2}-\d{2} )/).map((e) => {
     const m = e.match(/^\[([^\]]*)\]\s*(Pasien|Klinik)[^:]*:\s*([\s\S]*)$/);
-    return m ? { waktu: m[1], siapa: m[2] === "Pasien" ? "pasien" as const : "klinik" as const, teks: m[3].trim() } : null;
+    return m && !e.includes(`] ${LABEL_DOKUMEN}:`) ? { waktu: m[1], siapa: m[2] === "Pasien" ? "pasien" as const : "klinik" as const, teks: m[3].trim() } : null;
   }).filter((x): x is Baris => !!x);
 }
 
@@ -220,7 +222,7 @@ export type Temuan = { jenis: string; keras: boolean; catatan: string };
  */
 export function periksaBalasan(i: {
   reply: string; transcript: string; lastBody: string; sumber: string; pengetahuan: string;
-  aksi: string[]; namaDiketahui?: boolean; kini?: Date;
+  aksi: string[]; namaDiketahui?: boolean; kini?: Date; sesi?: Sesi[];
 }): Temuan | null {
   const r = String(i.reply || "");
   if (!r.trim()) return null;
@@ -256,6 +258,12 @@ export function periksaBalasan(i: {
   const hariSalah = i.kini ? hariTanggalSalah(r, i.kini) : null;
   if (hariSalah) {
     return { jenis: "hari_tanggal_salah", keras: true, catatan: `"${hariSalah.tertulis}" keliru: tanggal itu jatuh pada ${hariSalah.benar}. Periksa hari atau tanggal mana yang dimaksud, lalu tulis ulang balasan yang sama dengan hari dan tanggal yang cocok.` };
+  }
+
+  // 2c. Sesi yang sudah selesai/lewat diperlakukan seolah masih akan datang ("sampai ketemu nanti jam 15.00", 26 Des 2026).
+  if (i.kini && i.sesi && !ada("create_booking", "reschedule_booking", "confirm_slot_hold")) {
+    const lewat = sesiLewatDisebut({ reply: r, sesi: i.sesi, kini: i.kini, transcript: i.transcript, lastBody: i.lastBody });
+    if (lewat) return { jenis: "sesi_sudah_lewat", keras: true, catatan: catatanSesiLewat(lewat) };
   }
 
   // 3. Harga yang tidak ada di knowledge atau hasil alat.

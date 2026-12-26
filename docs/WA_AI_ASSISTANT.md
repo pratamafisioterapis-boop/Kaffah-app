@@ -229,6 +229,12 @@ Semua berupa pemeriksaan kode, bukan tambahan prompt. Uji: `node --experimental-
    Booking juga ditahan sekali bila pasien baru bertanya "jam 19 bisakah?" (`masihBertanya`): dijawab "masih ada, berkenan kami jadwalkan?" dulu.
 4. **Ulang dari awal** (`jawabAgen`): hasil kosong diulang di Haiku dengan usaha berpikir `high`. Masih gagal = diserahkan ke admin beserta alasannya, tidak pernah hilang diam-diam.
 5. **Gangguan API** (`denganUlang`): 429, 5xx, dan timeout dicoba lagi dengan jeda.
+6. **Sesi yang sudah lewat** (`_shared/wa_sesi.ts`): status jadwal tetap `confirmed` setelah terapi, jadi keadaan dihitung dari jam jadwal + durasi dan `daily_recaps.start_time/end_time`
+   (belum mulai, berlangsung, selesai, atau lewat tanpa catatan datang). Model menerimanya sebagai `keadaan_sekarang` di tiap jadwal. Balasan yang menyebut sesi lewat seolah masih akan datang
+   ("sampai ketemu nanti jam 15.00") ditulis ulang sekali; bila masih salah, hanya bagian itu yang dibuang supaya pasien tetap dibalas. Jam hari lain, jadwal berikutnya, pasien yang terlambat,
+   dan penjadwalan ulang tidak ditahan. Uji: `node --experimental-strip-types scripts/test-wa-sesi.ts`.
+   PDF laporan terapi dan kwitansi tidak ada di inbox maupun riwayat Watzap, jadi `dokumenOtomatis` memasukkannya ke transkrip sebagai "Klinik (dokumen otomatis)".
+   Uji tanpa mengirim: `uji_ulang` dengan `simulasi: { waktu, pesan, jadwal_lain, tanpa_rekap }`.
 
 Aturan prompt "ragu = diam" (22 Nov) diganti: satu hal yang belum jelas ditanyakan satu kali dengan kalimat pendek; diam/serah-terima hanya untuk bagian admin.
 
