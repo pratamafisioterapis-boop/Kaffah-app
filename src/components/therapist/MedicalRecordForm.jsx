@@ -44,7 +44,7 @@ import { useSaranPlan } from '@/hooks/useSaranPlan';
 import { terapkanSaran } from '@/lib/saranSesi';
 import { ambilRiwayat, bisaKambuh } from '@/lib/riwayatDiagnosa';
 import { gabungPlan } from '@/lib/saranPlan';
-import { kurangPlan, planSalinan, rapikanPlan, targetSah } from '@/lib/planSoap';
+import { kurangPlan, planSalinan, rapikanPlan, targetSah, tindakanBawaan } from '@/lib/planSoap';
 import { bacaRedFlag } from '@/lib/redFlag';
 import { bolehNaik } from '@/lib/kenaikan';
 import { aktivitasKurang, rapikanAktivitas, tulisAktivitas, ubahAktivitas } from '@/lib/aktivitas';
@@ -126,7 +126,7 @@ const terisi = (data, key) => !!String((key === 'objective' ? isiObjective(data)
 
 const KOSONG = [];
 // Bagian SOAP tempat isian layar Sesi lanjutan ditulis.
-const BAGIAN_LANJUTAN = { 'lanjutan-kondisi': 'subjective', 'soap-sec-subjective': 'subjective', 'lanjutan-nyeri': 'objective', 'lanjutan-periksa': 'objective', 'lanjutan-tindakan': 'plan', 'lanjutan-target': 'plan' };
+const BAGIAN_LANJUTAN = { 'lanjutan-kondisi': 'subjective', 'soap-sec-subjective': 'subjective', 'lanjutan-nyeri': 'objective', 'lanjutan-periksa': 'objective', 'lanjutan-tindakan': 'plan', 'lanjutan-konfirmasi': 'plan', 'lanjutan-target': 'plan' };
 const bagianUkuran = (u) => (u.jenis === 'wajah' ? 'objective' : 'subjective'); // letak isiannya di form
 const WARNA_STATUS = { kosong: 'bg-[#FBE6E3] text-[#B03226]', betulkan: 'bg-[#FBE6E3] text-[#B03226]', kurang: 'bg-amber-100 text-amber-900', lengkap: 'bg-[#E2F5EA] text-[#1B7F52]' };
 
@@ -992,7 +992,7 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
     if (kurangRingkas.length > 0) {
       setTandaiPlan(true);
       toast({ variant: "destructive", title: "SOAP belum lengkap", description: `Kurang: ${kurangRingkas.map((k) => k.teks).join(', ')}.` });
-      tuju(kurangRingkas[0].id);
+      tuju(kurangRingkas[0].id, kurangRingkas[0].id === 'lanjutan-konfirmasi' ? 'center' : 'start');
       return;
     }
 
@@ -1421,6 +1421,7 @@ if (isCreate) {
     // Latihan yang sudah tidak ada di katalog tidak bisa ditulis ke Plan.
     gabungan.exercises = Object.fromEntries(Object.entries(gabungan.exercises).filter(([x, on]) => on && lib[x]));
     setFormData((prev) => ({ ...prev, plan_data: gabungan, plan: buildPlanText(gabungan, phases, lib) }));
+    setIsiLanjutan((p) => ({ ...p, bawaan: gabungan, planOk: '' }));
     setHomeExercises(exerciseIdsOf(gabungan).map((x) => lib[x]?.n).filter(Boolean));
     setPlanLama((prev) => ({ ...prev, [rec.id]: true }));
   };
@@ -1440,6 +1441,7 @@ if (isCreate) {
         const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
         const hasil = terapkanSaran(draftRef.current?.formData?.plan_data, { ...saranPlan, tambah: saranPlan.tambah.filter((x) => lib[x.id]).map((x) => ({ ...x, jadwal: lib[x.id].fr })) });
         setFormData((prev) => ({ ...prev, plan_data: hasil, plan: buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib) }));
+        setIsiLanjutan((p) => ({ ...p, bawaan: hasil, planOk: '' }));
         setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
         judul = `${saranPlan.tambah.length + saranPlan.lepas.length} saran masuk ke Plan`;
       }
@@ -1581,9 +1583,10 @@ if (isCreate) {
   const ukuranLalu = (u) => nilaiLalu(u, ringkas ? rangkaian : []);
   const aktivitasUtama = (l) => ukuran.find((u) => u.jenis === 'aktivitas' && u.dx === l)?.aktivitas;
   const tempatUkuran = (u) => (u.jenis !== 'aktivitas' ? idUkuran(u) : ringkas && ukuranLama.includes(u) ? 'lanjutan-aktivitas' : 'ukuran-aktivitas');
+  const planBawaan = ringkas && tindakanBawaan(formData.plan_data, [planDasar, isiLanjutan.bawaan], katalogPlan.lib);
   const kurangRingkas = ringkas ? kurangLanjutan({
     ukuranKurang: ukuranBelum.map((u) => ({ id: tempatUkuran(u), teks: namaUkuran(u).toLowerCase(), bagian: bagianUkuran(u) })), ukuranIsi: ukuran.some((u) => u.jenis !== 'aktivitas' && !ukuranBelum.includes(u)),
-    isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data,
+    isi: isiLanjutan, nyeriWajib: nrsRequired || nprsRule.required, nyeri: currentProgressVas(formData.objective), objective: formData.objective, plan: formData.plan, planData: formData.plan_data, bawaan: planBawaan,
   }) : [];
   const lebihBelum = [
     ...(aktivitasBelum.some((l) => !ukuranBelum.some((u) => u.jenis === 'aktivitas' && u.dx === l)) ? [{ id: ringkas ? 'lanjutan-aktivitas' : 'ukuran-aktivitas', teks: 'aktivitas hari ini', bagian: 'subjective' }] : []),
@@ -1639,7 +1642,7 @@ if (isCreate) {
       const lib = { ...(a.data?.exercises || {}), ...(b.data || {}) };
       const teks = buildPlanText(hasil, mergePlanPhases(labelsCari, a.data?.byDiagnosis || {}).phases, lib);
       setFormData((prev) => ({ ...prev, plan_data: hasil, plan: teks }));
-      setIsiLanjutan((p) => (p.planOk && p.planOk === formData.plan ? { ...p, planOk: teks } : p));
+      setIsiLanjutan((p) => ({ ...p, planOk: teks })); // sudah dicek satu per satu di kartu resep
       setHomeExercises(exerciseIdsOf(hasil).map((x) => lib[x]?.n).filter(Boolean));
     }
     resepOk.current = formData.patient_id + tandaResep(hasil);
@@ -1954,6 +1957,7 @@ if (isCreate) {
                 plan={formData.plan}
                 planData={formData.plan_data}
                 planDasar={planDasar}
+                bawaan={planBawaan}
                 planLama={riwayatPlan}
                 bolehNaik={katalogPlan.naik}
                 redFlag={[formData.subjective, latestRecord?.subjective].some((s) => bacaRedFlag(s) === 'ada')}

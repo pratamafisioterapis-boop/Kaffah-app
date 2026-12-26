@@ -1,7 +1,7 @@
 // Uji aturan isian Plan (src/lib/planSoap.js). Contoh dosisnya bentuk yang benar-benar dipakai di SOAP.
 // Jalankan: node scripts/test-plan-soap.mjs
 import assert from 'node:assert/strict';
-import { ALASAN_TANPA_LATIHAN, alasanSah, durasiKetuk, durasiSah, kurangPlan, planSalinan, rapikanDurasi, rapikanPlan, saranTampil, tanpaDurasi } from '../src/lib/planSoap.js';
+import { ALASAN_TANPA_LATIHAN, alasanSah, durasiKetuk, durasiSah, kurangPlan, planSalinan, rapikanDurasi, rapikanPlan, saranTampil, tanpaDurasi, tindakanBawaan } from '../src/lib/planSoap.js';
 import { suggestGoals } from '../src/lib/goalSuggestions.js';
 
 let n = 0;
@@ -77,5 +77,39 @@ t('salinan sesi lalu: jawaban aktivitas dan cara menghitung target tidak ikut', 
   const asli = structuredClone(lalu);
   assert.deepEqual(planSalinan(lalu), { epa: ['TENS'], goals: [{ ...target[0], progress: 80 }], aktivitas: [{ dx: 'low back pain', teks: 'Duduk lama', status: '' }] });
   assert.deepEqual(lalu, asli);
+});
+const lalu = { epa: ['TENS', 'US'], manual: ['Massage'], dose: { TENS: '10 menit', US: '' }, exercises: { KN01: true }, exDose: {}, exFreq: { KN01: { x: 2 } }, goals: target, notes: 'x' };
+const LIB = { KN01: { n: 'Quad set', d: '3 x 10' } };
+t('tindakan bawaan: yang bukan pilihan tindakan tidak menghapus konfirmasi', () => {
+  const sama = (kini, asal = [lalu], lib = LIB) => assert.ok(tindakanBawaan(kini, asal, lib));
+  sama(structuredClone(lalu));
+  sama(lalu, [lalu], {}); // katalog belum dimuat
+  sama({ ...lalu, epa: ['US', 'TENS'], nebulizer: {}, exTimer: {}, exercises: { KN01: true, KN02: false } }); // bentuk dari editor Plan
+  sama({ ...lalu, dose: { TENS: '10 menit', US: '5 menit' } }); // durasi yang kosong wajib diisi
+  sama({ ...lalu, exDose: { KN01: '3 x 10' } }); // dosis katalog ditulis lengkap
+  sama({ ...lalu, goals: [], notes: 'y', aktivitas: [{}], tanpa_latihan: 'Nyeri berat' });
+  sama({ notes: 'Plan lama' }, [{ notes: 'Plan lama' }]);
+});
+t('tindakan dipilih terapis: konfirmasi tidak perlu', () => {
+  const beda = (kini, asal = [lalu]) => assert.ok(!tindakanBawaan(kini, asal, LIB));
+  beda({ ...lalu, epa: ['TENS'] });
+  beda({ ...lalu, epa: ['TENS', 'US', 'IR'] });
+  beda({ ...lalu, manual: [] });
+  beda({ ...lalu, dose: { TENS: '15 menit', US: '' } });
+  beda({ ...lalu, dose: { TENS: '', US: '' } });
+  beda({ ...lalu, dose: { ...lalu.dose, Massage: '10 menit' } });
+  beda({ ...lalu, exercises: {} });
+  beda({ ...lalu, exercises: { KN01: true, KN02: true } });
+  beda({ ...lalu, exDose: { KN01: '3 x 12' } });
+  beda({ ...lalu, exFreq: {} });
+  beda({ ...lalu, epa: ['TENS', 'US', 'Nebulizer'] });
+  beda(lalu, [null, undefined]);
+  beda({ epa: ['TENS'], dose: { TENS: '10 menit' } }, [{ notes: 'Plan lama' }]);
+});
+t('saran dan Plan lama yang dimasukkan aplikasi tetap bawaan', () => {
+  const saran = { ...lalu, exercises: { KN01: true, KN02: true } };
+  assert.ok(tindakanBawaan(saran, [lalu, saran], LIB));
+  assert.ok(tindakanBawaan(lalu, [lalu, saran], LIB));
+  assert.ok(!tindakanBawaan({ ...saran, epa: ['TENS'] }, [lalu, saran], LIB));
 });
 console.log(`${n} uji lolos`);

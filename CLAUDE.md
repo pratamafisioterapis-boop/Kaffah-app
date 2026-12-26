@@ -219,7 +219,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Red flag di SOAP terakhir atau nyeri belum tercatat: latihan tidak ditampilkan.
 - Terapis hanya melihat diagnosa yang disetujui pemilik kliniknya (Pengaturan > Saran Latihan, tabel `saran_latihan_disetujui`). Yang tersimpan adalah salinan; mengubah `diagnosis_exercise_plans` tidak mengubah yang sudah disetujui.
 - Fase menurut nyeri hanya untuk diagnosa otot, sendi, dan cedera olahraga (`bisaFaseNyeri`). Patah tulang, tumor, saraf, dan paru menunggu dokter atau ukuran lain, jangan dimasukkan.
-- Pilihan terapis dibawa ke form lewat `location.state.saranPlan`, masuk ke Plan setelah jenis kunjungan "sama" dipilih, dan tetap harus dikonfirmasi di Tindakan hari ini.
+- Pilihan terapis dibawa ke form lewat `location.state.saranPlan`, masuk ke Plan setelah jenis kunjungan "sama" dipilih, dan harus dikonfirmasi di Tindakan hari ini kecuali terapis mengubahnya lagi di sana.
 - Uji: `node scripts/test-saran-sesi.mjs`.
 
 ## Jenis kunjungan dan saran Plan di SOAP
@@ -242,7 +242,7 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Persen hanya ditulis saat SOAP itu disimpan. SOAP lama tidak pernah dihitung ulang; `plan_data` ikut menentukan sidik pemeriksaan portal dan PDF.
 - Kalimat target baru yang berisi angka perlu polanya di `capaianTarget.js`. Uji: `node scripts/test-capaian-target.mjs`.
 - Yang ditulis tidak ada, sudah normal, atau hanya hasil tes ligamen tidak boleh menjadi target. Uji: `node scripts/test-target-diagnosa.mjs`.
-- Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Mengubah tindakan membatalkan konfirmasinya.
+- Sesi lanjutan: tindakan diubah di tempat (`editorPlan` di `SesiLanjutan.jsx`), tidak membuka SOAP lengkap. Konfirmasi tindakan hanya diminta selama isinya masih bawaan (`tindakanBawaan`: Plan sesi lalu, saran dari beranda, atau "Pakai Plan ini"); sesudah terapis mengubah tindakan, durasi, atau dosisnya, tombolnya hilang. Mengisi durasi yang kosong di Plan sesi lalu belum dihitung memilih.
 - Latihan pasca operasi (`PostopSession.jsx`) dan home program memakai `PlanChecklist` tanpa modalitas dan target.
 - Uji: `node scripts/test-plan-soap.mjs`.
 

@@ -53,6 +53,25 @@ export const kurangPlan = (kini, tersimpan = undefined) => {
   ].filter(Boolean);
 };
 
+const sama = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const daftar = (l) => [...(Array.isArray(l) ? l : [])].sort();
+const idAktif = (pd) => Object.keys(pd?.exercises || {}).filter((id) => pd.exercises[id]).sort();
+const tindakanSama = (kini, asal, lib) => {
+  const latihan = idAktif(kini), alat = [...daftar(kini?.epa), ...daftar(kini?.manual)];
+  // Durasi modalitas yang memang kosong di asalnya wajib diisi, jadi mengisinya belum berarti memilih tindakan.
+  const durasiSama = (n) => (daftar(kini?.epa).includes(n) && !durasiSah(asal?.dose?.[n])) || teks(kini?.dose?.[n]) === teks(asal?.dose?.[n]);
+  const dosis = (pd, id) => teks(pd?.exDose?.[id]) || teks(lib?.[id]?.d);
+  return sama(latihan, idAktif(asal)) && sama(daftar(kini?.epa), daftar(asal?.epa)) && sama(daftar(kini?.manual), daftar(asal?.manual))
+    && alat.every(durasiSama) && ['mask', 'drug'].every((k) => !!kini?.nebulizer?.[k] === !!asal?.nebulizer?.[k])
+    && latihan.every((id) => dosis(kini, id) === dosis(asal, id) && ['exTimer', 'exType', 'exFreq'].every((k) => sama(kini?.[k]?.[id], asal?.[k]?.[id])));
+};
+/**
+ * Tindakan masih persis bawaan (Plan sesi lalu, saran, atau Plan lama yang dimasukkan), belum dipilih terapis sendiri.
+ * Dibandingkan dari plan_data, bukan teks Plan: teksnya bisa berubah sendiri saat katalog latihan selesai dimuat.
+ * asal: daftar plan_data bawaan; yang kosong dilewati. lib: katalog latihan, untuk dosis bawaannya.
+ */
+export const tindakanBawaan = (kini, asal, lib) => asal.filter(Boolean).some((a) => tindakanSama(kini, a, lib));
+
 const MAKS = { epa: [4, 6], manual: [4, 6], exercises: [5, 8] };
 /** Saran semua diagnosa jadi satu daftar pendek; bergantian per diagnosa supaya keduanya terwakili. */
 export const saranTampil = (grup, key) => {
