@@ -306,6 +306,15 @@ const NAME_RULES = [
   [/achilles|akhiles/i, 'achilles_repair'],
   [/\batfl\b|brostr/i, 'ankle_ligament'],
   [/rotator\s*cuff|\brcr\b/i, 'rcr'],
+  [/joint[\s-]replacement\s*\(knee|\btka\b|\btkr\b|knee (arthroplasty|replacement)|ganti sendi lutut/i, 'tka'],
+  [/joint[\s-]replacement\s*\(hip|\btha\b|\bthr\b|hip (arthroplasty|replacement)|hemiarthroplast|ganti sendi panggul/i, 'tha'],
+  [/hip arthroscop|artroskopi panggul/i, 'hip_arthroscopy'],
+  [/fusi lumbal|lumbar fusion|\b[pt]lif\b/i, 'lumbar_fusion'],
+  [/dis[ck]ectomy|diskektomi/i, 'lumbar_discectomy'],
+  [/laminect|laminekt/i, 'laminectomy'],
+  [/(fract|frakt|\borif\b).*(kolum femur|neck of femur|panggul)/i, 'hip_fracture_fixation'],
+  [/(fract|frakt|\borif\b).*(pergelangan kaki|ankle|maleolus)/i, 'ankle_fracture_orif'],
+  [/(fract|frakt|\borif\b).*radius distal/i, 'distal_radius_orif'],
 ];
 export const effectiveProcedureCode = (episode) => {
   const code = episode?.procedure_code;
@@ -313,6 +322,25 @@ export const effectiveProcedureCode = (episode) => {
   const name = String(episode?.procedure_name || '');
   const hit = NAME_RULES.find(([re]) => re.test(name));
   return hit ? hit[1] : code || null;
+};
+
+// Penentu naik fase, dibaca dari diagnosa (nama kasus sudah memuat bagian tubuh dan istilahnya).
+// 'kondisi' = syarat Objective saja; 'waktu' = batas minggu dan syarat; 'izin' = izin dokter dan syarat.
+const PENENTU = {
+  kondisi: ['meniscectomy', 'tka', 'tha', 'lumbar_discectomy', 'laminectomy'],
+  waktu: ['acl_recon', 'meniscus_repair', 'acl_meniscus_repair', 'pcl_recon', 'pcl_meniscus_repair', 'mpfl_recon', 'hip_arthroscopy', 'rcr',
+    'shoulder_stabilization', 'achilles_repair', 'ankle_ligament', 'tendon_repair_hand'],
+  izin: ['hip_fracture_fixation', 'ankle_fracture_orif', 'elbow_fracture', 'distal_radius_orif', 'lumbar_fusion'],
+};
+/** null = diagnosanya belum menyebut operasi yang mana (mis. "Post Arthroscopy" saja); jangan ditebak. */
+export const penentuFase = (episode) => {
+  const code = effectiveProcedureCode(episode);
+  const hit = Object.keys(PENENTU).find((k) => PENENTU[k].includes(code));
+  if (hit) return hit;
+  const name = String(episode?.procedure_name || '');
+  if (/fract|frakt|\borif\b/i.test(name)) return 'izin'; // tulang mana pun
+  if (/tendon repair|jahit tendon/i.test(name)) return 'waktu'; // tendon mana pun
+  return null;
 };
 
 export const pickTemplate = (list, episode) => {

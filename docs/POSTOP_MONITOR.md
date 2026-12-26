@@ -73,6 +73,7 @@ Semua kunjungan: NPRS, ROM, bengkak, kontrol otot, cara jalan.
 
 ## Template fase (migrasi `20261201120000_postop_templates.sql`)
 - Disimpan global (`clinic_id` NULL), `review_status = 'draft'`. Bentuk `phases`: `[{key,label,weeks,goals,restrictions,criteria:[{t,m?,ref?}]}]`.
+- Jenis operasi dibaca dari diagnosa, tidak ditanyakan lagi: `effectiveProcedureCode` (`src/lib/postop.js`) membaca nama kasus, yang sudah memuat bagian tubuh dan istilahnya. `penentuFase` menentukan apa yang menaikkan fase: kondisi, waktu dan kondisi, atau izin dokter dan kondisi. `null` = diagnosanya belum menyebut operasi yang mana, jangan ditebak. Belum dipakai di layar. Uji: `node scripts/test-operasi-diagnosa.mjs`.
 - `weeks` hanya perkiraan jadwal (null bila sumber tidak memberi waktu). **Fase aktual ditetapkan manual** (`postop_episodes.phase_key`) berdasarkan kriteria, bukan waktu.
 - `ref: true` = angka hanya referensi dari satu sumber, belum divalidasi. Restriksi operator (`surgeon_restrictions`) selalu menimpa template.
 - Kombinasi ACL + meniskus: pakai prosedur "Rekonstruksi ACL + repair meniskus"; restriksi awal mengikuti repair meniskus, kriteria lari/lompat mengikuti ACL, selalu pakai yang paling restriktif. Tidak ditemukan studi head-to-head; sumbernya protokol institusi (UVA, UNM, SLU) dan satu review root repair + ACLR.
