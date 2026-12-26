@@ -3,7 +3,8 @@
 // SYARAT disetujui pemilik klinik (26 Des 2026); jangan diubah atau ditambah tanpa persetujuannya. Uji: node scripts/test-bukti-fase.mjs
 import { kataEkstensi } from './romEkstensi.js';
 
-// Diketuk di kartu "Syarat ke Fase 2". lulus: pilihan yang memenuhi syarat.
+// Diketuk di kartu "Syarat ke Fase ...". lulus: pilihan yang memenuhi syarat.
+// singkat dan kalimat: sebutannya di dalam kalimat usulan dan Assessment, bila nama lengkapnya membingungkan di sana.
 export const PEMERIKSAAN = {
   efusi: { nama: 'Efusi (stroke test)', pilihan: ['Tidak ada', 'Trace', '1+', '2+', '3+'], lulus: ['Tidak ada', 'Trace'] },
   lag: { nama: 'Angkat tungkai lurus', pilihan: ['Tanpa lag', 'Ada lag'], lulus: ['Tanpa lag'] },
@@ -12,24 +13,50 @@ export const PEMERIKSAAN = {
   nyeriJalan: { nama: 'Nyeri saat jalan', pilihan: ['Tidak ada', 'Ada'], lulus: ['Tidak ada'] },
   alat: { nama: 'Alat bantu jalan', pilihan: ['Tidak pakai', 'Pakai'], lulus: ['Tidak pakai'] },
   trendelenburg: { nama: 'Trendelenburg', pilihan: ['Negatif', 'Positif'], lulus: ['Negatif'] },
+  squat: { nama: 'Mini squat satu kaki 30°, 5 kali', pilihan: ['Terkontrol', 'Lutut jatuh ke dalam', 'Belum mampu'], lulus: ['Terkontrol'], singkat: 'mini squat satu kaki' },
+  robekan: { nama: 'Robekan kompleks, radial, root, atau horizontal', pilihan: ['Bukan', 'Ya, dokter mengizinkan', 'Ya, belum ada izin'], lulus: ['Bukan', 'Ya, dokter mengizinkan'], singkat: 'jenis robekan meniskus',
+    kalimat: { Bukan: 'robekan meniskus tidak kompleks', 'Ya, dokter mengizinkan': 'robekan meniskus kompleks dengan izin dokter', 'Ya, belum ada izin': 'robekan meniskus kompleks belum diizinkan dokter' } },
+  satuKaki: { nama: 'Berdiri satu kaki 10 detik', pilihan: ['Panggul rata dan badan tegak', 'Panggul turun', 'Badan miring', 'Belum mampu'], lulus: ['Panggul rata dan badan tegak'] },
+  abduktor: { nama: 'Kekuatan abduktor (MMT)', pilihan: ['0', '1', '2', '3', '4', '5'], lulus: ['4', '5'], ket: 'Minimal 4.' },
+  kursi: { nama: 'Bangun dari kursi 5 kali', pilihan: ['Tanpa bantuan tangan', 'Dibantu tangan', 'Belum mampu'], lulus: ['Tanpa bantuan tangan'] },
+  tangga: { nama: 'Naik turun tangga', pilihan: ['Kaki bergantian', 'Satu per satu', 'Belum mampu'], lulus: ['Kaki bergantian'], ket: 'Boleh berpegangan.' },
 };
 // rom_ext bertanda (romEkstensi.js): 0 lurus, positif kurang lurus, minus hiperekstensi; dua yang bukan kurang lurus dianggap penuh.
-// ukur: angka sisi operasi dari Pengukuran, jadi tidak ditanyakan dua kali. minggu: paling cepat, null = tanpa batas.
+// SYARAT[operasi][fase sekarang] = syarat naik ke fase berikutnya. ukur: angka sisi operasi dari Pengukuran, jadi tidak ditanyakan dua kali
+// (selisih: paling banyak sekian derajat di bawah sisi sehat). minggu: paling cepat, null = tanpa batas.
+// tunda: baru diperiksa sejak minggu itu, karena membebani jahitan atau belum menentukan.
 const SYARAT = {
-  acl_meniscus_repair: { minggu: 6, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 115 } }, cek: ['efusi', 'lag', 'jalan'] },
-  tka: { minggu: null, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 110 } }, cek: ['lag', 'jalan', 'bengkak'] },
-  tha: { minggu: null, ukur: {}, cek: ['nyeriJalan', 'alat', 'trendelenburg'] },
+  acl_meniscus_repair: {
+    1: { minggu: 6, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 115 } }, cek: ['efusi', 'lag', 'jalan'] },
+    2: { minggu: 12, ukur: { rom_ext: { maks: 0 }, rom_flex: { selisih: 10 } }, cek: ['efusi', 'jalan', 'squat', 'robekan'], tunda: ['squat', 'robekan'] },
+  },
+  tka: {
+    1: { minggu: null, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 110 } }, cek: ['lag', 'jalan', 'bengkak'] },
+    2: { minggu: null, ukur: { rom_ext: { maks: 0 }, rom_flex: { min: 120 } }, cek: ['bengkak', 'kursi', 'tangga'] },
+  },
+  tha: {
+    1: { minggu: null, ukur: {}, cek: ['nyeriJalan', 'alat', 'trendelenburg'] },
+    2: { minggu: null, ukur: {}, cek: ['nyeriJalan', 'alat', 'satuKaki', 'abduktor', 'kursi', 'tangga'] },
+  },
 };
 const NAMA_UKUR = { rom_ext: 'Ekstensi', rom_flex: 'Fleksi' };
 
-/** Syarat Fase 1 ke Fase 2 untuk satu kode operasi, atau null bila belum disetujui pemilik. */
-export const syaratFase = (kode) => SYARAT[kode] || null;
-export const kodeUkurFase = (kode) => Object.keys(SYARAT[kode]?.ukur || {});
+/** Syarat naik dari fase `dari` ke fase berikutnya untuk satu kode operasi, atau null bila belum disetujui pemilik. */
+export const syaratFase = (kode, dari = 1) => SYARAT[kode]?.[dari] || null;
+/** Pengukuran yang dipakai syarat di fase mana pun. */
+export const kodeUkurFase = (kode) => [...new Set(Object.values(SYARAT[kode] || {}).flatMap((s) => Object.keys(s.ukur)))];
 
 // ── Objective ──
 const JUDUL = 'Syarat fase:';
 const BLOK = /(?:^|\n)Syarat fase:\n(?:• [^\n]*(?:\n|$))+/;
 const rapat = (t) => t.replace(/^\n+/, '').replace(/\n{3,}/g, '\n\n').trimEnd();
+/** Nomor baris (mulai 0) milik blok syarat fase, supaya jawabannya tidak terbaca sebagai temuan pemeriksaan biasa. */
+export const barisBukti = (objective) => {
+  const m = BLOK.exec(objective || '');
+  if (!m) return new Set();
+  const awal = objective.slice(0, m.index).split('\n').length - (m[0].startsWith('\n') ? 0 : 1);
+  return new Set(m[0].trim().split('\n').map((_, i) => awal + i));
+};
 /** Objective tanpa blok syarat fase; hasilnya milik satu kunjungan, jadi tidak ikut tersalin. */
 export const tanpaBukti = (objective) => (BLOK.test(objective || '') ? rapat(objective.replace(BLOK, '\n')) : objective || '');
 /** { efusi: '1+', lag: 'Ada lag' } dari Objective. */
@@ -49,38 +76,43 @@ export const tulisBukti = (objective, bukti) => {
 // ── Penilaian ──
 const angka = (v) => (v === '' || v == null ? NaN : Number(String(v).replace(',', '.')));
 const derajat = (n) => `${String(Math.round(n * 10) / 10).replace('.', ',')}°`;
-/** Satu baris per syarat: { kunci, nama, jenis: 'ukur' | 'cek', status: 'terpenuhi' | 'belum' | 'kosong', isi, ket }. nilai: isian Pengukuran hari ini. */
-export const nilaiSyarat = (kode, { objective = '', nilai = {} } = {}) => {
-  const s = syaratFase(kode);
+const capai = (min, minggu) => min == null || (minggu != null && minggu >= min);
+/** Satu baris per syarat: { kunci, nama, jenis: 'ukur' | 'cek', status: 'terpenuhi' | 'belum' | 'kosong', isi, ket, tunda }. nilai: isian Pengukuran hari ini. */
+export const nilaiSyarat = (kode, { dari = 1, objective = '', nilai = {}, minggu = null } = {}) => {
+  const s = syaratFase(kode, dari);
   if (!s) return [];
   const bukti = bacaBukti(objective);
   return [
     ...Object.entries(s.ukur).map(([k, b]) => {
-      const n = angka(nilai[k]?.operated), ada = Number.isFinite(n), lulus = ada && (b.min != null ? n >= b.min : n <= b.maks);
-      const isi = !ada ? '' : k === 'rom_ext' ? kataEkstensi(n, '°') : derajat(n);
-      const ket = k === 'rom_ext' ? 'Harus lurus.' : `Minimal ${derajat(b.min)}.`;
+      const n = angka(nilai[k]?.operated), sehat = angka(nilai[k]?.contralateral), banding = b.selisih != null;
+      const ada = Number.isFinite(n) && (!banding || Number.isFinite(sehat));
+      const lulus = ada && (banding ? sehat - n <= b.selisih : b.min != null ? n >= b.min : n <= b.maks);
+      const isi = !ada ? '' : k === 'rom_ext' ? kataEkstensi(n, '°') : banding ? `${derajat(n)} (sisi sehat ${derajat(sehat)})` : derajat(n);
+      const ket = [k === 'rom_ext' ? 'Harus lurus.' : banding ? `Selisih paling banyak ${derajat(b.selisih)} dari sisi sehat.` : `Minimal ${derajat(b.min)}.`,
+        !ada && `Isi ROM ${NAMA_UKUR[k].toLowerCase()}${banding ? ' kedua sisi' : ''} di Pengukuran.`].filter(Boolean).join(' ');
       return { kunci: k, nama: NAMA_UKUR[k], jenis: 'ukur', status: !ada ? 'kosong' : lulus ? 'terpenuhi' : 'belum', isi, ket };
     }),
     ...s.cek.map((k) => ({
-      kunci: k, nama: PEMERIKSAAN[k].nama, jenis: 'cek', isi: bukti[k] || '', ket: '',
+      kunci: k, nama: PEMERIKSAAN[k].nama, jenis: 'cek', isi: bukti[k] || '', ket: PEMERIKSAAN[k].ket || '',
+      tunda: !bukti[k] && !!s.tunda?.includes(k) && !capai(s.minggu, minggu),
       status: !bukti[k] ? 'kosong' : PEMERIKSAAN[k].lulus.includes(bukti[k]) ? 'terpenuhi' : 'belum',
     })),
   ];
 };
 
 const sebut = (baris, status) => baris.filter((b) => b.status === status);
-const namaKecil = (b) => b.nama.charAt(0).toLowerCase() + b.nama.slice(1);
-const daftar = (baris) => baris.map((b) => (b.isi ? `${namaKecil(b)} ${b.isi.charAt(0).toLowerCase()}${b.isi.slice(1)}` : namaKecil(b))).join(', ');
+const namaKecil = (b) => PEMERIKSAAN[b.kunci]?.singkat || b.nama.charAt(0).toLowerCase() + b.nama.slice(1);
+const daftar = (baris) => baris.map((b) => PEMERIKSAAN[b.kunci]?.kalimat?.[b.isi] || (b.isi ? `${namaKecil(b)} ${b.isi.charAt(0).toLowerCase()}${b.isi.slice(1)}` : namaKecil(b))).join(', ');
 
 /** Usulan aplikasi: { kode: 'tahan' | 'tetap' | 'kosong' | 'tunggu' | 'naik', judul, ket }. bahaya: red flag tercatat di Subjective hari ini. */
-export const usulanFase = (kode, baris, { minggu = null, bahaya = false } = {}) => {
-  const belum = sebut(baris, 'belum'), kosong = sebut(baris, 'kosong'), min = syaratFase(kode)?.minggu ?? null;
+export const usulanFase = (kode, baris, { dari = 1, minggu = null, bahaya = false } = {}) => {
+  const belum = sebut(baris, 'belum'), kosong = sebut(baris, 'kosong').filter((b) => !b.tunda), min = syaratFase(kode, dari)?.minggu ?? null;
   const sisaPeriksa = kosong.length ? `Belum diperiksa: ${daftar(kosong)}.` : '';
   if (bahaya) return { kode: 'tahan', judul: 'Tahan, hubungi dokter', ket: 'Ada red flag di Subjective.' };
-  if (belum.length) return { kode: 'tetap', judul: 'Tetap di Fase 1', ket: [`Belum terpenuhi: ${daftar(belum)}.`, sisaPeriksa].filter(Boolean).join(' ') };
+  if (belum.length) return { kode: 'tetap', judul: `Tetap di Fase ${dari}`, ket: [`Belum terpenuhi: ${daftar(belum)}.`, sisaPeriksa].filter(Boolean).join(' ') };
   if (kosong.length) return { kode: 'kosong', judul: 'Belum bisa dinilai', ket: sisaPeriksa };
-  if (min != null && !(minggu >= min)) return { kode: 'tunggu', judul: `Tunggu minggu ke-${min}`, ket: 'Syaratnya sudah terpenuhi, jahitan masih perlu dilindungi.' };
-  return { kode: 'naik', judul: 'Siap naik ke Fase 2', ket: 'Semua syarat terpenuhi.' };
+  if (!capai(min, minggu)) return { kode: 'tunggu', judul: `Tunggu minggu ke-${min}`, ket: `${baris.some((b) => b.tunda) ? 'Syarat lainnya' : 'Syaratnya'} sudah terpenuhi, jahitan masih perlu dilindungi.` };
+  return { kode: 'naik', judul: `Siap naik ke Fase ${dari + 1}`, ket: 'Semua syarat terpenuhi.' };
 };
 
 /** Keputusan terapis berbeda dari usulan, jadi alasannya perlu ditulis. */

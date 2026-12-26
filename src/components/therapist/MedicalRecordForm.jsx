@@ -549,12 +549,12 @@ const MedicalRecordForm = ({ therapist, basePath = '/therapist/records', filledB
   const faseDipilih = bacaFase(formData.assessment);
   const urutanFase = protokol.fase.findIndex((f) => f.key === postopEp.episode?.phase_key) + 1;
   const faseKini = faseDipilih?.dari || urutanFase || 1;
-  const barisFase = nilaiSyarat(kodeOperasi, { objective: formData.objective, nilai: ukurPostop });
-  const usulan = usulanFase(kodeOperasi, barisFase, { minggu: mingguOperasi, bahaya: bacaRedFlag(formData.subjective) === 'ada' });
+  const barisFase = nilaiSyarat(kodeOperasi, { dari: faseKini, objective: formData.objective, nilai: ukurPostop, minggu: mingguOperasi });
+  const usulan = usulanFase(kodeOperasi, barisFase, { dari: faseKini, minggu: mingguOperasi, bahaya: bacaRedFlag(formData.subjective) === 'ada' });
   // Fase kasus mengikuti SOAP terbaru; menyunting SOAP lama tidak boleh memundurkannya.
   const soapLama = !!recordId && !!latestRecord && new Date(latestRecord.created_at) > new Date(baselineRef.current?.created_at || 0);
   const faseDiubah = useRef(false); // fase kasus hanya berubah bila keputusannya disentuh di form ini
-  const tulisKeputusan = (assessment, fase) => tulisFase(assessment, fase, { minggu: mingguOperasi, baris: fase?.dari === 1 ? barisFase : [] });
+  const tulisKeputusan = (assessment, fase) => tulisFase(assessment, fase, { minggu: mingguOperasi, baris: fase?.arah === 'turun' ? [] : barisFase });
   const pilihFase = (fase) => {
     faseDiubah.current = true;
     setFormData((prev) => ({ ...prev, assessment: tulisKeputusan(prev.assessment, fase) }));
