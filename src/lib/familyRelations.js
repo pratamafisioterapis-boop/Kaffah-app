@@ -54,6 +54,48 @@ export const relationOf = (row, memberId) => {
   return inverseRelation(row.relation);
 };
 
+// Label yang memuat dua sebutan ("Kakek atau nenek") dipilih salah satunya
+// bila jenis kelamin tercatat; tanpa data, label umumnya dipakai.
+const BY_GENDER = {
+  pasangan: ['Suami', 'Istri'],
+  orang_tua: ['Ayah', 'Ibu'],
+  kakek_nenek: ['Kakek', 'Nenek'],
+  paman_bibi: ['Paman', 'Bibi'],
+};
+// gender memakai hasil normalizeGender: 'Laki-laki' atau 'Perempuan'.
+export const relationLabelFor = (rel, gender) => {
+  const i = ['Laki-laki', 'Perempuan'].indexOf(gender);
+  return (i >= 0 && BY_GENDER[rel]?.[i]) || relationLabel(rel);
+};
+
+// Anggota lain dari grup-grup keluarga pasien, satu baris per orang, dengan
+// hubungan dilihat dari pasien ini ("dia adalah <relations> pasien").
+export const familyOf = (groups, patientId) => {
+  const people = new Map();
+  for (const g of groups || []) {
+    const members = (g.family_members || []).filter((m) => m.patients);
+    const me = members.find((m) => m.patient_id === patientId);
+    if (!me) continue;
+    for (const m of members) {
+      if (m.patient_id === patientId) continue;
+      const person = people.get(m.patient_id)
+        || { patientId: m.patient_id, name: m.patients.full_name, gender: m.patients.gender, relations: [] };
+      for (const r of g.family_relations || []) {
+        const pair = [r.from_member_id, r.to_member_id];
+        if (!pair.includes(me.id) || !pair.includes(m.id)) continue;
+        const rel = relationOf(r, m.id);
+        if (!person.relations.includes(rel)) person.relations.push(rel);
+      }
+      people.set(m.patient_id, person);
+    }
+  }
+  // Yang hubungannya sudah diisi lebih dulu.
+  return [...people.values()].sort((a, b) => (
+    (b.relations.length > 0) - (a.relations.length > 0)
+    || String(a.name || '').localeCompare(String(b.name || ''), 'id')
+  ));
+};
+
 // Kalimat untuk satu baris tersimpan.
 export const relationSentence = (row, fromName, toName) =>
   `${fromName} adalah ${relationLabel(row.relation).toLowerCase()} dari ${toName}`;
