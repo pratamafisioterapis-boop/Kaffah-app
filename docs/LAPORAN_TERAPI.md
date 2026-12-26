@@ -7,7 +7,8 @@ Kunjungan pertama menampilkan penyebab dan target; kunjungan lanjutan menampilka
 |---|---|
 | Tata letak dan warna | `src/lib/soapPatientPdf.js` |
 | Kunjungan ke berapa, nyeri, hasil dan artinya, pilahan Lakukan / Hindari | `src/lib/laporanTerapi/isi.js` |
-| Data yang diambil | `src/components/therapist/SoapPatientPdfButton.jsx` |
+| Data yang diambil | staf: `sumberStaf` di `src/components/therapist/SoapPatientPdfButton.jsx`; review owner: `sumberTinjau` di `src/pages/portal/tinjau/data.js` |
+| Penyusunan data menjadi PDF | `src/lib/laporanTerapi/buatPdf.js`, `petakan.js` (dipakai keduanya, supaya PDF-nya sama) |
 | Gambar diagnosa dan keterangan bagian merah | `src/lib/ilustrasiKasus/gambar.js`, `public/ilustrasi-diagnosa/` |
 | Latar sampul, huruf, logo | `public/laporan-terapi/`, `src/lib/laporanTerapi/logo.js` |
 

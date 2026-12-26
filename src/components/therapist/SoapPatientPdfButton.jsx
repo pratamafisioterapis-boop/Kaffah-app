@@ -6,9 +6,7 @@ import PdfPreviewModal from '@/components/shared/PdfPreviewModal';
 import { supabase } from '@/lib/customSupabaseClient';
 import { getOperationalOptionsByCategory, getPatientClinicalHistory, getEducationForDiagnoses, getCaseExplanationForDiagnoses, getPlanExercisesByIds } from '@/lib/api';
 import { getExerciseImages } from '@/lib/exerciseImages';
-import { bacaNyeri } from '@/lib/nyeriSoap';
-import { clinicYmd } from '@/lib/clinicTime';
-import { labelDenganBagian, labelPencarian } from '@/lib/bagianDiagnosa';
+import { buatPdfPasien } from '@/lib/laporanTerapi/buatPdf';
 import { BUSINESS } from '@/lib/businessInfo';
 import { isValidUUID } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -21,10 +19,21 @@ const toWaNumber = (phone) => {
   return digits.replace(/^0/, '62');
 };
 
-// SOAP dan tanggal kunjungan pasien sampai laporan ini, untuk "kunjungan ke-" dan pembanding awal. Gagal: laporan tetap jadi tanpa pembanding.
-const muatRiwayat = async (rec, visitDate, diagnosis) => {
-  const ini = { subjective: rec.subjective, objective: rec.objective, soap_continuation: rec.soap_continuation, created_at: rec.created_at, tanggal: visitDate, diagnosis, nyeri: bacaNyeri(rec), ini: true };
-  try {
+// Data laporan dari akun staf yang sedang masuk (aturan akses klinik berlaku). Bentuknya: sumber di buatPdf.js.
+const sumberStaf = (rec, patient) => ({
+  pasien: async () => (patient?.phone !== undefined && patient?.full_name
+    ? patient
+    : (await supabase.from('patients').select('id, full_name, phone').eq('id', rec.patient_id).maybeSingle()).data),
+  recap: async () => (rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
+    ? (await supabase.from('daily_recaps').select('recap_date, diagnosis').eq('id', rec.daily_recap_id).maybeSingle()).data : null) || rec.daily_recap || null,
+  opsiDiagnosa: async () => (await getOperationalOptionsByCategory('diagnosa')).data,
+  terapis: async () => rec.therapist_name
+    || (rec.created_by && (await supabase.from('physiotherapists').select('name').eq('user_id', rec.created_by).maybeSingle()).data?.name) || '',
+  edukasi: async (kunci) => (await getEducationForDiagnoses(kunci)).data,
+  penjelasan: async (diagnosa) => (await getCaseExplanationForDiagnoses(diagnosa)).data,
+  latihan: async (ids) => (await getPlanExercisesByIds(ids)).data,
+  gambarLatihan: getExerciseImages,
+  riwayat: async () => {
     const [soap, visits] = await Promise.all([
       supabase.from('medical_records').select('id, subjective, objective, soap_continuation, created_at, daily_recap_id, aktivitas:plan_data->aktivitas')
         .eq('patient_id', rec.patient_id).order('created_at', { ascending: false }).limit(200),
@@ -32,20 +41,12 @@ const muatRiwayat = async (rec, visitDate, diagnosis) => {
     ]);
     if (soap.error) throw soap.error;
     if (visits.error) throw visits.error;
-    // Paket bersama: kunjungan milik yang diterapi, bukan pemilik paketnya.
-    const milik = (visits.data || []).filter((v) => (v.actual_patient_id || v.patient_id) === rec.patient_id);
-    const kunjungan = new Map((visits.data || []).map((v) => [v.id, v]));
-    const lain = (soap.data || []).filter((r) => r.id !== rec.id).map((r) => {
-      const v = kunjungan.get(r.daily_recap_id);
-      return { ...r, plan_data: { aktivitas: r.aktivitas }, tanggal: v?.recap_date || clinicYmd(r.created_at), diagnosis: [v?.diagnosis || []].flat(), nyeri: bacaNyeri(r) };
-    }).filter((r) => r.tanggal < visitDate);
-    const sendiri = kunjungan.get(rec.daily_recap_id);
-    return { riwayat: [{ ...ini, diagnosis: [sendiri?.diagnosis || diagnosis].flat() }, ...lain], kunjungan: milik.map((v) => v.recap_date).filter((t) => t && t <= visitDate) };
-  } catch (err) {
-    console.warn('[SoapPatientPdf] riwayat', err);
-    return { riwayat: [ini], kunjungan: null };
-  }
-};
+    return { soap: soap.data, kunjungan: visits.data };
+  },
+  setelah: async () => (await supabase.from('soap_setelah_terapi').select('nyeri, utama, sistolik, diastolik, temuan').eq('medical_record_id', rec.id).maybeSingle()).data,
+  vital: async () => (rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
+    ? (await supabase.from('recap_vital_signs').select('systolic, diastolic').eq('recap_id', rec.daily_recap_id).maybeSingle()).data : null),
+});
 
 /**
  * Tombol "PDF Pasien" khusus klinik Kaffah: menyusun laporan terapi dari SOAP yang sudah dibuat,
@@ -67,69 +68,7 @@ const SoapPatientPdfButton = ({ record, patient = null, label = 'PDF Pasien', si
         if (error) throw error;
         rec = { ...rec, ...data };
       }
-      const patientRow = patient?.phone !== undefined && patient?.full_name
-        ? patient
-        : (await supabase.from('patients').select('id, full_name, phone').eq('id', rec.patient_id).maybeSingle()).data;
-
-      const recapRes = rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
-        ? await supabase.from('daily_recaps').select('recap_date, diagnosis').eq('id', rec.daily_recap_id).maybeSingle()
-        : { data: null };
-      const recap = recapRes.data || rec.daily_recap || null;
-      const visitDate = recap?.recap_date || String(rec.created_at || '').slice(0, 10);
-
-      const { data: options } = await getOperationalOptionsByCategory('diagnosa');
-      const diagnoses = (recap?.diagnosis || [])
-        .map((d) => {
-          const opt = (options || []).find((o) => o.id === d || o.value === d);
-          if (opt) return opt.label;
-          return isValidUUID(d) ? null : d;
-        })
-        .filter(Boolean);
-
-      let therapistName = rec.therapist_name || '';
-      if (!therapistName && rec.created_by) {
-        const { data } = await supabase.from('physiotherapists').select('name').eq('user_id', rec.created_by).maybeSingle();
-        therapistName = data?.name || '';
-      }
-
-      const exerciseIds = Object.keys(rec.plan_data?.exercises || {}).filter((k) => rec.plan_data.exercises[k]);
-      const [{ data: education }, { data: caseExplanation }, { data: exercises }, exerciseImages, illustrations, { riwayat, kunjungan }, { data: setelah }, { data: vital }, { generateSoapPatientPDF, aset }] = await Promise.all([
-        getEducationForDiagnoses(labelPencarian(diagnoses, rec.diagnosis_region)),
-        getCaseExplanationForDiagnoses(diagnoses),
-        getPlanExercisesByIds(exerciseIds),
-        getExerciseImages(exerciseIds),
-        import('@/lib/ilustrasiKasus').then((m) => m.muatIlustrasiKasus([...diagnoses, ...labelPencarian(diagnoses, rec.diagnosis_region)])).catch(() => ({})),
-        muatRiwayat(rec, visitDate, diagnoses),
-        supabase.from('soap_setelah_terapi').select('nyeri, utama, sistolik, diastolik, temuan').eq('medical_record_id', rec.id).maybeSingle(),
-        rec.daily_recap_id && isValidUUID(rec.daily_recap_id)
-          ? supabase.from('recap_vital_signs').select('systolic, diastolic').eq('recap_id', rec.daily_recap_id).maybeSingle() : { data: null },
-        import('@/lib/soapPatientPdf').then(async (m) => ({ ...m, aset: await m.muatAsetLaporan() })),
-      ]);
-
-      // Kunci gambar mengikuti nama diagnosa di PDF, yang bisa menyebut bagian tubuh.
-      const gambar = Object.fromEntries(diagnoses.map((d) => [
-        labelDenganBagian(d, rec.diagnosis_region).trim().toLowerCase(),
-        [...labelPencarian([d], rec.diagnosis_region), d].map((k) => illustrations[k.trim().toLowerCase()]).find(Boolean),
-      ]));
-
-      const { blob, fileName } = generateSoapPatientPDF({
-        patient: patientRow || { full_name: 'Pasien' },
-        visitDate,
-        therapistName,
-        diagnoses: diagnoses.map((d) => labelDenganBagian(d, rec.diagnosis_region)),
-        record: rec,
-        exercises: exercises || {},
-        exerciseImages,
-        education: education || {},
-        // Penjelasannya umum untuk semua bagian tubuh; kuncinya mengikuti nama diagnosa yang menyebut bagiannya.
-        caseExplanation: Object.fromEntries(Object.entries(caseExplanation || {}).map(([k, v]) => [labelDenganBagian(k, rec.diagnosis_region).toLowerCase(), v])),
-        illustrations: gambar,
-        riwayat,
-        kunjungan,
-        setelah,
-        vital,
-        aset,
-      });
+      const { blob, fileName, pasien: patientRow, visitDate } = await buatPdfPasien(rec, sumberStaf(rec, patient));
 
       let visitLabel = '';
       try {

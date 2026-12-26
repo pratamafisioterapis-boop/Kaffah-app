@@ -266,6 +266,13 @@ Tiru halaman yang sudah ada (contoh terbaik: `PackageRecaps.jsx`), jangan mengar
 - Gambar "Normal | sakit" di bagian Penjelasan Kasus: teks dan daftar diagnosa di `src/lib/ilustrasiKasus/data.js`, gambar dan letak angka dibuat oleh `tools/ilustrasi-kasus` (jangan diubah dengan tangan). Rincian dan aturan di `docs/ILUSTRASI_KASUS.md`.
 - Diagnosa umum sengaja tanpa gambar. Baris lisensi di bawah gambar wajib tetap ada. Kasus 3D yang diubah di `src/lib/anatomi3d/kasus` tidak otomatis mengubah gambar PDF; buat ulang gambarnya.
 
+## Review portal dan PDF pasien lewat Telegram (`/tinjau`)
+
+- Owner membuka portal dan PDF pasien dari grup Telegram tanpa tanggal lahir. Alur, keamanan, dan cara menyambungkan grup di `docs/TINJAU_PORTAL.md`.
+- Hanya baca. Data pasien dibaca `tinjau_sebagai_pasien` lewat `portal_get_*` yang sama lalu digulung balik; jangan menambah jalan yang menulis atau yang memakai token portal asli.
+- Fungsi `tinjau_*` hanya untuk service_role, satu-satunya pintunya Edge Function `portal-tinjau`. Pesan grup tanpa diagnosa, angka, tanggal lahir, atau tautan portal pasien.
+- Uji: `node scripts/test-tinjau-portal.mjs`.
+
 ## Panggilan pasien (`patients.nickname`)
 
 - Panggilan yang diisi admin tidak boleh disusun ulang. Panggilan otomatis (awalan usia + `callNameOf`, melewati gelar dan singkatan) hanya untuk pasien baru

@@ -67,6 +67,7 @@ const ClinaraPatientsOwner = React.lazy(lazyRetry(() => import('@/pages/owner/Cl
 const ClinaraPatientsAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/ClinaraPatients'), 'ClinaraPatientsAdmin'));
 const PortalDesignPreviewPage = React.lazy(lazyRetry(() => import('@/pages/portal/design-preview/DesignPreviewPage'), 'PortalDesignPreviewPage'));
 const PortalAirPage = React.lazy(lazyRetry(() => import('@/pages/portal/air/AirPage'), 'PortalAirPage'));
+const TinjauPage = React.lazy(lazyRetry(() => import('@/pages/portal/tinjau/TinjauPage'), 'TinjauPage'));
 const PatientFeedbackPage = React.lazy(lazyRetry(() => import('@/pages/PatientFeedbackPage'), 'PatientFeedbackPage'));
 const FeedbackManagementOwner = React.lazy(lazyRetry(() => import('@/pages/owner/FeedbackManagement'), 'FeedbackManagementOwner'));
 const FeedbackManagementAdmin = React.lazy(lazyRetry(() => import('@/pages/admin/FeedbackManagement'), 'FeedbackManagementAdmin'));
@@ -145,7 +146,7 @@ const HomeRoute = () => {
 // Loading Component
 const adaSesi = () => { try { return !!localStorage.getItem('kaffah-auth-token'); } catch { return false; } };
 // Halaman staf (dan pintu masuknya bila sudah pernah login) dan portal pasien memakai Merkuri; halaman publik tetap.
-const LoadingFallback = () => (diStaf() || /^\/p\//.test(window.location.pathname) || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
+const LoadingFallback = () => (diStaf() || /^\/(p\/|tinjau$)/.test(window.location.pathname) || (/^\/(login)?$/.test(window.location.pathname) && adaSesi()) ? <LayarMuat /> : (
   <div
     className="fixed inset-0 flex flex-col items-center justify-center z-50 bg-slate-50 bg-cover bg-center bg-no-repeat"
     style={{ backgroundImage: "url('/loading-bg.jpg')" }}
@@ -286,7 +287,7 @@ const AppSplashGate = () => {
       // the clinic, not a login into the app.
       if (window.location.pathname.startsWith('/feedback/')) return false;
       // Portal pasien (Clinara) di PWA: langsung ke isi, tanpa splash klinik.
-      if (window.location.pathname.startsWith('/p/')) return false;
+      if (/^\/(p\/|tinjau$)/.test(window.location.pathname)) return false;
       return window.matchMedia('(display-mode: standalone)').matches ||
              window.navigator.standalone === true;
     } catch {
@@ -474,6 +475,7 @@ function App() {
                 <Route path="/p/:token" element={<PortalAirPage />} />
                 <Route path="/p/:token/design-preview" element={<PortalDesignPreviewPage />} />
                 <Route path="/p/:token/air" element={<PortalAirPage coba />} />
+                <Route path="/tinjau" element={<TinjauPage />} />
                 
                 {/* Protected Routes */}
                 <Route

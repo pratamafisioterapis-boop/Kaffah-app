@@ -11,6 +11,21 @@ const toDataUrl = (blob) =>
     reader.readAsDataURL(blob);
   });
 
+/** [{ exercise_id, url }] urut langkah -> { [id latihan]: [dataURL JPEG] }. Yang gagal diunduh dilewati. */
+export const unduhGambarLatihan = async (rows = []) => {
+  const images = await Promise.all(rows.map(async (r) => {
+    if (!r.url) return null;
+    try {
+      const res = await fetch(r.url, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return null;
+      return await toDataUrl(await resizeImageToJpeg(await res.blob(), 640, 0.82));
+    } catch { return null; }
+  }));
+  const result = {};
+  rows.forEach((r, i) => { if (images[i]) (result[r.exercise_id] ||= []).push(images[i]); });
+  return result;
+};
+
 // Gambar tiap langkah latihan untuk PDF pasien -> { [id latihan]: [dataURL JPEG, urut langkah] }.
 // Diubah ke JPEG karena jsPDF tidak bisa memuat WebP. Gambar yang gagal dimuat dilewati: PDF tetap jadi.
 export const getExerciseImages = async (ids = []) => {
@@ -26,16 +41,6 @@ export const getExerciseImages = async (ids = []) => {
     if (!rows.length) return {};
 
     const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrls(rows.map((r) => r.small_path || r.storage_path), 600);
-    const images = await Promise.all(rows.map(async (_r, i) => {
-      try {
-        const res = await fetch(signed[i].signedUrl, { signal: AbortSignal.timeout(15000) });
-        if (!res.ok) return null;
-        return await toDataUrl(await resizeImageToJpeg(await res.blob(), 640, 0.82));
-      } catch { return null; }
-    }));
-
-    const result = {};
-    rows.forEach((r, i) => { if (images[i]) (result[r.exercise_id] ||= []).push(images[i]); });
-    return result;
+    return await unduhGambarLatihan(rows.map((r, i) => ({ exercise_id: r.exercise_id, url: signed?.[i]?.signedUrl })));
   } catch { return {}; }
 };
