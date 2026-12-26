@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { UserCircle, Phone, Info, Edit, Users } from 'lucide-react';
 import FamilyManagerDialog from '@/components/owner/FamilyManagerDialog';
-import { cn } from '@/lib/utils';
+import { cn, normalizeGender } from '@/lib/utils';
+import { fetchFamilyOf } from '@/lib/familyData';
+import { relationLabelFor } from '@/lib/familyRelations';
 import { useAuth } from '@/contexts/SupabaseAuthContext';
 import { KAFFAH_CLINIC_ID } from '@/lib/clinicIds';
 import GoogleReviewStatus from '@/components/admin/GoogleReviewStatus';
@@ -28,6 +30,56 @@ const Section = ({ icon: Icon, title, children }) => (
         {children}
     </div>
 );
+
+// Dimuat saat detail dibuka dan sekali lagi setiap Kelola Keluarga ditutup.
+const FamilyMembers = ({ patientId, managerOpen }) => {
+    const [members, setMembers] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        if (!patientId || managerOpen) return undefined;
+        let active = true;
+        setFailed(false);
+        fetchFamilyOf(patientId)
+            .then((rows) => { if (active) setMembers(rows); })
+            .catch((error) => {
+                console.error('Gagal memuat keluarga pasien:', error);
+                if (active) setFailed(true);
+            });
+        return () => { active = false; };
+    }, [patientId, managerOpen, attempt]);
+
+    if (failed) {
+        return (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600" role="alert">
+                Daftar keluarga gagal dimuat.
+                <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>Coba lagi</Button>
+            </div>
+        );
+    }
+    if (patientId && !members) return <p className="text-sm text-slate-500" role="status">Memuat...</p>;
+    if (!members?.length) {
+        return (
+            <p className="text-sm text-slate-600">
+                Anggota keluarga bisa saling mendaftarkan lewat WhatsApp.
+            </p>
+        );
+    }
+    return (
+        <ul className="space-y-4" aria-label="Anggota keluarga">
+            {members.map((m) => (
+                <li key={m.patientId}>
+                    <p className="text-[15px] font-semibold text-slate-900 break-words tracking-tight">{m.name}</p>
+                    <p className="text-sm text-slate-600">
+                        {m.relations.map((r) => relationLabelFor(r, normalizeGender(m.gender))).join(', ')
+                            || 'Hubungan belum diisi'}
+                    </p>
+                </li>
+            ))}
+        </ul>
+    );
+};
 
 const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
     const { userDetails } = useAuth();
@@ -85,9 +137,7 @@ const PatientPreviewModal = ({ isOpen, onClose, patient, onEdit }) => {
 
                     <div className="md:col-span-2">
                         <Section icon={Users} title="Keluarga">
-                            <p className="text-sm text-slate-600">
-                                Anggota keluarga bisa saling mendaftarkan lewat WhatsApp.
-                            </p>
+                            <FamilyMembers key={patient.id} patientId={patient.id} managerOpen={familyOpen} />
                             <Button variant="outline" onClick={() => setFamilyOpen(true)}>
                                 <Users className="w-4 h-4 mr-1.5" /> Kelola Keluarga
                             </Button>

@@ -5,7 +5,7 @@
 
 import { supabase } from '@/lib/customSupabaseClient';
 import { searchPatientsWith } from '@/lib/patientSearch';
-import { toStored } from '@/lib/familyRelations';
+import { familyOf, toStored } from '@/lib/familyRelations';
 
 const PATIENT_COLS = 'id, full_name, nickname, gender, birth_date, status, medical_record_number';
 
@@ -47,6 +47,19 @@ export async function fetchFamilyData(clinicId) {
     relations: g.family_relations || [],
   }));
   return { groups, stats, schemaReady };
+}
+
+// Keluarga satu pasien untuk detail pasien. Grup teman dan kolega tidak ikut;
+// semuanya tetap ada di Kelola Keluarga.
+export async function fetchFamilyOf(patientId) {
+  const mine = await supabase.from('family_members').select('group_id').eq('patient_id', patientId);
+  if (mine.error) throw mine.error;
+  const ids = [...new Set((mine.data || []).map((m) => m.group_id))];
+  if (!ids.length) return [];
+  const { data, error } = await supabase.from('family_groups').select(groupSelect(true))
+    .in('id', ids).eq('kind', 'keluarga').order('created_at', { ascending: true });
+  if (error) throw error;
+  return familyOf(data, patientId);
 }
 
 export async function fetchSuggestions(clinicId) {
