@@ -40,7 +40,7 @@ import PageHero from '@/components/shared/PageHero';
 import SendClinaraDialog from '@/components/admin/patients/SendClinaraDialog';
 import KirimLaporanDialog from '@/components/admin/KirimLaporanDialog';
 import { bacaStatusLaporan } from '@/lib/laporanTerapi/kirim';
-import { keadaanLaporan } from '@/lib/laporanTerapi/statusKirim';
+import { keadaanLaporan, kunciOke } from '@/lib/laporanTerapi/statusKirim';
 import { GarisMerah, LaporanStatusButton, PortalStatusButton, SetelahMark, SoapMark, TtvMark } from '@/components/admin/RecapRowMarks';
 import { useSoapFirstSettings } from '@/hooks/useSoapFirst';
 import { isSoapFirstActiveOn, ttvRequiredFor } from '@/lib/soapFirst';
@@ -495,16 +495,17 @@ end_time: r.end_time,
     }
   }, [portalButtonEnabled]);
   useEffect(() => { loadLaporan(recaps); }, [recaps, isDetailModalOpen, loadLaporan]);
-  // Yang masih berjalan berubah di server (balasan Watzap, pasien menekan tombol), jadi dibaca ulang.
-  const laporanBerjalan = Object.values(laporanMap).some((l) => ['mengirim', 'mengirim_dokumen', 'menunggu_tombol'].includes(l?.status));
+  const kunciRecap = (recap) => (portalButtonEnabled ? kunciOke({ recap, baris: laporanMap[recap.id] }) : null);
+  // Oke dari Telegram, balasan Watzap, dan tombol yang ditekan pasien terjadi di server, jadi dibaca ulang selama ada yang ditunggu.
+  const adaDitunggu = recaps.some((r) => kunciRecap(r) || ['mengirim', 'mengirim_dokumen', 'menunggu_tombol'].includes(laporanMap[r.id]?.status));
   useEffect(() => {
-    if (!laporanBerjalan) return undefined;
-    const jeda = setInterval(() => { if (!document.hidden) loadLaporan(recaps); }, 30000);
+    if (!adaDitunggu) return undefined;
+    const jeda = setInterval(() => { if (!document.hidden) { loadLaporan(recaps); loadSetelah(recaps); } }, 30000);
     return () => clearInterval(jeda);
-  }, [laporanBerjalan, recaps, loadLaporan]);
+  }, [adaDitunggu, recaps, loadLaporan, loadSetelah]);
 
   const handleLaporan = (recap, keadaan) => {
-    if (keadaan.kunci !== 'belum' && keadaan.kunci !== 'ditahan') { setLaporanRecap(recap); return; }
+    if (keadaan.kunci !== 'belum') { setLaporanRecap(recap); return; }
     toast({ title: 'PDF belum bisa dikirim', description: keadaan.judul });
     // Terapis mungkin baru saja melengkapinya.
     loadSetelah(recaps);
@@ -1142,6 +1143,7 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                             <PortalStatusButton
                               className="h-11 w-auto flex-auto rounded-xl px-2 text-sm"
                               sentAt={getPortalSentAt(recap)}
+                              kunci={kunciRecap(recap)}
                               onClick={() => setPortalPatient(portalPatient)}
                             />
                           )}
@@ -1155,6 +1157,9 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
                             }}
                           />
                         </div>
+                        {portalPatient && kunciRecap(recap) && !(getPortalSentAt(recap) && laporanMap[recap.id]?.status) && (
+                          <p className="text-xs text-slate-500">{kunciRecap(recap)}</p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1321,6 +1326,7 @@ return /paket|package|registered/i.test(text) ? 'bg-violet-50 text-violet-700 bo
     {portalButtonEnabled && getPortalPatient(recap) && (
       <PortalStatusButton
         sentAt={getPortalSentAt(recap)}
+        kunci={kunciRecap(recap)}
         onClick={() => setPortalPatient(getPortalPatient(recap))}
       />
     )}

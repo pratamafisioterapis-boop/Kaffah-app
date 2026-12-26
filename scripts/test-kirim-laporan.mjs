@@ -2,7 +2,7 @@
 // Jalankan: node scripts/test-kirim-laporan.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keadaanLaporan, pesanLaporan } from '../src/lib/laporanTerapi/statusKirim.js';
+import { keadaanLaporan, kunciOke, pesanLaporan } from '../src/lib/laporanTerapi/statusKirim.js';
 import { kosongSetelah } from '../src/lib/setelahTerapi.js';
 
 let n = 0;
@@ -22,9 +22,19 @@ t('sesi sebelum aturan setelah terapi berlaku tetap bisa dikirim', () => {
   const lama = { ...selesai, recap_date: '2026-12-24' };
   assert.equal(k({ recap: lama, baris: {}, kosong: kosongSetelah(lama, ['Low back pain'], null) }), 'siap');
 });
-t('perlu diperbaiki menahan, juga yang sudah pernah dikirim', () => {
-  assert.equal(k({ baris: { ditahan: 'sisi terbalik' } }), 'ditahan');
-  assert.equal(k({ baris: { ditahan: 'sisi terbalik', status: 'terkirim' } }), 'ditahan');
+t('terkunci sampai Oke; yang sudah dikirim tetap bisa dibuka, yang gagal tidak bisa diulang', () => {
+  assert.equal(k({ baris: { menunggu_oke: true } }), 'kunci');
+  assert.equal(k({ baris: { menunggu_oke: true, ditahan: 'sisi terbalik' } }), 'ditahan');
+  assert.equal(k({ baris: { menunggu_oke: true, ditahan: 'sisi terbalik', status: 'terkirim' } }), 'terkirim');
+  assert.equal(k({ baris: { menunggu_oke: true, status: 'gagal' } }), 'kunci');
+  assert.equal(k({ baris: { menunggu_oke: false } }), 'siap');
+});
+t('Portal ikut sesi di barisnya: terkunci sebelum SOAP ada, bebas untuk sesi lama dan yang sudah Oke', () => {
+  assert.match(kunciOke({ recap: selesai, baris: null }), /Menunggu SOAP/);
+  assert.ok(kunciOke({ recap: selesai, baris: undefined }));
+  assert.ok(kunciOke({ recap: selesai, baris: { menunggu_oke: true } }));
+  assert.equal(kunciOke({ recap: selesai, baris: { menunggu_oke: false } }), null);
+  assert.equal(kunciOke({ recap: { recap_date: '2026-12-25' }, baris: null }), null);
 });
 t('yang sudah dikirim tetap hijau walau setelah terapi kosong', () => assert.equal(k({ baris: { status: 'terkirim_manual' }, kosong: ['Nyeri'] }), 'terkirim'));
 t('setiap status di database punya tanda', () => {
