@@ -6,6 +6,7 @@
 //   RECOVERY                      Recovery Therapy
 //   RECOVERY+TREATMENT            Advanced Physiotherapy + Recovery Therapy
 //   KONSULTASI                    Physiotherapy Consultation
+//   DRY NEEDLING                  Dry Needling (tindakannya hanya itu, di luar paket)
 //   HOMECARE                      Essential Physiotherapy, Home Visit
 //   XTRATIME / FREE / lainnya     mengikuti keluhannya, default Essential Physiotherapy
 
@@ -19,6 +20,7 @@ export const kaffahServiceLine = (patientTypeLabel) => {
   if (t.includes('RECOVERY') && t.includes('TREATMENT')) return { code: 'AP+RT', description: 'Advanced Physiotherapy + Recovery Therapy' };
   if (t.includes('RECOVERY')) return { code: 'RT', description: 'Recovery Therapy' };
   if (t.includes('KONSULTASI')) return { code: 'PC', description: 'Physiotherapy Consultation' };
+  if (t.includes('DRY NEEDLING')) return { code: 'DN', description: 'Dry Needling' };
   if (t.includes('DUA KELUHAN') || t.includes('TIGA KELUHAN')) return { code: 'AP', description: 'Advanced Physiotherapy' };
   if (t.includes('HOMECARE')) return { code: 'EP', description: 'Essential Physiotherapy, Home Visit' };
   return { code: 'EP', description: 'Essential Physiotherapy' };

@@ -1981,6 +1981,9 @@ setFormData({
                                         isLoading={loadingPackages}
                                     />
                                     {errors.package_type && <p className="text-xs text-red-500">{errors.package_type}</p>}
+                                    {sfEdit && quote?.dry_needling_only && !quote?.invoice_locked && Number(selectedPackageOpt?.session_count) > 1 && (
+                                        <p className="text-xs text-amber-700">SOAP hanya dry needling: pilih REGULER supaya paket tidak terpotong.</p>
+                                    )}
                                     {(!packageOptions.length && formData.package_type) && (
                                         <p className="text-xs text-slate-500 mt-1">Saat ini: {formData.package_type}</p>
                                     )}
