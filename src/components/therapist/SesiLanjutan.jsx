@@ -22,6 +22,8 @@ import { DIAM, HIJAU, MERAH, TOMBOL, TombolNyeri } from '@/components/therapist/
 import KartuUkuran from '@/components/therapist/KartuUkuran';
 import { GERAK_WAJAH } from '@/lib/ukuranUtama';
 import IsianAngka from '@/components/therapist/IsianAngka';
+import IsianEkstensi from '@/components/therapist/IsianEkstensi';
+import { angkaIsian, labelEkstensi } from '@/lib/romEkstensi';
 import LingkarTungkai from '@/components/therapist/LingkarTungkai';
 import HasilLab from '@/components/therapist/HasilLab';
 import BarisResep from '@/components/therapist/BarisResep';
@@ -61,6 +63,18 @@ const Pilihan = ({ label, daftar, nilai, onPilih, disabled, kolom = 3 }) => (
 const Verdik = ({ v }) => (v ? <span className={cn('text-sm font-semibold', WARNA_ARAH[v.arah])}>{v.teks}</span> : null);
 const YA_TIDAK_NYERI = [{ key: false, label: 'Tidak nyeri', nada: HIJAU }, { key: true, label: 'Nyeri', nada: MERAH }];
 
+/** Ekstensi lutut atau siku: arah dan derajat. Arah yang derajatnya belum diisi hanya ada di layar, tidak masuk Objective. */
+const UbahEkstensi = ({ lalu, isi, disabled, onUbah }) => {
+  const [teks, setTeks] = useState('');
+  // Minus di catatan lama tidak pasti artinya, jadi arahnya tidak dipilihkan.
+  const pasti = (t) => (t.nilai == null || (t.nilai < 0 && !t.kata) ? '' : t.nilai);
+  const nilai = isi.nilai ?? null;
+  return (
+    <IsianEkstensi label={`${lalu.label} hari ini`} polos disabled={disabled} lalu={pasti(lalu)} value={angkaIsian(teks) === nilai ? teks : pasti(isi)}
+      onChange={(v) => { setTeks(v); onUbah(angkaIsian(v)); }} />
+  );
+};
+
 /** Satu temuan dari sesi lalu: angka, pilihan dua keadaan, atau nyeri saat gerak. */
 export const BarisTemuan = ({ lalu, kini, onUbah, disabled, kata = 'Lalu' }) => {
   const dasar = { ...lalu, nyeri: null, banding: null, derajat: null, ket: '', nilai: null };
@@ -69,7 +83,7 @@ export const BarisTemuan = ({ lalu, kini, onUbah, disabled, kata = 'Lalu' }) => 
     const next = { ...isi, ...p };
     onUbah(next.nilai == null && next.nyeri == null ? null : next);
   };
-  const lingkar = adalahLingkar(lalu);
+  const lingkar = adalahLingkar(lalu), ekstensi = lalu.jenis === 'angka' && labelEkstensi(lalu.label);
   const tujuan = isi.tujuan || lalu.tujuan || (/bengkak|edema|sendi/i.test(lalu.label) ? 'bengkak' : undefined);
   const jaga = (n) => Math.min(lalu.maks, Math.max(lalu.min, Math.round(n * 100) / 100));
   const langkah = (d) => ubah({ nilai: isi.nilai == null ? lalu.nilai : jaga(isi.nilai + d), ...(lingkar ? { tujuan } : {}) });
@@ -79,12 +93,13 @@ export const BarisTemuan = ({ lalu, kini, onUbah, disabled, kata = 'Lalu' }) => 
 
   return (
     <div className="space-y-2 border-b border-slate-200 pb-3 last:border-0 last:pb-0">
-      <div className={cn('grid items-center gap-x-3 gap-y-2', lalu.jenis === 'angka' ? 'grid-cols-[minmax(0,1fr)_152px]' : 'grid-cols-1')}>
+      <div className={cn('grid items-center gap-x-3 gap-y-2', lalu.jenis === 'angka' && !ekstensi ? 'grid-cols-[minmax(0,1fr)_152px]' : 'grid-cols-1')}>
         <div className="min-w-0">
           <div className="break-words font-semibold leading-snug text-slate-900">{lalu.label}</div>
           <div className="text-sm text-slate-600">{kata} {ringkasTemuan(lalu)}{lalu.sesudah ? ' (setelah terapi)' : ''}{lalu.usang ? ` · ${tanggal(lalu.tanggal)}` : ''}</div>
         </div>
-        {lalu.jenis === 'angka' && (
+        {ekstensi && <UbahEkstensi lalu={lalu} isi={isi} disabled={disabled} onUbah={(n) => ubah({ jenis: 'angka', unit: 'derajat', kata: true, nilai: n, ...(n === null ? { nyeri: null } : {}) })} />}
+        {lalu.jenis === 'angka' && !ekstensi && (
           <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] overflow-hidden rounded-xl border border-slate-300">
             <button type="button" disabled={disabled} aria-label={`Kurangi ${lalu.label}`} onClick={() => langkah(-lalu.langkah)} className="grid h-11 place-items-center bg-app-soft text-app-accent-hover"><Minus className="h-4 w-4" /></button>
             <span className="relative">

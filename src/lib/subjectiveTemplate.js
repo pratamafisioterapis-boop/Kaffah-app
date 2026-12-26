@@ -9,6 +9,8 @@
 // yang rapi. Isian yang tidak dipilih/diisi tidak ikut ditampilkan, sehingga
 // terapis tidak perlu menghapus apa pun secara manual.
 
+import { kataEkstensi, labelEkstensi } from './romEkstensi.js';
+
 const FREE_RE = /^\(\.{3,}\)/;
 const PREFIXED_FREE_RE = /^\((bagian|lokasi|grade) \.{3,}\)/;
 const CHOICE_RE = /^\(([^()]+\/[^()]+)\)(?!\s*:)/;
@@ -386,12 +388,21 @@ export const splitVariants = (text) => {
   return out.map((v) => ({ name: v.name, text: v.lines.join('\n').trim() })).filter((v) => v.text);
 };
 
+// "Ekstensi lutut : (.....) derajat" diisi lewat tombol arah, karena keyboard angka HP tidak punya tanda minus.
+const tandaiEkstensi = (tokens) => {
+  const i = tokens.findIndex((t) => t.sep), isian = tokens.slice(i + 1).find(isSlot);
+  if (i < 1 || !isian || isian.t !== 'free' || !isian.numeric || tokens.slice(0, i).some(isSlot)) return;
+  const sesudah = tokens[tokens.indexOf(isian) + 1];
+  if (labelEkstensi(tokens.slice(0, i).map((t) => t.v).join('').replace(/^\s*-\s*/, '')) && /^\s*derajat\b/i.test(sesudah?.v || '')) isian.ekstensi = true;
+};
+
 export const parseTemplate = (text, variables = {}) => {
   if (!text) return null;
   const cacheKey = /\{\{/.test(text) ? `${text}\u0000${JSON.stringify(variables)}` : text;
   if (parseCache.has(cacheKey)) return parseCache.get(cacheKey);
   if (isListFormat(text)) {
     const listParsed = parseListTemplate(text, variables);
+    listParsed?.sections.forEach((s) => s.sentences.forEach((k) => tandaiEkstensi(k.tokens)));
     parseCache.set(cacheKey, listParsed);
     return listParsed;
   }
@@ -432,6 +443,7 @@ export const isFilled = (tok, value) => {
   if (tok.t === 'duration') return !!value && Number(value.n) > 0;
   if (tok.t === 'toggle') return value === true;
   if (tok.t === 'form') return !!value && !!value.text;
+  if (tok.ekstensi) return !!value && Number.isFinite(angkaTulis(value));
   return typeof value === 'string' && value.trim() !== '';
 };
 
@@ -444,6 +456,7 @@ export const formatDateId = (iso) => {
 
 const joinList = (items) => (items.length <= 1 ? items[0] || '' : `${items.slice(0, -1).join(', ')} dan ${items[items.length - 1]}`);
 
+const angkaTulis = (v) => Number(String(v).replace(',', '.'));
 const valueText = (tok, value) => {
   switch (tok.t) {
     case 'form': return value.text;
@@ -453,7 +466,7 @@ const valueText = (tok, value) => {
       return tok.prefix ? `(${tok.prefix}${joinList(value)})` : joinList(value);
     case 'duration': return `${value.n} ${value.unit || 'hari'}${tok.suffix}`;
     case 'date': return formatDateId(value);
-    default: return `${tok.prefix || ''}${value.trim()}`;
+    default: return tok.ekstensi ? kataEkstensi(angkaTulis(value), '') : `${tok.prefix || ''}${value.trim()}`;
   }
 };
 
@@ -539,6 +552,7 @@ const renderSentence = (rawTokens, values, { plain = false } = {}) => {
     if (isFilled(tok, value)) {
       cur().filled += 1;
       cur().str += valueText(tok, value);
+      if (tok.ekstensi && angkaTulis(value) === 0) skipUnit = true; // "lurus", bukan "lurus derajat"
       return;
     }
     // Pertanyaan ya/tidak & isian berlabel dibuang seluruhnya bila kosong;

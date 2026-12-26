@@ -10,7 +10,7 @@ import { bacaTemuan, tulisAngka } from './temuanSoap.js';
 import { bacaWajah, GERAK_WAJAH, kataWajah, LEMAH } from './ukuranUtama.js';
 import { labelStatus, STATUS_AKTIVITAS, ukuranNyata } from './aktivitas.js';
 import { aktivitasDisebut, ukurAktivitas } from './ukurAktivitas.js';
-import { bedaLingkar, BUKAN_GERAK, cariAngka, DAERAH, GERAK, namaKuat, rapiGerak, TES_NYERI } from './goalSuggestions.js';
+import { bedaLingkar, BUKAN_GERAK, cariAngka, DAERAH, GERAK, kurangLurus, namaKuat, rapiGerak, TES_NYERI } from './goalSuggestions.js';
 
 export const PILIHAN_CAPAIAN = [{ persen: 0, label: 'Belum' }, { persen: 50, label: 'Sebagian' }, { persen: 80, label: 'Hampir' }, { persen: 100, label: 'Tercapai' }];
 
@@ -44,7 +44,7 @@ const POLA = [
   [/^nyeri\b.*\(sekarang (\d{1,2})\/10\)/i, (m) => ({ awal: +m[1], sasaran: 0, nilai: (k) => k.nyeri, tulis: (n) => `${n}/10`, nama: 'Nyeri' })],
   [/^nyeri\b.*?≤\s*(\d{1,2})\/10/i, (m) => ({ sasaran: +m[1], turun: true, nilai: (k) => k.nyeri, tulis: (n) => `${n}/10`, nama: 'Nyeri' })],
   [/^gerak (.+) bertambah dari (-?\d+)° menjadi minimal (\d+)°/i, (m) => ({ awal: +m[2], sasaran: +m[3], nilai: (k) => geraknya(k, m[1], (t) => t.unit === 'derajat')?.nilai ?? null, tulis: derajat })],
-  [/^(.+) dapat lurus penuh \(sekarang kurang (\d+)°\)/i, (m) => ({ awal: +m[2], sasaran: 0, nilai: (k) => { const t = geraknya(k, `ekstensi ${m[1]}`, (x) => x.unit === 'derajat'); return t ? Math.abs(t.nilai) : null; }, tulis: (n) => `kurang ${derajat(n)}` })],
+  [/^(.+) dapat lurus penuh \(sekarang kurang (\d+)°\)/i, (m) => ({ awal: +m[2], sasaran: 0, nilai: (k) => { const t = geraknya(k, `ekstensi ${m[1]}`, (x) => x.unit === 'derajat'); return t ? kurangLurus(t) : null; }, tulis: (n) => `kurang ${derajat(n)}` })],
   [/^gerak (.+) ke segala arah (bertambah hingga penuh|bebas nyeri)/i, (m) => {
     const d = DAERAH.find(([, nama]) => samaKata(nama, m[1]));
     return d && { sasaran: 1, tulis: persen, nilai: (k) => {

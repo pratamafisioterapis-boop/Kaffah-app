@@ -6,6 +6,7 @@
 // "sebelumnya" selalu dihitung dari catatan sesi lalu; bila tidak ada nilai lama, tidak ditulis.
 
 import { barisLingkar, labelLingkar } from './lingkarTungkai.js';
+import { bacaKataEkstensi, kataEkstensi, kataUbah, labelEkstensi, ubahEkstensi } from './romEkstensi.js';
 
 const ANGKA = '-?\\d+(?:[.,]\\d+)?';
 const SATUAN = 'derajat|°|cm|mm|kg|%|detik|repetisi|kali|m\\/detik|meter|m';
@@ -90,6 +91,10 @@ const uraikan = (potong, judul) => {
   if (!sisa.length) return nyeri === null ? [] : [{ key: kunciTemuan(label), label, jenis: 'nyeri', nilai: null, nyeri }];
   const awal = sisa[0];
 
+  // Ekstensi lutut dan siku ditulis dengan arahnya; kata: true membedakannya dari angka polos di catatan lama.
+  const lurus = labelEkstensi(label) ? bacaKataEkstensi(awal) : null;
+  if (lurus !== null) return [angkaBaru(label, lurus, 'derajat', { nyeri, kata: true })];
+
   const titik = /^(.*\bcm)\s+pada titik\s+(.+)$/i.exec(awal);
   if (titik) label = `${label} (${titik[2].trim()})`;
   const no = NOMOR.exec(titik ? titik[1] : awal.replace(/^lingkar\s+/i, '').replace(/\s+dibandingkan sisi sehat$/i, ''));
@@ -137,6 +142,7 @@ export const bacaTemuan = (objective) => {
 const isiTemuan = (t) => {
   const unit = !t.unit ? '' : t.unit === '%' ? '%' : ` ${t.unit}`;
   const nilai = t.nilai === null || t.nilai === undefined ? ''
+    : t.kata ? kataEkstensi(t.nilai)
     : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${unit}`
       : `${t.nilai}${t.derajat != null && t.nilai === t.pasangan?.[1] ? ` pada ${t.derajat} derajat` : t.area ? ` pada ${t.area}` : ''}`;
   return [
@@ -150,7 +156,7 @@ const isiTemuan = (t) => {
 export const ringkasTemuan = (t) => {
   if (!t) return '';
   const u = t.skala5 ? '/5' : t.unit === 'derajat' ? '°' : t.unit === '%' ? '%' : t.unit ? ` ${t.unit}` : '';
-  const n = t.nilai === null || t.nilai === undefined ? '' : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${u}` : `${String(t.nilai).toLowerCase()}${t.derajat != null ? ` (${t.derajat}°)` : t.area ? ` pada ${t.area}` : ''}`;
+  const n = t.nilai === null || t.nilai === undefined ? '' : t.kata ? kataEkstensi(t.nilai, '°') : t.jenis === 'angka' ? `${tulisAngka(t.nilai)}${u}` : `${String(t.nilai).toLowerCase()}${t.derajat != null ? ` (${t.derajat}°)` : t.area ? ` pada ${t.area}` : ''}`;
   return [n, t.nyeri === true ? 'nyeri' : t.nyeri === false && !n ? 'tanpa nyeri' : ''].filter(Boolean).join(', ');
 };
 
@@ -200,6 +206,12 @@ export const nilaiPerubahan = (t, lalu) => {
     const baik = t.tujuan === 'bengkak' ? d < 0 : d > 0;
     return { arah: baik ? 'baik' : 'buruk', teks: `${baik ? 'Membaik' : 'Memburuk'}${ekor}` };
   }
+  if (t.kata || lalu.kata) {
+    // Angka polos di catatan lama tidak menyebut arahnya, kecuali 0.
+    if (![t, lalu].every((x) => x.kata || x.nilai === 0)) return null;
+    const baik = ubahEkstensi(t.nilai, lalu.nilai).better;
+    return !d ? { arah: 'tetap', teks: 'Tetap' } : baik === null ? { arah: 'netral', teks: kataUbah(d, '°') } : { arah: baik ? 'baik' : 'buruk', teks: baik ? 'Membaik' : 'Memburuk' };
+  }
   if (!d) return { arah: 'tetap', teks: 'Tetap' };
   if (ARAH_TIDAK_PASTI.test(t.label) || (!t.unit && !t.skala5 && !TURUN_BAIK.test(t.label))) return { arah: 'netral', teks: `${d > 0 ? 'Naik' : 'Turun'} ${tulisAngka(Math.abs(d))}${t.unit === 'derajat' ? '°' : t.unit ? ` ${t.unit}` : ''}` };
   const baik = TURUN_BAIK.test(t.label) ? d < 0 : d > 0;
@@ -209,6 +221,7 @@ export const nilaiPerubahan = (t, lalu) => {
 /** Masih bermasalah di sesi lalu, jadi layak ditawarkan duluan. */
 export const masihBermasalah = (t) => (
   labelLingkar(t.label) ? false // punya kartu sendiri (LingkarTungkai.jsx)
+    : t.kata ? t.nilai !== 0 || t.nyeri === true
     : t.jenis === 'angka' ? !(t.skala5 && t.nilai >= 5) && !(/tonus/i.test(t.label) && t.nilai === 0)
     : t.nyeri === true || (t.jenis === 'pilih' && t.nilai !== t.pasangan[0])
 );
