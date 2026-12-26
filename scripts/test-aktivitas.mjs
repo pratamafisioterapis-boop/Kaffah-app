@@ -36,7 +36,7 @@ t('barisnya tidak membuat SOAP ditolak dan tidak dihitung sebagai keluhan', () =
 });
 t('kemajuan dibanding sesi pertama aktivitas yang sama', () => {
   const s = (teks, status) => ({ aktivitas: [{ dx: 'x', teks, status }] });
-  assert.deepEqual(kemajuanAktivitas([s('Jongkok', 'belum'), {}, s('jongkok', 'sulit')]), [{ teks: 'jongkok', kini: 'Bisa sendiri, masih sulit', awal: 'Belum bisa', naik: 2, status: 'Bisa sendiri, masih sulit', ukur: '' }]);
+  assert.deepEqual(kemajuanAktivitas([s('Jongkok', 'belum'), {}, s('jongkok', 'sulit')]), [{ teks: 'jongkok', kini: 'Bisa sendiri, masih sulit', awal: 'Belum bisa', naik: 2, status: 'Bisa sendiri, masih sulit', ukur: '', mula: 'Belum bisa' }]);
   assert.equal(kemajuanAktivitas([s('Jongkok', 'belum'), s('Berjalan', 'lancar')])[0].awal, '');
   assert.deepEqual(kemajuanAktivitas([]), []);
 });

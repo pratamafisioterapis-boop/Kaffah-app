@@ -92,7 +92,7 @@ export const tulisAktivitas = (subjective, planData) => {
 
 /**
  * Kemajuan tiap aktivitas dari beberapa sesi. sesi: [{ aktivitas }] urut dari yang terlama.
- * -> [{ teks, awal, kini, naik, status, ukur }]; awal kosong bila baru dicatat sekali atau aktivitasnya diganti. status dan ukur: keterangan dan ukuran hari ini, terpisah.
+ * -> [{ teks, awal, kini, naik, status, ukur, mula }]; awal kosong bila baru dicatat sekali atau aktivitasnya diganti. status dan ukur: keterangan dan ukuran hari ini, terpisah; mula: ukuran awalnya saja.
  */
 export const kemajuanAktivitas = (sesi) => {
   const ada = (sesi || []).map((s) => (Array.isArray(s?.aktivitas) ? s.aktivitas : [])).filter((l) => l.length);
@@ -100,6 +100,6 @@ export const kemajuanAktivitas = (sesi) => {
   return akhir.filter((a) => a?.teks && sah(a)).map((a) => {
     const deret = ada.flatMap((l) => l.filter((x) => x?.dx === a.dx && kunciDx(x.teks) === kunciDx(a.teks) && sah(x)));
     const awal = deret.length > 1 ? deret[0] : null;
-    return { teks: a.teks, kini: tulisKemampuan(a), awal: awal ? tulisKemampuan(awal) : '', naik: bedaAktivitas(awal, a), status: labelStatus(a.status), ukur: ukuranNyata(a) };
+    return { teks: a.teks, kini: tulisKemampuan(a), awal: awal ? tulisKemampuan(awal) : '', naik: bedaAktivitas(awal, a), status: labelStatus(a.status), ukur: ukuranNyata(a), mula: awal ? ukuranNyata(awal) || labelStatus(awal.status) : '' };
   });
 };

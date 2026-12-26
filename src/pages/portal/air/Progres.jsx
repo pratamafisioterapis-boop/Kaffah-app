@@ -90,7 +90,7 @@ const Progres = ({ data, status, muat, ukuran }) => {
   // gambar anatomi dan grafik nyeri: pertama bila nyeri ukuran diagnosa pertamanya, selain itu di bawah dan hanya bila nyerinya memang dicatat
   const nyeriDulu = ukuran.some((u) => u.kunci === 'nyeri'), adaNyeri = nyeriDulu || e.some((x) => x.vas > 0), tubuh = (nyeriDulu || ut) && <Tubuh data={data} />;
   const giat = kemajuanAktivitas(e).filter((a) => !ukuran.some((u) => u.jenis === 'aktivitas' && deretUkuran(e, u).at(-1)?.nilai.teks === a.teks));
-  const kegiatan = giat.length > 0 && <section className="k"><b className="jdl">Aktivitas sehari-hari</b>{giat.map((a) => <div className="ukur" key={a.teks}><span><b>{cap(a.teks)}</b>{a.awal && <i>{`Awalnya ${a.awal.toLowerCase()}`}</i>}</span><span><b>{a.status}</b>{a.ukur && <i>{a.ukur}</i>}</span></div>)}</section>;
+  const kegiatan = giat.length > 0 && <section className="k"><b className="jdl">Aktivitas sehari-hari</b>{giat.map((a) => <div className="ukur" key={a.teks}><span><b>{cap(a.teks)}</b>{a.mula && <i>{`Awalnya ${a.mula.toLowerCase()}`}</i>}</span><span><b>{a.status}</b>{a.ukur && <i>{a.ukur}</i>}</span></div>)}</section>;
   const riw = riwayat.length > 0 && <section className="k"><b className="jdl">Riwayat sebelumnya</b>{riwayat.map((h) => <div className="cat" key={h.no}><b>{h.label || 'Diagnosa belum dicatat'}</b><span>{fmtDate(h.started_on, { month: 'short', year: 'numeric' })}, {h.sessions} sesi{nyeriUtama([h.label]) && h.vas_first != null && h.vas_last != null && `, nyeri ${h.vas_first} ke ${h.vas_last}`}</span></div>)}</section>;
   return (
     <div className="gl"><div className="kolom dua">
