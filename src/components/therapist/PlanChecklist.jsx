@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarClock, Check, ChevronDown, Film, Timer, Upload, Loader2, Plus, Search, VideoOff, X } from 'lucide-react';
+import { CalendarClock, Check, ChevronDown, Timer, Upload, Loader2, Plus, Search, X } from 'lucide-react';
 import { supabase } from '@/lib/customSupabaseClient';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Input } from '@/components/ui/input';
@@ -16,6 +15,7 @@ import { matchMuscles, ALL_MUSCLES } from '@/data/muscles';
 import MuscleExerciseFinder from '@/components/therapist/MuscleExerciseFinder';
 import AutoProgramPanel from '@/components/therapist/AutoProgramPanel';
 import { PHASE_TITLES, REQUIRED_MANUAL_OPTIONS, NEBULIZER_OPTION, mergePlanPhases, buildPlanText } from '@/data/planModalities';
+import { KartuLatihan, LihatLatihan, TombolGambar } from '@/components/therapist/MediaLatihan';
 import GoalTreatment from '@/components/therapist/GoalTreatment';
 import TanpaLatihan from '@/components/therapist/TanpaLatihan';
 import { BarisDurasi, BarisLatihan, Judul, Pilihan, TombolLain, Wajib } from '@/components/therapist/PlanDaftar';
@@ -26,13 +26,6 @@ import { useSimpleMode } from '@/hooks/useSimpleMode';
 import ExerciseProgramBar, { QuickDose } from '@/components/therapist/ExerciseProgramBar';
 import ClinicExerciseVideoDialog from '@/components/therapist/ClinicExerciseVideoDialog';
 import ExerciseTimerConfigDialog from '@/components/therapist/ExerciseTimerConfigDialog';
-
-const VIDEO_BUCKET = 'exercise-videos';
-
-// Penanda ada/tidaknya video latihan (hanya ditampilkan jika fitur video aktif untuk klinik).
-const VideoTag = ({ has }) => (has
-  ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"><Film className="h-3 w-3" /> Ada video</span>
-  : <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500"><VideoOff className="h-3 w-3" /> Belum ada video</span>);
 
 const EMPTY = { epa: [], manual: [], dose: {}, nebulizer: {}, exercises: {}, exDose: {}, exTimer: {}, exType: {}, exFreq: {}, notes: '' };
 
@@ -167,7 +160,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   const [muscleLoading, setMuscleLoading] = useState(false);
   const [muscleCounts, setMuscleCounts] = useState({});
   const [videoIds, setVideoIds] = useState(new Set());
-  const [preview, setPreview] = useState(null); // { id, name, url }
+  const [preview, setPreview] = useState(null); // { id, pilih } latihan yang sedang dilihat
   const [timerFor, setTimerFor] = useState(null); // { id, name }
   const [freqFor, setFreqFor] = useState(null); // id latihan yang jadwalnya sedang diatur
   const [clinicVideo, setClinicVideo] = useState(null); // { id, name } latihan yang videonya diatur
@@ -228,13 +221,11 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
   }, [ownClinicId]);
   const onVideoChanged = (id, has) => setOwnVideoIds((cur) => { const n = new Set(cur); if (has) n.add(id); else n.delete(id); return n; });
 
-  const openPreview = async (id, name) => {
-    setPreview({ id, name, url: null });
-    const { data: asset } = await supabase.from('exercise_video_assets').select('storage_path').eq('exercise_id', id).maybeSingle();
-    const { data: signed } = asset ? await supabase.storage.from(VIDEO_BUCKET).createSignedUrl(asset.storage_path, 1800) : { data: null };
-    setPreview((cur) => (cur?.id === id ? { ...cur, url: signed?.signedUrl || '' } : cur));
-  };
-  const videoTag = (id) => (showVideo ? <VideoTag has={videoIds.has(id)} /> : null);
+  // Lihat video dan cara satu latihan; pilih = cara menambahkannya bila belum dipilih.
+  const lihat = (id, pilih) => setPreview({ id, pilih });
+  const kartu = (id, ex, pilih, ket) => (
+    <KartuLatihan id={id} nama={ex.n} ket={ket} video={videoIds.has(id)} onPilih={pilih} onLihat={() => lihat(id, pilih)} />
+  );
 
   useEffect(() => {
     let alive = true;
@@ -563,7 +554,8 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
         error={activeCached?.error}
         selected={data.exercises}
         onAdd={addExercise}
-        videoTag={videoTag}
+        onLihat={(id) => lihat(id, () => addExercise(id))}
+        adaVideo={(id) => videoIds.has(id)}
       />
       {searchMode ? (
         <div className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto">
@@ -571,14 +563,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
           {searching && <div className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Mencari...</div>}
           {!searching && searchIds.length === 0 && !activeMuscle && <p className="text-xs text-slate-500">Tidak ada latihan yang cocok.</p>}
           {searchIds.map((id) => (
-            <button key={id} type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app border border-slate-200 bg-white px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-800">{results[id].n}</span>
-                <span className="block text-xs text-slate-500">{[results[id].g, results[id].d].filter(Boolean).join(' · ')}</span>
-                {videoTag(id)}
-              </span>
-              <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-            </button>
+            <React.Fragment key={id}>{kartu(id, results[id], () => addExercise(id), [results[id].g, results[id].d].filter(Boolean).join(' · '))}</React.Fragment>
           ))}
         </div>
       ) : activeMuscle ? null : (
@@ -598,14 +583,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                   {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan template ini sudah dipilih.</li>}
                   {avail.map((it) => (
                     <li key={it.id}>
-                      <button type="button" onClick={() => addPhaseExercise(it)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-                        <span className="min-w-0">
-                          <span className="block text-sm font-medium text-slate-800">{catalog.exercises[it.id].n}</span>
-                          <span className="block text-xs text-slate-500">{it.dose || catalog.exercises[it.id].d}</span>
-                          {videoTag(it.id)}
-                        </span>
-                        <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-                      </button>
+                      {kartu(it.id, catalog.exercises[it.id], () => addPhaseExercise(it), it.dose || catalog.exercises[it.id].d)}
                     </li>
                   ))}
                 </ul>
@@ -629,14 +607,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                     {avail.length === 0 && <li className="px-1 py-1 text-xs text-slate-500">Semua latihan fase ini sudah dipilih.</li>}
                     {avail.map((id) => (
                       <li key={id}>
-                        <button type="button" onClick={() => addExercise(id)} className="flex w-full items-center justify-between gap-2 rounded-app-sm border border-slate-100 px-3 py-3 text-left hover:border-app-accent/50 hover:bg-app-soft">
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium text-slate-800">{catalog.exercises[id].n}</span>
-                            <span className="block text-xs text-slate-500">{catalog.exercises[id].d}</span>
-                            {videoTag(id)}
-                          </span>
-                          <Plus className="h-4 w-4 shrink-0 text-app-accent" />
-                        </button>
+                        {kartu(id, catalog.exercises[id], () => addExercise(id), catalog.exercises[id].d)}
                       </li>
                     ))}
                   </ul>
@@ -746,6 +717,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                 <BarisLatihan
                   key={id}
                   nama={ex.n}
+                  gambar={<TombolGambar id={id} nama={ex.n} video={videoIds.has(id)} onLihat={() => lihat(id, () => addExercise(id))} />}
                   ket={[(on && data.exDose[id]) || ex.d, on && (data.exFreq?.[id] || defaultFreq) && freqLabel(freq)].filter(Boolean).join(' · ')}
                   tanda={on && doneLogs[id] ? <span className="mt-1 block"><DoneTag log={doneLogs[id]} today={todayIso} /></span> : null}
                   aktif={on}
@@ -762,7 +734,6 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
                     <div className="sd-plan-grid">
                       <button type="button" data-noscale="" onClick={() => setFreqFor(freqFor === id ? null : id)} aria-expanded={freqFor === id} aria-label={`Jadwal ${ex.n}: ${freqLabel(freq)}`} className="sd-opt gap-1.5"><CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />{freqLabel(freq)}</button>
                       {typeOf(id) === 'isometric' && <button type="button" data-noscale="" onClick={() => setTimerFor({ id, name: ex.n })} className="sd-opt gap-1.5"><Timer className="h-4 w-4 shrink-0" aria-hidden="true" />{data.exTimer?.[id] ? 'Timer diatur' : 'Atur timer'}</button>}
-                      {showVideo && videoIds.has(id) && <button type="button" data-noscale="" onClick={() => openPreview(id, ex.n)} className="sd-opt gap-1.5"><Film className="h-4 w-4 shrink-0" aria-hidden="true" />Lihat video</button>}
                       {ownClinicId && <button type="button" data-noscale="" onClick={() => setClinicVideo({ id, name: ex.n })} className="sd-opt gap-1.5"><Upload className="h-4 w-4 shrink-0" aria-hidden="true" />{ownVideoIds.has(id) ? 'Video klinik' : 'Unggah video'}</button>}
                     </div>
                     {freqFor === id && (
@@ -797,16 +768,12 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       <ExerciseTimerConfigDialog exercise={timerFor} dose={timerFor ? data.exDose[timerFor.id] : ''} value={timerFor ? data.exTimer?.[timerFor.id] : null}
         onSave={(cfg) => { setExTimer(timerFor.id, cfg); setTimerFor(null); }} onClose={() => setTimerFor(null)} />
       <ClinicExerciseVideoDialog exercise={clinicVideo} onClose={() => setClinicVideo(null)} onChanged={onVideoChanged} />
-      <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>{preview?.name}</DialogTitle></DialogHeader>
-          {preview?.url
-            ? <video src={preview.url} controls autoPlay playsInline className="w-full rounded-lg bg-black" />
-            : <div className="flex h-40 items-center justify-center gap-2 rounded-lg bg-slate-100 text-sm text-slate-500">
-                {preview?.url === '' ? 'Video tidak dapat dimuat.' : <><Loader2 className="h-4 w-4 animate-spin" /> Memuat video…</>}
-              </div>}
-        </DialogContent>
-      </Dialog>
+      <LihatLatihan
+        latihan={preview && catalog.exercises[preview.id] ? { id: preview.id, nama: catalog.exercises[preview.id].n, cara: catalog.exercises[preview.id].h, perhatian: catalog.exercises[preview.id].c, dosis: data.exDose[preview.id] || catalog.exercises[preview.id].d } : null}
+        dipilih={!!(preview && data.exercises[preview.id])}
+        onPilih={() => { preview.pilih(); setPreview(null); }}
+        onTutup={() => setPreview(null)}
+      />
 
       {goalsEnabled && (
         <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} tandai={tandai} onChange={(goals) => emit({ ...data, goals })} />

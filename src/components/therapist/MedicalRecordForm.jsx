@@ -1354,6 +1354,7 @@ if (isCreate) {
   // NRS hari ini wajib di kunjungan lanjutan bila kunjungan lalu sudah mencatat NRS.
   const nrsDari = (r) => previousVas(r?.objective) ?? nrsFromSubjective(r?.subjective);
   const riwayatNyeri = useMemo(() => (ringkas ? rangkaian.map((r) => ({ nyeri: nrsDari(r), tanggal: r.created_at })) : []), [ringkas, rangkaian]);
+  const riwayatPlan = useMemo(() => (ringkas ? rangkaian.map((r) => r.plan_data) : []), [ringkas, rangkaian]);
   const lastNrs = ringkas ? (rangkaian.map(nrsDari).find((n) => n !== null) ?? null) : nrsDari(latestRecord);
   const nrsRequired = isContinuing && !postopSelected && lastNrs !== null && nyeriUtama(diagnosisLabels);
   const nrsMissing = nrsRequired && currentProgressVas(formData.objective) === null;
@@ -1797,6 +1798,7 @@ if (isCreate) {
                 plan={formData.plan}
                 planData={formData.plan_data}
                 planDasar={planDasar}
+                planLama={riwayatPlan}
                 lib={katalogPlan.lib}
                 planSiap={katalogPlan.siap}
                 onPlan={ubahPlan}

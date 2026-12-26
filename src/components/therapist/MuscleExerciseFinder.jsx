@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { Loader2, Plus, Check } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { KartuLatihan } from '@/components/therapist/MediaLatihan';
 import { MUSCLE_REGIONS } from '@/data/muscles';
 
 const chip = (on) => cn(
@@ -15,7 +16,7 @@ const chip = (on) => cn(
  */
 const MuscleExerciseFinder = ({
   searchMode, matched, active, onPick, region, onRegion, type, onType,
-  items, loading, error, selected, onAdd, videoTag, counts = {},
+  items, loading, error, selected, onAdd, onLihat, adaVideo, counts = {},
 }) => {
   const regionMuscles = MUSCLE_REGIONS.find((r) => r.name === region)?.muscles || [];
   const chips = searchMode ? matched : regionMuscles;
@@ -35,24 +36,13 @@ const MuscleExerciseFinder = ({
     const others = [...(ex.mp || []), ...(ex.ms || [])].filter((m) => m !== active);
     return (
       <li key={id}>
-        <button
-          type="button"
-          disabled={on}
-          onClick={() => onAdd(id)}
-          className={cn('flex w-full items-center justify-between gap-2 rounded-app-sm border px-3 py-3 text-left sm:py-2', on ? 'border-emerald-200 bg-emerald-50/60' : 'border-slate-100 bg-white hover:border-app-accent/50 hover:bg-app-soft')}
-        >
-          <span className="min-w-0">
-            <span className="block text-sm font-medium text-slate-800">{ex.n}</span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', role === 'main' ? 'bg-app-soft text-app-accent-hover' : 'bg-amber-100 text-amber-800')}>{role === 'main' ? 'Otot utama' : 'Pendukung'}</span>
-              {ex.g && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">{ex.g}</span>}
-              {ex.d && <span className="text-xs text-slate-500">{ex.d}</span>}
-            </span>
-            {others.length > 0 && <span className="mt-0.5 block text-[11px] text-slate-500">Juga melatih: {others.join(', ')}</span>}
-            {videoTag(id)}
+        <KartuLatihan id={id} nama={ex.n} video={adaVideo(id)} dipilih={on} onPilih={() => onAdd(id)} onLihat={() => onLihat(id)} ket={others.length > 0 ? `Juga melatih: ${others.join(', ')}` : null}>
+          <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', role === 'main' ? 'bg-app-soft text-app-accent-hover' : 'bg-amber-100 text-amber-800')}>{role === 'main' ? 'Otot utama' : 'Pendukung'}</span>
+            {ex.g && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{ex.g}</span>}
+            {ex.d && <span className="text-xs text-slate-600">{ex.d}</span>}
           </span>
-          {on ? <Check className="h-4 w-4 shrink-0 text-emerald-600" /> : <Plus className="h-4 w-4 shrink-0 text-app-accent" />}
-        </button>
+        </KartuLatihan>
       </li>
     );
   };
