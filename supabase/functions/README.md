@@ -23,6 +23,7 @@ produksi pada 29 Nov 2026; yang diubah hanya fungsi yang ditandai **(dikunci)**.
 | `manage-clinic-domain`, `clinara-cs` | JWT pengguna diperiksa di kode |
 | `gbp-oauth` | POST `start` memeriksa JWT owner; GET callback memakai `state` sekali pakai (lihat `docs/GBP_REVIEWS.md`) |
 | `portal-tinjau` | header `x-internal-secret` (cron, `telegram-webhook`); halaman `/tinjau`: tanda tangan Telegram milik owner, lalu token sesi 30 menit (lihat `docs/TINJAU_PORTAL.md`) |
+| `portal-laporan` | header `x-internal-secret` (trigger & cron DB; lihat `docs/LAPORAN_PORTAL.md`) |
 | `gbp-reviews-sync` | header `x-internal-secret` (cron, atau `telegram-webhook` untuk tombol `gr:`) |
 | `google-drive-oauth-callback` | `state` sekali pakai |
 | `google-contacts-oauth-callback` | `state` sekali pakai (khusus klinik Kaffah) |

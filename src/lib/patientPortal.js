@@ -303,6 +303,9 @@ export const portalApi = {
   },
   submitFeedback: (session, vas, tags, message, ukuran = null) =>
     call('portal_submit_feedback', { p_session: session, p_vas: vas, p_tags: tags, p_message: message, p_ukuran: ukuran }),
+  // Portal dibuka, aplikasi dipasang, latihan dimulai (laporan owner, docs/LAPORAN_PORTAL.md).
+  catat: (session, jenis, { perangkat = null, cara = null, latihan = null } = {}) =>
+    call('portal_catat', { p_session: session, p_jenis: jenis, p_perangkat: perangkat, p_cara: cara, p_exercise_id: latihan }),
   listFeedback: (session) => call('portal_list_feedback', { p_session: session }),
   listMessages: (session) => call('portal_list_messages', { p_session: session }),
   sendMessage: (session, body) => call('portal_send_message', { p_session: session, p_body: body }),

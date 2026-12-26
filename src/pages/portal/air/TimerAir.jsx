@@ -24,7 +24,7 @@ export const Media = ({ latihan, media, jalan, putar }) => {
 };
 
 // onUbah: di klinik dosis hanya diubah lewat "Ubah dosis", supaya yang tercatat sama dengan yang dijalankan. Layar atur tinggal menampilkannya.
-const TimerAir = ({ latihan, media, onTutup, onSelesai, onUbah = null }) => {
+const TimerAir = ({ latihan, media, onTutup, onSelesai, onUbah = null, onMulai = null }) => {
   const T = useTimer({ dose: latihan.dose, timerCfg: latihan.timer }); const { cfg, setCfg, kini, layar } = T;
   const latar = useLatar(latihan, media), kelas = latar.kartu ? ' kartu' : '';
   const akar = useRef(null), p1 = useRef(null), p2 = useRef(null), acuan = useRef(null), selesai = useRef(onSelesai); selesai.current = onSelesai;
@@ -73,7 +73,7 @@ const TimerAir = ({ latihan, media, onTutup, onSelesai, onUbah = null }) => {
               {onUbah ? <button type="button" className="tm-lain" onClick={onUbah}>Ubah dosis</button> : !lain && <button type="button" className="tm-lain" onClick={() => setLain(true)}>Pengaturan lain</button>}
             </div>
           </div>
-          <footer><button type="button" className="tombol" onClick={T.mulai}><Play size={20} fill="currentColor" />Mulai, {lama(T.total)}</button></footer>
+          <footer><button type="button" className="tombol" onClick={() => { T.mulai(); onMulai?.(); }}><Play size={20} fill="currentColor" />Mulai, {lama(T.total)}</button></footer>
         </>
       )}
       {layar === 'jalan' && kini && (
