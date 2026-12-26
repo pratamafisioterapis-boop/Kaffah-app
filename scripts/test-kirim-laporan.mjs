@@ -2,7 +2,7 @@
 // Jalankan: node scripts/test-kirim-laporan.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { keadaanLaporan, kunciOke, pesanLaporan } from '../src/lib/laporanTerapi/statusKirim.js';
+import { keadaanLaporan, kunciOke, perluOke, pesanLaporan } from '../src/lib/laporanTerapi/statusKirim.js';
 import { kosongSetelah } from '../src/lib/setelahTerapi.js';
 
 let n = 0;
@@ -35,6 +35,7 @@ t('Portal ikut sesi di barisnya: terkunci sebelum SOAP ada, bebas untuk sesi lam
   assert.ok(kunciOke({ recap: selesai, baris: { menunggu_oke: true } }));
   assert.equal(kunciOke({ recap: selesai, baris: { menunggu_oke: false } }), null);
   assert.equal(kunciOke({ recap: { recap_date: '2026-12-25' }, baris: null }), null);
+  assert.deepEqual([perluOke(selesai), perluOke({ recap_date: '2026-12-25' }), perluOke(null)], [true, false, false]);
 });
 t('yang sudah dikirim tetap hijau walau setelah terapi kosong', () => assert.equal(k({ baris: { status: 'terkirim_manual' }, kosong: ['Nyeri'] }), 'terkirim'));
 t('setiap status di database punya tanda', () => {

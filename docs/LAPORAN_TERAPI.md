@@ -47,7 +47,7 @@ Tombol **PDF** di tiap baris Daily Recaps (admin dan owner) membuka pratinjau, l
 - Jalurnya dipilih server (`laporan_pdf_kirim`): chat ke nomor Watzap dalam 23 jam = PDF langsung; di luar itu template `laporan_terapi_pasien`; selama `wa_settings.laporan_template_aktif` mati, hanya kirim manual lewat tautan `/r/<kode>`.
 - Pasien dan nomornya diambil server dari SOAP. Tidak ada yang terkirim tanpa tombol ditekan admin.
 - **Tunggu Oke** (`kunciOke`, di server `tinjau_belum_oke`): Portal dan PDF sesi sejak 26 Des 2026 terkunci sampai SOAP-nya ditandai Oke, juga sebelum SOAP-nya ada. Portal mengikuti sesi di baris itu. Yang sudah dikirim tetap bisa dibuka. Hanya berlaku di Daily Recaps; tombol di halaman SOAP, daftar pasien, dan barcode terapis tidak dikunci.
-- SOAP yang diubah setelah Oke tetap Oke; kartunya di grup diperbarui dan menyebut perubahannya.
+- SOAP yang isinya diubah setelah Oke mengunci Portal dan PDF lagi sampai pemilik menekan Oke di kartu barunya. Menyimpan ulang tanpa perubahan dan hasil setelah terapi tidak mengunci. Dosis latihan di SOAP dan koreksi tanda vital termasuk isi SOAP; home program tidak. Tabel di layar dibaca ulang tiap 30 detik, kiriman PDF ditolak server saat itu juga.
 - Aturan tanda: `src/lib/laporanTerapi/statusKirim.js`. Uji: `node scripts/test-kirim-laporan.mjs`.
 
 Uji: `node scripts/test-laporan-terapi.mjs`.

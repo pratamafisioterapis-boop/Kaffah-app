@@ -10,11 +10,12 @@ const STATUS = {
 };
 
 export const MULAI_OKE = '2026-12-26'; // sesi sebelum grup review tersambung tidak punya kartu, jadi tidak dikunci
+export const perluOke = (recap) => String(recap?.recap_date || '').slice(0, 10) >= MULAI_OKE;
 
 /** Alasan Portal dan PDF satu sesi belum boleh dikirim, atau null. baris: undefined = belum termuat, null = SOAP belum ada. */
 export const kunciOke = ({ recap, baris }) => {
   if (baris) return baris.ditahan ? `Perlu diperbaiki: ${baris.ditahan}` : baris.menunggu_oke ? 'Menunggu Oke Pak Adi di Telegram' : null;
-  if (String(recap?.recap_date || '').slice(0, 10) < MULAI_OKE) return null;
+  if (!perluOke(recap)) return null;
   return baris === null ? 'Menunggu SOAP, lalu Oke Pak Adi di Telegram' : 'Memuat status review';
 };
 
