@@ -6,7 +6,7 @@
 // "sebelumnya" selalu dihitung dari catatan sesi lalu; bila tidak ada nilai lama, tidak ditulis.
 
 import { barisLingkar, labelLingkar } from './lingkarTungkai.js';
-import { tanpaBukti } from './buktiFase.js';
+import { barisBukti, tanpaBukti } from './buktiFase.js';
 import { bacaKataEkstensi, kataEkstensi, kataUbah, labelEkstensi, ubahEkstensi } from './romEkstensi.js';
 
 const ANGKA = '-?\\d+(?:[.,]\\d+)?';
@@ -128,10 +128,10 @@ const adalahJudul = (baris) => !/^\s*[-•*]/.test(baris) && !/:\s+\S/.test(bari
 
 /** Semua temuan di teks Objective: [{ key, label, jenis, nilai, ..., baris, tunggal }]. */
 export const bacaTemuan = (objective) => {
-  const hasil = [];
+  const hasil = [], syarat = barisBukti(objective);
   let judul = '';
   String(objective || '').split('\n').forEach((baris, i) => {
-    if (!baris.trim()) return;
+    if (!baris.trim() || syarat.has(i)) return;
     if (adalahJudul(baris)) { judul = baris.trim(); return; }
     // Template dua diagnosa digabung menjadi satu baris.
     const daftar = baris.split(/,\s*sedangkan pada diagnosa lainnya\s+/i).flatMap((p) => uraikan(p, judul));

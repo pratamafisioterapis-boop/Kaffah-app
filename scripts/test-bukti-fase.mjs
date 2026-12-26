@@ -11,7 +11,8 @@ const t = (nama, fn) => { fn(); n += 1; console.log('ok -', nama); };
 const rom = (ext, flex) => ({ rom_ext: { operated: ext }, rom_flex: { operated: flex } });
 const ACL = 'acl_meniscus_repair';
 const baik = { efusi: 'Trace', lag: 'Tanpa lag', jalan: 'Normal tanpa alat' };
-const usul = (kode, bukti, nilai, opsi) => usulanFase(kode, nilaiSyarat(kode, { objective: tulisBukti('', bukti), nilai }), opsi).kode;
+const nilaikan = (kode, bukti, nilai, opsi) => usulanFase(kode, nilaiSyarat(kode, { ...opsi, objective: tulisBukti('', bukti), nilai }), opsi);
+const usul = (...x) => nilaikan(...x).kode;
 
 t('syarat yang disetujui pemilik', () => {
   assert.equal(usul(ACL, baik, rom('0', '115'), { minggu: 6 }), 'naik');
@@ -24,6 +25,50 @@ t('syarat yang disetujui pemilik', () => {
   assert.equal(usul('tka', tka, rom('0', '109,5'), { minggu: 175 }), 'tetap');
   assert.equal(usul('tha', { nyeriJalan: 'Tidak ada', alat: 'Tidak pakai', trendelenburg: 'Negatif' }, {}, { minggu: 1 }), 'naik');
   assert.equal(usul('tha', { nyeriJalan: 'Tidak ada', alat: 'Tidak pakai', trendelenburg: 'Positif' }, {}, { minggu: 141 }), 'tetap');
+});
+t('Fase 2 ke 3: syarat yang disetujui pemilik', () => {
+  const dua = (flex, sehat) => ({ rom_ext: { operated: '0' }, rom_flex: { operated: flex, contralateral: sehat } });
+  const acl = { efusi: 'Trace', jalan: 'Normal tanpa alat', squat: 'Terkontrol', robekan: 'Bukan' };
+  const a = (bukti, nilai, minggu = 12) => usul(ACL, { ...acl, ...bukti }, nilai, { dari: 2, minggu });
+  assert.equal(a({}, dua('125', '135')), 'naik');
+  assert.equal(a({}, dua('124,5', '135')), 'tetap');
+  assert.equal(a({}, dua('140', '135')), 'naik');
+  assert.equal(a({}, dua('125', '')), 'kosong');
+  assert.equal(a({ efusi: '1+' }, dua('130', '135')), 'tetap');
+  assert.equal(a({ jalan: 'Pakai alat' }, dua('130', '135')), 'tetap');
+  assert.equal(a({ squat: 'Lutut jatuh ke dalam' }, dua('130', '135')), 'tetap');
+  assert.equal(a({ robekan: 'Ya, belum ada izin' }, dua('130', '135')), 'tetap');
+  assert.equal(a({ robekan: 'Ya, dokter mengizinkan' }, dua('130', '135')), 'naik');
+  assert.equal(a({}, dua('130', '135'), 11), 'tunggu');
+  assert.equal(usul(ACL, acl, dua('130', '135'), { dari: 2, minggu: 20, bahaya: true }), 'tahan');
+  const tka = { bengkak: 'Minimal', kursi: 'Tanpa bantuan tangan', tangga: 'Kaki bergantian' };
+  assert.equal(nilaikan('tka', tka, rom('0', '120'), { dari: 2, minggu: 4 }).judul, 'Siap naik ke Fase 3');
+  assert.equal(nilaikan('tka', tka, rom('0', '119'), { dari: 2, minggu: 40 }).judul, 'Tetap di Fase 2');
+  assert.equal(usul('tka', { ...tka, tangga: 'Satu per satu' }, rom('0', '125'), { dari: 2 }), 'tetap');
+  assert.equal(usul('tka', { ...tka, kursi: 'Dibantu tangan' }, rom('0', '125'), { dari: 2 }), 'tetap');
+  const tha = { nyeriJalan: 'Tidak ada', alat: 'Tidak pakai', satuKaki: 'Panggul rata dan badan tegak', abduktor: '4', kursi: 'Tanpa bantuan tangan', tangga: 'Kaki bergantian' };
+  assert.equal(usul('tha', tha, {}, { dari: 2, minggu: 8 }), 'naik');
+  ['Panggul turun', 'Badan miring', 'Belum mampu'].forEach((x) => assert.equal(usul('tha', { ...tha, satuKaki: x }, {}, { dari: 2 }), 'tetap', x));
+  assert.equal(usul('tha', { ...tha, abduktor: '3' }, {}, { dari: 2 }), 'tetap');
+  Object.keys(tha).forEach((k) => assert.equal(usul('tha', { ...tha, [k]: null }, {}, { dari: 2 }), 'kosong', k));
+});
+t('mini squat satu kaki dan jenis robekan baru ditanyakan sejak minggu 12', () => {
+  const nilai = { rom_ext: { operated: '0' }, rom_flex: { operated: '130', contralateral: '135' } }, awal = { efusi: 'Trace', jalan: 'Normal tanpa alat' };
+  const tunda = (minggu, bukti = awal) => nilaiSyarat(ACL, { dari: 2, minggu, objective: tulisBukti('', bukti), nilai }).filter((b) => b.tunda).map((b) => b.kunci);
+  assert.deepEqual(tunda(8), ['squat', 'robekan']);
+  assert.deepEqual(tunda(null), ['squat', 'robekan']);
+  assert.deepEqual(tunda(12), []);
+  assert.deepEqual(tunda(8, { ...awal, squat: 'Belum mampu' }), ['robekan']);
+  assert.equal(nilaikan(ACL, awal, nilai, { dari: 2, minggu: 8 }).ket, 'Syarat lainnya sudah terpenuhi, jahitan masih perlu dilindungi.');
+  assert.equal(usul(ACL, awal, nilai, { dari: 2, minggu: 12 }), 'kosong');
+  assert.equal(usul(ACL, { jalan: 'Normal tanpa alat' }, nilai, { dari: 2, minggu: 8 }), 'kosong');
+});
+t('kalimat Assessment Fase 2 ke 3 terbaca jelas', () => {
+  const baris = nilaiSyarat(ACL, { dari: 2, minggu: 13, objective: tulisBukti('', { efusi: 'Trace', squat: 'Terkontrol', robekan: 'Ya, belum ada izin' }), nilai: { rom_ext: { operated: '0' }, rom_flex: { operated: '128', contralateral: '135' } } });
+  assert.equal(tulisFase('', { arah: 'tetap', dari: 2, ke: 2 }, { minggu: 13, baris }), '**Fase rehabilitasi:** Tetap di Fase 2, minggu ke-13. Terpenuhi: ekstensi lurus, fleksi 128° (sisi sehat 135°), efusi (stroke test) trace, mini squat satu kaki terkontrol. Belum terpenuhi: robekan meniskus kompleks belum diizinkan dokter. Belum diperiksa: cara jalan.');
+});
+t('Fase 3 belum punya syarat', () => {
+  [ACL, 'tka', 'tha'].forEach((k) => { assert.equal(syaratFase(k, 3), null); assert.deepEqual(nilaiSyarat(k, { dari: 3 }), []); });
 });
 t('ekstensi memakai isian tombol arah', () => {
   const ext = (v) => { const { status, isi } = nilaiSyarat(ACL, { nilai: rom(v, '') })[0]; return `${status}: ${isi}`; };
@@ -69,6 +114,12 @@ t('tidak ditolak pengecekan SOAP dan tidak terbaca sebagai temuan template', () 
   const isi = { subjective: 'Nyeri lutut kanan sejak operasi 2 bulan yang lalu.', objective: 'Luka kering.', assessment: 'Membaik.', plan: 'Latihan.' };
   const kode = (x) => (cekSoap(x, {}) || []).map((y) => y.kode).sort();
   const baris = nilaiSyarat(ACL, { objective: tulisBukti('', baik), nilai: rom('5', '96') });
+  const semua = Object.fromEntries(Object.entries(PEMERIKSAAN).map(([k, p]) => [k, p.pilihan[0]]));
+  assert.equal(bacaTemuan(tulisBukti('', semua)).length, 0);
+  const campur = `Trendelenburg : Positif\n\n${tulisBukti('', semua)}\n\nKekuatan quadriceps : 4`;
+  assert.deepEqual(bacaTemuan(campur).map((x) => [x.label, campur.split('\n')[x.baris]]), [['Trendelenburg', 'Trendelenburg : Positif'], ['Kekuatan quadriceps', 'Kekuatan quadriceps : 4']]);
+  assert.deepEqual(bacaBukti(tulisBukti('', semua)), semua);
+  assert.deepEqual(kode({ ...isi, objective: tulisBukti(isi.objective, semua) }), kode(isi));
   assert.deepEqual(kode({ ...isi, objective: tulisBukti(isi.objective, baik), assessment: tulisFase(isi.assessment, { arah: 'tetap', dari: 1, ke: 1 }, { minggu: 11, baris }) }), kode(isi));
 });
 t('keputusan satu baris di Assessment', () => {
