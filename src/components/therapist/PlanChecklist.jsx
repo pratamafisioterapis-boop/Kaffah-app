@@ -134,7 +134,7 @@ const ExerciseDetail = ({ ex }) => (
  * nyeri: nyeri hari ini (0-10 atau null), menentukan fase yang terbuka duluan.
  * onChange(data, text, exerciseNames): text = ringkasan untuk kolom `plan`; exerciseNames = latihan terpilih.
  */
-const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false, nyeri = null }) => {
+const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false, previousGoals = null, capaian = [], goalSuggestions = [], showVideo = false, previousProgram = null, phaseProgram = null, showModalities = true, showNotes = true, autoProgram = null, saran = undefined, patientId = null, defaultFreq = null, tandai = false, nyeri = null }) => {
   // Daftar latihan diambil dari database untuk diagnosa terpilih (disimpan kumulatif).
   const [catalog, setCatalog] = useState({ byDiagnosis: {}, exercises: {}, fetched: [] });
   const [loading, setLoading] = useState(false);
@@ -723,7 +723,7 @@ const PlanChecklist = ({ diagnosisLabels, value, onChange, goalsEnabled = false,
       />
 
       {goalsEnabled && (
-        <GoalTreatment goals={data.goals} previousGoals={previousGoals} suggestions={goalSuggestions} tandai={tandai} onChange={(goals) => emit({ ...data, goals })} />
+        <GoalTreatment goals={data.goals} previousGoals={previousGoals} capaian={capaian} suggestions={goalSuggestions} tandai={tandai} onChange={(goals) => emit({ ...data, goals })} />
       )}
 
       {showNotes && (data.notes || bukaCatatan ? (

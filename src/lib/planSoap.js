@@ -4,6 +4,9 @@
 /** Durasi yang tinggal diketuk (menit). Paling sering dipakai di SOAP: 10, 15, 20, dan 5. */
 export const PILIHAN_DURASI = [5, 10, 15, 20];
 
+import { salinanAktivitas } from './aktivitas.js';
+import { salinanTarget } from './capaianTarget.js';
+
 const teks = (v) => String(v ?? '').trim();
 /** Durasi dianggap terisi bila ada angkanya. "Betis" atau "0 menit" belum; "2x15 menit (Knee)" dan "2000 shot" sudah. */
 export const durasiSah = (d) => /[1-9]/.test(teks(d));
@@ -22,14 +25,15 @@ export const adaTarget = (pd) => (Array.isArray(pd?.goals) ? pd.goals : []).some
 export const ALASAN_TANPA_LATIHAN = ['Nyeri masih berat', 'Kondisi belum memungkinkan', 'Hanya recovery atau massage'];
 export const alasanSah = (a) => (teks(a).match(/\p{L}/gu) || []).length >= 5;
 export const adaLatihan = (pd) => Object.values(pd?.exercises || {}).some(Boolean);
-/** Plan sesi lalu sebagai isian awal: alasan belum diberi latihan ditanyakan lagi tiap sesi. */
-export const planSalinan = (pd) => { if (!pd?.tanpa_latihan) return pd; const { tanpa_latihan: _, ...sisa } = pd; return sisa; };
+const tanpaAlasan = (pd) => { if (!pd?.tanpa_latihan) return pd; const { tanpa_latihan: _, ...sisa } = pd; return sisa; };
+/** Plan sesi lalu sebagai isian awal: alasan belum diberi latihan, jawaban aktivitas, dan capaian target ditanyakan atau dihitung lagi tiap sesi. */
+export const planSalinan = (pd) => salinanTarget(salinanAktivitas(tanpaAlasan(pd)));
 /** Baris target yang dibiarkan kosong, dan alasan tanpa latihan yang sudah tidak berlaku, tidak ikut tersimpan. */
 export const rapikanPlan = (pd) => {
   if (!pd) return pd;
   const p = Array.isArray(pd.goals) ? { ...pd, goals: pd.goals.filter((g) => teks(g?.text)) } : pd;
   if (p.tanpa_latihan === undefined) return p;
-  return adaLatihan(p) || !alasanSah(p.tanpa_latihan) ? planSalinan({ ...p, tanpa_latihan: true }) : { ...p, tanpa_latihan: teks(p.tanpa_latihan) };
+  return adaLatihan(p) || !alasanSah(p.tanpa_latihan) ? tanpaAlasan({ ...p, tanpa_latihan: true }) : { ...p, tanpa_latihan: teks(p.tanpa_latihan) };
 };
 
 /**

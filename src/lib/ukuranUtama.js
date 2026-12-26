@@ -3,7 +3,7 @@
 // Tiga bentuk saja: skala 0-10, gerak wajah (5 gerakan), dan aktivitas (4 keterangan, aktivitas.js).
 // Kelompok yang tidak disebut di sini memakai nyeri. Isinya diperiksa pemilik klinik; jangan mengubah tanpa persetujuannya.
 import { kelompokTarget } from './targetDiagnosa.js';
-import { labelStatus, STATUS_AKTIVITAS } from './aktivitas.js';
+import { bedaAktivitas, STATUS_AKTIVITAS, tulisKemampuan } from './aktivitas.js';
 
 /** Skala 0-10, 0 selalu yang terbaik. baris: awal baris di Objective ("**Sesak:** 4/10."). kata: 11 keterangan untuk 0-10. */
 const kata = (nol, s) => [nol, 'Sangat ringan', 'Ringan', 'Ringan', 'Sedang', 'Sedang', 'Cukup berat', 'Berat', 'Berat', 'Sangat berat', s];
@@ -216,8 +216,8 @@ export const kabarUkuran = (u, deret) => {
   }
   if (u.jenis === 'aktivitas') {
     if (!samaDx(x.teks, y.teks)) return null;
-    const d = langkah(y.status) - langkah(x.status);
-    return { judul: d > 0 ? `${y.teks} membaik` : d < 0 ? `${y.teks} lebih sulit` : `${y.teks} tetap`, isi: d ? `Dari ${labelStatus(x.status).toLowerCase()} ke ${labelStatus(y.status).toLowerCase()}` : `${labelStatus(y.status)} ${sesi}`, arah: Math.sign(d) };
+    const d = bedaAktivitas(x, y), kini = tulisKemampuan(y);
+    return { judul: d > 0 ? `${y.teks} membaik` : d < 0 ? `${y.teks} lebih sulit` : `${y.teks} tetap`, isi: d ? `Dari ${tulisKemampuan(x).toLowerCase()} ke ${kini.toLowerCase()}` : `${kini} ${sesi}`, arah: Math.sign(d) };
   }
   const naik = GERAK_WAJAH.filter((g) => bedaWajah(x[g.key], y[g.key]) > 0), turun = GERAK_WAJAH.filter((g) => bedaWajah(x[g.key], y[g.key]) < 0);
   return { judul: naik.length ? `${naik.length} gerakan wajah membaik` : turun.length ? `${turun.length} gerakan wajah menurun` : 'Gerak wajah tetap', isi: naik.length ? naik.map((g) => g.label.toLowerCase()).join(', ') : `Sama ${sesi}`, arah: naik.length ? 1 : turun.length ? -1 : 0 };
@@ -231,7 +231,7 @@ export const gerakTerlihat = (n) => GERAK_WAJAH.filter((g) => n?.[g.key] > 0).le
 export const teksUkuran = (x) => {
   if (x?.nilai == null) return '';
   if (SKALA[x.kunci]) return `${SKALA[x.kunci].nama} ${x.nilai}/10`;
-  if (x.kunci === 'aktivitas') return `${x.nilai.teks}: ${labelStatus(x.nilai.status).toLowerCase()}`;
+  if (x.kunci === 'aktivitas') return `${x.nilai.teks}: ${tulisKemampuan(x.nilai).toLowerCase()}`;
   return x.kunci === 'wajah' ? `Gerak wajah: ${gerakTerlihat(x.nilai)} dari 5 sudah bergerak` : '';
 };
 
@@ -251,7 +251,7 @@ export const susunUkuran = (kini, awal) => {
   if (SKALA[kini.kunci]) return [{ label: SKALA[kini.kunci].nama, awal: a == null ? '' : `${a}/10`, kini: `${n}/10`, arah: a == null ? '' : arah(a - n) }];
   if (kini.kunci === 'wajah') return GERAK_WAJAH.filter((g) => n[g.key] != null).map((g) => ({ label: g.label, awal: a?.[g.key] == null ? '' : kataWajah(a[g.key]), kini: kataWajah(n[g.key]), arah: a?.[g.key] == null ? '' : arah(bedaWajah(a[g.key], n[g.key])) }));
   const sama = a && samaDx(a.teks, n.teks);
-  return [{ label: n.teks, awal: sama ? labelStatus(a.status) : '', kini: labelStatus(n.status), arah: sama ? arah(langkah(n.status) - langkah(a.status)) : '' }];
+  return [{ label: n.teks, awal: sama ? tulisKemampuan(a) : '', kini: tulisKemampuan(n), arah: sama ? arah(bedaAktivitas(a, n)) : '' }];
 };
 /** Nilai sebelum terapi untuk tiap isian kolom utama, dari SOAP-nya. */
 export const nilaiAwal = (utama, record) => nilaiSoap((Array.isArray(utama) ? utama : []).map((x) => ({ ...x, jenis: SKALA[x.kunci] ? 'skala' : x.kunci })), { ukur: record?.objective, aktivitas: record?.plan_data?.aktivitas });
